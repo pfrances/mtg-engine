@@ -34,7 +34,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.settling":            "settledAt controlledByEffects", // settledAt is written as whether there were changes since.
 	"layers.Layers":              "clock -changes -derived",
 	"turn.Turn":                  "active priority passes step number",
-	"objects.Table":              "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",
+	"objects.Table":              "cards byID battlefield phasedOut stack exile byOwner triggerKinds -lastKnownFree",
 	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left",
 	"players.commanderDamage":    "commander amount",
@@ -87,7 +87,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
 	"engine.delayedTriggeredAbility": "source controller ability",
 	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"engine.triggeredAbilities":      "pending delayed triggerKinds triggerings",
+	"engine.triggeredAbilities":      "pending delayed triggerings",
 	"engine.continuousEffects":       "effects designations effectsMade",
 	"engine.effect":                  "Effect rules replacements shield until",
 	"layers.Effect":                  "ID Timestamp Source You Objects Parts",

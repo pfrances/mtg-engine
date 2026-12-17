@@ -287,7 +287,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 			return fmt.Errorf("commander %s: %w", c.Card, err)
 		}
 		if id == 0 {
-			id = g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, true), zoneCommand, p)
+			id = g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), zoneCommand, p)
 		}
 		o := g.objects.Object(id)
 		g.objects.SetCommander(id, c.Casts)
@@ -324,7 +324,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	if !ok {
 		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
 	}
-	c := g.zoneChanges.newCard((*zoneChangesPort)(g), def, perm.Owner, false)
+	c := g.objects.NewCard(def, perm.Owner, false)
 	if perm.Token {
 		g.objects.MarkToken(c)
 	}
@@ -390,7 +390,7 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 			if !ok {
 				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
 			}
-			g.zoneChanges.putCard((*zoneChangesPort)(g), g.zoneChanges.newCard((*zoneChangesPort)(g), def, p, false), z.zone, p)
+			g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, false), z.zone, p)
 		}
 	}
 	return nil

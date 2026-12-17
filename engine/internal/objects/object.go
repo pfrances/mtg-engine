@@ -24,11 +24,6 @@ type Card struct {
 	commandZoneCasts int
 }
 
-// NewCard returns a card of the definition the player owns, their commander if said (903.3).
-func NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) Card {
-	return Card{entry: def, owner: owner, commander: commander}
-}
-
 // Entry returns the card's definition.
 func (c *Card) Entry() *cardtext.Entry { return c.entry }
 
@@ -46,12 +41,6 @@ func (c *Card) IsCopy() bool { return c.copy }
 
 // CommandZoneCasts returns the number of times its owner cast it from the command zone this game (903.8).
 func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
-
-// NoteTriggers notes that triggered abilities of the card function in the zones (113.6), on those kinds of events.
-func (c *Card) NoteTriggers(zones model.ZoneSet, kinds model.EventKinds) {
-	c.triggerZones |= zones
-	c.triggerKinds |= kinds
-}
 
 // CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
 // and X, the alternative cost paid and what was sacrificed or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read

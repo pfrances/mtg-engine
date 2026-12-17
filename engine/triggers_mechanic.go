@@ -30,7 +30,6 @@ type triggerViewing interface {
 // triggersWriter is what writing the triggered abilities for the fingerprint asks (see [writer.game]).
 type triggersWriter interface {
 	Num(n int)
-	Bits(s uint64)
 	LineOf(part string, index int)
 	Pending(p *pendingTrigger)
 	Delayed(d *delayedTriggeredAbility)
@@ -53,8 +52,9 @@ type sourceRecomputing interface {
 type sourceScanning interface {
 	sourceTraits
 	sourceRecomputing
-	IDs() ObjectID // how many IDs objects have had
-	GrantedTriggers() model.EventKinds
+	IDs() ObjectID                              // how many IDs objects have had
+	TriggerKinds(z model.Zone) model.EventKinds // what the abilities of the game's cards that function in the zone can trigger on (113.6)
+	GrantedTriggers() model.EventKinds          // what those an effect grants a permanent can
 	Count() PlayerID
 	Listed(z model.Zone, owner PlayerID) []ObjectID // the objects in the zone, of the owner for a zone each player has their own of
 	Recomputes() bool                               // whether [Checks.RecomputeEvery] samples this search
@@ -102,9 +102,6 @@ type triggeredAbilities struct {
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
 	delayed []delayedTriggeredAbility
-	// triggerKinds are the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on, by zone;
-	// not those an effect grants a permanent, which the [layers.Summary] of each generation counts.
-	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
 }
@@ -118,15 +115,8 @@ func (ta *triggeredAbilities) copyInto(into triggeredAbilities) triggeredAbiliti
 }
 
 // fingerprintTriggerings writes how many abilities have triggered.
-// The mechanic is written in three places of the fingerprint: this, the kinds of events that can trigger, and the abilities.
+// The mechanic is written in two places of the fingerprint: this and the abilities.
 func (ta *triggeredAbilities) fingerprintTriggerings(w triggersWriter) { w.Num(ta.triggerings) }
-
-// fingerprintKinds writes the kinds of events a card's ability can trigger on, by zone.
-func (ta *triggeredAbilities) fingerprintKinds(w triggersWriter) {
-	for _, kinds := range ta.triggerKinds {
-		w.Bits(uint64(kinds))
-	}
-}
 
 // fingerprint writes the abilities that wait and the delayed ones.
 func (ta *triggeredAbilities) fingerprint(w triggersWriter) {
@@ -154,24 +144,6 @@ func (ta *triggeredAbilities) waitingCount() int { return len(ta.pending) }
 
 // forgetSince forgets those that triggered since n of them waited, as the game returns to the moment before a cast that turns out illegal (601.2e, 734).
 func (ta *triggeredAbilities) forgetSince(n int) { ta.pending = ta.pending[:n] }
-
-// noteTriggers notes where the triggered abilities of the face may trigger, for the card that may have it up, or be a copy of it (707.5).
-// Those an effect grants a permanent are counted by the [layers.Summary] of each generation instead.
-func (ta *triggeredAbilities) noteTriggers(c *objects.Card, f *cardtext.Face) {
-	for _, h := range f.Abilities {
-		a, ok := h.Def.(*cardtext.TriggeredDef)
-		if !ok {
-			continue
-		}
-		zones, kinds := a.Zones, a.Ability.Kinds()
-		c.NoteTriggers(zones, kinds)
-		for z := range model.Zone(len(ta.triggerKinds)) {
-			if zones.Has(z) {
-				ta.triggerKinds[z] |= kinds
-			}
-		}
-	}
-}
 
 // putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
 // each player of order, the players in APNAP order, puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
@@ -393,7 +365,7 @@ func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []poss
 	}
 	granted := g.GrantedTriggers()
 	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
-		kinds := ta.triggerKinds[z]
+		kinds := g.TriggerKinds(z)
 		if z == zoneBattlefield {
 			kinds |= granted
 		}

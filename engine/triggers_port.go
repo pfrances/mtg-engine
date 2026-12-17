@@ -28,6 +28,9 @@ func (g *triggersPort) LastKnown(id ObjectID) *layers.Characteristics {
 
 func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layersPort)(g), nil) }
 func (g *triggersPort) IDs() ObjectID       { return g.objects.IDs() }
+func (g *triggersPort) TriggerKinds(z model.Zone) model.EventKinds {
+	return g.objects.TriggerKinds(z)
+}
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
 	return g.layers.Summary((*layersPort)(g)).GrantedTriggers
 }

@@ -56,7 +56,8 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 	}
 }
 
-// TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs checks 111.2: the token a spell of player 1 creates is owned and controlled by player 1.
+// TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs checks 111.2, 903.3: the token a spell of player 1 creates is owned and controlled by player 1,
+// and is no commander, which only a card is.
 func TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs(t *testing.T) {
 	t.Parallel()
 
@@ -68,8 +69,8 @@ func TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs(t *testing.T) {
 	mustCastWith(t, g, 1, testTokenMaker, engine.CastChoices{})
 	mustResolveStack(t, g)
 
-	if len(created) != 1 || created[0].Owner != 1 || created[0].Controller != 1 {
-		t.Errorf("tokens created = %+v, want one player 1 owns and controls", created)
+	if len(created) != 1 || created[0].Owner != 1 || created[0].Controller != 1 || created[0].Commander {
+		t.Errorf("tokens created = %+v, want one player 1 owns and controls, and no commander", created)
 	}
 }
 
