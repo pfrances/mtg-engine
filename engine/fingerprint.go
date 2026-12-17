@@ -83,7 +83,6 @@ func (w *writer) game() {
 	g.objects.Fingerprint((*mechanicWriter)(w))
 	w.line("zones")
 	g.objects.FingerprintZones((*mechanicWriter)(w))
-	g.batch.fingerprintHosts((*mechanicWriter)(w))
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(w))
 	g.batch.fingerprintEvents((*mechanicWriter)(w))
@@ -364,8 +363,6 @@ func (w *writer) parts(p *cardtext.Parts) {
 	w.close()
 	w.bits(uint64(p.Layers))
 	w.bits(uint64(p.Reads))
-	w.flag(p.Loses)
-	w.flag(p.Grants)
 	w.flag(p.GrantsStatics)
 	w.bits(uint64(p.GrantsTriggers))
 }

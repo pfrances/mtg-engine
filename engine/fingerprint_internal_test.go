@@ -66,7 +66,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"engine.controlled":       "id by",
-	"cardtext.Parts":          "Mods Layers Reads Loses Grants GrantsStatics GrantsTriggers",
+	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers",
 	"objects.CastRecord":      "Modes Targets X AlternativeCost Paid LifeSymbols Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedMove]":           "Replacement Source You From",

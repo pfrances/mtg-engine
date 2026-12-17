@@ -193,8 +193,6 @@ type Parts struct {
 	Layers LayerSet
 	// Reads are the layers in which a modification reads the game (see [SetPT]), where the effect may depend on another one once it has started (613.8a).
 	Reads LayerSet
-	// Loses reports whether a modification has the objects lose all abilities (613.1f), and Grants whether one grants them an ability.
-	Loses, Grants bool
 	// GrantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained.
 	GrantsStatics bool
 	// GrantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
@@ -209,9 +207,7 @@ func NewParts(mods ...Mod) Parts {
 		if s, ok := m.(SetPT); ok && s.Reads {
 			p.Reads |= 1 << m.Layer()
 		}
-		_, loses := m.(LoseAll)
 		g, grants := m.(Grant)
-		p.Loses, p.Grants = p.Loses || loses, p.Grants || grants
 		if s, ok := g.Def.(*StaticDef); grants && ok && len(s.Effect.Parts.Mods) > 0 {
 			p.GrantsStatics = true
 		}
