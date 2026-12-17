@@ -11,7 +11,6 @@ import (
 type libraryPort Game
 
 func (g *libraryPort) LibraryOf(p PlayerID) []ObjectID { return g.objects.Library(p) }
-func (g *libraryPort) HandOf(p PlayerID) []ObjectID    { return g.objects.Hand(p) }
 func (g *libraryPort) IsPlayer(p PlayerID) bool        { return g.players.IsPlayer(p) }
 func (g *libraryPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
 func (g *libraryPort) Random() *rand.Rand              { return g.rng }
@@ -26,10 +25,3 @@ func (g *libraryPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 func (g *libraryPort) View(source ObjectID, you PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
-
-func (g *libraryPort) MaximumHandSize(p PlayerID) model.HandSize {
-	return g.effects.maximumHandSize((*effectsPort)(g), p)
-}
-
-func (g *libraryPort) BeginSimultaneous() { g.batch.begin() }
-func (g *libraryPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }

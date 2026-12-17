@@ -252,6 +252,18 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
+        # The discarding moves cards from a hand to a graveyard and names the choice of which.
+        "discarding mechanic":
+          files:
+            - "${base-path}/engine/internal/discarding/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/discarding$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
         # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
         "opening mechanic":
           files:

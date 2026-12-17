@@ -29,6 +29,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 `engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods, which its one port in `engine` implements.
 
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
+- `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
 - `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
 - `players` (102, 119): imports `model` alone.
 - `turn` (117, 500-514): imports `model` alone.

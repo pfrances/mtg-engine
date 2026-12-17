@@ -1,0 +1,41 @@
+// Package discarding has a player discard cards from their hand (701.9), down to their maximum hand size (514.1).
+// It keeps nothing: the hands and the graveyards are the objects'.
+// It asks the game for each thing that is another's, through the interfaces it declares.
+package discarding
+
+import (
+	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/model"
+)
+
+// handDiscarding is what discarding down to the maximum hand size asks (514.1).
+type handDiscarding interface {
+	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
+	MaximumHandSize(p model.PlayerID) model.HandSize
+	Choose(c choosing.Choice) []choosing.Option
+	BeginSimultaneous()
+	Move(m objects.ZoneMove) model.LeftZone
+	EndSimultaneous()
+}
+
+// ToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
+// They are discarded as one action, the player choosing all of them first (514.1).
+func ToMaximumHandSize(g handDiscarding, p model.PlayerID) {
+	held := len(g.HandOf(p))
+	if held == 0 {
+		return // no maximum is below 0, so the rules in force are read only for a hand that holds a card
+	}
+	size := g.MaximumHandSize(p)
+	if size.NoMaximum || held <= size.Cards {
+		return
+	}
+	excess := held - size.Cards
+	discard := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: excess, Most: excess}
+	g.BeginSimultaneous()
+	for _, o := range g.Choose(discard) {
+		g.Move(objects.ZoneMove{ID: o.Object, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	}
+	g.EndSimultaneous()
+}

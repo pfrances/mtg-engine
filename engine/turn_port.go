@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/discarding"
+	"mtg-engine/model"
+)
 
 // turnPort is the game as its turn asks it.
 type turnPort Game
@@ -57,6 +60,6 @@ func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep(
 func (g *turnPort) Untap(p PlayerID) { g.permanents.untap((*permanentsPort)(g), p) }
 func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) {
-	g.library.discardToMaximumHandSize((*libraryPort)(g), p)
+	discarding.ToMaximumHandSize((*discardingPort)(g), p)
 }
 func (g *turnPort) RemoveDamage() { g.objects.RemoveDamage() }

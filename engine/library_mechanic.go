@@ -10,7 +10,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Cards are drawn from libraries (121), put on top of or under them (401.4), searched for in them (701.23) and shuffled (701.24), and a hand over its maximum size is discarded from (514.1).
+// Cards are drawn from libraries (121), put on top of or under them (401.4), searched for in them (701.23) and shuffled (701.24).
 // The mechanic keeps nothing: the libraries are the objects', and the random source is the game's.
 // It asks the game for each thing that is another's, through the interfaces below.
 
@@ -50,17 +50,7 @@ type librarySearching interface {
 	Choose(c Choice) []Option
 }
 
-// handDiscarding is what discarding down to the maximum hand size asks (514.1).
-type handDiscarding interface {
-	HandOf(p PlayerID) []ObjectID // not to be kept
-	MaximumHandSize(p PlayerID) model.HandSize
-	Choose(c Choice) []Option
-	BeginSimultaneous()
-	Move(m objects.ZoneMove) model.LeftZone
-	EndSimultaneous()
-}
-
-// library is the drawing, arranging, searching and shuffling of libraries, and the discarding from hands.
+// library is the drawing, arranging, searching and shuffling of libraries.
 type library struct{}
 
 // cards returns the objects in the player's library, the top one last (401.2); nil for an ID no player has.
@@ -126,24 +116,4 @@ func (library) search(g librarySearching, p PlayerID, f ObjectFilter, resolving 
 	}
 	o, _ := choosing.First(g.Choose(c))
 	return o.Object
-}
-
-// discardToMaximumHandSize has the player discard cards of their hand, which they choose (701.9b), until it holds no more than their maximum hand size (514.1, 402.2).
-// They are discarded as one action, the player choosing all of them first (514.1).
-func (library) discardToMaximumHandSize(g handDiscarding, p PlayerID) {
-	held := len(g.HandOf(p))
-	if held == 0 {
-		return // no maximum is below 0, so the rules in force are read only for a hand that holds a card
-	}
-	size := g.MaximumHandSize(p)
-	if size.NoMaximum || held <= size.Cards {
-		return
-	}
-	excess := held - size.Cards
-	discard := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: excess, Most: excess}
-	g.BeginSimultaneous()
-	for _, o := range g.Choose(discard) {
-		g.Move(objects.ZoneMove{ID: o.Object, Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	}
-	g.EndSimultaneous()
 }
