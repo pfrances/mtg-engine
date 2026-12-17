@@ -108,7 +108,6 @@ type knowingTogether interface {
 type departing interface {
 	Remove(id ObjectID)           // from its zone's list, so that it ceases to exist
 	RemoveFromCombat(id ObjectID) // 506.4
-	HostLeft(id ObjectID)         // what is attached to it becomes unattached as the batch closes (701.3d)
 }
 
 // takingOut is what taking an object out of its zone asks.
@@ -483,7 +482,6 @@ func (z zoneChanges) takeOut(g takingOut, id ObjectID) {
 	g.Remove(id)
 	if g.Zone(id) == zoneBattlefield {
 		g.RemoveFromCombat(id)
-		g.HostLeft(id)
 		g.LayersChanged()
 	}
 }

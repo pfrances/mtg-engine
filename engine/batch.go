@@ -54,15 +54,12 @@ type eventBatch struct {
 	simultaneousDepth int
 	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([replacement.BeforeEvent]); nil before any.
 	before *replacement.Before
-	// leftHosts are the permanents that left the battlefield in the batch, from which what is attached becomes unattached as the batch closes (701.3d).
-	leftHosts []ObjectID
 }
 
 // copyInto returns a copy of the batch that shares with it no memory changed in place, made in what into holds where it is large enough.
 func (b *eventBatch) copyInto(into eventBatch) eventBatch {
 	c := *b // before is shared, as nothing changes it
 	c.events = refill(into.events, b.events)
-	c.leftHosts = refill(into.leftHosts, b.leftHosts)
 	return c
 }
 
@@ -70,7 +67,7 @@ func (b *eventBatch) copyInto(into eventBatch) eventBatch {
 func (b *eventBatch) fingerprintDepth(w batchWriter) { w.Num(b.simultaneousDepth) }
 
 // fingerprintHosts writes the hosts that left in the batch.
-func (b *eventBatch) fingerprintHosts(w batchWriter) { w.ObjectIDs(b.leftHosts) }
+func (b *eventBatch) fingerprintHosts(w batchWriter) { w.ObjectIDs(leftTheBattlefield(b.events)) }
 
 // fingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
 func (b *eventBatch) fingerprintEvents(w batchWriter) {
@@ -122,14 +119,12 @@ func (b *eventBatch) close(g batchClosing) {
 		return
 	}
 	b.simultaneousDepth++
-	for len(b.events) > 0 || len(b.leftHosts) > 0 || g.Unsettled() {
+	for len(b.events) > 0 || g.Unsettled() {
 		b.before = nil
 		events := b.events
 		b.events = nil // a batch of its own for what triggered, which keeps the events
 		g.CollectTriggered(events)
-		if len(b.leftHosts) > 0 {
-			hosts := b.leftHosts
-			b.leftHosts = nil
+		if hosts := leftTheBattlefield(events); len(hosts) > 0 {
 			g.UnattachFrom(hosts)
 		}
 		g.Settle()
@@ -138,8 +133,17 @@ func (b *eventBatch) close(g batchClosing) {
 	b.simultaneousDepth--
 }
 
-// hostLeft notes that the permanent left the battlefield in the batch.
-func (b *eventBatch) hostLeft(id ObjectID) { b.leftHosts = append(b.leftHosts, id) }
+// leftTheBattlefield returns the permanents that left the battlefield in the events, in order: what is attached to one becomes unattached (701.3d).
+// A phased-out permanent that leaves isn't one, as the rules see it come from no zone (702.26d, 702.26k).
+func leftTheBattlefield(events []model.Event) []ObjectID {
+	var ids []ObjectID
+	for _, e := range events {
+		if left, ok := e.(model.LeftZone); ok && left.From == zoneBattlefield {
+			ids = append(ids, left.Object)
+		}
+	}
+	return ids
+}
 
 // readBefore returns the battlefield as it was before the batch's event, as [eventBatch.keepBefore] kept it, or nil.
 func (b *eventBatch) readBefore() *replacement.Before { return b.before }

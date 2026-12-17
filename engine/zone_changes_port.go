@@ -15,7 +15,6 @@ type zoneChangesPort Game
 func (g *zoneChangesPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *zoneChangesPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *zoneChangesPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
-func (g *zoneChangesPort) HostLeft(id ObjectID) { g.batch.hostLeft(id) }
 
 func (g *zoneChangesPort) NoteTriggers(c objects.Card, f *cardtext.Face) objects.Card {
 	g.triggers.noteTriggers(&c, f)
