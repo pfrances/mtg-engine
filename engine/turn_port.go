@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/model"
 )
 
@@ -45,7 +46,7 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 }
 
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
-func (g *turnPort) PhaseInUnder(p PlayerID)              { g.phasing.phaseInUnder((*phasingPort)(g), p) }
+func (g *turnPort) PhaseInUnder(p PlayerID)              { phasing.PhaseInUnder((*phasingPort)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
 func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }

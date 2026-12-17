@@ -1,9 +1,11 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule702_26d_AStartsPhasedOutPermanentPhasesInDuringItsControllersUntapStep checks that a phased-out permanent of a start phases in during the untap step of the player
@@ -65,6 +67,38 @@ func TestRule702_26i_AStartsAuraPhasedOutAlonePhasesInAttached(t *testing.T) {
 	}
 	if !controls(g, 0, bears) {
 		t.Errorf("Permanents(0) = %v, want Grizzly Bears", permanentNames(g, 0))
+	}
+}
+
+// TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone checks 702.26i: Colossus Hammer phased out directly, and the creature it equipped was exiled meanwhile:
+// it phases in unattached. State-based actions would unattach it too (704.5n), so it is read as they are found, when its controller chooses which Tobias Andrion to keep (704.5j).
+func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testing.T) {
+	t.Parallel()
+
+	const bears, hammer = 1, 2
+	var hosts []engine.ObjectID // what the Hammer is attached to, at each choice of the legend rule
+	reading := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionKeepLegendary {
+			hosts = append(hosts, g.AttachedTo(hammer))
+		}
+		return nil
+	}}
+	g := mustStartAt(t, engine.Config{Chooser: reading}, startAt(engine.StepPrecombatMain,
+		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0},
+		engine.Permanent{Card: "Colossus Hammer", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
+		engine.Permanent{Card: tobias, Owner: 0, EnteredUnder: 0, PhasedOut: true},
+		engine.Permanent{Card: tobias, Owner: 0, EnteredUnder: 0},
+	))
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	resolveStack(t, g)
+
+	mustPassUntil(t, g, g.Turn()+2, engine.StepUpkeep)
+
+	if g.IsPhasedOut(hammer) {
+		t.Fatalf("IsPhasedOut(Colossus Hammer) at player 0's next upkeep = true, want false")
+	}
+	if len(hosts) == 0 || slices.ContainsFunc(hosts, func(host engine.ObjectID) bool { return host != 0 }) {
+		t.Errorf("AttachedTo(Colossus Hammer) at each choice of the legend rule = %v, want 0 at least once, and nothing else", hosts)
 	}
 }
 

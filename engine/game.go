@@ -52,8 +52,6 @@ type Game struct {
 	attachment attachment
 	// permanents keeps nothing: the permanents are the objects'.
 	permanents permanents
-	// phasing keeps nothing either.
-	phasing phasing
 	// faces keeps nothing either.
 	faces faces
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.

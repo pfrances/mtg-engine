@@ -289,6 +289,16 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/opening$
+        # Phasing writes how a permanent phased out, which its object keeps.
+        "phasing mechanic":
+          files:
+            - "${base-path}/engine/internal/phasing/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/phasing$
         "turn mechanic":
           files:
             - "${base-path}/engine/internal/turn/**"
