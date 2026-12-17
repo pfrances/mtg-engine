@@ -44,6 +44,29 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerRemovesThatManyLoyaltyCounters(t *
 	}
 }
 
+// TestRule120_3c_DamageDealtToAPlaneswalkerThatIsntACreatureOnlyRemovesLoyaltyCounters checks 120.3c-e: Grizzly Bears and Blighted Agent, which has infect, deal 2 and 1 combat damage to Jace Beleren,
+// which loses three of its five loyalty counters: no damage is marked on it and it gets no -1/-1 counter, as a creature would.
+func TestRule120_3c_DamageDealtToAPlaneswalkerThatIsntACreatureOnlyRemovesLoyaltyCounters(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 0, nil, jaceBeleren())
+	walker := putWalker(g, 1, jace, 5)
+	bears, agent := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Blighted Agent")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1, Planeswalker: walker}, engine.Attack{Attacker: agent, Defender: 1, Planeswalker: walker})
+	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2 {
+		t.Errorf("loyalty counters on Jace Beleren = %d, want 2", got)
+	}
+	if got := g.Counters(walker, engine.CounterKindMinusOneMinusOne); got != 0 {
+		t.Errorf("-1/-1 counters on Jace Beleren = %d, want 0", got)
+	}
+	if got := g.Damage(walker); got != 0 {
+		t.Errorf("damage on Jace Beleren = %d, want 0", got)
+	}
+}
+
 const kaito = "Kaito, Bane of Nightmares"
 
 // kaitoCard is Kaito, Bane of Nightmares, a planeswalker that is a 3/4 creature during its controller's turn.

@@ -300,6 +300,21 @@ func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 	}
 }
 
+// TestRule701_15a_OnlyACreatureIsGoaded checks 701.15a: a spell that goads every permanent of player 1 goads the Grizzly Bears and not the Forest.
+// The catalog's one card that goads, Grenzo, Havoc Raiser, targets a creature, so the spell is of the test's own.
+func TestRule701_15a_OnlyACreatureIsGoaded(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears, forest := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Forest")
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) { ctx.Goad(bears, forest) }))
+	resolveStack(t, g)
+
+	if !g.IsGoaded(bears) || g.IsGoaded(forest) {
+		t.Errorf("IsGoaded(Grizzly Bears), IsGoaded(Forest) = %t, %t, want true, false", g.IsGoaded(bears), g.IsGoaded(forest))
+	}
+}
+
 // TestCreateKeepsItsOwnCopyOfTheObjectsAndPlayersItIsGiven checks #277: what a card passes to Create isn't the effect's to keep, so changing it afterwards changes no effect.
 func TestCreateKeepsItsOwnCopyOfTheObjectsAndPlayersItIsGiven(t *testing.T) {
 	t.Parallel()
