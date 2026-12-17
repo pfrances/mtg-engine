@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -276,7 +277,7 @@ func Simultaneously(g *Game, do func()) {
 // Draw has the player draw a card.
 func Draw(g *Game, p PlayerID) {
 	setUp(g)
-	g.library.draw((*libraryPort)(g), p)
+	libraries.Draw((*librariesPort)(g), p)
 }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.

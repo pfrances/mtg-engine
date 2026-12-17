@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -320,7 +321,7 @@ func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := r.g.library.draw((*libraryPort)(r.g), p); ok && left.To == zoneHand {
+				if left, ok := libraries.Draw((*librariesPort)(r.g), p); ok && left.To == zoneHand {
 					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
 				}
 			}
@@ -509,12 +510,12 @@ func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool
 	if !ok {
 		return 0, false
 	}
-	found = r.g.library.search((*libraryPort)(r.g), p, f, r.object)
+	found = libraries.Search((*librariesPort)(r.g), p, f, r.object)
 	return found, found != 0
 }
 
 func (r *resolution) Shuffle(players ...PlayerID) {
-	r.each(players, func(p PlayerID) { r.g.library.shuffle((*libraryPort)(r.g), p) })
+	r.each(players, func(p PlayerID) { libraries.Shuffle((*librariesPort)(r.g), p) })
 }
 
 func (r *resolution) RemoveUpTo(n int, id ObjectID) int {

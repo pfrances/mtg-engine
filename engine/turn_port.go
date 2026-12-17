@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/discarding"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/model"
 )
 
@@ -58,7 +59,7 @@ func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p PlayerID) { g.permanents.untap((*permanentsPort)(g), p) }
-func (g *turnPort) Draw(p PlayerID)  { g.library.draw((*libraryPort)(g), p) }
+func (g *turnPort) Draw(p PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
 func (g *turnPort) DiscardToHandSize(p PlayerID) {
 	discarding.ToMaximumHandSize((*discardingPort)(g), p)
 }

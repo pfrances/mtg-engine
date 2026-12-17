@@ -12,6 +12,7 @@ import (
 
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/players"
@@ -49,11 +50,12 @@ type Game struct {
 	damage damage
 	// attachment keeps nothing either: what a permanent is attached to is its object's.
 	attachment attachment
-	// library, permanents, phasing and faces keep nothing: the libraries and the permanents are the objects'.
-	library    library
+	// permanents keeps nothing: the permanents are the objects'.
 	permanents permanents
-	phasing    phasing
-	faces      faces
+	// phasing keeps nothing either.
+	phasing phasing
+	// faces keeps nothing either.
+	faces faces
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
@@ -235,13 +237,13 @@ func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
 func (g *Game) LibrarySize(p PlayerID) int {
-	return g.library.size((*libraryPort)(g), p)
+	return libraries.Size((*librariesPort)(g), p)
 }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p PlayerID) []ObjectID {
-	return g.library.cards((*libraryPort)(g), p)
+	return libraries.Cards((*librariesPort)(g), p)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.

@@ -264,6 +264,18 @@ linters:
             - mtg-engine/engine/internal/discarding$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+        # The libraries move cards from and to zones and name the choice of a search.
+        "libraries mechanic":
+          files:
+            - "${base-path}/engine/internal/libraries/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/libraries$
+            - mtg-engine/engine/internal/objects$
         # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
         "opening mechanic":
           files:

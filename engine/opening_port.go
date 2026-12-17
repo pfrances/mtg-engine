@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -26,10 +27,10 @@ func (g *openingPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 }
 
 func (g *openingPort) HandOf(p PlayerID) []ObjectID { return g.objects.Hand(p) }
-func (g *openingPort) Draw(p PlayerID)              { g.library.draw((*libraryPort)(g), p) }
-func (g *openingPort) Shuffle(p PlayerID)           { g.library.shuffle((*libraryPort)(g), p) }
+func (g *openingPort) Draw(p PlayerID)              { libraries.Draw((*librariesPort)(g), p) }
+func (g *openingPort) Shuffle(p PlayerID)           { libraries.Shuffle((*librariesPort)(g), p) }
 func (g *openingPort) PutUnderLibrary(ordered []ObjectID) {
-	g.library.putInOrder((*libraryPort)(g), ordered, true)
+	libraries.PutInOrder((*librariesPort)(g), ordered, true)
 }
 
 func (g *openingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }

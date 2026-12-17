@@ -30,6 +30,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
 - `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
+- `libraries` (121, 401.4, 701.23-24): imports `choosing`, `layers`, `objects`.
 - `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
 - `players` (102, 119): imports `model` alone.
 - `turn` (117, 500-514): imports `model` alone.
