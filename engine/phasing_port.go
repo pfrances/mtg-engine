@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
@@ -22,7 +23,7 @@ func (g *phasingPort) PhaseOut(id ObjectID)                             { g.obje
 func (g *phasingPort) PhaseIn(id ObjectID)                              { g.objects.PhaseIn([]ObjectID{id}) }
 func (g *phasingPort) SetPhased(id ObjectID, s objects.PhasedOutStatus) { g.objects.SetPhased(id, s) }
 func (g *phasingPort) RemoveFromCombat(id ObjectID)                     { g.combat.RemoveFromCombat(id) }
-func (g *phasingPort) Unattach(id ObjectID)                             { g.attachment.unattach((*attachmentPort)(g), id) }
+func (g *phasingPort) Unattach(id ObjectID)                             { attaching.Unattach((*attachingPort)(g), id) }
 func (g *phasingPort) BeginSimultaneous()                               { g.batch.begin() }
 func (g *phasingPort) LayersChanged()                                   { g.settling.layersChanged((*settlingPort)(g)) }
 func (g *phasingPort) EndSimultaneous()                                 { g.batch.end((*batchPort)(g)) }

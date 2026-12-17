@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
@@ -78,7 +79,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		return false
 	}
 	if v.table == nil {
-		return v.g.attachment.canBeAttached((*attachmentPort)(v.g), attachment, to)
+		return attaching.CanBeAttached((*attachingPort)(v.g), attachment, to)
 	}
 	rows := func(id ObjectID) *layers.Row {
 		if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
@@ -95,7 +96,7 @@ func (v *view) CanBeAttached(attachment, to ObjectID) bool {
 		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
 	}
 	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
-	return v.g.attachment.canBeAttachedAs((*attachmentView)(as), a.Characteristics, on.Characteristics.Types, to)
+	return attaching.CanBeAttachedAs((*attachingView)(as), a.Characteristics, on.Characteristics.Types, to)
 }
 
 func (v *view) Graveyard(p PlayerID, f ObjectFilter) []ObjectID {
@@ -383,7 +384,7 @@ func (r *resolution) Goad(ids ...ObjectID) {
 
 func (r *resolution) Attach(attachment, to ObjectID) bool {
 	moved := false
-	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = r.g.attachment.attach((*attachmentPort)(r.g), id, to) })
+	r.together([]ObjectID{attachment}, func(id ObjectID) { moved = attaching.Attach((*attachingPort)(r.g), id, to) })
 	return moved
 }
 

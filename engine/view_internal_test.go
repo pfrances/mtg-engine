@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 )
 
@@ -26,8 +27,8 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	if !v.CanBeAttached(fireWhip, giant) || v.CanBeAttached(fireWhip, bears) {
 		t.Errorf("CanBeAttached(Fire Whip, ...) in a table where player 0 controls it = %t for their Hill Giant, %t for player 1's Grizzly Bears, want true, false", v.CanBeAttached(fireWhip, giant), v.CanBeAttached(fireWhip, bears))
 	}
-	port := (*attachmentPort)(g)
-	if g.attachment.canBeAttached(port, fireWhip, giant) || !g.attachment.canBeAttached(port, fireWhip, bears) {
-		t.Errorf("attachment.canBeAttached(Fire Whip, ...) as the game has it = %t for Hill Giant, %t for Grizzly Bears, want false, true: player 1 controls it", g.attachment.canBeAttached(port, fireWhip, giant), g.attachment.canBeAttached(port, fireWhip, bears))
+	port := (*attachingPort)(g)
+	if attaching.CanBeAttached(port, fireWhip, giant) || !attaching.CanBeAttached(port, fireWhip, bears) {
+		t.Errorf("attaching.CanBeAttached(Fire Whip, ...) as the game has it = %t for Hill Giant, %t for Grizzly Bears, want false, true: player 1 controls it", attaching.CanBeAttached(port, fireWhip, giant), attaching.CanBeAttached(port, fireWhip, bears))
 	}
 }

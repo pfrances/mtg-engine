@@ -241,6 +241,20 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/engine/internal/players$
+        # The attaching reads an Aura in a state, has a player choose what one entering enchants, as the battlefield was before the event, and gives it a new timestamp.
+        "attaching mechanic":
+          files:
+            - "${base-path}/engine/internal/attaching/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/attaching$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
         # Combat reads the rules in force and names the choice it has a player make.
         "combat mechanic":
           files:

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -110,12 +111,12 @@ func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedMove
 }
 
 func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo ObjectID, left model.LeftZone, enters bool) {
-	left, enters = g.attachment.attachingAsItEnters((*attachmentPort)(g), &m)
+	left, enters = attaching.AsItEnters((*attachingPort)(g), &m)
 	return m.AttachTo, left, enters
 }
 
 func (g *zoneChangesPort) Attach(id, to ObjectID) {
-	g.attachment.attach((*attachmentPort)(g), id, to)
+	attaching.Attach((*attachingPort)(g), id, to)
 }
 
 func (g *zoneChangesPort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {

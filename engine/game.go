@@ -48,8 +48,6 @@ type Game struct {
 	counters counters
 	// damage keeps nothing either.
 	damage damage
-	// attachment keeps nothing either: what a permanent is attached to is its object's.
-	attachment attachment
 	// permanents keeps nothing: the permanents are the objects'.
 	permanents permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.

@@ -26,8 +26,9 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods, which its one port in `engine` implements.
+`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `attaching.EnchantMatcher`), which its one port in `engine` implements.
 
+- `attaching` (301.5, 303.4, 701.3, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
 - `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
 - `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.

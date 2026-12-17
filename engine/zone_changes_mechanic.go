@@ -300,7 +300,7 @@ func (z zoneChanges) copyCard(g cardCopying, id ObjectID) ObjectID {
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
-// ([attachment.attachingAsItEnters]); a move a replacement skips (614.6) will too.
+// (attaching.AsItEnters); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([zoneChanges.createToken], 614.16): it records only the entering.
 // It is the lone-move form of [zoneChanges.moveAll], with its steps: proposed ([zoneChanges.proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([zoneChanges.performMove]), in one batch as [zoneChanges.moveAll] makes them; it saves the allocations of a batch of one.
@@ -471,7 +471,7 @@ func (z zoneChanges) removeObject(g ceasing, id ObjectID) {
 
 // takeOut takes the object out of its zone, so that it ceases to exist (400.7). What it was as it left, from whatever zone, is kept as its last known information (608.2h),
 // so that the effects that applied to it no longer change it once they end, and those that begin later never do. A permanent leaves combat too (506.4),
-// and what is attached to it becomes unattached as the event ends ([attachment.unattachFrom], 701.3d).
+// and what is attached to it becomes unattached as the event ends (attaching.UnattachFrom, 701.3d).
 func (z zoneChanges) takeOut(g takingOut, id ObjectID) {
 	if g.Zone(id) == zoneNone {
 		g.Remove(id)
