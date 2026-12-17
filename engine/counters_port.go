@@ -32,7 +32,7 @@ func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
 }
 
 func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
-func (g *countersPort) LayersChanged()           { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *countersPort) LayersChanged()           { g.layers.Changed() }
 
 func (g *countersPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *countersPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }

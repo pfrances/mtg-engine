@@ -127,7 +127,7 @@ func (g *stateBasedActionsPort) KnowTogether(ids []ObjectID) {
 func (g *stateBasedActionsPort) EndEffectsOfLeaving(p PlayerID) {
 	g.effects.endAt((*effectsPort)(g), leftGame(p))
 }
-func (g *stateBasedActionsPort) LayersChanged() { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *stateBasedActionsPort) LayersChanged() { g.layers.Changed() }
 
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
 	return g.triggers.putTriggersOnStack((*triggersPort)(g), order)

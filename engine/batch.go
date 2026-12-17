@@ -101,7 +101,7 @@ func (b *eventBatch) end(g batchClosing) {
 // close closes the batch of events that just happened: it checks them for the triggered abilities they trigger (603.2), which wait to be put on the stack, then forgets them;
 // what was attached to a permanent that left then becomes unattached (701.3d); then the game settles, which may make another batch of events:
 // the batch is closed again until no event is left to check and nothing is left to settle. It closes when the outermost bracket ends: the bracket of an action,
-// or of a mutator of what the layers read, which has no event to record ([settling.changingLayers]).
+// or of a mutator of what the layers read, which has no event to record (layers.Layers.Changed).
 // Checking first, before anything else happens, fixes each ability's controller (603.3a) and the game state its trigger condition reads (603.10),
 // and the battlefield immediately before a leaves-the-battlefield event is what an ability that looks back sees (603.10a): an effect that lapses because of the event
 // (611.2b) comes after it, so a look-back sees the controllers as they were. The cost is that an ability that doesn't look back and triggers in the batch of a lapse sees

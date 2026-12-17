@@ -29,7 +29,7 @@ type Checks struct {
 	// fails at the same read each time it is played.
 	RecomputeEvery int
 	// Report is told of each difference a check finds, as it finds it, and of each act that ends with the game unsettled, a change to what the layers read having closed
-	// no batch, which costs a bool; the game goes on as it would unchecked. It is called in the middle of an act and must not call the game's methods:
+	// no batch, which costs a comparison; the game goes on as it would unchecked. It is called in the middle of an act and must not call the game's methods:
 	// the error says what it is about. Clones share it and may go on in goroutines of their own, so it must be safe for concurrent use.
 	// [NewGame] and [NewGameAt] refuse a check without it.
 	Report func(error)
@@ -38,7 +38,7 @@ type Checks struct {
 // checking reports whether a flag of the checks is set, each of which needs a [Checks.Report].
 func (c *Checks) checking() bool { return c.Replay || c.Cards || c.RecomputeEvery > 0 }
 
-// errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it ([settling.changingLayers]).
+// errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it ([layers.Layers.Changed]).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
 
 // errRecomputed is what [Checks.Report] is told when a read from a cache or a fast path differs from what is computed again: the layers' sentinel, which theirs wrap too.
@@ -50,7 +50,7 @@ func (g *Game) checkAct() {
 	if g.checks.Report == nil {
 		return
 	}
-	if g.settling.isUnsettled() && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
+	if g.settling.isUnsettled(g.layers.Changes()) && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
 		g.checks.Report(errUnsettled)
 	}
 	if g.checks.Replay {

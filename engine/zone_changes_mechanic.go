@@ -548,7 +548,7 @@ func (zoneChanges) recomputeTogether(g interface {
 
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
 func (zoneChanges) setTapped(g tapping, id ObjectID, tapped bool) {
-	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([settling.changingLayers])
+	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
 	g.SetTapped(id, tapped)

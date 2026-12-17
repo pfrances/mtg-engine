@@ -63,7 +63,7 @@ func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.Forg
 
 func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
-func (g *zoneChangesPort) LayersChanged()           { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *zoneChangesPort) LayersChanged()           { g.layers.Changed() }
 func (g *zoneChangesPort) RemoveFromCombat(id ObjectID) {
 	g.combat.RemoveFromCombat(id)
 }

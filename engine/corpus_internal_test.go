@@ -423,7 +423,7 @@ func layeredStates(t *testing.T) []state {
 	}
 	leaving.batch.begin()
 	leaving.players.Leave(1)
-	leaving.settling.layersChanged((*settlingPort)(leaving))
+	leaving.layers.Changed()
 
 	// Values that read the game once their effect has started, each depending on another, in a loop (613.8a-b). No catalog card does this.
 	loop := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -571,7 +571,7 @@ func combatStates(t *testing.T) []state {
 	departed := between.Clone()
 	departed.batch.begin()
 	departed.players.Leave(1)
-	departed.settling.layersChanged((*settlingPort)(departed))
+	departed.layers.Changed()
 	add("a defending player leaving", departed)
 
 	return states
@@ -604,7 +604,7 @@ func counterStates(t *testing.T) []state {
 	left := g.Clone()
 	left.batch.begin()
 	left.players.Leave(2)
-	left.settling.layersChanged((*settlingPort)(left))
+	left.layers.Changed()
 
 	return []state{{name: "counters", game: g}, {name: "a player with counters gone", game: left}}
 }
@@ -734,7 +734,6 @@ func settlingStates(t *testing.T) []state {
 	ended := lent.Clone()
 	ended.effects.effects = nil
 	ended.layers.Changed()
-	ended.settling.unsettled = true
 
 	// Control lent for as long as there is a creature: once every one has died, the effect ends as the batch closes, before the change of control is noted (611.2b, 302.6).
 	loaned := mustCorpusGame(t, DefaultChooser{}, 2)

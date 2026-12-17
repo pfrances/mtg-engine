@@ -75,8 +75,19 @@ func (l *Layers) Tick() cardtext.Timestamp {
 // nor is how many changes it took.
 func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 
-// Changed starts a new generation: something the layers read of the battlefield has changed, so its table and its summary must be computed again.
+// Changed tells the layers that something they read of the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
+// and the game settles what the rules make of the change at once (engine's settling), as the count differs from the one it last settled at ([Layers.Changes]).
+// What the layers read of the battlefield changes only where this is called: a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
+// another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended, a player leaving the game,
+// whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first. A [model.Continuous] reads nothing else.
+// Control is one of the continuous effects it reads: it changes with them.
+//
+// The game settles as a batch of events closes, so one must close after each call: whoever makes the change brackets it and calls this before the bracket ends,
+// or records an event after it, as a turn beginning does with its first step. An act that ends with a change not settled is told to the game's checks (engine's Checks.Report).
 func (l *Layers) Changed() { l.changes++ }
+
+// Changes returns how many changes the layers were told of ([Layers.Changed]), by which the game tells whether one happened since it last settled.
+func (l *Layers) Changes() int { return l.changes }
 
 // Characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Layers.applyLayers].

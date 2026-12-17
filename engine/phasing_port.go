@@ -25,5 +25,5 @@ func (g *phasingPort) SetPhased(id ObjectID, s objects.PhasedOutStatus) { g.obje
 func (g *phasingPort) RemoveFromCombat(id ObjectID)                     { g.combat.RemoveFromCombat(id) }
 func (g *phasingPort) Unattach(id ObjectID)                             { attaching.Unattach((*attachingPort)(g), id) }
 func (g *phasingPort) BeginSimultaneous()                               { g.batch.begin() }
-func (g *phasingPort) LayersChanged()                                   { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *phasingPort) LayersChanged()                                   { g.layers.Changed() }
 func (g *phasingPort) EndSimultaneous()                                 { g.batch.end((*batchPort)(g)) }

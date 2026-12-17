@@ -31,7 +31,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.stackResolving":      "resolving",
 	"engine.stateBasedActions":   "over winner",
 	"engine.eventBatch":          "events simultaneousDepth before",
-	"engine.settling":            "unsettled controlledByEffects",
+	"engine.settling":            "settledAt controlledByEffects", // settledAt is written as whether there were changes since.
 	"layers.Layers":              "clock -changes -derived",
 	"turn.Turn":                  "active priority passes step number",
 	"objects.Table":              "cards byID battlefield phasedOut stack exile byOwner -lastKnownFree",

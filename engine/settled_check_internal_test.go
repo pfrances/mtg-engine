@@ -25,7 +25,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 				g.chooser = unanswering{}
 			}
 			if err := g.act(func(g *Game) error {
-				g.settling.layersChanged((*settlingPort)(g))
+				g.layers.Changed()
 				if test.waits {
 					g.ask(Choice{Player: 0, Options: []Option{{Kind: OptionKindNumber, Number: 1}, {Kind: OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
 				}
