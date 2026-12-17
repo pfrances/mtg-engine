@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 )
 
@@ -20,7 +21,7 @@ var ErrNoActivatedAbility = errors.New("permanent has no such activated ability"
 var ErrCantActivateNow = errors.New("can't activate this ability now")
 
 // ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2).
-var ErrCantActivate = errors.New("a rule in force prohibits activating the ability")
+var ErrCantActivate = rules.ErrCantActivate
 
 // ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
