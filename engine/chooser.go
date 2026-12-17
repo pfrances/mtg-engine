@@ -35,7 +35,7 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 	case c.Purpose.Action == model.ActionMulligan:
 		return nil, true // keeps the hand, which is what choosing none does
 	case c.Purpose.Action == model.ActionAssignDamage:
-		return d.assignDamage(g, c), true
+		return d.assignDamage(c), true
 	case c.Purpose.Action == model.ActionPreventDamage:
 		return d.preventDamage(c), true
 	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (Option{Kind: OptionKindPlayer, Player: c.Player}):
@@ -49,13 +49,13 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 }
 
 // assignDamage assigns lethal damage to each blocker in turn, and the rest to the last option: what is attacked, for an attacker with trample (702.19b), unless it is one of the blockers, or else the last blocker;
-// lethal damage is as [combat.Combat.LethalDamage] says.
-func (DefaultChooser) assignDamage(g *Game, c Choice) []int {
+// lethal damage is the number of the blocker's option.
+func (DefaultChooser) assignDamage(c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		n := c.Most - len(chosen)
 		if i < len(c.Options)-1 {
-			n = min(n, g.combat.LethalDamage((*combatPort)(g), c.Object, o.Object))
+			n = min(n, o.Number)
 		}
 		chosen = append(chosen, slices.Repeat([]int{i}, n)...)
 	}

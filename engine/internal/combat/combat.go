@@ -550,17 +550,18 @@ func (c *Combat) DealCombatDamage(g interface {
 	damaging
 }) {
 	var dealt []model.ProposedDamage
-	for _, a := range c.attacks { // 506.4: an attacker that left the battlefield is no longer listed (RemoveFromCombat)
-		if !c.assignsCombatDamage(g, a.Attacker) {
-			continue
+	// 506.4: an attacker that left the battlefield is no longer listed (RemoveFromCombat)
+	pending := slices.DeleteFunc(slices.Clone(c.attacks), func(a Attack) bool { return !c.assignsCombatDamage(g, a.Attacker) })
+	for len(pending) > 0 {
+		// TODO(#369): attackers with trample that each attack the blocker of another, in a loop, wait for each other, and the first declared doesn't count what the others will assign.
+		next := max(slices.IndexFunc(pending, func(a Attack) bool { return !c.waitsForAnother(g, a, pending) }), 0)
+		a := pending[next]
+		pending = slices.Delete(pending, next, next+1)
+		if c.blocked(a) {
+			dealt = append(dealt, c.assignToBlockers(g, a, dealt)...)
+		} else if to, ok := c.attacked(g, a); ok {
+			dealt = append(dealt, damageTo(a.Attacker, g.Power(a.Attacker), to)) // 510.1b: no damage if it isn't attacking anything
 		}
-		if !slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Attacker == a.Attacker }) {
-			if to, ok := c.attacked(g, a); ok {
-				dealt = append(dealt, damageTo(a.Attacker, g.Power(a.Attacker), to)) // 510.1b: no damage if it isn't attacking anything
-			}
-			continue
-		}
-		dealt = append(dealt, c.assignToBlockers(g, a)...)
 	}
 	for _, b := range c.blocks {
 		if !c.blocking(g, b) || !c.assignsCombatDamage(g, b.Blocker) {
@@ -572,6 +573,26 @@ func (c *Combat) DealCombatDamage(g interface {
 		c.struckFirst = slices.DeleteFunc(c.creaturesInCombat(g), func(id model.ObjectID) bool { return !c.assignsCombatDamage(g, id) })
 	}
 	g.DealDamage(dealt)
+}
+
+// waitsForAnother reports whether the damage of one of the pending attacks is to be assigned before that of this one, as it can count toward the lethal damage of a creature
+// that blocks this one (702.19b): the pending one can be assigned to the planeswalker it attacks, which blocks this one. An attack whose planeswalker blocks it waits for itself,
+// so is made once no other is left to make first; none waits for it, as that planeswalker blocks no other.
+func (c *Combat) waitsForAnother(g board, a Attack, pending []Attack) bool {
+	blockers := c.blockersOf(g, a.Attacker)
+	return slices.ContainsFunc(pending, func(other Attack) bool {
+		return slices.Contains(blockers, other.Planeswalker) && c.canDamageAttacked(g, other)
+	})
+}
+
+// canDamageAttacked reports whether the attacker can assign combat damage to what it attacks: unblocked (510.1b), or with trample (702.19b, 702.19d).
+func (c *Combat) canDamageAttacked(g board, a Attack) bool {
+	return g.HasKeyword(a.Attacker, model.KeywordTrample) || !c.blocked(a)
+}
+
+// blocked reports whether the attacker is blocked, which it stays though the creatures that block it leave combat (509.1h).
+func (c *Combat) blocked(a Attack) bool {
+	return slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Attacker == a.Attacker })
 }
 
 // blocking reports whether the block's creature is still a blocker in combat: on the battlefield and not removed from it (506.4).
@@ -625,11 +646,12 @@ func (c *Combat) creaturesInCombat(g permanents) []model.ObjectID {
 
 // assignToBlockers divides the combat damage of the blocked attack among the creatures still blocking it, as the attacking player chooses (510.1c),
 // and, for an attacker with trample, the player or planeswalker it attacks, once each blocker is assigned lethal damage (702.19b, [Combat.LegalDivision]);
-// what it attacks is assigned all of it once no creature is blocking it anymore (702.19d).
+// what it attacks is assigned all of it once no creature is blocking it anymore (702.19d). assigned is the damage the other creatures have assigned in the step so far;
+// the number of each blocker's option is the damage lethal to it ([Combat.lethalDamage]).
 func (c *Combat) assignToBlockers(g interface {
 	board
 	choices
-}, a Attack) []model.ProposedDamage {
+}, a Attack, assigned []model.ProposedDamage) []model.ProposedDamage {
 	blockers := c.blockersOf(g, a.Attacker)
 	power := g.Power(a.Attacker)
 	switch {
@@ -645,7 +667,10 @@ func (c *Combat) assignToBlockers(g interface {
 		Player: g.Controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
 		Options: choosing.ObjectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}
-	if to, ok := c.attacked(g, a); ok && g.HasKeyword(a.Attacker, model.KeywordTrample) && !slices.Contains(choice.Options, to) {
+	for i, id := range blockers {
+		choice.Options[i].Number = c.lethalDamage(g, a.Attacker, id, assigned)
+	}
+	if to, ok := c.attacked(g, a); ok && g.HasKeyword(a.Attacker, model.KeywordTrample) && !slices.Contains(blockers, to.Object) {
 		choice.Options = append(choice.Options, to) // 702.19b; a planeswalker that blocks its attacker is there already, and may be assigned any of it as a blocker, even less than is lethal to each (510.1c)
 	}
 	dealt := make([]model.ProposedDamage, len(choice.Options))
@@ -658,30 +683,35 @@ func (c *Combat) assignToBlockers(g interface {
 	return dealt
 }
 
-// LethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6),
-// and 1 from a source with deathtouch if any is left (702.2c, 702.19b). The damage other creatures assign to it in the same combat damage step counts too (702.19b),
-// but a blocker blocks one creature (509.1a), so none does. Abilities that would change the damage dealt aren't taken into account (702.19b).
-func (c *Combat) LethalDamage(g board, source, id model.ObjectID) int {
-	lethal := max(g.Toughness(id)-g.Damage(id), 0)
+// lethalDamage returns the damage that is lethal to the creature for a source assigning combat damage to it: what its toughness leaves after the damage marked on it (120.6)
+// and the damage other creatures have assigned to it in the same combat damage step, which is lethal whatever its amount from a source with deathtouch (702.19b, 702.2c),
+// and 1 from a source with deathtouch if any is left (702.2c). Abilities that would change the damage dealt aren't taken into account (702.19b).
+func (c *Combat) lethalDamage(g board, source, id model.ObjectID, assigned []model.ProposedDamage) int {
+	lethal := g.Toughness(id) - g.Damage(id)
+	for _, d := range assigned {
+		if d.To != model.RecipientObject(id) || d.Amount <= 0 {
+			continue
+		}
+		if g.HasKeyword(d.Source, model.KeywordDeathtouch) {
+			return 0
+		}
+		lethal -= d.Amount
+	}
 	if lethal > 0 && g.HasKeyword(source, model.KeywordDeathtouch) {
 		return 1
 	}
-	return lethal
+	return max(lethal, 0)
 }
 
 // LegalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow:
-// damage is assigned to the player or planeswalker it attacks, the option after its blockers, only if each blocker is assigned lethal damage (702.19b).
-func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) bool {
-	blockers := c.blockersOf(g, choice.Object)
-	if !slices.Contains(chosen, len(blockers)) {
+// damage is assigned to the player or planeswalker it attacks, the option after its blockers, only if each blocker is assigned lethal damage, the number of its option (702.19b).
+func (c *Combat) LegalDivision(g permanents, choice *choosing.Choice, chosen []int) bool {
+	blockers := len(c.blockersOf(g, choice.Object))
+	if !slices.Contains(chosen, blockers) {
 		return true
 	}
-	assigned := make([]int, len(choice.Options))
-	for _, i := range chosen {
-		assigned[i]++
-	}
-	for i, id := range blockers {
-		if assigned[i] < c.LethalDamage(g, choice.Object, id) {
+	for i, o := range choice.Options[:blockers] {
+		if choosing.TimesChosen(chosen, i) < o.Number {
 			return false
 		}
 	}
