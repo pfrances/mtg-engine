@@ -1,5 +1,5 @@
 // Package statebased performs the state-based actions (704), each time a player would receive priority (117.5). A player who loses leaves the game (800.4),
-// which ends once one player or none is left in it (104.2a, 104.4a).
+// which ends as soon as one player or none is left in it (104.2a, 104.4a): nothing more is asked of anyone then (104.1).
 // It keeps nothing: what they change is the objects' and the players'. It asks the game for each thing that is another's, through the interfaces it declares.
 package statebased
 
@@ -125,6 +125,7 @@ type batch interface {
 // acting is how the state-based actions found are performed, the players who lose leaving the game too.
 type acting interface {
 	batch
+	EndIfDecided() bool                                                         // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
 	LeaveGame(players []model.PlayerID)                                         // at once (800.4a)
 	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)            // 704.5q
 	RemoveObject(id model.ObjectID)                                             // 704.5d-e
@@ -143,7 +144,6 @@ type performing interface {
 type priorityPerforming interface {
 	performing
 	PutTriggersOnStack(order []model.PlayerID) bool // those waiting, in the given player order (603.3)
-	EndIfDecided()                                  // the game, once one player or none is left in it (104.2a, 104.4a)
 }
 
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
@@ -154,33 +154,32 @@ const commanderDamageToLose = 21
 
 // BeforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
-// Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
+// Once the game is over, it does neither (104.1).
 // It returns whether any state-based action was performed or any ability put on the stack, and whether the passes so far no longer tell
 // whether everyone has passed in succession: a player left the game, or an ability went on the stack.
 func BeforePriority(g priorityPerforming) (acted, restart bool) {
 	for {
-		performed, playerLeft := PerformUntilNone(g)
+		performed, playerLeft, over := PerformUntilNone(g)
 		acted = acted || performed
 		restart = restart || playerLeft
-		if !g.PutTriggersOnStack(g.InAPNAPOrder(g.Active())) {
+		if over || !g.PutTriggersOnStack(g.InAPNAPOrder(g.Active())) {
 			break
 		}
 		acted, restart = true, true // 603.3b: the game checks state-based actions again
 	}
-	g.EndIfDecided()
 	return acted, restart
 }
 
-// PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3).
-// It reports whether it performed any, and whether a player left the game.
-func PerformUntilNone(g performing) (performed, left bool) {
+// PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3),
+// or until an event leaves one player or none in the game, which ends it at once (104.2a, 104.4a). It reports whether it performed any, and whether a player left the game, and whether the game is over.
+func PerformUntilNone(g performing) (performed, left, over bool) {
 	for {
 		p, l := perform(g)
-		left = left || l
-		if !p {
-			return performed, left
+		performed, left = performed || p, left || l
+		over = g.EndIfDecided()
+		if over || !p {
+			return performed, left, over
 		}
-		performed = true
 	}
 }
 

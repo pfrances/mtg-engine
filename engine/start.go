@@ -107,7 +107,7 @@ type Permanent struct {
 }
 
 // NewGameAt starts a game at the start, as configured.
-// In one act it first performs state-based actions until none applies, as the last priority before the step would have (704.3); the abilities they trigger wait for the first priority (603.3),
+// In one act it first performs state-based actions until none applies or the game is over, as the last priority before the step would have (704.3); the abilities they trigger wait for the first priority (603.3),
 // which comes after the step's turn-based actions: at a declare attackers step, after the attackers are declared.
 // Then it begins the step as a game does: the step's turn-based actions (703.4), the abilities that trigger at its beginning, then state-based actions
 // and triggered abilities before the active player receives priority (117.3a, 117.5). An untap step goes on to the upkeep (502.4).
@@ -125,7 +125,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 	return g, g.act(func(g *Game) error {
 		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 		switch {
-		case g.outcome.Decide(g.players):
+		case g.outcome.Over():
 		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:

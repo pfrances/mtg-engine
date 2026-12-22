@@ -237,7 +237,7 @@ func ExilePermanent(g *Game, id ObjectID) {
 	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
-// PerformStateBasedActions performs state-based actions until none applies (704.3), as the game does before a player would receive priority.
+// PerformStateBasedActions performs state-based actions until none applies or the game is over (704.3, 104.1), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) {
 	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
 		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
