@@ -95,7 +95,8 @@ type results interface {
 
 // Deal deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
 // and the replacement and prevention effects of all of them are applied before any is dealt (120.4b, 616.1), the choices players make for them in APNAP order,
-// after the choices of which damage a shield prevents (615.7); then each is dealt as they have made it ([dealOne]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
+// after the choices of which damage a shield prevents (615.7); then each is dealt as they have made it ([dealOne]), to recipients of the types they have before any of it is ([recipientTypes]),
+// and planeswalkers lose their loyalty counters once all of it has had its other results ([removeLoyalty]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.
 func Deal(g dealing, dealt []model.ProposedDamage) {
 	if !slices.ContainsFunc(dealt, func(d model.ProposedDamage) bool { return isDamageEvent(g, d) }) {
@@ -114,9 +115,26 @@ func Deal(g dealing, dealt []model.ProposedDamage) {
 		g.ChooseShielded(events)
 	}
 	g.ReplaceAll(events)
+	types := recipientTypes(g, events)
 	for i := range events {
-		dealOne(g, events[i].Event)
+		dealOne(g, events[i].Event, types[i])
 	}
+	for i := range events {
+		removeLoyalty(g, events[i].Event, types[i])
+	}
+}
+
+// recipientTypes returns, for each damage, the types of the permanent it is dealt to, none for damage to a player. They are read before any of the damage is dealt:
+// its results follow from what the recipient is as it is dealt (120.3), all of it at once (510.2), and the results of one can change that,
+// as a -1/-1 counter does to a planeswalker that is a creature only while it has none.
+func recipientTypes(g characteristics, events []replacement.Process[model.ProposedDamage]) []model.TypeSet {
+	types := make([]model.TypeSet, len(events))
+	for i := range events {
+		if permanent, ok := events[i].Event.To.Object(); ok {
+			types[i] = g.Types(permanent)
+		}
+	}
+	return types
 }
 
 // isDamageEvent reports whether the damage would be an event: dealt ([isDealt], 120.8), and not to a player who has left the game (800.4e).
@@ -126,14 +144,14 @@ func isDamageEvent(g departures, d model.ProposedDamage) bool {
 }
 
 // dealOne deals the damage, as the replacement and prevention effects have made it, as part of [Deal], and records it as an event; damage they have left at 0,
-// as a prevention effect that prevents all of it does, isn't dealt (615.6, 120.8). Following 120.3:
+// as a prevention effect that prevents all of it does, isn't dealt (615.6, 120.8). Following 120.3, with the types of the permanent it is dealt to, if any:
 // damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
-// damage to a planeswalker removes that many loyalty counters from it (120.3c), and nothing else: it isn't dealt to its controller;
+// damage to a planeswalker that isn't a creature has no other result than the loyalty counters it loses ([removeLoyalty]): it isn't dealt to its controller;
 // damage to another permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
 // Damage from a source with lifelink makes its controller gain that much life at the same time (120.3f).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
-func dealOne(g results, d model.ProposedDamage) {
+func dealOne(g results, d model.ProposedDamage, types model.TypeSet) {
 	if !isDealt(d) {
 		return
 	}
@@ -154,11 +172,8 @@ func dealOne(g results, d model.ProposedDamage) {
 	if gainer := g.Controller(d.Source); source.Keywords.Has(model.KeywordLifelink) && g.InGame(gainer) {
 		g.GainLife(gainer, d.Amount) // 702.15b, 120.3f
 	}
-	if !toPlayer && g.Types(permanent).Has(model.CardTypePlaneswalker) {
-		g.RemoveCounters(permanent, model.CounterKindLoyalty, min(d.Amount, g.CountersOn(permanent).Of(model.CounterKindLoyalty))) // 120.3c, on a creature planeswalker with 120.3d-e
-		if !g.Types(permanent).Has(model.CardTypeCreature) {
-			return
-		}
+	if types.Has(model.CardTypePlaneswalker) && !types.Has(model.CardTypeCreature) {
+		return
 	}
 	switch {
 	case toPlayer && infect:
@@ -170,6 +185,16 @@ func dealOne(g results, d model.ProposedDamage) {
 	default:
 		g.MarkDamage(permanent, d.Amount) // 120.3e
 	}
+}
+
+// removeLoyalty removes from the planeswalker the damage is dealt to that many loyalty counters (120.3c), as part of [Deal]. It comes after the other results of all the damage dealt at once,
+// so that the replacement effects that modify those (120.4c), as one of the -1/-1 counters put on a creature does, find the recipient as it was, a creature while it has loyalty counters included.
+func removeLoyalty(g results, d model.ProposedDamage, types model.TypeSet) {
+	if !isDealt(d) || !types.Has(model.CardTypePlaneswalker) {
+		return
+	}
+	permanent, _ := d.To.Object()
+	g.RemoveCounters(permanent, model.CounterKindLoyalty, min(d.Amount, g.CountersOn(permanent).Of(model.CounterKindLoyalty)))
 }
 
 // cantBePrevented reports whether a rule in force says damage can't be prevented ([model.DamageCantBePrevented], 615.12): all damage, as no such rule has a scope.
