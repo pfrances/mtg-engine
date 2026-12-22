@@ -68,3 +68,13 @@ func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCou
 
 func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *countersPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
+func (g *countersPort) FaceUp(id ObjectID) *cardtext.Face {
+	return g.layers.FaceUp((*layersPort)(g), id)
+}
+func (g *countersPort) HasKeyword(id ObjectID, k Keyword) bool {
+	return g.layers.HasKeyword((*layersPort)(g), id, k)
+}
+func (g *countersPort) LifeSymbols(id ObjectID) int {
+	return g.objects.Object(id).Cast().LifeSymbols
+}
+func (g *countersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }

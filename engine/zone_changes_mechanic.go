@@ -156,13 +156,9 @@ type attachingOnEntry interface {
 	Attach(id, to ObjectID)
 }
 
-// counterEntering is what putting on a permanent the counters it enters with asks (614.1c, 122.6).
-type counterEntering interface {
-	FaceUp(id ObjectID) *cardtext.Face
-	HasKeyword(id ObjectID, k Keyword) bool
-	LifeSymbols(id ObjectID) int // the Phyrexian mana symbols of its cost paid with life (107.4f)
-	Controller(id ObjectID) PlayerID
-	PutCountersOn(putter PlayerID, id ObjectID, c model.Counters)
+// enteringWithCounters is how what entered gets the counters it enters with.
+type enteringWithCounters interface {
+	EnterWithCounters(id ObjectID, c model.Counters) // c are those the replacement effects of its entering gave it
 }
 
 // becoming is what the new object a zone change makes is made of.
@@ -187,7 +183,7 @@ type moveMaking interface {
 	becoming
 	arriving
 	attachingOnEntry
-	counterEntering
+	enteringWithCounters
 }
 
 // zoneMoving is what one zone change asks.
@@ -410,7 +406,7 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 		g.PutOnBottom(moved) // 401.4
 	}
 	if to == zoneBattlefield {
-		z.entersWithCounters(g, moved, p.Counters)
+		g.EnterWithCounters(moved, p.Counters)
 	}
 	if m.AttachTo != 0 {
 		g.Attach(moved, m.AttachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
@@ -422,25 +418,6 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	g.Record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
 	return left
 }
-
-// entersWithCounters has the permanent that entered put on itself the counters it enters with (614.1c, 122.6), at once, through the replacement effects that apply
-// to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
-// as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
-func (zoneChanges) entersWithCounters(g counterEntering, id ObjectID, c model.Counters) {
-	if f := g.FaceUp(id); f.Types.Has(CardTypePlaneswalker) {
-		n := f.Loyalty
-		if g.HasKeyword(id, KeywordCompleated) {
-			n -= compleatedLoyalty * g.LifeSymbols(id)
-		}
-		c = c.With(CounterKindLoyalty, c.Of(CounterKindLoyalty)+n)
-	}
-	if !c.IsZero() {
-		g.PutCountersOn(g.Controller(id), id, c)
-	}
-}
-
-// compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
-const compleatedLoyalty = 2
 
 // removeObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
 // It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
