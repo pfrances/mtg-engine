@@ -99,7 +99,7 @@ func (c *OracleCard) Forms() []CastForm { return slices.Clone(c.forms) }
 // which it may be cast as (716.3).
 func Adventurer(card, adventure *OracleCard) *OracleCard {
 	a := adventure.faces[0]
-	c := &OracleCard{faces: slices.Concat(card.faces, adventure.faces), forms: []CastForm{{Form: FormAdventure, Values: a}}, layout: LayoutAdventurer, missing: slices.Concat(card.missing, adventure.missing)}
+	c := &OracleCard{faces: slices.Concat(card.faces, adventure.faces), forms: []CastForm{{Form: FormAdventure, Values: a}}, layout: LayoutAdventurer, err: cmp.Or(card.err, adventure.err), missing: slices.Concat(card.missing, adventure.missing)}
 	if !FormAdventure.fits(a) {
 		c.err = errors.New("an Adventure that isn't an instant or sorcery Adventure") // 205.3k, 716.3b
 	}
@@ -125,7 +125,7 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 			both.Abilities = []Ability{SpellAbility{Effect: Fuse(ls, rs)}}
 		}
 	}
-	c := &OracleCard{faces: []CopiableValues{both, l, r}, layout: LayoutSplit, forms: []CastForm{{Form: FormLeftHalf, Values: l}, {Form: FormRightHalf, Values: r}}, missing: slices.Concat(left.missing, right.missing)}
+	c := &OracleCard{faces: []CopiableValues{both, l, r}, layout: LayoutSplit, forms: []CastForm{{Form: FormLeftHalf, Values: l}, {Form: FormRightHalf, Values: r}}, err: cmp.Or(left.err, right.err), missing: slices.Concat(left.missing, right.missing)}
 	if fuse {
 		c.forms = append(c.forms, CastForm{Form: FormFused, Values: both})
 	}
