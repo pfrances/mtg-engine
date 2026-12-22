@@ -383,6 +383,40 @@ func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T
 	}
 }
 
+// TestCheckReportsTheErrorsOfTheCardsCombined checks (issue 356) that a card built from two others is rejected if either was built badly.
+func TestCheckReportsTheErrorsOfTheCardsCombined(t *testing.T) {
+	t.Parallel()
+
+	// The parts are those of real cards.
+	giant := model.Permanent(cardNamed(t, "Bonecrusher Giant"))
+	stomp := model.Instant(oracleCardNamed(t, "Bonecrusher Giant").Forms()[0].Values)
+	halves := oracleCardNamed(t, "Far // Away").Forms()
+	far, away := model.Instant(halves[0].Values), model.Instant(halves[1].Values)
+	// badlyBuilt returns card given an Adventure without the subtype, which Adventurer refuses: it keeps card's characteristics and carries the error.
+	badlyBuilt := func(card *model.OracleCard) *model.OracleCard { return model.Adventurer(card, far) }
+	tests := []struct {
+		name    string
+		card    *model.OracleCard
+		wantErr bool
+	}{
+		{name: "adventurer", card: model.Adventurer(giant, stomp)},
+		{name: "adventurer_card", card: model.Adventurer(badlyBuilt(giant), stomp), wantErr: true},
+		{name: "adventurer_adventure", card: model.Adventurer(giant, badlyBuilt(stomp)), wantErr: true},
+		{name: "split", card: model.Split(far, away, false)},
+		{name: "split_left", card: model.Split(badlyBuilt(far), away, false), wantErr: true},
+		{name: "split_right", card: model.Split(far, badlyBuilt(away), false), wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := tc.card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 // TestRule601_3a_OnlyThePermissionFilterIsBlindToX checks 601.3a, 601.2f: the same filter, which reads the mana value with X chosen, is rejected as the filter
 // of a permission to cast, which applies before X is chosen, and accepted as the filter of a cost effect, which applies after.
 func TestRule601_3a_OnlyThePermissionFilterIsBlindToX(t *testing.T) {
