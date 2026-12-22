@@ -69,7 +69,7 @@ func (w *writer) game() {
 	g.effects.fingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
 	g.stackResolving.fingerprint((*mechanicWriter)(w))
-	g.settling.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
+	g.batch.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
 	g.objects.FingerprintTriggerKinds((*mechanicWriter)(w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append

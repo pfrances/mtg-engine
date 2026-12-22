@@ -6,6 +6,8 @@ import (
 )
 
 // The batch is what happens at once (603.2, 704.3): its events, checked for triggered abilities together as it closes, after which the game settles.
+// Settling is what the Comprehensive Rules make of a change to the game at once, which aren't state-based actions:
+// effects that end (611.2b), control that changed (302.6, 506.4) and what a player who left controls (800.4c).
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // batchUnwinding is what tells that an act is unwound, during which nothing closes ([driver.stop]).
@@ -23,10 +25,39 @@ type batchAttachments interface {
 	UnattachFrom(hosts []ObjectID)
 }
 
-// batchSettlement is how the game settles as a batch closes.
+// batchChanges is what says whether there is something to settle.
+type batchChanges interface {
+	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
+}
+
+// batchEffects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
+type batchEffects interface {
+	BatchCloses()
+}
+
+// batchControl is how the changes of control are noted, the permanents' own to tell (302.6).
+type batchControl interface {
+	NoteControlChanges() []controlled // each permanent whose controller changed, with who controlled it before
+}
+
+// batchCombat is how what changed controllers, or stopped being a creature or a planeswalker, leaves combat (506.4).
+type batchCombat interface {
+	RemoveFromCombat(id ObjectID)
+	RemoveWhatStoppedBeing()
+}
+
+// batchLeaving is how what a player who left would be left controlling is exiled (800.4c).
+type batchLeaving interface {
+	ExileWhatLeftPlayersControl(changed []controlled) // changed are the permanents whose controller changed, with who controlled each before
+}
+
+// batchSettlement is what settling the game asks.
 type batchSettlement interface {
-	Unsettled() bool // something the layers read changed since the game last settled
-	Settle()
+	batchChanges
+	batchEffects
+	batchControl
+	batchCombat
+	batchLeaving
 }
 
 // batchClosing is what closing a batch asks.
@@ -43,9 +74,10 @@ type batchWriter interface {
 	Line(part string)
 	Event(e model.Event)
 	Before(b *replacement.Before)
+	Flag(v bool)
 }
 
-// eventBatch is the batch of events happening now.
+// eventBatch is the batch of events happening now, and when the game last settled.
 type eventBatch struct {
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
 	// which simultaneousDepth counts the nesting of (see [eventBatch.begin]); empty between batches.
@@ -53,6 +85,9 @@ type eventBatch struct {
 	simultaneousDepth int
 	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([replacement.BeforeEvent]); nil before any.
 	before *replacement.Before
+	// settledAt is how many changes there had been to what the layers read ([layers.Layers.Changes]) as the game last settled ([eventBatch.settle]). While there have been more,
+	// something is left to settle, which the batch that closes next does, whether or not it has an event. Between acts nothing is: the act that made a change closed a batch.
+	settledAt int
 }
 
 // copyInto returns a copy of the batch that shares with it no memory changed in place, made in what into holds where it is large enough.
@@ -62,7 +97,7 @@ func (b *eventBatch) copyInto(into eventBatch) eventBatch {
 	return c
 }
 
-// fingerprintDepth writes how deep in simultaneous actions the batch is. The batch is written in two places of the fingerprint: this and the events.
+// fingerprintDepth writes how deep in simultaneous actions the batch is. The batch is written in three places of the fingerprint: this, whether something is left to settle and the events.
 func (b *eventBatch) fingerprintDepth(w batchWriter) { w.Num(b.simultaneousDepth) }
 
 // fingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
@@ -73,6 +108,11 @@ func (b *eventBatch) fingerprintEvents(w batchWriter) {
 	}
 	w.Line("before")
 	w.Before(b.before)
+}
+
+// fingerprintUnsettled writes whether something is left to settle.
+func (b *eventBatch) fingerprintUnsettled(w batchWriter, changes int) {
+	w.Flag(b.isUnsettled(changes))
 }
 
 // record adds the event to the batch of events happening now.
@@ -115,7 +155,7 @@ func (b *eventBatch) close(g batchClosing) {
 		return
 	}
 	b.simultaneousDepth++
-	for len(b.events) > 0 || g.Unsettled() {
+	for len(b.events) > 0 || b.isUnsettled(g.Changes()) {
 		b.before = nil
 		events := b.events
 		b.events = nil // a batch of its own for what triggered, which keeps the events
@@ -123,11 +163,14 @@ func (b *eventBatch) close(g batchClosing) {
 		if hosts := leftTheBattlefield(events); len(hosts) > 0 {
 			g.UnattachFrom(hosts)
 		}
-		g.Settle()
+		b.settle(g)
 	}
 	b.before = nil // a batch that recorded no event read its replacements too
 	b.simultaneousDepth--
 }
+
+// isUnsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
+func (b *eventBatch) isUnsettled(changes int) bool { return changes != b.settledAt }
 
 // leftTheBattlefield returns the permanents that left the battlefield in the events, in order: what is attached to one becomes unattached (701.3d).
 // A phased-out permanent that leaves isn't one, as the rules see it come from no zone (702.26d, 702.26k).
@@ -139,6 +182,26 @@ func leftTheBattlefield(events []model.Event) []ObjectID {
 		}
 	}
 	return ids
+}
+
+// settle applies what the rules make of a change to the game at once, as a batch of events closes:
+//   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
+//   - what changed controllers is noted ([permanents.noteControlChanges], 302.6) and leaves combat (506.4);
+//   - what a player who left the game is left controlling is exiled ([leaving.exileWhatLeftPlayersControl]), 800.4c;
+//   - what stopped being a creature or a planeswalker leaves combat (506.4).
+//
+// [eventBatch.close] calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
+// and each pass that ends an effect needs one effect to end, which are finite, so it ends.
+// TODO(#192): a condition is read at every batch close, between the instructions of the resolution that created the effect too, where 611.2b reads it at the end of that resolution.
+func (b *eventBatch) settle(g batchSettlement) {
+	b.settledAt = g.Changes() // before anything here makes a change, which is settled in its turn
+	g.BatchCloses()
+	changed := g.NoteControlChanges()
+	for _, c := range changed {
+		g.RemoveFromCombat(c.id) // 506.4
+	}
+	g.ExileWhatLeftPlayersControl(changed)
+	g.RemoveWhatStoppedBeing()
 }
 
 // readBefore returns the battlefield as it was before the batch's event, as [eventBatch.keepBefore] kept it, or nil.

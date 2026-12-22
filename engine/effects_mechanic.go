@@ -352,7 +352,7 @@ func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
 // every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([continuousEffects.noneLeft]). It drops the designations of an object that has ceased to exist too.
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
-// It runs before anything else of [settling.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
+// It runs before anything else of [eventBatch.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
 //     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (layers, control, granted triggers) stuck: a part's objects are always determined as the effect begins,
