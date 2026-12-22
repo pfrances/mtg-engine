@@ -156,11 +156,15 @@ func (l *Layers) HasKeyword(g game, id model.ObjectID, k model.Keyword) bool {
 }
 
 // Controller returns the player who controls the object (108.4), the only way the engine reads it.
-// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
+// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, or is about to and is known already ([Object.LastKnown]),
+// the one it last had (608.2h).
 func (l *Layers) Controller(g game, id model.ObjectID) model.PlayerID {
 	o := g.Object(id)
+	if o.LastKnown != nil {
+		return o.LastKnownController
+	}
 	if o.Zone != model.ZoneBattlefield || o.Gone {
-		return o.Controller // raw on purpose: this is where the raw controller is read for everything but a permanent under a control effect
+		return o.Controller // raw on purpose: this is where the raw controller is read for everything but an object already known or a permanent under a control effect
 	}
 	if !l.Summary(g).Control {
 		if l.sampled(g, &l.derived.reads.controllers) {

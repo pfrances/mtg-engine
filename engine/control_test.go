@@ -405,3 +405,37 @@ func TestRule108_4a_ACardLeavingTheBattlefieldIsProposedAsItsOwners(t *testing.T
 		t.Errorf("Exile() = %q, want %q", got, want)
 	}
 }
+
+// TestRule608_2h_AurasOnAurasLeavingTogetherAreKnownAsTheyWere checks 608.2h, 613.1b, 613.8a(b), 800.4a: Confiscate A enchants Confiscate B, both player 0's, who leaves with them.
+// Player 2's Aura Graft has taken B and moved it onto their Grizzly Bears, and player 1's Confiscate C then takes A. A's effect waits for C's, which changes
+// who "you" is in it, so it applies after Aura Graft's: player 1 controls both A and B, and each is last known so. Knowing A first changes nothing of what is computed
+// for B: had A entered under player 1, its effect would wait for none and apply before Aura Graft's, which would leave B to player 2.
+func TestRule608_2h_AurasOnAurasLeavingTogetherAreKnownAsTheyWere(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 2, "Grizzly Bears") // where Aura Graft moves B: the first permanent it can enchant
+	a := engine.PutOntoBattlefield(g, 0, "Confiscate")
+	b := engine.PutOntoBattlefield(g, 0, "Confiscate")
+	mustAttach(t, g, b, engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+	mustAttach(t, g, a, b)
+	g.PassPriority()
+	g.PassPriority()
+	castAuraGraft(t, g, 2, b)
+	mustResolveStack(t, g)
+	if to := g.AttachedTo(b); to != bears {
+		t.Fatalf("AttachedTo(B) = %s, want the Grizzly Bears", g.Name(to))
+	}
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 1, "Confiscate"), a)
+	if !controls(g, 1, a) || !controls(g, 1, b) {
+		t.Fatalf("Permanents(1) = %q, want Confiscate A and B", permanentNames(g, 1))
+	}
+
+	mustLose(t, g, 0)
+
+	for name, id := range map[string]engine.ObjectID{"A": a, "B": b} {
+		if o := mustObject(t, g, id); o.Controller != 1 {
+			t.Errorf("Object(Confiscate %s as it was) controller = %d, want 1", name, o.Controller)
+		}
+	}
+}
