@@ -13,7 +13,7 @@ import (
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // damageDepartures is what tells that damage to a player is no event (800.4e).
-type damageDepartures interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type damageDepartures interface {
 	HasLeft(p PlayerID) bool
 }
 

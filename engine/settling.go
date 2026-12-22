@@ -28,28 +28,12 @@ type settlingControl interface {
 	GivenWhilePhasedOut(id ObjectID) (PlayerID, bool)
 }
 
-// settlingControllers is what settling asks the layers of who controls one object.
-type settlingControllers interface {
-	Controller(id ObjectID) PlayerID
-	PhasedOutController(id ObjectID) PlayerID
-}
-
-// settlingZones is where the objects settling looks at are.
-type settlingZones interface {
-	IsPermanent(id ObjectID) bool // on the battlefield
-	IsPhasedOut(id ObjectID) bool
-}
-
 // settlingObjects is what settling asks of the objects, and notes on a permanent that changes controllers.
 type settlingObjects interface {
-	settlingZones
+	IsPermanent(id ObjectID) bool // on the battlefield
+	IsPhasedOut(id ObjectID) bool
 	RawController(id ObjectID) PlayerID // the one it entered under, which no effect has changed
 	SetEnteredTurn(id ObjectID, turn int)
-}
-
-// settlingSeats is which players have left the game (800.4).
-type settlingSeats interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
-	HasLeft(p PlayerID) bool
 }
 
 // settlingTurn is the turn that control changes in (302.6).
@@ -72,13 +56,6 @@ type settlingChecks interface {
 	RecomputesControlChanges() bool // whether this read of the fast path is one [Checks.RecomputeEvery] samples
 }
 
-// settlingExiles is how what a player who left controls is exiled (800.4c).
-type settlingExiles interface {
-	KnowTogether(ids []ObjectID) // 608.2h
-	Exile(id ObjectID)
-	ExilePhasedOut(id ObjectID)
-}
-
 // settlingLeaving is how what a player who left would be left controlling is exiled (800.4c).
 type settlingLeaving interface {
 	ExileWhatLeftPlayersControl(was []controlled) // was are the permanents effects gave as the game last settled, with who controlled each
@@ -91,14 +68,6 @@ type settlingNoting interface {
 	settlingTurn
 	settlingRemoval
 	settlingChecks
-}
-
-// settlingExiling is what exiling what left players control asks.
-type settlingExiling interface {
-	settlingZones
-	settlingSeats
-	settlingControllers
-	settlingExiles
 }
 
 // controlSettling is what settling asks in all.
@@ -221,27 +190,4 @@ func (s *settling) noteControlChanges(g settlingNoting) {
 		}
 	}
 	s.controlledByEffects = now
-}
-
-// exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was, the list before [settling.noteControlChanges] replaced it),
-// that a player who has left the game controls now (800.4c): the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
-// 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
-// with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
-func (*settling) exileWhatLeftPlayersControl(g settlingExiling, was []controlled) {
-	var exiled, phasedOut []ObjectID
-	for _, c := range was {
-		switch {
-		case g.IsPermanent(c.id) && g.HasLeft(g.Controller(c.id)):
-			exiled = append(exiled, c.id)
-		case g.IsPhasedOut(c.id) && g.HasLeft(g.PhasedOutController(c.id)): // it would phase in under the player who left (702.26n)
-			phasedOut = append(phasedOut, c.id)
-		}
-	}
-	g.KnowTogether(slices.Concat(exiled, phasedOut)) // 608.2h
-	for _, id := range exiled {
-		g.Exile(id) // 800.4c
-	}
-	for _, id := range phasedOut {
-		g.ExilePhasedOut(id) // 800.4c
-	}
 }

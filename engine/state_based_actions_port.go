@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// stateBasedActionsPort is the game as its state-based actions, and the players leaving, ask it.
+// stateBasedActionsPort is the game as its state-based actions ask it.
 type stateBasedActionsPort Game
 
 func (g *stateBasedActionsPort) Count() PlayerID        { return g.players.Count() }
@@ -28,7 +28,6 @@ func (g *stateBasedActionsPort) Format() Format { return g.format }
 func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p PlayerID) {
 	g.players.ForgetDrawFromEmpty(p)
 }
-func (g *stateBasedActionsPort) Leave(p PlayerID) { g.players.Leave(p) }
 func (g *stateBasedActionsPort) LeaveGame(players []PlayerID) {
 	g.leaving.leave((*leavingPort)(g), players)
 }
@@ -39,7 +38,6 @@ func (g *stateBasedActionsPort) InAPNAPOrder(active PlayerID) []PlayerID {
 }
 
 func (g *stateBasedActionsPort) Battlefield() []ObjectID       { return g.objects.Battlefield() }
-func (g *stateBasedActionsPort) PhasedOut() []ObjectID         { return g.objects.PhasedOut() }
 func (g *stateBasedActionsPort) Stack() []ObjectID             { return g.objects.Stack() }
 func (g *stateBasedActionsPort) Exiled() []ObjectID            { return g.objects.Exiled() }
 func (g *stateBasedActionsPort) Library(p PlayerID) []ObjectID { return g.objects.Library(p) }
@@ -70,13 +68,6 @@ func (g *stateBasedActionsPort) Characteristics(id ObjectID) layers.Characterist
 	return (*Game)(g).characteristics(id)
 }
 func (g *stateBasedActionsPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *stateBasedActionsPort) ControlledBy(p PlayerID) []ObjectID {
-	return g.permanents.controlledBy((*permanentsPort)(g), p)
-}
-
-func (g *stateBasedActionsPort) PhasedOutController(id ObjectID) PlayerID {
-	return g.layers.PhasedOutController((*layersPort)(g), id)
-}
 
 func (g *stateBasedActionsPort) CountersOn(id ObjectID) model.Counters {
 	return g.objects.Object(id).Counters
@@ -116,22 +107,10 @@ func (g *stateBasedActionsPort) RemoveCounters(id ObjectID, kind CounterKind, n 
 func (g *stateBasedActionsPort) RemoveObject(id ObjectID) {
 	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
 }
-func (g *stateBasedActionsPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
-}
 
 func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
 }
-func (g *stateBasedActionsPort) KnowTogether(ids []ObjectID) {
-	g.zoneChanges.knowTogether((*zoneChangesPort)(g), ids)
-}
-
-func (g *stateBasedActionsPort) EndEffectsOfLeaving(p PlayerID) {
-	g.effects.endAt((*effectsPort)(g), leftGame(p))
-}
-func (g *stateBasedActionsPort) LayersChanged() { g.layers.Changed() }
-
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
 	return g.triggers.putTriggersOnStack((*triggersPort)(g), order)
 }

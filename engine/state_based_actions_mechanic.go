@@ -57,20 +57,6 @@ type damageReading interface {
 	Deathtouched(id ObjectID) bool // dealt damage by a source with deathtouch since the last check
 }
 
-// sharedZoneReading is what is in the zones the players share, besides the battlefield.
-type sharedZoneReading interface {
-	Stack() []ObjectID // from the bottom up, the table's own: copied before objects leave it
-	Exiled() []ObjectID
-}
-
-// ownedZoneReading is what is in the zones each player has their own of.
-type ownedZoneReading interface {
-	Library(p PlayerID) []ObjectID
-	Hand(p PlayerID) []ObjectID
-	Graveyard(p PlayerID) []ObjectID
-	CommandZone(p PlayerID) []ObjectID
-}
-
 // tokenReading is what telling whether a token or a copy of a card is in a zone it can't be in asks (704.5d-e).
 type tokenReading interface {
 	Count() PlayerID
@@ -82,8 +68,12 @@ type tokenReading interface {
 
 // strayFinding is what finding the tokens and copies that cease to exist asks.
 type strayFinding interface {
-	sharedZoneReading
-	ownedZoneReading
+	Stack() []ObjectID // from the bottom up, the table's own: copied before objects leave it
+	Exiled() []ObjectID
+	Library(p PlayerID) []ObjectID
+	Hand(p PlayerID) []ObjectID
+	Graveyard(p PlayerID) []ObjectID
+	CommandZone(p PlayerID) []ObjectID
 	tokenReading
 }
 
@@ -151,7 +141,6 @@ type sbaActing interface {
 type performing interface {
 	ruleChecking
 	sbaActing
-	playerLeaving
 }
 
 // priorityPerforming is what happens each time a player would receive priority asks (117.5).
