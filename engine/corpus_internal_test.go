@@ -705,8 +705,8 @@ func settlingStates(t *testing.T) []state {
 	Simultaneously(lent, func() { phasing.PhaseOut((*phasingPort)(lent), given[1:]) })
 	SetLife(lent, 2, 0)
 	lent.PassPriority()
-	if !lent.HasLost(2) || len(lent.settling.controlledByEffects) != 2 {
-		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.settling.controlledByEffects))
+	if !lent.HasLost(2) || len(lent.permanents.controlledByEffects) != 2 {
+		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.permanents.controlledByEffects))
 	}
 
 	// Creatures given by an effect of a player who left, which watch or are watched as they are exiled: one triggers on proliferating, another has an Equipment
@@ -726,8 +726,8 @@ func settlingStates(t *testing.T) []state {
 	}
 	SetLife(watched, 2, 0)
 	watched.PassPriority()
-	if !watched.HasLost(2) || len(watched.settling.controlledByEffects) != 3 {
-		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.settling.controlledByEffects))
+	if !watched.HasLost(2) || len(watched.permanents.controlledByEffects) != 3 {
+		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.permanents.controlledByEffects))
 	}
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.

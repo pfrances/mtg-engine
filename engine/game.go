@@ -57,7 +57,7 @@ type Game struct {
 	counters counters
 	// damage keeps nothing either.
 	damage damage
-	// permanents keeps nothing: the permanents are the objects'.
+	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
@@ -205,7 +205,7 @@ func (g *Game) copyTo(c *Game) {
 	c.effects = g.effects.copyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
-	c.settling = g.settling.copyInto(old.settling)
+	c.permanents = g.permanents.copyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {

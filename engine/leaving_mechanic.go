@@ -164,14 +164,16 @@ func (leaving) phasedOutControlledBy(g phasedControlReading, p PlayerID) []Objec
 	return ids
 }
 
-// exileWhatLeftPlayersControl exiles each permanent of those an effect gave a player, as the game last settled (was), that a player who has left the game controls now (800.4c):
+// exileWhatLeftPlayersControl exiles, of the permanents whose controller changed, each one that a player who has left the game controls now (800.4c):
 // the effect that gave it ended, none other gives it to a player in the game, and the player it entered the battlefield under has left.
 // 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
 // with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
+// changed are those permanents with who controlled each before. A permanent whose controller didn't change isn't controlled by a player who has left:
+// effects give such a player nothing (800.4a, 800.4b).
 // TODO(#374): each is known as controlled by the player who left, where 800.4b and 800.4c have it be the one who had it until the effect ended, c.by.
-func (l leaving) exileWhatLeftPlayersControl(g leftControlExiling, was []controlled) {
+func (l leaving) exileWhatLeftPlayersControl(g leftControlExiling, changed []controlled) {
 	var exiled, phasedOut []ObjectID
-	for _, c := range was {
+	for _, c := range changed {
 		switch {
 		case g.IsPermanent(c.id) && g.HasLeft(g.Controller(c.id)):
 			exiled = append(exiled, c.id)

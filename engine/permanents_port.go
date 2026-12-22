@@ -1,13 +1,14 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// permanentsPort is the game as who controls the permanents, and their destroying, sacrificing and untapping, ask it.
+// permanentsPort is the game as who controls the permanents, the noting of its changes, and their destroying, sacrificing and untapping, ask it.
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
@@ -46,3 +47,26 @@ func (g *permanentsPort) ControlledSinceTurnBegan(p PlayerID, enteredTurn int) b
 func (g *permanentsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *permanentsPort) Battlefield() []ObjectID      { return g.objects.Battlefield() }
 func (g *permanentsPort) Tapped(id ObjectID) bool      { return g.objects.Object(id).Tapped() }
+
+func (g *permanentsPort) ControlChanged() bool { return g.layers.Summary((*layersPort)(g)).Control }
+func (g *permanentsPort) RecomputeControl(what string) {
+	g.layers.RecomputeControl((*layersPort)(g), what)
+}
+
+func (g *permanentsPort) BattlefieldLayers() []layers.Row {
+	return g.layers.BattlefieldLayers((*layersPort)(g))
+}
+
+func (g *permanentsPort) GivenWhilePhasedOut(id ObjectID) (PlayerID, bool) {
+	return g.layers.GivenWhilePhasedOut((*layersPort)(g), id)
+}
+
+func (g *permanentsPort) IsPhasedOut(id ObjectID) bool       { return g.objects.IsPhasedOut(id) }
+func (g *permanentsPort) RawController(id ObjectID) PlayerID { return g.objects.Object(id).Controller }
+func (g *permanentsPort) SetEnteredTurn(id ObjectID, turn int) {
+	g.objects.SetEnteredTurn(id, turn)
+}
+func (g *permanentsPort) Number() int { return g.turn.Number() }
+func (g *permanentsPort) RecomputesControlChanges() bool {
+	return (*Game)(g).recomputes(&g.sampled.controlChanges)
+}
