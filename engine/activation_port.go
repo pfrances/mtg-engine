@@ -61,8 +61,8 @@ func (g *activationPort) Options(a model.Announcement, source ObjectID, you Play
 }
 
 func (g *activationPort) Label(id ObjectID) string { return label((*Game)(g), id) }
-func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error) {
-	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)
+func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) {
+	return g.targeting.announce((*targetingPort)(g), source, a, x, modes, targets, p)
 }
 
 func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error {

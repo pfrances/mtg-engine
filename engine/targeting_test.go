@@ -191,6 +191,13 @@ func TestRule107_3a_WhatAnAbilityCanTargetDependsOnX(t *testing.T) {
 			t.Errorf("modes that can be chosen with X = %d: %d, want %d", x, got, want)
 		}
 	}
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	giant := g.Permanents(1)[0]
+	if err := g.ActivateAbility(0, id, 0, engine.CastChoices{X: 3, Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+		t.Errorf("ActivateAbility(0, Zapper) with X = 3 targeting Hill Giant returned unexpected error: %v", err)
+	}
 }
 
 // TestRule603_3d_AnAbilityTargetingAnotherPermanentIsRemovedWhenItsSourceIsTheOnlyOne checks 603.3d: Hostage Taker's "exile another target creature or artifact" can't target

@@ -61,7 +61,7 @@ type beginning interface {
 // proposing is what matching the choices a player makes with a spell they may cast, and checking them, asks (601.2a-e).
 type proposing interface {
 	beginning
-	Announce(id ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error)
+	Announce(id ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) // the modes as kept
 }
 
 // costDetermining is what determining the total cost of a spell asks (601.2f, 118.9, 903.8).
@@ -236,11 +236,12 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		}
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
-	announced, e := g.Announce(cc.id, targetingIn(g.CastAs(cc, way)), choices, cc.p)
+	modes, e := g.Announce(cc.id, targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}
-	cc.modes, cc.targets = announced.Modes, slices.Concat(announced.Targets...)
+	choices.Modes = modes
+	cc.modes, cc.targets = modes, slices.Concat(choices.Targets...)
 	var legal []candidate
 	for _, cand := range begun {
 		if _, e := c.checkChosen(g, cc, cand); e != nil {
@@ -253,7 +254,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 	case 0:
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	case 1:
-		return legal[0], announced, nil
+		return legal[0], choices, nil
 	default:
 		return candidate{}, CastChoices{}, refused(CastStagePermission, ErrWhichPermission)
 	}

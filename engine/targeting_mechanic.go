@@ -130,21 +130,21 @@ type choicesSetting interface {
 // targeting is what chooses the modes and targets of the spells and abilities put on the stack.
 type targeting struct{}
 
-// announce returns the choices the player makes for the spell they cast or the ability they activate, as it keeps them, or why they aren't legal (601.2b-c).
-// Nothing changes them, as the act they are of holds them too.
+// announce returns the modes of the spell the player casts or the ability they activate, as it keeps them, or why they or the targets chosen aren't legal (601.2b-c),
+// with x the value announced for X. They are the modes given, or the only one of what isn't modal, for which none is given.
 // The source is the card cast, or the source of the ability, and the ability is [cardtext.NoAbility] for a spell whose card has no spell ability.
-func (tg targeting) announce(g announcing, source ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error) {
-	v := g.Sight(source, p, choices.X)
+func (tg targeting) announce(g announcing, source ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) {
+	v := g.Sight(source, p, x)
 	announcement := ability.Announcement(nil)
-	if !announcement.Modal && len(choices.Modes) == 0 {
-		choices.Modes = []int{0}
-	} else if !announcement.Modal || !legalModes(announcement, choices.Modes, v.Cards()) {
-		return CastChoices{}, ErrIllegalModes
+	if !announcement.Modal && len(modes) == 0 {
+		modes = []int{0}
+	} else if !announcement.Modal || !legalModes(announcement, modes, v.Cards()) {
+		return nil, ErrIllegalModes
 	}
-	if err := tg.checkTargets(g, announcement.TargetInstances(choices.Modes), choices.Targets, v, 0); err != nil {
-		return CastChoices{}, err
+	if err := tg.checkTargets(g, announcement.TargetInstances(modes), targets, v, 0); err != nil {
+		return nil, err
 	}
-	return choices, nil
+	return modes, nil
 }
 
 // checkTargets returns why the targets chosen for the instances of the word "target" aren't legal (601.2c), if they aren't, as the source and controller see them.

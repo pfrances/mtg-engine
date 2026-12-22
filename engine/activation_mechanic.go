@@ -52,7 +52,7 @@ type abilityChecking interface {
 
 // activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
 type activationPayment interface {
-	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
+	Announce(source ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) // the modes as kept
 	CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error
 	AnnounceCounters(p PlayerID, id ObjectID, cost payment.Payment) payment.Payment
 	ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error)
@@ -138,10 +138,11 @@ func (act activation) activateAbility(g interface {
 	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	choices, err := g.Announce(id, a, choices, p)
+	modes, err := g.Announce(id, a, choices.X, choices.Modes, choices.Targets, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
+	choices.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
 	cost := activations.payable(activations.cost(g, id, a, choices.X)).Naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with

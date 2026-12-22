@@ -87,8 +87,8 @@ func (g *spellCastingPort) ChooseForm(p PlayerID, begin []candidate, resolving O
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 
-func (g *spellCastingPort) Announce(id ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error) {
-	return g.targeting.announce((*targetingPort)(g), id, ability, choices, p)
+func (g *spellCastingPort) Announce(id ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) {
+	return g.targeting.announce((*targetingPort)(g), id, ability, x, modes, targets, p)
 }
 
 func (g *spellCastingPort) Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options {
