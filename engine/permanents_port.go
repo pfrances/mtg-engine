@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -13,7 +14,7 @@ import (
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *permanentsPort) Active() PlayerID         { return g.turn.Active() }

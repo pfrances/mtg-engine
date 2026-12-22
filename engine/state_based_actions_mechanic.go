@@ -121,7 +121,7 @@ type ruleChecking interface {
 }
 
 // sbaBatch is how what happens at once is bracketed (704.3).
-type sbaBatch interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type sbaBatch interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 }

@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -15,11 +16,11 @@ func (g *librariesPort) IsPlayer(p PlayerID) bool        { return g.players.IsPl
 func (g *librariesPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
 func (g *librariesPort) Random() *rand.Rand              { return g.rng }
 func (g *librariesPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 func (g *librariesPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *librariesPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 
 func (g *librariesPort) View(source ObjectID, you PlayerID) model.View {

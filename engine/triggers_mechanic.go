@@ -399,7 +399,7 @@ func (ta *triggeredAbilities) mayTrigger(g sourceTraits, id ObjectID, kinds, gra
 }
 
 // lastKnownTriggerKinds returns the kinds of events the triggered abilities the permanent had as it left the battlefield can trigger on, granted ones included (603.10a, 608.2h):
-// what it had immediately before the event, but for what another move of the same event had already taken from it ([zoneChanges.takeOut]).
+// what it had immediately before the event, but for what another move of the same event had already taken from it (zonechange.takeOut).
 //
 // TODO(#155): that is a known gap, not intended behavior: when two permanents leave together and one grants the other a "dies" ability, the grantee can lose it to the earlier move before its own
 // last known information is taken (603.10a).

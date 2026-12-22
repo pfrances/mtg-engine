@@ -6,6 +6,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -107,11 +108,11 @@ func (g *stateBasedActionsPort) RemoveCounters(id ObjectID, kind CounterKind, n 
 }
 
 func (g *stateBasedActionsPort) RemoveObject(id ObjectID) {
-	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
 func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
 	return g.triggers.putTriggersOnStack((*triggersPort)(g), order)

@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -52,7 +53,7 @@ func mustLookupCard(g *Game, name string) *cardtext.Entry {
 func EmptyLibrary(g *Game, p PlayerID) {
 	setUp(g)
 	for _, id := range slices.Clone(g.objects.Library(p)) {
-		g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+		zonechange.RemoveObject((*zoneChangesPort)(g), id)
 	}
 }
 
@@ -60,7 +61,7 @@ func EmptyLibrary(g *Game, p PlayerID) {
 func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 	setUp(g)
 	for _, name := range cards {
-		g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneLibrary, p)
+		zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneLibrary, p)
 	}
 }
 
@@ -69,7 +70,7 @@ func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
 // It panics if the definition is malformed ([model.OracleCard.Check]), as a catalog would reject it.
 func PutCardInHand(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	return g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneHand, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneHand, p)
 }
 
 // mustCheck returns the entry of a card a test puts into the game without the catalog, and panics if it is malformed ([model.OracleCard.Check]) or has a triggered ability
@@ -85,13 +86,13 @@ func mustCheck(card *model.OracleCard) *cardtext.Entry {
 // and returns the object it becomes; see [PutCardInHand].
 func PutCommanderInCommandZone(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	return g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, true), zoneCommand, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, true), zoneCommand, p)
 }
 
 // PutCommanderOnTopOfLibrary puts a new commander the player owns, as the named card, on top of their library (903.3), and returns the object it becomes.
 func PutCommanderOnTopOfLibrary(g *Game, p PlayerID, name string) ObjectID {
 	setUp(g)
-	return g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, true), zoneLibrary, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, true), zoneLibrary, p)
 }
 
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
@@ -99,7 +100,7 @@ func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
 	setUp(g)
 	ids := make([]ObjectID, 0, len(cards))
 	for _, name := range cards {
-		ids = append(ids, g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneHand, p))
+		ids = append(ids, zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneHand, p))
 	}
 	return ids
 }
@@ -137,7 +138,7 @@ func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 // and they have controlled it continuously since their most recent turn began (302.6).
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
 	setUp(g)
-	id := g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
+	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
 	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id
@@ -148,7 +149,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 	setUp(g)
 	c := g.objects.NewCard(mustLookupCard(g, name), p, false)
 	g.objects.MarkToken(c)
-	id := g.zoneChanges.putCard((*zoneChangesPort)(g), c, zoneBattlefield, p)
+	id := zonechange.PutCard((*zoneChangesPort)(g), c, zoneBattlefield, p)
 	g.batch.record((*batchPort)(g), model.EnteredZone{Object: id, To: zoneBattlefield})
 	return id
 }
@@ -158,7 +159,7 @@ func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
 func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
 	setUp(g)
 	commander := g.objects.CommandZone(owner)[0]
-	id := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
+	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
 	g.objects.SetEnteredTurn(id, 0)
 	return id
 }
@@ -226,7 +227,7 @@ func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id ObjectID) {
 	setUp(g)
-	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
 // PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
@@ -240,13 +241,13 @@ func PerformStateBasedActions(g *Game) {
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id ObjectID) ObjectID {
 	setUp(g)
-	return g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.Owner(id)}}).Became
+	return zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.Owner(id)}}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
 func PutInGraveyard(g *Game, p PlayerID, name string) {
 	setUp(g)
-	g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneGraveyard, p)
+	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneGraveyard, p)
 }
 
 // BeginUpkeep has the abilities that trigger at the beginning of player 0's upkeep trigger, forgetting those that triggered before.
@@ -259,7 +260,7 @@ func BeginUpkeep(g *Game) {
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
 	setUp(g)
-	left := g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	left := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	return func() {
 		g.triggers.forgetSince(0)
 		g.batch.begin()
@@ -286,7 +287,7 @@ func Draw(g *Game, p PlayerID) {
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id ObjectID) {
 	setUp(g)
-	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneHand}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneHand}})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
@@ -295,7 +296,7 @@ func Resolving(g *Game, name string) (again func()) {
 	source, n := g.objects.Battlefield()[0], g.objects.IDs()
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects.ForgetFrom(n) // the object it was is forgotten, so that the game doesn't grow
-		id := g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, 0)
+		id := zonechange.PutAbility((*zoneChangesPort)(g), source, ability, 0)
 		g.objects.SetChoices(id, []int{0}, nil)
 		g.stackResolving.resolveTop((*stackResolvingPort)(g))
 		return nil
@@ -343,7 +344,7 @@ func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return read(g, id).Keywo
 // and returns the permanent it becomes; see [PutCardInHand].
 func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
 	setUp(g)
-	id := g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneBattlefield, p)
+	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneBattlefield, p)
 	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id

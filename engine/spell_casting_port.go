@@ -8,6 +8,7 @@ import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/targeting"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -127,7 +128,7 @@ func (g *spellCastingPort) PayCost(p PlayerID, id ObjectID, cost payment.Payment
 }
 
 func (g *spellCastingPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
 func (g *spellCastingPort) UseUp(effect cardtext.EffectID) {

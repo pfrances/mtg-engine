@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/targeting"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -49,11 +50,11 @@ func (g *activationPort) CanActAtSorcerySpeed(p PlayerID) bool {
 func (g *activationPort) RetainPriority() { g.turn.RetainPriority((*turnPort)(g)) }
 
 func (g *activationPort) PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
-	return g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, controller)
+	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
 }
 
 func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
 func (g *activationPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }

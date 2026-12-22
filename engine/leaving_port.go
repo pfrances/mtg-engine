@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -50,13 +51,13 @@ func (g *leavingPort) BeginSimultaneous() { g.batch.begin() }
 func (g *leavingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *leavingPort) KnowTogether(ids []ObjectID) {
-	g.zoneChanges.knowTogether((*zoneChangesPort)(g), ids)
+	zonechange.KnowTogether((*zoneChangesPort)(g), ids)
 }
 
 func (g *leavingPort) RemoveObject(id ObjectID) {
-	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
 func (g *leavingPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }

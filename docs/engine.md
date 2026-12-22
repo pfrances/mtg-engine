@@ -44,6 +44,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `players` (102, 119): imports `model` alone.
 - `targeting` (115, 601.2b-c, 603.3c-d, 702.11, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
 - `turn` (117, 500-514): imports `model` alone.
+- `zonechange` (111, 400.7, 608.2h, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.
 
 `engine/internal/layers` is shared, the lowest of the shared packages: it computes the characteristics and controller of the game's objects in layers (613), keeps the order of timestamps they apply in (613.7) and counts the changes to what it reads, by which the game tells whether something is left to settle, in a type `Game` holds in a field. The mechanics name what it computes, an object's state, characteristics and rows, and the other shared packages import it. It imports only `model` and `internal/cardtext`, whose abilities an object has.
 

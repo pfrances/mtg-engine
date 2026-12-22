@@ -400,6 +400,18 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/targeting$
+        "zonechange mechanic":
+          files:
+            - "${base-path}/engine/internal/zonechange/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
+            - mtg-engine/engine/internal/zonechange$
         # Phasing writes how a permanent phased out, which its object keeps.
         "phasing mechanic":
           files:

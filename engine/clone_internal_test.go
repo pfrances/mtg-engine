@@ -14,6 +14,7 @@ import (
 	"mtg-engine/cards"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -41,12 +42,12 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	}
 	g.batch.begin()
 	for _, id := range g.Permanents(1)[:3] {
-		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	clone.zoneChanges.move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	g.batch.end((*batchPort)(g))
 	clone.batch.end((*batchPort)(clone))
 

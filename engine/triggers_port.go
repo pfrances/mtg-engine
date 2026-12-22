@@ -4,6 +4,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/targeting"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -48,7 +49,7 @@ func (g *triggersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).cont
 
 func (g *triggersPort) XOf(id ObjectID) int { return g.objects.Object(id).Cast().X }
 func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
-	return g.zoneChanges.putAbility((*zoneChangesPort)(g), source, ability, controller)
+	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
 }
 func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
@@ -58,7 +59,7 @@ func (g *triggersPort) AnnounceAsPut(id ObjectID, a model.Announcement, p Player
 }
 
 func (g *triggersPort) RemoveObject(id ObjectID) {
-	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
 func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
