@@ -36,10 +36,6 @@ func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
 	return g.layers.Copiable((*layersPort)(g), id, form).WatchesItself
 }
 
-func (g *replacementPort) WatchesItself(id ObjectID) bool {
-	return g.layers.Copiable((*layersPort)(g), id, g.objects.Object(id).Form).WatchesItself
-}
-
 func (g *replacementPort) Characteristics(id ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
@@ -48,12 +44,12 @@ func (g *replacementPort) Controller(id ObjectID) PlayerID { return (*Game)(g).c
 func (g *replacementPort) Active() PlayerID                 { return g.turn.Active() }
 func (g *replacementPort) APNAPRank(active, p PlayerID) int { return g.players.APNAPRank(active, p) }
 
-func (g *replacementPort) View(source ObjectID, you PlayerID) model.View {
-	return (*Game)(g).view(source, you)
+func (g *replacementPort) View(source ObjectID, you PlayerID, entering *layers.Row) model.View {
+	return &view{g: (*Game)(g), source: source, you: you, entering: entering}
 }
 
-func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected ObjectID) model.Replacing {
-	return &applying{view: (*Game)(g).viewValue(source, you), affected: affected}
+func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected ObjectID, entering *layers.Row) model.Replacing {
+	return &applying{g: (*Game)(g), source: source, you: you, entering: entering, affected: affected}
 }
 
 func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }

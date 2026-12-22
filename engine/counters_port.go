@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -68,13 +69,18 @@ func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCou
 
 func (g *countersPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *countersPort) Choose(c Choice) []Option        { return (*Game)(g).choose(c) }
-func (g *countersPort) FaceUp(id ObjectID) *cardtext.Face {
-	return g.layers.FaceUp((*layersPort)(g), id)
+func (g *countersPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
+	return g.layers.Copiable((*layersPort)(g), id, form)
 }
-func (g *countersPort) HasKeyword(id ObjectID, k Keyword) bool {
-	return g.layers.HasKeyword((*layersPort)(g), id, k)
+func (g *countersPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+	return (*Game)(g).characteristicsIn(id, st)
 }
-func (g *countersPort) LifeSymbols(id ObjectID) int {
-	return g.objects.Object(id).Cast().LifeSymbols
+func (g *countersPort) EnteringObject(as *layers.Row) model.Object {
+	return g.objects.ObjectIn(as.ID, as.Characteristics, as.State)
 }
-func (g *countersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *countersPort) EnteringView(source ObjectID, you PlayerID, as *layers.Row) model.View {
+	return (*replacementPort)(g).View(source, you, as)
+}
+func (g *countersPort) EnteringReplacements(p model.ProposedCounters, as *layers.Row) []replacement.Of[model.ProposedCounters] {
+	return replacement.ForEntering((*replacementPort)(g), p, as)
+}

@@ -2,6 +2,7 @@ package replacement
 
 import (
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -20,10 +21,11 @@ type seats interface {
 
 // reading is how the replacement effects read the game.
 type reading interface {
-	// View returns the game as the source sees it for the player.
-	View(source model.ObjectID, you model.PlayerID) model.View
-	// Replacing returns the game as a replacement effect of the source sees it as it modifies an event about the affected object, 0 for one that affects a player.
-	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID) model.Replacing
+	// View returns the game as the source sees it for the player, reading entering, if not nil, as the permanent would exist on the battlefield (614.12).
+	View(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View
+	// Replacing returns the game as a replacement effect of the source sees it, as [reading.View] does, as it modifies an event about the affected object,
+	// 0 for one that affects a player.
+	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing
 }
 
 // replacing is what replacing an event asks of the game.
@@ -62,6 +64,24 @@ type Process[E model.Proposed] struct {
 	// Recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
 	// and false if none has made it a copy; nil for an event none of whose effects is a copy effect.
 	Recollect func(e E) ([]Of[E], bool)
+	// Entering returns the permanent the event is about as it would exist on the battlefield (614.12), which the effects read it as, as it isn't there yet;
+	// nil for an event about no such permanent.
+	Entering func(e E) *layers.Row
+	// entersUnder is the player who would control the affected object, a permanent that isn't on the battlefield yet, if isEntering ([Process.EntersUnder]).
+	entersUnder model.PlayerID
+	isEntering  bool
+}
+
+// EntersUnder says the affected object is a permanent that would enter the battlefield under the player's control, who chooses for the event (616.1),
+// rather than the controller it has as it is: for the counters it enters with.
+func (r *Process[E]) EntersUnder(p model.PlayerID) { r.entersUnder, r.isEntering = p, true }
+
+// entering returns the permanent the event is about as it would exist on the battlefield ([Process.Entering]), nil for none.
+func (r *Process[E]) entering() *layers.Row {
+	if r.Entering == nil {
+		return nil
+	}
+	return r.Entering(r.Event)
 }
 
 // Prevention is [Process.Prevent].
@@ -91,7 +111,7 @@ func Replace[E model.Proposed](g replacing, r Process[E]) E {
 //
 // The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
 // No batch reaches it with those of several players: no caller of zonechange.MoveAll puts permanents onto the battlefield, the actions that put those of several players
-// move them one at a time in APNAP order, and no replacement of counters put chooses in Modify.
+// replace their moves one at a time in APNAP order (zonechange.MoveInTurn), and no replacement of counters put chooses in Modify.
 // TODO(#279, 101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
 func ReplaceAll[E model.Proposed](g replacing, rs []Process[E]) {
 	for i := range rs {
@@ -125,7 +145,10 @@ func (r *Process[E]) next(g replacing) {
 		default:
 			affected, player := r.Event.Affected()
 			r.chooser = player
-			if affected != 0 {
+			switch {
+			case r.isEntering:
+				r.chooser = r.entersUnder
+			case affected != 0:
 				r.chooser = g.Controller(affected)
 			}
 			r.waits = true
@@ -142,9 +165,9 @@ func (r *Process[E]) applicable(g replacing, among []int) []int {
 	if r.Happens != nil && !r.Happens(r.Event) {
 		return among[:0]
 	}
-	step := 0
+	step, entering := 0, r.entering()
 	for i := range r.Effects {
-		if r.applied[i] || r.ended(g, i) || !r.Effects[i].Replacement.Applies(g.View(r.Effects[i].Source, r.Effects[i].You), r.Event) {
+		if r.applied[i] || r.ended(g, i) || !r.Effects[i].Replacement.Applies(g.View(r.Effects[i].Source, r.Effects[i].You, entering), r.Event) {
 			continue
 		}
 		switch s := orderStep(r.Effects[i].Replacement.Kind); {
@@ -211,7 +234,7 @@ func (r *Process[E]) offer(g replacing, i int) {
 func (r *Process[E]) modify(g replacing, i int) {
 	affected, _ := r.Event.Affected()
 	before := r.Event
-	r.Event = r.Effects[i].Replacement.Modify(g.Replacing(r.Effects[i].Source, r.Effects[i].You, affected), r.Event)
+	r.Event = r.Effects[i].Replacement.Modify(g.Replacing(r.Effects[i].Source, r.Effects[i].You, affected, r.entering()), r.Event)
 	if r.Prevent != nil && r.Effects[i].Replacement.Kind == model.ReplacementKindPrevention {
 		r.Event = r.Prevent(g, &r.Effects[i], before, r.Event)
 	}

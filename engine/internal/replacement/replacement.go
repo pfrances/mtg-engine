@@ -111,31 +111,24 @@ func AppendInForce[E model.Proposed](rs []Of[E], before *Before, affected model.
 	return rs
 }
 
-// collecting is what collecting the replacement effects that may apply to an event asks of the game.
-type collecting interface {
-	eventReading
-	Zone(id model.ObjectID) model.Zone
-	WatchesItself(id model.ObjectID) bool // whether its face has a replacement effect that watches its own events
-}
-
 // For returns the replacement effects that may apply to an event of type E other than a zone change, in the order the one who chooses is offered them (616.1e):
 // those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about the affected object
 // or player ([model.Proposed]), or about every one. They are those of the battlefield before the event (614.4), as those of a zone change are.
-//
-// A permanent that has entered in the same event, as the counters it enters with are put on it (614.1c, 122.6), is read as it exists on the battlefield (614.12):
-// its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"), not its general ones ("on a creature you control"),
-// nor those of the permanents entering with it, which didn't exist before the event.
-func For[E model.Proposed](g collecting, e E) []Of[E] {
+func For[E model.Proposed](g eventReading, e E) []Of[E] {
 	affected, player := e.Affected()
 	before := BeforeEvent(g)
 	var rs []Of[E]
-	switch {
-	case affected == 0:
-	case slices.Contains(before.Battlefield, affected):
+	if affected != 0 && slices.Contains(before.Battlefield, affected) {
 		rs = AppendOwnOf(rs, before, affected)
-	case g.Zone(affected) == model.ZoneBattlefield && g.WatchesItself(affected):
-		c := g.Characteristics(affected)
-		rs = AppendOwn(rs, &c, model.ZoneBattlefield, affected, g.Controller(affected))
 	}
 	return AppendInForce(rs, before, affected, player)
+}
+
+// ForEntering is [For] for an event about a permanent that isn't on the battlefield yet, as the counters it enters with being put on it (614.1c, 122.6):
+// it is read as it would exist there (614.12), so that its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"),
+// not its general ones ("on a creature you control"), nor those of the permanents entering with it, which don't exist before the event.
+func ForEntering[E model.Proposed](g eventReading, e E, as *layers.Row) []Of[E] {
+	_, player := e.Affected()
+	rs := AppendOwn[E](nil, as.Characteristics, model.ZoneBattlefield, as.ID, as.State.Controller)
+	return AppendInForce(rs, BeforeEvent(g), as.ID, player)
 }

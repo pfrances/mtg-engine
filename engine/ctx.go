@@ -26,6 +26,9 @@ type view struct {
 	paid   []ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
 	table []layers.Row
+	// entering is, while the replacement effects apply to an event about a permanent that isn't on the battlefield yet, that permanent as it would exist there (614.12),
+	// which the view reads it as; nil otherwise.
+	entering *layers.Row
 }
 
 var _ model.View = (*view)(nil)
@@ -126,6 +129,9 @@ func (v *view) matching(ids []ObjectID, f *ObjectFilter) []ObjectID {
 func (v *view) Object(id ObjectID) model.Object {
 	if !v.g.objects.Known(id) {
 		return model.Object{}
+	}
+	if v.entering != nil && v.entering.ID == id {
+		return v.g.objects.ObjectIn(id, v.entering.Characteristics, v.entering.State)
 	}
 	if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
 		return v.g.objects.ObjectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
@@ -486,8 +492,8 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
-// They enter one after another in that order, in one batch: so each controller makes all the choices of how theirs enter, the counters they enter with included
-// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [zonechange.MoveAll] would ask the counters' choices only once every move has been replaced.
+// They enter in that order, in one event: each controller makes all the choices of how theirs enter, the counters they enter with included (614.1c, 122.6, 616.2),
+// before the next controller makes any (101.4), and all of them before any has entered, so that none changes how another does (614.12, [zonechange.MoveInTurn]).
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
 		return !r.g.objects.Exists(id) || r.g.objects.Object(id).Zone == zoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
@@ -496,15 +502,11 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
 	}
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
-	r.g.batch.Begin()
-	defer r.g.batch.End((*batchPort)(r.g))
-	zonechange.KnowTogether((*zoneChangesPort)(r.g), ordered) // they leave their zones together (608.2h, 603.10a)
-	moved := make([]model.LeftZone, len(ordered))
+	ms := make([]objects.ZoneMove, len(ordered))
 	for i, id := range ordered {
-		moved[i] = zonechange.Move((*zoneChangesPort)(r.g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped})
+		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped}
 	}
-	r.g.objects.ForgetThoseThatStayed(ordered)
-	return moved
+	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
 }
 
 func (r *resolution) Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool) {

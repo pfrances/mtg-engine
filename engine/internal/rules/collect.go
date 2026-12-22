@@ -51,16 +51,28 @@ func EffectsInForce(g inForceReading) []Effect {
 	effects := make([]Effect, 0, 16)
 	effects = append(effects, g.ResolutionEffects()...)
 	for _, id := range g.Battlefield() {
-		c, at := g.Characteristics(id), g.Timestamp(id)
-		for h, s := range layers.StaticsIn(&c, model.ZoneBattlefield) {
-			if len(s.Rules) > 0 {
-				effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: h.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, h.GrantedAt, false), Mods: s.Rules})
-			}
+		c := g.Characteristics(id)
+		effects = AppendEffectsOf(effects, g, id, &c, g.Timestamp(id))
+	}
+	return effects
+}
+
+// controlling is what appending the effects of one permanent asks: its controller, asked only for one that has rules.
+type controlling interface {
+	Controller(id model.ObjectID) model.PlayerID
+}
+
+// AppendEffectsOf appends to effects those of the static abilities and keyword abilities a permanent with the characteristics, which entered at the timestamp,
+// has that affect the rules ([EffectsInForce]).
+func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
+	for h, s := range layers.StaticsIn(c, model.ZoneBattlefield) {
+		if len(s.Rules) > 0 {
+			effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: h.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, h.GrantedAt, false), Mods: s.Rules})
 		}
-		for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
-			k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
-			effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
-		}
+	}
+	for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
+		k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
+		effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
 	}
 	return effects
 }

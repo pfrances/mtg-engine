@@ -33,6 +33,13 @@ type characterizing interface {
 	CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics
 }
 
+// AsItWouldExist returns the object as it would exist on the battlefield, having entered in the state st (614.12): with its own static abilities
+// and the continuous effects that already exist.
+func AsItWouldExist(g characterizing, id model.ObjectID, st layers.ObjectState) *layers.Row {
+	c := g.CharacteristicsIn(id, st)
+	return &layers.Row{ID: id, State: st, Characteristics: &c}
+}
+
 // movingObject is what collecting the effects of the object that would move asks of it.
 type movingObject interface {
 	characterizing
