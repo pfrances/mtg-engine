@@ -10,7 +10,7 @@ import (
 )
 
 // State-based actions are performed each time a player would receive priority (117.5, 704), and the game ends once one player or none is left in it (104.2a, 104.4a).
-// The mechanic keeps whether the game is over and who won it. A player who loses leaves the game (800.4), which it does too (leaving_mechanic.go).
+// The mechanic keeps whether the game is over and who won it. A player who loses leaves the game (800.4).
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // standing is who is still in the game (104.2a, 800.4).
@@ -57,20 +57,6 @@ type damageReading interface {
 	Deathtouched(id ObjectID) bool // dealt damage by a source with deathtouch since the last check
 }
 
-// sharedZoneReading is what is in the zones the players share, besides the battlefield.
-type sharedZoneReading interface {
-	Stack() []ObjectID // from the bottom up, the table's own: copied before objects leave it
-	Exiled() []ObjectID
-}
-
-// ownedZoneReading is what is in the zones each player has their own of.
-type ownedZoneReading interface {
-	Library(p PlayerID) []ObjectID
-	Hand(p PlayerID) []ObjectID
-	Graveyard(p PlayerID) []ObjectID
-	CommandZone(p PlayerID) []ObjectID
-}
-
 // tokenReading is what telling whether a token or a copy of a card is in a zone it can't be in asks (704.5d-e).
 type tokenReading interface {
 	Count() PlayerID
@@ -82,8 +68,12 @@ type tokenReading interface {
 
 // strayFinding is what finding the tokens and copies that cease to exist asks.
 type strayFinding interface {
-	sharedZoneReading
-	ownedZoneReading
+	Stack() []ObjectID // from the bottom up, the table's own: copied before objects leave it
+	Exiled() []ObjectID
+	Library(p PlayerID) []ObjectID
+	Hand(p PlayerID) []ObjectID
+	Graveyard(p PlayerID) []ObjectID
+	CommandZone(p PlayerID) []ObjectID
 	tokenReading
 }
 
@@ -136,9 +126,10 @@ type sbaBatch interface { //nolint:iface // each mechanic declares what it asks,
 	EndSimultaneous()
 }
 
-// sbaActing is how the state-based actions found are performed, besides the players leaving.
+// sbaActing is how the state-based actions found are performed, the players who lose leaving the game too.
 type sbaActing interface {
 	sbaBatch
+	LeaveGame(players []PlayerID)                                         // at once (800.4a)
 	RemoveCounters(id ObjectID, kind CounterKind, n int)                  // 704.5q
 	RemoveObject(id ObjectID)                                             // 704.5d-e
 	Unattach(id ObjectID)                                                 // 704.5n, 702.103f
@@ -150,7 +141,6 @@ type sbaActing interface {
 type performing interface {
 	ruleChecking
 	sbaActing
-	leaving
 }
 
 // priorityPerforming is what happens each time a player would receive priority asks (117.5).
@@ -172,7 +162,7 @@ type sbaWriter interface {
 	Num(n int)
 }
 
-// stateBasedActions are the state-based actions, the players leaving the game and how the game ends.
+// stateBasedActions are the state-based actions and how the game ends.
 type stateBasedActions struct {
 	over   bool
 	winner PlayerID // meaningful only once over; -1 for a draw
@@ -284,9 +274,7 @@ func (s *stateBasedActions) perform(g performing) (performed, left bool) {
 	}
 	g.MoveAll(g.Destroying(ms, destroyed...)) // 704.5g, 704.5h
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
-	for _, p := range losing {
-		s.leave(g, p)
-	}
+	g.LeaveGame(losing)
 	g.EndSimultaneous()
 	left = len(losing) > 0
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
