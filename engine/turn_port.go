@@ -60,7 +60,7 @@ func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*c
 func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
 func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
 func (g *turnPort) EndCombat()              { g.combat.End() }
-func (g *turnPort) HasAttackers() bool      { return g.combat.HasAttackers() }
+func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p PlayerID) { g.permanents.Untap((*permanentsPort)(g), p) }

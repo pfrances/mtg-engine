@@ -48,7 +48,7 @@ type priorityCheck interface {
 
 // stepStart is what a step beginning asks, besides its turn-based actions.
 type stepStart interface {
-	HasAttackers() bool                            // 508.8
+	AttackersDeclared() bool                       // 508.8
 	StepBegan(s model.Step, active model.PlayerID) // 603.2
 }
 
@@ -218,7 +218,7 @@ func (t *Turn) BeginStep(g stepGame, s model.Step) {
 		t.beginTurn(g)
 		s = model.StepUntap
 	}
-	if s == model.StepDeclareBlockers && !g.HasAttackers() {
+	if s == model.StepDeclareBlockers && !g.AttackersDeclared() {
 		s = model.StepEndOfCombat // 508.8
 	}
 	t.step = s
