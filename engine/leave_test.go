@@ -81,6 +81,28 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 }
 
+// TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce checks 104.4a, 704.3: both players are at 0 life at the same check, so both lose and nobody wins.
+func TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 2)
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.SetLife(g, 0, 0)
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority()
+
+	if !g.HasLost(0) || !g.HasLost(1) {
+		t.Fatalf("HasLost(0), HasLost(1) at 0 life = %t, %t, want true, true", g.HasLost(0), g.HasLost(1))
+	}
+	if winner, ok := g.Winner(); ok {
+		t.Errorf("Winner() after both players lost at once = %d, true, want _, false", winner)
+	}
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("TapForMana(0, Island) after the game ended in a draw error = %v, want %v", err, engine.ErrGameOver)
+	}
+}
+
 // TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions.
 func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
@@ -595,6 +617,27 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 	}
 	if got := names(g, g.Exile()); len(got) != 0 {
 		t.Errorf("Exile() = %q, want empty", got)
+	}
+}
+
+// TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie checks 704.3, 704.5f, 704.5g, 603.10a: Luminous Phantom, with toughness 0, and Grizzly Bears, lethally damaged,
+// are put into the graveyard in one event, so the Phantom's ability sees the Bears leave the battlefield and its controller gains 1 life.
+func TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	phantom := engine.PutOntoBattlefield(g, 0, "Lunarch Veteran")
+	engine.TransformPermanent(g, phantom)
+	before := g.Life(0)
+	engine.MarkDamage(g, bears, 2)
+	engine.PutCounters(g, phantom, engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority()
+	resolveStack(t, g)
+
+	if got, want := g.Life(0), before+1; got != want {
+		t.Errorf("Life(0) after %s and Grizzly Bears died at once = %d, want %d", luminousPhantom, got, want)
 	}
 }
 

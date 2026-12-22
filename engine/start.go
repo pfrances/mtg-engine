@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -122,9 +123,9 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, err
 	}
 	return g, g.act(func(g *Game) error {
-		g.sba.performUntilNone((*stateBasedActionsPort)(g))
+		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 		switch {
-		case g.sba.endIfDecided((*stateBasedActionsPort)(g)):
+		case g.outcome.Decide(g.players):
 		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:

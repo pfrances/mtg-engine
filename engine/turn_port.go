@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
 
@@ -17,7 +18,7 @@ func (g *turnPort) InGameCount() int               { return g.players.InGameCoun
 func (g *turnPort) SeatAfter(p PlayerID) PlayerID  { return g.players.SeatAfter(p) }
 func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame(p) }
 
-func (g *turnPort) Over() bool      { return g.sba.isOver() }
+func (g *turnPort) Over() bool      { return g.outcome.Over() }
 func (g *turnPort) Waiting() bool   { return g.waiting != nil }
 func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
@@ -26,7 +27,7 @@ func (g *turnPort) ResolveTop()      { g.stackResolving.resolveTop((*stackResolv
 func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
 
 func (g *turnPort) BeforePriority() (acted, restart bool) {
-	return g.sba.beforePriority((*stateBasedActionsPort)(g))
+	return statebased.BeforePriority((*stateBasedActionsPort)(g))
 }
 
 func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }

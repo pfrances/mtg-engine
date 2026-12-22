@@ -13,9 +13,7 @@ import (
 // stateBasedActionsPort is the game as its state-based actions ask it.
 type stateBasedActionsPort Game
 
-func (g *stateBasedActionsPort) Count() PlayerID        { return g.players.Count() }
-func (g *stateBasedActionsPort) InGame(p PlayerID) bool { return g.players.InGame(p) }
-func (g *stateBasedActionsPort) InGameCount() int       { return g.players.InGameCount() }
+func (g *stateBasedActionsPort) Count() PlayerID { return g.players.Count() }
 
 func (g *stateBasedActionsPort) HasLeft(p PlayerID) bool       { return g.players.HasLeft(p) }
 func (g *stateBasedActionsPort) Life(p PlayerID) int           { return g.players.Life(p) }
@@ -117,3 +115,5 @@ func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone 
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
 	return g.triggers.PutTriggersOnStack((*triggersPort)(g), order)
 }
+
+func (g *stateBasedActionsPort) EndIfDecided() { g.outcome.Decide(g.players) }

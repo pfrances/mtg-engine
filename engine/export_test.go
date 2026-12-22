@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -211,6 +212,12 @@ func PlayerCounters(g *Game, p PlayerID, kind CounterKind) int {
 	return g.players.Counters(p).Of(kind)
 }
 
+// MarkDamage marks n damage on the permanent, as if it had been dealt to it earlier, for the next check of state-based actions to see.
+func MarkDamage(g *Game, id ObjectID, n int) {
+	setUp(g)
+	g.objects.MarkDamage(id, n)
+}
+
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.
 // It changes no life total: only the count toward 21 (903.10a).
 func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
@@ -230,10 +237,10 @@ func ExilePermanent(g *Game, id ObjectID) {
 	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
 }
 
-// PerformStateBasedActions checks state-based actions once and performs those that apply (704.3), as the game does before a player would receive priority.
+// PerformStateBasedActions performs state-based actions until none applies (704.3), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) {
 	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
-		g.sba.perform((*stateBasedActionsPort)(g))
+		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 		return nil
 	})
 }
