@@ -13,7 +13,7 @@ import (
 )
 
 // Each permanent has a controller (110.2). Permanents are destroyed (701.8), sacrificed (701.21) and untapped as their controller's untap step has them (502.3), and are "summoning sick" (302.6).
-// The mechanic keeps nothing: what it changes is the objects'.
+// The mechanic keeps who controlled each permanent as the game last settled ([permanents.noteControlChanges]); what else it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // destructibility is what telling whether a permanent can be destroyed asks (702.12b).
@@ -87,15 +87,19 @@ type controlReading interface {
 }
 
 // permanents is who controls the permanents, and their destroying, sacrificing and untapping.
-type permanents struct{}
+type permanents struct {
+	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under,
+	// with that player: what [permanents.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
+	controlledByEffects []controlled
+}
 
 // controls reports whether player p controls the object, a permanent (110.2); false for an object that isn't on the battlefield, a phased-out permanent included (702.26b).
-func (permanents) controls(g controlReading, p PlayerID, id ObjectID) bool {
+func (*permanents) controls(g controlReading, p PlayerID, id ObjectID) bool {
 	return g.IsPermanent(id) && g.Controller(id) == p
 }
 
 // controlledBy returns the permanents player p controls, in the order they entered the battlefield.
-func (permanents) controlledBy(g controlReading, p PlayerID) []ObjectID {
+func (*permanents) controlledBy(g controlReading, p PlayerID) []ObjectID {
 	var ids []ObjectID
 	for _, id := range g.Battlefield() {
 		if g.Controller(id) == p {
@@ -106,7 +110,7 @@ func (permanents) controlledBy(g controlReading, p PlayerID) []ObjectID {
 }
 
 // isTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
-func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
+func (*permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
 	if !g.IsPermanent(id) {
 		return false, false
 	}
@@ -115,18 +119,18 @@ func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
 
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
-func (permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
+func (*permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
 	return g.Types(id).Has(CardTypeCreature) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
 }
 
 // canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
-func (permanents) canBeDestroyed(g destructibility, id ObjectID) bool {
+func (*permanents) canBeDestroyed(g destructibility, id ObjectID) bool {
 	return g.IsPermanent(id) && !g.HasKeyword(id, KeywordIndestructible)
 }
 
 // destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
 // State-based actions list them among the other moves of their one event (704.3, 704.5g-h).
-func (pm permanents) destroying(g destructibility, ms []objects.ZoneMove, ids ...ObjectID) []objects.ZoneMove {
+func (pm *permanents) destroying(g destructibility, ms []objects.ZoneMove, ids ...ObjectID) []objects.ZoneMove {
 	for _, id := range ids {
 		if pm.canBeDestroyed(g, id) {
 			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
@@ -137,13 +141,13 @@ func (pm permanents) destroying(g destructibility, ms []objects.ZoneMove, ids ..
 
 // destroy destroys the permanents (701.8a), at once: each goes to its owner's graveyard (404.2) unless a replacement effect says otherwise.
 // It reports where each went.
-func (pm permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.LeftZone {
+func (pm *permanents) destroy(g permanentDestroying, ids ...ObjectID) []model.LeftZone {
 	return g.MoveAll(pm.destroying(g, nil, ids...))
 }
 
 // sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put one elsewhere (614.1a). They aren't destroyed.
-func (permanents) sacrifice(g permanentSacrificing, ids ...ObjectID) []model.LeftZone {
+func (*permanents) sacrifice(g permanentSacrificing, ids ...ObjectID) []model.LeftZone {
 	ms := make([]objects.ZoneMove, len(ids))
 	for i, id := range ids {
 		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}
@@ -154,7 +158,7 @@ func (permanents) sacrifice(g permanentSacrificing, ids ...ObjectID) []model.Lef
 // sacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:
 // each one chooses in APNAP order (101.4), then all the permanents chosen are sacrificed at once.
 // A player who controls fewer such permanents sacrifices each of them.
-func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
+func (pm *permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, matches func(PlayerID, ObjectID) bool, n int, resolving ObjectID) []model.LeftZone {
 	var chosen []ObjectID
 	for _, p := range g.APNAP(g.Active(), players) {
 		var candidates []ObjectID
@@ -169,7 +173,7 @@ func (pm permanents) sacrificeEach(g sacrificesAtOnce, players []PlayerID, match
 }
 
 // chooseToSacrifice returns the n permanents among the candidates player p chooses to sacrifice as the spell or ability resolving directs, or every candidate if there are no more than n.
-func (permanents) chooseToSacrifice(g sacrificeChoosing, p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
+func (*permanents) chooseToSacrifice(g sacrificeChoosing, p PlayerID, candidates []ObjectID, n int, resolving ObjectID) []ObjectID {
 	n = min(n, len(candidates))
 	var chosen []ObjectID
 	for _, o := range g.Choose(Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
@@ -181,7 +185,7 @@ func (permanents) chooseToSacrifice(g sacrificeChoosing, p PlayerID, candidates 
 // untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
 // The decision reads the board before any of them untaps, each of which starts a generation, so that one untapping changes none of the others'.
 // The step then uses up the effects of resolutions that kept one of them from untapping.
-func (pm permanents) untap(g untapping, p PlayerID) {
+func (pm *permanents) untap(g untapping, p PlayerID) {
 	keeping := g.DoesntUntapRules()
 	var untapped []ObjectID
 	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
@@ -233,7 +237,7 @@ func usedOn(used []effectUse, e cardtext.EffectID, id ObjectID) []effectUse {
 // The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
 // It allocates nothing only while it and its closure are inlined into [permanents.untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game.
 // TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
-func (permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
+func (*permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id ObjectID, step PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
 	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
 		if step != g.Controller(id) {
 			return

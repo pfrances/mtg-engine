@@ -40,9 +40,6 @@ func (g *zoneChangesPort) HasLastKnown(id ObjectID) bool {
 	return g.objects.Object(id).LastKnown != nil
 }
 func (g *zoneChangesPort) TurnedOver(id ObjectID) int { return g.objects.Object(id).TurnedOver() }
-func (g *zoneChangesPort) LifeSymbols(id ObjectID) int {
-	return g.objects.Object(id).Cast().LifeSymbols
-}
 func (g *zoneChangesPort) Entry(id ObjectID) *cardtext.Entry {
 	return g.objects.Entry(id)
 }
@@ -65,17 +62,11 @@ func (g *zoneChangesPort) Characteristics(id ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
 func (g *zoneChangesPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *zoneChangesPort) HasKeyword(id ObjectID, k Keyword) bool {
-	return g.layers.HasKeyword((*layersPort)(g), id, k)
-}
 func (g *zoneChangesPort) PhasedOutController(id ObjectID) PlayerID {
 	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
 func (g *zoneChangesPort) ControllerIn(id ObjectID, z model.Zone, controller PlayerID) PlayerID {
 	return g.layers.ControllerIn((*layersPort)(g), id, z, controller)
-}
-func (g *zoneChangesPort) FaceUp(id ObjectID) *cardtext.Face {
-	return g.layers.FaceUp((*layersPort)(g), id)
 }
 func (g *zoneChangesPort) Alone(id ObjectID, st layers.ObjectState) bool {
 	return g.layers.Alone((*layersPort)(g), id, st)
@@ -111,6 +102,6 @@ func (g *zoneChangesPort) Attach(id, to ObjectID) {
 	attaching.Attach((*attachingPort)(g), id, to)
 }
 
-func (g *zoneChangesPort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
-	g.counters.putCountersOn((*countersPort)(g), putter, id, c)
+func (g *zoneChangesPort) EnterWithCounters(id ObjectID, c model.Counters) {
+	g.counters.enterWithCounters((*countersPort)(g), id, c)
 }

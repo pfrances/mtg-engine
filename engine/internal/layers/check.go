@@ -60,7 +60,7 @@ func (l *Layers) recomputeAlone(g game, id model.ObjectID, st ObjectState, alone
 
 // RecomputeControl compares the controller of each permanent, while the summary says no continuous effect changes one ([Summary].Control), with the controller layer 2
 // makes it (613.1b): a static ability that gives control the catalog doesn't count ([cardtext.Face].Controls) leaves them different. [Layers.Controller] reads the former,
-// and the engine's settling doesn't look for what came under another's control (302.6, 506.4); what is said names which of the two is told.
+// and the engine doesn't look, as it settles, for what came under another's control (302.6, 506.4); what is said names which of the two is told.
 func (l *Layers) RecomputeControl(g game, what string) {
 	for _, r := range l.Table(g, nil) {
 		if raw := g.Object(r.ID).Controller; r.State.Controller != raw {

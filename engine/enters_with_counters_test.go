@@ -48,6 +48,33 @@ func TestRule614_1c_MasterBiomancerGivesTheOtherCreaturesCountersAsTheyEnter(t *
 	}
 }
 
+// TestRule122_6a_APermanentsControllerNotItsOwnerPutsTheCountersItEntersWith checks 122.6a: player 0 casts player 1's Servant of the Scale, which their Hostage Taker exiled.
+// It enters under player 0's control with a +1/+1 counter, which player 0 puts, so player 0's Vorinclex, Monstrous Raider doubles it rather than halving it.
+func TestRule122_6a_APermanentsControllerNotItsOwnerPutsTheCountersItEntersWith(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, servant), engine.CounterKindPlusOnePlusOne, 1)
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g)
+	exiled, ok := hasCardNamed(g, g.Exile(), servant)
+	if !ok {
+		t.Fatalf("Exile() = %q, want Servant of the Scale, exiled by Hostage Taker", names(g, g.Exile()))
+	}
+	engine.PutOntoBattlefield(g, 0, "Vorinclex, Monstrous Raider")
+
+	mustCastID(t, g, 0, exiled, engine.CastChoices{}, G)
+	mustResolveStack(t, g)
+
+	id, ok := hasCardNamed(g, g.Permanents(0), servant)
+	if !ok {
+		t.Fatalf("Permanents(0) = %q, want Servant of the Scale", names(g, g.Permanents(0)))
+	}
+	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Counters(Servant of the Scale, +1/+1) = %d, want 2", got)
+	}
+}
+
 // TestRule614_1c_EntersWithAppliesOnlyAsItEnters checks 614.1c: Servant of the Scale's "enters with a +1/+1 counter" watches for it entering, so as it is put into
 // player 1's graveyard under player 1's Leyline of the Void, the Leyline's is the only replacement that applies: there is no order of replacements to choose.
 func TestRule614_1c_EntersWithAppliesOnlyAsItEnters(t *testing.T) {

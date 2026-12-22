@@ -100,7 +100,7 @@ func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, 
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving ([zoneChanges.knowTogether]);
-//   - the control changes not looked for ([settling.noteControlChanges]), and the permanents left out of the search for what triggers ([triggeredAbilities.possibleSources]).
+//   - the control changes not looked for ([permanents.noteControlChanges]), and the permanents left out of the search for what triggers ([triggeredAbilities.possibleSources]).
 //
 // A clone copies it, so that it checks the reads its original would.
 type sampleCounts struct {

@@ -140,6 +140,15 @@ type countersPuttingAtOnce interface {
 	countersReplacingAll
 }
 
+// countersEntering is what putting on a permanent the counters it enters with asks (614.1c, 122.6).
+type countersEntering interface {
+	countersPutting
+	FaceUp(id ObjectID) *cardtext.Face
+	HasKeyword(id ObjectID, k Keyword) bool
+	LifeSymbols(id ObjectID) int // the Phyrexian mana symbols of its cost paid with life (107.4f)
+	Controller(id ObjectID) PlayerID
+}
+
 // countersProliferating is what a proliferating asks.
 type countersProliferating interface {
 	countersPuttingAtOnce
@@ -167,6 +176,25 @@ func (counters) poison(g countersHeld, p PlayerID) int {
 	}
 	return g.Counters(p).Of(CounterKindPoison)
 }
+
+// enterWithCounters has the permanent that entered put on itself the counters it enters with (614.1c, 122.6), at once, through the replacement effects that apply
+// to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
+// as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
+func (cs counters) enterWithCounters(g countersEntering, id ObjectID, c model.Counters) {
+	if f := g.FaceUp(id); f.Types.Has(CardTypePlaneswalker) {
+		n := f.Loyalty
+		if g.HasKeyword(id, KeywordCompleated) {
+			n -= compleatedLoyalty * g.LifeSymbols(id)
+		}
+		c = c.With(CounterKindLoyalty, c.Of(CounterKindLoyalty)+n)
+	}
+	if !c.IsZero() {
+		cs.putCountersOn(g, g.Controller(id), id, c)
+	}
+}
+
+// compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
+const compleatedLoyalty = 2
 
 // putCountersOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
 // It is the one path of counters put on a permanent: [counters.addCounters] is the step it ends in.
