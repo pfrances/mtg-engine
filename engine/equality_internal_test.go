@@ -4,6 +4,7 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -22,6 +23,73 @@ func TestCorpusClonesPlayOnAlike(t *testing.T) {
 
 			if diff := mustCompare(t, s, nothing, nothing); diff != "" {
 				t.Errorf("%s: the two clones differ (-first +second):\n%s", s.name, diff)
+			}
+		})
+	}
+}
+
+// TestLeavingLeavesTheGameAsTheStateBasedActionsDid compares [leaving.leave] with the leaving it replaces, for each player of each state of the corpus alone and with the next one (800.4a).
+func TestLeavingLeavesTheGameAsTheStateBasedActionsDid(t *testing.T) {
+	t.Parallel()
+
+	for _, s := range mustCorpus(t) {
+		t.Run(s.name, func(t *testing.T) {
+			t.Parallel()
+			if _, declaring := s.game.DeclaringPlayer(); declaring {
+				t.Skip("a declaration is waited for: no player leaves in the middle of it")
+			}
+
+			n := s.game.players.Count()
+			for p := range n {
+				for _, leavers := range [][]PlayerID{{p}, {p, (p + 1) % n}} {
+					old := func(g *Game) any {
+						for _, p := range leavers {
+							g.sba.leave((*stateBasedActionsPort)(g), p)
+						}
+						return nil
+					}
+					tip := func(g *Game) any {
+						g.leaving.leave((*leavingPort)(g), leavers)
+						return nil
+					}
+					if diff := mustCompare(t, s, old, tip); diff != "" {
+						t.Errorf("%s: players %v leaving differs (-old +new):\n%s", s.name, leavers, diff)
+					}
+				}
+			}
+		})
+	}
+}
+
+// TestLeavingExilesWhatLeftPlayersControlAsSettlingDid compares [leaving.exileWhatLeftPlayersControl] with the exile it replaces, on each state of the corpus, as it is
+// and with each player gone and the effects that gave them control ended (800.4c).
+func TestLeavingExilesWhatLeftPlayersControlAsSettlingDid(t *testing.T) {
+	t.Parallel()
+
+	for _, s := range mustCorpus(t) {
+		t.Run(s.name, func(t *testing.T) {
+			t.Parallel()
+			if _, declaring := s.game.DeclaringPlayer(); declaring {
+				t.Skip("a declaration is waited for: no player leaves in the middle of it")
+			}
+
+			for p := range s.game.players.Count() {
+				gone := func(exile func(g *Game, was []controlled)) func(*Game) any {
+					return func(g *Game) any {
+						g.batch.begin()
+						defer g.batch.end((*batchPort)(g))
+						g.players.Leave(p)
+						g.effects.endAt((*effectsPort)(g), leftGame(p))
+						g.layers.Changed()
+						exile(g, slices.Clone(g.settling.controlledByEffects))
+						return nil
+					}
+				}
+				old := gone(func(g *Game, was []controlled) { g.settling.exileWhatLeftPlayersControl((*settlingPort)(g), was) })
+				tip := gone(func(g *Game, was []controlled) { g.leaving.exileWhatLeftPlayersControl((*leavingPort)(g), was) })
+				if diff := mustCompare(t, s, old, tip); diff != "" {
+					t.Errorf("%s: the exiles after player %d left differ (-old +new):\n%s", s.name, p, diff)
+				}
 			}
 		})
 	}

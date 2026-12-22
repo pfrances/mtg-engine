@@ -150,7 +150,7 @@ type sbaActing interface {
 type performing interface {
 	ruleChecking
 	sbaActing
-	leaving
+	playerLeaving
 }
 
 // priorityPerforming is what happens each time a player would receive priority asks (117.5).
