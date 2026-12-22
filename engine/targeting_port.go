@@ -3,17 +3,18 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
 )
 
 // targetingPort is the game as its targeting asks it.
 type targetingPort Game
 
-func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targetSight {
+func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targeting.Sight {
 	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
 }
 
-func (g *targetingPort) SightOf(id ObjectID) targetSight {
+func (g *targetingPort) SightOf(id ObjectID) targeting.Sight {
 	return (*targetingView)((*Game)(g).viewOf(id))
 }
 
@@ -56,6 +57,8 @@ func (g *targetingPort) Ability(id ObjectID) objects.OnStack { return g.objects.
 func (g *targetingPort) Triggering(id ObjectID) *model.Triggering {
 	return g.objects.Object(id).Triggering()
 }
+
+func (g *targetingPort) TargetingIn(c layers.Characteristics) objects.OnStack { return targetingIn(c) }
 
 // targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.
 type targetingView view

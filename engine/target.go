@@ -1,10 +1,8 @@
 package engine
 
 import (
-	"errors"
-
 	"mtg-engine/engine/internal/choosing"
-	"mtg-engine/model"
+	"mtg-engine/engine/internal/targeting"
 )
 
 // matches reports whether the object matches the filter, as the source and player of the view see it.
@@ -13,30 +11,14 @@ func (v *view) matches(f *ObjectFilter, id ObjectID) bool {
 	return (!f.This || id == v.source) && f.Matches(v, v.Object(id))
 }
 
-// ErrWrongNumberOfTargets is returned when a player casts a spell or activates an ability choosing more or fewer targets than an instance of the word "target" in its text allows,
-// or targets for more or fewer instances than there are in the modes chosen (601.2c).
-var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
-
-// ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c),
-// or the same target twice for an instance of the word "target" (115.3).
-var ErrIllegalTarget = errors.New("illegal target")
-
-// ErrIllegalModes is returned when a player casts a spell or activates an ability choosing modes that can't be chosen: too few or too many (700.2), one that isn't a mode,
-// one twice (700.2d), or any for a spell or ability that isn't modal.
-var ErrIllegalModes = errors.New("illegal choice of modes")
-
-// legalModes reports whether the modes are some that can be chosen together (700.2, 700.2d), in the order printed, as the source and controller see it.
-func legalModes(a model.Announcement, modes []int, v model.View) bool {
-	if least, most := a.Number(v); len(modes) < least || len(modes) > most {
-		return false
-	}
-	for i, m := range modes {
-		if m < 0 || m >= len(a.Modes) || (i > 0 && (m < modes[i-1] || (m == modes[i-1] && !a.MoreThanOnce))) {
-			return false
-		}
-	}
-	return true
-}
+var (
+	// ErrWrongNumberOfTargets is [targeting.ErrWrongNumberOfTargets].
+	ErrWrongNumberOfTargets = targeting.ErrWrongNumberOfTargets
+	// ErrIllegalTarget is [targeting.ErrIllegalTarget].
+	ErrIllegalTarget = targeting.ErrIllegalTarget
+	// ErrIllegalModes is [targeting.ErrIllegalModes].
+	ErrIllegalModes = targeting.ErrIllegalModes
+)
 
 // ModeOption is [choosing.ModeOption].
 type ModeOption = choosing.ModeOption
@@ -69,10 +51,10 @@ func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices C
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
 // nil for an object that isn't on the stack or has no target.
 func (g *Game) Targets(id ObjectID) []Target {
-	return g.targeting.targetsOf((*targetingPort)(g), id)
+	return targeting.Targets((*targetingPort)(g), id)
 }
 
 // Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
 func (g *Game) Modes(id ObjectID) []int {
-	return g.targeting.modesOf((*targetingPort)(g), id)
+	return targeting.Modes((*targetingPort)(g), id)
 }

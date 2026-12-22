@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -53,7 +54,7 @@ func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
 }
 func (g *triggersPort) AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool {
-	return g.targeting.announceAsPut((*targetingPort)(g), id, a, p)
+	return targeting.AnnounceAsPut((*targetingPort)(g), id, a, p)
 }
 
 func (g *triggersPort) RemoveObject(id ObjectID) {

@@ -6,6 +6,7 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -57,12 +58,12 @@ func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
 
 func (g *activationPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *activationPort) Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options {
-	return g.targeting.options((*targetingPort)(g), a, source, you, x)
+	return targeting.Options((*targetingPort)(g), a, source, you, x)
 }
 
 func (g *activationPort) Label(id ObjectID) string { return label((*Game)(g), id) }
 func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) {
-	return g.targeting.announce((*targetingPort)(g), source, a, x, modes, targets, p)
+	return targeting.Announce((*targetingPort)(g), source, a, x, modes, targets, p)
 }
 
 func (g *activationPort) CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error {
@@ -93,7 +94,7 @@ func (g *activationPort) FormsFrom(id ObjectID) []model.Form {
 }
 
 func (g *activationPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
-	g.targeting.setChoices((*targetingPort)(g), id, modes, targets)
+	targeting.SetChoices((*targetingPort)(g), id, modes, targets)
 }
 
 func (g *activationPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
