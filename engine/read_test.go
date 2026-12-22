@@ -244,10 +244,9 @@ func TestObjectReadsAPhasedOutPermanentUnderAStolenAuraWhoseThiefLeaves(t *testi
 	}
 }
 
-// TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsItsThiefLeft checks Game.Object (#248): players 0 and 3 lose in one check of the state-based actions.
-// Player 0 leaves first, so Aura Graft's effect has ended (800.4a) as the phased-out Elves leave with player 3 (702.26k): they are last known under player 1,
-// who controls Control Magic again (608.2h).
-func TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsItsThiefLeft(t *testing.T) {
+// TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsThiefLeft checks Game.Object (#248): players 0 and 3 lose in one check of the state-based actions.
+// The phased-out Elves leave with player 3 (702.26k) and are last known as before either left, under player 0, whom Aura Graft gives Control Magic (704.8).
+func TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsThiefLeft(t *testing.T) {
 	t.Parallel()
 
 	g, elves := mustPhaseOutUnderAStolenAura(t)
@@ -258,8 +257,8 @@ func TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsItsThiefLeft(t *tes
 		t.Fatalf("HasLost(0), HasLost(3) at 0 life = %t, %t, want both true", g.HasLost(0), g.HasLost(3))
 	}
 
-	if o := mustObject(t, g, elves); o.Controller != 1 {
-		t.Errorf("Object(the phased-out Llanowar Elves that left with player 3) controller %d, want 1: Aura Graft's effect had ended, and Control Magic was player 1's", o.Controller)
+	if o := mustObject(t, g, elves); o.Controller != 0 {
+		t.Errorf("Object(the phased-out Llanowar Elves that left with player 3) controller %d, want 0: player 0 controlled them through Control Magic before either player left", o.Controller)
 	}
 }
 

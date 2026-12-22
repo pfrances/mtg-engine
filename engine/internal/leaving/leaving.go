@@ -98,7 +98,7 @@ type leftControlExiling interface {
 	exilingObjects
 }
 
-// Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a for each:
+// Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a, for all of them together:
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
 //     control of objects end (`EndEffectsOfLeaving`), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
 //     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
@@ -110,47 +110,56 @@ type leftControlExiling interface {
 // Phased-out permanents they own leave with them (702.26k); what phased out indirectly with one of them, and that another player owns, stays phased out (702.26g).
 //
 // A permanent that leaves the battlefield leaves combat too (506.4).
-// TODO(#370): the players leave one after the other, so what a later one owns is known as the earlier one's leaving left it, where 704.8 has it known as before any of them left.
 func Leave(g playerLeaving, leavers []model.PlayerID) {
-	for _, p := range leavers {
-		leaveOne(g, p)
+	if len(leavers) == 0 {
+		return
 	}
-}
-
-// leaveOne has player p leave the game, as [Leave] tells.
-func leaveOne(g playerLeaving, p model.PlayerID) {
 	g.BeginSimultaneous() // all of it is one batch: the game settles once every object is gone, not between the effects ending and the objects leaving (800.4a, "then")
 	defer func() {
 		g.LayersChanged()
 		g.EndSimultaneous()
 	}()
-	var owned []model.ObjectID
-	for _, id := range slices.Concat(g.Library(p), g.Hand(p), g.Graveyard(p), g.CommandZone(p), g.Battlefield(), g.PhasedOut(), g.Stack(), g.Exiled()) { // phased-out permanents too (702.26k)
-		if !g.IsAbility(id) && g.Owner(id) == p {
-			owned = append(owned, id)
-		}
-	}
+	owned := ownedBy(g, leavers)
 	g.KnowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
-	g.Leave(p)
-	g.EndEffectsOfLeaving(p)
+	for _, p := range leavers {
+		g.Leave(p)
+		g.EndEffectsOfLeaving(p)
+	}
 	g.LayersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 	for _, id := range owned {
 		g.RemoveObject(id)
 	}
 	for _, id := range slices.Clone(g.Stack()) {
-		if g.IsAbility(id) && g.Controller(id) == p {
+		if g.IsAbility(id) && slices.Contains(leavers, g.Controller(id)) {
 			g.RemoveObject(id)
 		}
 	}
 
-	permanents, phasedOut := g.ControlledBy(p), phasedOutControlledBy(g, p) // only permanents they don't own are left
+	var permanents, phasedOut []model.ObjectID // only permanents they don't own are left
+	for _, p := range leavers {
+		permanents = append(permanents, g.ControlledBy(p)...)
+		phasedOut = append(phasedOut, phasedOutControlledBy(g, p)...)
+	}
 	var spells []model.ObjectID
 	for _, id := range g.Stack() { // only spells they don't own are left
-		if g.Controller(id) == p {
+		if slices.Contains(leavers, g.Controller(id)) {
 			spells = append(spells, id)
 		}
 	}
 	exileTogether(g, permanents, phasedOut, spells)
+}
+
+// ownedBy returns the objects the players own, in every zone, which leave the game with them (800.4a); abilities aren't owned.
+func ownedBy(g collecting, players []model.PlayerID) []model.ObjectID {
+	var owned []model.ObjectID
+	for _, p := range players {
+		for _, id := range slices.Concat(g.Library(p), g.Hand(p), g.Graveyard(p), g.CommandZone(p), g.Battlefield(), g.PhasedOut(), g.Stack(), g.Exiled()) { // phased-out permanents too (702.26k)
+			if !g.IsAbility(id) && g.Owner(id) == p {
+				owned = append(owned, id)
+			}
+		}
+	}
+	return owned
 }
 
 // phasedOutControlledBy returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own
