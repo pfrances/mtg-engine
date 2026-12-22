@@ -2,7 +2,7 @@
 
 ## Real cards
 
-Every card, in `cards/` and in tests, is a real printed card, from Edge of Eternities or another recent set when one has the mechanic. When the engine plays a card only in part, the card says what is missing: `model.PartlyWired(card, "the Knight token, which the engine can't create yet (701.7)")`. The catalog tells it by name (`Catalog.Missing`), and a simulated deck holds such a card only where `simulationPartlyWired` names it.
+Every card, in `cards/` and in tests, is a real printed card, from Edge of Eternities or another recent set when one has the mechanic. When the engine plays a card only in part, the card says what is missing: `model.PartlyWired(card, "the Knight token, which the engine can't create yet (701.7)")`. The catalog tells it by name (`Catalog.Missing`), and a simulated deck holds such a card only where a list names it: `simulationPartlyWired` for the fixed decks, `drawnPartlyWired` for those drawn from the catalog.
 
 ## Printed data
 

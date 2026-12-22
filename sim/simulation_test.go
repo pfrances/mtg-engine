@@ -331,8 +331,10 @@ func TestSimulatedGames(t *testing.T) {
 	}
 
 	mustSimulatedDecks(t) // stops the test before any game if they have a fault
-	pool := newDeckPool(cards.All())
-	t.Logf("no deck is drawn with the %d cards the engine plays only in part that simulationPartlyWired doesn't name: %s", len(pool.leftOut), strings.Join(pool.leftOut, "; "))
+	pool := newDeckPool(cards.All(), drawnPartlyWired)
+	if len(pool.leftOut) > 0 {
+		t.Logf("no deck is drawn with the %d cards the engine plays only in part that drawnPartlyWired doesn't name: %s", len(pool.leftOut), strings.Join(pool.leftOut, "; "))
+	}
 	var mu sync.Mutex
 	var total sim.Stats
 	var turnLimit []uint64 // the seeds of the games that are draws by the turn limit

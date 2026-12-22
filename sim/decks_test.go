@@ -296,12 +296,20 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 // simulationPartlyWired are the cards the engine plays only in part (model.PartlyWired) that the decks hold on purpose (#178): the decks measure the engine,
 // and were frozen with these cards (#200), so their games stay comparable; a game plays each without what catalog.Missing says it misses.
 // A deck that gets another partly wired card, or a card of a deck that becomes one, is a fault until it is named here.
-// The decks drawn from the catalog hold them too, and no other partly wired card (see deckPool): a card named here is one the daily simulation plays.
+// The decks drawn from the catalog hold them too (see drawnPartlyWired).
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Berserk", "Bolas's Citadel", "Chameleon, Master of Disguise", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
 	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage", "Liliana, the Last Hope",
 	"Silver Surfer, Galactus's Herald", "Suppression Field", "Trumpeting Carnosaur", "Turn to Frog",
 }
+
+// drawnPartlyWired are the partly wired cards the decks drawn from the catalog hold (see deckPool): those of simulationPartlyWired, and others the fixed decks don't get (#379).
+// Each is played without what catalog.Missing says it misses, which is an ability that doesn't happen or a choice not offered, and stops no game.
+// A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
+var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
+	"Bedrock Tortoise", "Desert", "Hostage Taker", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
+	"Servant of the Scale", "Shatterskull Smashing", "Sophina, Spearsage Deserter", "The Ninth Doctor", "Valentin, Dean of the Vein", "Walking Ballista",
+})
 
 // simulationExcluded are cards no deck of simulatedDecks may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,
 // and Omniscience, Humility and Opalescence, which were simply left out in #198. Toxic Deluge and Void Winnower were left out then too, when the agent gave no X and blocked nothing;

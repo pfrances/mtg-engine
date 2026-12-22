@@ -20,12 +20,12 @@ import (
 // deckStream is the stream of the source of randomness a seed's decks are drawn from: any fixed one will do but the agent's, whose choices the decks would then follow.
 const deckStream = 233
 
-// deckPool is the cards the daily simulation draws decks from (#233): those the engine plays whole, and those it plays in part that simulationPartlyWired names.
+// deckPool is the cards the daily simulation draws decks from (#233): those the engine plays whole, and those it plays in part that the list the pool is given names, drawnPartlyWired for the simulation.
 // It holds what simulatedDecks do without, nonbasic lands, cards cast in several ways and the cards of simulationExcluded, as the decks drawn are there to have every card meet the others.
 type deckPool struct {
 	commanders []poolCard // the cards that can lead a deck of the pool, sorted by name
 	cards      []poolCard // every card but the basic lands, those of commanders included, sorted by name
-	leftOut    []string   // the cards the engine plays only in part that simulationPartlyWired doesn't name, sorted by name
+	leftOut    []string   // the cards the engine plays only in part that the list doesn't name, sorted by name
 }
 
 // poolCard is a card of the pool, and the colors the commander of a deck that holds it has in its color identity.
@@ -39,17 +39,17 @@ func (c poolCard) fits(commander poolCard) bool {
 	return c.name != commander.name && c.colors&^commander.colors == 0
 }
 
-// newDeckPool returns the pool of the cards, the same whatever their order.
+// newDeckPool returns the pool of the cards, the same whatever their order, with those of the partly wired ones that partlyWired names.
 // A card leads a deck if it can be a player's only commander (903.3) and has a color in its color identity: a deck without one can't hold the basic lands the decks are filled with (903.5d),
 // and too few cards fit it. Silver Surfer, Galactus's Herald is thus only in other commanders' decks.
-func newDeckPool(all []*model.OracleCard) deckPool {
+func newDeckPool(all []*model.OracleCard, partlyWired []string) deckPool {
 	var pool deckPool
 	for _, card := range all {
 		front := card.Front()
 		if front.Supertypes.Has(model.SupertypeBasic) {
 			continue
 		}
-		if len(card.Missing()) > 0 && !slices.Contains(simulationPartlyWired, front.Name) {
+		if len(card.Missing()) > 0 && !slices.Contains(partlyWired, front.Name) {
 			pool.leftOut = append(pool.leftOut, front.Name)
 			continue
 		}
@@ -289,12 +289,12 @@ func printedColorIdentity(card *ast.CompositeLit) model.Colors {
 const drawnSeeds = 128
 
 // TestRule903_5_DrawnDecksAreCommanderDecks checks that each deck drawn is a Commander deck: its commander (903.3), its 100 cards (903.5a), no two of a name but basic lands (903.5b),
-// within the commander's color identity (903.5c, 903.5d), and no card the engine plays only in part that simulationPartlyWired doesn't name;
+// within the commander's color identity (903.5c, 903.5d), and no card the engine plays only in part that drawnPartlyWired doesn't name;
 // that it has the basic lands to cast its cards, of each of its commander's colors; and that the decks of a game have commanders of their own.
 func TestRule903_5_DrawnDecksAreCommanderDecks(t *testing.T) {
 	t.Parallel()
 
-	catalog, pool, colors := mustCatalog(t), newDeckPool(cards.All()), map[string]model.Colors{}
+	catalog, pool, colors := mustCatalog(t), newDeckPool(cards.All(), drawnPartlyWired), map[string]model.Colors{}
 	for _, card := range cards.All() {
 		colors[card.Front().Name] = deckColors(card)
 	}
@@ -322,7 +322,7 @@ func TestRule903_5_DrawnDecksAreCommanderDecks(t *testing.T) {
 				if colors[name]&^colors[deck.commander] != 0 {
 					t.Errorf("seed %d: the deck of %s holds %s, outside its color identity", seed, deck.commander, name)
 				}
-				if missing := catalog.Missing(name); len(missing) > 0 && !slices.Contains(simulationPartlyWired, name) {
+				if missing := catalog.Missing(name); len(missing) > 0 && !slices.Contains(drawnPartlyWired, name) {
 					t.Errorf("seed %d: the deck of %s holds %s, which the engine plays only in part, without %q", seed, deck.commander, name, missing)
 				}
 				if slices.Contains(basicLands[:], name) {
@@ -350,7 +350,7 @@ func TestRule903_5_DrawnDecksAreCommanderDecks(t *testing.T) {
 func TestRule903_5c_EachCardFitsTheCommandersWhoseColorIdentityHasItsColors(t *testing.T) {
 	t.Parallel()
 
-	pool, printed := newDeckPool(cards.All()), mustPrintedColorIdentities(t)
+	pool, printed := newDeckPool(cards.All(), drawnPartlyWired), mustPrintedColorIdentities(t)
 	for _, commander := range pool.commanders {
 		var want []string
 		for _, c := range pool.cards {
@@ -368,7 +368,7 @@ func TestRule903_5c_EachCardFitsTheCommandersWhoseColorIdentityHasItsColors(t *t
 func TestDrawnDecksVary(t *testing.T) {
 	t.Parallel()
 
-	pool := newDeckPool(cards.All())
+	pool := newDeckPool(cards.All(), drawnPartlyWired)
 	led := map[string]bool{}
 	for seed := range uint64(drawnSeeds) {
 		for _, deck := range pool.draw(seed) {
@@ -395,7 +395,7 @@ func TestDrawnDecksAreTheSeeds(t *testing.T) {
 
 	reversed := cards.All()
 	slices.Reverse(reversed)
-	pool, again := newDeckPool(cards.All()), newDeckPool(reversed)
+	pool, again := newDeckPool(cards.All(), drawnPartlyWired), newDeckPool(reversed, drawnPartlyWired)
 	for seed := range uint64(drawnSeeds) {
 		decks := fmt.Sprint(pool.draw(seed))
 		if got := fmt.Sprint(again.draw(seed)); got != decks {
@@ -407,8 +407,38 @@ func TestDrawnDecksAreTheSeeds(t *testing.T) {
 	}
 }
 
+// TestDrawnDecksHoldThePartlyWiredCardsOfTheirList checks the partly wired cards the drawn decks play (#379): the list names those of simulationPartlyWired and others,
+// each once, each a card of the catalog the engine plays only in part, so that a card wired whole leaves the list; and the pool holds every one.
+func TestDrawnDecksHoldThePartlyWiredCardsOfTheirList(t *testing.T) {
+	t.Parallel()
+
+	catalog, pool := mustCatalog(t), newDeckPool(cards.All(), drawnPartlyWired)
+	held := map[string]bool{}
+	for _, c := range pool.cards {
+		held[c.name] = true
+	}
+	for _, name := range slices.Concat(simulationPartlyWired, []string{"Hostage Taker", "Lurrus of the Dream-Den", "The Ninth Doctor"}) {
+		if !held[name] {
+			t.Errorf("the pool has no %s, want it drawn", name)
+		}
+	}
+	seen := map[string]bool{}
+	for _, name := range drawnPartlyWired {
+		if seen[name] {
+			t.Errorf("drawnPartlyWired names %s twice", name)
+		}
+		seen[name] = true
+		if len(catalog.Missing(name)) == 0 {
+			t.Errorf("Missing(%q) = none, want drawnPartlyWired to name partly wired cards alone", name)
+		}
+		if !held[name] {
+			t.Errorf("the pool has no %s, of drawnPartlyWired", name)
+		}
+	}
+}
+
 // TestDeckPoolLeavesOutWhatNoDeckMayHold checks which cards of a catalog of a few the pool has: no basic land, which a deck is filled with, nor Walking Ballista, which the engine plays only in part,
-// but Liliana, the Last Hope, which simulationPartlyWired names; and which lead a deck: Thalia and Grenzo, not Liliana, no creature (903.3), nor Silver Surfer, whose deck could hold no basic land (903.5d).
+// but Liliana, the Last Hope and Silver Surfer, which the list given names; and which lead a deck: Thalia and Grenzo, not Liliana, no creature (903.3), nor Silver Surfer, whose deck could hold no basic land (903.5d).
 // Thalia's deck then holds the few cards that fit it, each once, Thalia not among them (903.5b), and Plains up to 99 cards (903.5a).
 func TestDeckPoolLeavesOutWhatNoDeckMayHold(t *testing.T) {
 	t.Parallel()
@@ -416,7 +446,7 @@ func TestDeckPoolLeavesOutWhatNoDeckMayHold(t *testing.T) {
 	few := []string{
 		"Walking Ballista", "Thalia, Guardian of Thraben", "Sol Ring", "Silver Surfer, Galactus's Herald", "Plains", "Liliana, the Last Hope", "Humility", "Grenzo, Havoc Raiser", "Breeding Pool",
 	}
-	pool := newDeckPool(slices.DeleteFunc(cards.All(), func(card *model.OracleCard) bool { return !slices.Contains(few, card.Front().Name) }))
+	pool := newDeckPool(slices.DeleteFunc(cards.All(), func(card *model.OracleCard) bool { return !slices.Contains(few, card.Front().Name) }), []string{"Liliana, the Last Hope", "Silver Surfer, Galactus's Herald"})
 	names := func(of []poolCard) (names []string) {
 		for _, c := range of {
 			names = append(names, c.name)
@@ -447,7 +477,7 @@ func TestGamesPlayTheFixedDecksToo(t *testing.T) {
 	t.Parallel()
 
 	const first, n = 49665893676, 60 // a run's id, as the daily simulation gives its first seed
-	pool := newDeckPool(cards.All())
+	pool := newDeckPool(cards.All(), drawnPartlyWired)
 	fixed := 0
 	for i, game := range pool.games(first, n) {
 		if want := uint64(first + i); game.seed != want {
@@ -471,7 +501,7 @@ func TestGamesAreTheirSeeds(t *testing.T) {
 	t.Parallel()
 
 	const first, n = 49665893677, 8 // an odd first seed: the fixed decks are the seeds', not those of the run's first
-	pool := newDeckPool(cards.All())
+	pool := newDeckPool(cards.All(), drawnPartlyWired)
 	games := pool.games(first, n)
 	if len(games) != n {
 		t.Fatalf("games(%d, %d) returned %d games, want %d", first, n, len(games), n)
