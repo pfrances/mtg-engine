@@ -116,4 +116,4 @@ func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
 	return g.triggers.PutTriggersOnStack((*triggersPort)(g), order)
 }
 
-func (g *stateBasedActionsPort) EndIfDecided() { g.outcome.Decide(g.players) }
+func (g *stateBasedActionsPort) EndIfDecided() bool { return g.outcome.Decide(g.players) }

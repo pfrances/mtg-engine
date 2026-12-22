@@ -466,12 +466,7 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 	t.Parallel()
 
-	decks := commanderDecks(atraxa, atraxa)
-	for p := range decks {
-		decks[p].Library = []string{"Island", "Island", "Island"}
-	}
-	g := mustNewGameFrom(t, engine.Config{Chooser: waiter{}}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	g := mustNewAtraxaGameInTurn1(t, waiter{})
 	engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, 1, 1))
 	g.PassPriority()
 	if c, ok := g.Waiting(); !ok || c.Player != 1 || c.Purpose.Action != model.ActionReturnToCommandZone || g.Name(c.Object) != atraxa {

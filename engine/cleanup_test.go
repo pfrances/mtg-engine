@@ -367,3 +367,23 @@ func TestRule514_1_TheCardsDiscardedAreDiscardedAtOnce(t *testing.T) {
 		t.Errorf("life player 1 gained = %d, want 1: the ability triggers once for both cards", got)
 	}
 }
+
+// TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority checks 514.2, 514.3a, 704.5j: player 0 takes player 1's Tobias Andrion with Act of Treason,
+// and player 1 gets a second one. The control returns in the cleanup step, where the legend rule then applies and nothing triggers: player 0, the active player,
+// gets priority there.
+func TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	theirs := engine.PutOntoBattlefield(g, 1, tobias)
+	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs))}, engine.ColorRed, engine.ColorRed, engine.ColorRed)
+	mustResolveStack(t, g)
+	engine.PutOntoBattlefield(g, 1, tobias)
+
+	mustPassUntil(t, g, g.Turn(), engine.StepEnd)
+	passAll(g)
+
+	if p, ok := g.PriorityPlayer(); g.Step() != engine.StepCleanup || !ok || p != 0 {
+		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, engine.StepCleanup)
+	}
+}

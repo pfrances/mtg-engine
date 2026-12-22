@@ -182,6 +182,19 @@ func commanderDecks(commanders ...string) []engine.Deck {
 	return decks
 }
 
+// mustNewAtraxaGameInTurn1 starts a Commander game of two players, whose commanders are both Atraxa, each with a library to draw from, at player 0's precombat main phase.
+func mustNewAtraxaGameInTurn1(t *testing.T, chooser engine.Chooser) *engine.Game {
+	t.Helper()
+
+	decks := commanderDecks(atraxa, atraxa)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, engine.Config{Chooser: chooser}, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	return g
+}
+
 // picker chooses the options its function returns, by index, unless it returns nil, and everything else as DefaultChooser does.
 type picker struct {
 	engine.DefaultChooser

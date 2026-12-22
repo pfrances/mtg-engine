@@ -103,6 +103,64 @@ func TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce(t *testing.T) 
 	}
 }
 
+// TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilities checks 104.1, 104.2a, 603.3b: player 1's Grizzly Bears die in the event
+// in which players 0, 2 and 3 lose. Player 1 wins at once, so the abilities of their two Zulaport Cutthroats, which triggered, are neither ordered nor put on the stack.
+func TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilities(t *testing.T) {
+	t.Parallel()
+
+	var asked []model.Action
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		asked = append(asked, c.Purpose.Action)
+		return nil
+	}})
+	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
+	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	for _, p := range []engine.PlayerID{0, 2, 3} {
+		engine.GivePoisonCounters(g, p, 10)
+	}
+	asked = nil
+
+	g.PassPriority()
+
+	if winner, ok := g.Winner(); !ok || winner != 1 {
+		t.Fatalf("Winner() after players 0, 2 and 3 lost = %d, %t, want 1, true", winner, ok)
+	}
+	if len(asked) > 0 {
+		t.Errorf("choices asked = %v, want none", asked)
+	}
+	if len(g.Stack()) > 0 {
+		t.Errorf("Stack() = %v, want empty", g.Stack())
+	}
+}
+
+// TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander checks 104.1, 104.2a, 903.9a: player 1's commander dies in the event in which player 0 loses.
+// Player 1 wins at once, so state-based actions aren't checked again, and the commander stays in the graveyard.
+func TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander(t *testing.T) {
+	t.Parallel()
+
+	var asked []model.Action
+	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		asked = append(asked, c.Purpose.Action)
+		return nil
+	}})
+	engine.PutCounters(g, engine.PutCommanderOntoBattlefield(g, 1, 1), engine.CounterKindMinusOneMinusOne, 4)
+	engine.SetLife(g, 0, 0)
+	asked = nil
+
+	g.PassPriority()
+
+	if winner, ok := g.Winner(); !ok || winner != 1 {
+		t.Fatalf("Winner() after player 0 lost = %d, %t, want 1, true", winner, ok)
+	}
+	if len(asked) > 0 {
+		t.Errorf("choices asked = %v, want none", asked)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{atraxa}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+}
+
 // TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions.
 func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
