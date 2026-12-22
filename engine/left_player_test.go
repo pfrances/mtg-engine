@@ -396,3 +396,90 @@ func TestRule119_4_APlayerPaysLifeFromTheirOwnTotalInAnothersTurn(t *testing.T) 
 		t.Errorf("Life(1), Life(0) = %d, %d, want 48, 1", paid, active)
 	}
 }
+
+// mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves starts a game of three players in which player 0 casts player 1's Grizzly Bears through Hostage Taker, player 2 takes
+// them with Act of Treason in their turn, and player 0, under whom the Bears entered, loses and leaves: player 2 controls them until the turn ends. setUp puts onto the battlefield
+// what else the game needs.
+func mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves(t *testing.T, setUp func(g *engine.Game)) (g *engine.Game, bears engine.ObjectID) {
+	t.Helper()
+
+	g = mustNewGameOfThreePlayersInMainPhase(t)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	setUp(g)
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlack)
+	resolveStack(t, g)
+	mustCastID(t, g, 0, g.Exile()[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	resolveStack(t, g)
+	bears = permanentNamed(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+	castActOfTreason(t, g, 2, bears)
+	resolveStack(t, g)
+	mustLose(t, g, 0)
+	if !controls(g, 2, bears) {
+		t.Fatalf("Permanents(2) = %q, want the Grizzly Bears under Act of Treason", permanentNames(g, 2))
+	}
+	return g, bears
+}
+
+// TestRule800_4c_LuminousPhantomSeesItsControllersCreatureExiledAsTheEffectThatGaveItEnds checks 800.4b, 800.4c, 603.10a: Act of Treason ends in the cleanup step, and the
+// Grizzly Bears, which would change to the control of the player who left, don't: they are exiled from player 2's control, so player 2's Luminous Phantom,
+// "Whenever another creature you control leaves the battlefield, you gain 1 life", sees a creature of player 2 leave.
+func TestRule800_4c_LuminousPhantomSeesItsControllersCreatureExiledAsTheEffectThatGaveItEnds(t *testing.T) {
+	t.Parallel()
+
+	g, _ := mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves(t, func(g *engine.Game) {
+		engine.TransformPermanent(g, engine.PutOntoBattlefield(g, 2, "Lunarch Veteran"))
+	})
+	before := g.Life(2)
+
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+
+	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Grizzly Bears"}) {
+		t.Fatalf("Exile() = %q, want the Grizzly Bears exiled", got)
+	}
+	if got := g.Life(2); got != before+1 {
+		t.Errorf("Life(2) = %d, want %d: the Phantom saw a creature of its controller leave", got, before+1)
+	}
+}
+
+// TestRule800_4b_ACreatureExiledAsAnEffectEndsIsAsItsControllerHadIt checks 800.4b, 800.4c, 608.2h: the Grizzly Bears are exiled from player 2's control as Act of Treason
+// ends, so they are last known as player 2's, with what player 2's Glorious Anthem, "Creatures you control get +1/+1", gives them.
+func TestRule800_4b_ACreatureExiledAsAnEffectEndsIsAsItsControllerHadIt(t *testing.T) {
+	t.Parallel()
+
+	g, bears := mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves(t, func(g *engine.Game) {
+		engine.PutOntoBattlefield(g, 2, "Glorious Anthem")
+	})
+
+	mustPassUntil(t, g, 4, engine.StepUpkeep)
+
+	if o := mustObject(t, g, bears); o.Controller != 2 || o.Power != 3 {
+		t.Errorf("Object(the Grizzly Bears as they were) = controller %d, power %d, want 2, 3", o.Controller, o.Power)
+	}
+}
+
+// TestRule800_4c_AnAuraAndTheCreatureItGaveAreBothExiledAsTheEffectThatGaveThemEnds checks 800.4b, 800.4c: player 1's Control Magic and Grizzly Bears entered under player 0,
+// who moved the Aura onto the Bears with Aura Graft, and player 2's Confiscate gave player 2 the Aura, and so the Bears. Player 0 leaves, and player 2 moves Confiscate off the
+// Aura: the Aura, which entered before the Bears, stays player 2's until it is exiled, but the Bears are exiled with it, as nothing else gives them to a player in the game.
+func TestRule800_4c_AnAuraAndTheCreatureItGaveAreBothExiledAsTheEffectThatGaveThemEnds(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	aura := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Control Magic")
+	mustAttach(t, g, aura, giant)
+	engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	castAuraGraft(t, g, 0, aura) // onto the Bears, the only other creature
+	mustResolveStack(t, g)
+	confiscate := engine.PutOntoBattlefield(g, 2, "Confiscate")
+	mustAttach(t, g, confiscate, aura)
+	mustLose(t, g, 0)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+
+	castAuraGraft(t, g, 2, confiscate) // off the Aura
+	mustResolveStack(t, g)
+
+	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Control Magic", "Grizzly Bears"}) {
+		t.Errorf("Exile() = %q, want Control Magic and Grizzly Bears", got)
+	}
+}

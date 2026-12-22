@@ -40,6 +40,8 @@ func (g *leavingPort) PhasedOutController(id ObjectID) PlayerID {
 	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
 
+func (g *leavingPort) SetController(id ObjectID, p PlayerID) { g.objects.SetController(id, p) }
+
 func (g *leavingPort) HasLeft(p PlayerID) bool { return g.players.HasLeft(p) }
 func (g *leavingPort) Leave(p PlayerID)        { g.players.Leave(p) }
 
