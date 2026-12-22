@@ -305,7 +305,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 	defer r.g.batch.end((*batchPort)(r.g))
 	for _, id := range ids {
 		if p := r.g.objects.Permanent(id); p != nil && p.Tapped() != tapped {
-			r.g.zoneChanges.setTapped((*zoneChangesPort)(r.g), id, tapped)
+			r.g.permanents.setTapped((*permanentsPort)(r.g), id, tapped)
 		}
 	}
 }

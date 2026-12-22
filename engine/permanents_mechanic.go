@@ -12,7 +12,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Each permanent has a controller (110.2). Permanents are destroyed (701.8), sacrificed (701.21) and untapped as their controller's untap step has them (502.3), and are "summoning sick" (302.6).
+// Each permanent has a controller (110.2). Permanents are destroyed (701.8), sacrificed (701.21), tapped and untapped (701.26), the latter as their controller's untap step has them too (502.3), and are "summoning sick" (302.6).
 // The mechanic keeps who controlled each permanent as the game last settled ([permanents.noteControlChanges]); what else it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
@@ -47,6 +47,14 @@ type sacrificesAtOnce interface {
 	APNAP(active PlayerID, among []PlayerID) []PlayerID
 }
 
+// tapping is what tapping or untapping a permanent asks (701.26).
+type tapping interface {
+	BeginSimultaneous()
+	EndSimultaneous()
+	LayersChanged()
+	SetTapped(id ObjectID, tapped bool)
+}
+
 // untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
 type untapKeeping interface {
 	Controller(id ObjectID) PlayerID
@@ -57,11 +65,9 @@ type untapKeeping interface {
 type untapping interface {
 	untapKeeping
 	controlReading
+	tapping
 	DoesntUntapRules() []rules.Rule[model.DoesntUntap]
-	BeginSimultaneous()
-	SetTapped(id ObjectID, tapped bool)
 	UseUpFor(effect cardtext.EffectID, kept []ObjectID) // the effect of a resolution has done its work for those it kept from untapping
-	EndSimultaneous()
 }
 
 // sicknessReading is what telling whether a permanent is summoning sick asks (302.6).
@@ -86,7 +92,7 @@ type controlReading interface {
 	Controller(id ObjectID) PlayerID
 }
 
-// permanents is who controls the permanents, and their destroying, sacrificing and untapping.
+// permanents is who controls the permanents, and their destroying, sacrificing, tapping and untapping.
 type permanents struct {
 	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under,
 	// with that player: what [permanents.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
@@ -121,6 +127,14 @@ func (*permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (*permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
 	return g.Types(id).Has(CardTypeCreature) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
+}
+
+// setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
+func (*permanents) setTapped(g tapping, id ObjectID, tapped bool) {
+	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
+	defer g.EndSimultaneous()
+	defer g.LayersChanged()
+	g.SetTapped(id, tapped)
 }
 
 // canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).
@@ -204,7 +218,7 @@ func (pm *permanents) untap(g untapping, p PlayerID) {
 	g.BeginSimultaneous() // they untap at once, and the step uses what kept the others tapped
 	defer g.EndSimultaneous()
 	for _, id := range untapped {
-		g.SetTapped(id, false)
+		pm.setTapped(g, id, false)
 	}
 	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
 	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,

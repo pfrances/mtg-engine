@@ -43,7 +43,7 @@ func (g *combatPort) Over() bool                   { return g.sba.isOver() }
 func (g *combatPort) Waiting() bool                { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 
-func (g *combatPort) Tap(id ObjectID) { g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true) }
+func (g *combatPort) Tap(id ObjectID) { g.permanents.setTapped((*permanentsPort)(g), id, true) }
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }

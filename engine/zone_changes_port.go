@@ -46,7 +46,6 @@ func (g *zoneChangesPort) Entry(id ObjectID) *cardtext.Entry {
 }
 
 func (g *zoneChangesPort) SetController(id ObjectID, p PlayerID) { g.objects.SetController(id, p) }
-func (g *zoneChangesPort) SetTapped(id ObjectID, tapped bool)    { g.objects.SetTapped(id, tapped) }
 func (g *zoneChangesPort) KeepLastKnown(id ObjectID, c layers.Characteristics) {
 	g.objects.KeepLastKnownOf(id, c)
 }

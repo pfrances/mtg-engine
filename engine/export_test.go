@@ -184,13 +184,13 @@ func SetLife(g *Game, p PlayerID, life int) {
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
 func Tap(g *Game, id ObjectID) {
 	setUp(g)
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true)
+	g.permanents.setTapped((*permanentsPort)(g), id, true)
 }
 
 // Untap untaps the permanent, as if an effect had untapped it earlier in the turn.
 func Untap(g *Game, id ObjectID) {
 	setUp(g)
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, false)
+	g.permanents.setTapped((*permanentsPort)(g), id, false)
 }
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.

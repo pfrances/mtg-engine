@@ -12,7 +12,7 @@ import (
 )
 
 // A zone change puts an object into a zone, as a new object (400.7), or has it cease to exist; what it was is kept as its last known information (608.2h).
-// The mechanic makes cards, tokens, copies and abilities into objects too, and taps and untaps permanents. It keeps nothing: the objects are the table's.
+// The mechanic makes cards, tokens, copies and abilities into objects too. It keeps nothing: the objects are the table's.
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // zoneBracketing is how what happens at once is bracketed (603.2).
@@ -217,13 +217,6 @@ type cardCopying interface {
 	Owner(id ObjectID) PlayerID
 	Entry(id ObjectID) *cardtext.Entry // its card's definition
 	MarkCopy(c CardID)
-}
-
-// tapping is what tapping or untapping a permanent asks.
-type tapping interface {
-	zoneBracketing
-	LayersChanged()
-	SetTapped(id ObjectID, tapped bool)
 }
 
 // zoneChanges are the changes of zone of the game's objects (400.7).
@@ -506,12 +499,4 @@ func (zoneChanges) recomputeTogether(g interface {
 	if r := layers.RowOf(g.TableIn(id, g.State(id)), id); !layers.SameCharacteristics(together, *r.Characteristics) {
 		g.Report(fmt.Errorf("%w: the characteristics of object %d (%s) read together are %+v, want %+v", errRecomputed, id, r.Characteristics.Name, together, *r.Characteristics))
 	}
-}
-
-// setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
-func (zoneChanges) setTapped(g tapping, id ObjectID, tapped bool) {
-	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
-	defer g.EndSimultaneous()
-	defer g.LayersChanged()
-	g.SetTapped(id, tapped)
 }

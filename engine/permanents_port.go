@@ -8,7 +8,7 @@ import (
 	"mtg-engine/model"
 )
 
-// permanentsPort is the game as who controls the permanents, the noting of its changes, and their destroying, sacrificing and untapping, ask it.
+// permanentsPort is the game as who controls the permanents, the noting of its changes, and their destroying, sacrificing, tapping and untapping, ask it.
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
@@ -23,10 +23,9 @@ func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
 	return rules.InForce[model.DoesntUntap]((*rulesPort)(g))
 }
-func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return rules.Lazy((*rulesPort)(g), id) }
-func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
-}
+func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject  { return rules.Lazy((*rulesPort)(g), id) }
+func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) { g.objects.SetTapped(id, tapped) }
+func (g *permanentsPort) LayersChanged()                     { g.layers.Changed() }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
 	g.effects.endAt((*effectsPort)(g), usedUpFor(effect, kept))

@@ -47,7 +47,7 @@ func (g *payingPort) RetainPriority()             { g.turn.RetainPriority((*turn
 func (g *payingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *payingPort) SetTapped(id ObjectID, tapped bool) {
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
+	g.permanents.setTapped((*permanentsPort)(g), id, tapped)
 }
 
 func (g *payingPort) IsSummoningSick(id ObjectID) bool {
