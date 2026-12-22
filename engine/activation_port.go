@@ -55,7 +55,7 @@ func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
 	return g.zoneChanges.move((*zoneChangesPort)(g), m)
 }
 
-func (g *activationPort) Label(id ObjectID) string { return g.targeting.label((*targetingPort)(g), id) }
+func (g *activationPort) Label(id ObjectID) string { return label((*Game)(g), id) }
 func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error) {
 	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)
 }

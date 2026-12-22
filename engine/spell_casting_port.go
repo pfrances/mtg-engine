@@ -43,7 +43,7 @@ func (g *spellCastingPort) RetainPriority() { g.turn.RetainPriority((*turnPort)(
 
 func (g *spellCastingPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *spellCastingPort) Label(id ObjectID) string {
-	return g.targeting.label((*targetingPort)(g), id)
+	return label((*Game)(g), id)
 }
 func (g *spellCastingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 

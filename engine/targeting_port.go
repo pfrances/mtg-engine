@@ -42,7 +42,6 @@ func (g *targetingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), 
 func (g *targetingPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 
 func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *targetingPort) Name(id ObjectID) string  { return (*Game)(g).Name(id) }
 
 func (g *targetingPort) ChosenTargets(id ObjectID) [][]Target {
 	return g.objects.Object(id).Cast().Targets

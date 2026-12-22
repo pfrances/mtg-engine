@@ -73,19 +73,19 @@ type TotalCost struct {
 // or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost, error) {
 	if err := g.checkInGame(p); err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
 	}
 	if !g.objects.Exists(id) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refused(CastStagePermission, ErrNoPermission))
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refused(CastStagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
 	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, choices.clone()) // 601.3, 601.2b-e
 	if err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), err)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
 	}
 	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
 	if !cardtext.LegalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", g.targeting.label((*targetingPort)(g), id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
 	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, paying.Affording((*payingPort)(g), p))}, nil
 }

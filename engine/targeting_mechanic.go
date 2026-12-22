@@ -2,7 +2,6 @@ package engine
 
 import (
 	"cmp"
-	"fmt"
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
@@ -79,12 +78,6 @@ type announcing interface {
 // choiceAsking is what having a player choose modes and targets asks.
 type choiceAsking interface {
 	Choose(c Choice) []Option
-}
-
-// objectNaming is what naming an object in an error asks.
-type objectNaming interface {
-	Exists(id ObjectID) bool
-	Name(id ObjectID) string
 }
 
 // targetsReading is what reading the targets of what is on the stack asks.
@@ -338,14 +331,6 @@ func (targeting) recordTargeted(g targetedRecording, id ObjectID) {
 		}
 	}
 	g.EndSimultaneous()
-}
-
-// label returns the object's name for an error message, or its ID if no object has it.
-func (targeting) label(g objectNaming, id ObjectID) string {
-	if !g.Exists(id) {
-		return fmt.Sprintf("object %d", id)
-	}
-	return g.Name(id)
 }
 
 // castOptions is [Game.CastOptions].
