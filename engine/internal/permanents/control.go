@@ -73,8 +73,8 @@ func (pm *Permanents) Fingerprint(w writer) {
 // A phased-out permanent that would phase in under another player than before is returned too, as the player it would phase in under may have left the game (800.4c, 702.26n),
 // though it is no permanent for 302.6 (702.26b).
 //
-// What it compares with is [Permanents.controlledByEffects]; the controller a permanent entered under, which no effect changes, is the raw one: only its leaving the battlefield changes it,
-// and its exile as it would change to the control of a player who left (800.4b). It does nothing while no effect changes a controller, and none did.
+// What it compares with is [Permanents.controlledByEffects]; the controller a permanent entered under, which no effect changes, is the raw one: only its exile
+// as it would change to the control of a player who left changes it (800.4b). It does nothing while no effect changes a controller, and none did.
 func (pm *Permanents) NoteControlChanges(g controlNoting) []objects.Controlled {
 	control := g.ControlChanged()
 	if !control && len(pm.controlledByEffects) == 0 {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule704_5c_TenPoisonCountersLose checks 704.5c: a player with ten or more poison counters loses the game the next time state-based actions are checked.
@@ -89,5 +90,39 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 		if got, want := names(g, g.Graveyard(p)), []string{"Glistener Elf"}; !slices.Equal(got, want) {
 			t.Errorf("Graveyard(%d) = %v, want %v", p, got, want)
 		}
+	}
+}
+
+// TestRule611_3a_APlayerGettingPoisonCountersAppliesACorruptedStaticAbility checks 611.3a, 122.1f: a static ability that applies while an opponent has three or more poison
+// counters applies from the moment one does, as Vraska's Fall gives the third. No catalog card has one: the test's is that of Skrelv's Hive, "Corrupted — As long as an opponent
+// has three or more poison counters, creatures you control with toxic have lifelink.", defined here.
+func TestRule611_3a_APlayerGettingPoisonCountersAppliesACorruptedStaticAbility(t *testing.T) {
+	t.Parallel()
+
+	corrupted := func(v model.View, _ model.Object) bool {
+		return slices.ContainsFunc(v.Opponents(), func(p model.PlayerID) bool { return v.PoisonCounters(p) >= 3 })
+	}
+	hive := model.Permanent(model.CopiableValues{
+		Name: "Test Hive", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{
+				Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(model.KeywordToxic), Controller: model.You(), Where: corrupted,
+			}},
+			Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordLifelink)}},
+		}}},
+	})
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, hive)
+	mite := engine.PutOntoBattlefield(g, 0, skrelv)
+	for n := 1; n <= 3; n++ {
+		if engine.HasKeyword(g, mite, engine.KeywordLifelink) {
+			t.Fatalf("Skrelv has lifelink with its opponents at %d poison counters, want it from 3", n-1)
+		}
+		mustCastWith(t, g, 0, "Vraska's Fall", engine.CastChoices{}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+		mustResolveStack(t, g)
+	}
+
+	if !engine.HasKeyword(g, mite, engine.KeywordLifelink) {
+		t.Errorf("Skrelv lacks lifelink with its opponents at 3 poison counters, want lifelink")
 	}
 }

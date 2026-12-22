@@ -54,10 +54,9 @@ type objectLocating interface {
 	Zone(id model.ObjectID) model.Zone
 }
 
-// lastKnownWriting is how what an object was as it leaves is written down (608.2h).
+// lastKnownWriting is how what an object was as it leaves is kept (608.2h).
 type lastKnownWriting interface {
-	SetController(id model.ObjectID, p model.PlayerID) // the raw one, which a gone object's controller reads
-	KeepLastKnown(id model.ObjectID, c layers.Characteristics)
+	KeepLastKnown(id model.ObjectID, c layers.Characteristics, controller model.PlayerID)
 }
 
 // knowing is what keeping an object's last known information asks.
@@ -536,15 +535,16 @@ func know(g characterizedKnowing, id model.ObjectID) {
 	knowAs(g, id, g.Characteristics(id))
 }
 
-// knowAs keeps the characteristics as the object's last known information (608.2h), with, for a permanent, the controller the layers give it now (613.1b),
-// or, phased out, the one it would phase in under (702.26d), written to the raw field, which is what a gone object's controller reads.
+// knowAs keeps the characteristics as the object's last known information (608.2h), with its controller: the one the layers give it now (613.1b),
+// or, phased out, the one it would phase in under (702.26d). Nothing the layers read of it changes, as what leaves with it is still to be known.
 func knowAs(g knowing, id model.ObjectID, c layers.Characteristics) {
-	if in := g.Zone(id); in == model.ZoneBattlefield {
-		g.SetController(id, g.Controller(id))
-	} else if in == objects.ZonePhasedOut {
-		g.SetController(id, g.PhasedOutController(id))
+	var controller model.PlayerID
+	if g.Zone(id) == objects.ZonePhasedOut {
+		controller = g.PhasedOutController(id)
+	} else {
+		controller = g.Controller(id)
 	}
-	g.KeepLastKnown(id, c)
+	g.KeepLastKnown(id, c, controller)
 }
 
 // KnowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
@@ -565,7 +565,7 @@ func KnowTogether(g knowingTogether, ids []model.ObjectID) {
 	}
 	var table []layers.Row
 	if len(tabled) > 0 {
-		table = g.Table(slices.Clone(tabled)) // before a permanent's controller is written down; a clone, as what a role is given escapes to the heap, and tabled is on the stack
+		table = g.Table(slices.Clone(tabled)) // a clone, as what a role is given escapes to the heap, and tabled is on the stack
 	}
 	for _, id := range each {
 		know(g, id)

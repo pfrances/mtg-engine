@@ -45,9 +45,8 @@ func (g *zoneChangesPort) Entry(id ObjectID) *cardtext.Entry {
 	return g.objects.Entry(id)
 }
 
-func (g *zoneChangesPort) SetController(id ObjectID, p PlayerID) { g.objects.SetController(id, p) }
-func (g *zoneChangesPort) KeepLastKnown(id ObjectID, c layers.Characteristics) {
-	g.objects.KeepLastKnownOf(id, c)
+func (g *zoneChangesPort) KeepLastKnown(id ObjectID, c layers.Characteristics, controller PlayerID) {
+	g.objects.KeepLastKnownOf(id, c, controller)
 }
 func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.ForgetThoseThatStayed(ids) }
 

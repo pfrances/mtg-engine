@@ -78,8 +78,8 @@ func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 // Changed tells the layers that something they read of the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
 // and the game settles what the rules make of the change at once (engine's event batch), as the count differs from the one it last settled at ([Layers.Changes]).
 // What the layers read of the battlefield changes only where this is called: a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
-// another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first. A [model.Continuous] reads nothing else.
+// another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended,
+// a player getting poison counters, a player leaving the game, whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first. A [model.Continuous] reads nothing else.
 // Control is one of the continuous effects it reads: it changes with them.
 //
 // The game settles as a batch of events closes, so one must close after each call: whoever makes the change brackets it and calls this before the bracket ends,
@@ -156,11 +156,15 @@ func (l *Layers) HasKeyword(g game, id model.ObjectID, k model.Keyword) bool {
 }
 
 // Controller returns the player who controls the object (108.4), the only way the engine reads it.
-// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, the one it last had.
+// For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, or is about to and is known already ([Object.LastKnown]),
+// the one it last had (608.2h).
 func (l *Layers) Controller(g game, id model.ObjectID) model.PlayerID {
 	o := g.Object(id)
+	if o.LastKnown != nil {
+		return o.LastKnownController
+	}
 	if o.Zone != model.ZoneBattlefield || o.Gone {
-		return o.Controller // raw on purpose: this is where the raw controller is read for everything but a permanent under a control effect
+		return o.Controller // raw on purpose: this is where the raw controller is read for everything but an object already known or a permanent under a control effect
 	}
 	if !l.Summary(g).Control {
 		if l.sampled(g, &l.derived.reads.controllers) {

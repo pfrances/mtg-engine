@@ -45,6 +45,9 @@ type Object struct {
 	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	LastKnown *Characteristics
+	// LastKnownController is who controlled it then, the rest of its last known information; meaningful once LastKnown is set. It is apart from
+	// [ObjectState.Controller], which the layers go on reading while the object is still there, as what leaves with it is known (608.2h, 613.1b).
+	LastKnownController model.PlayerID
 	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	Timestamp cardtext.Timestamp

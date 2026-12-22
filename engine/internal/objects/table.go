@@ -386,16 +386,16 @@ func (t *Table) ClearDeathtouched(id model.ObjectID) { t.byID[id].deathtouched =
 // MarkDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
 func (t *Table) MarkDeathtouched(id model.ObjectID) { t.byID[id].deathtouched = true }
 
-// SetController sets the player no effect gives the object to: the one its last known information gives as its controller (608.2h), and, as it is about to be exiled,
-// the one who keeps it as it doesn't change to the control of a player who left (800.4b).
+// SetController sets the player no effect gives the object to: as it is about to be exiled, the one who keeps it as it doesn't change to the control of a player who left (800.4b).
 func (t *Table) SetController(id model.ObjectID, p model.PlayerID) { t.byID[id].Controller = p }
 
 // SetTapped taps or untaps the permanent (701.26a).
 func (t *Table) SetTapped(id model.ObjectID, tapped bool) { t.byID[id].tapped = tapped }
 
-// KeepLastKnownOf keeps the characteristics as the object's last known information (608.2h).
-func (t *Table) KeepLastKnownOf(id model.ObjectID, c layers.Characteristics) {
-	t.byID[id].LastKnown = t.keepLastKnown(c)
+// KeepLastKnownOf keeps the characteristics and the controller as the object's last known information (608.2h).
+func (t *Table) KeepLastKnownOf(id model.ObjectID, c layers.Characteristics, controller model.PlayerID) {
+	o := &t.byID[id]
+	o.LastKnown, o.LastKnownController = t.keepLastKnown(c), controller
 }
 
 // IsToken reports whether the object is a token (111.1).
@@ -508,12 +508,10 @@ func (t *Table) keepLastKnown(c layers.Characteristics) *layers.Characteristics 
 
 // ForgetThoseThatStayed drops the last known information kept of those of the objects that didn't leave their zones after all: an Aura put onto
 // the battlefield with nothing it can enchant stays where it is (303.4g), the object it was, which the effects that apply to it go on changing.
-// It holds for objects outside the battlefield, the only ones that can stay today: of a permanent, the controller the layers gave it has also been written
-// to the raw field, which this doesn't put back, so that a permanent whose zone change a replacement skips (614.6) would keep it once the effect that gave it ends.
 func (t *Table) ForgetThoseThatStayed(ids []model.ObjectID) {
 	for _, id := range ids {
 		if o := &t.byID[id]; !o.Gone {
-			o.LastKnown = nil
+			o.LastKnown, o.LastKnownController = nil, 0
 		}
 	}
 }

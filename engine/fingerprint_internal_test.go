@@ -62,7 +62,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
-	"layers.Object":           "ObjectState -Entry -IsAbility Source Gone LastKnown Timestamp KeywordStamps Counters AttachedTo",
+	"layers.Object":           "ObjectState -Entry -IsAbility Source Gone LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"objects.Controlled":      "id by",
@@ -642,4 +642,38 @@ func fill(v reflect.Value, depth int) {
 // settable returns v, which is addressable, as a value that can be set, an unexported field's too.
 func settable(v reflect.Value) reflect.Value {
 	return reflect.NewAt(v.Type(), unsafe.Pointer(v.UnsafeAddr())).Elem()
+}
+
+// TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController checks 303.4g: Control Magic, player 1's, which Open the Vaults would return with nothing to enchant,
+// stays in their graveyard as the object it was, with nothing left of what was kept of it as it might have left, which the fingerprint writes.
+func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
+	PutInGraveyard(g, 1, "Control Magic")
+	aura := g.Graveyard(1)[len(g.Graveyard(1))-1] // the one just put there, on top
+	for _, id := range g.Permanents(0) {
+		ExilePermanent(g, id)
+	}
+	vaults := PutInHand(g, 0, "Open the Vaults")[0]
+	for g.turn.Step() != StepPrecombatMain {
+		g.PassPriority()
+	}
+	for range 6 {
+		AddMana(g, 0, ColorWhite)
+	}
+	if err := g.CastSpell(0, vaults, CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(Open the Vaults) returned unexpected error: %v", err)
+	}
+	for range g.PlayerCount() {
+		g.PassPriority()
+	}
+
+	if in := g.Graveyard(1); !slices.Contains(in, aura) {
+		t.Fatalf("Graveyard(1) = %v, want Control Magic (%d) still there", in, aura)
+	}
+	if got := g.objects.Object(aura).LastKnownController; got != 0 {
+		t.Errorf("LastKnownController of Control Magic = %d, want 0", got)
+	}
 }
