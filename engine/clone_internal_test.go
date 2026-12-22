@@ -144,12 +144,14 @@ func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return ni
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
+// A second game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
 	chooser := &cloningChooser{fields: map[string]bool{}}
 	g := mustCloningGame(t, chooser)
 	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
+	mustDivideTwoAttackersDamage(t, mustCloningGame(t, chooser))
 
 	reported := map[string]bool{}
 	for _, c := range chooser.compared {
@@ -174,6 +176,36 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 		if _, ok := chooser.fields[field]; !ok {
 			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
 		}
+	}
+}
+
+// mustDivideTwoAttackersDamage has two Colossal Dreadmaws of player 0 attack, each blocked, and deal their damage, so that the chooser is asked for the second division
+// of combat damage, with the first assigned and not yet dealt.
+func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
+	t.Helper()
+
+	first, second := PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
+	blocks := []Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
+	for g.turn.Step() != StepDeclareAttackers {
+		g.PassPriority()
+	}
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
+	for g.turn.Step() != StepDeclareBlockers {
+		g.PassPriority()
+	}
+	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
+		declared := blocks
+		if p != 1 {
+			declared = nil
+		}
+		if err := g.DeclareBlockers(p, declared); err != nil {
+			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
+		}
+	}
+	for g.turn.Step() != StepPostcombatMain {
+		g.PassPriority()
 	}
 }
 

@@ -14,6 +14,7 @@ type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead.
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
+	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e); [DefaultChooser]'s is always accepted.
 	Choose(g *Game, c Choice) (chosen []int, now bool)
 }
 
@@ -49,7 +50,7 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 }
 
 // assignDamage assigns lethal damage to each blocker in turn, and the rest to the last option: what is attacked, for an attacker with trample (702.19b), unless it is one of the blockers, or else the last blocker;
-// lethal damage is the number of the blocker's option.
+// lethal damage is the number of the blocker's option, which counts on what the attackers not yet asked can assign, as this division lets them.
 func (DefaultChooser) assignDamage(c Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {

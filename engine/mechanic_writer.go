@@ -15,6 +15,7 @@ func (w *mechanicWriter) Flag(v bool)                     { (*writer)(w).flag(v)
 func (w *mechanicWriter) Mana(m Mana)                     { ints((*writer)(w), m[:]) }
 func (w *mechanicWriter) Counters(c model.Counters)       { (*writer)(w).counters(c) }
 func (w *mechanicWriter) Open()                           { (*writer)(w).open() }
+func (w *mechanicWriter) Recipient(r model.Recipient)     { (*writer)(w).recipient(r) }
 func (w *mechanicWriter) Close()                          { (*writer)(w).close() }
 func (w *mechanicWriter) Line(part string)                { (*writer)(w).line(part) }
 func (w *mechanicWriter) LineOf(part string, index int)   { (*writer)(w).lineOf(part, index) }

@@ -630,6 +630,7 @@ func TestRule702_19b_TrampleAssignsLethalToEachBlockerBeforeAnyToThePlayer(t *te
 		{name: "lethal_to_each_then_the_rest_to_the_player", assigned: []int{0, 0, 1, 1, 2, 2}, wantDamage: [2]int{2, 2}, wantLife: 38},
 		{name: "more_than_lethal_to_one_blocker", assigned: []int{0, 0, 0, 1, 1, 2}, wantDamage: [2]int{3, 2}, wantLife: 39},
 		{name: "everything_to_the_blockers", assigned: []int{0, 0, 0, 0, 1, 1}, wantDamage: [2]int{4, 2}, wantLife: 40},
+		{name: "everything_to_one_blocker", assigned: []int{0, 0, 0, 0, 0, 0}, wantDamage: [2]int{6, 0}, wantLife: 40},
 		{name: "player_before_lethal_to_the_second_blocker", assigned: []int{0, 0, 1, 2, 2, 2}, wantDamage: [2]int{2, 2}, wantLife: 38},
 		{name: "everything_to_the_player", assigned: []int{2, 2, 2, 2, 2, 2}, wantDamage: [2]int{2, 2}, wantLife: 38},
 	}
