@@ -13,6 +13,10 @@ func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targetSight 
 	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
 }
 
+func (g *targetingPort) SightOf(id ObjectID) targetSight {
+	return (*targetingView)((*Game)(g).viewOf(id))
+}
+
 func (g *targetingPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
 func (g *targetingPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *targetingPort) IsOnStack(id ObjectID) bool   { return g.objects.InZone(id, zoneStack, 0) }

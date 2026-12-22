@@ -77,10 +77,8 @@ type enteringX interface {
 type triggerPutting interface {
 	enteringX
 	PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID
-	SetTriggered(id ObjectID, t *model.Triggering, x int) // what the ability on the stack was triggered by, and its X
-	Options(id ObjectID, a model.Announcement) Options    // the modes and targets that can be chosen for it, as it sees the game
-	ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool)
-	SetChoices(id ObjectID, modes []int, targets [][]Target)
+	SetTriggered(id ObjectID, t *model.Triggering, x int)             // what the ability on the stack was triggered by, and its X
+	AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
 	RemoveObject(id ObjectID)
 }
 
@@ -179,12 +177,9 @@ func (ta *triggeredAbilities) putTriggersOnStack(g triggerStacking, order []Play
 func (ta *triggeredAbilities) putTrigger(g triggerPutting, t pendingTrigger, controller PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
-	modes, targets, ok := g.ChooseAnnounced(id, g.Options(id, t.ability.Announcement(t.triggering)), controller)
-	if !ok {
+	if !g.AnnounceAsPut(id, t.ability.Announcement(t.triggering), controller) {
 		g.RemoveObject(id) // 603.3c-d
-		return
 	}
-	g.SetChoices(id, modes, targets)
 }
 
 // xAsEntered returns X for a triggered ability that triggered as its source entered: the value announced for the spell that became it (107.3m); 0 for any other.

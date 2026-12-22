@@ -74,6 +74,19 @@ type targetOffering interface {
 	targetFinding
 }
 
+// puttingSighting is what having the source and controller of a spell or ability on the stack see the game asks.
+type puttingSighting interface {
+	SightOf(id ObjectID) targetSight
+}
+
+// announcingAsPut is what having the player choose the modes and targets of what they put on the stack, and giving it those, asks (603.3c-d).
+type announcingAsPut interface {
+	puttingSighting
+	targetFinding
+	choiceAsking
+	choicesSetting
+}
+
 // announcing is what checking the choices a player makes for the spell they cast or the ability they activate asks (601.2b-c).
 type announcing interface {
 	targetSighting
@@ -205,6 +218,16 @@ func (targeting) canBeTargetedBy(g permanentShielding, id, source ObjectID, you 
 func (targeting) playerCanBeTargetedBy(g playerShielding, p, you PlayerID) bool {
 	k := g.PlayerKeywords(p)
 	return !k.Has(KeywordShroud) && (p == you || !k.Has(KeywordHexproof))
+}
+
+// announceAsPut has player p choose, as they put the ability on the stack, its modes then their targets (603.3c-d, 601.2c-d), and gives it those;
+// false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack.
+func (tg targeting) announceAsPut(g announcingAsPut, id ObjectID, a model.Announcement, p PlayerID) bool {
+	modes, targets, ok := tg.chooseAnnounced(g, id, tg.optionsFor(g, a, g.SightOf(id), id), p)
+	if ok {
+		tg.setChoices(g, id, modes, targets)
+	}
+	return ok
 }
 
 // options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source and you, its controller, see it with the value of X (601.2b-c, 602.2b).
