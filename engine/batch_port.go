@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/continuous"
+	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
@@ -28,5 +29,5 @@ func (g *batchPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id
 func (g *batchPort) RemoveWhatStoppedBeing()      { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
 
 func (g *batchPort) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
-	g.leaving.exileWhatLeftPlayersControl((*leavingPort)(g), changed)
+	leaving.ExileWhatLeftPlayersControl((*leavingPort)(g), changed)
 }

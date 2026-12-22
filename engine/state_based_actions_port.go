@@ -4,6 +4,7 @@ import (
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
@@ -30,7 +31,7 @@ func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p PlayerID) {
 	g.players.ForgetDrawFromEmpty(p)
 }
 func (g *stateBasedActionsPort) LeaveGame(players []PlayerID) {
-	g.leaving.leave((*leavingPort)(g), players)
+	leaving.Leave((*leavingPort)(g), players)
 }
 
 func (g *stateBasedActionsPort) Active() PlayerID { return g.turn.Active() }

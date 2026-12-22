@@ -188,7 +188,7 @@ func leftTheBattlefield(events []model.Event) []ObjectID {
 // settle applies what the rules make of a change to the game at once, as a batch of events closes:
 //   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
 //   - what changed controllers is noted (permanents.Permanents.NoteControlChanges, 302.6) and leaves combat (506.4);
-//   - what a player who left the game is left controlling is exiled ([leaving.exileWhatLeftPlayersControl]), 800.4c;
+//   - what a player who left the game is left controlling is exiled (leaving.ExileWhatLeftPlayersControl), 800.4c;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4).
 //
 // [eventBatch.close] calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
