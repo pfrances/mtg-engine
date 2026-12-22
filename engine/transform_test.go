@@ -170,6 +170,21 @@ func TestRule701_27g_AnAbilityDoesNotTransformAPermanentThatTransformedSinceItWa
 	}
 }
 
+// TestRule701_27g_AnAbilityTransformsAPermanentThatTransformedBeforeItWasPutOnTheStack checks 701.27g: Docent of Perfection, turned over twice already, is turned over
+// by its triggered ability, as it has not transformed since the ability was put on the stack.
+func TestRule701_27g_AnAbilityTransformsAPermanentThatTransformedBeforeItWasPutOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g, id, _ := docentWithTwoWizards(t)
+	engine.TransformPermanent(g, id)
+	engine.TransformPermanent(g, id)
+	mustCastInstant(t, g)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != finalIteration {
+		t.Errorf("Name = %q, want %q: the ability transformed it", got, finalIteration)
+	}
+}
+
 // TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformedBeforeItWasCreated checks 701.27g: Archangel Avacyn, turned over twice already, is turned over
 // by her delayed triggered ability, as she has not transformed since it was created (nor since it was put on the stack).
 func TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformedBeforeItWasCreated(t *testing.T) {
@@ -189,6 +204,68 @@ func TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformed
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacynPurifier {
 		t.Errorf("Name = %q, want %q: the ability transformed her", got, avacynPurifier)
+	}
+}
+
+// TestRule701_27g_ADelayedTriggeredAbilityDoesNotTransformAPermanentThatTransformedSinceItWasCreated checks 701.27g: Archangel Avacyn's second delayed triggered ability is created
+// while the first is on the stack; the first transforms her, and the second, put on the stack afterwards at the next upkeep, doesn't turn her back.
+func TestRule701_27g_ADelayedTriggeredAbilityDoesNotTransformAPermanentThatTransformedSinceItWasCreated(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	id := engine.PutOntoBattlefield(g, 0, avacyn)
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustResolveStack(t, g) // the first delayed triggered ability is created
+	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears")) // the first is on the stack
+	mustResolveStack(t, g)                                                       // the second is created, then the first transforms her
+	if got := g.Name(id); got != avacynPurifier {
+		t.Fatalf("Name = %q, want %q", got, avacynPurifier)
+	}
+	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustResolveStack(t, g)
+	if got := g.Name(id); got != avacynPurifier {
+		t.Errorf("Name = %q, want %q: the second ability does nothing", got, avacynPurifier)
+	}
+}
+
+// TestRule701_27g_AReflexiveTriggeredAbilityTransformsAPermanentOnlyIfItHasNotTransformedSinceItWasCreated checks 701.27g, 603.12: a permanent turned over twice already is turned over
+// by its reflexive triggered ability, but not if the resolution that creates the ability transforms it afterwards, before the ability is put on the stack.
+// No card of the catalog has such an ability.
+func TestRule701_27g_AReflexiveTriggeredAbilityTransformsAPermanentOnlyIfItHasNotTransformedSinceItWasCreated(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		name           string
+		transformAfter bool // the resolution that creates the reflexive ability then transforms its source
+	}{
+		{name: "not transformed since", transformAfter: false},
+		{name: "transformed since", transformAfter: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			front := model.Permanent(model.CopiableValues{Name: "Turner", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{
+				model.Whenever(model.BeginningOf(model.APlayer(), model.StepUpkeep), model.Reflexive(func(trigger func(model.Ctx)) model.Effect {
+					return model.Do(func(ctx model.Ctx) {
+						trigger(ctx)
+						if test.transformAfter {
+							ctx.Transform(ctx.Source())
+						}
+					})
+				}, "when you do", model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) }))),
+			}})
+			back := model.Permanent(model.CopiableValues{Name: "Turned", Types: model.NewTypeSet(model.CardTypeArtifact)})
+			g := mustNewMainPhaseWith(t, nil, model.NonmodalDFC(front, back))
+			id := engine.PutOntoBattlefield(g, 0, "Turner")
+			engine.TransformPermanent(g, id)
+			engine.TransformPermanent(g, id)
+			mustPassUntil(t, g, 2, engine.StepUpkeep)
+			mustResolveStack(t, g)
+			if got := g.Name(id); got != "Turned" {
+				t.Errorf("Name = %q, want %q: turned over once", got, "Turned")
+			}
+		})
 	}
 }
 

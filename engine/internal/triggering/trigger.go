@@ -38,6 +38,8 @@ type pendingTrigger struct {
 	controller model.PlayerID
 	// ability is what it is on the stack: its source's triggered ability, or [cardtext.NoAbility].
 	ability objects.OnStack
+	// turnedOverAtCreation is, for a delayed or reflexive one ([noAbilityIndex]), the number of times its source had transformed when it was created (701.27g, 603.12).
+	turnedOverAtCreation int
 }
 
 // fingerprint writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
@@ -49,6 +51,7 @@ func (p *pendingTrigger) fingerprint(w writer) {
 	w.Text(p.Condition)
 	w.Triggering(p.triggering)
 	w.Num(int(p.controller))
+	w.Num(p.turnedOverAtCreation)
 }
 
 // foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.
@@ -115,11 +118,16 @@ type delayedTriggeredAbility struct {
 	source     model.ObjectID
 	controller model.PlayerID
 	ability    model.TriggeredAbility
+	// turnedOverAtCreation is the number of times its source had transformed when it was created (701.27g).
+	turnedOverAtCreation int
 }
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
 func (d *delayedTriggeredAbility) pending() pendingTrigger {
-	return pendingTrigger{Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: cardtext.NoAbility{}}
+	return pendingTrigger{
+		Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: cardtext.NoAbility{},
+		turnedOverAtCreation: d.turnedOverAtCreation,
+	}
 }
 
 // fingerprint writes the delayed triggered ability.
@@ -127,5 +135,6 @@ func (d *delayedTriggeredAbility) fingerprint(w writer) {
 	w.SeenBy(d.source, d.controller)
 	w.Num(int(d.source))
 	w.Num(int(d.controller))
+	w.Num(d.turnedOverAtCreation)
 	w.TriggeredAbility(&d.ability)
 }

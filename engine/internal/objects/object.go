@@ -108,7 +108,8 @@ type Object struct {
 	// enteredTurn is the turn it came under its controller's control, which a change of control resets;
 	// 0 for a permanent set up as there since before the game began, or that a start says isn't summoning sick.
 	enteredTurn int
-	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there.
+	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
+	// or, for a delayed or reflexive triggered ability, when it was created.
 	turnedOver, sourceTurnedOver int
 	// phased is how the permanent phased out, while it is phased out ([ZonePhasedOut]).
 	phased PhasedOutStatus
@@ -147,7 +148,8 @@ func (o *Object) EnteredTurn() int { return o.enteredTurn }
 // TurnedOver returns the number of times the permanent has transformed (701.27g).
 func (o *Object) TurnedOver() int { return o.turnedOver }
 
-// SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there (701.27g).
+// SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there,
+// or, for a delayed or reflexive triggered ability, when it was created (701.27g).
 func (o *Object) SourceTurnedOver() int { return o.sourceTurnedOver }
 
 // Phased returns how the permanent phased out; the zero value if it isn't phased out.

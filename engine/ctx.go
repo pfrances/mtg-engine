@@ -413,7 +413,7 @@ func (r *resolution) Transform(ids ...ObjectID) []ObjectID {
 	var done []ObjectID
 	r.together(r.inPlayersOrder(ids, r.g.controller, model.ActionOrderTimestamps), func(id ObjectID) {
 		if o := r.g.objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.objects.Object(id).TurnedOver() {
-			return // 701.27g: it has transformed since the ability was put on the stack
+			return // 701.27g: it has transformed since the ability was put on the stack, or since a delayed or reflexive one was created
 		}
 		if doublefaced.Transform((*doubleFacedPort)(r.g), id) {
 			done = append(done, id)
