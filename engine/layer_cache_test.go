@@ -70,6 +70,47 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		wantKeyword(t, g, bears, engine.KeywordIndestructible, true, "tapped Grizzly Bears")
 	})
 
+	t.Run("a_permanent_tapped_by_a_spell_and_untapped_by_the_untap_step", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Adept Watershaper")
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		mustCastWith(t, g, 0, "Frost Breath", engine.CastChoices{Targets: [][]engine.Target{{engine.TargetObject(bears)}}}, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+		resolveStack(t, g)
+		wantKeyword(t, g, bears, engine.KeywordIndestructible, true, "Grizzly Bears tapped by Frost Breath (701.26a)")
+		mustPassUntil(t, g, 9, engine.StepUpkeep) // Frost Breath kept them tapped through their controller's untap step in turn 5
+		wantKeyword(t, g, bears, engine.KeywordIndestructible, false, "Grizzly Bears untapped by the untap step (502.3)")
+	})
+
+	t.Run("a_permanent_tapped_and_destroyed_by_one_resolution", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Adept Watershaper")
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		// No card of the catalog taps a creature and then destroys it: nothing else is told to the layers between the two.
+		mustCastTestSpell(t, g, model.On(aCreature(), func(ctx model.Ctx, targets []model.ObjectID) {
+			ctx.Tap(targets...)
+			ctx.Destroy(targets...)
+		}), bears)
+		resolveStack(t, g)
+		if !controls(g, 0, bears) {
+			t.Errorf("Grizzly Bears was destroyed once tapped, want indestructible (701.26a, 702.12b)")
+		}
+	})
+
+	t.Run("a_creature_tapped_by_attacking", func(t *testing.T) {
+		t.Parallel()
+
+		g := mustNewGameInMainPhase(t)
+		engine.PutOntoBattlefield(g, 0, "Adept Watershaper")
+		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+		mustReachDeclareAttackers(t, g)
+		mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+		wantKeyword(t, g, bears, engine.KeywordIndestructible, true, "Grizzly Bears tapped to attack (508.1f)")
+	})
+
 	t.Run("a_player_leaving_the_game", func(t *testing.T) {
 		t.Parallel()
 

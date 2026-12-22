@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
@@ -127,7 +128,7 @@ func (g *spellCastingPort) Move(m objects.ZoneMove) model.LeftZone {
 }
 
 func (g *spellCastingPort) UseUp(effect cardtext.EffectID) {
-	g.effects.endAt((*effectsPort)(g), usedUp(effect))
+	g.effects.EndAt((*effectsPort)(g), continuous.UsedUp(effect))
 }
 
 func (g *spellCastingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }

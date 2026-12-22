@@ -68,7 +68,7 @@ func (g *stackResolvingPort) CreateDelayed(source ObjectID, controller PlayerID,
 }
 
 func (g *stackResolvingPort) CreateEffect(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
-	g.effects.create((*effectsPort)(g), source, you, until, c)
+	g.effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
 func (g *stackResolvingPort) AfterResolving() { g.turn.AfterResolving((*turnPort)(g)) }

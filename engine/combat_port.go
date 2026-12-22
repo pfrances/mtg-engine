@@ -20,16 +20,16 @@ func (g *combatPort) Controller(id ObjectID) PlayerID { return (*Game)(g).contro
 func (g *combatPort) Name(id ObjectID) string         { return (*Game)(g).Name(id) }
 
 func (g *combatPort) ControlledBy(p PlayerID) []ObjectID {
-	return g.permanents.controlledBy((*permanentsPort)(g), p)
+	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
 func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
-	return g.permanents.controls((*permanentsPort)(g), p, id)
+	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
 func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.Object(id).Tapped() }
 func (g *combatPort) Damage(id ObjectID) int         { return g.objects.Object(id).Damage() }
 func (g *combatPort) SummoningSick(id ObjectID) bool {
-	return g.permanents.isSummoningSick((*permanentsPort)(g), id)
+	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
 }
 
 func (g *combatPort) Active() PlayerID        { return g.turn.Active() }
@@ -43,7 +43,7 @@ func (g *combatPort) Over() bool                   { return g.sba.isOver() }
 func (g *combatPort) Waiting() bool                { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 
-func (g *combatPort) Tap(id ObjectID) { g.zoneChanges.setTapped((*zoneChangesPort)(g), id, true) }
+func (g *combatPort) Tap(id ObjectID) { g.permanents.SetTapped((*permanentsPort)(g), id, true) }
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }

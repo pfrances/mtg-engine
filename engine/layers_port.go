@@ -12,8 +12,8 @@ func (g *layersPort) Battlefield() []ObjectID           { return g.objects.Battl
 func (g *layersPort) PhasedOut() []ObjectID             { return g.objects.PhasedOut() }
 func (g *layersPort) Object(id ObjectID) *layers.Object { return &g.objects.Object(id).Object }
 func (g *layersPort) Owner(id ObjectID) PlayerID        { return g.objects.Owner(id) }
-func (g *layersPort) EffectCount() int                  { return g.effects.count() }
-func (g *layersPort) Effect(i int) *layers.Effect       { return g.effects.layered(i) }
+func (g *layersPort) EffectCount() int                  { return g.effects.Count() }
+func (g *layersPort) Effect(i int) *layers.Effect       { return g.effects.Layered(i) }
 func (g *layersPort) InGame(p PlayerID) bool            { return g.players.InGame(p) }
 func (g *layersPort) Checks() (int, func(err error))    { return g.checks.RecomputeEvery, g.checks.Report }
 

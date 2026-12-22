@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
@@ -31,7 +32,7 @@ func (g *leavingPort) IsPhasedOut(id ObjectID) bool { return g.objects.IsPhasedO
 
 func (g *leavingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *leavingPort) ControlledBy(p PlayerID) []ObjectID {
-	return g.permanents.controlledBy((*permanentsPort)(g), p)
+	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
 
 func (g *leavingPort) PhasedOutController(id ObjectID) PlayerID {
@@ -42,7 +43,7 @@ func (g *leavingPort) HasLeft(p PlayerID) bool { return g.players.HasLeft(p) }
 func (g *leavingPort) Leave(p PlayerID)        { g.players.Leave(p) }
 
 func (g *leavingPort) EndEffectsOfLeaving(p PlayerID) {
-	g.effects.endAt((*effectsPort)(g), leftGame(p))
+	g.effects.EndAt((*effectsPort)(g), continuous.LeftGame(p))
 }
 func (g *leavingPort) LayersChanged()     { g.layers.Changed() }
 func (g *leavingPort) BeginSimultaneous() { g.batch.begin() }

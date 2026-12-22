@@ -98,7 +98,7 @@ type leaving struct{}
 
 // leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a for each:
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
-//     control of objects end ([leftGame]), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
+//     control of objects end (`EndEffectsOfLeaving`), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
 //     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
 //     (the layers' modify), so the permanent goes back too;
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;
@@ -170,15 +170,15 @@ func (leaving) phasedOutControlledBy(g phasedControlReading, p PlayerID) []Objec
 // with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
 // changed are those permanents with who controlled each before. A permanent whose controller didn't change isn't controlled by a player who has left:
 // effects give such a player nothing (800.4a, 800.4b).
-// TODO(#374): each is known as controlled by the player who left, where 800.4b and 800.4c have it be the one who had it until the effect ended, c.by.
-func (l leaving) exileWhatLeftPlayersControl(g leftControlExiling, changed []controlled) {
+// TODO(#374): each is known as controlled by the player who left, where 800.4b and 800.4c have it be the one who had it until the effect ended, c.By().
+func (l leaving) exileWhatLeftPlayersControl(g leftControlExiling, changed []objects.Controlled) {
 	var exiled, phasedOut []ObjectID
 	for _, c := range changed {
 		switch {
-		case g.IsPermanent(c.id) && g.HasLeft(g.Controller(c.id)):
-			exiled = append(exiled, c.id)
-		case g.IsPhasedOut(c.id) && g.HasLeft(g.PhasedOutController(c.id)): // it would phase in under the player who left (702.26n)
-			phasedOut = append(phasedOut, c.id)
+		case g.IsPermanent(c.ID()) && g.HasLeft(g.Controller(c.ID())):
+			exiled = append(exiled, c.ID())
+		case g.IsPhasedOut(c.ID()) && g.HasLeft(g.PhasedOutController(c.ID())): // it would phase in under the player who left (702.26n)
+			phasedOut = append(phasedOut, c.ID())
 		}
 	}
 	l.exileTogether(g, exiled, phasedOut, nil)

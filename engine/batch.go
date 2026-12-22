@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/model"
 )
@@ -37,7 +38,7 @@ type batchEffects interface {
 
 // batchControl is how the changes of control are noted, the permanents' own to tell (302.6).
 type batchControl interface {
-	NoteControlChanges() []controlled // each permanent whose controller changed, with who controlled it before
+	NoteControlChanges() []objects.Controlled // each permanent whose controller changed, with who controlled it before
 }
 
 // batchCombat is how what changed controllers, or stopped being a creature or a planeswalker, leaves combat (506.4).
@@ -48,7 +49,7 @@ type batchCombat interface {
 
 // batchLeaving is how what a player who left would be left controlling is exiled (800.4c).
 type batchLeaving interface {
-	ExileWhatLeftPlayersControl(changed []controlled) // changed are the permanents whose controller changed, with who controlled each before
+	ExileWhatLeftPlayersControl(changed []objects.Controlled) // changed are the permanents whose controller changed, with who controlled each before
 }
 
 // batchSettlement is what settling the game asks.
@@ -186,7 +187,7 @@ func leftTheBattlefield(events []model.Event) []ObjectID {
 
 // settle applies what the rules make of a change to the game at once, as a batch of events closes:
 //   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
-//   - what changed controllers is noted ([permanents.noteControlChanges], 302.6) and leaves combat (506.4);
+//   - what changed controllers is noted (permanents.Permanents.NoteControlChanges, 302.6) and leaves combat (506.4);
 //   - what a player who left the game is left controlling is exiled ([leaving.exileWhatLeftPlayersControl]), 800.4c;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4).
 //
@@ -198,7 +199,7 @@ func (b *eventBatch) settle(g batchSettlement) {
 	g.BatchCloses()
 	changed := g.NoteControlChanges()
 	for _, c := range changed {
-		g.RemoveFromCombat(c.id) // 506.4
+		g.RemoveFromCombat(c.ID()) // 506.4
 	}
 	g.ExileWhatLeftPlayersControl(changed)
 	g.RemoveWhatStoppedBeing()

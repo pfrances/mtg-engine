@@ -20,8 +20,8 @@ import (
 // portClashes names the port methods that do something else on one port than on the others, with that port: docs/engine.md, Moving a mechanic to its package.
 func portClashes() map[string]string {
 	return map[string]string{
-		"Recomputes": "triggersPort",    // each mechanic samples the reads of its own fast path
-		"SetTapped":  "zoneChangesPort", // the zone changes write the status, which the others have them change
+		"Recomputes": "triggersPort",   // each mechanic samples the reads of its own fast path
+		"SetTapped":  "permanentsPort", // the permanents write the status, which the others have them change
 	}
 }
 

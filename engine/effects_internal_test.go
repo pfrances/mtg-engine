@@ -27,9 +27,9 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 		g.PassPriority()
 	}
 
-	stamps := make([]cardtext.Timestamp, len(g.effects.effects))
-	for i, e := range g.effects.effects {
-		stamps[i] = e.Timestamp
+	stamps := make([]cardtext.Timestamp, g.effects.Count())
+	for i := range stamps {
+		stamps[i] = g.effects.Layered(i).Timestamp
 	}
 	if len(stamps) != 2 || !slices.IsSorted(stamps) {
 		t.Errorf("timestamps of the effects, as stored = %v, want 2 in order", stamps)
@@ -37,7 +37,7 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 }
 
 // TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins checks 613.2a, 613.7, 707.5: a permanent that entered as a copy of Grizzly Bears, and that a later effect of a resolution
-// makes a copy of Hill Giant, as Cytoshape would, is Hill Giant: both effects apply in layer 1a, in timestamp order. The effect is put in by hand, as no card can create one yet.
+// makes a copy of Hill Giant, as Cytoshape would, is Hill Giant: both effects apply in layer 1a, in timestamp order. The parts of a resolution's effect are made a copy's by hand, as no card can create one yet.
 func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
 	t.Parallel()
 
@@ -45,9 +45,9 @@ func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
 	id := PutOntoBattlefield(g, 0, "Sol Ring")
 	st := g.objects.Object(id).ObjectState
 	st.CopiedFace = &mustLookupCard(g, "Grizzly Bears").Face
-	later := effect{Objects: []ObjectID{id}, Parts: cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})}
-	later.ID, later.Timestamp = 99, g.layers.Tick()
-	g.effects.effects = append(g.effects.effects, later)
+	Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(KeywordFlying)}}})
+	g.effects.Layered(0).Parts = cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})
+	g.layers.Changed()
 
 	if got := g.characteristicsIn(id, st).Name; got != "Hill Giant" {
 		t.Errorf("name of the permanent = %q, want Hill Giant, the later copy effect's", got)
@@ -75,7 +75,7 @@ func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForThe
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	g.effects.designate(designation{kind: designationGoaded, holder: bears, by: 1})
+	g.effects.Goad(bears, 1)
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
 	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: zoneGraveyard}})
@@ -90,13 +90,13 @@ func TestFingerprintLeavesOutTheOrderDesignationsWereGivenIn(t *testing.T) {
 	t.Parallel()
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	first := designation{kind: designationGoaded, holder: PutOntoBattlefield(g, 0, "Grizzly Bears"), by: 1}
-	second := designation{kind: designationGoaded, holder: PutOntoBattlefield(g, 0, "Hill Giant"), by: 1}
+	first := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	second := PutOntoBattlefield(g, 0, "Hill Giant")
 	other := g.Clone()
-	g.effects.designate(first)
-	g.effects.designate(second)
-	other.effects.designate(second)
-	other.effects.designate(first)
+	g.effects.Goad(first, 1)
+	g.effects.Goad(second, 1)
+	other.effects.Goad(second, 1)
+	other.effects.Goad(first, 1)
 
 	if got, want := string(appendFingerprint(nil, other)), string(appendFingerprint(nil, g)); got != want {
 		t.Errorf("fingerprints differ:\n%s\n%s", got, want)

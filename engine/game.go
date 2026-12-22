@@ -11,10 +11,12 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/combat"
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/opening"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/turn"
@@ -53,7 +55,7 @@ type Game struct {
 	layers layers.Layers
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
-	permanents permanents
+	permanents permanents.Permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
@@ -66,7 +68,7 @@ type Game struct {
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving stackResolving
 	// effects are the continuous effects resolutions create and the designations.
-	effects continuousEffects
+	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggeredAbilities
 	catalog  *Catalog
@@ -197,10 +199,10 @@ func (g *Game) copyTo(c *Game) {
 	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.CopyInto(old.objects)
 	c.batch = g.batch.copyInto(old.batch)
-	c.effects = g.effects.copyInto(old.effects)
+	c.effects = g.effects.CopyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
-	c.permanents = g.permanents.copyInto(old.permanents)
+	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {

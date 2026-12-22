@@ -66,7 +66,7 @@ func (w *writer) game() {
 	g.sba.fingerprint((*mechanicWriter)(w))
 	g.batch.fingerprintDepth((*mechanicWriter)(w))
 	g.triggers.fingerprintTriggerings((*mechanicWriter)(w))
-	g.effects.fingerprintMade((*mechanicWriter)(w))
+	g.effects.FingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
 	g.stackResolving.fingerprint((*mechanicWriter)(w))
 	g.batch.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
@@ -87,8 +87,8 @@ func (w *writer) game() {
 	g.combat.Fingerprint((*mechanicWriter)(w))
 	g.batch.fingerprintEvents((*mechanicWriter)(w))
 	g.triggers.fingerprint((*mechanicWriter)(w))
-	g.effects.fingerprint((*mechanicWriter)(w))
-	g.permanents.fingerprintControl((*mechanicWriter)(w))
+	g.effects.Fingerprint((*mechanicWriter)(w))
+	g.permanents.Fingerprint((*mechanicWriter)(w))
 	g.spellCasting.fingerprint((*mechanicWriter)(w))
 	w.line("waiting")
 	w.choice(g.waiting)
@@ -606,35 +606,6 @@ func (w *writer) delayed(d *delayedTriggeredAbility) {
 	w.num(int(d.source))
 	w.num(int(d.controller))
 	w.triggeredAbility(&d.ability)
-}
-
-func (w *writer) effect(e *effect) {
-	w.seenBy(e.Source, e.You)
-	w.num(int(e.ID))
-	w.num(int(e.Timestamp))
-	w.num(int(e.Source))
-	w.num(int(e.You))
-	ints(w, e.Objects)
-	w.parts(&e.Parts)
-	w.rules(e.rules)
-	w.scopedReplacements(e.replacements)
-	w.num(e.shield)
-	w.duration(&e.until)
-}
-
-func (w *writer) designation(d *designation) {
-	w.num(int(d.kind))
-	w.num(int(d.holder))
-	w.num(int(d.by))
-	w.duration(&d.until)
-}
-
-// duration writes the point of a duration, and whose turn and which turn it is about: not its condition, which is code.
-func (w *writer) duration(d *duration) {
-	w.num(int(d.point))
-	w.num(int(d.player))
-	w.num(d.turn)
-	w.flag(d.next)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {

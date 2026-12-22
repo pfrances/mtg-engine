@@ -31,14 +31,14 @@ func (g *payingPort) Characteristics(id ObjectID) layers.Characteristics {
 }
 func (g *payingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *payingPort) Controls(p PlayerID, id ObjectID) bool {
-	return g.permanents.controls((*permanentsPort)(g), p, id)
+	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
 func (g *payingPort) Commanders(p PlayerID) []CardID { return (*Game)(g).Commanders(p) }
 func (g *payingPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, ObjectID) bool {
 	return (*Game)(g).view(source, you).matches
 }
 func (g *payingPort) SpendAsThough(p PlayerID) model.SpendAsThough {
-	return g.effects.spendingNow((*effectsPort)(g), p)
+	return g.effects.SpendingNow((*effectsPort)(g), p)
 }
 
 func (g *payingPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
@@ -47,14 +47,14 @@ func (g *payingPort) RetainPriority()             { g.turn.RetainPriority((*turn
 func (g *payingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *payingPort) SetTapped(id ObjectID, tapped bool) {
-	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
+	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)
 }
 
 func (g *payingPort) IsSummoningSick(id ObjectID) bool {
-	return g.permanents.isSummoningSick((*permanentsPort)(g), id)
+	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
 }
 func (g *payingPort) Sacrifice(ids ...ObjectID) {
-	g.permanents.sacrifice((*permanentsPort)(g), ids...)
+	g.permanents.Sacrifice((*permanentsPort)(g), ids...)
 }
 
 func (g *payingPort) Puttable(p model.ProposedCounters) model.Counters {

@@ -77,7 +77,7 @@ type announcing interface {
 }
 
 // choiceAsking is what having a player choose modes and targets asks.
-type choiceAsking interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type choiceAsking interface {
 	Choose(c Choice) []Option
 }
 

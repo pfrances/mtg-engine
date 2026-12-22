@@ -1,4 +1,6 @@
-package engine
+package continuous
+
+import "mtg-engine/model"
 
 // designationKind is which designation a [designation] is.
 type designationKind int
@@ -14,9 +16,17 @@ const (
 type designation struct {
 	kind designationKind
 	// holder is the permanent that has it.
-	holder ObjectID
+	holder model.ObjectID
 	// by is the player who gave it: who goaded the creature (701.15a, 701.15c).
-	by PlayerID
+	by model.PlayerID
 	// until is how long it lasts: until the next turn of who goaded the creature (701.15a), if they have left the game too (800.4m, 800.4k).
 	until duration
+}
+
+// fingerprint writes the designation.
+func (d *designation) fingerprint(w writer) {
+	w.Num(int(d.kind))
+	w.Num(int(d.holder))
+	w.Num(int(d.by))
+	d.until.fingerprint(w)
 }

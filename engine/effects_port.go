@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -14,7 +15,7 @@ func (g *effectsPort) Exists(id ObjectID) bool      { return g.objects.Exists(id
 func (g *effectsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *effectsPort) IDs() ObjectID                { return g.objects.IDs() }
 func (g *effectsPort) Zone(id ObjectID) model.Zone  { return g.objects.Object(id).Zone }
-func (g *effectsPort) Matcher(source ObjectID, you PlayerID) scopeMatcher {
+func (g *effectsPort) Matcher(source ObjectID, you PlayerID) continuous.ScopeMatcher {
 	return (*effectsView)((*Game)(g).view(source, you))
 }
 
