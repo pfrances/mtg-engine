@@ -30,7 +30,7 @@ type activationRuleBuilding interface {
 // activationRuleFinding is what walking the rules in force and collecting those about activating abilities asks (602.5, 602.2b).
 type activationRuleFinding interface {
 	activationRuleBuilding
-	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+	RulesEffects() []rules.Effect
 }
 
 // activationTiming is what checking sorcery-speed and once-per-turn loyalty timing asks (602.5d, 606.3).
@@ -131,8 +131,7 @@ func (act activation) activateAbility(g interface {
 	if !act.canActivateNow(g, p, id, a) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
 	}
-	var buf [32]rules.Effect
-	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p) // the one walk of the rules in force the call makes
+	activations := act.activationRules(g, g.RulesEffects(), p) // the one walk of the rules in force the call makes
 	if !activations.allows(g, id) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
 	}
@@ -192,8 +191,7 @@ func (act activation) nameable(g interface {
 	NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID
 }, p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int,
 ) []ObjectID {
-	var buf [32]rules.Effect
-	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+	activations := act.activationRules(g, g.RulesEffects(), p)
 	return g.NameableToPay(p, source, activations.payable(activations.cost(g, source, a, x)), x)
 }
 
@@ -203,8 +201,7 @@ func (act activation) allowance(g interface {
 	activationRuleFinding
 	activationLazyReading
 }, p PlayerID) func(ObjectID) bool {
-	var buf [32]rules.Effect
-	activations := act.activationRules(g, g.RulesEffectsInto(buf[:0]), p)
+	activations := act.activationRules(g, g.RulesEffects(), p)
 	return func(source ObjectID) bool { return activations.allows(g, source) }
 }
 

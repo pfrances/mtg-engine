@@ -35,7 +35,6 @@ func (g *damagePort) Characteristics(id ObjectID) layers.Characteristics {
 }
 func (g *damagePort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
-func (g *damagePort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
 
 func (g *damagePort) GiveCounters(putter, p PlayerID, c model.Counters) {
 	g.counters.giveCounters((*countersPort)(g), putter, p, c)
@@ -62,7 +61,7 @@ func (g *damagePort) ReplaceAll(rs []replacement.Process[model.ProposedDamage]) 
 }
 
 func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented] {
-	return rulesInForceOf[model.DamageCantBePrevented]((*Game)(g))
+	return rules.InForce[model.DamageCantBePrevented]((*rulesPort)(g))
 }
 
 func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedDamage]) {

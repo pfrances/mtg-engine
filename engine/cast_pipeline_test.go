@@ -422,6 +422,38 @@ func TestRule611_2_TwoEffectsOfOneSourceAreTwoPermissions(t *testing.T) {
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Hill Giant", Cost: manaCost(1, G), Payable: true}) // the effect that wasn't used
 }
 
+// TestRule113_2c_TwoStaticAbilitiesOfAPermanentAreTwoPermissions checks 113.2c, 601.3: each of two static abilities of a permanent that let its controller cast a spell from their graveyard
+// once each turn is a permission of its own, so player 0 casts two. No card of the catalog has two such abilities, so the enchantment is of the test's own.
+func TestRule113_2c_TwoStaticAbilitiesOfAPermanentAreTwoPermissions(t *testing.T) {
+	t.Parallel()
+
+	once := model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, PerTurn: 1}}}}}
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Test Crypt", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{once, once},
+	}))
+	for range 3 {
+		engine.PutInGraveyard(g, 0, "Grizzly Bears")
+	}
+	for left := 2; left > 0; left-- {
+		engine.AddMana(g, 0, G)
+		engine.AddMana(g, 0, G)
+		bears := lastIn(g.Graveyard(0))
+		var via []engine.Permission
+		for _, a := range g.Actions(0) {
+			if a.Kind == engine.ActionKindCast && a.Object == bears {
+				via = append(via, a.Via)
+			}
+		}
+		if len(via) != left {
+			t.Fatalf("permissions to cast Grizzly Bears from the graveyard = %d, want %d", len(via), left)
+		}
+		mustCastID(t, g, 0, bears, engine.CastChoices{Via: via[0]})
+		mustResolveStack(t, g)
+	}
+	wantOffers(t, g, "Grizzly Bears") // each was used once
+}
+
 // TestRule609_4b_AnotherPlayersCardWithManaOfAnyType checks 601.3, 609.4b: Hostage Taker: another player's card, and mana of any type.
 func TestRule609_4b_AnotherPlayersCardWithManaOfAnyType(t *testing.T) {
 	t.Parallel()

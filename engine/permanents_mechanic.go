@@ -66,7 +66,7 @@ type untapping interface {
 
 // sicknessReading is what telling whether a permanent is summoning sick asks (302.6).
 type sicknessReading interface {
-	IsCreature(id ObjectID) bool
+	Types(id ObjectID) TypeSet
 	HasKeyword(id ObjectID, k Keyword) bool
 	Controller(id ObjectID) PlayerID
 	EnteredTurn(id ObjectID) int // the turn since which it has been under its controller's control
@@ -116,7 +116,7 @@ func (permanents) isTapped(g tappedReading, id ObjectID) (tapped, ok bool) {
 // isSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (permanents) isSummoningSick(g sicknessReading, id ObjectID) bool {
-	return g.IsCreature(id) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
+	return g.Types(id).Has(CardTypeCreature) && !g.HasKeyword(id, KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
 }
 
 // canBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).

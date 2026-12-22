@@ -44,7 +44,7 @@ type derived struct {
 	reads reads
 }
 
-// Summary tells, for a generation, which of the layers' and the rules' work can be skipped, as nothing in the game calls for it.
+// Summary tells, for a generation, which of the layers' and the triggers' work can be skipped, as nothing in the game calls for it.
 // Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 type Summary struct {
@@ -58,9 +58,6 @@ type Summary struct {
 	// Control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
 	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Layers.Controller] reads no layer.
 	Control bool
-	// Abilities reports whether a resolution's effect adds or removes abilities (613.1f), or the alternative cost a permanent on the battlefield was cast for does (702.103b):
-	// while neither does nor Layered has the battlefield, each permanent has the static abilities of the face it has up (the engine's permanentsInForce).
-	Abilities bool
 	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
 	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (the engine's possibleSources).
 	GrantedTriggers model.EventKinds
@@ -239,7 +236,6 @@ func (l *Layers) summarize(g interface {
 			s.Layered = model.EveryZone
 		}
 		s.Control = s.Control || p.In(cardtext.LayerControl)
-		s.Abilities = s.Abilities || p.Loses || p.Grants
 		s.GrantedTriggers |= p.GrantsTriggers
 	}
 	for _, id := range g.Battlefield() {
@@ -249,7 +245,6 @@ func (l *Layers) summarize(g interface {
 		s.Control = s.Control || f.Controls
 		s.GrantedTriggers |= f.GrantsTriggers
 		if p := o.Becomes; p != nil {
-			s.Abilities = s.Abilities || p.Loses || p.Grants
 			s.GrantedTriggers |= p.GrantsTriggers
 		}
 	}

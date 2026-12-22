@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule119_8_PlatinumEmperionsControllerLosesNoLifeToCombatDamageNorGainsAnyFromLifelink checks 119.7, 119.8, 120.3a, 120.3f and Platinum Emperion's rulings of 2018-12-07:
@@ -31,6 +32,45 @@ func TestRule119_8_PlatinumEmperionsControllerLosesNoLifeToCombatDamageNorGainsA
 
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, tc.emperion, "Platinum Emperion")
+			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+			mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+
+			if got := g.Life(0); got != tc.attacker {
+				t.Errorf("Life(0) = %d, want %d", got, tc.attacker)
+			}
+			if got := g.Life(1); got != tc.defender {
+				t.Errorf("Life(1) = %d, want %d", got, tc.defender)
+			}
+		})
+	}
+}
+
+// TestRule119_7_APlayerWhoCantGainLifeLosesItAndOneWhoCantLoseItGainsIt checks 119.7, 119.8, 613.11: each of the two rules says nothing of the other change. Vampire Nighthawk's 2 combat damage
+// has player 1 lose 2 life and its controller gain none when players can't gain life, and player 1 lose none and its controller gain 2 when they can't lose any.
+// Platinum Emperion, the one card of the catalog with either rule, has both, so the artifact with one of them is of the test's own.
+func TestRule119_7_APlayerWhoCantGainLifeLosesItAndOneWhoCantLoseItGainsIt(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name               string
+		rule               model.RulesMod
+		attacker, defender int // the life totals after combat damage
+	}{
+		{name: "players_cant_gain_life", rule: model.CantGainLife{}, attacker: 40, defender: 38},
+		{name: "players_cant_lose_life", rule: model.CantLoseLife{}, attacker: 42, defender: 40},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutCardOntoBattlefield(g, 2, model.Permanent(model.CopiableValues{
+				Name: "Test Idol", Types: model.NewTypeSet(model.CardTypeArtifact),
+				Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: tc.rule}}}}},
+			}))
 			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})

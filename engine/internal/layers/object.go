@@ -45,7 +45,7 @@ type Object struct {
 	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
 	LastKnown *Characteristics
-	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g; the engine's restamp).
+	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	Timestamp cardtext.Timestamp
 	// KeywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),

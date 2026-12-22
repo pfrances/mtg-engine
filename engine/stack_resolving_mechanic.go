@@ -58,7 +58,7 @@ type counteringChecking interface {
 	Characteristics(id ObjectID) layers.Characteristics
 	IsAbility(id ObjectID) bool
 	View(source ObjectID, you PlayerID) model.View
-	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+	RulesEffects() []rules.Effect
 	Lazy(id ObjectID) rules.LazyObject
 }
 
@@ -204,8 +204,7 @@ func (*stackResolving) canBeCountered(g counteringChecking, id ObjectID) bool {
 	if g.IsAbility(id) {
 		return true
 	}
-	var buf [32]rules.Effect
-	cant := rules.Of[model.CantBeCountered](g, g.RulesEffectsInto(buf[:0]))
+	cant := rules.Of[model.CantBeCountered](g, g.RulesEffects())
 	obj := g.Lazy(id)
 	for i := range cant {
 		if r := &cant[i]; obj.CoveredBy(r.View, r.Scope) {

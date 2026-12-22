@@ -91,14 +91,12 @@ func (g *activationPort) SetChoices(id ObjectID, modes []int, targets [][]Target
 	g.targeting.setChoices((*targetingPort)(g), id, modes, targets)
 }
 
-func (g *activationPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
-	return (*Game)(g).rulesEffectsInto(dst)
-}
+func (g *activationPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
 
 func (g *activationPort) View(source ObjectID, you PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
 
-func (g *activationPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *activationPort) Lazy(id ObjectID) rules.LazyObject { return rules.Lazy((*rulesPort)(g), id) }
 func (g *activationPort) CheckInGame(p PlayerID) error      { return (*Game)(g).checkInGame(p) }
 func (g *activationPort) Name(id ObjectID) string           { return (*Game)(g).Name(id) }

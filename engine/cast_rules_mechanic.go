@@ -77,7 +77,7 @@ type castRuleCollecting interface {
 // castRuleReading is what reading the rules in force about casting a card, walking the effects if needed, asks (601.3).
 type castRuleReading interface {
 	castRuleCollecting
-	RulesEffectsInto(dst []rules.Effect) []rules.Effect
+	RulesEffects() []rules.Effect
 }
 
 // castTypesReading is what reading the types of a card as the spell it would be cast asks (305.9, 712.8a).
@@ -187,8 +187,7 @@ func (castRules) availableTo(g zoneAvailability, id ObjectID, p PlayerID) bool {
 func (cr castRules) rules(g castRuleReading, cc *castCtx) *castingRules {
 	if cc.in == nil {
 		if cc.shared == nil {
-			var buf [32]rules.Effect
-			cc.shared = cr.castingRulesIn(g, g.RulesEffectsInto(buf[:0]))
+			cc.shared = cr.castingRulesIn(g, g.RulesEffects())
 		}
 		cc.in = cr.castingRulesFor(g, cc)
 		if cc.mode.granted != nil {
@@ -198,7 +197,7 @@ func (cr castRules) rules(g castRuleReading, cc *castCtx) *castingRules {
 	return cc.in
 }
 
-// castingRulesIn returns the rules about casting among the effects, which come from one walk ([Game.rulesEffectsInto]): the seven kinds, each in the order of its effects (613.11).
+// castingRulesIn returns the rules about casting among the effects, which come from one walk ([rules.EffectsInForce]): the seven kinds, each in the order of its effects (613.11).
 // They are those of the effects in force whichever card they cover, and the game's and a card's own aren't among them.
 func (castRules) castingRulesIn(g castViews, effects []rules.Effect) *castingRules {
 	return &castingRules{

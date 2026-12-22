@@ -1,5 +1,5 @@
 // Package rules is what a rule of the game in force is (613.11), as every mechanic that applies one reads it: who holds it, the objects it is about and what it says.
-// The engine collects the continuous effects in force that affect the rules, and asks this package for the rules of one kind among them.
+// It collects the continuous effects in force that affect the rules from the game's permanents and effects, and tells the rules of one kind among them.
 // The errors several mechanics return are here too, as those can't import each other.
 package rules
 
@@ -69,13 +69,13 @@ type Rule[T any] struct {
 	Mod   T
 }
 
-// views is what collecting the rules asks of the game.
+// views is what reading the rules of one kind among the effects asks of the game.
 type views interface {
 	// View returns the game as the source sees it for the player.
 	View(source model.ObjectID, you model.PlayerID) model.View
 }
 
-// Of returns the rules of the kind T among the effects, in their order: the one way a question gets the rules in force, which needs no list of the other kinds.
+// Of returns the rules of the kind T among the effects, in their order: a question about several kinds lists the effects once ([EffectsInForce]) and reads each kind from them, where [InForce] lists them for one kind.
 // The rules of an effect share its view. It allocates nothing when no rule of the kind is in force.
 func Of[T model.RulesMod](g views, effects []Effect) []Rule[T] {
 	var s []Rule[T]
@@ -97,16 +97,4 @@ func Of[T model.RulesMod](g views, effects []Effect) []Rule[T] {
 		}
 	}
 	return s
-}
-
-// About reports whether a rule of the kind T among the effects is about the player: "You can't lose life" of a permanent they control, or "Players can't gain life".
-// It allocates nothing when no rule of the kind is among them.
-func About[T model.PlayerRule](g views, effects []Effect, p model.PlayerID) bool {
-	rules := Of[T](g, effects)
-	for i := range rules {
-		if r := &rules[i]; r.Mod.About(r.View, p) {
-			return true
-		}
-	}
-	return false
 }

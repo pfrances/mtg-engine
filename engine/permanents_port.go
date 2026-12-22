@@ -20,9 +20,9 @@ func (g *permanentsPort) APNAP(active PlayerID, among []PlayerID) []PlayerID {
 }
 
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
-	return rulesInForceOf[model.DoesntUntap]((*Game)(g))
+	return rules.InForce[model.DoesntUntap]((*rulesPort)(g))
 }
-func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return (*Game)(g).lazyObject(id) }
+func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject { return rules.Lazy((*rulesPort)(g), id) }
 func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) {
 	g.zoneChanges.setTapped((*zoneChangesPort)(g), id, tapped)
 }
@@ -34,7 +34,7 @@ func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
 func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }
 func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
-func (g *permanentsPort) IsCreature(id ObjectID) bool { return (*Game)(g).isCreature(id) }
+func (g *permanentsPort) Types(id ObjectID) TypeSet { return (*Game)(g).characteristics(id).Types }
 func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }

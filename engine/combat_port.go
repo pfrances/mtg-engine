@@ -10,7 +10,6 @@ type combatPort Game
 
 func (g *combatPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *combatPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
-func (g *combatPort) IsCreature(id ObjectID) bool     { return (*Game)(g).isCreature(id) }
 func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
@@ -54,9 +53,7 @@ func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 }
 func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
-func (g *combatPort) RulesEffectsInto(dst []rules.Effect) []rules.Effect {
-	return (*Game)(g).rulesEffectsInto(dst)
-}
+func (g *combatPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
 
 func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked] {
 	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)

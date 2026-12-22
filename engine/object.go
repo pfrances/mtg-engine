@@ -56,6 +56,3 @@ func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*l
 func (g *Game) IsGoaded(id ObjectID) bool {
 	return g.effects.isGoaded((*effectsPort)(g), id)
 }
-
-// isCreature reports whether the object is a creature (302).
-func (g *Game) isCreature(id ObjectID) bool { return g.characteristics(id).Types.Has(CardTypeCreature) }

@@ -297,14 +297,15 @@ func (ce *continuousEffects) shieldLeft(id cardtext.EffectID) int {
 func (ce *continuousEffects) count() int                   { return len(ce.effects) }
 func (ce *continuousEffects) layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
-// appendRulesEffects appends to dst the effects that have modifications of the rules of the game (613.11), in the order they were created.
-func (ce *continuousEffects) appendRulesEffects(dst []rules.Effect) []rules.Effect {
+// rulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
+func (ce *continuousEffects) rulesEffects() []rules.Effect {
+	var rs []rules.Effect
 	for i := range ce.effects {
 		if e := &ce.effects[i]; len(e.rules) > 0 {
-			dst = append(dst, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
+			rs = append(rs, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
 		}
 	}
-	return dst
+	return rs
 }
 
 // appendReplacements appends to dst the replacement and prevention effects of the effects (614.1, 615.1), in the order of the effects, each with whose events it watches.
@@ -354,7 +355,7 @@ func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
 // It runs before anything else of [settling.settle] reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
 //   - An effect that has a rule with no scope, or a [model.Matching] one, or a replacement effect with no Affected, is never dropped: it may apply to objects that don't exist yet.
-//     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (control, abilities, layers) stuck: a part's objects are always determined as the effect begins,
+//     That can't leave what [layers.Layers.Summary] deduces from the parts of effects (layers, control, granted triggers) stuck: a part's objects are always determined as the effect begins,
 //     a Matching included (611.2c), so only an effect that combines modifications with such a rule or replacement and lasts until the end of the game could. No catalog card does.
 //   - It drops an effect whole, never a part of one: a part whose objects have all ceased to exist applies to nothing, so it may stay with the parts that still apply (611.2c).
 //     Only being used up ends a part by itself, and what is left of the effect is then a new effect with an id of its own, whose rules may have other places among its rules:
