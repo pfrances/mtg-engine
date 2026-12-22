@@ -122,14 +122,28 @@ type batch interface {
 	EndSimultaneous()
 }
 
+// playersLeaving is how the players who lose leave the game.
+type playersLeaving interface {
+	KnowWhatLeaves(players []model.PlayerID) // as it is before any of the actions (704.8)
+	LeaveGame(players []model.PlayerID)      // at once (800.4a)
+}
+
+// staying is what is done to the permanents that don't leave the battlefield.
+type staying interface {
+	IsPermanent(id model.ObjectID) bool // on the battlefield
+	Owner(id model.ObjectID) model.PlayerID
+	AttachedTo(id model.ObjectID) model.ObjectID
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) // 704.5q
+	Unattach(id model.ObjectID)                                      // 704.5n, 702.103f
+}
+
 // acting is how the state-based actions found are performed, the players who lose leaving the game too.
 type acting interface {
 	batch
+	playersLeaving
+	staying
 	EndIfDecided() bool                                                         // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
-	LeaveGame(players []model.PlayerID)                                         // at once (800.4a)
-	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)            // 704.5q
 	RemoveObject(id model.ObjectID)                                             // 704.5d-e
-	Unattach(id model.ObjectID)                                                 // 704.5n, 702.103f
 	Destroying(ms []objects.ZoneMove, ids ...model.ObjectID) []objects.ZoneMove // 701.8a
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
@@ -202,6 +216,7 @@ func perform(g performing) (performed, left bool) {
 	}
 	ceasing := tokensOffBattlefield(g)
 	auras, unattached := g.IllegalAttachments()
+	hosts := permanentHosts(g, unattached)
 	var losing []model.PlayerID
 	for p := range g.Count() {
 		if g.HasLeft(p) {
@@ -215,17 +230,10 @@ func perform(g performing) (performed, left bool) {
 	}
 
 	g.BeginSimultaneous()
-	for _, id := range annihilating {
-		c := g.CountersOn(id) // 704.5q
-		n := min(c.Of(model.CounterKindPlusOnePlusOne), c.Of(model.CounterKindMinusOneMinusOne))
-		g.RemoveCounters(id, model.CounterKindPlusOnePlusOne, n)
-		g.RemoveCounters(id, model.CounterKindMinusOneMinusOne, n)
-	}
+	// 704.8: what leaves the battlefield is known as before any of the actions. MoveAll knows what it moves; what leaves with a player is known here, as LeaveGame comes after the moves.
+	g.KnowWhatLeaves(losing)
 	for _, id := range ceasing {
 		g.RemoveObject(id) // 704.5d
-	}
-	for _, id := range unattached {
-		g.Unattach(id) // 704.5n, 702.103f
 	}
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
 	var ms []objects.ZoneMove
@@ -238,6 +246,14 @@ func perform(g performing) (performed, left bool) {
 		}
 	}
 	g.MoveAll(g.Destroying(ms, destroyed...)) // 704.5g, 704.5h
+	// 704.5q and 704.5n are part of the event in which players lose (704.3), and 800.4a exiles only once they have left, so what it exiles has had them.
+	// What leaves in the actions or with its owner keeps its counters and attachment, which are read of it once gone (704.8).
+	for _, id := range annihilating {
+		removeCounterPairs(g, id, losing)
+	}
+	for i, id := range unattached {
+		unattachStaying(g, id, hosts[i], losing)
+	}
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	g.LeaveGame(losing)
 	g.EndSimultaneous()
@@ -368,6 +384,46 @@ func tokensOffBattlefield(g strayFinding) []model.ObjectID {
 		}
 	}
 	return tokens
+}
+
+// permanentHosts returns, for each of the attachments, the permanent it is attached to, or 0 for one attached to none.
+func permanentHosts(g staying, attachments []model.ObjectID) []model.ObjectID {
+	hosts := make([]model.ObjectID, len(attachments))
+	for i, id := range attachments {
+		if host := g.AttachedTo(id); g.IsPermanent(host) {
+			hosts[i] = host
+		}
+	}
+	return hosts
+}
+
+// stays reports whether the permanent is on the battlefield and doesn't leave it with its owner, one of the players who lose (800.4a).
+func stays(g staying, id model.ObjectID, losing []model.PlayerID) bool {
+	return g.IsPermanent(id) && !slices.Contains(losing, g.Owner(id))
+}
+
+// removeCounterPairs removes as many +1/+1 as -1/-1 counters from the permanent, the smaller of the two numbers of them (704.5q), if it stays.
+func removeCounterPairs(g interface {
+	staying
+	CountersOn(id model.ObjectID) model.Counters
+}, id model.ObjectID, losing []model.PlayerID,
+) {
+	if !stays(g, id, losing) {
+		return
+	}
+	c := g.CountersOn(id)
+	n := min(c.Of(model.CounterKindPlusOnePlusOne), c.Of(model.CounterKindMinusOneMinusOne))
+	g.RemoveCounters(id, model.CounterKindPlusOnePlusOne, n)
+	g.RemoveCounters(id, model.CounterKindMinusOneMinusOne, n)
+}
+
+// unattachStaying has the permanent become unattached (704.5n), if it stays and so does host, the permanent it was attached to before the actions, 0 for none. What is attached
+// to a permanent that leaves the battlefield becomes unattached as the event ends, once its triggered abilities are found, so that one looking back sees what it was
+// attached to (603.10a, attaching.UnattachFrom). A host that had phased out before, or left, has no such end of the event.
+func unattachStaying(g staying, id, host model.ObjectID, losing []model.PlayerID) {
+	if stays(g, id, losing) && (host == 0 || stays(g, host, losing)) {
+		g.Unattach(id)
+	}
 }
 
 // legends is a group of legendary permanents that one player controls and that have the same name (704.5j).

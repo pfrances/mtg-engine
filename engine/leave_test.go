@@ -884,3 +884,84 @@ func TestUnknownPlayerCantAct(t *testing.T) {
 		}
 	}
 }
+
+// TestRule800_4a_WhatEachPlayerWhoLosesAtOnceControlsButDoesntOwnIsDealtWith checks 704.3, 800.4a: players 1 and 2 lose at once, so what each controls but doesn't own is exiled,
+// the control effect player 2 gave themself ends, and player 2's spell is exiled.
+func TestRule800_4a_WhatEachPlayerWhoLosesAtOnceControlsButDoesntOwnIsDealtWith(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
+	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+	mustResolveStack(t, g)
+	bears := lastIn(g.Exile())
+	engine.PutOntoBattlefieldOwnedBy(g, 3, 1, "Hill Giant")
+	engine.PutOntoBattlefieldOwnedBy(g, 3, 2, "Gnat Miser")
+	elves := engine.PutOntoBattlefield(g, 3, "Llanowar Elves")
+	castActOfTreason(t, g, 2, elves)
+	mustResolveStack(t, g)
+	mustCastID(t, g, 2, bears, engine.CastChoices{}, G, G)
+	engine.SetLife(g, 1, 0)
+	engine.SetLife(g, 2, 0)
+	engine.PerformStateBasedActions(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() after players 1 and 2 left = %q, want empty", got)
+	}
+	if got, want := permanentNames(g, 3), []string{"Llanowar Elves"}; !slices.Equal(got, want) {
+		t.Errorf("Permanents(3) = %q, want %q: the effect that gave player 2 the Elves ended", got, want)
+	}
+	got := names(g, g.Exile())
+	slices.Sort(got)
+	if want := []string{"Gnat Miser", "Grizzly Bears", "Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+	if got := engine.EffectsAbout(g, elves); got != 1 {
+		t.Errorf("EffectsAbout(the Llanowar Elves) = %d, want 1: of Act of Treason's effects, the one that gave control of them ended", got)
+	}
+}
+
+// TestRule800_4a_AbilitiesOfEachPlayerWhoLosesAtOnceCeaseToExist checks 704.3, 800.4a: players 1 and 2 lose at once, and player 2's ability on the stack ceases to exist.
+func TestRule800_4a_AbilitiesOfEachPlayerWhoLosesAtOnceCeaseToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 3, 2, "Zulaport Cutthroat")
+	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+	g.PassPriority() // Zulaport Cutthroat dies, and its ability, which player 2 controls, triggers
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1", got)
+	}
+	engine.SetLife(g, 1, 0)
+	engine.SetLife(g, 2, 0)
+	engine.PerformStateBasedActions(g)
+
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q, want empty", got)
+	}
+	if got := names(g, g.Exile()); len(got) != 0 {
+		t.Errorf("Exile() = %q, want empty: an ability ceases to exist, it isn't exiled", got)
+	}
+}
+
+// TestRule800_4a_PhasedOutPermanentsOfEachPlayerWhoLosesAtOnceAreExiled checks 704.3, 800.4a, 702.26n: players 1 and 2 lose at once, and the phased-out permanent
+// each controls but doesn't own is exiled.
+func TestRule800_4a_PhasedOutPermanentsOfEachPlayerWhoLosesAtOnceAreExiled(t *testing.T) {
+	t.Parallel()
+
+	start := startAt(engine.StepPrecombatMain,
+		engine.Permanent{Card: "Hill Giant", Owner: 3, EnteredUnder: 1, PhasedOut: true},
+		engine.Permanent{Card: "Grizzly Bears", Owner: 3, EnteredUnder: 2, PhasedOut: true},
+	)
+	other := engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}}
+	start.Players = append(start.Players, other, other)
+	start.Players[1].Life, start.Players[2].Life = 0, 0
+	g := mustStartAt(t, engine.Config{}, start)
+
+	got := names(g, g.Exile())
+	slices.Sort(got)
+	if want := []string{"Grizzly Bears", "Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Exile() = %q, want %q", got, want)
+	}
+}

@@ -405,6 +405,15 @@ func Attach(g *Game, id, to ObjectID) bool {
 	return attaching.Attach((*attachingPort)(g), id, to)
 }
 
+// ForceAttachedTo has the permanent attached to the object, though it can't be: no game of the catalog has one attached to a phased-out permanent
+// that leaves in the check of state-based actions that finds it.
+func ForceAttachedTo(g *Game, id, to ObjectID) {
+	setUp(g)
+	g.objects.SetAttachedTo(id, to)
+	g.layers.Changed()
+	settled(g)
+}
+
 // TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.
 func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 	setUp(g)
