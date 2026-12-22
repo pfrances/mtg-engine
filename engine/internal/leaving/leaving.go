@@ -56,9 +56,20 @@ type bracketing interface {
 	EndSimultaneous()
 }
 
+// knowingObjects is how what leaves together is known as it was (608.2h).
+type knowingObjects interface {
+	KnowTogether(ids []model.ObjectID)
+}
+
+// knowingLeavers is what keeping what leaving players own asks.
+type knowingLeavers interface {
+	collecting
+	knowingObjects
+}
+
 // exilingObjects is how objects are exiled together (800.4a, 800.4c).
 type exilingObjects interface {
-	KnowTogether(ids []model.ObjectID) // 608.2h
+	knowingObjects
 	Move(m objects.ZoneMove) model.LeftZone
 }
 
@@ -96,6 +107,13 @@ type leftControlExiling interface {
 	leftControl
 	controlKeeping
 	exilingObjects
+}
+
+// KnowWhatLeaves keeps the last known information of what the players about to leave the game own, as it is now: what happens at once with their leaving,
+// before [Leave], changes nothing of what is known of it (704.8). The players must then leave in the same event ([Leave]): what is kept isn't taken again, and the controller
+// of a permanent is written down over the one it entered the battlefield under, which only an object about to leave can bear.
+func KnowWhatLeaves(g knowingLeavers, leavers []model.PlayerID) {
+	g.KnowTogether(ownedBy(g, leavers))
 }
 
 // Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a, for all of them together:

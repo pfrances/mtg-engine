@@ -29,6 +29,10 @@ func (g *stateBasedActionsPort) Format() Format { return g.format }
 func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p PlayerID) {
 	g.players.ForgetDrawFromEmpty(p)
 }
+func (g *stateBasedActionsPort) KnowWhatLeaves(players []PlayerID) {
+	leaving.KnowWhatLeaves((*leavingPort)(g), players)
+}
+
 func (g *stateBasedActionsPort) LeaveGame(players []PlayerID) {
 	leaving.Leave((*leavingPort)(g), players)
 }
@@ -89,6 +93,14 @@ func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneMove, ids ...ObjectI
 
 func (g *stateBasedActionsPort) IllegalAttachments() (graveyard, unattached []ObjectID) {
 	return attaching.IllegalAttachments((*attachingPort)(g))
+}
+
+func (g *stateBasedActionsPort) IsPermanent(id ObjectID) bool {
+	return g.objects.Permanent(id) != nil
+}
+
+func (g *stateBasedActionsPort) AttachedTo(id ObjectID) ObjectID {
+	return g.objects.Object(id).AttachedTo
 }
 
 func (g *stateBasedActionsPort) Unattach(id ObjectID) {
