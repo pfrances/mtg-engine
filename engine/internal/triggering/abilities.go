@@ -21,6 +21,12 @@ type checking interface {
 	Report(err error)
 }
 
+// creating is what creating a delayed or reflexive triggered ability asks.
+type creating interface {
+	checking
+	TurnedOver(id model.ObjectID) int // the times the permanent has transformed (701.27g)
+}
+
 // viewing is what reading what a source's ability triggers on asks.
 type viewing interface {
 	checking
@@ -80,6 +86,7 @@ type putting interface {
 	enteringX
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
 	SetTriggered(id model.ObjectID, t *model.Triggering, x int)                   // what the ability on the stack was triggered by, and its X
+	SetSourceTurnedOver(id model.ObjectID, n int)                                 // what the ability on the stack counts its source's transformations from (701.27g)
 	AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
 	RemoveObject(id model.ObjectID)
 }
@@ -181,6 +188,9 @@ func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put
 func (ta *Abilities) putTrigger(g putting, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
+	if t.Ability == noAbilityIndex {
+		g.SetSourceTurnedOver(id, t.turnedOverAtCreation) // 701.27g: since it was created, not since it was put on the stack
+	}
 	if !g.AnnounceAsPut(id, t.ability.Announcement(t.triggering), controller) {
 		g.RemoveObject(id) // 603.3c-d
 	}
@@ -200,7 +210,7 @@ func (ta *Abilities) xAsEntered(g enteringX, t pendingTrigger) int {
 }
 
 // TriggerReflexive has the reflexive triggered ability of the source, controlled by you, wait to be put on the stack, if it triggered (603.12).
-func (ta *Abilities) TriggerReflexive(g checking, source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering) {
+func (ta *Abilities) TriggerReflexive(g creating, source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering) {
 	t, ok := reflexive.Triggering()
 	if !ok {
 		return
@@ -209,16 +219,16 @@ func (ta *Abilities) TriggerReflexive(g checking, source model.ObjectID, you mod
 	ta.triggerings++
 	ta.pending = append(ta.pending, pendingTrigger{
 		Source: source, Ability: noAbilityIndex, ID: ta.triggerings, Condition: reflexive.String(), triggering: t,
-		controller: you, ability: cardtext.NoAbility{},
+		controller: you, ability: cardtext.NoAbility{}, turnedOverAtCreation: g.TurnedOver(source),
 	})
 }
 
 // CreateDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
-func (ta *Abilities) CreateDelayed(g checking, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
+func (ta *Abilities) CreateDelayed(g creating, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
 	if !ta.checkDelayed(g, source, a) {
 		return
 	}
-	ta.delayed = append(ta.delayed, delayedTriggeredAbility{source: source, controller: controller, ability: a})
+	ta.delayed = append(ta.delayed, delayedTriggeredAbility{source: source, controller: controller, ability: a, turnedOverAtCreation: g.TurnedOver(source)})
 }
 
 // checkDelayed reports whether the delayed triggered ability the source creates as it resolves is one, which no catalog could check, and the game creates it only if it is (603.7),

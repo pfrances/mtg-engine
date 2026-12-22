@@ -84,9 +84,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"combat.Block":                       "Blocker Attacker",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield",
-	"triggering.pendingTrigger":          "Triggered controller -ability",
+	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
-	"triggering.delayedTriggeredAbility": "source controller ability",
+	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed triggerings",
 	"continuous.Effects":                 "effects designations effectsMade",

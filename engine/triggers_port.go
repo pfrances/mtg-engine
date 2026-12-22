@@ -54,6 +54,10 @@ func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, cont
 func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
 }
+func (g *triggersPort) SetSourceTurnedOver(id ObjectID, n int) {
+	g.objects.SetSourceTurnedOver(id, n)
+}
+func (g *triggersPort) TurnedOver(id ObjectID) int { return g.objects.Object(id).TurnedOver() }
 func (g *triggersPort) AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool {
 	return targeting.AnnounceAsPut((*targetingPort)(g), id, a, p)
 }
