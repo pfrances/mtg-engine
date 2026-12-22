@@ -54,8 +54,6 @@ type Game struct {
 	combat combat.Combat
 	// counters keeps nothing: what it changes is the objects' or the players'.
 	counters counters
-	// damage keeps nothing either.
-	damage damage
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.

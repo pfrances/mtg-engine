@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -76,7 +77,7 @@ func (g *payingPort) RemoveChosenCounters(chosen []Option) {
 }
 
 func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
-	g.damage.dealDamage((*damagePort)(g), dealt)
+	damage.Deal((*damagePort)(g), dealt)
 }
 
 func (g *payingPort) WaitingTriggers() int         { return g.triggers.waitingCount() }

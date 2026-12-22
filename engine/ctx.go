@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
@@ -289,7 +290,7 @@ func (r *resolution) Damage(source ObjectID, n int, to ...model.Recipient) {
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
 		}
 	}
-	r.g.damage.dealDamage((*damagePort)(r.g), dealt)
+	damage.Deal((*damagePort)(r.g), dealt)
 }
 
 func (r *resolution) Tap(ids ...ObjectID) { r.tapOrUntap(ids, true) } // 701.26a

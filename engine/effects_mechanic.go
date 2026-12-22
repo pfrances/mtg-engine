@@ -121,7 +121,7 @@ type shieldLimit struct {
 	most int
 }
 
-// shieldedDamage is the damage events of a batch a shield applies to, those of [damage.dealDamage] by index, with the player who chooses which of it the shield prevents.
+// shieldedDamage is the damage events of a batch a shield applies to, those of damage.Deal by index, with the player who chooses which of it the shield prevents.
 type shieldedDamage struct {
 	k       int // the shield, by index of [continuousEffects].effects
 	events  []int
@@ -448,8 +448,8 @@ func (*continuousEffects) noneLeft(g effectIDs, e *effect) bool {
 // chooseShielded has the player a prevention shield is around, or its permanent's controller, choose which damage the shield prevents (615.7), for each shield that applies
 // to damage from two or more sources, dealt at once, and more than what is left of it: the options are the damage, each one its source with its amount, and as many are chosen
 // as the shield has left, each option no more times than its amount. The choices are made in APNAP order of the players (101.4), those of one player in the order of the shields.
-// Each event then prevents no more with the shield than what was chosen for it ([damage.prevented]).
-// Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it ([damage.preventsNothing]), which its caller sees to.
+// Each event then prevents no more with the shield than what was chosen for it, within what damage.Deal lets an effect prevent.
+// Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it, which damage.Deal sees to.
 // TODO(#297, 615.7): the choice is made from the amounts the events propose as the batch starts, so that damage a doubling applied before the shield makes bigger is limited to the amount chosen.
 func (ce *continuousEffects) chooseShielded(g shieldChoices, events []replacement.Process[model.ProposedDamage]) {
 	var shielded []shieldedDamage
@@ -504,7 +504,7 @@ func (ce *continuousEffects) shieldedDamage(g shieldWatching, k int, events []re
 	return d, len(d.events) >= 2 && total > e.shield
 }
 
-// limitedBy returns the prevention of damage by [damage.prevented], limited for each shield of the limits to the most chosen for it.
+// limitedBy returns the prevention of damage, prevent, limited for each shield of the limits to the most chosen for it.
 func limitedBy(limits []shieldLimit, prevent replacement.Prevention[model.ProposedDamage]) replacement.Prevention[model.ProposedDamage] {
 	return func(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
 		if i := slices.IndexFunc(limits, func(l shieldLimit) bool { return l.from == x.From }); i >= 0 {
