@@ -158,32 +158,33 @@ type costPaying interface {
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
-// and that of the sources, which they could tap for mana first, except what the cost taps (see [withoutTapped]): the one payment [ReadyProposal] makes.
+// and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
 func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
-	if cost.TapUntapped == nil { // whatever they sacrifice or choose, the rest of the cost is as payable
+	if cost.TapUntapped == nil { // what they sacrifice or choose leaves the rest of the cost as payable, but for a permanent whose mana takes sacrificing it: they name those last
+		slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
 		return canPayNaming(g, p, id, pay, x, sources, nameable[:min(toName(cost), len(nameable))]...)
 	}
 	return slices.ContainsFunc(nameable, func(tapped model.ObjectID) bool { return canPayNaming(g, p, id, pay, x, sources, tapped) })
 }
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
-// What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([Nameable]).
+// What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([Nameable]): it is asked with priority, when no mana ability counted sacrifices its permanent.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
 	if cost.TapUntapped == nil {
 		return nameable
 	}
-	sources := manaAvailable(g, p)
+	sources := manaSources(g, p)
 	return slices.DeleteFunc(nameable, func(tapped model.ObjectID) bool { return !canPayNaming(g, p, id, pay, x, sources, tapped) })
 }
 
 // canPayNaming reports whether player p could pay the cost naming these for it, as [canAfford] counts their mana.
 func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, named ...model.ObjectID) bool {
 	pay = pay.Naming(named)
-	return checkCost(g, p, id, pay, x, withoutTapped(sources, id, pay)) == nil
+	return checkCost(g, p, id, pay, x, usableSources(sources, id, pay)) == nil
 }
 
 // Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
@@ -388,16 +389,16 @@ func MayPayLife(g lifePayment, p model.PlayerID, n int, about model.ObjectID) bo
 // MayPayMana has the player pay the mana cost, X being 0, if they choose to, as the spell or ability the choice is about resolves, "unless [that player] pays {3}", and reports whether
 // they do (118.12, 118.12a): they can't choose to if they have left the game (800.4f), or if their pool and the mana abilities they can activate, the irreversible ones too, don't pay it (608.2d, 608.2g).
 // They pay it as a cast does ([readyPayment], [PayCost]), with the mana they may spend (609.4b), but nothing is undone: if they stop activating mana abilities before their pool pays it,
-// they don't pay, and the mana they added stays in their pool (106.4).
+// they don't pay, and the mana they added stays in their pool (106.4), as they needn't reverse it (734.1).
 func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, about model.ObjectID) bool {
 	if !g.InGame(p) {
 		return false
 	}
 	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
-	if checkCost(g, p, about, pay, 0, manaSources(g, p, paidForEffect)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
+	if checkCost(g, p, about, pay, 0, manaSources(g, p)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}
-	pay, _, err := readyPayment(g, p, about, pay, 0, paidForEffect)
+	pay, _, err := readyPayment(g, p, about, pay, 0)
 	if err != nil {
 		return false
 	}

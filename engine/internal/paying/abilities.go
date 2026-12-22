@@ -69,10 +69,16 @@ type manaTapping interface {
 	RetainPriority()
 }
 
+// resolutionReading is what telling whether a spell or ability is resolving asks (608.2g).
+type resolutionReading interface {
+	Resolving() bool
+}
+
 // manaSourceListing is what listing a player's permanents that can be tapped for mana with a caller's activation rules asks (601.2g).
 type manaSourceListing interface {
 	tapChecking
 	manaAddedReading
+	resolutionReading
 }
 
 // manaSourceFinding is what listing a player's permanents that can be tapped for mana asks (601.2g, 605.3a).
@@ -170,10 +176,10 @@ func checkManaSource(g manaSourceChecking, p model.PlayerID, id model.ObjectID) 
 // CheckAffordable returns why the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [canAfford] counts them (601.2g-h).
 func CheckAffordable(g affordabilityChecking, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
-	return checkCost(g, p, id, cost, x, withoutTapped(manaAvailable(g, p), id, cost))
+	return checkCost(g, p, id, cost, x, usableSources(manaSources(g, p), id, cost))
 }
 
-// Affording returns whether player p can afford a cost now, as [canAfford] says with the mana abilities the game could activate for them ([manaAvailable]):
+// Affording returns whether player p can afford a cost now, as [canAfford] says with the mana abilities the game could activate for them ([manaSources]):
 // of the object, as they would pay it, with X at x. Their permanents are listed once, for all the costs it is asked about (118.3, 601.2g-h).
 func Affording(g affordabilityChecking, p model.PlayerID) func(id model.ObjectID, pay payment.Payment, x int) bool {
 	return AffordingWith(g, p, g.ActivationAllowance(p))
@@ -181,26 +187,18 @@ func Affording(g affordabilityChecking, p model.PlayerID) func(id model.ObjectID
 
 // AffordingWith is [Affording] with the rules about player p's activations, which a caller that has walked the rules in force already has.
 func AffordingWith(g affording, p model.PlayerID, allows func(model.ObjectID) bool) func(id model.ObjectID, pay payment.Payment, x int) bool {
-	sources := manaSourcesWith(g, p, paidForProposal, allows)
+	sources := manaSourcesWith(g, p, allows)
 	return func(id model.ObjectID, pay payment.Payment, x int) bool {
 		return canAfford(g, p, id, pay, x, sources)
 	}
 }
 
-// manaAvailable returns the permanents player p controls that the game could tap for mana to pay a cost for them as they cast a spell or activate an ability (601.2g):
-// [manaSources] without the irreversible abilities. Neither damage, such as Ancient Tomb's, nor a sacrifice, such as a Treasure's, can be undone, so the game never activates
-// such an ability for a cast that may turn out illegal (see [activateManaAbilities]), and the player activates it themselves with priority. That is the game's policy, not a rule:
-// 605.3a lets them activate it as they cast, which a player who casts as another spell resolves, and so has no priority, can't do here (#368).
-func manaAvailable(g manaSourceFinding, p model.PlayerID) []manaSource {
-	return manaSources(g, p, paidForProposal)
-}
-
 // ReadyProposal has player p ready the payment of the spell or ability they cast or activate, with the value x announced for X (601.2b, 601.2g-h): it returns the payment
-// as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, and the game is as it was before they activated any mana ability,
-// as the cast or the activation is then illegal (601.2, 601.2h, 602.2, 734.1).
+// as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, as the cast or the activation is then illegal (601.2, 601.2h, 602.2),
+// and reverses the mana abilities they activated for it, if it can (734.1, see [activateManaAbilities]).
 // The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
 func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
-	cost, undo, err := readyPayment(g, p, id, cost, x, paidForProposal)
+	cost, undo, err := readyPayment(g, p, id, cost, x)
 	if err != nil {
 		undo()
 	}
@@ -210,9 +208,9 @@ func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, c
 // readyPayment has player p announce how they pay the Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
 // and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal])
 // and of a cost an effect asks for ([MayPayMana]). It returns the payment as announced, what undoes the mana abilities activated, and why they can't pay it, if they can't.
-func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int, purpose paidFor) (announced payment.Payment, undo func(), err error) {
-	announced = announcePhyrexian(g, p, id, cost, x, withoutTapped(manaSources(g, p, purpose), id, cost))
-	undo = activateManaAbilities(g, p, id, announced, x, purpose)
+func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func(), err error) {
+	announced = announcePhyrexian(g, p, id, cost, x, usableSources(manaSources(g, p), id, cost))
+	undo = activateManaAbilities(g, p, id, announced, x)
 	return announced, undo, checkCost(g, p, id, announced, x, nil)
 }
 
@@ -244,17 +242,21 @@ func announcePhyrexian(g phyrexianAnnouncing, p model.PlayerID, id model.ObjectI
 }
 
 // activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
-// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a cast that turns out illegal returns the game to the moment before it was proposed
-// (601.2, 734.1), so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
+// each only if the mana it adds brings them closer to paying it, and returns what undoes it: a player may reverse the mana abilities they activated for a cast
+// that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
+// An [irreversible] one can't be reversed, and once one is activated the game reverses none: the permanents stay tapped, the mana stays in the pool, and what triggered waits.
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
 // but the catalog has none.
-// An [irreversible] ability can't have its effect undone: the player is offered one only for a payment the game never undoes ([paidForEffect]).
-// A permanent the cost taps isn't offered ([withoutTapped]).
-func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int, purpose paidFor) (undo func()) {
+// A permanent the cost taps isn't offered ([usableSources]).
+func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func()) {
 	pool := g.Pool(p)
 	pending := g.WaitingTriggers()
 	var tapped []model.ObjectID
+	reversible := true
 	undo = func() {
+		if !reversible {
+			return
+		}
 		for _, id := range tapped {
 			g.SetTapped(id, false)
 		}
@@ -263,7 +265,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 	}
 	// Its one caller, [readyPayment], has announced the cost's Phyrexian mana symbols ([announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
 	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
-		sources := withoutTapped(manaSources(g, p, purpose), spell, cost)
+		sources := usableSources(manaSources(g, p), spell, cost)
 		c := choosing.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: helpfulMana(want, g.Pool(p), sources), Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {
@@ -274,6 +276,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		added, _ := manaAdded(g, p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
 		activateManaAbility(g, p, o.Object, added, ability)
 		tapped = append(tapped, o.Object)
+		reversible = reversible && !irreversible(ability)
 	}
 	return undo
 }
@@ -296,14 +299,17 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource) []c
 }
 
 // manaSources returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g, 605.3a): those that can be tapped for mana,
-// with each way of activating their mana abilities, the [irreversible] ones only for what an effect asks for.
-func manaSources(g manaSourceFinding, p model.PlayerID, purpose paidFor) []manaSource {
-	return manaSourcesWith(g, p, purpose, g.ActivationAllowance(p))
+// with each way of activating their mana abilities. The [irreversible] ones are among them only as a spell or ability resolves: no player then has priority (608.2g),
+// so this is their one chance to activate them (605.3a). With priority the player activates one themselves first, and the game never does it for them,
+// for a cast or activation that may turn out illegal: that is the game's policy, not a rule.
+func manaSources(g manaSourceFinding, p model.PlayerID) []manaSource {
+	return manaSourcesWith(g, p, g.ActivationAllowance(p))
 }
 
 // manaSourcesWith is [manaSources] with the rules about player p's activations:
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
-func manaSourcesWith(g manaSourceListing, p model.PlayerID, purpose paidFor, allows func(model.ObjectID) bool) []manaSource {
+func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.ObjectID) bool) []manaSource {
+	resolving := g.Resolving()
 	var sources []manaSource
 	for _, id := range g.Battlefield() {
 		if g.Controller(id) != p || !canTapForMana(g, id) || !allows(id) {
@@ -312,7 +318,7 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, purpose paidFor, all
 		var options []manaOption
 		for i, h := range g.Characteristics(id).Abilities {
 			a, ok := h.Def.(*cardtext.ManaDef)
-			if !ok || purpose != paidForEffect && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
+			if !ok || !resolving && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
 			for color := model.Color(0); color <= model.ColorColorless; color++ {
@@ -320,7 +326,7 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, purpose paidFor, all
 				if err != nil {
 					continue
 				}
-				options = append(options, manaOption{ability: i, color: color, mana: added})
+				options = append(options, manaOption{ability: i, color: color, mana: added, sacrifice: a.Cost.SacrificeSelf})
 				if a.Kind == model.ManaAbilityKindFixed {
 					break // it makes no choice of color
 				}
