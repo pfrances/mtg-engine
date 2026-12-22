@@ -1,4 +1,5 @@
-// Package choosing is what a player is asked to choose while the game does something, among which options, and which answers the choice itself allows.
+// Package choosing is what a player is asked to choose while the game does something, among which options, and which answers the choice itself allows,
+// and what can be chosen as a spell or ability is put on the stack (601.2b-c).
 // The engine has the choices made, and aliases these types in its public API.
 package choosing
 
@@ -54,6 +55,30 @@ const (
 	OptionKindDo        // doing what a player may do
 	OptionKindForm      // a form a card may be cast in: Form is which, Text the name it has in it
 )
+
+// ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.
+type ModeOption struct {
+	Mode    int    // its index, in the order printed
+	Text    string // its text; empty for the only mode of what isn't modal
+	Targets []TargetOptions
+}
+
+// TargetOptions is what can be chosen for an instance of the word "target" (601.2c): at least and at most how many of the candidates.
+type TargetOptions struct {
+	Least, Most int
+	Candidates  []model.Target
+}
+
+// Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).
+type Options struct {
+	Least, Most  int
+	MoreThanOnce bool
+	Modes        []ModeOption
+	// Paid are what the player may name for the cost: the objects a spell's additional cost sacrifices or chooses (118.8), or the permanents an activated ability's taps or sacrifices (118.3, 701.21a).
+	// Of the permanents to tap, it has those with which they could pay the whole cost now, with the value of X in their choices: the mana of the one tapped can't pay the rest,
+	// and it has none when they can't pay the cost at all. What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
+	Paid []model.ObjectID
+}
 
 // Legal reports whether the options of the indexes can be chosen.
 func Legal(c *Choice, chosen []int) bool {

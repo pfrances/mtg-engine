@@ -1,6 +1,10 @@
 package engine
 
-import "mtg-engine/engine/internal/layers"
+import (
+	"fmt"
+
+	"mtg-engine/engine/internal/layers"
+)
 
 // Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
@@ -55,4 +59,12 @@ func (g *Game) controller(id ObjectID) PlayerID { return g.layers.Controller((*l
 // The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
 func (g *Game) IsGoaded(id ObjectID) bool {
 	return g.effects.IsGoaded((*effectsPort)(g), id)
+}
+
+// label returns the object's name for an error message, or its ID if no object has it.
+func label(g *Game, id ObjectID) string {
+	if !g.objects.Exists(id) {
+		return fmt.Sprintf("object %d", id)
+	}
+	return g.Name(id)
 }

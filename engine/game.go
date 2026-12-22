@@ -56,8 +56,6 @@ type Game struct {
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
-	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
-	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
 	zoneChanges zoneChanges
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.

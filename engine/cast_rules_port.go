@@ -37,7 +37,7 @@ func (g *castRulesPort) CanActAtSorcerySpeed(p PlayerID) bool {
 	return g.turn.CanActAtSorcerySpeed((*turnPort)(g), p)
 }
 
-func (g *castRulesPort) Label(id ObjectID) string { return g.targeting.label((*targetingPort)(g), id) }
+func (g *castRulesPort) Label(id ObjectID) string { return label((*Game)(g), id) }
 
 func (g *castRulesPort) CastThisTurn() []spellCast { return g.spellCasting.castThisTurn }
 func (g *castRulesPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {

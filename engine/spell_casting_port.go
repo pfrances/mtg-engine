@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -43,7 +44,7 @@ func (g *spellCastingPort) RetainPriority() { g.turn.RetainPriority((*turnPort)(
 
 func (g *spellCastingPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *spellCastingPort) Label(id ObjectID) string {
-	return g.targeting.label((*targetingPort)(g), id)
+	return label((*Game)(g), id)
 }
 func (g *spellCastingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 
@@ -87,24 +88,26 @@ func (g *spellCastingPort) ChooseForm(p PlayerID, begin []candidate, resolving O
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 
-func (g *spellCastingPort) Sight(source ObjectID, you PlayerID, x int) targetSight {
-	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
+func (g *spellCastingPort) Announce(id ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) {
+	return targeting.Announce((*targetingPort)(g), id, ability, x, modes, targets, p)
 }
 
-func (g *spellCastingPort) Announce(id ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error) {
-	return g.targeting.announce((*targetingPort)(g), id, ability, choices, p)
+func (g *spellCastingPort) Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options {
+	return targeting.Options((*targetingPort)(g), a, source, you, x)
 }
 
-func (g *spellCastingPort) Options(a model.Announcement, v targetSight, spell ObjectID) Options {
-	return g.targeting.options((*targetingPort)(g), a, v, spell)
+func (g *spellCastingPort) IsAbility(id ObjectID) bool { return g.objects.IsAbility(id) }
+
+func (g *spellCastingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
+	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 
 func (g *spellCastingPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
-	return g.targeting.chooseAnnounced((*targetingPort)(g), id, o, p)
+	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
 }
 
 func (g *spellCastingPort) RecordTargeted(id ObjectID) {
-	g.targeting.recordTargeted((*targetingPort)(g), id)
+	targeting.RecordTargeted((*targetingPort)(g), id)
 }
 
 func (g *spellCastingPort) Affording(p PlayerID) func(id ObjectID, pay payment.Payment, x int) bool {

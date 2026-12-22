@@ -52,7 +52,7 @@ type abilityChecking interface {
 
 // activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
 type activationPayment interface {
-	Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error)
+	Announce(source ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) // the modes as kept
 	CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error
 	AnnounceCounters(p PlayerID, id ObjectID, cost payment.Payment) payment.Payment
 	ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error)
@@ -138,10 +138,11 @@ func (act activation) activateAbility(g interface {
 	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	choices, err := g.Announce(id, a, choices, p)
+	modes, err := g.Announce(id, a, choices.X, choices.Modes, choices.Targets, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
 	}
+	choices.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its Phyrexian mana symbols are announced with them (601.2b).
 	cost := activations.payable(activations.cost(g, id, a, choices.X)).Naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
@@ -181,6 +182,33 @@ func (activation) activate(g interface {
 	g.SetPaid(id, choices.Paid)
 	g.PayCost(p, source, cost, choices.X)
 	g.RetainPriority()
+}
+
+// activationListing is what listing what can be chosen for an ability a player would activate asks.
+type activationListing interface {
+	IsPermanent(id ObjectID) bool
+	Characteristics(id ObjectID) layers.Characteristics
+	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options // the modes and their legal targets
+}
+
+// activationOptions is [Game.ActivationOptions].
+func (act activation) activationOptions(g interface {
+	activationListing
+	activationRuleFinding
+	activationLazyReading
+	NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID
+}, p PlayerID, id ObjectID, ability int, choices CastChoices,
+) Options {
+	if !g.IsPermanent(id) {
+		return Options{}
+	}
+	a := activatedAt(g.Characteristics(id), ability)
+	if a == nil {
+		return Options{}
+	}
+	o := g.Options(a.Announcement(nil), id, p, choices.X)
+	o.Paid = act.nameable(g, p, id, a, choices.X)
+	return o
 }
 
 // nameable returns what player p may name to pay for activating the ability of the source, with the value x announced for X: what pays its total cost, as the rules in force make it

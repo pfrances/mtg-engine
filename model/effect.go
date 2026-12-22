@@ -35,6 +35,19 @@ func NotModal(targets ...TargetInstance) Announcement {
 // Number returns at least and at most how many modes are chosen, as the view sees it as they are; a mode counts each time it is chosen.
 func (a Announcement) Number(v View) (least, most int) { return a.least.in(v), a.most.in(v) }
 
+// TargetInstances returns the instances of the word "target" in the modes, by index into [Announcement.Modes], a mode chosen several times being as if it appeared as many times (700.2d).
+// Those of a single mode are the announcement's own, which the caller doesn't modify.
+func (a Announcement) TargetInstances(modes []int) []TargetInstance {
+	if len(modes) == 1 {
+		return a.Modes[modes[0]].Targets
+	}
+	var instances []TargetInstance
+	for _, m := range modes {
+		instances = append(instances, a.Modes[m].Targets...)
+	}
+	return instances
+}
+
 // AnnouncedMode is what is chosen for a mode, once it is.
 type AnnouncedMode struct {
 	Text    string           // as printed; empty for the only mode of what isn't modal

@@ -191,6 +191,50 @@ func TestRule107_3a_WhatAnAbilityCanTargetDependsOnX(t *testing.T) {
 			t.Errorf("modes that can be chosen with X = %d: %d, want %d", x, got, want)
 		}
 	}
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, engine.ColorRed)
+	giant := g.Permanents(1)[0]
+	if err := g.ActivateAbility(0, id, 0, engine.CastChoices{X: 3, Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+		t.Errorf("ActivateAbility(0, Zapper) with X = 3 targeting Hill Giant returned unexpected error: %v", err)
+	}
+}
+
+// TestRule603_3d_AnAbilityTargetingAnotherPermanentIsRemovedWhenItsSourceIsTheOnlyOne checks 603.3d: Hostage Taker's "exile another target creature or artifact" can't target
+// Hostage Taker, its source, so with no other creature or artifact the ability has no legal target and is removed from the stack.
+func TestRule603_3d_AnAbilityTargetingAnotherPermanentIsRemovedWhenItsSourceIsTheOnlyOne(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
+
+	passAll(g)
+
+	if got, mine := names(g, g.Stack()), names(g, g.Permanents(0)); len(got) != 0 || !slices.Equal(mine, []string{"Hostage Taker"}) {
+		t.Errorf("Stack() = %q, Permanents(0) = %q, want the ability removed and Hostage Taker alone", got, mine)
+	}
+}
+
+// TestRule107_3m_AnAbilityTriggeredAsItsSourceEntersTargetsByTheXOfTheSpell checks 107.3m, 603.3d: what the ability of a permanent cast with X = 3 can target,
+// "another creature with power X or less", is told with that X.
+func TestRule107_3m_AnAbilityTriggeredAsItsSourceEntersTargetsByTheXOfTheSpell(t *testing.T) {
+	t.Parallel()
+
+	small := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Where: func(v model.View, o model.Object) bool { return o.Power <= v.X() }}
+	warden := model.Permanent(model.CopiableValues{
+		Name: "Warden", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(small), func(model.Ctx, []model.ObjectID) {}))},
+	})
+	g := mustNewMainPhaseWith(t, nil, warden)
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastWith(t, g, 0, "Warden", engine.CastChoices{X: 3}, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+
+	passAll(g)
+
+	stack := g.Stack()
+	if len(stack) != 1 || !slices.Equal(g.Targets(stack[0]), []engine.Target{engine.TargetObject(giant)}) {
+		t.Errorf("Stack() = %q, want the ability of the Warden targeting Hill Giant", names(g, stack))
+	}
 }
 
 // TestOptionsAreNoneForAnAbilityOnTheStack checks Game.CastOptions (#248): an ability on the stack is no card to cast.

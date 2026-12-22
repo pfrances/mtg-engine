@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
 )
 
@@ -41,7 +42,7 @@ func (g *stackResolvingPort) Resolution(id ObjectID) *resolution {
 }
 
 func (g *stackResolvingPort) IsLegalTarget(instance model.TargetInstance, t Target, v *view, spell ObjectID) bool {
-	return g.targeting.isLegalTarget((*targetingPort)(g), instance, t, (*targetingView)(v), spell)
+	return targeting.IsLegalTarget((*targetingPort)(g), instance, t, (*targetingView)(v), spell)
 }
 
 func (g *stackResolvingPort) Bestowed(id ObjectID) bool {

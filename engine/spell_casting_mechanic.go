@@ -61,7 +61,7 @@ type beginning interface {
 // proposing is what matching the choices a player makes with a spell they may cast, and checking them, asks (601.2a-e).
 type proposing interface {
 	beginning
-	Announce(id ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error)
+	Announce(id ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) // the modes as kept
 }
 
 // costDetermining is what determining the total cost of a spell asks (601.2f, 118.9, 903.8).
@@ -236,11 +236,12 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		}
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
-	announced, e := g.Announce(cc.id, targetingIn(g.CastAs(cc, way)), choices, cc.p)
+	modes, e := g.Announce(cc.id, targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}
-	cc.modes, cc.targets = announced.Modes, slices.Concat(announced.Targets...)
+	choices.Modes = modes
+	cc.modes, cc.targets = modes, slices.Concat(choices.Targets...)
 	var legal []candidate
 	for _, cand := range begun {
 		if _, e := c.checkChosen(g, cc, cand); e != nil {
@@ -253,7 +254,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 	case 0:
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	case 1:
-		return legal[0], announced, nil
+		return legal[0], choices, nil
 	default:
 		return candidate{}, CastChoices{}, refused(CastStagePermission, ErrWhichPermission)
 	}
@@ -367,6 +368,27 @@ func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand ca
 	return affords(cand.id, c.payable(g, cc, total, cand), cand.x)
 }
 
+// castListing is what listing what can be chosen for a card a player would cast asks.
+type castListing interface {
+	Exists(id ObjectID) bool
+	IsAbility(id ObjectID) bool
+	CastAs(cc *castCtx, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
+	Copiable(id ObjectID, form model.Form) *cardtext.Face
+	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options // the modes and their legal targets
+	Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID                 // for the additional cost of a spell (118.8)
+}
+
+// castOptions is [Game.CastOptions].
+func (*spellCasting) castOptions(g castListing, p PlayerID, id ObjectID, choices CastChoices) Options {
+	if !g.Exists(id) || g.IsAbility(id) {
+		return Options{}
+	}
+	ability := targetingIn(g.CastAs(&castCtx{p: p, id: id}, choices.Way))
+	o := g.Options(ability.Announcement(nil), id, p, choices.X)
+	o.Paid = g.Nameable(p, id, g.Copiable(id, choices.Way.Form).Additional)
+	return o
+}
+
 // chooseCasting has the player choose, as the Chooser does for them, what 601.2b-c asks of them as they begin to cast the card, among what they may begin it as:
 // the form, the optional costs paid, the modes and targets, and what they name for the additional cost. X is 0, as the cost has none to pay (107.3b).
 // ok is false if some choice can't be made: no mode with a legal choice of targets. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
@@ -374,8 +396,7 @@ func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
 	ChooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay
 	Choose(c Choice) []Option
-	Sight(source ObjectID, you PlayerID, x int) targetSight
-	Options(a model.Announcement, v targetSight, spell ObjectID) Options
+	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options
 	ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool)
 	AnnounceNamed(p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID
 }, cc *castCtx, begin []candidate, resolving ObjectID,
@@ -396,7 +417,7 @@ func (c *spellCasting) chooseCasting(g interface {
 		}
 	}
 	announcement := targetingIn(g.CastAs(cc, choices.Way)).Announcement(nil)
-	options := g.Options(announcement, g.Sight(id, p, 0), 0)
+	options := g.Options(announcement, id, p, 0)
 	modes, targets, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
 		return CastChoices{}, false

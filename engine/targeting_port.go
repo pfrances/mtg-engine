@@ -3,16 +3,19 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
-	"mtg-engine/engine/internal/paying"
-	"mtg-engine/internal/cardtext"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
 )
 
 // targetingPort is the game as its targeting asks it.
 type targetingPort Game
 
-func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targetSight {
+func (g *targetingPort) Sight(source ObjectID, you PlayerID, x int) targeting.Sight {
 	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
+}
+
+func (g *targetingPort) SightOf(id ObjectID) targeting.Sight {
+	return (*targetingView)((*Game)(g).viewOf(id))
 }
 
 func (g *targetingPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
@@ -42,7 +45,6 @@ func (g *targetingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), 
 func (g *targetingPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 
 func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *targetingPort) Name(id ObjectID) string  { return (*Game)(g).Name(id) }
 
 func (g *targetingPort) ChosenTargets(id ObjectID) [][]Target {
 	return g.objects.Object(id).Cast().Targets
@@ -56,21 +58,7 @@ func (g *targetingPort) Triggering(id ObjectID) *model.Triggering {
 	return g.objects.Object(id).Triggering()
 }
 
-func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics {
-	return g.castRules.castAs((*castRulesPort)(g), &castCtx{p: p, id: id}, way)
-}
-
-func (g *targetingPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
-	return g.layers.Copiable((*layersPort)(g), id, form)
-}
-
-func (g *targetingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
-	return paying.Nameable((*payingPort)(g), p, source, cost)
-}
-
-func (g *targetingPort) NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID {
-	return g.activation.nameable((*activationPort)(g), p, source, a, x)
-}
+func (g *targetingPort) TargetingIn(c layers.Characteristics) objects.OnStack { return targetingIn(c) }
 
 // targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.
 type targetingView view

@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -52,15 +53,10 @@ func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, cont
 func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
 }
-func (g *triggersPort) Options(id ObjectID, a model.Announcement) Options {
-	return g.targeting.options((*targetingPort)(g), a, (*targetingView)((*Game)(g).viewOf(id)), id)
+func (g *triggersPort) AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool {
+	return targeting.AnnounceAsPut((*targetingPort)(g), id, a, p)
 }
-func (g *triggersPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
-	return g.targeting.chooseAnnounced((*targetingPort)(g), id, o, p)
-}
-func (g *triggersPort) SetChoices(id ObjectID, modes []int, targets [][]Target) {
-	g.targeting.setChoices((*targetingPort)(g), id, modes, targets)
-}
+
 func (g *triggersPort) RemoveObject(id ObjectID) {
 	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
 }

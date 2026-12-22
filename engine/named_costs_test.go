@@ -564,6 +564,27 @@ func TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment
 	wantStage(t, err, engine.CastStagePayment, engine.ErrIllegalPaid)
 }
 
+// TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnounced checks 602.2b, 107.3a: for "{X}, Tap an untapped creature you control", ActivationOptions lists Grizzly Bears
+// with X = 0, and none with X = 1 and no mana to pay it, as the cost can't then be paid.
+func TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnounced(t *testing.T) {
+	t.Parallel()
+
+	banner := model.Permanent(model.CopiableValues{
+		Name: "Rallying Banner", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost:   model.Cost{Mana: model.ManaCost{X: 1}, TapUntapped: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
+			Effect: model.Do(func(model.Ctx) {}),
+		}},
+	})
+	g, ids := newNamedCostGame(t, []*model.OracleCard{banner}, "Rallying Banner", "Grizzly Bears")
+
+	for x, want := range [][]engine.ObjectID{ids[1:], nil} {
+		if got := g.ActivationOptions(0, ids[0], 0, engine.CastChoices{X: x}).Paid; !slices.Equal(got, want) {
+			t.Errorf("ActivationOptions(0, Rallying Banner).Paid with X = %d = %q, want %q", x, names(g, got), names(g, want))
+		}
+	}
+}
+
 // selesnyaEvangel is Selesnya Evangel: "{1}, {T}, Tap an untapped creature you control: Create a 1/1 green Saproling creature token".
 func selesnyaEvangel() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
