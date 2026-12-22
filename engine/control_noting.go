@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 )
 
 // Who controls a permanent changes as the control effects do (110.2, 613.1b). The permanents note it as the game settles:
@@ -49,12 +50,6 @@ type permanentsWriter interface {
 	Line(part string)
 }
 
-// controlled is a permanent with a player who controlled it, or, for a phased-out one, would have had it phase in under them.
-type controlled struct {
-	id ObjectID
-	by PlayerID
-}
-
 // copyInto returns a copy of the permanents that shares with them no memory changed in place, made in what into holds where it is large enough.
 func (pm *permanents) copyInto(into permanents) permanents {
 	c := *pm
@@ -66,8 +61,8 @@ func (pm *permanents) copyInto(into permanents) permanents {
 func (pm *permanents) fingerprintControl(w permanentsWriter) {
 	w.Line("controlledByEffects")
 	for _, c := range pm.controlledByEffects {
-		w.Num(int(c.id))
-		w.Num(int(c.by))
+		w.Num(int(c.ID()))
+		w.Num(int(c.By()))
 	}
 }
 
@@ -78,7 +73,7 @@ func (pm *permanents) fingerprintControl(w permanentsWriter) {
 //
 // What it compares with is [permanents.controlledByEffects]; the controller a permanent entered under, which no effect has changed and only its leaving the battlefield does,
 // is the raw one. It does nothing while no effect changes a controller, and none did.
-func (pm *permanents) noteControlChanges(g controlNoting) []controlled {
+func (pm *permanents) noteControlChanges(g controlNoting) []objects.Controlled {
 	control := g.ControlChanged()
 	if !control && len(pm.controlledByEffects) == 0 {
 		if g.RecomputesControlChanges() {
@@ -86,37 +81,37 @@ func (pm *permanents) noteControlChanges(g controlNoting) []controlled {
 		}
 		return nil
 	}
-	var now []controlled // a slice of its own: the list stored is still read, below, once this one is built
+	var now []objects.Controlled // a slice of its own: the list stored is still read, below, once this one is built
 	if control {
 		for _, r := range g.BattlefieldLayers() {
 			if r.State.Controller != g.RawController(r.ID) {
-				now = append(now, controlled{r.ID, r.State.Controller})
+				now = append(now, objects.ControlledOf(r.ID, r.State.Controller))
 			}
 		}
 	}
 	// by returns who controlled the permanent as of the list, who raw says if it isn't one.
-	by := func(list []controlled, id ObjectID) PlayerID {
-		if i := slices.IndexFunc(list, func(c controlled) bool { return c.id == id }); i >= 0 {
-			return list[i].by
+	by := func(list []objects.Controlled, id ObjectID) PlayerID {
+		if i := slices.IndexFunc(list, func(c objects.Controlled) bool { return c.ID() == id }); i >= 0 {
+			return list[i].By()
 		}
 		return g.RawController(id)
 	}
 	for _, c := range pm.controlledByEffects {
-		if g.IsPhasedOut(c.id) {
-			if by, ok := g.GivenWhilePhasedOut(c.id); ok {
-				now = append(now, controlled{c.id, by}) // 702.26d: phasing in under the effect that gives it is no change of control
+		if g.IsPhasedOut(c.ID()) {
+			if by, ok := g.GivenWhilePhasedOut(c.ID()); ok {
+				now = append(now, objects.ControlledOf(c.ID(), by)) // 702.26d: phasing in under the effect that gives it is no change of control
 			}
 		}
 	}
-	var changed []controlled
+	var changed []objects.Controlled
 	for _, c := range slices.Concat(pm.controlledByEffects, now) {
-		if slices.ContainsFunc(changed, func(d controlled) bool { return d.id == c.id }) || !g.IsPermanent(c.id) && !g.IsPhasedOut(c.id) {
+		if slices.ContainsFunc(changed, func(d objects.Controlled) bool { return d.ID() == c.ID() }) || !g.IsPermanent(c.ID()) && !g.IsPhasedOut(c.ID()) {
 			continue
 		}
-		if was, is := by(pm.controlledByEffects, c.id), by(now, c.id); was != is {
-			changed = append(changed, controlled{c.id, was})
-			if g.IsPermanent(c.id) {
-				g.SetEnteredTurn(c.id, g.Number()) // 302.6
+		if was, is := by(pm.controlledByEffects, c.ID()), by(now, c.ID()); was != is {
+			changed = append(changed, objects.ControlledOf(c.ID(), was))
+			if g.IsPermanent(c.ID()) {
+				g.SetEnteredTurn(c.ID(), g.Number()) // 302.6
 			}
 		}
 	}

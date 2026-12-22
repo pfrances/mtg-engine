@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/model"
 )
@@ -33,9 +34,9 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	g.layers.Changed()
 	Create(g, given[2], 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{given[2]}, Mods: []model.Mod{model.GainControl{}}})
 
-	want := []controlled{{given[0], 0}, {given[1], 0}, {given[2], 0}}
+	want := []objects.Controlled{objects.ControlledOf(given[0], 0), objects.ControlledOf(given[1], 0), objects.ControlledOf(given[2], 0)}
 	got := g.permanents.noteControlChanges((*permanentsPort)(g))
-	slices.SortFunc(got, func(a, b controlled) int { return cmp.Compare(a.id, b.id) })
+	slices.SortFunc(got, func(a, b objects.Controlled) int { return cmp.Compare(a.ID(), b.ID()) })
 	if !slices.Equal(got, want) {
 		t.Errorf("noteControlChanges() as the effects change = %v, want %v", got, want)
 	}

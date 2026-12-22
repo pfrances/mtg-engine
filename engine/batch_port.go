@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
 
@@ -18,13 +19,13 @@ func (g *batchPort) UnattachFrom(hosts []ObjectID) {
 func (g *batchPort) Changes() int { return g.layers.Changes() }
 func (g *batchPort) BatchCloses() { g.effects.endAt((*effectsPort)(g), batchCloses()) }
 
-func (g *batchPort) NoteControlChanges() []controlled {
+func (g *batchPort) NoteControlChanges() []objects.Controlled {
 	return g.permanents.noteControlChanges((*permanentsPort)(g))
 }
 
 func (g *batchPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id) }
 func (g *batchPort) RemoveWhatStoppedBeing()      { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
 
-func (g *batchPort) ExileWhatLeftPlayersControl(changed []controlled) {
+func (g *batchPort) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
 	g.leaving.exileWhatLeftPlayersControl((*leavingPort)(g), changed)
 }
