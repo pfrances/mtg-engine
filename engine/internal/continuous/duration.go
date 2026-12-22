@@ -1,8 +1,6 @@
-package engine
+package continuous
 
 import (
-	"slices"
-
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -26,19 +24,19 @@ const (
 type duration struct {
 	point durationPoint
 	// player is whose turn it is that nextTurnOf and endOfNextTurnOf say.
-	player PlayerID
+	player model.PlayerID
 	// turn is the number of the turn an endOfNextTurnOf effect was created in, which isn't "your next turn" even if it is yours.
 	turn int
-	// asLongAs is the condition of "for as long as [condition]": the effect ends for good the moment it doesn't hold, as its source and you see the game ([continuousEffects.endAt]).
+	// asLongAs is the condition of "for as long as [condition]": the effect ends for good the moment it doesn't hold, as its source and you see the game ([Effects.EndAt]).
 	// nil for an effect with no condition.
 	asLongAs func(v model.View) bool
-	// next reports whether the effect ends once an occurrence it applies to has used it ([continuousEffects.endAt], momentUsedUp).
-	// A shield is one too: the damage it prevents uses it, and once nothing is left of it, it ends (615.3, 615.7, [continuousEffects.reduceShield]).
+	// next reports whether the effect ends once an occurrence it applies to has used it ([Effects.EndAt], momentUsedUp).
+	// A shield is one too: the damage it prevents uses it, and once nothing is left of it, it ends (615.3, 615.7, [Effects.ReduceShield]).
 	next bool
 }
 
 // durationOf returns how long an effect lasts that d describes, for the player you, whom a "your" in it names, created in the turn that has the number turn.
-func durationOf(you PlayerID, turn int, d model.Duration) duration {
+func durationOf(you model.PlayerID, turn int, d model.Duration) duration {
 	out := duration{point: endOfGame, asLongAs: d.Condition, next: d.Next}
 	switch d.Point {
 	case model.DurationPointEndOfTurn:
@@ -52,19 +50,19 @@ func durationOf(you PlayerID, turn int, d model.Duration) duration {
 	return out
 }
 
-// moment is a point of the game at which durations, and what else ends effects, are checked: the time an ending is looked for, which "moment" names here and no rule does.
+// Moment is a point of the game at which durations, and what else ends effects, are checked: the time an ending is looked for, which "Moment" names here and no rule does.
 // Rule 800.4m says "a specific point in that turn", and 514.2 and 800.4a say when each of their endings happens.
-type moment struct {
+type Moment struct {
 	kind momentKind
 	// player is the active player at the cleanup step and as a turn begins, and the player who left the game at momentTurnWouldHaveBegun and momentLeftGame.
-	player PlayerID
+	player model.PlayerID
 	// turn is the number of the turn whose cleanup step it is, at momentCleanup.
 	turn int
 	// effect is the effect used, at momentUsedUp.
 	effect cardtext.EffectID
 	// objects are, at momentUsedUp, the objects the occurrence used the effect for, of the [model.TheseObjects] of its rules: an untap step uses it for the permanents of its active player (502.3).
 	// nil is the whole effect, as a spell uses it (611.2f).
-	objects []ObjectID
+	objects []model.ObjectID
 }
 
 type momentKind int
@@ -85,33 +83,35 @@ const (
 	momentUsedUp
 )
 
-// cleanupOf is the cleanup step of the turn that has the number turn, whose active player is p (514.2).
-func cleanupOf(p PlayerID, turn int) moment {
-	return moment{kind: momentCleanup, player: p, turn: turn}
+// CleanupOf is the cleanup step of the turn that has the number turn, whose active player is p (514.2).
+func CleanupOf(p model.PlayerID, turn int) Moment {
+	return Moment{kind: momentCleanup, player: p, turn: turn}
 }
 
-// turnBegins is the turn of player p beginning (611.2a).
-func turnBegins(p PlayerID) moment { return moment{kind: momentTurnBegins, player: p} }
+// TurnBegins is the turn of player p beginning (611.2a).
+func TurnBegins(p model.PlayerID) Moment { return Moment{kind: momentTurnBegins, player: p} }
 
-// turnWouldHaveBegun is the turn of player p, who has left the game, where it would have begun (800.4m, 800.4k).
-func turnWouldHaveBegun(p PlayerID) moment { return moment{kind: momentTurnWouldHaveBegun, player: p} }
-
-// leftGame is player p leaving the game (800.4a).
-func leftGame(p PlayerID) moment { return moment{kind: momentLeftGame, player: p} }
-
-// batchCloses is a batch of events closing, as the game settles (611.2b).
-func batchCloses() moment { return moment{kind: momentBatchCloses} }
-
-// usedUp is the effect e having applied to the occurrence it is for, which uses all of it (611.2f).
-func usedUp(e cardtext.EffectID) moment { return moment{kind: momentUsedUp, effect: e} }
-
-// usedUpFor is the effect e having applied to the occurrence it is for, which uses it for the objects alone (502.3).
-func usedUpFor(e cardtext.EffectID, objects []ObjectID) moment {
-	return moment{kind: momentUsedUp, effect: e, objects: objects}
+// TurnWouldHaveBegun is the turn of player p, who has left the game, where it would have begun (800.4m, 800.4k).
+func TurnWouldHaveBegun(p model.PlayerID) Moment {
+	return Moment{kind: momentTurnWouldHaveBegun, player: p}
 }
 
-// at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([continuousEffects.endAt] decides what that does).
-func (d duration) at(m moment) bool {
+// LeftGame is player p leaving the game (800.4a).
+func LeftGame(p model.PlayerID) Moment { return Moment{kind: momentLeftGame, player: p} }
+
+// BatchCloses is a batch of events closing, as the game settles (611.2b).
+func BatchCloses() Moment { return Moment{kind: momentBatchCloses} }
+
+// UsedUp is the effect e having applied to the occurrence it is for, which uses all of it (611.2f).
+func UsedUp(e cardtext.EffectID) Moment { return Moment{kind: momentUsedUp, effect: e} }
+
+// UsedUpFor is the effect e having applied to the occurrence it is for, which uses it for the objects alone (502.3).
+func UsedUpFor(e cardtext.EffectID, objects []model.ObjectID) Moment {
+	return Moment{kind: momentUsedUp, effect: e, objects: objects}
+}
+
+// at reports whether the duration ends at the moment: a pure function of the two, which reads neither the game nor the condition ([Effects.EndAt] decides what that does).
+func (d duration) at(m Moment) bool {
 	switch d.point {
 	case endOfTurn:
 		return m.kind == momentCleanup // 514.2
@@ -130,27 +130,12 @@ func (d duration) at(m moment) bool {
 	return false
 }
 
-// restOf returns what is left of the effect once an occurrence has used it up for the objects (611.2c: the objects each part applies to are determined independently):
-// an effect with the timestamp of the effect (613.7b) and no id yet, whose rules are about the objects of their [model.TheseObjects]
-// that weren't used: those that have ceased to exist go with the effect, which the 400.7 sweep of [continuousEffects.endAt] drops once none is left. A rule about other objects, which the occurrence didn't use, is left as it is. ok is false if no rule is left.
-// An effect for the next occurrence only has rules alone ([continuousEffects.create]), so the rest has nothing else.
-// Its slices are its own: the effect's are shared with the clones of the game ([Game.Clone]).
-func (e *effect) restOf(used []ObjectID) (rest effect, ok bool) {
-	var rules []model.ScopedRulesMod
-	for _, r := range e.rules {
-		if these, isThese := r.Scope.(model.TheseObjects); isThese {
-			left := slices.DeleteFunc(slices.Clone(these), func(id ObjectID) bool { return slices.Contains(used, id) })
-			if len(left) == 0 {
-				continue
-			}
-			r.Scope = left
-		}
-		rules = append(rules, r)
-	}
-	if len(rules) == 0 {
-		return effect{}, false
-	}
-	return effect{Timestamp: e.Timestamp, Source: e.Source, You: e.You, rules: rules, until: e.until}, true
+// fingerprint writes the point of the duration, and whose turn and which turn it is about: not its condition, which is code.
+func (d duration) fingerprint(w writer) {
+	w.Num(int(d.point))
+	w.Num(int(d.player))
+	w.Num(d.turn)
+	w.Flag(d.next)
 }
 
 // compact removes from the slice the elements that end says end, keeping the order of the others, and reports whether it removed any.

@@ -311,7 +311,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 }
 
 func (r *resolution) Create(until model.Duration, c model.Continuous) {
-	r.g.effects.create((*effectsPort)(r.g), r.source, r.you, until, c)
+	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
@@ -380,7 +380,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(CardTypeCreature) {
-			r.g.effects.goad(id, r.you)
+			r.g.effects.Goad(id, r.you)
 		}
 	})
 }
@@ -471,7 +471,7 @@ func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID)
 	r.g.batch.begin()
 	defer r.g.batch.end((*batchPort)(r.g))
 	put := r.putOntoBattlefield(ids, false)
-	r.g.effects.create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
+	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
 }
 

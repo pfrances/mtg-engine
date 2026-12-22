@@ -28,7 +28,7 @@ func (g *targetingPort) Characteristics(id ObjectID) layers.Characteristics {
 func (g *targetingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *targetingPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *targetingPort) PlayerKeywords(p PlayerID) model.KeywordSet {
-	return g.effects.playerKeywords((*effectsPort)(g), p)
+	return g.effects.PlayerKeywords((*effectsPort)(g), p)
 }
 
 func (g *targetingPort) Count() PlayerID                 { return g.players.Count() }

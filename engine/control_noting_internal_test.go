@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/model"
@@ -19,9 +20,9 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 
 	g := mustCorpusGame(t, DefaultChooser{}, 3)
 	var given []ObjectID
-	for range 3 {
+	for _, until := range []model.Duration{model.UntilEndOfTurn, model.UntilEndOfTurn, model.UntilEndOfGame} {
 		id := PutOntoBattlefield(g, 1, "Grizzly Bears")
-		Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+		Create(g, id, 0, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
 	}
 	Simultaneously(g, func() { phasing.PhaseOut((*phasingPort)(g), given[1:2]) })
@@ -30,8 +31,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 		g.objects.SetEnteredTurn(id, before)
 	}
 	g.batch.begin() // nothing is settled until it ends
-	g.effects.effects = g.effects.effects[2:]
-	g.layers.Changed()
+	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(g.turn.Active(), g.turn.Number()))
 	Create(g, given[2], 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{given[2]}, Mods: []model.Mod{model.GainControl{}}})
 
 	want := []objects.Controlled{objects.ControlledOf(given[0], 0), objects.ControlledOf(given[1], 0), objects.ControlledOf(given[2], 0)}

@@ -10,7 +10,7 @@ import (
 // rulesPort is the game as the rules in force are read from it.
 type rulesPort Game
 
-func (g *rulesPort) ResolutionEffects() []rules.Effect { return g.effects.rulesEffects() }
+func (g *rulesPort) ResolutionEffects() []rules.Effect { return g.effects.RulesEffects() }
 func (g *rulesPort) Battlefield() []ObjectID           { return g.objects.Battlefield() }
 func (g *rulesPort) Characteristics(id ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)

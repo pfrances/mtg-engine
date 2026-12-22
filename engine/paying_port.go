@@ -38,7 +38,7 @@ func (g *payingPort) Matcher(source ObjectID, you PlayerID) func(*ObjectFilter, 
 	return (*Game)(g).view(source, you).matches
 }
 func (g *payingPort) SpendAsThough(p PlayerID) model.SpendAsThough {
-	return g.effects.spendingNow((*effectsPort)(g), p)
+	return g.effects.SpendingNow((*effectsPort)(g), p)
 }
 
 func (g *payingPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }

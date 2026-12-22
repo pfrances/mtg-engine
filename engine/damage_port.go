@@ -66,5 +66,5 @@ func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePreve
 }
 
 func (g *damagePort) ChooseShielded(events []replacement.Process[model.ProposedDamage]) {
-	g.effects.chooseShielded((*effectsPort)(g), events)
+	g.effects.ChooseShielded((*effectsPort)(g), events)
 }

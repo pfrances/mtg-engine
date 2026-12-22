@@ -8,7 +8,7 @@ A mechanic lives in one of three slots; generic code (`objects.Object`, `objects
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
-A designation (goad 701.15; monarch 726 and initiative 727 are to come, #110) is none of these: it is kept with the continuous effects (`continuousEffects`), one entry for the holder, who gave it and how long it lasts, and `continuousEffects.endAt` ends it, like an effect.
+A designation (goad 701.15; monarch 726 and initiative 727 are to come, #110) is none of these: it is kept with the continuous effects (`continuous.Effects`), one entry for the holder, who gave it and how long it lasts, and `Effects.EndAt` ends it, like an effect.
 
 Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's zone is `objects.ZonePhasedOut`, and it is out of `objects.Table.Battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
 
@@ -30,6 +30,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 - `attaching` (301.5, 303.4, 701.3, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
+- `continuous` (402.2, 611.2, 613.10, 615.7, 701.15): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choosing`, `replacement`, `rules`.
 - `damage` (120, 615): imports `layers`, `replacement`, `rules`.
 - `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.

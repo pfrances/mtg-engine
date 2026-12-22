@@ -1,6 +1,8 @@
-package engine
+package continuous
 
 import (
+	"slices"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -17,16 +19,16 @@ type effect struct {
 	// replacements are its replacement and prevention effects (614.1, 615.1), each with the objects whose events it watches: [replacement.BeforeEvent] collects them with the static abilities'.
 	replacements []model.ScopedReplacement
 	// shield is what is left of its shield (615.7), the one place it is kept: the damage its one replacement effect, a prevention effect, may still prevent
-	// ([model.PreventTheNext]), which preventing reduces until it ends the effect ([continuousEffects.reduceShield]). 0 for an effect that is no shield.
+	// ([model.PreventTheNext]), which preventing reduces until it ends the effect ([Effects.ReduceShield]). 0 for an effect that is no shield.
 	shield int
 	until  duration
 }
 
 // canBeUsedUp reports whether the effect has nothing but rules of the kinds the engine uses up, which a [model.Duration] with Next needs: no code ends any other effect by [momentUsedUp]
-// but a shield, which the damage it prevents uses up ([continuousEffects.reduceShield]), and which is next by create, not by its Duration.
+// but a shield, which the damage it prevents uses up ([Effects.ReduceShield]), and which is next by create, not by its Duration.
 //   - A cost effect is used up by the spell it applies to (611.2f).
 //   - A [model.DoesntUntap] is used up by the untap step of the controller of a permanent it covers, for the permanents that player controls, if it is about [model.TheseObjects]:
-//     each permanent's untap step then uses up its own part ([permanents.untap], [effect.restOf]). Those of a [model.Matching] or of no scope are read as the rule applies, unlike the objects of a modification (611.2c),
+//     each permanent's untap step then uses up its own part ([effect.restOf]). Those of a [model.Matching] or of no scope are read as the rule applies, unlike the objects of a modification (611.2c),
 //     so they have no permanents of their own for an untap step to use them up for.
 func canBeUsedUp(c model.Continuous) bool {
 	if len(c.Mods) > 0 || len(c.Replacements) > 0 || len(c.Rules) == 0 {
@@ -41,4 +43,42 @@ func canBeUsedUp(c model.Continuous) bool {
 		}
 	}
 	return true
+}
+
+// restOf returns what is left of the effect once an occurrence has used it up for the objects (611.2c: the objects each part applies to are determined independently):
+// an effect with the timestamp of the effect (613.7b) and no id yet, whose rules are about the objects of their [model.TheseObjects]
+// that weren't used: those that have ceased to exist go with the effect, which the 400.7 sweep of [Effects.EndAt] drops once none is left. A rule about other objects, which the occurrence didn't use, is left as it is. ok is false if no rule is left.
+// An effect for the next occurrence only has rules alone ([Effects.Create]), so the rest has nothing else.
+// Its slices are its own: the effect's are shared with the clones of the game.
+func (e *effect) restOf(used []model.ObjectID) (rest effect, ok bool) {
+	var rules []model.ScopedRulesMod
+	for _, r := range e.rules {
+		if these, isThese := r.Scope.(model.TheseObjects); isThese {
+			left := slices.DeleteFunc(slices.Clone(these), func(id model.ObjectID) bool { return slices.Contains(used, id) })
+			if len(left) == 0 {
+				continue
+			}
+			r.Scope = left
+		}
+		rules = append(rules, r)
+	}
+	if len(rules) == 0 {
+		return effect{}, false
+	}
+	return effect{Timestamp: e.Timestamp, Source: e.Source, You: e.You, rules: rules, until: e.until}, true
+}
+
+// fingerprint writes the effect.
+func (e *effect) fingerprint(w writer) {
+	w.SeenBy(e.Source, e.You)
+	w.Num(int(e.ID))
+	w.Num(int(e.Timestamp))
+	w.Num(int(e.Source))
+	w.Num(int(e.You))
+	w.ObjectIDs(e.Objects)
+	w.Parts(&e.Parts)
+	w.Rules(e.rules)
+	w.ScopedReplacements(e.replacements)
+	w.Num(e.shield)
+	e.until.fingerprint(w)
 }

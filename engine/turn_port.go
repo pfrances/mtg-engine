@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
@@ -38,11 +39,13 @@ func (g *turnPort) StepBegan(s Step, active PlayerID) {
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p PlayerID) {
-	g.effects.endAt((*effectsPort)(g), turnWouldHaveBegun(p))
+	g.effects.EndAt((*effectsPort)(g), continuous.TurnWouldHaveBegun(p))
 }
-func (g *turnPort) TurnBegins(p PlayerID) { g.effects.endAt((*effectsPort)(g), turnBegins(p)) }
+func (g *turnPort) TurnBegins(p PlayerID) {
+	g.effects.EndAt((*effectsPort)(g), continuous.TurnBegins(p))
+}
 func (g *turnPort) Cleanup(active PlayerID, turn int) {
-	g.effects.endAt((*effectsPort)(g), cleanupOf(active, turn))
+	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(active, turn))
 }
 
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }

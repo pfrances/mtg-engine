@@ -98,7 +98,7 @@ type leaving struct{}
 
 // leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a for each:
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
-//     control of objects end ([leftGame]), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
+//     control of objects end (`EndEffectsOfLeaving`), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
 //     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
 //     (the layers' modify), so the permanent goes back too;
 //   - then every object on the stack they control that isn't a card, an ability, ceases to exist;

@@ -308,10 +308,10 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.CastRecord.Paid":                "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Replacements":        "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
 	"engine.spellCast.spell":                 "what the spell was as it became cast",
-	"layers.Effect.Objects":                  "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
-	"layers.Effect.Parts":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
-	"engine.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
-	"engine.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value ([effect])",
+	"layers.Effect.Objects":                  "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"layers.Effect.Parts":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"continuous.effect.rules":                "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"continuous.effect.replacements":         "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	// What changes replaces.
 	"layers.Object.LastKnown":     "nothing changes it once it is taken ([objects.Object])",
 	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",
@@ -380,7 +380,7 @@ func walkMemory(g *Game, fields map[string]bool) *memory {
 }
 
 // walk walks v, a value of the game at the path, reached through the field, and through a field of sharedByClones if shared.
-// A zero value holds no memory. A func is code: a closure of the game captures nothing that varies between resolutions ([effect]).
+// A zero value holds no memory. A func is code: a closure of the game captures nothing that varies between resolutions (the effects of `continuous`).
 func (m *memory) walk(v reflect.Value, path, field string, shared bool) {
 	if v.IsZero() {
 		return

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -28,7 +29,7 @@ func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) { g.objects.SetTapp
 func (g *permanentsPort) LayersChanged()                     { g.layers.Changed() }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
-	g.effects.endAt((*effectsPort)(g), usedUpFor(effect, kept))
+	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))
 }
 
 func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }

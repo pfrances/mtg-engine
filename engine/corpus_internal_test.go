@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
@@ -643,8 +644,8 @@ func damageStates(t *testing.T) []state {
 		shielded.PassPriority()
 		shielded.PassPriority()
 	}
-	if len(shielded.effects.effects) < 3 {
-		t.Fatalf("the state built with shields has %d effects, want the three shields", len(shielded.effects.effects))
+	if shielded.effects.Count() < 3 {
+		t.Fatalf("the state built with shields has %d effects, want the three shields", shielded.effects.Count())
 	}
 
 	// The same shields while damage can't be prevented (615.12).
@@ -667,6 +668,12 @@ func damageStates(t *testing.T) []state {
 		{name: "a source of damage gone with its controller", game: gone},
 	}
 }
+
+// unsettling is the game as its effects ask it, for effects to end without the game settling.
+type unsettling struct{ *effectsPort }
+
+func (unsettling) BeginSimultaneous() {}
+func (unsettling) EndSimultaneous()   {}
 
 // settlingStates returns the states built by hand in which what closing a batch and settling do shows.
 func settlingStates(t *testing.T) []state {
@@ -732,8 +739,7 @@ func settlingStates(t *testing.T) []state {
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.
 	ended := lent.Clone()
-	ended.effects.effects = nil
-	ended.layers.Changed()
+	ended.effects.EndAt(unsettling{(*effectsPort)(ended)}, continuous.LeftGame(1)) // the effects that give player 1 control
 
 	// Control lent for as long as there is a creature: once every one has died, the effect ends as the batch closes, before the change of control is noted (611.2b, 302.6).
 	loaned := mustCorpusGame(t, DefaultChooser{}, 2)

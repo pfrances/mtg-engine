@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
 )
@@ -42,7 +43,7 @@ func (g *leavingPort) HasLeft(p PlayerID) bool { return g.players.HasLeft(p) }
 func (g *leavingPort) Leave(p PlayerID)        { g.players.Leave(p) }
 
 func (g *leavingPort) EndEffectsOfLeaving(p PlayerID) {
-	g.effects.endAt((*effectsPort)(g), leftGame(p))
+	g.effects.EndAt((*effectsPort)(g), continuous.LeftGame(p))
 }
 func (g *leavingPort) LayersChanged()     { g.layers.Changed() }
 func (g *leavingPort) BeginSimultaneous() { g.batch.begin() }

@@ -15,7 +15,7 @@ func (g *replacementPort) Keep(b *replacement.Before) { g.batch.keepBefore(b) }
 func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.Battlefield() }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
-	return g.effects.appendReplacements(rs)
+	return g.effects.AppendReplacements(rs)
 }
 
 func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
@@ -59,10 +59,10 @@ func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected Obje
 func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *replacementPort) HasEffect(id cardtext.EffectID) bool {
-	_, ok := g.effects.effectIndex(id)
+	_, ok := g.effects.Index(id)
 	return ok
 }
-func (g *replacementPort) ShieldLeft(from cardtext.EffectID) int { return g.effects.shieldLeft(from) }
+func (g *replacementPort) ShieldLeft(from cardtext.EffectID) int { return g.effects.ShieldLeft(from) }
 func (g *replacementPort) ReduceShield(from cardtext.EffectID, n int) {
-	g.effects.reduceShield((*effectsPort)(g), from, n)
+	g.effects.ReduceShield((*effectsPort)(g), from, n)
 }
