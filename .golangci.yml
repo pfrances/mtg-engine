@@ -290,6 +290,7 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/counters$
+            - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/rules$
         # Damage reads the characteristics of its sources, and goes through the replacement effects and the rules in force.

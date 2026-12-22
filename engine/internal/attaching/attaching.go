@@ -48,13 +48,18 @@ type attachedWriting interface {
 	SetAttachedTo(id, to model.ObjectID)
 }
 
+// taking is how a permanent takes what it is attached to (701.3c).
+type taking interface {
+	attachedWriting
+	Tick() cardtext.Timestamp // a new timestamp (613.7e)
+	SetTimestamp(id model.ObjectID, at cardtext.Timestamp)
+}
+
 // attaching is what attaching asks (701.3a-c).
 type attaching interface {
 	attachedReading
 	attachableAsIs
-	attachedWriting
-	Tick() cardtext.Timestamp // a new timestamp (613.7e)
-	SetTimestamp(id model.ObjectID, at cardtext.Timestamp)
+	taking
 }
 
 // bestowReading is what telling whether an object is bestowed asks (702.103b).
@@ -163,24 +168,40 @@ func Attach(g attaching, id, to model.ObjectID) bool {
 	if !g.IsPermanent(id) || g.AttachedTo(id) == to || !CanBeAttached(g, id, to) {
 		return false
 	}
+	take(g, id, to)
+	return true
+}
+
+// EnterAttached has the permanent that entered the battlefield be attached to what [AsItEnters] settled before it did (303.4b, 303.4f, 608.3c), whatever
+// entered with it: an Aura that can't enchant it any longer is then for the state-based actions to put into the graveyard (704.5m).
+func EnterAttached(g taking, id, to model.ObjectID) { take(g, id, to) }
+
+// take has the permanent be attached to the other, with a new timestamp (701.3c, 613.7e).
+func take(g taking, id, to model.ObjectID) {
 	g.BeginSimultaneous() // the change and what it has the layers read are one event
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
 	g.SetAttachedTo(id, to)
 	g.SetTimestamp(id, g.Tick())
-	return true
 }
 
-// AsItEnters settles what the Aura about to enter the battlefield will enchant (303.4b): what the move says, as the target of an Aura spell resolving,
-// or else what the player putting it there chooses among what it could enchant on the battlefield as it was before the event, without targeting it (303.4f):
-// not a permanent entering with it, which the rulings of Open the Vaults (2020-08-07) say. It reports whether it enters: an Aura with nothing
-// it can enchant stays where it is, or, from the stack, is put into its owner's graveyard instead, which left then says (303.4g, 303.4i). Any other move enters.
+// AsItEnters settles what the object about to enter the battlefield enters attached to, which for an Aura is what it will enchant (303.4b): what the move says,
+// as the target of an Aura spell resolving, or else what the player putting it there chooses among what it could enchant on the battlefield as it was before the event,
+// without targeting it (303.4f): not a permanent entering with it, which the rulings of Open the Vaults (2020-08-07) say. It reports whether it enters: an Aura with nothing
+// it can enchant stays where it is, or, from the stack, is put into its owner's graveyard instead, which left then says (303.4g, 303.4i). Any other move enters,
+// unattached if it can't be attached to what the move says (301.5e, 303.4h).
 // This is a rule of the zone change, not a replacement effect (614.1): the move runs it once the replacements have settled where the object goes and under
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it would exist on the battlefield (614.12):
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
 // An Aura token is not created (303.4g).
 func AsItEnters(g enteringAttached, m *objects.ZoneMove) (left model.LeftZone, enters bool) {
-	if m.Enters.Zone != model.ZoneBattlefield || !layers.IsAura(g.CharacteristicsIn(m.ID, m.Enters)) {
+	if m.Enters.Zone != model.ZoneBattlefield {
+		return model.LeftZone{}, true
+	}
+	if !layers.IsAura(g.CharacteristicsIn(m.ID, m.Enters)) {
+		if m.AttachTo != 0 && !canBeAttachedIn(g, m.ID, m.Enters, m.Enters.Controller, m.AttachTo) {
+			m.AttachTo = 0
+		}
 		return model.LeftZone{}, true
 	}
 	if m.AttachTo == 0 {

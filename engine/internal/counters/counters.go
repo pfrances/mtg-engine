@@ -4,6 +4,7 @@ package counters
 
 import (
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -140,13 +141,21 @@ type puttingAtOnce interface {
 	replacingAll
 }
 
-// entering is what putting on a permanent the counters it enters with asks (614.1c, 122.6).
+// enteringReading is what reading a permanent that would enter the battlefield asks.
+type enteringReading interface {
+	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
+	CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics
+	EnteringObject(as *layers.Row) model.Object // as a card sees it
+	// EnteringView returns the game as the source sees it for the player, reading the permanent as it would exist.
+	EnteringView(source model.ObjectID, you model.PlayerID, as *layers.Row) model.View
+}
+
+// entering is what working out the counters a permanent enters with asks (614.1c, 122.6).
 type entering interface {
-	putting
-	FaceUp(id model.ObjectID) *cardtext.Face
-	HasKeyword(id model.ObjectID, k model.Keyword) bool
-	LifeSymbols(id model.ObjectID) int // the Phyrexian mana symbols of its cost paid with life (107.4f)
-	Controller(id model.ObjectID) model.PlayerID
+	enteringReading
+	ruling
+	EnteringReplacements(p model.ProposedCounters, as *layers.Row) []replacement.Of[model.ProposedCounters]
+	replacing
 }
 
 // proliferating is what a proliferating asks.
@@ -174,27 +183,70 @@ func Poison(g held, p model.PlayerID) int {
 	return g.Counters(p).Of(model.CounterKindPoison)
 }
 
-// EnterWith has the permanent that entered put on itself the counters it enters with (614.1c, 122.6), at once, through the replacement effects that apply
-// to counters put on it (122.6a): its controller puts them. They are those the replacement effects of its entering gave it, and, for a planeswalker, as many loyalty counters
-// as its printed loyalty (306.5b); with compleated, two fewer for each Phyrexian mana symbol of its cost its caster paid life for (702.150a).
-func EnterWith(g entering, id model.ObjectID, c model.Counters) {
-	if f := g.FaceUp(id); f.Types.Has(model.CardTypePlaneswalker) {
+// EnteringWith returns the counters the object, which would enter the battlefield in the state st, enters with (614.1c, 122.6), as they will be put: those the replacement
+// effects of its entering gave it and, for a planeswalker, as many loyalty counters as its printed loyalty (306.5b), with compleated two fewer for each Phyrexian mana symbol
+// of its cost its caster paid life for (702.150a); through the rules in force and the replacement effects that apply to counters put on it, read for the permanent
+// as it would exist on the battlefield (614.12). Its controller puts them (122.6a), and orders what replaces them (616.1).
+func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
+	f := st.CopiedFace
+	if f == nil {
+		f = g.Copiable(id, st.Form)
+	}
+	planeswalker := f.Types.Has(model.CardTypePlaneswalker)
+	if !planeswalker && c.IsZero() {
+		return c
+	}
+	as := replacement.AsItWouldExist(g, id, st)
+	if planeswalker {
 		n := f.Loyalty
-		if g.HasKeyword(id, model.KeywordCompleated) {
-			n -= compleatedLoyalty * g.LifeSymbols(id)
+		if as.Characteristics.Keywords.Has(model.KeywordCompleated) {
+			n -= compleatedLoyalty * lifeSymbols
 		}
 		c = c.With(model.CounterKindLoyalty, c.Of(model.CounterKindLoyalty)+n)
 	}
-	if !c.IsZero() {
-		PutOn(g, g.Controller(id), id, c)
-	}
+	p := model.ProposedCounters{Putter: st.Controller, Object: id, Counters: c}
+	return replaced(enteringRuling{entering: g, as: as}, p, func(p model.ProposedCounters) replacement.Process[model.ProposedCounters] {
+		r := replacement.NewProcess(p, g.EnteringReplacements(p, as))
+		r.Entering = func(model.ProposedCounters) *layers.Row { return as }
+		r.EntersUnder(as.State.Controller)
+		return r
+	}).Counters
+}
+
+// enteringRuling is the rules in force as they apply to the permanent that would enter, read as it would exist on the battlefield (614.12, 614.17d):
+// those of the permanents there, then its own, which would apply once it is there ("This creature can't have counters put on it").
+type enteringRuling struct {
+	entering
+
+	as *layers.Row
+}
+
+func (g enteringRuling) Object(model.ObjectID) model.Object { return g.EnteringObject(g.as) }
+
+func (g enteringRuling) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
+	// no timestamp: prohibitions apply in any order
+	own := rules.AppendEffectsOf(nil, g, g.as.ID, g.as.Characteristics, 0)
+	return append(g.entering.CantHaveCountersPutRules(), rules.Of[model.CantHaveCountersPut](g, own)...)
+}
+
+// Controller returns the controller the permanent would have, the only one its own rules ask.
+func (g enteringRuling) Controller(model.ObjectID) model.PlayerID { return g.as.State.Controller }
+
+// View returns the game as the source sees it for the player, reading the permanent as it would exist.
+func (g enteringRuling) View(source model.ObjectID, you model.PlayerID) model.View {
+	return g.EnteringView(source, you, g.as)
+}
+
+// PutEntering puts on the permanent that entered the counters it enters with, as [EnteringWith] returned them.
+func PutEntering(g adding, id model.ObjectID, c model.Counters) {
+	addProposed(g, model.ProposedCounters{Object: id, Counters: c})
 }
 
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
 const compleatedLoyalty = 2
 
 // PutOn has the putter put the counters on the permanent (122.6), through the replacement effects that apply to it (614.1a).
-// It is the one path of counters put on a permanent: [Add] is the step it ends in.
+// It is the path of counters put on a permanent already on the battlefield, one that enters having its own ([EnteringWith]): [Add] is the step both end in.
 func PutOn(g putting, putter model.PlayerID, id model.ObjectID, c model.Counters) {
 	put(g, model.ProposedCounters{Putter: putter, Object: id, Counters: c})
 }
@@ -205,14 +257,27 @@ func Give(g putting, putter, p model.PlayerID, c model.Counters) {
 	put(g, model.ProposedCounters{Putter: putter, Player: p, Counters: c})
 }
 
-// put puts the counters that would be put, as the replacement effects that apply to them make them (614.1a, 616.1): those in force before the event (614.4, [replacement.For]).
-// The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing happens if none is left.
-// The counters of a kind a rule in force says the player can't get, or the permanent can't have put on it, aren't put (122.1, 122.6): no replacement effect sees them (614.17c).
+// put puts the counters that would be put, as the replacement effects that apply to them make them ([replaced]): those in force before the event (614.4, [replacement.For]).
 // It is the lone-event form of [PutAll], with its steps: the counters that can be put, replaced, then put; it saves the allocations of a batch of one.
+// The counters a permanent enters with are replaced before it enters ([EnteringWith]) and put once it has ([PutEntering]).
 func put(g putting, p model.ProposedCounters) {
-	if p.Counters = Puttable(g, p); !p.Counters.IsZero() {
-		addProposed(g, g.Replace(replacement.NewProcess(p, g.Replacements(p))))
+	addProposed(g, replaced(g, p, func(p model.ProposedCounters) replacement.Process[model.ProposedCounters] {
+		return replacement.NewProcess(p, g.Replacements(p))
+	}))
+}
+
+// replaced returns the counters that would be put as they will be: without those of a kind a rule in force says the player can't get, or the permanent can't have
+// put on it (122.1, 122.6), which no replacement effect sees (614.17c), then as the replacement effects of the process make them (614.1a, 616.1).
+// The one who orders them is the affected player, or the controller of the affected permanent (616.1). No counter put is no event: nothing is replaced if none is left.
+func replaced(g interface {
+	ruling
+	replacing
+}, p model.ProposedCounters, process func(model.ProposedCounters) replacement.Process[model.ProposedCounters],
+) model.ProposedCounters {
+	if p.Counters = Puttable(g, p); p.Counters.IsZero() {
+		return p
 	}
+	return g.Replace(process(p))
 }
 
 // PutAll puts the counters on each permanent or player at once, as [put] puts them on one: the replacement effects of all of them are applied

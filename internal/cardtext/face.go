@@ -18,7 +18,7 @@ type Face struct {
 	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]). It shadows the promoted [model.CopiableValues].Keywords, which reads through CopiableValues.
 	Keywords model.KeywordSet
 	// WatchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
-	// what an event of an object that wasn't on the battlefield before the event reads its characteristics for (614.12), its zone change or the counters it enters with.
+	// what the zone change of an object that wasn't on the battlefield before the event reads its characteristics for (614.12).
 	WatchesItself bool
 	// Additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	Additional Cost // the compiled Cost, which the embedded AdditionalCost (a model.Cost) is read into

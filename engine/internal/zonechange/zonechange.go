@@ -150,19 +150,16 @@ type jointReplacing interface {
 
 // attachingOnEntry is what attaching what enters the battlefield asks.
 type attachingOnEntry interface {
-	// AttachingAsItEnters settles what an Aura entering enchants (303.4f-g), and returns it, what happened to one that doesn't enter, and whether it does.
-	AttachingAsItEnters(m objects.ZoneMove) (attachTo model.ObjectID, left model.LeftZone, enters bool)
-	Attach(id, to model.ObjectID)
+	EnterAttached(id, to model.ObjectID) // to what AttachingAsItEnters settled
 }
 
-// enteringWithCounters is how what entered gets the counters it enters with.
+// enteringWithCounters is how what enters gets the counters it enters with (614.1c, 122.6).
 type enteringWithCounters interface {
-	EnterWithCounters(id model.ObjectID, c model.Counters) // c are those the replacement effects of its entering gave it
+	PutEntersWith(id model.ObjectID, c model.Counters) // on the permanent that entered
 }
 
 // becoming is what the new object a zone change makes is made of.
 type becoming interface {
-	Owner(id model.ObjectID) model.PlayerID
 	CardOf(id model.ObjectID) model.CardID
 	IsCopy(id model.ObjectID) bool // a copy of a card (707.12)
 	BecomeToken(id model.ObjectID) // the copy of a permanent spell (608.3f)
@@ -171,6 +168,17 @@ type becoming interface {
 // arriving is what becomes of the new object in its zone.
 type arriving interface {
 	PutOnBottom(id model.ObjectID) // 401.4
+}
+
+// settling is what settling how an object enters asks, before anything has moved (614.12).
+type settling interface {
+	// AttachingAsItEnters settles what the object enters attached to (303.4f-h), and returns it, what happened to an Aura that doesn't enter, and whether it does.
+	AttachingAsItEnters(m objects.ZoneMove) (attachTo model.ObjectID, left model.LeftZone, enters bool)
+	Characteristics(id model.ObjectID) layers.Characteristics // of the permanent copied
+	// CountersItEntersWith returns those the object, which would enter in the state st, its controller having paid life for that many Phyrexian mana symbols of its cost,
+	// enters with, c being those the replacement effects of its entering gave it.
+	CountersItEntersWith(id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters
+	Owner(id model.ObjectID) model.PlayerID
 }
 
 // moveMaking is what making a zone change asks.
@@ -189,7 +197,15 @@ type moveMaking interface {
 type zoneMoving interface {
 	moveProposing
 	loneReplacing
+	settling
 	moveMaking
+}
+
+// makingAll is what making the zone changes of one event asks, once their replacement effects can apply.
+type makingAll interface {
+	settling
+	moveMaking
+	ForgetThoseThatStayed(ids []model.ObjectID) // 303.4g
 }
 
 // zonesMoving is what zone changes made at once ask.
@@ -197,8 +213,15 @@ type zonesMoving interface {
 	moveProposing
 	jointReplacing
 	knowingTogether
-	moveMaking
-	ForgetThoseThatStayed(ids []model.ObjectID) // 303.4g
+	makingAll
+}
+
+// movingInTurn is what zone changes made at once, their choices made one object after another, ask.
+type movingInTurn interface {
+	moveProposing
+	loneReplacing
+	knowingTogether
+	makingAll
 }
 
 // tokenCreating is what creating a token asks.
@@ -265,7 +288,7 @@ func CopyCard(g cardCopying, id model.ObjectID) model.ObjectID {
 // Move makes the zone change, as the replacement effects that apply to it make it ([replacement.Replace]), and returns what really happened (400.7): the object that left,
 // the new object it became, the zone it came from, and the zone it actually went to, which a replacement effect may have changed: a card with "If [this] would be put
 // into a graveyard from anywhere, exile it instead", or a spell cast through a permission that exiles it instead, as Kess's, goes to its owner's exile (614.1a).
-// Every zone change goes through it or [MoveAll]; an object that ceases to exist without moving goes through [RemoveObject].
+// Every zone change goes through it, [MoveAll] or [MoveInTurn]; an object that ceases to exist without moving goes through [RemoveObject].
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made between
 // BeginSimultaneous and EndSimultaneous are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
@@ -275,7 +298,7 @@ func CopyCard(g cardCopying, id model.ObjectID) model.ObjectID {
 // (attaching.AsItEnters); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([CreateToken], 614.16): it records only the entering.
 // It is the lone-move form of [MoveAll], with its steps: proposed ([proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
-// ([performMove]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
+// ([settle], [performMove]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
 func Move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
 	p, ok := proposeMove(g, m)
 	if !ok {
@@ -284,7 +307,11 @@ func Move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
 	p.event = g.Replace(g.NewMoveProcess(p.event, m.Enters))
-	return performMove(g, p)
+	s := settle(g, p)
+	if !s.moves {
+		return s.left
+	}
+	return performMove(g, s)
 }
 
 // MoveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Move] makes it, and returns what really happened, in their order.
@@ -293,39 +320,84 @@ func Move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
 // An object given more than once moves once, with one LeftZone: once it has moved it is a new object, and the one given is gone (400.7), as a permanent
 // both the legend rule and its toughness of 0 put into the graveyard (704.3).
 //
-// From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b): the counters a permanent enters with read the replacements
-// of the same battlefield as its zone change (614.12). The game settles as the batch closes.
+// From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b). All that says how an object enters is settled
+// before any of them is made ([settle]), so that what enters with it changes none of it (614.12). The game settles as the batch closes.
 func MoveAll(g zonesMoving, ms []objects.ZoneMove) []model.LeftZone {
 	if len(ms) == 0 {
 		return nil
 	}
-	given := func(i int) bool {
-		return slices.ContainsFunc(ms[:i], func(o objects.ZoneMove) bool { return o.ID == ms[i].ID })
-	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	proposed := make([]proposedMove, len(ms))
+	proposed := proposeAll(g, ms)
 	events := make([]replacement.Process[model.ProposedMove], len(ms))
-	for i, m := range ms {
-		if p, ok := proposeMove(g, m); ok && !given(i) {
-			proposed[i], events[i] = p, g.NewMoveProcess(p.event, m.Enters)
+	for i := range proposed {
+		if proposed[i].m.ID != 0 {
+			events[i] = g.NewMoveProcess(proposed[i].event, proposed[i].m.Enters)
 		}
 	}
 	g.ReplaceAll(events)
 	together := movingTogether(proposed)
 	KnowTogether(g, together)
-	moved := make([]model.LeftZone, 0, len(ms))
+	settled := make([]settledMove, len(ms))
 	for i := range proposed {
-		switch {
-		case proposed[i].m.ID != 0:
+		if proposed[i].m.ID != 0 {
 			proposed[i].event = events[i].Event
-			moved = append(moved, performMove(g, proposed[i]))
-		case !given(i):
-			moved = append(moved, model.LeftZone{})
+			settled[i] = settle(g, proposed[i])
+		}
+	}
+	return makeAll(g, ms, settled, together)
+}
+
+// MoveInTurn is [MoveAll] with all the choices of how an object moves, those of its replacement effects and of how it enters, made before those of the next one,
+// in the order of the moves: an effect that puts the cards of several players onto the battlefield gives them in APNAP order of their controllers,
+// so that each makes all theirs before the next does (101.4), where [MoveAll] would ask for the counters only once every move has been replaced.
+// The objects leave their zones together before the first is replaced (608.2h, 603.10a).
+func MoveInTurn(g movingInTurn, ms []objects.ZoneMove) []model.LeftZone {
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	proposed := proposeAll(g, ms)
+	together := movingTogether(proposed)
+	KnowTogether(g, together)
+	settled := make([]settledMove, len(ms))
+	for i, p := range proposed {
+		if p.m.ID != 0 {
+			p.event = g.Replace(g.NewMoveProcess(p.event, p.m.Enters))
+			settled[i] = settle(g, p)
+		}
+	}
+	return makeAll(g, ms, settled, together)
+}
+
+// proposeAll returns the zone changes that would happen for the moves ([proposeMove]), in their order, the zero one for an object that doesn't move
+// or that an earlier move is given for.
+func proposeAll(g moveProposing, ms []objects.ZoneMove) []proposedMove {
+	proposed := make([]proposedMove, len(ms))
+	for i, m := range ms {
+		if p, ok := proposeMove(g, m); ok && !givenBefore(ms, i) {
+			proposed[i] = p
+		}
+	}
+	return proposed
+}
+
+// makeAll makes the zone changes of one event as settled, and returns what really happened, in their order.
+func makeAll(g makingAll, ms []objects.ZoneMove, settled []settledMove, together []model.ObjectID) []model.LeftZone {
+	moved := make([]model.LeftZone, 0, len(ms))
+	for i := range settled {
+		switch {
+		case settled[i].moves:
+			moved = append(moved, performMove(g, settled[i]))
+		case !givenBefore(ms, i):
+			moved = append(moved, settled[i].left)
 		}
 	}
 	g.ForgetThoseThatStayed(together)
 	return moved
+}
+
+// givenBefore reports whether the object of the i-th move has an earlier one.
+func givenBefore(ms []objects.ZoneMove, i int) bool {
+	return slices.ContainsFunc(ms[:i], func(o objects.ZoneMove) bool { return o.ID == ms[i].ID })
 }
 
 // movingTogether returns the objects of a batch of zone changes that move, which leave their zones together, so that each is known as it was with all of them still there
@@ -362,23 +434,45 @@ func proposeMove(g moveProposing, m objects.ZoneMove) (proposedMove, bool) {
 	return proposedMove{m: m, from: from, event: event}, true
 }
 
-// performMove makes the zone change as the replacement effects have modified it, and returns what really happened ([Move]).
-// The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
-func performMove(g moveMaking, pm proposedMove) model.LeftZone {
-	m, from, p := pm.m, pm.from, pm.event
-	id, seen, to := m.ID, objects.SeenZone(from), p.To
+// settledMove is a zone change with all that says how its object enters settled, on the game as it is before anything of its event has moved (614.12).
+type settledMove struct {
+	proposedMove
+
+	moves    bool           // it is to be made, its replacement effects and what follows from them settled
+	left     model.LeftZone // what happened to an object that doesn't enter as it would (303.4g)
+	counters model.Counters // those it enters with (614.1c, 122.6)
+}
+
+// settle settles the zone change as the replacement effects have modified it: what an Aura entering enchants (303.4f-g), what a permanent entering as a copy
+// acquires (707.5) and the counters it enters with, through their own replacement effects (614.12, 122.6).
+func settle(g settling, pm proposedMove) settledMove {
+	m, p := pm.m, pm.event
+	id, to := m.ID, p.To
 	m.Enters.Zone, m.Enters.Controller = to, p.Controller
 	if to != model.ZoneBattlefield && to != model.ZoneStack {
 		m.Enters, m.Cast = layers.ObjectState{Zone: to, Controller: g.Owner(id)}, objects.CastRecord{} // 108.4a, 400.3, 400.7
 	}
 	attachTo, left, enters := g.AttachingAsItEnters(m)
 	if !enters {
-		return left
+		return settledMove{left: left}
 	}
 	m.AttachTo = attachTo
-	if to == model.ZoneBattlefield && p.AsCopy != nil {
-		m.Enters.CopiedFace = replacement.CopiedFace(g, p.AsCopy)
+	var counters model.Counters
+	if to == model.ZoneBattlefield {
+		if p.AsCopy != nil {
+			m.Enters.CopiedFace = replacement.CopiedFace(g, p.AsCopy)
+		}
+		counters = g.CountersItEntersWith(id, m.Enters, m.Cast.LifeSymbols, p.Counters)
 	}
+	pm.m = m
+	return settledMove{proposedMove: pm, moves: true, counters: counters}
+}
+
+// performMove makes the settled zone change, and returns what really happened ([Move]).
+// The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
+func performMove(g moveMaking, s settledMove) model.LeftZone {
+	m, from, p := s.m, s.from, s.event
+	id, seen, to := m.ID, objects.SeenZone(from), p.To
 	if to == model.ZoneBattlefield && g.IsCopy(id) {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
@@ -395,12 +489,12 @@ func performMove(g moveMaking, pm proposedMove) model.LeftZone {
 		g.PutOnBottom(moved) // 401.4
 	}
 	if to == model.ZoneBattlefield {
-		g.EnterWithCounters(moved, p.Counters)
+		g.PutEntersWith(moved, s.counters)
+		if m.AttachTo != 0 {
+			g.EnterAttached(moved, m.AttachTo) // 303.4b, 701.3a. It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
+		}
 	}
-	if m.AttachTo != 0 {
-		g.Attach(moved, m.AttachTo) // 303.4b, 701.3a; only a permanent is attached, so an Aura going elsewhere attaches to nothing; what can't be attached enters unattached (301.5e, 303.4h). It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
-	}
-	left = model.LeftZone{Object: id, Became: moved, From: seen, To: to}
+	left := model.LeftZone{Object: id, Became: moved, From: seen, To: to}
 	if from != objects.ZoneNone {
 		g.Record(left) // a token being created leaves nothing
 	}

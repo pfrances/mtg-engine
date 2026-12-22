@@ -98,10 +98,14 @@ func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo Obje
 	return m.AttachTo, left, enters
 }
 
-func (g *zoneChangesPort) Attach(id, to ObjectID) {
-	attaching.Attach((*attachingPort)(g), id, to)
+func (g *zoneChangesPort) EnterAttached(id, to ObjectID) {
+	attaching.EnterAttached((*attachingPort)(g), id, to)
 }
 
-func (g *zoneChangesPort) EnterWithCounters(id ObjectID, c model.Counters) {
-	counters.EnterWith((*countersPort)(g), id, c)
+func (g *zoneChangesPort) CountersItEntersWith(id ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
+	return counters.EnteringWith((*countersPort)(g), id, st, lifeSymbols, c)
+}
+
+func (g *zoneChangesPort) PutEntersWith(id ObjectID, c model.Counters) {
+	counters.PutEntering((*countersPort)(g), id, c)
 }
