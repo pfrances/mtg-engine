@@ -80,11 +80,11 @@ func (g *stateBasedActionsPort) Deathtouched(id ObjectID) bool {
 func (g *stateBasedActionsPort) ClearDeathtouched(id ObjectID) { g.objects.ClearDeathtouched(id) }
 
 func (g *stateBasedActionsPort) CanBeDestroyed(id ObjectID) bool {
-	return g.permanents.canBeDestroyed((*permanentsPort)(g), id)
+	return g.permanents.CanBeDestroyed((*permanentsPort)(g), id)
 }
 
 func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneMove, ids ...ObjectID) []objects.ZoneMove {
-	return g.permanents.destroying((*permanentsPort)(g), ms, ids...)
+	return g.permanents.Destroying((*permanentsPort)(g), ms, ids...)
 }
 
 func (g *stateBasedActionsPort) IllegalAttachments() (graveyard, unattached []ObjectID) {

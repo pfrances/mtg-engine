@@ -21,7 +21,7 @@ func (g *batchPort) Changes() int { return g.layers.Changes() }
 func (g *batchPort) BatchCloses() { g.effects.EndAt((*effectsPort)(g), continuous.BatchCloses()) }
 
 func (g *batchPort) NoteControlChanges() []objects.Controlled {
-	return g.permanents.noteControlChanges((*permanentsPort)(g))
+	return g.permanents.NoteControlChanges((*permanentsPort)(g))
 }
 
 func (g *batchPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id) }

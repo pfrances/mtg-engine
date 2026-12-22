@@ -182,7 +182,7 @@ func (l *Layers) ControllerIn(g board, id model.ObjectID, z model.Zone, controll
 // GivenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7):
 // that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f), and the static ability of what phased out with it
 // attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
-// in the engine's controlledByEffects, under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
+// in the permanents' controlledByEffects, under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
 // it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
 // A phased-out Aura's control effect has its printed static ability's stamp: no catalog card grants an Aura one.
 func (l *Layers) GivenWhilePhasedOut(g interface {

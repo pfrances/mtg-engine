@@ -11,7 +11,7 @@ import (
 	"mtg-engine/model"
 )
 
-// TestControlChangesAreNotedOnceWithWhoControlledEachBefore tests the contract of [permanents.noteControlChanges], which #277 made the permanents' own.
+// TestControlChangesAreNotedOnceWithWhoControlledEachBefore tests the contract of permanents.Permanents.NoteControlChanges, which #277 made the permanents' own.
 // Effects give player 0 three of player 1's creatures, one of which phases out; then the first two effects end and a newer one gives the third to player 2.
 // Noting returns each once with player 0, who controlled it until then, and nothing once it has been noted. The phased-out one is no permanent,
 // so it keeps the turn it entered under its controller's control (302.6, 702.26b).
@@ -35,10 +35,10 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	Create(g, given[2], 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{given[2]}, Mods: []model.Mod{model.GainControl{}}})
 
 	want := []objects.Controlled{objects.ControlledOf(given[0], 0), objects.ControlledOf(given[1], 0), objects.ControlledOf(given[2], 0)}
-	got := g.permanents.noteControlChanges((*permanentsPort)(g))
+	got := g.permanents.NoteControlChanges((*permanentsPort)(g))
 	slices.SortFunc(got, func(a, b objects.Controlled) int { return cmp.Compare(a.ID(), b.ID()) })
 	if !slices.Equal(got, want) {
-		t.Errorf("noteControlChanges() as the effects change = %v, want %v", got, want)
+		t.Errorf("NoteControlChanges() as the effects change = %v, want %v", got, want)
 	}
 	if got := g.objects.Object(given[0]).EnteredTurn(); got != g.turn.Number() {
 		t.Errorf("entered turn of a permanent that changed controllers = %d, want %d", got, g.turn.Number())
@@ -46,7 +46,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	if got := g.objects.Object(given[1]).EnteredTurn(); got != before {
 		t.Errorf("entered turn of the phased-out permanent = %d, want %d, as it was", got, before)
 	}
-	if got := g.permanents.noteControlChanges((*permanentsPort)(g)); len(got) != 0 {
-		t.Errorf("noteControlChanges() with nothing changed since = %v, want none", got)
+	if got := g.permanents.NoteControlChanges((*permanentsPort)(g)); len(got) != 0 {
+		t.Errorf("NoteControlChanges() with nothing changed since = %v, want none", got)
 	}
 }

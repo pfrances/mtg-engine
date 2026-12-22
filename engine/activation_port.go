@@ -33,7 +33,7 @@ func (g *activationPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) l
 }
 func (g *activationPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *activationPort) Controls(p PlayerID, id ObjectID) bool {
-	return g.permanents.controls((*permanentsPort)(g), p, id)
+	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
 
 func (g *activationPort) LandsPlayed(p PlayerID) int { return g.players.LandsPlayed(p) }

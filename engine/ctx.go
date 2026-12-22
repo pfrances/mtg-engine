@@ -305,7 +305,7 @@ func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
 	defer r.g.batch.end((*batchPort)(r.g))
 	for _, id := range ids {
 		if p := r.g.objects.Permanent(id); p != nil && p.Tapped() != tapped {
-			r.g.permanents.setTapped((*permanentsPort)(r.g), id, tapped)
+			r.g.permanents.SetTapped((*permanentsPort)(r.g), id, tapped)
 		}
 	}
 }
@@ -315,7 +315,7 @@ func (r *resolution) Create(until model.Duration, c model.Continuous) {
 }
 
 func (r *resolution) Destroy(ids ...ObjectID) []model.LeftZone {
-	return r.g.permanents.destroy((*permanentsPort)(r.g), ids...)
+	return r.g.permanents.Destroy((*permanentsPort)(r.g), ids...)
 }
 
 func (r *resolution) Draw(n int, players ...PlayerID) []model.LeftZone {
@@ -535,7 +535,7 @@ func (r *resolution) ReturnToHand(ids ...ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []model.LeftZone {
-	return r.g.permanents.sacrificeEach((*permanentsPort)(r.g), players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
+	return r.g.permanents.SacrificeEach((*permanentsPort)(r.g), players, func(_ PlayerID, id ObjectID) bool { return r.matches(&f, id) }, max(n, 0), r.object)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {

@@ -32,7 +32,7 @@ func (g *leavingPort) IsPhasedOut(id ObjectID) bool { return g.objects.IsPhasedO
 
 func (g *leavingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
 func (g *leavingPort) ControlledBy(p PlayerID) []ObjectID {
-	return g.permanents.controlledBy((*permanentsPort)(g), p)
+	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
 
 func (g *leavingPort) PhasedOutController(id ObjectID) PlayerID {

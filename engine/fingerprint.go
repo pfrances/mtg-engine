@@ -88,7 +88,7 @@ func (w *writer) game() {
 	g.batch.fingerprintEvents((*mechanicWriter)(w))
 	g.triggers.fingerprint((*mechanicWriter)(w))
 	g.effects.Fingerprint((*mechanicWriter)(w))
-	g.permanents.fingerprintControl((*mechanicWriter)(w))
+	g.permanents.Fingerprint((*mechanicWriter)(w))
 	g.spellCasting.fingerprint((*mechanicWriter)(w))
 	w.line("waiting")
 	w.choice(g.waiting)

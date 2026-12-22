@@ -675,6 +675,13 @@ type unsettling struct{ *effectsPort }
 func (unsettling) BeginSimultaneous() {}
 func (unsettling) EndSimultaneous()   {}
 
+// givenByEffects returns how many permanents the game noted an effect as giving to a player, each written as two numbers, itself and that player.
+func givenByEffects(g *Game) int {
+	w := newWritten()
+	g.permanents.Fingerprint(w)
+	return len(w.nums["controlledByEffects"]) / 2
+}
+
 // settlingStates returns the states built by hand in which what closing a batch and settling do shows.
 func settlingStates(t *testing.T) []state {
 	t.Helper()
@@ -712,8 +719,8 @@ func settlingStates(t *testing.T) []state {
 	Simultaneously(lent, func() { phasing.PhaseOut((*phasingPort)(lent), given[1:]) })
 	SetLife(lent, 2, 0)
 	lent.PassPriority()
-	if !lent.HasLost(2) || len(lent.permanents.controlledByEffects) != 2 {
-		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", len(lent.permanents.controlledByEffects))
+	if !lent.HasLost(2) || givenByEffects(lent) != 2 {
+		t.Fatalf("the state built for control given of a player who left has %d permanents given, want 2", givenByEffects(lent))
 	}
 
 	// Creatures given by an effect of a player who left, which watch or are watched as they are exiled: one triggers on proliferating, another has an Equipment
@@ -733,8 +740,8 @@ func settlingStates(t *testing.T) []state {
 	}
 	SetLife(watched, 2, 0)
 	watched.PassPriority()
-	if !watched.HasLost(2) || len(watched.permanents.controlledByEffects) != 3 {
-		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", len(watched.permanents.controlledByEffects))
+	if !watched.HasLost(2) || givenByEffects(watched) != 3 {
+		t.Fatalf("the state built for what watches the exiles has %d permanents given, want 3", givenByEffects(watched))
 	}
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.

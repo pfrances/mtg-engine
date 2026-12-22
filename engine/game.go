@@ -16,6 +16,7 @@ import (
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/opening"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/turn"
@@ -54,7 +55,7 @@ type Game struct {
 	layers layers.Layers
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
-	permanents permanents
+	permanents permanents.Permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.
 	targeting targeting
 	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
@@ -201,7 +202,7 @@ func (g *Game) copyTo(c *Game) {
 	c.effects = g.effects.CopyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
-	c.permanents = g.permanents.copyInto(old.permanents)
+	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
