@@ -198,7 +198,7 @@ func Untap(g *Game, id ObjectID) {
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p PlayerID, n int) {
 	setUp(g)
-	g.players.AddCounters(p, CounterKindPoison, n)
+	counters.AddToPlayer((*countersPort)(g), p, CounterKindPoison, n)
 }
 
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.

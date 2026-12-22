@@ -9,8 +9,8 @@ package model
 // (613.6); it reads the objects as the layers have made them so far. An effect waits for another of its layer whose application would change its
 // existence, what it applies to or what it does to them (613.8a): the filter of a Matching must not read what a later layer changes, so that what it reads
 // is final once those of its own layer have applied. It reads no other object off the battlefield, and nothing of the players but who is still
-// in the game and whose turn it is, the first of v.Players() ("as long as it's your turn"): not their life, counters, hands or spells cast,
-// which the engine doesn't compute the characteristics of the battlefield again for. A [Dynamic] value of a Mod reads the same.
+// in the game, whose turn it is, the first of v.Players() ("as long as it's your turn"), and their poison counters ("corrupted"): not their life, hands
+// or spells cast, which the engine doesn't compute the characteristics of the battlefield again for. A [Dynamic] value of a Mod reads the same.
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
 	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Continuous.checkStatic] enforces,

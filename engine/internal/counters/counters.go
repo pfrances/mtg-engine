@@ -64,7 +64,7 @@ type batch interface {
 	EndSimultaneous()
 }
 
-// changes is how a change of counters, which the layers read (613.1f, 613.4c), is told to them as it happens.
+// changes is how a change of counters, which the layers read (611.3a, 613.1f, 613.4c), is told to them as it happens.
 type changes interface {
 	batch
 	LayersChanged()
@@ -303,9 +303,21 @@ func addProposed(g adding, p model.ProposedCounters) {
 		if p.Object != 0 {
 			Add(g, p.Object, kind, n)
 		} else {
-			g.AddCounters(p.Player, kind, n)
+			AddToPlayer(g, p.Player, kind, n)
 		}
 	}
+}
+
+// AddToPlayer gives the player n counters of the kind, after the replacement effects (122.6): only [addProposed] and the setup of a test call it.
+// A static ability's filter may read their poison counters (model.View.PoisonCounters), so the layers are told, then the batch of the change closes.
+func AddToPlayer(g interface {
+	players
+	changes
+}, p model.PlayerID, kind model.CounterKind, n int) {
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	defer g.LayersChanged() // 611.3a: before the batch closes
+	g.AddCounters(p, kind, n)
 }
 
 // Puttable returns the counters that would be put but those of the kinds a rule in force keeps from being put: [model.CantGetCounters] about the player who would get them,
