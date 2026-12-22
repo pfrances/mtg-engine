@@ -86,6 +86,16 @@ func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 // or records an event after it, as a turn beginning does with its first step. An act that ends with a change not settled is told to the game's checks (engine's Checks.Report).
 func (l *Layers) Changed() { l.changes++ }
 
+// Suppose has read see the game as it sets it for the while: read may change what the layers read, as tapping permanents does, and must put it back before it returns,
+// with nothing else changed, no event recorded and nothing settled. The layers compute what it reads afresh, then are as they were, but for the reads they counted.
+func (l *Layers) Suppose(read func()) {
+	before := *l
+	l.changes++
+	read()
+	before.derived.reads = l.derived.reads
+	*l = before
+}
+
 // Changes returns how many changes the layers were told of ([Layers.Changed]), by which the game tells whether one happened since it last settled.
 func (l *Layers) Changes() int { return l.changes }
 

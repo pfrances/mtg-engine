@@ -47,6 +47,12 @@ type sacrificesAtOnce interface {
 	APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID
 }
 
+// supposing is what reading the game as if permanents were tapped asks.
+type supposing interface {
+	Suppose(read func())
+	SetTapped(id model.ObjectID, tapped bool)
+}
+
 // tapping is what tapping or untapping a permanent asks (701.26).
 type tapping interface {
 	BeginSimultaneous()
@@ -129,12 +135,26 @@ func (*Permanents) IsSummoningSick(g sicknessReading, id model.ObjectID) bool {
 	return g.Types(id).Has(model.CardTypeCreature) && !g.HasKeyword(id, model.KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
 }
 
-// SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
+// SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it, what [Permanents.SupposeTapped] supposes aside.
 func (*Permanents) SetTapped(g tapping, id model.ObjectID, tapped bool) {
 	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
 	g.SetTapped(id, tapped)
+}
+
+// SupposeTapped calls read with the untapped permanents tapped, to tell how the game would be once they are, and leaves them untapped: none becomes tapped (701.26a),
+// so unlike [Permanents.SetTapped] it has nothing settle and nothing trigger.
+func (*Permanents) SupposeTapped(g supposing, ids []model.ObjectID, read func()) {
+	g.Suppose(func() {
+		for _, id := range ids {
+			g.SetTapped(id, true)
+		}
+		read()
+		for _, id := range ids {
+			g.SetTapped(id, false)
+		}
+	})
 }
 
 // CanBeDestroyed reports whether destroying the object does something: it is a permanent without indestructible (701.8a, 702.12b).

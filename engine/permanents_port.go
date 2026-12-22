@@ -28,6 +28,7 @@ func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
 func (g *permanentsPort) Lazy(id ObjectID) rules.LazyObject  { return rules.Lazy((*rulesPort)(g), id) }
 func (g *permanentsPort) SetTapped(id ObjectID, tapped bool) { g.objects.SetTapped(id, tapped) }
 func (g *permanentsPort) LayersChanged()                     { g.layers.Changed() }
+func (g *permanentsPort) Suppose(read func())                { g.layers.Suppose(read) }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))

@@ -416,6 +416,12 @@ func TestRule601_2h_ACreatureThatNoLongerMatchesOnceTheManaIsThereIsNotSacrifice
 	engine.Tap(g, courser)
 	order := engine.PutInHand(g, 0, "Savage Order")[0]
 
+	if mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable true, want false")
+	}
+	if tapped, _ := g.IsTapped(advocate); tapped {
+		t.Error("IsTapped(Juniper Order Advocate) = true after Actions(0), want listing to tap nothing")
+	}
 	if err := g.CastSpell(0, order, naming(courser)); !errors.Is(err, engine.ErrIllegalPaid) {
 		t.Errorf("CastSpell(0, Savage Order) sacrificing Centaur Courser = %v, want %v", err, engine.ErrIllegalPaid)
 	}
@@ -425,9 +431,115 @@ func TestRule601_2h_ACreatureThatNoLongerMatchesOnceTheManaIsThereIsNotSacrifice
 	for range 4 {
 		engine.AddMana(g, 0, engine.ColorGreen)
 	}
+	if !mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
+	}
 	if err := g.CastSpell(0, order, naming(courser)); err != nil {
 		t.Errorf("CastSpell(0, Savage Order) with {G}{G}{G}{G} in the pool, the Advocate untapped, returned unexpected error: %v", err)
 	}
+}
+
+// TestRule601_2g_TheGameTapsForManaOnlyWhatLeavesTheNamedCreatureToSacrifice checks 601.2g-h, 118.3: with a fourth Forest, Savage Order is paid without the mana of Juniper Order Advocate,
+// which would leave Centaur Courser a 3/3, so the game doesn't tap the Advocate, though it could be tapped first, and the Courser is sacrificed.
+func TestRule601_2g_TheGameTapsForManaOnlyWhatLeavesTheNamedCreatureToSacrifice(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), juniperOrderAdvocate(), centaurCourser(), cryptolithRiteCard()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Juniper Order Advocate", "Cryptolith Rite", "Forest", "Forest", "Forest", "Forest")
+	courser, advocate := ids[0], ids[1]
+	engine.Tap(g, courser)
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if !mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
+	}
+	if err := g.CastSpell(0, order, naming(courser)); err != nil {
+		t.Fatalf("CastSpell(0, Savage Order) sacrificing Centaur Courser returned unexpected error: %v", err)
+	}
+	if tapped, _ := g.IsTapped(advocate); tapped || controls(g, 0, courser) {
+		t.Errorf("IsTapped(Juniper Order Advocate) = %t, Permanents(0) = %q, want the Advocate untapped and the Courser sacrificed", tapped, permanentNames(g, 0))
+	}
+}
+
+// TestRule601_2h_ACostIsPayableIfAnyCreatureItCouldNameStaysOneOnceTheManaIsThere checks 601.2g-h, 118.3: three Forests and Juniper Order Advocate pay Savage Order, which then can't have Centaur Courser,
+// a 3/3 once the Advocate is tapped, but can have Craw Wurm, a 6/4 then, though the Courser entered first.
+func TestRule601_2h_ACostIsPayableIfAnyCreatureItCouldNameStaysOneOnceTheManaIsThere(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), juniperOrderAdvocate(), centaurCourser(), crawWurm(), cryptolithRiteCard()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Craw Wurm", "Juniper Order Advocate", "Cryptolith Rite", "Forest", "Forest", "Forest")
+	courser, wurm := ids[0], ids[1]
+	engine.Tap(g, courser)
+	engine.Tap(g, wurm)
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if !mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
+	}
+	if err := g.CastSpell(0, order, naming(wurm)); err != nil {
+		t.Errorf("CastSpell(0, Savage Order) sacrificing Craw Wurm returned unexpected error: %v", err)
+	}
+}
+
+// TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlace checks 601.2g-h: Grizzly Bears, which Cryptolith Rite lets add the mana the Advocate would, is tried though the Advocate is not to be tapped:
+// with three Forests it pays Savage Order, and Centaur Courser stays a 4/4. Each of the Forests, which are alike, is offered to be tapped.
+func TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlace(t *testing.T) {
+	t.Parallel()
+
+	var offered []engine.ObjectID // the sources offered at the first activation
+	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
+			for _, o := range c.Options {
+				offered = append(offered, o.Object)
+			}
+		}
+		return nil
+	}}
+	g := newPlayerGame(t, 0, chooser, savageOrder(), juniperOrderAdvocate(), centaurCourser(), cryptolithRiteCard())
+	var ids []engine.ObjectID
+	for _, name := range []string{"Centaur Courser", "Juniper Order Advocate", bears, "Cryptolith Rite", "Forest", "Forest", "Forest"} {
+		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
+	}
+	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain)
+	courser, advocate, forests := ids[0], ids[1], ids[4:]
+	engine.Tap(g, courser)
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if !mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
+	}
+	if err := g.CastSpell(0, order, naming(courser)); err != nil {
+		t.Fatalf("CastSpell(0, Savage Order) sacrificing Centaur Courser returned unexpected error: %v", err)
+	}
+	for _, forest := range forests {
+		if !slices.Contains(offered, forest) {
+			t.Errorf("mana sources offered = %v, want each Forest of %v", offered, forests)
+		}
+	}
+	if slices.Contains(offered, advocate) {
+		t.Errorf("mana sources offered = %v, want not Juniper Order Advocate, %v", offered, advocate)
+	}
+}
+
+// crawWurm is Craw Wurm, a 6/4 green creature.
+func crawWurm() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Craw Wurm", ManaCost: model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorGreen: 2}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Wurm"), Power: 6, Toughness: 4,
+	})
+}
+
+// mustPayable returns whether the cast of the card is listed payable for player 0, which must list it.
+func mustPayable(t *testing.T, g *engine.Game, card engine.ObjectID) (payable bool) {
+	t.Helper()
+
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionKindCast && a.Object == card {
+			return a.Payable
+		}
+	}
+	t.Fatalf("Actions(0) doesn't list casting %s", g.Name(card))
+	return false
 }
 
 // bankruptInBlood is Bankrupt in Blood: "As an additional cost to cast this spell, sacrifice two creatures. Draw three cards".
@@ -711,5 +823,171 @@ func TestRule118_3_ASourceSacrificedForACostIsNotAlsoTheCreatureToSacrifice(t *t
 	}
 	if controls(g, 0, hall) || controls(g, 0, bears) {
 		t.Errorf("Permanents(0) = %q, want Great Hall of Starnheim and Grizzly Bears sacrificed", permanentNames(g, 0))
+	}
+}
+
+// banner is an artifact with "{T}: Add one mana of any color" and, "as long as this is untapped", "creatures have base power and toughness 4/4"; shrink has
+// "creatures have base power and toughness 1/1". Neither is a card: no card of the catalog gives base power and toughness by a permanent being untapped.
+func banner() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Banner", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{
+		creaturesHaveBase(4, func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped }),
+		model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
+	}})
+}
+
+func shrink() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Shrink", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{creaturesHaveBase(1, nil)}})
+}
+
+// creaturesHaveBase is "creatures have base power and toughness n/n", of the creatures where tells.
+func creaturesHaveBase(n int, where func(model.View, model.Object) bool) model.Static {
+	return model.Static{Effect: model.Continuous{
+		Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: where}},
+		Mods:    []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: n, Toughness: n})}},
+	}}
+}
+
+// TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace checks 613.7, 601.2g-h: of two Banners alike but for their timestamps, with Shrink's between them,
+// only the first can be tapped for Savage Order: tapping the second leaves Shrink's 1/1 the latest, and Centaur Courser no creature to sacrifice. The game offers the first alone.
+func TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace(t *testing.T) {
+	t.Parallel()
+
+	var offered []engine.ObjectID
+	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
+			for _, o := range c.Options {
+				offered = append(offered, o.Object)
+			}
+		}
+		return nil
+	}}
+	g := newPlayerGame(t, 0, chooser, savageOrder(), centaurCourser(), banner(), shrink())
+	var ids []engine.ObjectID
+	for _, name := range []string{"Centaur Courser", "Banner", "Shrink", "Banner", "Forest", "Forest", "Forest"} {
+		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
+	}
+	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain)
+	courser, first, second := ids[0], ids[1], ids[3]
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if err := g.CastSpell(0, order, naming(courser)); err != nil {
+		t.Fatalf("CastSpell(0, Savage Order) sacrificing Centaur Courser returned unexpected error: %v", err)
+	}
+	if !slices.Contains(offered, first) || slices.Contains(offered, second) {
+		t.Errorf("mana sources offered = %v, want the first Banner, %v, and not the second, %v", offered, first, second)
+	}
+}
+
+// TestRule601_2g_ASourceWithTheSameManaAsTheAdvocateButUnlikeItIsTried checks 601.2g-h: Cryptolith Rite gives Zulaport Cutthroat, which has one ability as Juniper Order Advocate does,
+// the same mana in the same place; three Forests and the Cutthroat pay Savage Order, and Centaur Courser stays a 4/4.
+func TestRule601_2g_ASourceWithTheSameManaAsTheAdvocateButUnlikeItIsTried(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), juniperOrderAdvocate(), centaurCourser(), cryptolithRiteCard()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Juniper Order Advocate", "Zulaport Cutthroat", "Cryptolith Rite", "Forest", "Forest", "Forest")
+	engine.Tap(g, ids[0])
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if !mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
+	}
+}
+
+// offering is an instant with "As an additional cost to cast this spell, sacrifice a [filter]" that does nothing. It is no card: no card of the catalog
+// has a permanent sacrificed that tapping for mana can disqualify.
+func offering(f model.ObjectFilter) *model.OracleCard {
+	return model.PartlyWired(model.Instant(model.CopiableValues{
+		Name: "Offering", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, AdditionalCost: model.Cost{Sacrifice: &f},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+	}), "what it does as it resolves, which no test uses")
+}
+
+// TestRule601_2h_AnUntappedCreatureToSacrificeIsNotTheOneTappedForItsMana checks 601.2g-h: "sacrifice an untapped creature" with two Birds of Paradise is payable,
+// one adding the {G} and the other sacrificed: what the cost asks reads whether a permanent is tapped, with no static ability in play.
+func TestRule601_2h_AnUntappedCreatureToSacrificeIsNotTheOneTappedForItsMana(t *testing.T) {
+	t.Parallel()
+
+	untapped := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return !o.Tapped }}
+	g, ids := newNamedCostGame(t, []*model.OracleCard{offering(untapped)}, "Birds of Paradise", "Birds of Paradise")
+	card := engine.PutInHand(g, 0, "Offering")[0]
+
+	if !mustPayable(t, g, card) {
+		t.Error("Actions(0) lists casting Offering Payable false, want true")
+	}
+	if err := g.CastSpell(0, card, naming(ids[0])); err != nil {
+		t.Errorf("CastSpell(0, Offering) sacrificing the first Birds of Paradise returned unexpected error: %v", err)
+	}
+}
+
+// TestRule601_2h_APermanentAStaticMakesNoLongerAnArtifactIsNotSacrificed checks 601.2g-h, 611.3a: Grizzly Bears, an artifact while the Lens is untapped, is no artifact
+// once the Lens is tapped for the {G}, so "sacrifice an artifact" isn't payable with it, though the cost's filter says nothing of tapping.
+func TestRule601_2h_APermanentAStaticMakesNoLongerAnArtifactIsNotSacrificed(t *testing.T) {
+	t.Parallel()
+
+	lens := model.Permanent(model.CopiableValues{
+		Name: "Lens", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human"), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Bear"), Where: func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped }}},
+				Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}},
+			}},
+		},
+	})
+	artifact := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), Controller: model.You()}
+	g, ids := newNamedCostGame(t, []*model.OracleCard{offering(artifact), lens}, bears, "Lens")
+	engine.Tap(g, ids[0])
+	card := engine.PutInHand(g, 0, "Offering")[0]
+
+	if mustPayable(t, g, card) {
+		t.Error("Actions(0) lists casting Offering Payable true, want false")
+	}
+}
+
+// TestChecksCompareTheSourcesTakenAsAlike checks that the checks compare what grouping the mana sources alike finds with what trying each of them does (#362): a permanent alike another in all
+// but which it is, told apart by a card that names it by its ID, as none of the catalog does, is taken as the other, which they are told of. With the first Birds of Paradise singled out,
+// the listing takes the second to be as harmful; with the second, the cast offers it in the first's place.
+func TestChecksCompareTheSourcesTakenAsAlike(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name    string
+		singled int // among the two Birds
+		act     func(g *engine.Game, order, courser engine.ObjectID)
+	}{
+		{name: "listing", singled: 0, act: func(g *engine.Game, _, _ engine.ObjectID) { g.Actions(0) }},
+		{name: "offers", singled: 1, act: func(g *engine.Game, order, courser engine.ObjectID) {
+			_ = g.CastSpell(0, order, naming(courser)) // what the cast comes to is what the wrong offer makes it
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var singled engine.ObjectID // the Birds the Vigil needs untapped
+			vigil := model.Permanent(model.CopiableValues{Name: "Vigil", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Warrior"), Where: func(v model.View, _ model.Object) bool { return singled == 0 || !v.Object(singled).Tapped }}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			}}}})
+			var told []string
+			cfg := engine.Config{
+				Catalog: mustCatalog(t, savageOrder(), centaurCourser(), vigil),
+				Checks:  engine.Checks{RecomputeEvery: 1, Report: func(err error) { told = append(told, engine.CheckKind(err)) }},
+			}
+			decks := []engine.Deck{{Library: []string{"Island", "Island"}}, {Library: []string{"Island", "Island"}}}
+			g := mustNewGameFrom(t, cfg, decks)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			var ids []engine.ObjectID
+			for _, name := range []string{"Centaur Courser", "Vigil", "Birds of Paradise", "Birds of Paradise", "Forest", "Forest", "Forest"} {
+				ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
+			}
+			singled = ids[2+tc.singled]
+			order := engine.PutInHand(g, 0, "Savage Order")[0]
+			told = nil
+
+			tc.act(g, order, ids[0])
+			if !slices.Contains(told, "recomputed") {
+				t.Errorf("with a Birds singled out and taken as the other, the checks told %v, want the difference told", told)
+			}
+		})
 	}
 }
