@@ -253,6 +253,49 @@ func cleverImpersonator() *model.OracleCard {
 	})
 }
 
+// TestRule614_12_MasterBiomancerSeesAPermanentAsItWouldExist checks 614.12: with Opalescence on the battlefield, a Phyrexian Arena would be a creature there,
+// so it enters with two +1/+1 counters from Master Biomancer.
+func TestRule614_12_MasterBiomancerSeesAPermanentAsItWouldExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Opalescence")
+	engine.PutOntoBattlefield(g, 0, "Master Biomancer")
+
+	mustCastWithFloatingMana(t, g, 0, "Phyrexian Arena", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustResolveStack(t, g)
+
+	arena := permanentNamed(g, 0, "Phyrexian Arena")
+	if got := g.Counters(arena, engine.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Counters(Phyrexian Arena) = %d, want 2", got)
+	}
+}
+
+// TestRule614_12_WhatEntersTogetherDoesntMakeAPermanentACreatureForMasterBiomancer checks 614.12: Open the Vaults returns Opalescence and Phyrexian Arena at once.
+// Opalescence's effect doesn't exist before the event, so the Arena would be no creature, and enters with no counter from Master Biomancer, whichever of the two enters first.
+func TestRule614_12_WhatEntersTogetherDoesntMakeAPermanentACreatureForMasterBiomancer(t *testing.T) {
+	t.Parallel()
+
+	for _, order := range [][]string{{"Opalescence", "Phyrexian Arena"}, {"Phyrexian Arena", "Opalescence"}} {
+		t.Run(firstOf(order), func(t *testing.T) {
+			t.Parallel()
+
+			g, _ := newTimestampGame(t, order)
+			engine.PutOntoBattlefield(g, 0, "Master Biomancer")
+			for _, name := range order {
+				engine.PutInGraveyard(g, 0, name)
+			}
+
+			mustCastOpenTheVaults(t, g)
+
+			arena := permanentNamed(g, 0, "Phyrexian Arena")
+			if got := g.Counters(arena, engine.CounterKindPlusOnePlusOne); got != 0 {
+				t.Errorf("Counters(Phyrexian Arena) = %d, want 0", got)
+			}
+		})
+	}
+}
+
 // firstOf names the case of an order of entering by the card that enters first.
 func firstOf(order []string) string {
 	return strings.ToLower(strings.ReplaceAll(order[0], " ", "_")) + "_first"

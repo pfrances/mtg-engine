@@ -473,7 +473,8 @@ func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.Left
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForMove]):
-// the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
+// those that read a permanent as it would exist, as Master Biomancer's reads whether it would be a creature, don't see what an effect of a type, Liliana, Death's Majesty's,
+// makes it; all she puts onto the battlefield are creature cards already.
 func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))

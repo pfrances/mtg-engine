@@ -97,7 +97,7 @@ func BeforeEvent(g eventReading) *Before {
 // A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([cardtext.Face].WatchesItself):
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
-// With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's ([NewMoveProcess]).
+// With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewMoveProcess]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
@@ -122,22 +122,33 @@ func ForMove(g moveCollecting, id model.ObjectID, enters layers.ObjectState) []O
 }
 
 // NewMoveProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForMove]).
-// If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy as it would exist on the battlefield
-// (614.12, 707.5); no other move pays for it.
+// The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies.
+// If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy (707.5).
 func NewMoveProcess(g moveCollecting, e model.ProposedMove, enters layers.ObjectState) Process[model.ProposedMove] {
 	r := NewProcess(e, ForMove(g, e.Object, enters))
-	if !slices.ContainsFunc(r.Effects, func(x Of[model.ProposedMove]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {
-		return r
+	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
+		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}
-	entering := enters // a copy of its own, so that only a move that may copy moves it to the heap
-	r.Recollect = func(now model.ProposedMove) ([]Of[model.ProposedMove], bool) {
-		if now.AsCopy == nil {
-			return nil, false
+	entering := enters // a copy of its own, so that only such a move moves it to the heap
+	asEntering := func(now model.ProposedMove) *layers.Row {
+		if now.To != model.ZoneBattlefield {
+			return nil
 		}
 		st := entering
-		st.Controller, st.CopiedFace = now.Controller, CopiedFace(g, now.AsCopy)
-		c := g.CharacteristicsIn(now.Object, st)
-		return AppendOwn[model.ProposedMove](nil, &c, model.ZoneBattlefield, now.Object, now.Controller), true
+		st.Controller = now.Controller
+		if now.AsCopy != nil {
+			st.CopiedFace = CopiedFace(g, now.AsCopy)
+		}
+		return AsItWouldExist(g, now.Object, st)
+	}
+	r.Entering = asEntering
+	if slices.ContainsFunc(r.Effects, func(x Of[model.ProposedMove]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {
+		r.Recollect = func(now model.ProposedMove) ([]Of[model.ProposedMove], bool) {
+			if now.AsCopy == nil {
+				return nil, false
+			}
+			return AppendOwn[model.ProposedMove](nil, asEntering(now).Characteristics, model.ZoneBattlefield, now.Object, now.Controller), true
+		}
 	}
 	return r
 }
