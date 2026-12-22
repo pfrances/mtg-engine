@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/counters"
+	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -56,27 +58,27 @@ func (g *payingPort) Sacrifice(ids ...ObjectID) {
 }
 
 func (g *payingPort) Puttable(p model.ProposedCounters) model.Counters {
-	return g.counters.puttable((*countersPort)(g), p)
+	return counters.Puttable((*countersPort)(g), p)
 }
 
 func (g *payingPort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
-	g.counters.putCountersOn((*countersPort)(g), putter, id, c)
+	counters.PutOn((*countersPort)(g), putter, id, c)
 }
 
 func (g *payingPort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
-	g.counters.removeCounters((*countersPort)(g), id, kind, n)
+	counters.Remove((*countersPort)(g), id, kind, n)
 }
 
 func (g *payingPort) CounterOptions(ids ...ObjectID) []Option {
-	return g.counters.options((*countersPort)(g), ids...)
+	return counters.Options((*countersPort)(g), ids...)
 }
 
 func (g *payingPort) RemoveChosenCounters(chosen []Option) {
-	g.counters.removeChosen((*countersPort)(g), chosen)
+	counters.RemoveChosen((*countersPort)(g), chosen)
 }
 
 func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
-	g.damage.dealDamage((*damagePort)(g), dealt)
+	damage.Deal((*damagePort)(g), dealt)
 }
 
 func (g *payingPort) WaitingTriggers() int         { return g.triggers.waitingCount() }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -49,7 +50,7 @@ func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *combatPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
 
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
-	g.damage.dealDamage((*damagePort)(g), dealt)
+	damage.Deal((*damagePort)(g), dealt)
 }
 func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
 

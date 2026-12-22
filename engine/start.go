@@ -6,6 +6,7 @@ import (
 	"maps"
 	"slices"
 
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
@@ -343,7 +344,7 @@ func putPermanent(g *Game, perm Permanent) error {
 		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
 	for kind, n := range perm.Counters.All() {
-		g.counters.addCounters((*countersPort)(g), id, kind, n)
+		counters.Add((*countersPort)(g), id, kind, n)
 	}
 	g.objects.SetTapped(id, perm.Tapped)
 	g.objects.MarkDamage(id, perm.Damage)

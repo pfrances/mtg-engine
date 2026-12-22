@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -103,5 +104,5 @@ func (g *zoneChangesPort) Attach(id, to ObjectID) {
 }
 
 func (g *zoneChangesPort) EnterWithCounters(id ObjectID, c model.Counters) {
-	g.counters.enterWithCounters((*countersPort)(g), id, c)
+	counters.EnterWith((*countersPort)(g), id, c)
 }

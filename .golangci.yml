@@ -266,6 +266,31 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
+        # Counters are put through the replacement effects and the rules in force, keyword counters get a timestamp, and a proliferating has its player choose.
+        "counters mechanic":
+          files:
+            - "${base-path}/engine/internal/counters/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/counters$
+            - mtg-engine/engine/internal/replacement$
+            - mtg-engine/engine/internal/rules$
+        # Damage reads the characteristics of its sources, and goes through the replacement effects and the rules in force.
+        "damage mechanic":
+          files:
+            - "${base-path}/engine/internal/damage/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/damage$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/replacement$
+            - mtg-engine/engine/internal/rules$
         # The discarding moves cards from a hand to a graveyard and names the choice of which.
         "discarding mechanic":
           files:

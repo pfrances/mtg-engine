@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
@@ -61,7 +62,7 @@ func TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile(t *testing.T) {
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Mowu, Loyal Companion"))
 	exiled := g.Exile()[0]
-	g.counters.putCountersOn((*countersPort)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
+	counters.PutOn((*countersPort)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
 
 	if got := g.objects.Object(exiled).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on Mowu in exile = %d, want 1", got)

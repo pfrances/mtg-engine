@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
@@ -101,7 +102,7 @@ func (g *stateBasedActionsPort) BeginSimultaneous() { g.batch.begin() }
 func (g *stateBasedActionsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 
 func (g *stateBasedActionsPort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
-	g.counters.removeCounters((*countersPort)(g), id, kind, n)
+	counters.Remove((*countersPort)(g), id, kind, n)
 }
 
 func (g *stateBasedActionsPort) RemoveObject(id ObjectID) {
