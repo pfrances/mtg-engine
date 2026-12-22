@@ -24,7 +24,7 @@ func (g *effectsPort) CanApply(source ObjectID, r model.ScopedRulesMod) bool {
 }
 func (g *effectsPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 
-func (g *effectsPort) LayersChanged()     { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *effectsPort) LayersChanged()     { g.layers.Changed() }
 func (g *effectsPort) BeginSimultaneous() { g.batch.begin() }
 func (g *effectsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
 

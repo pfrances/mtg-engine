@@ -21,5 +21,5 @@ func (g *doubleFacedPort) SetTimestamp(id ObjectID, at cardtext.Timestamp) {
 func (g *doubleFacedPort) CountTransformation(id ObjectID) { g.objects.CountTransformation(id) }
 func (g *doubleFacedPort) Record(e model.Event)            { g.batch.record((*batchPort)(g), e) }
 func (g *doubleFacedPort) BeginSimultaneous()              { g.batch.begin() }
-func (g *doubleFacedPort) LayersChanged()                  { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *doubleFacedPort) LayersChanged()                  { g.layers.Changed() }
 func (g *doubleFacedPort) EndSimultaneous()                { g.batch.end((*batchPort)(g)) }

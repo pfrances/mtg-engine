@@ -101,8 +101,8 @@ func TestRule704_5e_ACopyThatIsNotCastCeasesToExist(t *testing.T) {
 	}
 }
 
-// TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners checks 707.12, 108.3: the copy an effect of player 0 makes of a card of player 1 in exile is in exile,
-// and player 1's.
+// TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners checks 707.12, 108.3, 903.3: the copy an effect of player 0 makes of a card of player 1 in exile is in exile,
+// and player 1's, and is no commander, which only a card is.
 func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
 	t.Parallel()
 
@@ -121,8 +121,8 @@ func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
 	mustCastWith(t, g, 0, "Copy It", engine.CastChoices{})
 	mustResolveStack(t, g)
 
-	if copied.Zone != model.ZoneExile || copied.Owner != 1 {
-		t.Errorf("the copy = %+v, want one in exile that player 1 owns", copied)
+	if copied.Zone != model.ZoneExile || copied.Owner != 1 || copied.Commander {
+		t.Errorf("the copy = %+v, want one in exile that player 1 owns, and no commander", copied)
 	}
 }
 

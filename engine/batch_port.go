@@ -15,5 +15,5 @@ func (g *batchPort) CollectTriggered(events []model.Event) {
 func (g *batchPort) UnattachFrom(hosts []ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)
 }
-func (g *batchPort) Unsettled() bool { return g.settling.isUnsettled() }
+func (g *batchPort) Unsettled() bool { return g.settling.isUnsettled(g.layers.Changes()) }
 func (g *batchPort) Settle()         { g.settling.settle((*settlingPort)(g)) }

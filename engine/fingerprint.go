@@ -41,8 +41,8 @@ type writer struct {
 // game writes all the game has come to, a line for each player, card and object and for each other part of the game.
 //
 // It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its replay driver (the journal, how it keeps itself, the act being done), the room it keeps for last known information,
-// how it is being played, and what the layers have computed of it, which they compute again from the rest.
-// The object table writes its cards, objects and zones ([objects.Table.Fingerprint]).
+// how it is being played, how many changes the layers were told of, and what they have computed of it, which they compute again from the rest.
+// The object table writes its cards, objects and zones, and what its cards' abilities can trigger on ([objects.Table.Fingerprint], [objects.Table.FingerprintTriggerKinds]).
 // Its counters, damage, permanents, targeting, zone changes, cast rules and activation mechanics hold nothing.
 // A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
 // with the numbers of modes and targets as the object it is of sees them; it leaves out:
@@ -69,8 +69,8 @@ func (w *writer) game() {
 	g.effects.fingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
 	g.stackResolving.fingerprint((*mechanicWriter)(w))
-	g.settling.fingerprintUnsettled((*mechanicWriter)(w))
-	g.triggers.fingerprintKinds((*mechanicWriter)(w))
+	g.settling.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
+	g.objects.FingerprintTriggerKinds((*mechanicWriter)(w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
 	w.b = hex.AppendEncode(w.b, state)      // in hex, as the fingerprint is text
@@ -83,7 +83,6 @@ func (w *writer) game() {
 	g.objects.Fingerprint((*mechanicWriter)(w))
 	w.line("zones")
 	g.objects.FingerprintZones((*mechanicWriter)(w))
-	g.batch.fingerprintHosts((*mechanicWriter)(w))
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(w))
 	g.batch.fingerprintEvents((*mechanicWriter)(w))
@@ -364,8 +363,6 @@ func (w *writer) parts(p *cardtext.Parts) {
 	w.close()
 	w.bits(uint64(p.Layers))
 	w.bits(uint64(p.Reads))
-	w.flag(p.Loses)
-	w.flag(p.Grants)
 	w.flag(p.GrantsStatics)
 	w.bits(uint64(p.GrantsTriggers))
 }

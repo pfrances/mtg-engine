@@ -17,14 +17,14 @@ import (
 	"mtg-engine/model"
 )
 
-// TestCloneMidBatchKeepsItsOwnLeftHosts checks #103: a game cloned while a batch is open, after permanents left the battlefield, keeps its own list of them
-// (a bestowed or enchanting permanent is unattached from them as the batch closes, 701.3d), so what leaves in one game doesn't unattach what is attached to a permanent in the other.
+// TestCloneMidBatchKeepsItsOwnEvents checks #103: a game cloned while a batch is open, after permanents left the battlefield, keeps its own list of its events
+// (a bestowed or enchanting permanent is unattached from what left as the batch closes, 701.3d), so what leaves in one game doesn't unattach what is attached to a permanent in the other.
 // The white-box test reaches the open batch, which no act leaves open but a choice made in the middle of one.
-func TestCloneMidBatchKeepsItsOwnLeftHosts(t *testing.T) {
+func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	t.Parallel()
 
 	g := mustFingerprintedGame(t)
-	for range 3 { // three hosts leave: the list then has room for a fourth, in its backing array
+	for range 3 { // three leave, each in two events: the list then has room for a fourth's, in its backing array
 		PutOntoBattlefield(g, 1, "Grizzly Bears")
 	}
 	hosts := make([]ObjectID, 0, 5)
@@ -297,7 +297,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.Card.entry":                     "the card's entry in the catalog, or the one a token was created with, which nothing changes",
 	"layers.Object.Entry":                    "the entry of the object's card, as objects.Card.entry",
 	"layers.ObjectState.Becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
-	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([zoneChanges.copiedFace])",
+	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([replacement.CopiedFace])",
 	"objects.Object.ability":                 "what an ability on the stack is, read-only ([objects.Object])",
 	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
 	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",

@@ -212,6 +212,42 @@ func TestRule611_2b_ControlEndsTheMomentKelloggChangesController(t *testing.T) {
 	}
 }
 
+// TestRule611_2b_AnEffectThatEndsEndsTheOneWhoseConditionItMadeTrue checks 611.2b: player 1's Kellogg gave them player 0's Chameleon, a copy of another Kellogg, whose ability
+// then gave them player 0's Grizzly Bears. As player 1's Kellogg leaves, they no longer control Chameleon, so that the second effect ends at once too.
+func TestRule611_2b_AnEffectThatEndsEndsTheOneWhoseConditionItMadeTrue(t *testing.T) {
+	t.Parallel()
+
+	var copied engine.ObjectID
+	cfg, decks := testConfig(t, model.TreasureToken())
+	cfg.Chooser = copyChooser(&copied)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	copied = engine.PutOntoBattlefield(g, 0, kelloggName)
+	copyOfKellogg := mustEnterChameleon(t, g)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	kellogg := engine.PutOntoBattlefield(g, 1, kelloggName)
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	for _, steal := range []struct{ source, target engine.ObjectID }{{kellogg, copyOfKellogg}, {copyOfKellogg, bears}} {
+		var treasures []engine.ObjectID
+		for range 5 {
+			treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, treasureName))
+		}
+		if err := g.ActivateAbility(1, steal.source, kelloggGainsControl, engine.CastChoices{Targets: oneEach(engine.TargetObject(steal.target)), Paid: treasures}); err != nil {
+			t.Fatalf("ActivateAbility(1, %s) returned unexpected error: %v", g.Name(steal.source), err)
+		}
+		mustResolveStack(t, g)
+		if !controls(g, 1, steal.target) {
+			t.Fatalf("Permanents(1) = %q, want %s stolen", permanentNames(g, 1), g.Name(steal.target))
+		}
+	}
+
+	engine.ExilePermanent(g, kellogg)
+
+	if !controls(g, 0, copyOfKellogg) || !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Chameleon and Grizzly Bears back as player 1's Kellogg left", permanentNames(g, 0))
+	}
+}
+
 // TestRule611_2b_ControlLastsAsLongAsKelloggStays checks 611.2b: the effect has no duration but its condition, so the creature is still its thief's on the following turns.
 func TestRule611_2b_ControlLastsAsLongAsKelloggStays(t *testing.T) {
 	t.Parallel()

@@ -36,10 +36,6 @@ func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
 	return g.layers.Copiable((*layersPort)(g), id, form).WatchesItself
 }
 
-func (g *replacementPort) CopiedFace(as *model.EntersAsCopy) *cardtext.Face {
-	return g.zoneChanges.copiedFace((*zoneChangesPort)(g), as)
-}
-
 func (g *replacementPort) WatchesItself(id ObjectID) bool {
 	return g.layers.Copiable((*layersPort)(g), id, g.objects.Object(id).Form).WatchesItself
 }

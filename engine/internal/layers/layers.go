@@ -1,5 +1,5 @@
 // Package layers computes the characteristics and controller of the objects of a game in layers (613), and keeps the order of timestamps they apply in (613.7)
-// and what it deduced of the game. It asks the game for what it reads of it through the interfaces it declares.
+// and what it deduced of the game, and counts the changes to what it reads. It asks the game for what it reads of it through the interfaces it declares.
 package layers
 
 import (
@@ -9,12 +9,14 @@ import (
 	"mtg-engine/model"
 )
 
-// Layers is the layers of a game (613): what they keep of it, which is the clock of the timestamp order (613.7) and what was deduced of the game for a
-// generation of it, and the algorithm that computes characteristics. What they read of the game, they ask it through a [game]; the writer of anything
+// Layers is the layers of a game (613): what they keep of it, which is the clock of the timestamp order (613.7), the count of its changes and what was deduced
+// of the game for a generation of it, and the algorithm that computes characteristics. What they read of the game, they ask it through a [game]; the writer of anything
 // a card's view may read tells them ([Layers.Changed]).
 type Layers struct {
 	// clock is the last timestamp given ([Layers.Tick]).
 	clock cardtext.Timestamp
+	// changes counts the changes to what the layers read of the battlefield ([Layers.Changed]): between two changes, the game is at one generation, which the count names.
+	changes int
 	// derived is what the layers deduce of what they read, for the generation it was deduced at.
 	derived derived
 }
@@ -31,8 +33,6 @@ type reads struct {
 // so a clone shares it, and a table computed while another one is read, as a static ability's filter reads an object off the battlefield, leaves that one whole.
 // None of it is what the game has come to: the fingerprint leaves it out.
 type derived struct {
-	// generation counts the changes to what the layers read of the battlefield ([Layers.Changed]).
-	generation int
 	// layersAt is the generation plus one at which layers, the table of the battlefield, was computed ([Layers.BattlefieldLayers]); 0 before the first.
 	layersAt int
 	layers   []Row
@@ -71,11 +71,23 @@ func (l *Layers) Tick() cardtext.Timestamp {
 	return l.clock
 }
 
-// Fingerprint writes what the layers keep of the game that the fingerprint tells: the clock. What they deduced is no part of what the game has come to.
+// Fingerprint writes what the layers keep of the game that the fingerprint tells: the clock. What they deduced is no part of what the game has come to,
+// nor is how many changes it took.
 func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 
-// Changed starts a new generation: something the layers read of the battlefield has changed, so its table and its summary must be computed again.
-func (l *Layers) Changed() { l.derived.generation++ }
+// Changed tells the layers that something they read of the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
+// and the game settles what the rules make of the change at once (engine's settling), as the count differs from the one it last settled at ([Layers.Changes]).
+// What the layers read of the battlefield changes only where this is called: a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
+// another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended, a player leaving the game,
+// whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first. A [model.Continuous] reads nothing else.
+// Control is one of the continuous effects it reads: it changes with them.
+//
+// The game settles as a batch of events closes, so one must close after each call: whoever makes the change brackets it and calls this before the bracket ends,
+// or records an event after it, as a turn beginning does with its first step. An act that ends with a change not settled is told to the game's checks (engine's Checks.Report).
+func (l *Layers) Changed() { l.changes++ }
+
+// Changes returns how many changes the layers were told of ([Layers.Changed]), by which the game tells whether one happened since it last settled.
+func (l *Layers) Changes() int { return l.changes }
 
 // Characteristics returns the object's characteristics, the only way the engine reads them: those printed on its card (109.3),
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Layers.applyLayers].
@@ -213,14 +225,14 @@ func (l *Layers) PhasedOutController(g interface {
 // What it reads changes only where the table of [Layers.BattlefieldLayers] does; the game's checks compare each summary read from the cache with the one deduced again.
 func (l *Layers) Summary(g summaryGame) Summary {
 	d := &l.derived
-	if d.summaryAt == d.generation+1 {
+	if d.summaryAt == l.changes+1 {
 		if l.sampled(g, &d.reads.summaries) {
 			l.recomputeSummary(g, d.summary)
 		}
 		return d.summary
 	}
 	s := l.summarize(g)
-	d.summary, d.summaryAt = s, d.generation+1
+	d.summary, d.summaryAt = s, l.changes+1
 	return s
 }
 
@@ -263,14 +275,14 @@ func (l *Layers) summarize(g interface {
 // to ~331 µs, 626,654 B and 1,373 allocs; BenchmarkCastSpellUnderDressDown, from ~572 µs, 1,197,963 B and 778 allocs to ~66 µs, 145,985 B and 208.
 func (l *Layers) BattlefieldLayers(g game) []Row {
 	d := &l.derived
-	if d.layersAt == d.generation+1 {
+	if d.layersAt == l.changes+1 {
 		if l.sampled(g, &d.reads.tables) {
 			l.recomputeTable(g, d.layers)
 		}
 		return d.layers
 	}
 	rows := l.Table(g, nil)
-	d.layers, d.layersAt = rows, d.generation+1
+	d.layers, d.layersAt = rows, l.changes+1
 	return rows
 }
 

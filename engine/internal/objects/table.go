@@ -1,5 +1,5 @@
 // Package objects keeps what is in a game and where (400.1): its cards, every object it has had (109.1), with what each object has besides its characteristics,
-// and the lists of the objects in each zone. It applies no rule of its own: what changes an object is the rule of whoever asks the table.
+// the lists of the objects in each zone, and where the abilities of its cards can trigger (113.6). It applies no rule of its own: what changes an object is the rule of whoever asks the table.
 package objects
 
 import (
@@ -26,6 +26,9 @@ type Table struct {
 	exile       []model.ObjectID // in the order the cards were exiled
 	// byOwner holds, for each player, the lists of the zones the game keeps by owner ([ListedByOwner]), of the objects they own.
 	byOwner []ownedZones
+	// triggerKinds are the kinds of events a triggered ability of one of the cards that functions in the zone (113.6) can trigger on, by zone, which [Table.noteTriggers] keeps with each card's own;
+	// not those an effect grants a permanent, which the [layers.Summary] of each generation counts.
+	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Table.keepLastKnown]): slots of a block no object points to yet,
 	// which only this table hands out, so a copy of the table starts with none of them.
 	lastKnownFree []layers.Characteristics
@@ -106,24 +109,49 @@ func (t *Table) Listed(z model.Zone, owner model.PlayerID) []model.ObjectID {
 	return *t.zoneList(z, owner)
 }
 
-// AddCard adds the card to the table and returns its ID; it is in no zone until an object of it is put into one.
-func (t *Table) AddCard(c Card) model.CardID {
+// NewCard adds a card of the definition the player owns, their commander if said (903.3), to the table and returns its ID; it is in no zone until an object of it is put into one.
+func (t *Table) NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) model.CardID {
+	c := Card{entry: def, owner: owner, commander: commander}
+	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
+		t.noteTriggers(&c, f)
+	}
 	t.cards = append(t.cards, c)
 	return model.CardID(len(t.cards) - 1)
 }
 
-// Add adds the new object the spec describes to the table, on top of the list of its zone, and returns its ID.
+// Add adds the new object the spec describes to the table, on top of the list of its zone, and returns its ID. The card of one that enters as a copy has the triggered abilities of the face copied too (707.5).
 // A token being created is in no zone ([ZoneNone]), so in no list.
 func (t *Table) Add(n Spec) model.ObjectID {
 	t.byID = append(t.byID, Object{
 		ObjectState: n.ObjectState, Entry: t.cards[n.Card].entry, IsAbility: n.Ability != nil, Source: n.Source, Timestamp: n.Timestamp,
 		cast: n.Cast, card: n.Card, ability: n.Ability, tapped: n.Tapped, enteredTurn: n.EnteredTurn, sourceTurnedOver: n.SourceTurnedOver,
 	})
+	if n.CopiedFace != nil {
+		t.noteTriggers(&t.cards[n.Card], n.CopiedFace)
+	}
 	id := model.ObjectID(len(t.byID) - 1)
 	if list := t.zoneList(n.Zone, t.Owner(id)); list != nil {
 		*list = append(*list, id)
 	}
 	return id
+}
+
+// noteTriggers notes where the triggered abilities of the face function (113.6), and what they can trigger on, for the card that may have it up, or be a copy of it (707.5).
+func (t *Table) noteTriggers(c *Card, f *cardtext.Face) {
+	for _, h := range f.Abilities {
+		a, ok := h.Def.(*cardtext.TriggeredDef)
+		if !ok {
+			continue
+		}
+		zones, kinds := a.Zones, a.Ability.Kinds()
+		c.triggerZones |= zones
+		c.triggerKinds |= kinds
+		for z := range model.Zone(len(t.triggerKinds)) {
+			if zones.Has(z) {
+				t.triggerKinds[z] |= kinds
+			}
+		}
+	}
 }
 
 // Remove takes the object out of the list of its zone, so that it has ceased to exist (400.7): it stays in the table as it last was.
@@ -256,6 +284,9 @@ func (t *Table) CardTriggers(id model.ObjectID) (model.ZoneSet, model.EventKinds
 	c := &t.cards[t.byID[id].card]
 	return c.triggerZones, c.triggerKinds
 }
+
+// TriggerKinds returns the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on.
+func (t *Table) TriggerKinds(z model.Zone) model.EventKinds { return t.triggerKinds[z] }
 
 // SetTriggered gives the ability on the stack what it was triggered by (603.3) and its value of X (107.3m).
 func (t *Table) SetTriggered(id model.ObjectID, triggering *model.Triggering, x int) {

@@ -15,27 +15,19 @@ type zoneChangesPort Game
 func (g *zoneChangesPort) BeginSimultaneous()   { g.batch.begin() }
 func (g *zoneChangesPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
 func (g *zoneChangesPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
-func (g *zoneChangesPort) HostLeft(id ObjectID) { g.batch.hostLeft(id) }
 
-func (g *zoneChangesPort) NoteTriggers(c objects.Card, f *cardtext.Face) objects.Card {
-	g.triggers.noteTriggers(&c, f)
-	return c
+func (g *zoneChangesPort) NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
+	return g.objects.NewCard(def, owner, commander)
 }
-
-func (g *zoneChangesPort) NoteTriggersOn(c CardID, f *cardtext.Face) {
-	g.triggers.noteTriggers(g.objects.Card(c), f)
-}
-
-func (g *zoneChangesPort) AddCard(c objects.Card) CardID { return g.objects.AddCard(c) }
-func (g *zoneChangesPort) Add(o objects.Spec) ObjectID   { return g.objects.Add(o) }
-func (g *zoneChangesPort) Remove(id ObjectID)            { g.objects.Remove(id) }
-func (g *zoneChangesPort) PutOnBottom(id ObjectID)       { g.objects.PutOnBottom(id) }
-func (g *zoneChangesPort) MarkToken(c CardID)            { g.objects.MarkToken(c) }
-func (g *zoneChangesPort) MarkCopy(c CardID)             { g.objects.MarkCopy(c) }
-func (g *zoneChangesPort) BecomeToken(id ObjectID)       { g.objects.BecomeToken(id) }
-func (g *zoneChangesPort) Exists(id ObjectID) bool       { return g.objects.Exists(id) }
-func (g *zoneChangesPort) IsToken(id ObjectID) bool      { return g.objects.IsToken(id) }
-func (g *zoneChangesPort) IsCopy(id ObjectID) bool       { return g.objects.IsCopy(id) }
+func (g *zoneChangesPort) Add(o objects.Spec) ObjectID { return g.objects.Add(o) }
+func (g *zoneChangesPort) Remove(id ObjectID)          { g.objects.Remove(id) }
+func (g *zoneChangesPort) PutOnBottom(id ObjectID)     { g.objects.PutOnBottom(id) }
+func (g *zoneChangesPort) MarkToken(c CardID)          { g.objects.MarkToken(c) }
+func (g *zoneChangesPort) MarkCopy(c CardID)           { g.objects.MarkCopy(c) }
+func (g *zoneChangesPort) BecomeToken(id ObjectID)     { g.objects.BecomeToken(id) }
+func (g *zoneChangesPort) Exists(id ObjectID) bool     { return g.objects.Exists(id) }
+func (g *zoneChangesPort) IsToken(id ObjectID) bool    { return g.objects.IsToken(id) }
+func (g *zoneChangesPort) IsCopy(id ObjectID) bool     { return g.objects.IsCopy(id) }
 
 func (g *zoneChangesPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id ObjectID) layers.ObjectState {
@@ -64,7 +56,7 @@ func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.Forg
 
 func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
-func (g *zoneChangesPort) LayersChanged()           { g.settling.layersChanged((*settlingPort)(g)) }
+func (g *zoneChangesPort) LayersChanged()           { g.layers.Changed() }
 func (g *zoneChangesPort) RemoveFromCombat(id ObjectID) {
 	g.combat.RemoveFromCombat(id)
 }

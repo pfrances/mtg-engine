@@ -15,7 +15,7 @@ func (g *openingPort) Format() Format  { return g.format }
 
 func (g *openingPort) Lookup(name string) (*cardtext.Entry, bool) { return g.catalog.lookup(name) }
 func (g *openingPort) NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
-	return g.zoneChanges.newCard((*zoneChangesPort)(g), def, owner, commander)
+	return g.objects.NewCard(def, owner, commander)
 }
 
 func (g *openingPort) PutCard(c CardID, to zone, controller PlayerID) ObjectID {

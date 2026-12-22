@@ -23,8 +23,7 @@ type zoneBracketing interface { //nolint:iface // each mechanic declares what it
 
 // cardMaking is what adding a card to the game asks.
 type cardMaking interface {
-	NoteTriggers(c objects.Card, f *cardtext.Face) objects.Card // the card with where the face's triggered abilities may trigger noted on it
-	AddCard(c objects.Card) CardID
+	NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID // in no zone until an object of it is put into one
 }
 
 // objectAdding is what adding an object to the table asks.
@@ -108,7 +107,6 @@ type knowingTogether interface {
 type departing interface {
 	Remove(id ObjectID)           // from its zone's list, so that it ceases to exist
 	RemoveFromCombat(id ObjectID) // 506.4
-	HostLeft(id ObjectID)         // what is attached to it becomes unattached as the batch closes (701.3d)
 }
 
 // takingOut is what taking an object out of its zone asks.
@@ -169,7 +167,6 @@ type counterEntering interface {
 
 // becoming is what the new object a zone change makes is made of.
 type becoming interface {
-	copying
 	Owner(id ObjectID) PlayerID
 	CardOf(id ObjectID) CardID
 	IsCopy(id ObjectID) bool // a copy of a card (707.12)
@@ -178,8 +175,7 @@ type becoming interface {
 
 // arriving is what becomes of the new object in its zone.
 type arriving interface {
-	NoteTriggersOn(c CardID, f *cardtext.Face) // a copied face's (603.2)
-	PutOnBottom(id ObjectID)                   // 401.4
+	PutOnBottom(id ObjectID) // 401.4
 }
 
 // moveMaking is what making a zone change asks.
@@ -237,15 +233,6 @@ type tapping interface {
 // zoneChanges are the changes of zone of the game's objects (400.7).
 type zoneChanges struct{}
 
-// newCard adds a card the owner owns to the game and returns its ID; it is in no zone until an object of it is put into one.
-func (zoneChanges) newCard(g cardMaking, def *cardtext.Entry, owner PlayerID, commander bool) CardID {
-	c := objects.NewCard(def, owner, commander)
-	for _, f := range def.Faces() { // any face it may have up on the stack or the battlefield (712.6e), or as a form (601.3e), has abilities that may trigger
-		c = g.NoteTriggers(c, f)
-	}
-	return g.AddCard(c)
-}
-
 // putCard puts a card that is in no zone yet into the zone, on top of it, as a new object under the controller's control, and returns its ID.
 // For a zone each player has their own of, it is the owner's. Once the card is in a zone, it moves only through [zoneChanges.move].
 func (z zoneChanges) putCard(g cardPutting, c CardID, to zone, controller PlayerID) ObjectID {
@@ -272,7 +259,7 @@ func (zoneChanges) putObject(g objectPutting, o objects.Spec) ObjectID {
 // (111.5, 614.1). The token enters the battlefield as an object does, through [zoneChanges.move], so that the replacement effects that apply to its entering do (614.16)
 // and what triggers on it entering sees it so (603.6a). Made between [eventBatch.begin] and [eventBatch.end], several tokens are created at once.
 func (z zoneChanges) createToken(g tokenCreating, def *cardtext.Entry, controller PlayerID) ObjectID {
-	c := z.newCard(g, def, controller, false)
+	c := g.NewCard(def, controller, false)
 	g.MarkToken(c)
 	id := g.Add(objects.Spec{Zone: zoneNone, Controller: controller, Card: c, EnteredTurn: g.Number(), Timestamp: g.Tick()})
 	return z.move(g, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
@@ -285,7 +272,7 @@ func (z zoneChanges) copyCard(g cardCopying, id ObjectID) ObjectID {
 	if in == zoneBattlefield || in == zoneStack || in == zoneNone || in == zonePhasedOut { // a phased-out permanent is on the battlefield (702.26d)
 		return 0
 	}
-	c := z.newCard(g, g.Entry(id), g.Owner(id), false)
+	c := g.NewCard(g.Entry(id), g.Owner(id), false)
 	g.MarkCopy(c)
 	return z.putCard(g, c, in, g.Owner(id))
 }
@@ -405,7 +392,7 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 	}
 	m.AttachTo = attachTo
 	if to == zoneBattlefield && p.AsCopy != nil {
-		m.Enters.CopiedFace = z.copiedFace(g, p.AsCopy)
+		m.Enters.CopiedFace = replacement.CopiedFace(g, p.AsCopy)
 	}
 	if to == zoneBattlefield && g.IsCopy(id) {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
@@ -419,9 +406,6 @@ func (z zoneChanges) performMove(g moveMaking, pm proposedMove) model.LeftZone {
 		o.Tapped = p.Tapped
 	}
 	moved := z.putObject(g, o)
-	if o.CopiedFace != nil {
-		g.NoteTriggersOn(o.Card, o.CopiedFace)
-	}
 	if to == zoneLibrary && p.Bottom {
 		g.PutOnBottom(moved) // 401.4
 	}
@@ -483,7 +467,6 @@ func (z zoneChanges) takeOut(g takingOut, id ObjectID) {
 	g.Remove(id)
 	if g.Zone(id) == zoneBattlefield {
 		g.RemoveFromCombat(id)
-		g.HostLeft(id)
 		g.LayersChanged()
 	}
 }
@@ -550,7 +533,7 @@ func (zoneChanges) recomputeTogether(g interface {
 
 // setTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it.
 func (zoneChanges) setTapped(g tapping, id ObjectID, tapped bool) {
-	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([settling.changingLayers])
+	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
 	g.SetTapped(id, tapped)

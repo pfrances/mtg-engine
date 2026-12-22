@@ -185,6 +185,31 @@ func TestRule301_5c_AnEquipmentStaysUnattachedWhenItsCreatureLeaves(t *testing.T
 	}
 }
 
+// TestRule701_3d_WhatIsAttachedToEachCreatureLeavingTogetherBecomesUnattached checks 701.3d, 603.10a: of two equipped creatures that leave the battlefield in one event,
+// each Equipment becomes unattached as the event ends, before state-based actions are checked.
+func TestRule701_3d_WhatIsAttachedToEachCreatureLeavingTogetherBecomesUnattached(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	creatures := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
+	equipment := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots"), engine.PutOntoBattlefield(g, 0, "Lightning Greaves")}
+	for i, e := range equipment {
+		mustAttach(t, g, e, creatures[i])
+	}
+
+	engine.Simultaneously(g, func() {
+		for _, id := range creatures {
+			engine.ExilePermanent(g, id)
+		}
+	})
+
+	for _, e := range equipment {
+		if got := g.AttachedTo(e); got != 0 {
+			t.Errorf("AttachedTo(%s) once both equipped creatures left the battlefield = %d, want 0", g.Name(e), got)
+		}
+	}
+}
+
 // TestRule301_5d_ChangingControlOfTheCreatureDoesntUnattachTheEquipment checks 301.5b, 301.5d, 611.2a: control of the creature matters only as the equip ability is activated and resolves:
 // player 0 equips the creature they gained control of with Act of Treason, and the Equipment stays attached, under their control, as the creature returns to its owner.
 func TestRule301_5d_ChangingControlOfTheCreatureDoesntUnattachTheEquipment(t *testing.T) {

@@ -42,8 +42,10 @@ type attachableAsIs interface {
 
 // attachedWriting is how what a permanent is attached to changes, which the layers read.
 type attachedWriting interface {
+	BeginSimultaneous()
+	EndSimultaneous()
+	LayersChanged()
 	SetAttachedTo(id, to model.ObjectID)
-	ChangingLayers() func() // to call once the change is made
 }
 
 // attaching is what attaching asks (701.3a-c).
@@ -161,7 +163,9 @@ func Attach(g attaching, id, to model.ObjectID) bool {
 	if !g.IsPermanent(id) || g.AttachedTo(id) == to || !CanBeAttached(g, id, to) {
 		return false
 	}
-	defer g.ChangingLayers()()
+	g.BeginSimultaneous() // the change and what it has the layers read are one event
+	defer g.EndSimultaneous()
+	defer g.LayersChanged()
 	g.SetAttachedTo(id, to)
 	g.SetTimestamp(id, g.Tick())
 	return true
@@ -205,7 +209,9 @@ func Unattach(g unattaching, id model.ObjectID) {
 	if Bestowed(g, id) {
 		g.EndBestow(id)
 	}
-	defer g.ChangingLayers()()
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	defer g.LayersChanged()
 	g.SetAttachedTo(id, 0)
 }
 

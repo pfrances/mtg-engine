@@ -44,9 +44,9 @@ func (g *attachingPort) Matcher(source ObjectID, you PlayerID) attaching.Enchant
 	return (*attachingView)((*Game)(g).view(source, you))
 }
 
-func (g *attachingPort) ChangingLayers() func() {
-	return g.settling.changingLayers((*settlingPort)(g))
-}
+func (g *attachingPort) BeginSimultaneous() { g.batch.begin() }
+func (g *attachingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *attachingPort) LayersChanged()     { g.layers.Changed() }
 func (g *attachingPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }

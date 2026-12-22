@@ -41,6 +41,13 @@ type fingerprintWriter interface {
 	definitionWriter
 }
 
+// FingerprintTriggerKinds writes the kinds of events a card's ability can trigger on, by zone.
+func (t *Table) FingerprintTriggerKinds(w valueWriter) {
+	for _, kinds := range t.triggerKinds {
+		w.Bits(uint64(kinds))
+	}
+}
+
 // FingerprintOwned writes the lists of the zones the game keeps for player p.
 func (t *Table) FingerprintOwned(w valueWriter, p model.PlayerID) {
 	own := &t.byOwner[p]

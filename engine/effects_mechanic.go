@@ -344,7 +344,7 @@ func (ce *continuousEffects) isGoaded(g effectIDs, id ObjectID) bool {
 // A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
 // The layers read no designation, so the end of one doesn't tell them.
 // It removes an effect whole and never changes one: what is left of an effect used up for some of its objects is a new effect, which takes its place.
-// Every effect it ends starts a new generation, like every effect created ([settling.layersChanged]).
+// Every effect it ends starts a new generation, like every effect created ([layers.Layers.Changed]).
 // It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (a batch closing, leave's bracket,
 // the cleanup step's) makes the bracket join that batch.
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.

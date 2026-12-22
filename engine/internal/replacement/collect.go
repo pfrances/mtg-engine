@@ -5,7 +5,6 @@ import (
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -49,17 +48,6 @@ type movingObject interface {
 type moveCollecting interface {
 	eventReading
 	movingObject
-}
-
-// copying is what reading what an object that enters as a copy would be asks (614.12, 707.5).
-type copying interface {
-	CopiedFace(as *model.EntersAsCopy) *cardtext.Face
-}
-
-// moveReplacing is what starting the replacement of a zone change asks.
-type moveReplacing interface {
-	moveCollecting
-	copying
 }
 
 // asking is how a player makes a choice.
@@ -129,7 +117,7 @@ func ForMove(g moveCollecting, id model.ObjectID, enters layers.ObjectState) []O
 // NewMoveProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForMove]).
 // If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy as it would exist on the battlefield
 // (614.12, 707.5); no other move pays for it.
-func NewMoveProcess(g moveReplacing, e model.ProposedMove, enters layers.ObjectState) Process[model.ProposedMove] {
+func NewMoveProcess(g moveCollecting, e model.ProposedMove, enters layers.ObjectState) Process[model.ProposedMove] {
 	r := NewProcess(e, ForMove(g, e.Object, enters))
 	if !slices.ContainsFunc(r.Effects, func(x Of[model.ProposedMove]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {
 		return r
@@ -140,7 +128,7 @@ func NewMoveProcess(g moveReplacing, e model.ProposedMove, enters layers.ObjectS
 			return nil, false
 		}
 		st := entering
-		st.Controller, st.CopiedFace = now.Controller, g.CopiedFace(now.AsCopy)
+		st.Controller, st.CopiedFace = now.Controller, CopiedFace(g, now.AsCopy)
 		c := g.CharacteristicsIn(now.Object, st)
 		return AppendOwn[model.ProposedMove](nil, &c, model.ZoneBattlefield, now.Object, now.Controller), true
 	}

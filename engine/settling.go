@@ -10,15 +10,9 @@ import (
 // effects that end (611.2b), control that changed (302.6, 506.4) and what a player who left controls (800.4c).
 // It asks the game for each thing that is another's, through the interfaces below.
 
-// settlingBatch is how what happens at once is bracketed (603.2).
-type settlingBatch interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
-	BeginSimultaneous()
-	EndSimultaneous()
-}
-
-// settlingStale is how the layers are told that what they read changed.
-type settlingStale interface {
-	Changed()
+// settlingChanges is what says whether there is something to settle.
+type settlingChanges interface {
+	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
 }
 
 // settlingEffects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
@@ -104,16 +98,11 @@ type settlingExiling interface {
 
 // controlSettling is what settling asks in all.
 type controlSettling interface {
+	settlingChanges
 	settlingEffects
 	settlingNoting
 	settlingExiling
 	settlingStopped
-}
-
-// settlingChanges is what a bracketed change of what the layers read asks.
-type settlingChanges interface {
-	settlingBatch
-	settlingStale
 }
 
 // settlingWriter is what settling writes its state in, for the game's fingerprint.
@@ -129,11 +118,11 @@ type controlled struct {
 	by PlayerID
 }
 
-// settling is what is left to settle and what it was last settled with.
+// settling is when the game last settled and what it was last settled with.
 type settling struct {
-	// unsettled reports that something the layers read changed since the game last settled ([settling.settle]), which the batch that closes next does, whether or not it has an event.
-	// Between acts it is false: the act that changed it closed a batch.
-	unsettled bool
+	// settledAt is how many changes there had been to what the layers read ([layers.Layers.Changes]) as the game last settled ([settling.settle]). While there have been more,
+	// something is left to settle, which the batch that closes next does, whether or not it has an event. Between acts nothing is: the act that made a change closed a batch.
+	settledAt int
 	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under,
 	// with that player: what [settling.noteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []controlled
@@ -147,7 +136,9 @@ func (s *settling) copyInto(into settling) settling {
 }
 
 // fingerprintUnsettled writes whether something is left to settle. Settling is written in two places of the fingerprint: this and the control it noted.
-func (s *settling) fingerprintUnsettled(w settlingWriter) { w.Flag(s.unsettled) }
+func (s *settling) fingerprintUnsettled(w settlingWriter, changes int) {
+	w.Flag(s.isUnsettled(changes))
+}
 
 // fingerprintControl writes the control settling noted.
 func (s *settling) fingerprintControl(w settlingWriter) {
@@ -158,34 +149,8 @@ func (s *settling) fingerprintControl(w settlingWriter) {
 	}
 }
 
-// isUnsettled reports whether something the layers read changed since the game last settled.
-func (s *settling) isUnsettled() bool { return s.unsettled }
-
-// layersChanged starts a new generation of the game: something [layers.Layers.BattlefieldLayers] reads has changed, and its table and its summary must be computed again.
-// What the layers read of the battlefield changes only where it is called: a permanent entering or leaving it ([zoneChanges.putObject], [zoneChanges.takeOut]),
-// in its state, tapped or attached ([zoneChanges.move]), its counters, tapped or untapped, what it is attached to and what its cast made it (attaching.Unattach),
-// a continuous effect created or ended, a player leaving the game,
-// whom the views of the others no longer count as an opponent ([stateBasedActions.leave]), a new turn, whose active player the views list first ([turn.Turn.BeginStep]).
-// A [model.Continuous] reads nothing else. Control is one of the continuous effects it reads: it changes with them.
-// What follows from the change that the rules make at once is applied as the batch closes ([settling.settle]), which [settling.unsettled] says is left to do.
-// A mutator that has no event to record calls it through [settling.changingLayers], which brackets the change so that its own batch closes; [zoneChanges.putObject], [zoneChanges.takeOut] and
-// a turn beginning call it themselves, as they are inside the batch of the event they record, [continuousEffects.endAt] brackets itself and may be called anywhere, and [stateBasedActions.leave] is called as a batch closes.
-func (s *settling) layersChanged(g settlingStale) {
-	g.Changed()
-	s.unsettled = true
-}
-
-// changingLayers opens the bracket of a mutator of what the layers read, and returns the function that closes it: [settling.layersChanged], then the batch ends,
-// so that the batch of the change closes, and the game settles, once the mutator returns, whether or not it records an event, or an action's bracket around it closes it later.
-// A mutator that changes what the layers read defers it as it begins, `defer g.settling.changingLayers((*settlingPort)(g))()`, so that none tells the layers without bracketing,
-// or brackets without telling them.
-func (s *settling) changingLayers(g settlingChanges) func() {
-	g.BeginSimultaneous()
-	return func() {
-		s.layersChanged(g)
-		g.EndSimultaneous()
-	}
-}
+// isUnsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
+func (s *settling) isUnsettled(changes int) bool { return changes != s.settledAt }
 
 // settle applies the consequences the Comprehensive Rules make of a change to the game at once, which aren't state-based actions, as a batch of events closes:
 //   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
@@ -197,7 +162,7 @@ func (s *settling) changingLayers(g settlingChanges) func() {
 // and each pass that ends an effect needs one effect to end, which are finite, so it ends.
 // TODO(#192): a condition is read at every batch close, between the instructions of the resolution that created the effect too, where 611.2b reads it at the end of that resolution.
 func (s *settling) settle(g controlSettling) {
-	s.unsettled = false
+	s.settledAt = g.Changes() // before anything here makes a change, which is settled in its turn
 	g.BatchCloses()
 	was := s.controlledByEffects
 	s.noteControlChanges(g)

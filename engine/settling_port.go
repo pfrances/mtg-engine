@@ -8,10 +8,7 @@ import (
 // settlingPort is the game as settling asks it.
 type settlingPort Game
 
-func (g *settlingPort) BeginSimultaneous() { g.batch.begin() }
-func (g *settlingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
-
-func (g *settlingPort) Changed()     { g.layers.Changed() }
+func (g *settlingPort) Changes() int { return g.layers.Changes() }
 func (g *settlingPort) BatchCloses() { g.effects.endAt((*effectsPort)(g), batchCloses()) }
 
 func (g *settlingPort) ControlChanged() bool { return g.layers.Summary((*layersPort)(g)).Control }
