@@ -52,8 +52,6 @@ type Game struct {
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
 	combat combat.Combat
-	// counters keeps nothing: what it changes is the objects' or the players'.
-	counters counters
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents
 	// targeting keeps nothing: the modes and targets chosen are those of the objects on the stack.

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
@@ -37,15 +38,15 @@ func (g *damagePort) Controller(id ObjectID) PlayerID { return (*Game)(g).contro
 func (g *damagePort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
 
 func (g *damagePort) GiveCounters(putter, p PlayerID, c model.Counters) {
-	g.counters.giveCounters((*countersPort)(g), putter, p, c)
+	counters.Give((*countersPort)(g), putter, p, c)
 }
 
 func (g *damagePort) PutCountersOn(putter PlayerID, id ObjectID, c model.Counters) {
-	g.counters.putCountersOn((*countersPort)(g), putter, id, c)
+	counters.PutOn((*countersPort)(g), putter, id, c)
 }
 
 func (g *damagePort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
-	g.counters.removeCounters((*countersPort)(g), id, kind, n)
+	counters.Remove((*countersPort)(g), id, kind, n)
 }
 
 func (g *damagePort) BeginSimultaneous()   { g.batch.begin() }

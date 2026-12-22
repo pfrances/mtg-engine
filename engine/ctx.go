@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
@@ -364,7 +365,7 @@ func (r *resolution) GainLife(n int, players ...PlayerID) int {
 }
 
 func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
-	if !isCounterKind(kind) {
+	if !counters.IsKind(kind) {
 		return
 	}
 	var proposed []model.ProposedCounters
@@ -373,7 +374,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
 		}
 	}
-	r.g.counters.putCountersAll((*countersPort)(r.g), proposed)
+	counters.PutAll((*countersPort)(r.g), proposed)
 }
 
 func (r *resolution) Goad(ids ...ObjectID) {
@@ -428,10 +429,10 @@ func (r *resolution) MayPayMana(p PlayerID, cost ManaCost) bool {
 	return paying.MayPayMana((*payingPort)(r.g), p, cost, r.object)
 }
 
-func (r *resolution) Proliferate() { r.g.counters.proliferate((*countersPort)(r.g), r.you, r.object) }
+func (r *resolution) Proliferate() { counters.Proliferate((*countersPort)(r.g), r.you, r.object) }
 
 func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
-	if !isCounterKind(kind) {
+	if !counters.IsKind(kind) {
 		return
 	}
 	var proposed []model.ProposedCounters
@@ -440,7 +441,7 @@ func (r *resolution) PutCounters(kind CounterKind, n int, ids ...ObjectID) {
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Object: id, Counters: model.CountersOf(kind, n)})
 		}
 	}
-	r.g.counters.putCountersAll((*countersPort)(r.g), proposed)
+	counters.PutAll((*countersPort)(r.g), proposed)
 }
 
 func (r *resolution) PutOntoBattlefield(ids ...ObjectID) []model.LeftZone {
@@ -523,9 +524,9 @@ func (r *resolution) RemoveUpTo(n int, id ObjectID) int {
 		return 0
 	}
 	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
-	c.Options = r.g.counters.options((*countersPort)(r.g), id)
+	c.Options = counters.Options((*countersPort)(r.g), id)
 	removed := r.choose(r.you, c)
-	r.g.counters.removeChosen((*countersPort)(r.g), removed)
+	counters.RemoveChosen((*countersPort)(r.g), removed)
 	return len(removed)
 }
 

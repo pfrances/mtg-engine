@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
@@ -201,7 +202,7 @@ func GivePoisonCounters(g *Game, p PlayerID, n int) {
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.
 func GetCounters(g *Game, p PlayerID, kind CounterKind, n int) {
 	setUp(g)
-	g.counters.giveCounters((*countersPort)(g), p, p, model.CountersOf(kind, n))
+	counters.Give((*countersPort)(g), p, p, model.CountersOf(kind, n))
 }
 
 // PlayerCounters returns how many counters of the kind the player has.
@@ -219,7 +220,7 @@ func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
 // PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
 func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
 	setUp(g)
-	g.counters.addCounters((*countersPort)(g), id, kind, n)
+	counters.Add((*countersPort)(g), id, kind, n)
 }
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
