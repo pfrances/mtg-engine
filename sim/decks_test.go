@@ -14,23 +14,24 @@ import (
 
 const (
 	commanderPlayers     = 4
-	commanderLibrarySize = 99                           // a Commander deck is 100 cards, the commander apart (903.5a)
+	commanderDeckSize    = 100                          // the cards of a Commander deck, its commanders included (903.5a, 702.124b)
+	commanderLibrarySize = commanderDeckSize - 1        // the library of a deck with one commander
 	maxSpells            = commanderLibrarySize * 5 / 8 // the most spells a library holds, the rest being basic lands
 )
 
-// simulatedDeck is a player's Commander deck (903.5): their commander, and the cards of a library whose other cards are basic lands.
+// simulatedDeck is a player's Commander deck (903.5): their commander, or the two a partner ability pairs (702.124a), and the cards of a library whose other cards are basic lands.
 type simulatedDeck struct {
-	commander string
-	colors    []model.Color // the colors of the commander's color identity, of which the deck has basic lands in turn
-	spells    []string      // sorted by name, at most maxSpells; a deck drawn from the catalog has its nonbasic lands among them (see deckPool)
+	commanders []string
+	colors     []model.Color // the colors of the commanders' color identity, of which the deck has basic lands in turn
+	spells     []string      // sorted by name, at most maxSpells; a deck drawn from the catalog has its nonbasic lands among them (see deckPool)
 }
 
 // simulatedDecks are the decks of the players. Only a deliberate change edits them, in a commit of its own saying that BenchmarkGame's numbers restart,
 // so that a card added to the catalog leaves the seeded games as they are (#198).
 var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	{
-		commander: "Lavinia, Azorius Renegade",
-		colors:    []model.Color{model.ColorWhite, model.ColorBlue},
+		commanders: []string{"Lavinia, Azorius Renegade"},
+		colors:     []model.Color{model.ColorWhite, model.ColorBlue},
 		spells: []string{
 			"Adept Watershaper",
 			"Arcane Signet",
@@ -96,8 +97,8 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 		},
 	},
 	{
-		commander: "Karador, Ghost Chieftain",
-		colors:    []model.Color{model.ColorWhite, model.ColorBlack, model.ColorGreen},
+		commanders: []string{"Karador, Ghost Chieftain"},
+		colors:     []model.Color{model.ColorWhite, model.ColorBlack, model.ColorGreen},
 		spells: []string{
 			"Adept Watershaper",
 			"Anguished Unmaking",
@@ -163,8 +164,8 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 		},
 	},
 	{
-		commander: "Kellogg, Dangerous Mind",
-		colors:    []model.Color{model.ColorBlack, model.ColorRed},
+		commanders: []string{"Kellogg, Dangerous Mind"},
+		colors:     []model.Color{model.ColorBlack, model.ColorRed},
 		spells: []string{
 			"Act of Treason",
 			"Arcane Signet",
@@ -225,8 +226,8 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 		},
 	},
 	{
-		commander: "Elmar, Ulvenwald Informant",
-		colors:    []model.Color{model.ColorRed, model.ColorGreen},
+		commanders: []string{"Elmar, Ulvenwald Informant"},
+		colors:     []model.Color{model.ColorRed, model.ColorGreen},
 		spells: []string{
 			"Act of Treason",
 			"Arcane Signet",
@@ -296,12 +297,20 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 // simulationPartlyWired are the cards the engine plays only in part (model.PartlyWired) that the decks hold on purpose (#178): the decks measure the engine,
 // and were frozen with these cards (#200), so their games stay comparable; a game plays each without what catalog.Missing says it misses.
 // A deck that gets another partly wired card, or a card of a deck that becomes one, is a fault until it is named here.
-// The decks drawn from the catalog hold them too, and no other partly wired card (see deckPool): a card named here is one the daily simulation plays.
+// The decks drawn from the catalog hold them too (see drawnPartlyWired).
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Berserk", "Bolas's Citadel", "Chameleon, Master of Disguise", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
 	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage", "Liliana, the Last Hope",
 	"Silver Surfer, Galactus's Herald", "Suppression Field", "Trumpeting Carnosaur", "Turn to Frog",
 }
+
+// drawnPartlyWired are the partly wired cards the decks drawn from the catalog hold (see deckPool): those of simulationPartlyWired, and others the fixed decks don't get (#379).
+// Each is played without what catalog.Missing says it misses, which is an ability that doesn't happen or a choice not offered, and stops no game.
+// A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
+var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
+	"Bedrock Tortoise", "Desert", "Hostage Taker", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
+	"Servant of the Scale", "Shatterskull Smashing", "Sophina, Spearsage Deserter", "The Ninth Doctor", "Valentin, Dean of the Vein", "Walking Ballista",
+})
 
 // simulationExcluded are cards no deck of simulatedDecks may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,
 // and Omniscience, Humility and Opalescence, which were simply left out in #198. Toxic Deluge and Void Winnower were left out then too, when the agent gave no X and blocked nothing;
@@ -314,22 +323,28 @@ var basicLands = [...]string{ //nolint:gochecknoglobals // a read-only lookup ta
 	model.ColorWhite: "Plains", model.ColorBlue: "Island", model.ColorBlack: "Swamp", model.ColorRed: "Mountain", model.ColorGreen: "Forest",
 }
 
+// designated returns the names of the deck's commanders.
+func (d simulatedDeck) designated() string { return strings.Join(d.commanders, " and ") }
+
+// librarySize returns how many cards the deck's library has: those of the deck but its commanders.
+func (d simulatedDeck) librarySize() int { return commanderDeckSize - len(d.commanders) }
+
 // library returns the deck's Commander library: its spells, in order, then basic lands of the deck's colors in turn.
 func (d simulatedDeck) library() []string {
-	library := make([]string, 0, commanderLibrarySize)
+	library := make([]string, 0, d.librarySize())
 	library = append(library, d.spells...)
-	for i := 0; len(library) < commanderLibrarySize; i++ {
+	for i := 0; len(library) < d.librarySize(); i++ {
 		library = append(library, basicLands[d.colors[i%len(d.colors)]])
 	}
 	return library
 }
 
-// String returns the deck's commander, its spells and its basic lands, as a game's log names them.
+// String returns the deck's commanders, its spells and its basic lands, as a game's log names them.
 func (d simulatedDeck) String() string {
-	return fmt.Sprintf("%s with %s; and %d basic lands of %v", d.commander, strings.Join(d.spells, "; "), commanderLibrarySize-len(d.spells), d.colors)
+	return fmt.Sprintf("%s with %s; and %d basic lands of %v", d.designated(), strings.Join(d.spells, "; "), d.librarySize()-len(d.spells), d.colors)
 }
 
-// mustSimulatedDecks returns the decks of simulatedDecks as the game takes them, each with its commander and a Commander library, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
+// mustSimulatedDecks returns the decks of simulatedDecks as the game takes them, each with its commanders and a Commander library, and stops the test if the decks have a fault, which TestSimulatedDecks lists.
 func mustSimulatedDecks(tb testing.TB) []engine.Deck {
 	tb.Helper()
 
@@ -339,20 +354,20 @@ func mustSimulatedDecks(tb testing.TB) []engine.Deck {
 	return gameDecks(simulatedDecks)
 }
 
-// gameDecks returns the decks as the game takes them, each with its commander and a Commander library.
+// gameDecks returns the decks as the game takes them, each with its commanders and a Commander library.
 func gameDecks(decks [commanderPlayers]simulatedDeck) []engine.Deck {
 	taken := make([]engine.Deck, len(decks))
 	for p, deck := range decks {
-		taken[p] = engine.Deck{Commanders: []string{deck.commander}, Library: deck.library()}
+		taken[p] = engine.Deck{Commanders: deck.commanders, Library: deck.library()}
 	}
 	return taken
 }
 
 // checkSimulatedDecks returns every fault of the decks, one line each, whatever the games use:
-// a break of the deck construction rules of Commander as package legality checks them, on the deck of 99 cards and its commander
-// (903.3 the commander, 903.5a the size, 903.5b singleton, 903.5c the color identity, 903.5d the basic lands, and the Commander card list);
+// a break of the deck construction rules of Commander as package legality checks them, on the deck and its commanders
+// (903.3 and 702.124a the commanders, 903.5a the size, 903.5b singleton, 903.5c the color identity, 903.5d the basic lands, and the Commander card list);
 // a card the decks do without, which the decks drawn from the catalog hold (see deckPool): a land that isn't basic, a card with another way to cast it (split, Adventure, double-faced, prototype), or one of simulationExcluded;
-// a card the engine plays only in part, commander included, that isn't one of simulationPartlyWired;
+// a card the engine plays only in part, commanders included, that isn't one of simulationPartlyWired;
 // and more spells than maxSpells allows, or spells out of order, which would change the libraries without a word.
 func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	tb.Helper()
@@ -364,38 +379,38 @@ func checkSimulatedDecks(tb testing.TB, decks []simulatedDeck) []string {
 	}
 	var faults []string
 	for _, deck := range decks {
-		violations, err := legality.Check(legality.Commander, legality.Deck{Commanders: []string{deck.commander}, Main: deck.library()}, catalog)
+		violations, err := legality.Check(legality.Commander, legality.Deck{Commanders: deck.commanders, Main: deck.library()}, catalog)
 		if err != nil {
-			tb.Fatalf("legality.Check(Commander, the deck of %s) returned unexpected error: %v", deck.commander, err)
+			tb.Fatalf("legality.Check(Commander, the deck of %s) returned unexpected error: %v", deck.designated(), err)
 		}
 		for _, v := range violations {
 			if v.Rule == "" { // a card the catalog doesn't hold, which its reason names
-				faults = append(faults, fmt.Sprintf("the deck of %s holds a card %s", deck.commander, v.Reason))
+				faults = append(faults, fmt.Sprintf("the deck of %s holds a card %s", deck.designated(), v.Reason))
 				continue
 			}
-			faults = append(faults, fmt.Sprintf("the deck of %s breaks %s: %s %q", deck.commander, v.Rule, v.Reason, v.Cards))
+			faults = append(faults, fmt.Sprintf("the deck of %s breaks %s: %s %q", deck.designated(), v.Rule, v.Reason, v.Cards))
 		}
 		if len(deck.spells) > maxSpells {
-			faults = append(faults, fmt.Sprintf("the deck of %s holds %d spells, want at most %d", deck.commander, len(deck.spells), maxSpells))
+			faults = append(faults, fmt.Sprintf("the deck of %s holds %d spells, want at most %d", deck.designated(), len(deck.spells), maxSpells))
 		}
 		if !slices.IsSorted(deck.spells) {
-			faults = append(faults, fmt.Sprintf("the spells of the deck of %s aren't sorted by name", deck.commander))
+			faults = append(faults, fmt.Sprintf("the spells of the deck of %s aren't sorted by name", deck.designated()))
 		}
 		for _, name := range deck.spells {
 			card, ok := oracle[name]
 			switch {
 			case !ok: // legality reports it
 			case card.Front().Types.Has(model.CardTypeLand):
-				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, a land: the decks have basic ones", deck.commander, name))
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, a land: the decks have basic ones", deck.designated(), name))
 			case len(card.Forms()) > 0:
-				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which has another way to cast it: the decks do without", deck.commander, name))
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which has another way to cast it: the decks do without", deck.designated(), name))
 			case slices.Contains(simulationExcluded, name):
-				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, one of simulationExcluded", deck.commander, name))
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, one of simulationExcluded", deck.designated(), name))
 			}
 		}
-		for _, name := range append([]string{deck.commander}, deck.spells...) {
+		for _, name := range slices.Concat(deck.commanders, deck.spells) {
 			if missing := catalog.Missing(name); len(missing) > 0 && !slices.Contains(simulationPartlyWired, name) {
-				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which the engine plays only in part, not one of simulationPartlyWired: it misses %q", deck.commander, name, missing))
+				faults = append(faults, fmt.Sprintf("the deck of %s holds %s, which the engine plays only in part, not one of simulationPartlyWired: it misses %q", deck.designated(), name, missing))
 			}
 		}
 	}
@@ -416,10 +431,10 @@ func TestSimulatedDecksFaults(t *testing.T) {
 	t.Parallel()
 
 	kellogg := func(spells ...string) simulatedDeck {
-		return simulatedDeck{commander: "Kellogg, Dangerous Mind", colors: []model.Color{model.ColorBlack, model.ColorRed}, spells: spells}
+		return simulatedDeck{commanders: []string{"Kellogg, Dangerous Mind"}, colors: []model.Color{model.ColorBlack, model.ColorRed}, spells: spells}
 	}
 	elmar := func(spells ...string) simulatedDeck {
-		return simulatedDeck{commander: "Elmar, Ulvenwald Informant", colors: []model.Color{model.ColorRed, model.ColorGreen}, spells: spells}
+		return simulatedDeck{commanders: []string{"Elmar, Ulvenwald Informant"}, colors: []model.Color{model.ColorRed, model.ColorGreen}, spells: spells}
 	}
 	// Lavinia's deck at its fullest, and a card that fits it and isn't in it, so that one more makes more spells than a deck holds.
 	lavinia := simulatedDecks[0]
@@ -440,7 +455,7 @@ func TestSimulatedDecksFaults(t *testing.T) {
 		{"too many spells", tooMany, 1},
 		{"a land", kellogg("Ancient Tomb", "Demonic Tutor"), 1},
 		{"a card with forms", kellogg("Demonic Tutor", "Phyrexian Fleshgorger"), 1},
-		{"an excluded card", simulatedDeck{commander: lavinia.commander, colors: lavinia.colors, spells: []string{"Brainstorm", "Humility"}}, 1},
+		{"an excluded card", simulatedDeck{commanders: lavinia.commanders, colors: lavinia.colors, spells: []string{"Brainstorm", "Humility"}}, 1},
 		{"an off-color card", kellogg("Brainstorm", "Demonic Tutor"), 1},
 		{"a duplicate", kellogg("Demonic Tutor", "Demonic Tutor"), 1},
 		{"a card missing from the catalog", kellogg("Black Lotus", "Demonic Tutor"), 1},
@@ -451,7 +466,7 @@ func TestSimulatedDecksFaults(t *testing.T) {
 			t.Parallel()
 
 			if got := checkSimulatedDecks(t, []simulatedDeck{test.deck}); len(got) != test.want {
-				t.Errorf("checkSimulatedDecks(the deck of %s with %d spells) = %q, want %d faults", test.deck.commander, len(test.deck.spells), got, test.want)
+				t.Errorf("checkSimulatedDecks(the deck of %s with %d spells) = %q, want %d faults", test.deck.designated(), len(test.deck.spells), got, test.want)
 			}
 		})
 	}
