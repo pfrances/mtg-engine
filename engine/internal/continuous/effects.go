@@ -7,7 +7,6 @@ import (
 	"cmp"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
@@ -75,20 +74,6 @@ type creation interface {
 	batch
 }
 
-// shieldWatching is what telling which damage a shield applies to asks (615.7).
-type shieldWatching interface {
-	View(source model.ObjectID, you model.PlayerID) model.View
-	Controller(id model.ObjectID) model.PlayerID
-}
-
-// shieldChoices is what having the players choose which damage their shields prevent asks (615.7, 101.4).
-type shieldChoices interface {
-	shieldWatching
-	Active() model.PlayerID
-	APNAPRank(active, p model.PlayerID) int
-	Chosen(c choosing.Choice) []int
-}
-
 // handSizeRules is what a player's maximum hand size asks: the rules in force about maximum hand sizes (402.2).
 type handSizeRules interface {
 	HandSizeRules() []rules.Rule[model.HandSizeRule]
@@ -112,19 +97,6 @@ type Effects struct {
 	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
-}
-
-// shieldLimit is the most of one damage the shield of the effect prevents, as the player it is around chose (615.7).
-type shieldLimit struct {
-	from cardtext.EffectID
-	most int
-}
-
-// shieldedDamage is the damage events of a batch a shield applies to, those of damage.Deal by index, with the player who chooses which of it the shield prevents.
-type shieldedDamage struct {
-	k       int // the shield, by index of [Effects].effects
-	events  []int
-	chooser model.PlayerID
 }
 
 // writer is how the effects and designations are written in the fingerprint of the game.
@@ -450,75 +422,6 @@ func (*Effects) noneLeft(g existing, e *effect) bool {
 		}
 	}
 	return true
-}
-
-// ChooseShielded has the player a prevention shield is around, or its permanent's controller, choose which damage the shield prevents (615.7), for each shield that applies
-// to damage from two or more sources, dealt at once, and more than what is left of it: the options are the damage, each one its source with its amount, and as many are chosen
-// as the shield has left, each option no more times than its amount. The choices are made in APNAP order of the players (101.4), those of one player in the order of the shields.
-// Each event then prevents no more with the shield than what was chosen for it, within what damage.Deal lets an effect prevent.
-// Damage that can't be prevented asks nothing (615.12), as the shield prevents none of it, which damage.Deal sees to.
-// TODO(#297, 615.7): the choice is made from the amounts the events propose as the batch starts, so that damage a doubling applied before the shield makes bigger is limited to the amount chosen.
-func (ce *Effects) ChooseShielded(g shieldChoices, events []replacement.Process[model.ProposedDamage]) {
-	var shielded []shieldedDamage
-	for k := range ce.effects {
-		if d, ok := ce.shieldedDamage(g, k, events); ok {
-			shielded = append(shielded, d)
-		}
-	}
-	slices.SortStableFunc(shielded, func(a, b shieldedDamage) int {
-		return g.APNAPRank(g.Active(), a.chooser) - g.APNAPRank(g.Active(), b.chooser)
-	})
-	limits := make([][]shieldLimit, len(events))
-	for _, d := range shielded {
-		options := make([]choosing.Option, len(d.events))
-		for j, i := range d.events {
-			options[j] = choosing.Option{Kind: choosing.OptionKindObject, Object: events[i].Event.Source, Number: events[i].Event.Amount}
-		}
-		affected, _ := events[d.events[0]].Event.Affected()
-		left := ce.effects[d.k].shield
-		chosen := g.Chosen(choosing.Choice{Player: d.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true})
-		for j, i := range d.events {
-			limits[i] = append(limits[i], shieldLimit{from: ce.effects[d.k].ID, most: choosing.TimesChosen(chosen, j)})
-		}
-	}
-	for i := range events {
-		if len(limits[i]) > 0 {
-			events[i].Prevent = limitedBy(limits[i], events[i].Prevent)
-		}
-	}
-}
-
-// shieldedDamage returns the events the shield of the effect, by index, applies to, if it is one that prevents damage from two or more of them, more than what is left of it.
-func (ce *Effects) shieldedDamage(g shieldWatching, k int, events []replacement.Process[model.ProposedDamage]) (shieldedDamage, bool) {
-	e := &ce.effects[k]
-	d := shieldedDamage{k: k}
-	total := 0
-	if e.shield == 0 {
-		return d, false
-	}
-	for i := range events {
-		j := slices.IndexFunc(events[i].Effects, func(x replacement.Of[model.ProposedDamage]) bool { return x.From == e.ID })
-		if j < 0 || !events[i].Effects[j].Replacement.Applies(g.View(events[i].Effects[j].Source, events[i].Effects[j].You), events[i].Event) {
-			continue
-		}
-		d.events, total = append(d.events, i), total+events[i].Event.Amount
-		if affected, player := events[i].Event.Affected(); affected != 0 {
-			d.chooser = g.Controller(affected)
-		} else {
-			d.chooser = player
-		}
-	}
-	return d, len(d.events) >= 2 && total > e.shield
-}
-
-// limitedBy returns the prevention of damage, prevent, limited for each shield of the limits to the most chosen for it.
-func limitedBy(limits []shieldLimit, prevent replacement.Prevention[model.ProposedDamage]) replacement.Prevention[model.ProposedDamage] {
-	return func(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
-		if i := slices.IndexFunc(limits, func(l shieldLimit) bool { return l.from == x.From }); i >= 0 {
-			after.Amount = before.Amount - min(before.Amount-after.Amount, limits[i].most)
-		}
-		return prevent(g, x, before, after)
-	}
 }
 
 // ReduceShield reduces the shield of the effect that has the id, which hasn't ended, by the damage it has prevented (615.7): once nothing is left of it, it is used up,

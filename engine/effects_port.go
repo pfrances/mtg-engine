@@ -37,14 +37,6 @@ func (g *effectsPort) ViewOfTable(source ObjectID, you PlayerID, table []layers.
 	return (*Game)(g).viewOfTable(nil, source, you, table)
 }
 
-func (g *effectsPort) View(source ObjectID, you PlayerID) model.View {
-	return (*Game)(g).view(source, you)
-}
-func (g *effectsPort) Controller(id ObjectID) PlayerID  { return (*Game)(g).controller(id) }
-func (g *effectsPort) Active() PlayerID                 { return g.turn.Active() }
-func (g *effectsPort) APNAPRank(active, p PlayerID) int { return g.players.APNAPRank(active, p) }
-func (g *effectsPort) Chosen(c Choice) []int            { return (*Game)(g).chosen(c) }
-
 func (g *effectsPort) HandSizeRules() []rules.Rule[model.HandSizeRule] {
 	return rules.InForce[model.HandSizeRule]((*rulesPort)(g))
 }

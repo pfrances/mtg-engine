@@ -224,23 +224,24 @@ func TestRule615_7_NoChoiceIsAskedWhenTheShieldCoversTheDamage(t *testing.T) {
 	}
 }
 
-// TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource checks 615.7: the damage of one source dealt at once, exceeding the shield, leaves nothing to choose between.
+// TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource checks 615.7: the damage of one source dealt at once, exceeding the shield, leaves nothing to choose between:
+// player 1's Twinflame Tyrant deals player 0 6 damage, of which the shield prevents 3.
 func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
 	t.Parallel()
 
 	var asked []engine.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	tyrant := engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
 	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
 
-	if got := g.Life(0); len(asked) != 0 || got != 40 {
-		t.Errorf("choices asked = %+v, Life(0) = %d, want none and 40", asked, got)
+	if got := g.Life(0); len(asked) != 0 || got != 37 {
+		t.Errorf("choices asked = %+v, Life(0) = %d, want none and 37", asked, got)
 	}
 }
 
@@ -366,8 +367,8 @@ func TestRule616_1e_ThePlayerOrdersTheShieldAndTheDoubling(t *testing.T) {
 }
 
 // TestRule615_3_AShieldUsedUpByDamageDealtAtOnceNoLongerApplies checks 615.3, 615.7, 616.1: on player 1's turn, player 0 casts Shieldmate's Blessing at themselves,
-// and player 1 attacks them with Hill Giant, then Twinflame Tyrant (3 power each). The two effects apply to each damage. Player 0 orders them for the Giant's, the shield first,
-// which prevents its 3 damage and is used up; then only the doubling applies to the Tyrant's, which player 0 isn't asked to order, and which is dealt as 6.
+// and player 1 attacks them with Hill Giant, then Twinflame Tyrant (3 power each). The two effects apply to each damage. Player 0 orders them for both, the shield first,
+// before the shield applies. It then prevents the Giant's 3 damage, as the choice defaults, and is used up: only the doubling applies to the Tyrant's, which is dealt as 6.
 func TestRule615_3_AShieldUsedUpByDamageDealtAtOnceNoLongerApplies(t *testing.T) {
 	t.Parallel()
 
@@ -385,11 +386,267 @@ func TestRule615_3_AShieldUsedUpByDamageDealtAtOnceNoLongerApplies(t *testing.T)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
 
-	if want := [][]string{{doubleText, shieldText}}; !reflect.DeepEqual(offered, want) {
-		t.Errorf("effects offered to order = %q, want %q: once used up, the shield is no longer one", offered, want)
+	if want := [][]string{{doubleText, shieldText}, {doubleText, shieldText}}; !reflect.DeepEqual(offered, want) {
+		t.Errorf("effects offered to order = %q, want %q: one choice for each damage, the shield not yet used", offered, want)
 	}
 	if got, want := g.Life(0), life-6; got != want {
 		t.Errorf("Life(0) = %d, want %d: the Giant's damage prevented, the Tyrant's doubled", got, want)
+	}
+}
+
+// TestRule615_7_TheShieldPreventsOfEachDamageWhatItIsAsTheShieldApplies checks 615.7, 616.1, 616.1f: player 0, shielded for 3, is attacked by Grizzly Bears (2) and Vampire
+// Nighthawk (2, lifelink) under Twinflame Tyrant, and orders the two effects for each damage. Which damage the shield prevents is chosen once they have, of the damage as it is
+// as the shield applies to it: doubled where the doubling was ordered first, so that all 3 can be of the Nighthawk's 4, and as proposed where the shield was.
+func TestRule615_7_TheShieldPreventsOfEachDamageWhatItIsAsTheShieldApplies(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		shieldFirst  []int // the orderings, by the order asked, that put the shield first
+		amounts      []int // the Bears', then the Nighthawk's
+		offered      []int
+		lost, gained int
+	}{
+		{name: "both_doubled_first", amounts: []int{0, 3}, offered: []int{4, 4}, lost: 5, gained: 1},
+		{name: "the_shield_first_on_the_bears", shieldFirst: []int{0}, amounts: []int{0, 3}, offered: []int{2, 4}, lost: 5, gained: 1},
+		{name: "default", offered: []int{4, 4}, lost: 5, gained: 4},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			g := shieldedPlayerAttackedUnderATyrant(t, orderingThenPreventing(&asked, doubleText, tc.shieldFirst, tc.amounts), "Grizzly Bears", "Vampire Nighthawk")
+
+			if got, want := offeredAmounts(asked), [][]int{tc.offered}; !reflect.DeepEqual(got, want) {
+				t.Errorf("amounts offered to the shield = %v, want %v", got, want)
+			}
+			if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{40 - tc.lost, 40 + tc.gained}; got != want {
+				t.Errorf("Life(0), Life(1) = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+// TestRule615_7_TheShieldIsSplitOnceAmongAllTheDamageWaitingForIt checks 615.7: player 0, shielded for 3, is attacked by Typhoid Rats (1), Grizzly Bears (2) and
+// Vampire Nighthawk (2), and has the shield prevent the Rats' 1 and the Bears' 2, none of the Nighthawk's: they are asked once, and that is what it prevents of each.
+func TestRule615_7_TheShieldIsSplitOnceAmongAllTheDamageWaitingForIt(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, orderingThenPreventing(&asked, doubleText, nil, []int{1, 2, 0}))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	var attacks []engine.Attack
+	var sources []engine.ObjectID
+	for _, name := range []string{"Typhoid Rats", "Grizzly Bears", "Vampire Nighthawk"} {
+		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	for _, a := range attacks {
+		sources = append(sources, a.Attacker)
+	}
+	if len(asked) > 0 {
+		var offered []engine.ObjectID
+		for _, o := range asked[0].Options {
+			offered = append(offered, o.Object)
+		}
+		if !slices.Equal(offered, sources) {
+			t.Errorf("sources offered to the shield = %v, want %v", offered, sources)
+		}
+	}
+	if got, want := offeredAmounts(asked), [][]int{{1, 2, 2}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("amounts offered to the shield = %v, want %v", got, want)
+	}
+	if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{40 - 2, 42}; got != want {
+		t.Errorf("Life(0), Life(1) = %v, want %v: the Nighthawk's damage dealt, the others' prevented", got, want)
+	}
+}
+
+// TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept checks 615.7: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and Hill Giant (3),
+// and has the first shield prevent the Giant's 3. That binds, so the second shield has only the Bears' damage to apply to, and prevents it: player 0 is asked once.
+func TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked, 0, 3))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Life(0); len(asked) != 1 || got != 40 {
+		t.Errorf("choices asked = %d, Life(0) = %d, want 1 and 40: the two shields prevent all 5 damage", len(asked), got)
+	}
+}
+
+// TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield checks 615.7, 616.1: player 0, shielded twice for 3, is attacked by Grizzly Bears (2) and Hill
+// Giant (3), and applies the first shield first to the Bears' damage and the second first to the Giant's. The first shield's split, 2 and 1, is of the Bears' damage and
+// of the Giant's, which waits for the second shield: that one then prevents all 3 of the Giant's.
+func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	var ordered int
+	prevent := preventingDamage(&asked, 2, 1)
+	g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionApplyReplacement {
+			ordered++
+			return []int{min(ordered-1, len(c.Options)-1)}
+		}
+		chosen, _ := prevent.Choose(g, c)
+		return chosen
+	}})
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got, want := offeredAmounts(asked), [][]int{{2, 3}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("amounts offered to the shields = %v, want %v", got, want)
+	}
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40", got)
+	}
+}
+
+// TestRule615_6_DamageAlreadyPreventedIsNotOfferedToTheShield checks 615.6, 615.7: player 0, shielded for 3 and under Eerie Interference, is attacked by Grizzly Bears (2),
+// Hill Giant (3) and Vampire Nighthawk (2), and applies Eerie Interference first to the Giant's damage, which then never happens: the shield's choice is of the two left.
+func TestRule615_6_DamageAlreadyPreventedIsNotOfferedToTheShield(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, orderingThenPreventing(&asked, eerieText, []int{0, 2}))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	var attacks []engine.Attack
+	for _, name := range []string{"Grizzly Bears", "Hill Giant", "Vampire Nighthawk"} {
+		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castEerieInterference(t, g, 0)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got, want := offeredAmounts(asked), [][]int{{2, 2}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("amounts offered to the shield = %v, want %v", got, want)
+	}
+}
+
+// TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects checks 101.4, 615.7, 616.1: on player 1's turn, player 1's Hill Giant, shielded, attacks
+// player 0, shielded too, with two more creatures under Twinflame Tyrant, and is blocked by two Grizzly Bears. Player 1, the active player, chooses which damage their shield
+// prevents before player 0 orders the effects on their own damage and chooses for theirs.
+func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.PlayerID
+	var purposes []model.Action
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if a := c.Purpose.Action; a == model.ActionPreventDamage || a == model.ActionApplyReplacement {
+			asked, purposes = append(asked, c.Player), append(purposes, a)
+		}
+		return nil
+	}})
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	left := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	right := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	nighthawk := engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // no longer summoning sick
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetObject(giant))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	passAll(g)
+	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: left, Attacker: giant}, engine.Block{Blocker: right, Attacker: giant})
+	mustPassUntil(t, g, 5, engine.StepEndOfCombat)
+
+	if want := []engine.PlayerID{1, 0, 0, 0}; !slices.Equal(asked, want) {
+		t.Errorf("players asked = %v, want %v", asked, want)
+	}
+	order, prevent := model.ActionApplyReplacement, model.ActionPreventDamage
+	if want := []model.Action{prevent, order, order, prevent}; !slices.Equal(purposes, want) {
+		t.Errorf("choices asked = %v, want %v", purposes, want)
+	}
+}
+
+// TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented checks 615.12, 615.7: on player 1's turn, player 0, shielded for 3, casts Stomp, after which damage can't be
+// prevented this turn, and is attacked by Grizzly Bears (2) and Hill Giant (3): the shield prevents none of it, and nothing is chosen.
+func TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustPassToPlayer(t, g, 0)
+	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))},
+		engine.ColorColorless, R)
+	resolveStack(t, g)
+	life := g.Life(0)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got := g.Life(0); len(asked) != 0 || got != life-5 {
+		t.Errorf("choices asked = %+v, Life(0) = %d, want none and %d", asked, got, life-5)
+	}
+}
+
+// TestRule615_9_DamageTheShieldDoesntApplyToIsNotOfferedToIt checks 615.9, 615.7: player 0 has a shield of 3 against the damage of sources other than player 1's Grizzly Bears,
+// which attack them with two Vampire Nighthawks: the shield's choice is of the Nighthawks' damage alone. No card of the catalog limits a shield to some sources, so it is created directly.
+func TestRule615_9_DamageTheShieldDoesntApplyToIsNotOfferedToIt(t *testing.T) {
+	t.Parallel()
+
+	var asked []engine.Choice
+	g := newThreePlayerGame(t, preventingDamage(&asked))
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	var attacks []engine.Attack
+	for _, name := range []string{"Grizzly Bears", "Vampire Nighthawk", "Vampire Nighthawk"} {
+		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+	}
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	bears := attacks[0].Attacker
+	shield := model.PreventTheNext(shieldText, 3, model.RecipientPlayer(0))
+	shield.Replacements[0].Effect = model.PreventDamage(shieldText, func(_ model.View, d model.ProposedDamage) bool { return d.Source != bears })
+	engine.Create(g, bears, 0, model.UntilEndOfTurn, shield)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+	if got, want := offeredAmounts(asked), [][]int{{2, 2}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("amounts offered to the shield = %v, want %v", got, want)
 	}
 }
 
@@ -486,4 +743,64 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 			engine.Create(g, giant, 0, model.UntilEndOfTurn, tt.c(giant))
 		})
 	}
+}
+
+// orderingThenPreventing returns a chooser that orders the other effect first on every damage but those of shieldFirst, by the order they are asked, where it orders the shield first,
+// and records the choices of which damage a shield prevents, each answered with the amounts of the same index among answers: with none left, the default choice.
+func orderingThenPreventing(asked *[]engine.Choice, other string, shieldFirst []int, answers ...[]int) engine.Chooser {
+	var ordered int
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionApplyReplacement {
+			first := other
+			if slices.Contains(shieldFirst, ordered) {
+				first = shieldText
+			}
+			ordered++
+			return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Text == first })}
+		}
+		if c.Purpose.Action != model.ActionPreventDamage {
+			return nil
+		}
+		*asked = append(*asked, c)
+		if len(*asked) > len(answers) {
+			return nil
+		}
+		var chosen []int
+		for i, n := range answers[len(*asked)-1] {
+			chosen = append(chosen, slices.Repeat([]int{i}, n)...)
+		}
+		return chosen
+	}}
+}
+
+// shieldedPlayerAttackedUnderATyrant has player 0 cast Shieldmate's Blessing at themselves on player 1's turn, with player 1's Twinflame Tyrant on the battlefield, which doubles
+// the damage of player 1's sources to them, and player 1 attack them with the creatures, declared in that order. It returns the game once combat damage is dealt.
+func shieldedPlayerAttackedUnderATyrant(t *testing.T, chooser engine.Chooser, creatures ...string) *engine.Game {
+	t.Helper()
+
+	g := newThreePlayerGame(t, chooser)
+	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
+	attacks := make([]engine.Attack, len(creatures))
+	for i, name := range creatures {
+		attacks[i] = engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0}
+	}
+	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassToPlayer(t, g, 0)
+	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, attacks...)
+	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	return g
+}
+
+// offeredAmounts returns the amounts of the options of each choice.
+func offeredAmounts(asked []engine.Choice) [][]int {
+	amounts := make([][]int, len(asked))
+	for i, c := range asked {
+		for _, o := range c.Options {
+			amounts[i] = append(amounts[i], o.Number)
+		}
+	}
+	return amounts
 }

@@ -118,33 +118,55 @@ func TestReplacementEffectsOfResolutionsAreOfferedInTheOrderTheyWereCreated(t *t
 	}
 }
 
-// TestAPlayersShieldsAreChosenForInTheOrderTheyWereCreated checks #277: player 0 casts Shieldmate's Blessing at themselves, and Ancient Tomb's 2 damage leaves 1 of
-// that shield, then casts it again. Grizzly Bears and Hill Giant attack them: they choose what the older shield prevents, 1, before what the newer one does, 3.
-func TestAPlayersShieldsAreChosenForInTheOrderTheyWereCreated(t *testing.T) {
+// TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem checks 616.1, 615.7: player 0 casts Shieldmate's Blessing at themselves, and Ancient Tomb's 2 damage
+// leaves 1 of that shield, then casts it again. Grizzly Bears and Hill Giant attack them, and they order the two shields on each damage. With the older one first, they choose
+// what it prevents, 1, then what the newer one does, 3. With the newer one first, they choose what it prevents, and the older one is left one damage, with nothing to choose.
+func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
-	g := newThreePlayerGame(t, preventingDamage(&asked))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustPassToPlayer(t, g, 0)
-	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
-	mustPassToPlayer(t, g, 0)
-	mustTapForMana(t, g, 0, tomb)
-	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
-	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
-
-	var left []int
-	for _, c := range asked {
-		left = append(left, c.Least)
+	tests := []struct {
+		name  string
+		first int // the shield applied first, of the two offered in the order they were created
+		want  []int
+	}{
+		{name: "the_older_first", first: 0, want: []int{1, 3}},
+		{name: "the_newer_first", first: 1, want: []int{3}},
 	}
-	if want := []int{1, 3}; !slices.Equal(left, want) {
-		t.Errorf("damage left of the shields chosen for, in order = %v, want %v", left, want)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked []engine.Choice
+			prevent := preventingDamage(&asked)
+			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+				if c.Purpose.Action == model.ActionApplyReplacement {
+					return []int{tc.first}
+				}
+				chosen, _ := prevent.Choose(g, c)
+				return chosen
+			}})
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+			tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
+			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassToPlayer(t, g, 0)
+			castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+			mustPassToPlayer(t, g, 0)
+			mustTapForMana(t, g, 0, tomb)
+			castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+			mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+
+			var left []int
+			for _, c := range asked {
+				left = append(left, c.Least)
+			}
+			if !slices.Equal(left, tc.want) {
+				t.Errorf("damage left of the shields chosen for, in order = %v, want %v", left, tc.want)
+			}
+		})
 	}
 }
 
