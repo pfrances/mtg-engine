@@ -170,7 +170,7 @@ func (r *stackResolving) resolveAura(g auraSpellResolving, id ObjectID) {
 // resolves is false if it has targets and none is.
 func (*stackResolving) legalTargets(g targetsRechecking, id ObjectID, ability objects.OnStack, v *view) (legal [][]Target, resolves bool) {
 	cast := g.Cast(id)
-	instances := targetInstances(ability.Announcement(g.Triggering(id)), cast.Modes)
+	instances := ability.Announcement(g.Triggering(id)).TargetInstances(cast.Modes)
 	legal = make([][]Target, len(cast.Targets))
 	chosen, left := 0, 0
 	for i, targets := range cast.Targets {

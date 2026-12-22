@@ -146,7 +146,7 @@ func (tg targeting) announce(g announcing, source ObjectID, ability objects.OnSt
 	} else if !announcement.Modal || !legalModes(announcement, choices.Modes, v.Cards()) {
 		return CastChoices{}, ErrIllegalModes
 	}
-	if err := tg.checkTargets(g, targetInstances(announcement, choices.Modes), choices.Targets, v, 0); err != nil {
+	if err := tg.checkTargets(g, announcement.TargetInstances(choices.Modes), choices.Targets, v, 0); err != nil {
 		return CastChoices{}, err
 	}
 	return choices, nil

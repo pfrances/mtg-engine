@@ -38,18 +38,6 @@ func legalModes(a model.Announcement, modes []int, v model.View) bool {
 	return true
 }
 
-// targetInstances returns the instances of the word "target" in the modes, a mode chosen several times being as if it appeared as many times (700.2d).
-func targetInstances(a model.Announcement, modes []int) []model.TargetInstance {
-	if len(modes) == 1 {
-		return a.Modes[modes[0]].Targets
-	}
-	var instances []model.TargetInstance
-	for _, m := range modes {
-		instances = append(instances, a.Modes[m].Targets...)
-	}
-	return instances
-}
-
 // ModeOption is [choosing.ModeOption].
 type ModeOption = choosing.ModeOption
 
