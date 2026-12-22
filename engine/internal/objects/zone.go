@@ -2,7 +2,7 @@ package objects
 
 import "mtg-engine/model"
 
-// ZoneNone is where a token is as it is created (111.1), before it enters the battlefield: no zone, so that it enters as any object does.
+// ZoneNone is where a token is as it is created (111.1), before it is put into a zone: no zone, so that it enters as any object does.
 const ZoneNone model.Zone = 0
 
 // ZonePhasedOut is the zone of a phased-out permanent as far as the game can tell: none. Phased out is a status (110.5), which [Object.Phased] details;
