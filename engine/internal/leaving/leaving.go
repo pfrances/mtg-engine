@@ -85,9 +85,16 @@ type leftControl interface {
 	HasLeft(p model.PlayerID) bool
 }
 
+// controlKeeping is how an object that would change to the control of a player who left doesn't (800.4b).
+type controlKeeping interface {
+	SetController(id model.ObjectID, p model.PlayerID) // the one no effect has changed
+	LayersChanged()
+}
+
 // leftControlExiling is what exiling what left players control asks (800.4c).
 type leftControlExiling interface {
 	leftControl
+	controlKeeping
 	exilingObjects
 }
 
@@ -164,19 +171,34 @@ func phasedOutControlledBy(g phasedControlReading, p model.PlayerID) []model.Obj
 // 800.4a ended the effects the player controlled the permanents with, and removed the objects they owned, but a permanent they didn't own that another player controlled stays
 // with that player until their effect ends. A phased-out one it ends for is exiled too if it would phase in under that player (702.26n). They are exiled together, once each is found.
 // changed are those permanents with who controlled each before. A permanent whose controller didn't change isn't controlled by a player who has left:
-// effects give such a player nothing (800.4a, 800.4b).
-// TODO(#374): each is known as controlled by the player who left, where 800.4b and 800.4c have it be the one who had it until the effect ended, c.By().
+// effects give such a player nothing (800.4a, 800.4b). What would change to the control of one doesn't (800.4b, [keepControl]), so each is exiled from the control of the
+// player who had it, and is last known as theirs (608.2h, 603.10a).
 func ExileWhatLeftPlayersControl(g leftControlExiling, changed []objects.Controlled) {
 	var exiled, phasedOut []model.ObjectID
+	var kept []objects.Controlled
 	for _, c := range changed {
 		switch {
 		case g.IsPermanent(c.ID()) && g.HasLeft(g.Controller(c.ID())):
 			exiled = append(exiled, c.ID())
 		case g.IsPhasedOut(c.ID()) && g.HasLeft(g.PhasedOutController(c.ID())): // it would phase in under the player who left (702.26n)
 			phasedOut = append(phasedOut, c.ID())
+		default:
+			continue
 		}
+		kept = append(kept, c)
+	}
+	// Only once all are judged: the effect of one kept, as a Control Magic's, gives its host to a player in the game again, until both are exiled.
+	for _, c := range kept {
+		keepControl(g, c)
 	}
 	exileTogether(g, exiled, phasedOut, nil)
+}
+
+// keepControl leaves the permanent with the player who had it, as it doesn't change to the control of a player who left (800.4b): the player it entered the battlefield under,
+// who left, gives way to them, and no effect in force gives it to another. Its own effects then apply as that player's.
+func keepControl(g controlKeeping, c objects.Controlled) {
+	g.SetController(c.ID(), c.By())
+	g.LayersChanged()
 }
 
 // exileTogether exiles the permanents, the phased-out ones and the spells at once, each known as it was with the others there (608.2h).

@@ -478,7 +478,7 @@ func TestRule800_4a_PhasedOutPermanentAnotherPlayerControlsStaysAsAPlayerLeaves(
 
 // TestRule800_4c_PhasedOutPermanentWhoseDefaultControllerLeftIsExiledOnceTheEffectEnds checks 800.4c, 702.26n: player 0 casts player 2's Grizzly Bears through Hostage Taker,
 // player 1 takes them with Act of Treason and phases them out, and player 0 leaves the game: the Bears stay phased out under Act of Treason, which ends in the cleanup step,
-// and as nothing gives them to a player in the game, they are exiled rather than phasing in under the player who left.
+// and as nothing gives them to a player in the game, they are exiled rather than phasing in under the player who left, from player 1's control (800.4b).
 func TestRule800_4c_PhasedOutPermanentWhoseDefaultControllerLeftIsExiledOnceTheEffectEnds(t *testing.T) {
 	t.Parallel()
 
@@ -505,6 +505,9 @@ func TestRule800_4c_PhasedOutPermanentWhoseDefaultControllerLeftIsExiledOnceTheE
 
 	if got := names(g, g.Exile()); g.IsPhasedOut(bears) || !slices.Equal(got, []string{"Grizzly Bears"}) {
 		t.Errorf("IsPhasedOut(Grizzly Bears) = %t, Exile() = %q, want the Grizzly Bears exiled", g.IsPhasedOut(bears), got)
+	}
+	if o := mustObject(t, g, bears); o.Controller != 1 {
+		t.Errorf("Object(the Grizzly Bears as they were).Controller = %d, want 1: they never changed to the control of the player who left", o.Controller)
 	}
 }
 

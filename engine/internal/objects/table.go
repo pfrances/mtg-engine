@@ -386,7 +386,8 @@ func (t *Table) ClearDeathtouched(id model.ObjectID) { t.byID[id].deathtouched =
 // MarkDeathtouched marks the permanent as dealt damage by a source with deathtouch (702.2b).
 func (t *Table) MarkDeathtouched(id model.ObjectID) { t.byID[id].deathtouched = true }
 
-// SetController notes the player the object's last known information gives as its controller (608.2h).
+// SetController sets the player no effect gives the object to: the one its last known information gives as its controller (608.2h), and, as it is about to be exiled,
+// the one who keeps it as it doesn't change to the control of a player who left (800.4b).
 func (t *Table) SetController(id model.ObjectID, p model.PlayerID) { t.byID[id].Controller = p }
 
 // SetTapped taps or untaps the permanent (701.26a).
