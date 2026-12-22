@@ -12,6 +12,7 @@ import (
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -272,13 +273,13 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []ObjectID {
 	}
 	def := cardtext.Compile(token)
 	var created []ObjectID
-	r.g.batch.begin()
+	r.g.batch.Begin()
 	for range max(n, 0) {
-		if id := r.g.zoneChanges.createToken((*zoneChangesPort)(r.g), def, r.you); id != 0 {
+		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, r.you); id != 0 {
 			created = append(created, id)
 		}
 	}
-	r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.End((*batchPort)(r.g))
 	return created
 }
 
@@ -301,8 +302,8 @@ func (r *resolution) Untap(ids ...ObjectID) { r.tapOrUntap(ids, false) } // 701.
 // tapOrUntap taps or untaps the permanents among the objects, all at once (608.2f): only an untapped permanent can be tapped, and only a tapped one untapped (701.26a-b),
 // so one that is already as wanted is left as it is, with no change to start a generation.
 func (r *resolution) tapOrUntap(ids []ObjectID, tapped bool) {
-	r.g.batch.begin()
-	defer r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.Begin()
+	defer r.g.batch.End((*batchPort)(r.g))
 	for _, id := range ids {
 		if p := r.g.objects.Permanent(id); p != nil && p.Tapped() != tapped {
 			r.g.permanents.SetTapped((*permanentsPort)(r.g), id, tapped)
@@ -464,12 +465,12 @@ func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...ObjectID) []model.Left
 }
 
 // PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
-// ([eventBatch.close]), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
+// (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForMove]):
 // the engine reads a permanent as it would exist for its own replacement effects alone, which an effect of a type, Liliana, Death's Majesty's, neither adds nor removes.
 func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...ObjectID) []model.LeftZone {
-	r.g.batch.begin()
-	defer r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.Begin()
+	defer r.g.batch.End((*batchPort)(r.g))
 	put := r.putOntoBattlefield(ids, false)
 	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
@@ -486,7 +487,7 @@ func (r *resolution) putOntoBattlefieldUnder(p PlayerID, ids []ObjectID, tapped 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
 // They enter one after another in that order, in one batch: so each controller makes all the choices of how theirs enter, the counters they enter with included
-// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [zoneChanges.moveAll] would ask the counters' choices only once every move has been replaced.
+// (614.1c, 122.6, 616.2), before the next controller makes any (101.4), where [zonechange.MoveAll] would ask the counters' choices only once every move has been replaced.
 func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(ObjectID) PlayerID, tapped bool) []model.LeftZone {
 	cannot := func(id ObjectID) bool {
 		return !r.g.objects.Exists(id) || r.g.objects.Object(id).Zone == zoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
@@ -495,12 +496,12 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []ObjectID, under func(Obje
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
 	}
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
-	r.g.batch.begin()
-	defer r.g.batch.end((*batchPort)(r.g))
-	r.g.zoneChanges.knowTogether((*zoneChangesPort)(r.g), ordered) // they leave their zones together (608.2h, 603.10a)
+	r.g.batch.Begin()
+	defer r.g.batch.End((*batchPort)(r.g))
+	zonechange.KnowTogether((*zoneChangesPort)(r.g), ordered) // they leave their zones together (608.2h, 603.10a)
 	moved := make([]model.LeftZone, len(ordered))
 	for i, id := range ordered {
-		moved[i] = r.g.zoneChanges.move((*zoneChangesPort)(r.g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped})
+		moved[i] = zonechange.Move((*zoneChangesPort)(r.g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: under(id)}, Tapped: tapped})
 	}
 	r.g.objects.ForgetThoseThatStayed(ordered)
 	return moved
@@ -539,46 +540,46 @@ func (r *resolution) SacrificeChosen(n int, f ObjectFilter, players ...PlayerID)
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
-	r.g.triggers.triggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
+	r.g.triggers.TriggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
 }
 
 func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
-	r.g.triggers.createDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
+	r.g.triggers.CreateDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) isNotAbility(id ObjectID) bool { return !r.g.objects.IsAbility(id) }
 
-// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zoneChanges.moveAll]), and returns what happened: where each really went,
+// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zonechange.MoveAll]), and returns what happened: where each really went,
 // as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
 func (r *resolution) move(ids []ObjectID, to zone, can func(ObjectID) bool) []model.LeftZone {
 	var moved []model.LeftZone
 	var ms []objects.ZoneMove
-	r.g.batch.begin() // the abilities ceasing to exist and the moves are one event
-	defer r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.Begin() // the abilities ceasing to exist and the moves are one event
+	defer r.g.batch.End((*batchPort)(r.g))
 	for _, id := range ids {
 		if !r.g.objects.Exists(id) || !can(id) {
 			continue // gone already, or not moved by this action
 		}
 		if r.g.objects.IsAbility(id) {
 			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.Object(id).Zone})
-			r.g.zoneChanges.removeObject((*zoneChangesPort)(r.g), id)
+			zonechange.RemoveObject((*zoneChangesPort)(r.g), id)
 			continue
 		}
 		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: to}})
 	}
-	return append(moved, r.g.zoneChanges.moveAll((*zoneChangesPort)(r.g), ms)...)
+	return append(moved, zonechange.MoveAll((*zoneChangesPort)(r.g), ms)...)
 }
 
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:
 // as many times as it is given an object, which can be a target twice (115.3).
 func (r *resolution) together(ids []ObjectID, act func(ObjectID)) {
-	r.g.batch.begin()
+	r.g.batch.Begin()
 	for _, id := range ids {
 		if r.g.objects.Exists(id) {
 			act(id)
 		}
 	}
-	r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.End((*batchPort)(r.g))
 }
 
 // inPlayersOrder returns the objects in the order the players make a choice they would make at the same time (101.4): grouped by the player playerOf gives for each,
@@ -607,11 +608,11 @@ func (r *resolution) inPlayersOrder(ids []ObjectID, playerOf func(ObjectID) Play
 
 // each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
 func (r *resolution) each(players []PlayerID, act func(PlayerID)) {
-	r.g.batch.begin()
+	r.g.batch.Begin()
 	for _, p := range players {
 		if r.g.players.InGame(p) {
 			act(p)
 		}
 	}
-	r.g.batch.end((*batchPort)(r.g))
+	r.g.batch.End((*batchPort)(r.g))
 }

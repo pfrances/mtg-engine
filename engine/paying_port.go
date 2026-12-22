@@ -44,7 +44,7 @@ func (g *payingPort) SpendAsThough(p PlayerID) model.SpendAsThough {
 func (g *payingPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
 func (g *payingPort) RetainPriority()             { g.turn.RetainPriority((*turnPort)(g)) }
 
-func (g *payingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *payingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *payingPort) SetTapped(id ObjectID, tapped bool) {
 	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)
@@ -81,8 +81,8 @@ func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal((*damagePort)(g), dealt)
 }
 
-func (g *payingPort) WaitingTriggers() int         { return g.triggers.waitingCount() }
-func (g *payingPort) ForgetTriggersSince(n int)    { g.triggers.forgetSince(n) }
+func (g *payingPort) WaitingTriggers() int         { return g.triggers.WaitingCount() }
+func (g *payingPort) ForgetTriggersSince(n int)    { g.triggers.ForgetSince(n) }
 func (g *payingPort) Label(id ObjectID) string     { return label((*Game)(g), id) }
 func (g *payingPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *payingPort) Choose(c Choice) []Option     { return (*Game)(g).choose(c) }

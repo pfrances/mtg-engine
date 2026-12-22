@@ -3,11 +3,12 @@ package engine
 import (
 	"testing"
 
+	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/model"
 )
 
 // TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt checks 800.4a, 800.4c: the objects a player owns leave the game with them, then the game settles, so the Grizzly Bears
-// player 0's Control Magic took go back to player 1 and aren't exiled as if a player who left still controlled them. The one caller of [leaving.leave] is inside the state-based actions' bracket,
+// player 0's Control Magic took go back to player 1 and aren't exiled as if a player who left still controlled them. The one caller of [leaving.Leave] is inside the state-based actions' bracket,
 // so no act reaches it with none around it, and only a direct call tells whether it is a batch of its own (#121).
 func TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt(t *testing.T) {
 	t.Parallel()
@@ -19,7 +20,7 @@ func TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt(t *testing.T
 		t.Fatalf("Attach(Control Magic, Grizzly Bears) = true and controller(Grizzly Bears) = 0, want both: player 0 controls the Bears with it")
 	}
 
-	g.leaving.leave((*leavingPort)(g), []PlayerID{0})
+	leaving.Leave((*leavingPort)(g), []PlayerID{0})
 
 	if g.objects.Object(bears).Zone != zoneBattlefield || g.controller(bears) != 1 {
 		t.Errorf("Grizzly Bears are in zone %v under player %d after player 0 left, want the battlefield, under player 1: Control Magic left with player 0 before the game settled", g.objects.Object(bears).Zone, g.controller(bears))
@@ -49,9 +50,9 @@ func TestRule603_10a_WhatLeavesWithItsOwnerSeesTheRestLeaveEvenWithNoBracketArou
 		}
 	}
 
-	g.leaving.leave((*leavingPort)(g), []PlayerID{0})
+	leaving.Leave((*leavingPort)(g), []PlayerID{0})
 
-	if got := len(g.triggers.pending); got != 1 {
+	if got := g.triggers.WaitingCount(); got != 1 {
 		t.Errorf("%d abilities wait after player 0 left, want 1: the Luminous Phantom saw the Grizzly Bears leave with it", got)
 	}
 }

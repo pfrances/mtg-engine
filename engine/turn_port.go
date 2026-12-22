@@ -35,7 +35,7 @@ func (g *turnPort) EmptyPools()                    { g.players.EmptyPools() }
 func (g *turnPort) ResetSpellsCast()               { g.spellCasting.castThisTurn.reset() }
 func (g *turnPort) LayersChanged()                 { g.layers.Changed() }
 func (g *turnPort) StepBegan(s Step, active PlayerID) {
-	g.batch.record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
+	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p PlayerID) {
@@ -51,8 +51,8 @@ func (g *turnPort) Cleanup(active PlayerID, turn int) {
 func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
 func (g *turnPort) PhaseInUnder(p PlayerID)              { phasing.PhaseInUnder((*phasingPort)(g), p) }
 
-func (g *turnPort) BeginSimultaneous() { g.batch.begin() }
-func (g *turnPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *turnPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *turnPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
 func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*combatPort)(g)) }
 func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }

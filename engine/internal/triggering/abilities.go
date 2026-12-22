@@ -1,48 +1,50 @@
-package engine
+// Package triggering keeps the abilities that trigger on what happens (603): it finds those a batch of events triggers, the delayed and reflexive ones included,
+// and puts those waiting on the stack the next time a player would receive priority. It asks the game for each thing that is another's, through the interfaces it declares.
+package triggering
 
 import (
 	"cmp"
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// Abilities trigger on what happens, wait, and are put on the stack the next time a player would receive priority (603).
-// It asks the game for each thing that is another's, through the interfaces below.
-
-// triggerChecking is what telling of a card's mistake asks, which no catalog could check ([Checks.Cards]).
-type triggerChecking interface {
+// checking is what telling of a card's mistake asks, which no catalog could check (engine's Checks.Cards).
+type checking interface {
 	ChecksCards() bool
-	Name(id ObjectID) string
+	Name(id model.ObjectID) string
 	Report(err error)
 }
 
-// triggerViewing is what reading what a source's ability triggers on asks.
-type triggerViewing interface {
-	triggerChecking
-	View(source ObjectID, you PlayerID) model.View // the game as the source sees it for the player
+// viewing is what reading what a source's ability triggers on asks.
+type viewing interface {
+	checking
+	View(source model.ObjectID, you model.PlayerID) model.View // the game as the source sees it for the player
 }
 
-// triggersWriter is what writing the triggered abilities for the fingerprint asks (see [writer.game]).
-type triggersWriter interface {
+// writer is what writing the triggered abilities for the fingerprint asks (see engine's writer.game).
+type writer interface {
 	Num(n int)
 	LineOf(part string, index int)
-	Pending(p *pendingTrigger)
-	Delayed(d *delayedTriggeredAbility)
+	SeenBy(source model.ObjectID, you model.PlayerID) // the numbers written next are worked out as the source sees them, for the player
+	Text(s string)
+	Triggering(t *model.Triggering)
+	TriggeredAbility(a *model.TriggeredAbility)
 }
 
 // sourceTraits is what telling whether an object may have an ability that triggers asks.
 type sourceTraits interface {
-	Zone(id ObjectID) model.Zone
-	CardTriggers(id ObjectID) (model.ZoneSet, model.EventKinds) // where the abilities of its card function (113.6), and what they can trigger on
-	LastKnown(id ObjectID) *layers.Characteristics              // nil for an object that hasn't left its zone
+	Zone(id model.ObjectID) model.Zone
+	CardTriggers(id model.ObjectID) (model.ZoneSet, model.EventKinds) // where the abilities of its card function (113.6), and what they can trigger on
+	LastKnown(id model.ObjectID) *layers.Characteristics              // nil for an object that hasn't left its zone
 }
 
-// sourceRecomputing is what comparing the sources found with every permanent that could be one asks ([Checks.RecomputeEvery]).
+// sourceRecomputing is what comparing the sources found with every permanent that could be one asks (engine's Checks.RecomputeEvery).
 type sourceRecomputing interface {
 	Table() []layers.Row // the characteristics of each permanent (613)
 	Report(err error)
@@ -52,50 +54,50 @@ type sourceRecomputing interface {
 type sourceScanning interface {
 	sourceTraits
 	sourceRecomputing
-	IDs() ObjectID                              // how many IDs objects have had
+	IDs() model.ObjectID                        // how many IDs objects have had
 	TriggerKinds(z model.Zone) model.EventKinds // what the abilities of the game's cards that function in the zone can trigger on (113.6)
 	GrantedTriggers() model.EventKinds          // what those an effect grants a permanent can
-	Count() PlayerID
-	Listed(z model.Zone, owner PlayerID) []ObjectID // the objects in the zone, of the owner for a zone each player has their own of
-	Recomputes() bool                               // whether [Checks.RecomputeEvery] samples this search
+	Count() model.PlayerID
+	Listed(z model.Zone, owner model.PlayerID) []model.ObjectID // the objects in the zone, of the owner for a zone each player has their own of
+	Recomputes() bool                                           // whether engine's Checks.RecomputeEvery samples this search
 }
 
-// triggerCollecting is what collecting the abilities a batch of events triggers asks.
-type triggerCollecting interface {
+// collecting is what collecting the abilities a batch of events triggers asks.
+type collecting interface {
 	sourceScanning
-	triggerViewing
-	Abilities(id ObjectID) []cardtext.Held // as the layers have them (613.1f)
-	Controller(id ObjectID) PlayerID
+	viewing
+	Abilities(id model.ObjectID) []cardtext.Held // as the layers have them (613.1f)
+	Controller(id model.ObjectID) model.PlayerID
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
 type enteringX interface {
-	XOf(id ObjectID) int
+	XOf(id model.ObjectID) int
 }
 
-// triggerPutting is what putting one triggered ability on the stack asks (603.3c-d).
-type triggerPutting interface {
+// putting is what putting one triggered ability on the stack asks (603.3c-d).
+type putting interface {
 	enteringX
-	PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID
-	SetTriggered(id ObjectID, t *model.Triggering, x int)             // what the ability on the stack was triggered by, and its X
-	AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
-	RemoveObject(id ObjectID)
+	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
+	SetTriggered(id model.ObjectID, t *model.Triggering, x int)                   // what the ability on the stack was triggered by, and its X
+	AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
+	RemoveObject(id model.ObjectID)
 }
 
-// triggerOrdering is what having the players put their abilities on the stack in order asks (603.3b).
-type triggerOrdering interface {
-	InGame(p PlayerID) bool
-	Choose(c Choice) []Option
+// ordering is what having the players put their abilities on the stack in order asks (603.3b).
+type ordering interface {
+	InGame(p model.PlayerID) bool
+	Choose(c choosing.Choice) []choosing.Option
 }
 
-// triggerStacking is what putting the waiting abilities on the stack asks.
-type triggerStacking interface {
-	triggerOrdering
-	triggerPutting
+// stacking is what putting the waiting abilities on the stack asks.
+type stacking interface {
+	ordering
+	putting
 }
 
-// triggeredAbilities are the triggered abilities that wait, and the delayed ones that haven't triggered yet.
-type triggeredAbilities struct {
+// Abilities are the triggered abilities that wait, and the delayed ones that haven't triggered yet.
+type Abilities struct {
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
@@ -104,58 +106,60 @@ type triggeredAbilities struct {
 	triggerings int
 }
 
-// copyInto returns a copy of the triggered abilities for a clone, using what the other holds when it is large enough.
-func (ta *triggeredAbilities) copyInto(into triggeredAbilities) triggeredAbilities {
+// CopyInto returns a copy of the triggered abilities for a clone, using what the other holds when it is large enough.
+func (ta *Abilities) CopyInto(into Abilities) Abilities {
 	c := *ta
-	c.pending = refill(into.pending, ta.pending)
-	c.delayed = refill(into.delayed, ta.delayed)
+	into.pending = append(into.pending[:0], ta.pending...)
+	into.delayed = append(into.delayed[:0], ta.delayed...)
+	c.pending, c.delayed = into.pending, into.delayed
 	return c
 }
 
-// fingerprintTriggerings writes how many abilities have triggered.
+// FingerprintTriggerings writes how many abilities have triggered.
 // The mechanic is written in two places of the fingerprint: this and the abilities.
-func (ta *triggeredAbilities) fingerprintTriggerings(w triggersWriter) { w.Num(ta.triggerings) }
+func (ta *Abilities) FingerprintTriggerings(w writer) { w.Num(ta.triggerings) }
 
-// fingerprint writes the abilities that wait and the delayed ones.
-func (ta *triggeredAbilities) fingerprint(w triggersWriter) {
+// Fingerprint writes the abilities that wait and the delayed ones.
+func (ta *Abilities) Fingerprint(w writer) {
 	for i := range ta.pending {
 		w.LineOf("pending", i)
-		w.Pending(&ta.pending[i])
+		ta.pending[i].fingerprint(w)
 	}
 	for i := range ta.delayed {
 		w.LineOf("delayed", i)
-		w.Delayed(&ta.delayed[i])
+		ta.delayed[i].fingerprint(w)
 	}
 }
 
-// waiting returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
-func (ta *triggeredAbilities) waiting() []TriggeredAbility {
-	triggered := make([]TriggeredAbility, len(ta.pending))
+// Waiting returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
+func (ta *Abilities) Waiting() []Triggered {
+	triggered := make([]Triggered, len(ta.pending))
 	for i, t := range ta.pending {
-		triggered[i] = t.TriggeredAbility
+		triggered[i] = t.Triggered
 	}
 	return triggered
 }
 
-// waitingCount returns how many triggered abilities wait to be put on the stack.
-func (ta *triggeredAbilities) waitingCount() int { return len(ta.pending) }
+// WaitingCount returns how many triggered abilities wait to be put on the stack.
+func (ta *Abilities) WaitingCount() int { return len(ta.pending) }
 
-// forgetSince forgets those that triggered since n of them waited, as the game returns to the moment before a cast that turns out illegal (601.2e, 734).
-func (ta *triggeredAbilities) forgetSince(n int) { ta.pending = ta.pending[:n] }
+// ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before a cast that turns out illegal (601.2e, 734).
+func (ta *Abilities) ForgetSince(n int) { ta.pending = ta.pending[:n] }
 
-// putTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
+// PutTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
 // each player of order, the players in APNAP order, puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
-// Those that trigger as it does go on waiting. It reports whether it put any.
-func (ta *triggeredAbilities) putTriggersOnStack(g triggerStacking, order []PlayerID) (put bool) {
+// Those that trigger as it does go on waiting: putting an ability on the stack records events (603.3c-d), whose batch closes and collects the abilities they trigger
+// into the list being read, and these wait for the next time a player would receive priority (603.3b). It reports whether it put any.
+func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put bool) {
 	if len(ta.pending) == 0 {
 		return false
 	}
 	triggered := ta.triggerings // those with a later ID trigger meanwhile
 	for _, p := range order {
-		c := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
+		c := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
 		for _, t := range ta.pending {
 			if t.controller == p && t.ID <= triggered {
-				c.Options = append(c.Options, Option{Kind: OptionKindTriggered, Object: t.Source, Number: t.ID, Text: t.Condition})
+				c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindTriggered, Object: t.Source, Number: t.ID, Text: t.Condition})
 			}
 		}
 		c.Least, c.Most = len(c.Options), len(c.Options)
@@ -174,7 +178,7 @@ func (ta *triggeredAbilities) putTriggersOnStack(g triggerStacking, order []Play
 
 // putTrigger puts the triggered ability on the stack under the controller's control (603.3), who chooses its modes, if it is modal (603.3c), then their targets (603.3d);
 // an ability for which no mode is chosen, or for which there is no legal choice, is removed from the stack instead.
-func (ta *triggeredAbilities) putTrigger(g triggerPutting, t pendingTrigger, controller PlayerID) {
+func (ta *Abilities) putTrigger(g putting, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
 	if !g.AnnounceAsPut(id, t.ability.Announcement(t.triggering), controller) {
@@ -183,20 +187,20 @@ func (ta *triggeredAbilities) putTrigger(g triggerPutting, t pendingTrigger, con
 }
 
 // xAsEntered returns X for a triggered ability that triggered as its source entered: the value announced for the spell that became it (107.3m); 0 for any other.
-func (ta *triggeredAbilities) xAsEntered(g enteringX, t pendingTrigger) int {
+func (ta *Abilities) xAsEntered(g enteringX, t pendingTrigger) int {
 	if t.triggering == nil {
 		return 0
 	}
 	for _, e := range t.triggering.Causes() {
-		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == zoneBattlefield && e.From == zoneStack {
+		if e, ok := e.(model.EnteredZone); ok && e.Object == t.Source && e.To == model.ZoneBattlefield && e.From == model.ZoneStack {
 			return g.XOf(e.Was)
 		}
 	}
 	return 0
 }
 
-// triggerReflexive has the reflexive triggered ability of the source, controlled by you, wait to be put on the stack, if it triggered (603.12).
-func (ta *triggeredAbilities) triggerReflexive(g triggerChecking, source ObjectID, you PlayerID, reflexive model.ReflexiveTriggering) {
+// TriggerReflexive has the reflexive triggered ability of the source, controlled by you, wait to be put on the stack, if it triggered (603.12).
+func (ta *Abilities) TriggerReflexive(g checking, source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering) {
 	t, ok := reflexive.Triggering()
 	if !ok {
 		return
@@ -209,8 +213,8 @@ func (ta *triggeredAbilities) triggerReflexive(g triggerChecking, source ObjectI
 	})
 }
 
-// createDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
-func (ta *triggeredAbilities) createDelayed(g triggerChecking, source ObjectID, controller PlayerID, a model.TriggeredAbility) {
+// CreateDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
+func (ta *Abilities) CreateDelayed(g checking, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
 	if !ta.checkDelayed(g, source, a) {
 		return
 	}
@@ -218,8 +222,8 @@ func (ta *triggeredAbilities) createDelayed(g triggerChecking, source ObjectID, 
 }
 
 // checkDelayed reports whether the delayed triggered ability the source creates as it resolves is one, which no catalog could check, and the game creates it only if it is (603.7),
-// checked or not; if the game checks cards ([Checks.Cards]), it tells why one isn't.
-func (ta *triggeredAbilities) checkDelayed(g triggerChecking, source ObjectID, a model.TriggeredAbility) bool {
+// checked or not; if the game checks cards (engine's Checks.Cards), it tells why one isn't.
+func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.TriggeredAbility) bool {
 	err := a.Check()
 	if err != nil && g.ChecksCards() {
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
@@ -227,8 +231,8 @@ func (ta *triggeredAbilities) checkDelayed(g triggerChecking, source ObjectID, a
 	return err == nil
 }
 
-// checkTriggering tells, if the game checks cards ([Checks.Cards]), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
-func (ta *triggeredAbilities) checkTriggering(g triggerChecking, source ObjectID, t *model.Triggering) {
+// checkTriggering tells, if the game checks cards (engine's Checks.Cards), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
+func (ta *Abilities) checkTriggering(g checking, source model.ObjectID, t *model.Triggering) {
 	if !g.ChecksCards() {
 		return
 	}
@@ -237,8 +241,8 @@ func (ta *triggeredAbilities) checkTriggering(g triggerChecking, source ObjectID
 	}
 }
 
-// collectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3).
-func (ta *triggeredAbilities) collectTriggered(g triggerCollecting, events []model.Event) {
+// CollectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3).
+func (ta *Abilities) CollectTriggered(g collecting, events []model.Event) {
 	ta.pending = append(ta.pending, ta.triggered(g, events)...)
 }
 
@@ -246,7 +250,7 @@ func (ta *triggeredAbilities) collectTriggered(g triggerCollecting, events []mod
 // The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
 // It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
-func (ta *triggeredAbilities) triggered(g triggerCollecting, events []model.Event) []pendingTrigger {
+func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrigger {
 	if len(events) == 0 {
 		return nil
 	}
@@ -287,7 +291,7 @@ func (ta *triggeredAbilities) triggered(g triggerCollecting, events []model.Even
 
 // triggers returns the ability of a card, a, once for each time it triggers on the events of the batch its source sees (603.2c)
 // with the condition of its intervening "if" clause holding (603.4).
-func (ta *triggeredAbilities) triggers(g triggerViewing, b *batch, s possibleSource, t pendingTrigger, a *model.TriggeredAbility) []foundTrigger {
+func (ta *Abilities) triggers(g viewing, b *batch, s possibleSource, t pendingTrigger, a *model.TriggeredAbility) []foundTrigger {
 	if s.entered && s.left {
 		return nil // it was in its zone neither immediately before nor immediately after the batch
 	}
@@ -296,7 +300,7 @@ func (ta *triggeredAbilities) triggers(g triggerViewing, b *batch, s possibleSou
 
 // triggersOn returns the triggerings of the ability on the events its source sees, in the order of their first events, with the condition of the intervening "if" clause holding (603.4).
 // t is the pending trigger each one is, but for what it determined.
-func (ta *triggeredAbilities) triggersOn(g triggerViewing, t pendingTrigger, a model.TriggeredAbility, seen model.Batch) []foundTrigger {
+func (ta *Abilities) triggersOn(g viewing, t pendingTrigger, a model.TriggeredAbility, seen model.Batch) []foundTrigger {
 	v := g.View(t.Source, t.controller)
 	triggerings := a.Triggers(v, seen)
 	var found []foundTrigger
@@ -312,7 +316,7 @@ func (ta *triggeredAbilities) triggersOn(g triggerViewing, t pendingTrigger, a m
 }
 
 // triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only (603.7b), and forgets them.
-func (ta *triggeredAbilities) triggerDelayed(g triggerViewing, b *batch) []foundTrigger {
+func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 	var found []foundTrigger
 	remaining := ta.delayed[:0]
 	for _, d := range ta.delayed {
@@ -334,13 +338,13 @@ func (ta *triggeredAbilities) triggerDelayed(g triggerViewing, b *batch) []found
 
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
 // in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
-// and not through hands and libraries: [NewCatalog] rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
+// and not through hands and libraries: engine's NewCatalog rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
 // On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [layers.Summary] of the generation counts them (613.1f).
 //
 // TODO(#155): a permanent that stays on the battlefield doesn't look back at an ability that a permanent that left in the batch granted it, such as a "dies" ability (603.10a), for two reasons:
-// the summary is the one after the batch, so the pre-filter doesn't look for it, and [triggeredAbilities.triggered] reads the abilities such a source has after the batch, which no longer include it.
+// the summary is the one after the batch, so the pre-filter doesn't look for it, and [Abilities.triggered] reads the abilities such a source has after the batch, which no longer include it.
 // Both need the table from before the batch. No card grants one.
-func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []possibleSource {
+func (ta *Abilities) possibleSources(g sourceScanning, b *batch) []possibleSource {
 	var sources []possibleSource
 	entered := g.IDs() // the first object that entered a zone in the batch: the later ones did too
 	for _, e := range b.events {
@@ -349,7 +353,7 @@ func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []poss
 			entered = min(entered, e.Object)
 		case model.LeftZone:
 			var granted model.EventKinds
-			if e.From == zoneBattlefield {
+			if e.From == model.ZoneBattlefield {
 				granted = ta.lastKnownTriggerKinds(g, e.Object)
 			}
 			if ta.mayTrigger(g, e.Object, b.kinds, granted) {
@@ -359,15 +363,15 @@ func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []poss
 		}
 	}
 	granted := g.GrantedTriggers()
-	for _, z := range [...]zone{zoneBattlefield, zoneGraveyard, zoneStack, zoneExile, zoneCommand} {
+	for _, z := range [...]model.Zone{model.ZoneBattlefield, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand} {
 		kinds := g.TriggerKinds(z)
-		if z == zoneBattlefield {
+		if z == model.ZoneBattlefield {
 			kinds |= granted
 		}
 		if kinds&b.kinds == 0 {
 			continue
 		}
-		owners := PlayerID(1) // any owner stands for all in a zone all players share
+		owners := model.PlayerID(1) // any owner stands for all in a zone all players share
 		if objects.ListedByOwner(z) {
 			owners = g.Count()
 		}
@@ -392,18 +396,18 @@ func (ta *triggeredAbilities) possibleSources(g sourceScanning, b *batch) []poss
 // mayTrigger reports whether the object may have a triggered ability that functions in the zone it is in, or last was in, and can trigger on the kinds of events:
 // one printed on its card, or, for a permanent, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
 // so a granted "dies" ability counts.
-func (ta *triggeredAbilities) mayTrigger(g sourceTraits, id ObjectID, kinds, granted model.EventKinds) bool {
+func (ta *Abilities) mayTrigger(g sourceTraits, id model.ObjectID, kinds, granted model.EventKinds) bool {
 	zone := g.Zone(id)
 	zones, printed := g.CardTriggers(id)
-	return printed&kinds != 0 && zones.Has(zone) || zone == zoneBattlefield && granted&kinds != 0
+	return printed&kinds != 0 && zones.Has(zone) || zone == model.ZoneBattlefield && granted&kinds != 0
 }
 
 // lastKnownTriggerKinds returns the kinds of events the triggered abilities the permanent had as it left the battlefield can trigger on, granted ones included (603.10a, 608.2h):
-// what it had immediately before the event, but for what another move of the same event had already taken from it ([zoneChanges.takeOut]).
+// what it had immediately before the event, but for what another move of the same event had already taken from it (zonechange.takeOut).
 //
 // TODO(#155): that is a known gap, not intended behavior: when two permanents leave together and one grants the other a "dies" ability, the grantee can lose it to the earlier move before its own
 // last known information is taken (603.10a).
-func (ta *triggeredAbilities) lastKnownTriggerKinds(g sourceTraits, id ObjectID) model.EventKinds {
+func (ta *Abilities) lastKnownTriggerKinds(g sourceTraits, id model.ObjectID) model.EventKinds {
 	var kinds model.EventKinds
 	if c := g.LastKnown(id); c != nil {
 		for _, h := range c.Abilities {
@@ -415,17 +419,17 @@ func (ta *triggeredAbilities) lastKnownTriggerKinds(g sourceTraits, id ObjectID)
 	return kinds
 }
 
-// recomputeSources compares the possible sources of a batch's triggered abilities, which [triggeredAbilities.possibleSources] looks for among the permanents only where the catalog
+// recomputeSources compares the possible sources of a batch's triggered abilities, which [Abilities.possibleSources] looks for among the permanents only where the catalog
 // or the summary counts an ability on the batch's kinds of events, with every permanent that has one functioning on the battlefield, as the layers give them (603.2, 613.1f):
 // a static ability that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
-func (ta *triggeredAbilities) recomputeSources(g sourceRecomputing, b *batch, sources []possibleSource) {
+func (ta *Abilities) recomputeSources(g sourceRecomputing, b *batch, sources []possibleSource) {
 	for _, r := range g.Table() {
 		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
 			continue
 		}
 		for _, h := range r.Characteristics.Abilities {
-			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(zoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
-				g.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", errRecomputed, r.ID, r.Characteristics.Name))
+			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(model.ZoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
+				g.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", layers.ErrRecomputed, r.ID, r.Characteristics.Name))
 				return
 			}
 		}

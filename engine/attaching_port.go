@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -44,15 +45,15 @@ func (g *attachingPort) Matcher(source ObjectID, you PlayerID) attaching.Enchant
 	return (*attachingView)((*Game)(g).view(source, you))
 }
 
-func (g *attachingPort) BeginSimultaneous() { g.batch.begin() }
-func (g *attachingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *attachingPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *attachingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 func (g *attachingPort) LayersChanged()     { g.layers.Changed() }
 func (g *attachingPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }
 func (g *attachingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *attachingPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
 // attachingView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.

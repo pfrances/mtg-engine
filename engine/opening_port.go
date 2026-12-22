@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -19,11 +20,11 @@ func (g *openingPort) NewCard(def *cardtext.Entry, owner PlayerID, commander boo
 }
 
 func (g *openingPort) PutCard(c CardID, to zone, controller PlayerID) ObjectID {
-	return g.zoneChanges.putCard((*zoneChangesPort)(g), c, to, controller)
+	return zonechange.PutCard((*zoneChangesPort)(g), c, to, controller)
 }
 
 func (g *openingPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 
 func (g *openingPort) HandOf(p PlayerID) []ObjectID { return g.objects.Hand(p) }

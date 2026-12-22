@@ -6,6 +6,7 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/targeting"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -57,15 +58,15 @@ func (g *stackResolvingPort) Lazy(id ObjectID) rules.LazyObject {
 }
 
 func (g *stackResolvingPort) Move(m objects.ZoneMove) model.LeftZone {
-	return g.zoneChanges.move((*zoneChangesPort)(g), m)
+	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
 func (g *stackResolvingPort) RemoveObject(id ObjectID) {
-	g.zoneChanges.removeObject((*zoneChangesPort)(g), id)
+	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
 func (g *stackResolvingPort) CreateDelayed(source ObjectID, controller PlayerID, a model.TriggeredAbility) {
-	g.triggers.createDelayed((*triggersPort)(g), source, controller, a)
+	g.triggers.CreateDelayed((*triggersPort)(g), source, controller, a)
 }
 
 func (g *stackResolvingPort) CreateEffect(source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {

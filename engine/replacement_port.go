@@ -10,8 +10,8 @@ import (
 // replacementPort is the game as the replacement of an event asks it.
 type replacementPort Game
 
-func (g *replacementPort) Kept() *replacement.Before  { return g.batch.readBefore() }
-func (g *replacementPort) Keep(b *replacement.Before) { g.batch.keepBefore(b) }
+func (g *replacementPort) Kept() *replacement.Before  { return g.batch.Before() }
+func (g *replacementPort) Keep(b *replacement.Before) { g.batch.KeepBefore(b) }
 func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.Battlefield() }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {

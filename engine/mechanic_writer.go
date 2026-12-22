@@ -22,10 +22,9 @@ func (w *mechanicWriter) Rules(rs []model.ScopedRulesMod) { (*writer)(w).rules(r
 func (w *mechanicWriter) ScopedReplacements(rs []model.ScopedReplacement) {
 	(*writer)(w).scopedReplacements(rs)
 }
-func (w *mechanicWriter) Bits(s uint64)             { (*writer)(w).bits(s) }
-func (w *mechanicWriter) Pending(p *pendingTrigger) { (*writer)(w).pending(p) }
-func (w *mechanicWriter) Delayed(d *delayedTriggeredAbility) {
-	(*writer)(w).delayed(d)
+func (w *mechanicWriter) Bits(s uint64) { (*writer)(w).bits(s) }
+func (w *mechanicWriter) TriggeredAbility(a *model.TriggeredAbility) {
+	(*writer)(w).triggeredAbility(a)
 }
 func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
 func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }

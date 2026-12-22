@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -143,9 +144,9 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
 	g.turn.StartAt(s.Turn, s.Active, s.Step)
-	g.batch.begin() // one batch, so that the game settles once everything is in place
+	g.batch.Begin() // one batch, so that the game settles once everything is in place
 	err = putStart(g, s)
-	g.batch.end((*batchPort)(g))
+	g.batch.End((*batchPort)(g))
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -288,7 +289,7 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 			return fmt.Errorf("commander %s: %w", c.Card, err)
 		}
 		if id == 0 {
-			id = g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), zoneCommand, p)
+			id = zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), zoneCommand, p)
 		}
 		o := g.objects.Object(id)
 		g.objects.SetCommander(id, c.Casts)
@@ -339,7 +340,7 @@ func putPermanent(g *Game, perm Permanent) error {
 	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
-	id := g.zoneChanges.putCard((*zoneChangesPort)(g), c, zoneBattlefield, perm.EnteredUnder)
+	id := zonechange.PutCard((*zoneChangesPort)(g), c, zoneBattlefield, perm.EnteredUnder)
 	if perm.BackFaceUp {
 		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
@@ -391,7 +392,7 @@ func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
 			if !ok {
 				return fmt.Errorf("%s card %s: %w", z.name, name, ErrUnknownCard)
 			}
-			g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, false), z.zone, p)
+			zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, false), z.zone, p)
 		}
 	}
 	return nil

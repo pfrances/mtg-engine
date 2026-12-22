@@ -30,7 +30,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	for _, id := range given {
 		g.objects.SetEnteredTurn(id, before)
 	}
-	g.batch.begin() // nothing is settled until it ends
+	g.batch.Begin() // nothing is settled until it ends
 	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(g.turn.Active(), g.turn.Number()))
 	Create(g, given[2], 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{given[2]}, Mods: []model.Mod{model.GainControl{}}})
 

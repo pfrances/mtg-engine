@@ -3,7 +3,12 @@ package engine
 import (
 	"errors"
 	"sync"
+
+	"mtg-engine/engine/internal/layers"
 )
+
+// errRecomputed is what [Checks.Report] is told when a read from a cache or a fast path differs from what is computed again: the layers' sentinel, which the mechanics' wrap too.
+var errRecomputed = layers.ErrRecomputed
 
 // reports records what the checks of a game tell, for a test to read.
 type reports struct {

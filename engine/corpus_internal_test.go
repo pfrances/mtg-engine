@@ -13,6 +13,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -238,8 +239,8 @@ func mustCorpus(t *testing.T) []state {
 	add("set up", mustFingerprintedGame(t))
 
 	batch := mustFingerprintedGame(t)
-	batch.batch.begin()
-	batch.zoneChanges.move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	batch.batch.Begin()
+	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
@@ -250,7 +251,7 @@ func mustCorpus(t *testing.T) []state {
 	PutOntoBattlefield(pending, 0, "Zulaport Cutthroat")
 	PutIntoGraveyard(pending, PutOntoBattlefield(pending, 0, "Grizzly Bears"))
 	PutCounters(pending, PutOntoBattlefield(pending, 1, "Grizzly Bears"), CounterKindMinusOneMinusOne, 2)
-	if len(pending.triggers.pending) == 0 {
+	if pending.triggers.WaitingCount() == 0 {
 		t.Fatal("no trigger is pending in the state built for one")
 	}
 	add("a trigger and a state-based action pending", pending)
@@ -393,7 +394,7 @@ func layeredStates(t *testing.T) []state {
 	PutInGraveyard(granted, 0, "Nightmare")
 	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
 	PutInGraveyard(granted, 1, "Grizzly Bears")
-	granted.zoneChanges.move((*zoneChangesPort)(granted), objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
+	zonechange.Move((*zoneChangesPort)(granted), objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
 
 	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
 	removed := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -422,7 +423,7 @@ func layeredStates(t *testing.T) []state {
 	if !Attach(leaving, PutOntoBattlefield(leaving, 1, "Control Magic"), kept) {
 		t.Fatal("Control Magic isn't attached in the state built for a player leaving")
 	}
-	leaving.batch.begin()
+	leaving.batch.Begin()
 	leaving.players.Leave(1)
 	leaving.layers.Changed()
 
@@ -560,7 +561,7 @@ func combatStates(t *testing.T) []state {
 
 	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()
-	stopped.batch.begin()
+	stopped.batch.Begin()
 	for _, id := range []ObjectID{bears, spider, walker} {
 		Create(stopped, id, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{
 			model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}},
@@ -570,7 +571,7 @@ func combatStates(t *testing.T) []state {
 
 	// A player who left, attacked as they were: they declare no blockers (800.4a).
 	departed := between.Clone()
-	departed.batch.begin()
+	departed.batch.Begin()
 	departed.players.Leave(1)
 	departed.layers.Changed()
 	add("a defending player leaving", departed)
@@ -603,7 +604,7 @@ func counterStates(t *testing.T) []state {
 
 	// A player with counters has left: they aren't among those to proliferate (800.4).
 	left := g.Clone()
-	left.batch.begin()
+	left.batch.Begin()
 	left.players.Leave(2)
 	left.layers.Changed()
 
@@ -702,8 +703,8 @@ func settlingStates(t *testing.T) []state {
 	if !Attach(hosts, PutOntoBattlefield(hosts, 0, "Colossus Hammer"), host) {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
-	hosts.batch.begin()
-	hosts.zoneChanges.move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	hosts.batch.Begin()
+	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
 	// so that the permanents are exiled once the effects end (800.4c, 702.26n).
@@ -711,7 +712,7 @@ func settlingStates(t *testing.T) []state {
 	var given []ObjectID
 	for range 2 {
 		PutInGraveyard(lent, 0, "Grizzly Bears")
-		lent.zoneChanges.move((*zoneChangesPort)(lent), objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+		zonechange.Move((*zoneChangesPort)(lent), objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
 		id := lent.objects.Battlefield()[len(lent.objects.Battlefield())-1]
 		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
@@ -730,7 +731,7 @@ func settlingStates(t *testing.T) []state {
 	var lentOut []ObjectID
 	// An anthem is exiled before the creatures it pumps, whose last known information is taken while it is still there (608.2h).
 	for _, id := range []ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
-		watched.zoneChanges.move((*zoneChangesPort)(watched), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+		zonechange.Move((*zoneChangesPort)(watched), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
 		id := watched.objects.Battlefield()[len(watched.objects.Battlefield())-1]
 		Create(watched, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		lentOut = append(lentOut, id)

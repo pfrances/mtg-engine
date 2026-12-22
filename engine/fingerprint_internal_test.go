@@ -24,13 +24,13 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format players turn sba objects batch -leaving layers combat permanents -zoneChanges -castRules -activation spellCasting stackResolving effects triggers " +
+	"engine.Game": "format players turn sba objects batch layers combat permanents -castRules -activation spellCasting stackResolving effects triggers " +
 		"-catalog " +
 		"-chooser pcg -rng -driver -checks -sampled waiting",
 	"engine.spellCasting":        "castThisTurn",
 	"engine.stackResolving":      "resolving",
 	"engine.stateBasedActions":   "over winner",
-	"engine.eventBatch":          "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
+	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",
 	"layers.Layers":              "clock -changes -derived",
 	"turn.Turn":                  "active priority passes step number",
@@ -79,24 +79,24 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Characteristics":                                  "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
-	"combat.Combat":                  "declaring attacks blocks removedBlockers removedAttacked damageStep struckFirst",
-	"combat.Attack":                  "Attacker Defender Planeswalker",
-	"combat.Block":                   "Blocker Attacker",
-	"replacement.Before":             "Statics Own Resolutions Battlefield",
-	"engine.pendingTrigger":          "TriggeredAbility controller -ability",
-	"engine.TriggeredAbility":        "Source Ability ID Condition triggering",
-	"engine.delayedTriggeredAbility": "source controller ability",
-	"model.TriggeredAbility":         "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"engine.triggeredAbilities":      "pending delayed triggerings",
-	"continuous.Effects":             "effects designations effectsMade",
-	"continuous.effect":              "Effect rules replacements shield until",
-	"layers.Effect":                  "ID Timestamp Source You Objects Parts",
-	"continuous.duration":            "point player turn -asLongAs next",
-	"continuous.designation":         "kind holder by until",
-	"model.ScopedRulesMod":           "Scope Mod",
-	"model.ScopedReplacement":        "Affected Players Effect Shield",
-	"replacement.Scoped":             "Affected Players InForce",
-	"engine.spellCast":               "player spell via",
+	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep struckFirst",
+	"combat.Attack":                      "Attacker Defender Planeswalker",
+	"combat.Block":                       "Blocker Attacker",
+	"replacement.Before":                 "Statics Own Resolutions Battlefield",
+	"triggering.pendingTrigger":          "Triggered controller -ability",
+	"triggering.Triggered":               "Source Ability ID Condition triggering",
+	"triggering.delayedTriggeredAbility": "source controller ability",
+	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"triggering.Abilities":               "pending delayed triggerings",
+	"continuous.Effects":                 "effects designations effectsMade",
+	"continuous.effect":                  "Effect rules replacements shield until",
+	"layers.Effect":                      "ID Timestamp Source You Objects Parts",
+	"continuous.duration":                "point player turn -asLongAs next",
+	"continuous.designation":             "kind holder by until",
+	"model.ScopedRulesMod":               "Scope Mod",
+	"model.ScopedReplacement":            "Affected Players Effect Shield",
+	"replacement.Scoped":                 "Affected Players InForce",
+	"engine.spellCast":                   "player spell via",
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
 	"rules.Ref":                        "Origin Source Effect Key Index Form",

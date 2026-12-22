@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -13,7 +14,7 @@ import (
 type permanentsPort Game
 
 func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
-	return g.zoneChanges.moveAll((*zoneChangesPort)(g), ms)
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *permanentsPort) Active() PlayerID         { return g.turn.Active() }
@@ -32,8 +33,8 @@ func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))
 }
 
-func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }
-func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *permanentsPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *permanentsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
 func (g *permanentsPort) Types(id ObjectID) TypeSet { return (*Game)(g).characteristics(id).Types }
 func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {

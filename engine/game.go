@@ -12,6 +12,7 @@ import (
 
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
@@ -19,6 +20,7 @@ import (
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/turn"
 )
 
@@ -48,16 +50,12 @@ type Game struct {
 	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), after which the game settles.
-	batch eventBatch
-	// leaving keeps nothing: what leaves with a player is the objects' and the players'.
-	leaving leaving
+	batch eventbatch.Batch
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
-	// zoneChanges keeps nothing: the zones and the objects in them are the object table's.
-	zoneChanges zoneChanges
 	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
 	castRules  castRules
 	activation activation
@@ -68,7 +66,7 @@ type Game struct {
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
-	triggers triggeredAbilities
+	triggers triggering.Abilities
 	catalog  *Catalog
 	chooser  Chooser
 	pcg      *rand.PCG  // the state of rng, which Clone copies
@@ -196,9 +194,9 @@ func (g *Game) copyTo(c *Game) {
 	*c = *g
 	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.CopyInto(old.objects)
-	c.batch = g.batch.copyInto(old.batch)
+	c.batch = g.batch.CopyInto(old.batch)
 	c.effects = g.effects.CopyInto(old.effects)
-	c.triggers = g.triggers.copyInto(old.triggers)
+	c.triggers = g.triggers.CopyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
 	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)

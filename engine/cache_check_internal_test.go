@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -205,7 +206,7 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
 	forged.Abilities[0] = static
-	g.zoneChanges.putCard((*zoneChangesPort)(g), g.objects.NewCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
+	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
 	SetLife(g, 1, 0)
 	told.reset()
 

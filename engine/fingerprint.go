@@ -64,12 +64,12 @@ func (w *writer) game() {
 	w.num(int(g.format))
 	g.turn.Fingerprint((*mechanicWriter)(w))
 	g.sba.fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintDepth((*mechanicWriter)(w))
-	g.triggers.fingerprintTriggerings((*mechanicWriter)(w))
+	g.batch.FingerprintDepth((*mechanicWriter)(w))
+	g.triggers.FingerprintTriggerings((*mechanicWriter)(w))
 	g.effects.FingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
 	g.stackResolving.fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
+	g.batch.FingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
 	g.objects.FingerprintTriggerKinds((*mechanicWriter)(w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
@@ -85,8 +85,8 @@ func (w *writer) game() {
 	g.objects.FingerprintZones((*mechanicWriter)(w))
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintEvents((*mechanicWriter)(w))
-	g.triggers.fingerprint((*mechanicWriter)(w))
+	g.batch.FingerprintEvents((*mechanicWriter)(w))
+	g.triggers.Fingerprint((*mechanicWriter)(w))
 	g.effects.Fingerprint((*mechanicWriter)(w))
 	g.permanents.Fingerprint((*mechanicWriter)(w))
 	g.spellCasting.fingerprint((*mechanicWriter)(w))
@@ -588,24 +588,6 @@ func (w *writer) before(b *replacement.Before) {
 	w.inForce(b.Own)
 	w.resolutionReplacements(b.Resolutions)
 	ints(w, b.Battlefield)
-}
-
-// pending writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
-func (w *writer) pending(p *pendingTrigger) {
-	w.seenBy(p.Source, p.controller)
-	w.num(int(p.Source))
-	w.num(p.Ability)
-	w.num(p.ID)
-	w.text(p.Condition)
-	w.triggering(p.triggering)
-	w.num(int(p.controller))
-}
-
-func (w *writer) delayed(d *delayedTriggeredAbility) {
-	w.seenBy(d.source, d.controller)
-	w.num(int(d.source))
-	w.num(int(d.controller))
-	w.triggeredAbility(&d.ability)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {

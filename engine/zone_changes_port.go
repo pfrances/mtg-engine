@@ -13,9 +13,9 @@ import (
 // zoneChangesPort is the game as its zone changes ask it.
 type zoneChangesPort Game
 
-func (g *zoneChangesPort) BeginSimultaneous()   { g.batch.begin() }
-func (g *zoneChangesPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
-func (g *zoneChangesPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *zoneChangesPort) BeginSimultaneous()   { g.batch.Begin() }
+func (g *zoneChangesPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
+func (g *zoneChangesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *zoneChangesPort) NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
 	return g.objects.NewCard(def, owner, commander)

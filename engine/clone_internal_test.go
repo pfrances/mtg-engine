@@ -14,6 +14,7 @@ import (
 	"mtg-engine/cards"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -39,16 +40,16 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 		}
 		auras = append(auras, aura)
 	}
-	g.batch.begin()
+	g.batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
-		g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	clone.zoneChanges.move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	g.batch.end((*batchPort)(g))
-	clone.batch.end((*batchPort)(clone))
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	g.batch.End((*batchPort)(g))
+	clone.batch.End((*batchPort)(clone))
 
 	if got := g.objects.Object(auras[0]).AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
@@ -289,29 +290,29 @@ var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only
 // nothing changes it in place once it is made, so that a change makes new memory. The walk of [TestCloneSharesNoMemoryWithItsOriginal] marks what they reach as shared,
 // which a copy may reach too, but which reaches none of the memory a game doesn't share.
 var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game.waiting":      "the choice waited for, which nothing changes",
-	"engine.eventBatch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([replacement.BeforeEvent])",
+	"engine.Game.waiting":     "the choice waited for, which nothing changes",
+	"eventbatch.Batch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([replacement.BeforeEvent])",
 	// The game's derived data, from the layers.
 	"layers.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([layers.Layers])",
 	// The cards' data, and what their abilities and resolutions made of it.
-	"objects.Card.entry":                     "the card's entry in the catalog, or the one a token was created with, which nothing changes",
-	"layers.Object.Entry":                    "the entry of the object's card, as objects.Card.entry",
-	"layers.ObjectState.Becomes":             "what the alternative cost the spell was cast for makes it, of the card's face",
-	"layers.ObjectState.CopiedFace":          "the face the permanent copied as it entered, made then ([replacement.CopiedFace])",
-	"objects.Object.ability":                 "what an ability on the stack is, read-only ([objects.Object])",
-	"engine.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
-	"engine.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
-	"objects.Object.triggering":              "what the triggering determined, as it triggered",
-	"engine.TriggeredAbility.triggering":     "what the triggering determined, as it triggered",
-	"objects.CastRecord.Modes":               "chosen as the spell was cast, read-only then ([objects.CastRecord])",
-	"objects.CastRecord.Targets":             "chosen as the spell was cast, read-only then ([objects.CastRecord])",
-	"objects.CastRecord.Paid":                "chosen as the spell was cast, read-only then ([objects.CastRecord])",
-	"objects.CastRecord.Replacements":        "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
-	"engine.spellCast.spell":                 "what the spell was as it became cast",
-	"layers.Effect.Objects":                  "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
-	"layers.Effect.Parts":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
-	"continuous.effect.rules":                "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
-	"continuous.effect.replacements":         "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"objects.Card.entry":                         "the card's entry in the catalog, or the one a token was created with, which nothing changes",
+	"layers.Object.Entry":                        "the entry of the object's card, as objects.Card.entry",
+	"layers.ObjectState.Becomes":                 "what the alternative cost the spell was cast for makes it, of the card's face",
+	"layers.ObjectState.CopiedFace":              "the face the permanent copied as it entered, made then ([replacement.CopiedFace])",
+	"objects.Object.ability":                     "what an ability on the stack is, read-only ([objects.Object])",
+	"triggering.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
+	"triggering.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
+	"objects.Object.triggering":                  "what the triggering determined, as it triggered",
+	"triggering.Triggered.triggering":            "what the triggering determined, as it triggered",
+	"objects.CastRecord.Modes":                   "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Targets":                 "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Paid":                    "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Replacements":            "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
+	"engine.spellCast.spell":                     "what the spell was as it became cast",
+	"layers.Effect.Objects":                      "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"layers.Effect.Parts":                        "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"continuous.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"continuous.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	// What changes replaces.
 	"layers.Object.LastKnown":     "nothing changes it once it is taken ([objects.Object])",
 	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",
