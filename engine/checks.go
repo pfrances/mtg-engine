@@ -50,7 +50,7 @@ func (g *Game) checkAct() {
 	if g.checks.Report == nil {
 		return
 	}
-	if g.settling.isUnsettled(g.layers.Changes()) && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
+	if g.batch.isUnsettled(g.layers.Changes()) && g.waiting == nil { // an act that waits for a choice stopped in the middle of its batch
 		g.checks.Report(errUnsettled)
 	}
 	if g.checks.Replay {

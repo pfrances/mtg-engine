@@ -45,9 +45,8 @@ type Game struct {
 	// sba are the state-based actions, and whether the game is over and who won it.
 	sba     stateBasedActions
 	objects objects.Table
-	// batch is what happens at once (603.2), and settling what settles as it closes.
-	batch    eventBatch
-	settling settling
+	// batch is what happens at once (603.2), after which the game settles.
+	batch eventBatch
 	// leaving keeps nothing: what leaves with a player is the objects' and the players'.
 	leaving leaving
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.

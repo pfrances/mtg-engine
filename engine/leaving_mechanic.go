@@ -9,7 +9,7 @@ import (
 )
 
 // A player leaving the game (800.4), which the state-based actions do as a player loses (104.3), and the exile of what a player who left would be left controlling,
-// which settling asks for as the effect that gave it ends (800.4c). Neither is a state-based action (800.4a, 800.4c). The mechanic keeps nothing: what leaves is the objects' and the players'.
+// which the batch of events asks for as the effect that gave it ends (800.4c). Neither is a state-based action (800.4a, 800.4c). The mechanic keeps nothing: what leaves is the objects' and the players'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
 // leavingOwnedZones is what is in the zones each player has their own of.

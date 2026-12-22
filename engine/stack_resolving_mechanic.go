@@ -63,7 +63,7 @@ type counteringChecking interface {
 }
 
 // resolvingFingerprinting is what writing whether a spell or ability is resolving in the fingerprint asks.
-type resolvingFingerprinting interface { //nolint:iface // each mechanic declares what it asks, for the package it moves to
+type resolvingFingerprinting interface {
 	Flag(v bool)
 }
 

@@ -15,5 +15,16 @@ func (g *batchPort) CollectTriggered(events []model.Event) {
 func (g *batchPort) UnattachFrom(hosts []ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)
 }
-func (g *batchPort) Unsettled() bool { return g.settling.isUnsettled(g.layers.Changes()) }
-func (g *batchPort) Settle()         { g.settling.settle((*settlingPort)(g)) }
+func (g *batchPort) Changes() int { return g.layers.Changes() }
+func (g *batchPort) BatchCloses() { g.effects.endAt((*effectsPort)(g), batchCloses()) }
+
+func (g *batchPort) NoteControlChanges() []controlled {
+	return g.permanents.noteControlChanges((*permanentsPort)(g))
+}
+
+func (g *batchPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id) }
+func (g *batchPort) RemoveWhatStoppedBeing()      { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
+
+func (g *batchPort) ExileWhatLeftPlayersControl(changed []controlled) {
+	g.leaving.exileWhatLeftPlayersControl((*leavingPort)(g), changed)
+}
