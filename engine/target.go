@@ -55,7 +55,7 @@ type Options = choosing.Options
 // which no card yet lets change the modes or targets. It returns its modes and their targets.
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options {
-	return g.targeting.castOptions((*targetingPort)(g), p, id, choices)
+	return g.spellCasting.castOptions((*spellCastingPort)(g), p, id, choices)
 }
 
 // ActivationOptions returns what player p can choose as they activate the ability of the index among the permanent's abilities, the index [Game.ActivateAbility] takes,
@@ -63,7 +63,7 @@ func (g *Game) CastOptions(p PlayerID, id ObjectID, choices CastChoices) Options
 // the permanents to tap or to sacrifice (118.3, 701.21a).
 // It returns none for an ID that isn't a permanent's and for an index that isn't an activated ability's, a mana ability's included (605.3b).
 func (g *Game) ActivationOptions(p PlayerID, id ObjectID, ability int, choices CastChoices) Options {
-	return g.targeting.activationOptions((*targetingPort)(g), p, id, ability, choices)
+	return g.activation.activationOptions((*activationPort)(g), p, id, ability, choices)
 }
 
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;

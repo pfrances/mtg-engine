@@ -7,7 +7,6 @@ import (
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -69,6 +68,12 @@ type targetFinding interface {
 	targetListing
 }
 
+// targetOffering is what listing what can be chosen for a spell or ability not on the stack yet asks.
+type targetOffering interface {
+	targetSighting
+	targetFinding
+}
+
 // announcing is what checking the choices a player makes for the spell they cast or the ability they activate asks (601.2b-c).
 type announcing interface {
 	targetSighting
@@ -107,22 +112,6 @@ type targetedRecording interface {
 type choicesSetting interface {
 	targetedRecording
 	SetChosen(id ObjectID, modes []int, targets [][]Target)
-}
-
-// castListing is what listing what can be chosen for a card a player would cast asks.
-type castListing interface {
-	targetSighting
-	targetFinding
-	copiableReading
-	Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID         // for the additional cost of a spell (118.8)
-	CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
-}
-
-// activationListing is what listing what can be chosen for an ability a player would activate asks.
-type activationListing interface {
-	targetSighting
-	targetFinding
-	NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID // to pay for the ability (118.3, 602.2b)
 }
 
 // targeting is what chooses the modes and targets of the spells and abilities put on the stack.
@@ -218,9 +207,14 @@ func (targeting) playerCanBeTargetedBy(g playerShielding, p, you PlayerID) bool 
 	return !k.Has(KeywordShroud) && (p == you || !k.Has(KeywordHexproof))
 }
 
-// options returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.
+// options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source and you, its controller, see it with the value of X (601.2b-c, 602.2b).
+func (tg targeting) options(g targetOffering, a model.Announcement, source ObjectID, you PlayerID, x int) Options {
+	return tg.optionsFor(g, a, g.Sight(source, you, x), 0)
+}
+
+// optionsFor returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.
 // The spell or ability is the one on the stack, or 0 if it isn't there yet.
-func (tg targeting) options(g targetFinding, a model.Announcement, v targetSight, spell ObjectID) Options {
+func (tg targeting) optionsFor(g targetFinding, a model.Announcement, v targetSight, spell ObjectID) Options {
 	least, most := a.Number(v.Cards())
 	o := Options{Least: least, Most: most, MoreThanOnce: a.MoreThanOnce}
 modes:
@@ -331,31 +325,6 @@ func (targeting) recordTargeted(g targetedRecording, id ObjectID) {
 		}
 	}
 	g.EndSimultaneous()
-}
-
-// castOptions is [Game.CastOptions].
-func (tg targeting) castOptions(g castListing, p PlayerID, id ObjectID, choices CastChoices) Options {
-	if !g.Exists(id) || g.IsAbility(id) {
-		return Options{}
-	}
-	ability := targetingIn(g.CastAs(p, id, choices.Way))
-	o := tg.options(g, ability.Announcement(nil), g.Sight(id, p, choices.X), 0)
-	o.Paid = g.Nameable(p, id, g.Copiable(id, choices.Way.Form).Additional)
-	return o
-}
-
-// activationOptions is [Game.ActivationOptions].
-func (tg targeting) activationOptions(g activationListing, p PlayerID, id ObjectID, ability int, choices CastChoices) Options {
-	if !g.IsPermanent(id) {
-		return Options{}
-	}
-	a := activatedAt(g.Characteristics(id), ability)
-	if a == nil {
-		return Options{}
-	}
-	o := tg.options(g, a.Announcement(nil), g.Sight(id, p, choices.X), 0)
-	o.Paid = g.NameableToActivate(p, id, a, choices.X)
-	return o
 }
 
 // targetsOf is [Game.Targets].

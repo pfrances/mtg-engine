@@ -183,6 +183,33 @@ func (activation) activate(g interface {
 	g.RetainPriority()
 }
 
+// activationListing is what listing what can be chosen for an ability a player would activate asks.
+type activationListing interface {
+	IsPermanent(id ObjectID) bool
+	Characteristics(id ObjectID) layers.Characteristics
+	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options // the modes and their legal targets
+}
+
+// activationOptions is [Game.ActivationOptions].
+func (act activation) activationOptions(g interface {
+	activationListing
+	activationRuleFinding
+	activationLazyReading
+	NameableToPay(p PlayerID, id ObjectID, cost payment.Payment, x int) []ObjectID
+}, p PlayerID, id ObjectID, ability int, choices CastChoices,
+) Options {
+	if !g.IsPermanent(id) {
+		return Options{}
+	}
+	a := activatedAt(g.Characteristics(id), ability)
+	if a == nil {
+		return Options{}
+	}
+	o := g.Options(a.Announcement(nil), id, p, choices.X)
+	o.Paid = act.nameable(g, p, id, a, choices.X)
+	return o
+}
+
 // nameable returns what player p may name to pay for activating the ability of the source, with the value x announced for X: what pays its total cost, as the rules in force make it
 // ([paying.NameableToPay], 602.2b, 601.2f).
 func (act activation) nameable(g interface {

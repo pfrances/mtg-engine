@@ -55,6 +55,11 @@ func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
 	return g.zoneChanges.move((*zoneChangesPort)(g), m)
 }
 
+func (g *activationPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *activationPort) Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options {
+	return g.targeting.options((*targetingPort)(g), a, source, you, x)
+}
+
 func (g *activationPort) Label(id ObjectID) string { return label((*Game)(g), id) }
 func (g *activationPort) Announce(source ObjectID, a *cardtext.ActivatedDef, choices CastChoices, p PlayerID) (CastChoices, error) {
 	return g.targeting.announce((*targetingPort)(g), source, a, choices, p)

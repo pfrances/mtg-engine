@@ -3,8 +3,6 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
-	"mtg-engine/engine/internal/paying"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -53,22 +51,6 @@ func (g *targetingPort) ChosenModes(id ObjectID) []int       { return g.objects.
 func (g *targetingPort) Ability(id ObjectID) objects.OnStack { return g.objects.Object(id).Ability() }
 func (g *targetingPort) Triggering(id ObjectID) *model.Triggering {
 	return g.objects.Object(id).Triggering()
-}
-
-func (g *targetingPort) CastAs(p PlayerID, id ObjectID, way CastWay) layers.Characteristics {
-	return g.castRules.castAs((*castRulesPort)(g), &castCtx{p: p, id: id}, way)
-}
-
-func (g *targetingPort) Copiable(id ObjectID, form model.Form) *cardtext.Face {
-	return g.layers.Copiable((*layersPort)(g), id, form)
-}
-
-func (g *targetingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
-	return paying.Nameable((*payingPort)(g), p, source, cost)
-}
-
-func (g *targetingPort) NameableToActivate(p PlayerID, source ObjectID, a *cardtext.ActivatedDef, x int) []ObjectID {
-	return g.activation.nameable((*activationPort)(g), p, source, a, x)
 }
 
 // targetingView is a view as targeting asks it: a type of its own, so that the views cards are given have no such method.

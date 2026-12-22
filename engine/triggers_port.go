@@ -53,7 +53,7 @@ func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
 }
 func (g *triggersPort) Options(id ObjectID, a model.Announcement) Options {
-	return g.targeting.options((*targetingPort)(g), a, (*targetingView)((*Game)(g).viewOf(id)), id)
+	return g.targeting.optionsFor((*targetingPort)(g), a, (*targetingView)((*Game)(g).viewOf(id)), id)
 }
 func (g *triggersPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
 	return g.targeting.chooseAnnounced((*targetingPort)(g), id, o, p)

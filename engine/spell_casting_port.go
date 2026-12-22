@@ -87,16 +87,18 @@ func (g *spellCastingPort) ChooseForm(p PlayerID, begin []candidate, resolving O
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 
-func (g *spellCastingPort) Sight(source ObjectID, you PlayerID, x int) targetSight {
-	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
-}
-
 func (g *spellCastingPort) Announce(id ObjectID, ability objects.OnStack, choices CastChoices, p PlayerID) (CastChoices, error) {
 	return g.targeting.announce((*targetingPort)(g), id, ability, choices, p)
 }
 
-func (g *spellCastingPort) Options(a model.Announcement, v targetSight, spell ObjectID) Options {
-	return g.targeting.options((*targetingPort)(g), a, v, spell)
+func (g *spellCastingPort) Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options {
+	return g.targeting.options((*targetingPort)(g), a, source, you, x)
+}
+
+func (g *spellCastingPort) IsAbility(id ObjectID) bool { return g.objects.IsAbility(id) }
+
+func (g *spellCastingPort) Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID {
+	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 
 func (g *spellCastingPort) ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool) {
