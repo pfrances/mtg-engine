@@ -455,6 +455,32 @@ func TestRule508_8_NoAttackersSkipsBlockersAndDamage(t *testing.T) {
 	}
 }
 
+// TestRule508_8_ADeclaredAttackerThatLeftCombatKeepsTheBlockersAndDamageSteps checks 508.8, 506.4: the Grizzly Bears player 0 attacks with is exiled by Swords to Plowshares in the declare
+// attackers step, so no creature is attacking, but one was declared as an attacker: the declare blockers and combat damage steps begin. The next combat, with no creature to declare, skips them.
+func TestRule508_8_ADeclaredAttackerThatLeftCombatKeepsTheBlockersAndDamageSteps(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	g.PassPriority() // player 0, who attacked, passes priority to player 1
+	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	resolveStack(t, g)
+	for _, want := range []engine.Step{engine.StepDeclareBlockers, engine.StepCombatDamage, engine.StepEndOfCombat} {
+		passAll(g)
+		if got := g.Step(); got != want {
+			t.Fatalf("Step() = %v, want %v", got, want)
+		}
+	}
+
+	mustPassUntil(t, g, 5, engine.StepDeclareAttackers) // player 0's next turn, with no creature left to attack with
+	passAll(g)
+	if got := g.Step(); got != engine.StepEndOfCombat {
+		t.Errorf("Step() after a combat with no attacker declared = %v, want %v", got, engine.StepEndOfCombat)
+	}
+}
+
 // TestRule800_4e_NoCombatDamageToAPlayerWhoLeft checks 800.4e: combat damage that would be assigned to a player who has left the game isn't assigned.
 // Player 1 leaves during the declare attackers step, after being attacked, by tapping Ancient Tomb at 2 life.
 func TestRule800_4e_NoCombatDamageToAPlayerWhoLeft(t *testing.T) {

@@ -16,7 +16,7 @@ func becomeTreasure(g *engine.Game, id engine.ObjectID) {
 }
 
 // TestRule506_4_AnAttackerThatStopsBeingACreatureIsRemovedFromCombat checks 506.4, 508.8, 613.1d: the Grizzly Bears player 0 attacks with becomes a Treasure artifact before blockers are
-// declared, so it stops being an attacking creature and the declare blockers step is skipped, as it is when nothing attacks.
+// declared, so it stops being an attacking creature and deals no combat damage, but it was declared as an attacker: the declare blockers and combat damage steps aren't skipped.
 func TestRule506_4_AnAttackerThatStopsBeingACreatureIsRemovedFromCombat(t *testing.T) {
 	t.Parallel()
 
@@ -27,8 +27,15 @@ func TestRule506_4_AnAttackerThatStopsBeingACreatureIsRemovedFromCombat(t *testi
 	becomeTreasure(g, bears)
 	passAll(g)
 
-	if got := g.Step(); got != engine.StepEndOfCombat {
-		t.Errorf("Step() = %v, want the end of combat step: the declare blockers step is skipped, as nothing attacks", got)
+	if got := g.Step(); got != engine.StepDeclareBlockers {
+		t.Fatalf("Step() = %v, want the declare blockers step: an attacker was declared", got)
+	}
+	passAll(g)
+	if got := g.Step(); got != engine.StepCombatDamage {
+		t.Fatalf("Step() = %v, want the combat damage step: an attacker was declared", got)
+	}
+	if got := g.Life(1); got != 40 {
+		t.Errorf("Life(1) = %d, want 40: the Treasure left combat and deals no combat damage", got)
 	}
 }
 

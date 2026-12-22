@@ -131,6 +131,8 @@ type Combat struct {
 	removedAttacked []model.ObjectID
 	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
 	damageStep DamageStep
+	// attackersDeclared tells that a creature was declared as an attacker this combat (508.8), which stays true once none of them is attacking anymore.
+	attackersDeclared bool
 	// struckFirst lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
 	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
 	// and one that loses it after assigning combat damage in the first doesn't, unless it has double strike (702.7c).
@@ -143,14 +145,15 @@ type Combat struct {
 // CopyInto returns a copy of the combat that shares with it no memory changed in place, made in what into holds where it is large enough.
 func (c *Combat) CopyInto(into Combat) Combat {
 	return Combat{
-		declaring:       refill(into.declaring, c.declaring),
-		attacks:         refill(into.attacks, c.attacks),
-		blocks:          refill(into.blocks, c.blocks),
-		removedBlockers: refill(into.removedBlockers, c.removedBlockers),
-		removedAttacked: refill(into.removedAttacked, c.removedAttacked),
-		damageStep:      c.damageStep,
-		struckFirst:     refill(into.struckFirst, c.struckFirst),
-		assigned:        refill(into.assigned, c.assigned),
+		declaring:         refill(into.declaring, c.declaring),
+		attacks:           refill(into.attacks, c.attacks),
+		blocks:            refill(into.blocks, c.blocks),
+		removedBlockers:   refill(into.removedBlockers, c.removedBlockers),
+		removedAttacked:   refill(into.removedAttacked, c.removedAttacked),
+		damageStep:        c.damageStep,
+		attackersDeclared: c.attackersDeclared,
+		struckFirst:       refill(into.struckFirst, c.struckFirst),
+		assigned:          refill(into.assigned, c.assigned),
 	}
 }
 
@@ -176,6 +179,7 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 	w.ObjectIDs(c.removedBlockers)
 	w.ObjectIDs(c.removedAttacked)
 	w.Num(int(c.damageStep))
+	w.Flag(c.attackersDeclared)
 	w.ObjectIDs(c.struckFirst)
 	if len(c.assigned) > 0 { // only while a division of combat damage is asked for
 		w.Open()
@@ -192,8 +196,8 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 // AwaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
 func (c *Combat) AwaitsDeclaration() bool { return len(c.declaring) > 0 }
 
-// HasAttackers reports whether a creature was declared as an attacker this combat (508.8).
-func (c *Combat) HasAttackers() bool { return len(c.attacks) > 0 }
+// AttackersDeclared reports whether a creature was declared as an attacker this combat (508.8).
+func (c *Combat) AttackersDeclared() bool { return c.attackersDeclared }
 
 // InFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
 func (c *Combat) InFirstDamageStep() bool { return c.damageStep == DamageStepFirstStrike }
@@ -287,6 +291,7 @@ func (c *Combat) DeclareAttackers(g interface {
 		}
 	}
 	c.attacks = slices.Clone(attacks)
+	c.attackersDeclared = len(attacks) > 0
 	c.declaring = nil
 	for _, a := range attacks {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m

@@ -27,7 +27,7 @@ type Start struct {
 	Turn int
 	// Active is the active player, whose turn it is (102.1).
 	Active PlayerID
-	// Step is the step the game begins. It can be any step but the declare blockers and combat damage steps, which a turn without attacking creatures skips (508.8), and a start has no combat.
+	// Step is the step the game begins. It can be any step but the declare blockers and combat damage steps, which a combat with no attacker declared skips (508.8), and a start has no combat.
 	Step Step
 	// Players are the players in the game, in turn order (101.4): Players[i] is player i; at least two.
 	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, in the order they list them.
@@ -168,7 +168,7 @@ func (s Start) check() error {
 	case s.Step < StepUntap || s.Step > StepCleanup:
 		return fmt.Errorf("step %d: no such step", s.Step)
 	case s.Step == StepDeclareBlockers || s.Step == StepCombatDamage:
-		return fmt.Errorf("step %v: a turn without attacking creatures skips it (508.8)", s.Step)
+		return fmt.Errorf("step %v: a combat with no attacker declared skips it (508.8)", s.Step)
 	}
 	for i, perm := range s.Battlefield {
 		if err := s.checkPermanent(perm); err != nil {
