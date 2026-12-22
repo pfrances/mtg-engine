@@ -39,7 +39,7 @@ func (g *combatPort) GivePriority(p PlayerID) { g.turn.GivePriority((*turnPort)(
 func (g *combatPort) Count() PlayerID        { return g.players.Count() }
 func (g *combatPort) InGame(p PlayerID) bool { return g.players.InGame(p) }
 
-func (g *combatPort) Over() bool                   { return g.sba.isOver() }
+func (g *combatPort) Over() bool                   { return g.outcome.Over() }
 func (g *combatPort) Waiting() bool                { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
 

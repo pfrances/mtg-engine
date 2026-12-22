@@ -81,6 +81,28 @@ func TestRule104_2a_LastPlayerInTheGameWins(t *testing.T) {
 	}
 }
 
+// TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce checks 104.4a, 704.3: both players are at 0 life at the same check, so both lose and nobody wins.
+func TestRule104_4a_TheGameIsADrawWhenAllThePlayersLeftLoseAtOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGame(t, 2)
+	island := engine.PutOntoBattlefield(g, 0, "Island")
+	engine.SetLife(g, 0, 0)
+	engine.SetLife(g, 1, 0)
+
+	g.PassPriority()
+
+	if !g.HasLost(0) || !g.HasLost(1) {
+		t.Fatalf("HasLost(0), HasLost(1) at 0 life = %t, %t, want true, true", g.HasLost(0), g.HasLost(1))
+	}
+	if winner, ok := g.Winner(); ok {
+		t.Errorf("Winner() after both players lost at once = %d, true, want _, false", winner)
+	}
+	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrGameOver) {
+		t.Errorf("TapForMana(0, Island) after the game ended in a draw error = %v, want %v", err, engine.ErrGameOver)
+	}
+}
+
 // TestRule800_4a_PlayerWhoLeftCantAct checks 800.4: a player who has left the game takes no more actions.
 func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()

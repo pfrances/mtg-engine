@@ -124,7 +124,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 	return g, g.act(func(g *Game) error {
 		g.sba.performUntilNone((*stateBasedActionsPort)(g))
 		switch {
-		case g.sba.endIfDecided((*stateBasedActionsPort)(g)):
+		case g.outcome.Decide(g.players):
 		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:

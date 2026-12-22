@@ -9,16 +9,9 @@ import (
 	"mtg-engine/model"
 )
 
-// State-based actions are performed each time a player would receive priority (117.5, 704), and the game ends once one player or none is left in it (104.2a, 104.4a).
-// The mechanic keeps whether the game is over and who won it. A player who loses leaves the game (800.4).
+// State-based actions are performed each time a player would receive priority (117.5, 704). A player who loses leaves the game (800.4),
+// which ends once one player or none is left in it (104.2a, 104.4a).
 // It asks the game for each thing that is another's, through the interfaces below.
-
-// standing is who is still in the game (104.2a, 800.4).
-type standing interface {
-	Count() PlayerID
-	InGame(p PlayerID) bool
-	InGameCount() int
-}
 
 // apnapOrdering is what ordering the players' choices asks (101.4).
 type apnapOrdering interface {
@@ -146,8 +139,8 @@ type performing interface {
 // priorityPerforming is what happens each time a player would receive priority asks (117.5).
 type priorityPerforming interface {
 	performing
-	standing
 	PutTriggersOnStack(order []PlayerID) bool // those waiting, in the given player order (603.3)
+	EndIfDecided()                            // the game, once one player or none is left in it (104.2a, 104.4a)
 }
 
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
@@ -156,34 +149,8 @@ const poisonToLose = 10
 // commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
 const commanderDamageToLose = 21
 
-// sbaWriter is what the state-based actions write their state in, for the game's fingerprint.
-type sbaWriter interface {
-	Flag(v bool)
-	Num(n int)
-}
-
-// stateBasedActions are the state-based actions and how the game ends.
-type stateBasedActions struct {
-	over   bool
-	winner PlayerID // meaningful only once over; -1 for a draw
-}
-
-// fingerprint writes whether the game is over and who won it.
-func (s *stateBasedActions) fingerprint(w sbaWriter) {
-	w.Flag(s.over)
-	w.Num(int(s.winner))
-}
-
-// isOver reports whether the game has ended (104.1).
-func (s *stateBasedActions) isOver() bool { return s.over }
-
-// won reports the player who won; ok is false while the game goes on and when it ended in a draw.
-func (s *stateBasedActions) won() (p PlayerID, ok bool) {
-	if !s.over || s.winner < 0 {
-		return 0, false
-	}
-	return s.winner, true
-}
+// stateBasedActions are the state-based actions. They keep nothing.
+type stateBasedActions struct{}
 
 // beforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
@@ -200,7 +167,7 @@ func (s *stateBasedActions) beforePriority(g priorityPerforming) (acted, restart
 		}
 		acted, restart = true, true // 603.3b: the game checks state-based actions again
 	}
-	s.endIfDecided(g)
+	g.EndIfDecided()
 	return acted, restart
 }
 
@@ -397,22 +364,6 @@ func (*stateBasedActions) tokensOffBattlefield(g strayFinding) []ObjectID {
 		}
 	}
 	return tokens
-}
-
-// endIfDecided ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over.
-func (s *stateBasedActions) endIfDecided(g standing) bool {
-	switch g.InGameCount() {
-	case 0: // 104.4a: everyone left lost at once
-		s.over, s.winner = true, -1
-	case 1: // 104.2a
-		s.over = true
-		for p := range g.Count() {
-			if g.InGame(p) {
-				s.winner = p
-			}
-		}
-	}
-	return s.over
 }
 
 // legends is a group of legendary permanents that one player controls and that have the same name (704.5j).

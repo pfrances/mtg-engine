@@ -46,7 +46,9 @@ type Game struct {
 	format  Format
 	players players.Players
 	turn    turn.Turn
-	// sba are the state-based actions, and whether the game is over and who won it.
+	// outcome is whether the game is over and who won it.
+	outcome players.Outcome
+	// sba are the state-based actions, which keep nothing.
 	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), after which the game settles.
@@ -270,7 +272,7 @@ func (g *Game) Life(p PlayerID) int {
 func (g *Game) HasLost(p PlayerID) bool { return g.players.HasLeft(p) }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
-func (g *Game) Winner() (p PlayerID, ok bool) { return g.sba.won() }
+func (g *Game) Winner() (p PlayerID, ok bool) { return g.outcome.Winner() }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
 func (g *Game) ManaInPool(p PlayerID, c Color) int {
@@ -295,7 +297,7 @@ func (g *Game) checkInGame(p PlayerID) error {
 	if !g.players.IsPlayer(p) {
 		return ErrUnknownPlayer
 	}
-	if g.sba.isOver() {
+	if g.outcome.Over() {
 		return ErrGameOver
 	}
 	if !g.players.InGame(p) {

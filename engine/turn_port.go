@@ -17,7 +17,7 @@ func (g *turnPort) InGameCount() int               { return g.players.InGameCoun
 func (g *turnPort) SeatAfter(p PlayerID) PlayerID  { return g.players.SeatAfter(p) }
 func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame(p) }
 
-func (g *turnPort) Over() bool      { return g.sba.isOver() }
+func (g *turnPort) Over() bool      { return g.outcome.Over() }
 func (g *turnPort) Waiting() bool   { return g.waiting != nil }
 func (g *turnPort) Declaring() bool { return g.combat.AwaitsDeclaration() }
 
