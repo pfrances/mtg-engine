@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
 
@@ -49,32 +50,16 @@ func targetInstances(a model.Announcement, modes []int) []model.TargetInstance {
 	return instances
 }
 
-// ModeOption is a mode that can be chosen for a spell or ability (700.2a-b), one with a legal choice of targets. What isn't modal has one.
-type ModeOption struct {
-	Mode    int    // its index, in the order printed
-	Text    string // its text; empty for the only mode of what isn't modal
-	Targets []TargetOptions
-}
+// ModeOption is [choosing.ModeOption].
+type ModeOption = choosing.ModeOption
 
-// TargetOptions is what can be chosen for an instance of the word "target" (601.2c): at least and at most how many of the candidates.
-type TargetOptions struct {
-	Least, Most int
-	Candidates  []Target
-}
+// TargetOptions is [choosing.TargetOptions].
+type TargetOptions = choosing.TargetOptions
 
-// Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).
-// [Game.CastOptions] and [Game.ActivationOptions] return them whatever the moment, whether or not the player can cast the spell or activate the ability now,
+// Options is [choosing.Options], which [Game.CastOptions] and [Game.ActivationOptions] return whatever the moment, whether or not the player can cast the spell or activate the ability now,
 // so that a player can weigh what is out of reach, as [Game.Actions] lists it. [Game.BlockOptions] answers only during the player's declaration of blockers:
 // blocks exist only against the attacks declared, so there is nothing to answer at another time.
-type Options struct {
-	Least, Most  int
-	MoreThanOnce bool
-	Modes        []ModeOption
-	// Paid are what the player may name for the cost: the objects a spell's additional cost sacrifices or chooses (118.8), or the permanents an activated ability's taps or sacrifices (118.3, 701.21a).
-	// Of the permanents to tap, it has those with which they could pay the whole cost now, with the value of X in their choices: the mana of the one tapped can't pay the rest,
-	// and it has none when they can't pay the cost at all. What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
-	Paid []ObjectID
-}
+type Options = choosing.Options
 
 // CastOptions returns what player p can choose if they cast the card with the choices they made before the modes and targets (601.2b):
 // the way, which makes it the spell it would then be, in the form, and, for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d);

@@ -239,7 +239,7 @@ modes:
 			if len(candidates) < least {
 				continue modes // 700.2a-b
 			}
-			option.Targets = append(option.Targets, TargetOptions{least, most, candidates})
+			option.Targets = append(option.Targets, TargetOptions{Least: least, Most: most, Candidates: candidates})
 		}
 		o.Modes = append(o.Modes, option)
 	}
