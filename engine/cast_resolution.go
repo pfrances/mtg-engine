@@ -14,7 +14,7 @@ import (
 // by the one sequence of 601.2 ([spellCasting.castSpell]) in [castMode] duringResolution; what differs from casting with priority is only that they need none,
 // and that no timing restriction applies; the turn gives none after it while the resolution lasts ([turn.Turn.GivePriority]).
 // The choices the sequence needs aren't given beforehand, as the player's act gives them:
-// the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734).
+// the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734.1), but for the mana abilities it can't reverse.
 // Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([zonechange.CopyCard]) and cast from there, as the card would be.
 // TODO(#125, 707.10c): "You may choose new targets" for a copy of a spell, which is the copy of a spell on the stack and not a card; the copy of a card has its targets chosen as it is cast (601.2c).
 // TODO(#125, 707.12a): an effect that creates several copies and says "may cast" has the player choose for each one whether to cast it; the effects written so far make one.

@@ -76,42 +76,62 @@ func oneOf(colors colorSet, chosen model.Color) (model.Mana, error) {
 	return mana, nil
 }
 
-// paidFor is what a player pays a cost for, which says whether the payment may be undone, and so which mana abilities the game may activate for it.
-type paidFor int
-
-const (
-	// paidForProposal is a payment for the spell or ability a player casts or activates: if they can't complete it, it is reversed, and the payment canceled (601.2, 601.2h, 602.2, 734.1).
-	paidForProposal paidFor = iota + 1
-	// paidForEffect is a payment an effect asks for as it resolves, for which the player may activate mana abilities (117.1d, 608.2g, 118.12). The game never undoes it,
-	// so it offers the [irreversible] mana abilities for it alone, which is its policy, not a rule ([manaAvailable], #368).
-	paidForEffect
-)
-
 // manaSource is a permanent the game could tap for mana to pay a cost for its controller (601.2g), with what each way of activating its mana abilities adds.
 type manaSource struct {
 	id      model.ObjectID
 	options []manaOption
 }
 
-// manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, and the mana it adds (605.3b).
+// manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, the mana it adds (605.3b),
+// and whether its cost sacrifices its permanent.
 type manaOption struct {
-	ability int
-	color   model.Color
-	mana    model.Mana
+	ability   int
+	color     model.Color
+	mana      model.Mana
+	sacrifice bool
 }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
-// The game never activates one for a cast that may turn out illegal (see [manaAvailable]), but does for a payment an effect asks for (see [paidForEffect]).
+// With priority the game never activates one, and as a spell or ability resolves it does (see [manaSources]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
-// withoutTapped returns the sources but for the permanents that paying the cost taps, whose ability it is or which its controller names (118.3): the mana of one, once tapped for it, couldn't be spent
-// on a cost it could no longer be tapped for. It is the only place that excludes them.
-func withoutTapped(sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
-	tapped := pay.Tapped(id)
-	if len(tapped) == 0 {
+// usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not the permanents that paying it taps, whose ability it is
+// or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices a permanent the cost sacrifices, a Treasure's, as none
+// would be left to sacrifice. It is the only place that excludes them.
+func usableSources(sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
+	tapped, sacrificed := pay.Tapped(id), pay.Sacrificed(id)
+	if len(tapped) == 0 && len(sacrificed) == 0 {
 		return sources
 	}
-	return slices.DeleteFunc(slices.Clone(sources), func(s manaSource) bool { return slices.Contains(tapped, s.id) })
+	usable := make([]manaSource, 0, len(sources))
+	for _, s := range sources {
+		if slices.Contains(tapped, s.id) {
+			continue
+		}
+		if slices.Contains(sacrificed, s.id) {
+			var kept []manaOption // a new list: the source's is the caller's
+			for _, o := range s.options {
+				if !o.sacrifice {
+					kept = append(kept, o)
+				}
+			}
+			s.options = kept
+		}
+		if len(s.options) > 0 {
+			usable = append(usable, s)
+		}
+	}
+	return usable
+}
+
+// sacrificedForMana returns 1 if one of the sources is the permanent and a mana ability of it sacrifices it, and 0 otherwise.
+func sacrificedForMana(sources []manaSource, id model.ObjectID) int {
+	for _, s := range sources {
+		if s.id == id && slices.ContainsFunc(s.options, func(o manaOption) bool { return o.sacrifice }) {
+			return 1
+		}
+	}
+	return 0
 }
 
 // canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):

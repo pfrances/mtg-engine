@@ -37,7 +37,7 @@ func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testi
 }
 
 // TestTreasureIsNotSacrificedToPayForASpellTheGameCasts is about the game's policy, not a rule: the game never taps for mana, to pay for a spell, a permanent
-// whose mana ability can't be undone, which sacrificing a Treasure is (see paying.manaAvailable), as the cast may turn out illegal; the player taps it themselves first.
+// whose mana ability can't be undone, which sacrificing a Treasure is (see paying.manaSources), as the cast may turn out illegal; the player taps it themselves first.
 func TestTreasureIsNotSacrificedToPayForASpellTheGameCasts(t *testing.T) {
 	t.Parallel()
 
