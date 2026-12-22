@@ -100,8 +100,8 @@ func (g *stateBasedActionsPort) Unattach(id ObjectID) {
 func (g *stateBasedActionsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 func (g *stateBasedActionsPort) Chosen(c Choice) []int    { return (*Game)(g).chosen(c) }
 
-func (g *stateBasedActionsPort) BeginSimultaneous() { g.batch.begin() }
-func (g *stateBasedActionsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *stateBasedActionsPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *stateBasedActionsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
 func (g *stateBasedActionsPort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
 	counters.Remove((*countersPort)(g), id, kind, n)

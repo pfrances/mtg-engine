@@ -135,4 +135,4 @@ func (g *spellCastingPort) UseUp(effect cardtext.EffectID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUp(effect))
 }
 
-func (g *spellCastingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *spellCastingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }

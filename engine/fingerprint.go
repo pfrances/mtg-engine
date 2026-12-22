@@ -64,12 +64,12 @@ func (w *writer) game() {
 	w.num(int(g.format))
 	g.turn.Fingerprint((*mechanicWriter)(w))
 	g.sba.fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintDepth((*mechanicWriter)(w))
+	g.batch.FingerprintDepth((*mechanicWriter)(w))
 	g.triggers.fingerprintTriggerings((*mechanicWriter)(w))
 	g.effects.FingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
 	g.stackResolving.fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
+	g.batch.FingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
 	g.objects.FingerprintTriggerKinds((*mechanicWriter)(w))
 	var buf [32]byte
 	state, _ := g.pcg.AppendBinary(buf[:0]) // the state of the random source, which never fails to append
@@ -85,7 +85,7 @@ func (w *writer) game() {
 	g.objects.FingerprintZones((*mechanicWriter)(w))
 	w.line("combat")
 	g.combat.Fingerprint((*mechanicWriter)(w))
-	g.batch.fingerprintEvents((*mechanicWriter)(w))
+	g.batch.FingerprintEvents((*mechanicWriter)(w))
 	g.triggers.fingerprint((*mechanicWriter)(w))
 	g.effects.Fingerprint((*mechanicWriter)(w))
 	g.permanents.Fingerprint((*mechanicWriter)(w))

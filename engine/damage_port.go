@@ -49,9 +49,9 @@ func (g *damagePort) RemoveCounters(id ObjectID, kind CounterKind, n int) {
 	counters.Remove((*countersPort)(g), id, kind, n)
 }
 
-func (g *damagePort) BeginSimultaneous()   { g.batch.begin() }
-func (g *damagePort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
-func (g *damagePort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *damagePort) BeginSimultaneous()   { g.batch.Begin() }
+func (g *damagePort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
+func (g *damagePort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *damagePort) Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage] {
 	return replacement.For((*replacementPort)(g), d)

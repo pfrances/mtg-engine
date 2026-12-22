@@ -4,6 +4,7 @@ package engine
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -105,8 +106,9 @@ func (s *side) mustPlayOn(t *testing.T) {
 	t.Helper()
 
 	g := s.game
-	for g.batch.simultaneousDepth > 0 {
-		g.batch.end((*batchPort)(g))
+	// Only the batch knows how many brackets the state is in, and no production code asks it.
+	for range reflect.ValueOf(g.batch).FieldByName("simultaneousDepth").Int() {
+		g.batch.End((*batchPort)(g))
 	}
 	g.stackResolving.resolving = false
 	turn := g.turn.Number()

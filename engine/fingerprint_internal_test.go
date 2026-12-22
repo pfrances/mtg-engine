@@ -30,7 +30,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"engine.spellCasting":        "castThisTurn",
 	"engine.stackResolving":      "resolving",
 	"engine.stateBasedActions":   "over winner",
-	"engine.eventBatch":          "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
+	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",
 	"layers.Layers":              "clock -changes -derived",
 	"turn.Turn":                  "active priority passes step number",

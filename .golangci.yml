@@ -366,6 +366,16 @@ linters:
             - mtg-engine/engine/internal/paying$
             - mtg-engine/engine/internal/payment$
             - mtg-engine/engine/internal/rules$
+        "eventbatch mechanic":
+          files:
+            - "${base-path}/engine/internal/eventbatch/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
+            - mtg-engine/engine/internal/eventbatch$
         "leaving mechanic":
           files:
             - "${base-path}/engine/internal/leaving/**"

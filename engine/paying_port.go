@@ -44,7 +44,7 @@ func (g *payingPort) SpendAsThough(p PlayerID) model.SpendAsThough {
 func (g *payingPort) HasPriority(p PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
 func (g *payingPort) RetainPriority()             { g.turn.RetainPriority((*turnPort)(g)) }
 
-func (g *payingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *payingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *payingPort) SetTapped(id ObjectID, tapped bool) {
 	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)

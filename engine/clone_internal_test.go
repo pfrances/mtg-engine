@@ -40,7 +40,7 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 		}
 		auras = append(auras, aura)
 	}
-	g.batch.begin()
+	g.batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
 		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	}
@@ -48,8 +48,8 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 
 	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	g.batch.end((*batchPort)(g))
-	clone.batch.end((*batchPort)(clone))
+	g.batch.End((*batchPort)(g))
+	clone.batch.End((*batchPort)(clone))
 
 	if got := g.objects.Object(auras[0]).AttachedTo; got != 0 {
 		t.Errorf("in the original game, Control Magic on the Grizzly Bears that left is attached to %d, want nothing", got)
@@ -290,8 +290,8 @@ var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only
 // nothing changes it in place once it is made, so that a change makes new memory. The walk of [TestCloneSharesNoMemoryWithItsOriginal] marks what they reach as shared,
 // which a copy may reach too, but which reaches none of the memory a game doesn't share.
 var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game.waiting":      "the choice waited for, which nothing changes",
-	"engine.eventBatch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([replacement.BeforeEvent])",
+	"engine.Game.waiting":     "the choice waited for, which nothing changes",
+	"eventbatch.Batch.before": "the battlefield as the batch's replacement effects read it, built whole by its first read, then only read until the batch closes ([replacement.BeforeEvent])",
 	// The game's derived data, from the layers.
 	"layers.derived.layers": "the table of the battlefield, which nothing modifies once deduced ([layers.Layers])",
 	// The cards' data, and what their abilities and resolutions made of it.

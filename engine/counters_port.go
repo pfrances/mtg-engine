@@ -34,9 +34,9 @@ func (g *countersPort) AddCounters(p PlayerID, kind CounterKind, n int) {
 func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *countersPort) LayersChanged()           { g.layers.Changed() }
 
-func (g *countersPort) BeginSimultaneous()   { g.batch.begin() }
-func (g *countersPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
-func (g *countersPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *countersPort) BeginSimultaneous()   { g.batch.Begin() }
+func (g *countersPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
+func (g *countersPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *countersPort) Replacements(p model.ProposedCounters) []replacement.Of[model.ProposedCounters] {
 	return replacement.For((*replacementPort)(g), p)

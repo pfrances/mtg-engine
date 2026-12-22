@@ -45,9 +45,9 @@ func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGa
 
 func (g *combatPort) Tap(id ObjectID) { g.permanents.SetTapped((*permanentsPort)(g), id, true) }
 
-func (g *combatPort) BeginSimultaneous()   { g.batch.begin() }
-func (g *combatPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
-func (g *combatPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
+func (g *combatPort) BeginSimultaneous()   { g.batch.Begin() }
+func (g *combatPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
+func (g *combatPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal((*damagePort)(g), dealt)

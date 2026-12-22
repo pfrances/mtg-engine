@@ -17,5 +17,5 @@ func (g *discardingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c)
 func (g *discardingPort) Move(m objects.ZoneMove) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
-func (g *discardingPort) BeginSimultaneous() { g.batch.begin() }
-func (g *discardingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *discardingPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *discardingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }

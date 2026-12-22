@@ -33,8 +33,8 @@ func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []ObjectID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))
 }
 
-func (g *permanentsPort) BeginSimultaneous() { g.batch.begin() }
-func (g *permanentsPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *permanentsPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *permanentsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
 func (g *permanentsPort) Types(id ObjectID) TypeSet { return (*Game)(g).characteristics(id).Types }
 func (g *permanentsPort) HasKeyword(id ObjectID, k Keyword) bool {

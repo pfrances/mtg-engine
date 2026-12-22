@@ -1,4 +1,7 @@
-package engine
+// Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
+// and settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
+// attachments to what left (701.3d) and what a player who left controls (800.4c). It asks the game for each thing that is another's, through the interfaces it declares.
+package eventbatch
 
 import (
 	"mtg-engine/engine/internal/objects"
@@ -6,71 +9,66 @@ import (
 	"mtg-engine/model"
 )
 
-// The batch is what happens at once (603.2, 704.3): its events, checked for triggered abilities together as it closes, after which the game settles.
-// Settling is what the Comprehensive Rules make of a change to the game at once, which aren't state-based actions:
-// effects that end (611.2b), control that changed (302.6, 506.4) and what a player who left controls (800.4c).
-// It asks the game for each thing that is another's, through the interfaces below.
-
-// batchUnwinding is what tells that an act is unwound, during which nothing closes ([driver.stop]).
-type batchUnwinding interface {
+// unwinding is what tells that an act is unwound, for a choice nobody has made, during which nothing closes.
+type unwinding interface {
 	Unwinding() bool
 }
 
-// batchTriggering is how the events of a batch are checked for the triggered abilities they trigger (603.2).
-type batchTriggering interface {
+// triggering is how the events of a batch are checked for the triggered abilities they trigger (603.2).
+type triggering interface {
 	CollectTriggered(events []model.Event)
 }
 
-// batchAttachments is what becomes of what was attached to a permanent that left (701.3d).
-type batchAttachments interface {
-	UnattachFrom(hosts []ObjectID)
+// attachments is what becomes of what was attached to a permanent that left (701.3d).
+type attachments interface {
+	UnattachFrom(hosts []model.ObjectID)
 }
 
-// batchChanges is what says whether there is something to settle.
-type batchChanges interface {
+// changes is what says whether there is something to settle.
+type changes interface {
 	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
 }
 
-// batchEffects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
-type batchEffects interface {
+// effects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
+type effects interface {
 	BatchCloses()
 }
 
-// batchControl is how the changes of control are noted, the permanents' own to tell (302.6).
-type batchControl interface {
+// control is how the changes of control are noted, the permanents' own to tell (302.6).
+type control interface {
 	NoteControlChanges() []objects.Controlled // each permanent whose controller changed, with who controlled it before
 }
 
-// batchCombat is how what changed controllers, or stopped being a creature or a planeswalker, leaves combat (506.4).
-type batchCombat interface {
-	RemoveFromCombat(id ObjectID)
+// combat is how what changed controllers, or stopped being a creature or a planeswalker, leaves combat (506.4).
+type combat interface {
+	RemoveFromCombat(id model.ObjectID)
 	RemoveWhatStoppedBeing()
 }
 
-// batchLeaving is how what a player who left would be left controlling is exiled (800.4c).
-type batchLeaving interface {
+// leaving is how what a player who left would be left controlling is exiled (800.4c).
+type leaving interface {
 	ExileWhatLeftPlayersControl(changed []objects.Controlled) // changed are the permanents whose controller changed, with who controlled each before
 }
 
-// batchSettlement is what settling the game asks.
-type batchSettlement interface {
-	batchChanges
-	batchEffects
-	batchControl
-	batchCombat
-	batchLeaving
+// settlement is what settling the game asks.
+type settlement interface {
+	changes
+	effects
+	control
+	combat
+	leaving
 }
 
-// batchClosing is what closing a batch asks.
-type batchClosing interface {
-	batchUnwinding
-	batchTriggering
-	batchAttachments
-	batchSettlement
+// closing is what closing a batch asks.
+type closing interface {
+	unwinding
+	triggering
+	attachments
+	settlement
 }
 
-// batchWriter is what the batch writes its state in, for the game's fingerprint.
-type batchWriter interface {
+// writer is what the batch writes its state in, for the game's fingerprint.
+type writer interface {
 	Num(n int)
 	Line(part string)
 	Event(e model.Event)
@@ -78,31 +76,32 @@ type batchWriter interface {
 	Flag(v bool)
 }
 
-// eventBatch is the batch of events happening now, and when the game last settled.
-type eventBatch struct {
+// Batch is the batch of events happening now, and when the game last settled.
+type Batch struct {
 	// events lists the batch of events happening now (603.2), in order: those recorded since the outermost simultaneous action began,
-	// which simultaneousDepth counts the nesting of (see [eventBatch.begin]); empty between batches.
+	// which simultaneousDepth counts the nesting of (see [Batch.Begin]); empty between batches.
 	events            []model.Event
 	simultaneousDepth int
 	// before is the battlefield as the replacement effects of the batch's zone changes read it, as it was before the event ([replacement.BeforeEvent]); nil before any.
 	before *replacement.Before
-	// settledAt is how many changes there had been to what the layers read ([layers.Layers.Changes]) as the game last settled ([eventBatch.settle]). While there have been more,
+	// settledAt is how many changes there had been to what the layers read ([layers.Layers.Changes]) as the game last settled ([Batch.settle]). While there have been more,
 	// something is left to settle, which the batch that closes next does, whether or not it has an event. Between acts nothing is: the act that made a change closed a batch.
 	settledAt int
 }
 
-// copyInto returns a copy of the batch that shares with it no memory changed in place, made in what into holds where it is large enough.
-func (b *eventBatch) copyInto(into eventBatch) eventBatch {
+// CopyInto returns a copy of the batch that shares with it no memory changed in place, made in what into holds where it is large enough.
+func (b *Batch) CopyInto(into Batch) Batch {
 	c := *b // before is shared, as nothing changes it
-	c.events = refill(into.events, b.events)
+	into.events = append(into.events[:0], b.events...)
+	c.events = into.events
 	return c
 }
 
-// fingerprintDepth writes how deep in simultaneous actions the batch is. The batch is written in three places of the fingerprint: this, whether something is left to settle and the events.
-func (b *eventBatch) fingerprintDepth(w batchWriter) { w.Num(b.simultaneousDepth) }
+// FingerprintDepth writes how deep in simultaneous actions the batch is. The batch is written in three places of the fingerprint: this, whether something is left to settle and the events.
+func (b *Batch) FingerprintDepth(w writer) { w.Num(b.simultaneousDepth) }
 
-// fingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
-func (b *eventBatch) fingerprintEvents(w batchWriter) {
+// FingerprintEvents writes the events of the batch, and the battlefield as its replacement effects read it.
+func (b *Batch) FingerprintEvents(w writer) {
 	w.Line("events")
 	for _, e := range b.events {
 		w.Event(e)
@@ -111,28 +110,28 @@ func (b *eventBatch) fingerprintEvents(w batchWriter) {
 	w.Before(b.before)
 }
 
-// fingerprintUnsettled writes whether something is left to settle.
-func (b *eventBatch) fingerprintUnsettled(w batchWriter, changes int) {
-	w.Flag(b.isUnsettled(changes))
+// FingerprintUnsettled writes whether something is left to settle.
+func (b *Batch) FingerprintUnsettled(w writer, changes int) {
+	w.Flag(b.Unsettled(changes))
 }
 
-// record adds the event to the batch of events happening now.
-// The batch is the event alone, and closes at once, unless it is recorded between [eventBatch.begin] and [eventBatch.end].
+// Record adds the event to the batch of events happening now.
+// The batch is the event alone, and closes at once, unless it is recorded between [Batch.Begin] and [Batch.End].
 // An action that changes the game and then records brackets both, so that the batch closes once the game has changed, and the game settles as it does:
 // a mutator that records nothing is a batch of its own, which the same bracket makes, unless it is called inside an action's, which it then joins.
-func (b *eventBatch) record(g batchClosing, e model.Event) {
-	b.begin()
+func (b *Batch) Record(g closing, e model.Event) {
+	b.Begin()
 	b.events = append(b.events, e)
-	b.end(g)
+	b.End(g)
 }
 
-// begin starts a single event (704.3): every event recorded until the matching [eventBatch.end] is part of one batch,
+// Begin starts a single event (704.3): every event recorded until the matching [Batch.End] is part of one batch,
 // so that each triggered ability looking back in time sees them all (603.10a).
 // Simultaneous actions begun inside other simultaneous actions are part of the same event.
-func (b *eventBatch) begin() { b.simultaneousDepth++ }
+func (b *Batch) Begin() { b.simultaneousDepth++ }
 
-// end ends the single event the matching [eventBatch.begin] started; the batch closes once the outermost one ends.
-func (b *eventBatch) end(g batchClosing) {
+// End ends the single event the matching [Batch.Begin] started; the batch closes once the outermost one ends.
+func (b *Batch) End(g closing) {
 	b.simultaneousDepth--
 	if b.simultaneousDepth == 0 {
 		b.close(g)
@@ -147,16 +146,16 @@ func (b *eventBatch) end(g batchClosing) {
 // and the battlefield immediately before a leaves-the-battlefield event is what an ability that looks back sees (603.10a): an effect that lapses because of the event
 // (611.2b) comes after it, so a look-back sees the controllers as they were. The cost is that an ability that doesn't look back and triggers in the batch of a lapse sees
 // the controllers from before it, where 603.2 reads them after. TODO(#155): no catalog card reaches it.
-// The battlefield as the batch's replacement effects read it ([eventBatch.keepBefore]) is the batch's own: a later event reads the battlefield as it is then (614.4).
+// The battlefield as the batch's replacement effects read it ([Batch.KeepBefore]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 //
-// It does nothing while an act is unwound ([driver.stop]): what was in progress is never gone on with, and a close could ask a choice nobody waits for.
-func (b *eventBatch) close(g batchClosing) {
+// It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
+func (b *Batch) close(g closing) {
 	if g.Unwinding() {
 		return
 	}
 	b.simultaneousDepth++
-	for len(b.events) > 0 || b.isUnsettled(g.Changes()) {
+	for len(b.events) > 0 || b.Unsettled(g.Changes()) {
 		b.before = nil
 		events := b.events
 		b.events = nil // a batch of its own for what triggered, which keeps the events
@@ -170,15 +169,15 @@ func (b *eventBatch) close(g batchClosing) {
 	b.simultaneousDepth--
 }
 
-// isUnsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
-func (b *eventBatch) isUnsettled(changes int) bool { return changes != b.settledAt }
+// Unsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
+func (b *Batch) Unsettled(changes int) bool { return changes != b.settledAt }
 
 // leftTheBattlefield returns the permanents that left the battlefield in the events, in order: what is attached to one becomes unattached (701.3d).
 // A phased-out permanent that leaves isn't one, as the rules see it come from no zone (702.26d, 702.26k).
-func leftTheBattlefield(events []model.Event) []ObjectID {
-	var ids []ObjectID
+func leftTheBattlefield(events []model.Event) []model.ObjectID {
+	var ids []model.ObjectID
 	for _, e := range events {
-		if left, ok := e.(model.LeftZone); ok && left.From == zoneBattlefield {
+		if left, ok := e.(model.LeftZone); ok && left.From == model.ZoneBattlefield {
 			ids = append(ids, left.Object)
 		}
 	}
@@ -191,10 +190,10 @@ func leftTheBattlefield(events []model.Event) []ObjectID {
 //   - what a player who left the game is left controlling is exiled (leaving.ExileWhatLeftPlayersControl), 800.4c;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4).
 //
-// [eventBatch.close] calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
+// [Batch.close] calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
 // and each pass that ends an effect needs one effect to end, which are finite, so it ends.
 // TODO(#192): a condition is read at every batch close, between the instructions of the resolution that created the effect too, where 611.2b reads it at the end of that resolution.
-func (b *eventBatch) settle(g batchSettlement) {
+func (b *Batch) settle(g settlement) {
 	b.settledAt = g.Changes() // before anything here makes a change, which is settled in its turn
 	g.BatchCloses()
 	changed := g.NoteControlChanges()
@@ -205,12 +204,12 @@ func (b *eventBatch) settle(g batchSettlement) {
 	g.RemoveWhatStoppedBeing()
 }
 
-// readBefore returns the battlefield as it was before the batch's event, as [eventBatch.keepBefore] kept it, or nil.
-func (b *eventBatch) readBefore() *replacement.Before { return b.before }
+// Before returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
+func (b *Batch) Before() *replacement.Before { return b.before }
 
-// keepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
+// KeepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
 // An event outside a batch keeps nothing: the next one reads the battlefield as it is then.
-func (b *eventBatch) keepBefore(x *replacement.Before) {
+func (b *Batch) KeepBefore(x *replacement.Before) {
 	if b.simultaneousDepth > 0 {
 		b.before = x
 	}

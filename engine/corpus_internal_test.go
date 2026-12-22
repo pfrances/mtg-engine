@@ -239,7 +239,7 @@ func mustCorpus(t *testing.T) []state {
 	add("set up", mustFingerprintedGame(t))
 
 	batch := mustFingerprintedGame(t)
-	batch.batch.begin()
+	batch.batch.Begin()
 	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
 	add("a batch open", batch)
 
@@ -423,7 +423,7 @@ func layeredStates(t *testing.T) []state {
 	if !Attach(leaving, PutOntoBattlefield(leaving, 1, "Control Magic"), kept) {
 		t.Fatal("Control Magic isn't attached in the state built for a player leaving")
 	}
-	leaving.batch.begin()
+	leaving.batch.Begin()
 	leaving.players.Leave(1)
 	leaving.layers.Changed()
 
@@ -561,7 +561,7 @@ func combatStates(t *testing.T) []state {
 
 	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()
-	stopped.batch.begin()
+	stopped.batch.Begin()
 	for _, id := range []ObjectID{bears, spider, walker} {
 		Create(stopped, id, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{
 			model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}},
@@ -571,7 +571,7 @@ func combatStates(t *testing.T) []state {
 
 	// A player who left, attacked as they were: they declare no blockers (800.4a).
 	departed := between.Clone()
-	departed.batch.begin()
+	departed.batch.Begin()
 	departed.players.Leave(1)
 	departed.layers.Changed()
 	add("a defending player leaving", departed)
@@ -604,7 +604,7 @@ func counterStates(t *testing.T) []state {
 
 	// A player with counters has left: they aren't among those to proliferate (800.4).
 	left := g.Clone()
-	left.batch.begin()
+	left.batch.Begin()
 	left.players.Leave(2)
 	left.layers.Changed()
 
@@ -703,7 +703,7 @@ func settlingStates(t *testing.T) []state {
 	if !Attach(hosts, PutOntoBattlefield(hosts, 0, "Colossus Hammer"), host) {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
-	hosts.batch.begin()
+	hosts.batch.Begin()
 	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: zoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,

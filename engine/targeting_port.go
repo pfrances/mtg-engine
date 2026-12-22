@@ -40,9 +40,9 @@ func (g *targetingPort) Stack() []ObjectID               { return g.objects.Stac
 func (g *targetingPort) Graveyard(p PlayerID) []ObjectID { return g.objects.Graveyard(p) }
 func (g *targetingPort) Exiled() []ObjectID              { return g.objects.Exiled() }
 
-func (g *targetingPort) BeginSimultaneous()   { g.batch.begin() }
-func (g *targetingPort) Record(e model.Event) { g.batch.record((*batchPort)(g), e) }
-func (g *targetingPort) EndSimultaneous()     { g.batch.end((*batchPort)(g)) }
+func (g *targetingPort) BeginSimultaneous()   { g.batch.Begin() }
+func (g *targetingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+func (g *targetingPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
 
 func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
 

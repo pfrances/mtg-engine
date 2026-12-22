@@ -12,6 +12,7 @@ import (
 
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
@@ -48,7 +49,7 @@ type Game struct {
 	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), after which the game settles.
-	batch eventBatch
+	batch eventbatch.Batch
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
 	combat combat.Combat
@@ -192,7 +193,7 @@ func (g *Game) copyTo(c *Game) {
 	*c = *g
 	c.players = g.players.CopyInto(old.players)
 	c.objects = g.objects.CopyInto(old.objects)
-	c.batch = g.batch.copyInto(old.batch)
+	c.batch = g.batch.CopyInto(old.batch)
 	c.effects = g.effects.CopyInto(old.effects)
 	c.triggers = g.triggers.copyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)

@@ -47,8 +47,8 @@ func (g *leavingPort) EndEffectsOfLeaving(p PlayerID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.LeftGame(p))
 }
 func (g *leavingPort) LayersChanged()     { g.layers.Changed() }
-func (g *leavingPort) BeginSimultaneous() { g.batch.begin() }
-func (g *leavingPort) EndSimultaneous()   { g.batch.end((*batchPort)(g)) }
+func (g *leavingPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *leavingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
 func (g *leavingPort) KnowTogether(ids []ObjectID) {
 	zonechange.KnowTogether((*zoneChangesPort)(g), ids)
