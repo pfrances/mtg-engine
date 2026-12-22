@@ -319,8 +319,10 @@ func (ce *continuousEffects) appendReplacements(dst []replacement.Scoped) []repl
 	return dst
 }
 
-// designate gives a designation to its holder, unless the player it is by has given the holder one of that kind already: goaded by the same player again has no effect (701.15d).
-func (ce *continuousEffects) designate(d designation) {
+// goad has player by goad the creature (701.15a): it is goaded until by's next turn.
+// Goaded by the same player again has no effect (701.15d).
+func (ce *continuousEffects) goad(creature ObjectID, by PlayerID) {
+	d := designation{kind: designationGoaded, holder: creature, by: by, until: duration{point: nextTurnOf, player: by}}
 	for _, had := range ce.designations {
 		if had.kind == d.kind && had.holder == d.holder && had.by == d.by {
 			return

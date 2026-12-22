@@ -380,7 +380,7 @@ func (r *resolution) GetCounters(kind CounterKind, n int, players ...PlayerID) {
 func (r *resolution) Goad(ids ...ObjectID) {
 	r.together(ids, func(id ObjectID) {
 		if r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(CardTypeCreature) {
-			r.g.effects.designate(designation{kind: designationGoaded, holder: id, by: r.you, until: durationOf(r.you, r.g.turn.Number(), model.UntilYourNextTurn)})
+			r.g.effects.goad(id, r.you)
 		}
 	})
 }

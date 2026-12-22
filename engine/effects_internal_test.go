@@ -75,7 +75,7 @@ func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForThe
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	g.effects.designate(designation{kind: designationGoaded, holder: bears, by: 1})
+	g.effects.goad(bears, 1)
 	g.batch.begin()
 	defer g.batch.end((*batchPort)(g))
 	g.zoneChanges.move((*zoneChangesPort)(g), objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: zoneGraveyard}})
@@ -90,13 +90,13 @@ func TestFingerprintLeavesOutTheOrderDesignationsWereGivenIn(t *testing.T) {
 	t.Parallel()
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	first := designation{kind: designationGoaded, holder: PutOntoBattlefield(g, 0, "Grizzly Bears"), by: 1}
-	second := designation{kind: designationGoaded, holder: PutOntoBattlefield(g, 0, "Hill Giant"), by: 1}
+	first := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	second := PutOntoBattlefield(g, 0, "Hill Giant")
 	other := g.Clone()
-	g.effects.designate(first)
-	g.effects.designate(second)
-	other.effects.designate(second)
-	other.effects.designate(first)
+	g.effects.goad(first, 1)
+	g.effects.goad(second, 1)
+	other.effects.goad(second, 1)
+	other.effects.goad(first, 1)
 
 	if got, want := string(appendFingerprint(nil, other)), string(appendFingerprint(nil, g)); got != want {
 		t.Errorf("fingerprints differ:\n%s\n%s", got, want)
