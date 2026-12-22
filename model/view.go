@@ -172,8 +172,8 @@ type Ctx interface {
 	// each chooses theirs in APNAP order (101.4), then all are sacrificed at once (608.2e).
 	SacrificeChosen(n int, f ObjectFilter, players ...PlayerID) []LeftZone
 
-	// CreateTokens has you create n tokens defined by the card (111.1, 111.3), all at once, and returns them: each enters the battlefield under your control,
-	// as a permanent that is owned by you (111.2), through every replacement effect that applies to its entering (614.16).
+	// CreateTokens has you create n tokens defined by the card (111.1, 111.3), all at once, and returns those that entered: each enters the battlefield under your control,
+	// as a permanent that is owned by you (111.2), through every replacement effect that applies to its entering (614.16); one such an effect puts elsewhere is created there (614.6).
 	CreateTokens(token *OracleCard, n int) []ObjectID
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.

@@ -262,14 +262,18 @@ func putObject(g objectPutting, o objects.Spec) model.ObjectID {
 	return id
 }
 
-// CreateToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter
-// (111.5, 614.1). The token enters the battlefield as an object does, through [Move], so that the replacement effects that apply to its entering do (614.16)
+// CreateToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter:
+// an Aura with nothing to enchant isn't created (303.4g), and one a replacement effect puts elsewhere is created there (614.6), where it ceases to exist (111.7). The token enters the battlefield as an object does, through [Move], so that the replacement effects that apply to its entering do (614.16)
 // and what triggers on it entering sees it so (603.6a). Made between BeginSimultaneous and EndSimultaneous, several tokens are created at once.
 func CreateToken(g tokenCreating, def *cardtext.Entry, controller model.PlayerID) model.ObjectID {
 	c := g.NewCard(def, controller, false)
 	g.MarkToken(c)
 	id := g.Add(objects.Spec{Zone: objects.ZoneNone, Controller: controller, Card: c, EnteredTurn: g.Number(), Timestamp: g.Tick()})
-	return Move(g, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
+	left := Move(g, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}})
+	if left.To != model.ZoneBattlefield {
+		return 0
+	}
+	return left.Became
 }
 
 // CopyCard creates a copy of the card in the zone the card is in, which the card doesn't leave (707.12), owned by the card's owner, and returns the object it is; 0 if the card isn't in a zone
@@ -476,9 +480,6 @@ func performMove(g moveMaking, s settledMove) model.LeftZone {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
 	takeOut(g, id)
-	if from == objects.ZoneNone && to != model.ZoneBattlefield {
-		return model.LeftZone{} // 111.5: a token that doesn't enter the battlefield isn't created
-	}
 	o := objects.Spec{ObjectState: m.Enters, Cast: m.Cast, Card: g.CardOf(id), EnteredTurn: g.Number()}
 	if to == model.ZoneBattlefield {
 		o.Tapped = p.Tapped

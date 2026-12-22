@@ -74,44 +74,66 @@ func TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs(t *testing.T) {
 	}
 }
 
-// TestRule111_5_ATokenExiledInsteadOfEnteringIsNotCreated pins the engine's current reading of 111.5 and 614.6 (#333): a token that a replacement effect would exile
-// instead of letting onto the battlefield is not created, so nothing sees an object put into exile (111.5 speaks of "can't enter the battlefield"; #333 tracks whether
-// to create the token in exile instead, where it would cease to exist under 111.7).
-func TestRule111_5_ATokenExiledInsteadOfEnteringIsNotCreated(t *testing.T) {
+// TestRule614_6_ATokenPutElsewhereInsteadOfEnteringIsCreatedThere checks 614.6, 111.7: a token that a replacement effect puts into exile or a graveyard instead of
+// letting onto the battlefield is created there, where abilities see it enter before it ceases to exist. It is no permanent, so the effect creating it is given none.
+func TestRule614_6_ATokenPutElsewhereInsteadOfEnteringIsCreatedThere(t *testing.T) {
 	t.Parallel()
 
-	turnedAway := model.Permanent(model.CopiableValues{
-		Name: "Test Turned Away", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
-				Text:    "If a token would be created, exile it instead.",
-				Applies: func(_ model.View, m model.ProposedMove) bool { return m.From == 0 && m.To == model.ZoneBattlefield },
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
-					m.To = model.ZoneExile
-					return m
+	for _, tc := range []struct {
+		name string
+		to   model.Zone
+	}{
+		{name: "exile", to: model.ZoneExile},
+		{name: "graveyard", to: model.ZoneGraveyard},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			turnedAway := model.Permanent(model.CopiableValues{
+				Name: "Test Turned Away", Types: model.NewTypeSet(model.CardTypeEnchantment),
+				Abilities: []model.Ability{
+					model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+						Text:    "If a token would enter the battlefield, put it elsewhere instead.",
+						Applies: func(_ model.View, m model.ProposedMove) bool { return m.From == 0 && m.To == model.ZoneBattlefield },
+						Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+							m.To = tc.to
+							return m
+						},
+					}}}}},
 				},
-			}}}}},
-		},
-	})
-	watcher := testCreature("Test Watcher", model.WheneverThat(model.Each(func(_ model.View, e model.EnteredZone) bool {
-		return e.To == model.ZoneExile
-	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
-	var created []model.Object
-	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), turnedAway, watcher)
-	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	engine.PutOntoBattlefield(g, 0, "Test Turned Away")
-	engine.PutOntoBattlefield(g, 0, "Test Watcher")
-	life := g.Life(0)
+			})
+			var created []model.Object
+			var seen model.Object
+			watcher := testCreature("Test Watcher", model.WheneverThat(model.Each(func(v model.View, e model.EnteredZone) bool {
+				return e.To == tc.to && v.Object(e.Object).Token
+			}), model.DoThat(func(ctx model.Ctx, e model.EnteredZone) {
+				seen = ctx.Object(e.Object)
+				ctx.GainLife(2, ctx.You())
+			})))
+			cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), turnedAway, watcher)
+			g := mustNewGameFrom(t, cfg, decks)
+			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Test Turned Away")
+			engine.PutOntoBattlefield(g, 0, "Test Watcher")
+			life := g.Life(0)
 
-	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
-	mustResolveStack(t, g)
+			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+			passAll(g) // the spell
+			passAll(g) // the watcher's trigger
 
-	if len(created) != 0 || len(g.Exile()) != 0 {
-		t.Errorf("tokens created = %d and Exile() = %q, want none", len(created), names(g, g.Exile()))
-	}
-	if got := g.Life(0); got != life {
-		t.Errorf("Life(0) = %d, want %d: nothing was put into exile", got, life)
+			if got := permanentNames(g, 0); len(created) != 0 || slices.Contains(got, "Test Token") {
+				t.Errorf("CreateTokens returned %d and Permanents(0) = %q, want no token permanent", len(created), got)
+			}
+			if got := g.Life(0) - life; got != 2 {
+				t.Errorf("life gained = %d, want 2 from the trigger on the token entering that zone", got)
+			}
+			if !seen.Token || seen.Zone != tc.to || seen.Name != "Test Token" || seen.Owner != 0 {
+				t.Errorf("the watcher saw %+v, want player 0's token where it was put", seen)
+			}
+			if got := names(g, slices.Concat(g.Exile(), g.Graveyard(0))); slices.Contains(got, "Test Token") {
+				t.Errorf("exile and graveyard = %q, want the token to have ceased to exist", got)
+			}
+		})
 	}
 }
 
