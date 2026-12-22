@@ -215,7 +215,7 @@ func (activation) activationRules(g activationRuleBuilding, effects []rules.Effe
 			kept = append(kept, *r)
 		}
 	}
-	return activationSet{prohibs: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: spending(rules.Of[model.SpendMana](g, effects), p)}
+	return activationSet{prohibs: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: rules.Spending(rules.Of[model.SpendMana](g, effects), p)}
 }
 
 // playLand has player p play the face of the land card from the zone it is in as a special action (116.2a, 305.1, 712.9).

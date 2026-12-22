@@ -477,7 +477,7 @@ func (c *spellCasting) casting(g castingReading, cc *castCtx, cand candidate) mo
 // and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
 // Listing what can be cast and casting it both read it, so a spell listed as payable is one the player can pay.
 func (*spellCasting) payable(g castingRulesInForce, cc *castCtx, cost Cost, cand candidate) payment.Payment {
-	return payment.Of(cost, cand.perm.Mod.Spend.Or(spending(g.Rules(cc).spends, cc.p)))
+	return payment.Of(cost, cand.perm.Mod.Spend.Or(rules.Spending(g.Rules(cc).spends, cc.p)))
 }
 
 // spellsCast returns how many spells player p cast this turn.

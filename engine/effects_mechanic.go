@@ -557,7 +557,7 @@ func (*continuousEffects) playerKeywords(g playerKeywordRules, p PlayerID) model
 	return k
 }
 
-// spendingNow is [spending] for a call that has walked no rules in force: a payment as a spell or ability resolves (608.2d).
+// spendingNow is [rules.Spending] for a call that has walked no rules in force: a payment as a spell or ability resolves (608.2d).
 func (*continuousEffects) spendingNow(g manaSpendingRules, p PlayerID) model.SpendAsThough {
-	return spending(g.SpendManaRules(), p)
+	return rules.Spending(g.SpendManaRules(), p)
 }
