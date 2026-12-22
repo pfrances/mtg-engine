@@ -64,8 +64,9 @@ type Action struct {
 	Cost Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost,
 	// which includes there being something to name for what it has them tap, sacrifice or choose: Embrace Oblivion is not payable without an artifact or creature to sacrifice (118.3, 118.8, 601.2b).
-	// What they name decides it only for a permanent to tap, whose mana the cost then goes without: it is payable if some permanent pays it, which [Options.Paid] lists.
-	// It doesn't see that tapping a permanent for mana may change what the cost can name, as a creature whose power falls below what Savage Order asks of the one sacrificed: the cost is then refused (601.2h).
+	// It is payable only if something they could name is still nameable once the mana is there (601.2g-h): tapping a permanent for mana may disqualify another, as a creature
+	// whose power then falls below what Savage Order asks of the one sacrificed, and a permanent to tap goes without its own mana.
+	// It doesn't see an effect lasting "for as long as" that permanent is untapped (611.2b) end as it is tapped: the cost it listed payable is then refused.
 	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, or sacrifices its permanent, as a Treasure's, isn't counted: with priority the game never activates it for them (see paying.manaSources).
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.

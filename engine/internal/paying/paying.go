@@ -6,10 +6,13 @@ package paying
 
 import (
 	"errors"
+	"fmt"
+	"iter"
 	"math"
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -85,6 +88,31 @@ type nameableListing interface {
 	Tapped(id model.ObjectID) bool
 }
 
+// tapSupposing is what reading the game as if permanents were tapped asks.
+type tapSupposing interface {
+	SupposeTapped(ids []model.ObjectID, read func())
+}
+
+// staticsReading is what telling whether a static ability applies in a layer asks (613.1).
+type staticsReading interface {
+	StaticsApply() bool
+}
+
+// tapSampling is what comparing the limit on the sources tapped with its computation in full asks of the game's checks (engine's Checks.RecomputeEvery).
+type tapSampling interface {
+	RecomputesTapping() bool
+	Report(err error)
+}
+
+// stayChecking is what checking whether what a cost names can still be named once permanents are tapped asks (601.2g-h).
+type stayChecking interface {
+	nameableListing
+	tapSupposing
+	alikeReading
+	staticsReading
+	tapSampling
+}
+
 // countersAmongListing is what listing the counters a cost may remove from among matching permanents asks (118.3).
 type countersAmongListing interface {
 	Battlefield() []model.ObjectID
@@ -139,7 +167,7 @@ type manaPayment interface {
 
 // checking is what checking whether a player can pay a cost asks (601.2h).
 type checking interface {
-	nameableListing
+	stayChecking
 	tapChecking
 	playerFunds
 	counterChecking
@@ -159,18 +187,56 @@ type costPaying interface {
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
+// What they could name is tried in turn: the permanents to tap all, those to sacrifice or choose only once the payment has disqualified one.
 func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
-	if cost.TapUntapped == nil { // what they sacrifice or choose leaves the rest of the cost as payable, but for a permanent whose mana takes sacrificing it: they name those last
-		slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
-		return canPayNaming(g, p, id, pay, x, sources, nameable[:min(toName(cost), len(nameable))]...)
+	if toName(cost) == 0 {
+		return canPayNaming(g, p, id, pay, x, sources) == nil
 	}
-	return slices.ContainsFunc(nameable, func(tapped model.ObjectID) bool { return canPayNaming(g, p, id, pay, x, sources, tapped) })
+	if cost.TapUntapped == nil { // what they sacrifice or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last
+		slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
+	}
+	disqualified := false
+	for named := range namings(nameable, toName(cost)) {
+		err := canPayNaming(g, p, id, pay, x, sources, named...)
+		if err == nil {
+			return true
+		}
+		disqualified = disqualified || errors.Is(err, ErrIllegalPaid)
+		if cost.TapUntapped == nil && !disqualified { // the first is the one the mana pays best, so naming others wouldn't mend it
+			return false
+		}
+	}
+	return false
+}
+
+// namings returns each way to name n of the permanents, those that come first in them first. What it yields holds until the next.
+func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
+	return func(yield func([]model.ObjectID) bool) {
+		named := make([]model.ObjectID, 0, n)
+		var from func(i int) bool
+		from = func(i int) bool {
+			if len(named) == n {
+				return yield(named)
+			}
+			for ; len(among)-i >= n-len(named); i++ {
+				named = append(named, among[i])
+				more := from(i + 1)
+				named = named[:len(named)-1]
+				if !more {
+					return false
+				}
+			}
+			return true
+		}
+		from(0)
+	}
 }
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
-// What they sacrifice or choose leaves the rest of the cost as payable, so it is all they may name ([Nameable]): it is asked with priority, when no mana ability counted sacrifices its permanent.
+// What they sacrifice or choose is all they may name ([Nameable]), as it leaves the mana as payable: it is asked with priority, when no mana ability counted sacrifices its permanent.
+// Tapping for that mana may still disqualify one of them, which the activation then refuses.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
@@ -178,30 +244,28 @@ func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID,
 		return nameable
 	}
 	sources := manaSources(g, p)
-	return slices.DeleteFunc(nameable, func(tapped model.ObjectID) bool { return !canPayNaming(g, p, id, pay, x, sources, tapped) })
+	return slices.DeleteFunc(nameable, func(tapped model.ObjectID) bool { return canPayNaming(g, p, id, pay, x, sources, tapped) != nil })
 }
 
-// canPayNaming reports whether player p could pay the cost naming these for it, as [canAfford] counts their mana.
-func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, named ...model.ObjectID) bool {
+// canPayNaming returns why player p couldn't pay the cost naming these for it, if they couldn't, as [canAfford] counts their mana.
+func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, named ...model.ObjectID) error {
 	pay = pay.Naming(named)
-	return checkCost(g, p, id, pay, x, usableSources(sources, id, pay)) == nil
+	return checkCost(g, p, id, pay, x, usableSources(sources, id, pay))
 }
 
 // Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
 // the permanents they control that match what they sacrifice (701.21a), or the permanents and cards in exile that match what they choose (118.8); none for a cost that has them name nothing.
 func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID {
 	among := g.Battlefield()
-	var filter *model.ObjectFilter
+	filter := namedFilter(cost)
 	var pays func(id model.ObjectID) bool
 	switch {
 	case cost.TapUntapped != nil:
-		filter = cost.TapUntapped
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
 	case cost.SacrificeN.N > 0:
-		filter = cost.SacrificeN.Filter
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p }
 	case cost.Choose != nil:
-		among, filter = slices.Concat(among, g.Exiled()), cost.Choose
+		among = slices.Concat(among, g.Exiled())
 		pays = func(model.ObjectID) bool { return true } // nothing is paid with it
 	default:
 		return nil
@@ -236,10 +300,10 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		}
 	}
 	pool := g.Pool(p)
-	if !canPayPhyrexian(pool, pay, x, math.MaxInt, sources) { // with life enough to pay it all
+	if !canPayPhyrexian(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if pay.PaysLife(x) && !canPayPhyrexian(pool, pay, x, g.PayableLife(p), sources) {
+	if pay.PaysLife(x) && !canPayPhyrexian(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := cost.RemoveCounters; rc.N > 0 && g.CountersOn(id).Of(rc.Kind) < rc.N {
@@ -257,7 +321,71 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 			return ErrNotEnoughCounters // 601.2h: a counter it named is gone, with its permanent or otherwise
 		}
 	}
+	return checkTapping(g, p, id, pay, x, sources)
+}
+
+// checkTapping returns [ErrIllegalPaid] if each way of paying the mana with the sources leaves what player p names no longer what the cost asks for (601.2g-h).
+func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) error {
+	if len(sources) == 0 || toName(pay.Cost()) == 0 {
+		return nil
+	}
+	pool, life := g.Pool(p), g.PayableLife(p)
+	limit := namedLimit(g, p, id, pay)
+	kept := limit.stays == nil || canPayPhyrexian(pool, pay, x, life, sources, limit)
+	if g.RecomputesTapping() && kept != canPayPhyrexian(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {
+		g.Report(fmt.Errorf("%w: the mana of object %d's cost is payable with what it names kept is %t, want %t", layers.ErrRecomputed, id, kept, !kept))
+	}
+	if !kept {
+		return ErrIllegalPaid
+	}
 	return nil
+}
+
+// namedLimit returns the limit the cost puts on the sources tapped for its mana (601.2g-h, 118.3): what the player names for it is still nameable once they are tapped,
+// as a permanent may give another what the cost asks of it only while untapped, Juniper Order Advocate's +1/+1. It asks nothing for a cost that has them name nothing,
+// nor for one tapping can't change what it may name ([tappingCanDisqualify]), and takes sources alike as one ([lookalikes]).
+func namedLimit(g stayChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment) tapLimit {
+	if toName(pay.Cost()) == 0 || !tappingCanDisqualify(g, pay.Cost()) {
+		return tapLimit{}
+	}
+	limit := exhaustiveLimit(g, p, id, pay)
+	likes := lookalikes{source: id, named: pay.Named()}
+	limit.alike = func(a, b model.ObjectID) bool { return likes.alike(g, a, b) }
+	return limit
+}
+
+// exhaustiveLimit is [namedLimit] in full, which the game's checks compare it with: it asks it of any cost that has them name something, and takes no two sources as alike.
+func exhaustiveLimit(g stayChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment) tapLimit {
+	announced := pay // a copy the closure keeps: capturing the parameter would put it on the heap for every cost
+	return tapLimit{
+		stays: func(tapped []model.ObjectID) bool {
+			if len(tapped) == 0 {
+				return true // the game is as it is, which [checkNamed] has read
+			}
+			var err error
+			g.SupposeTapped(tapped, func() { err = checkNamed(g, p, id, announced) })
+			return err == nil
+		},
+		alike: func(model.ObjectID, model.ObjectID) bool { return false },
+	}
+}
+
+// tappingCanDisqualify reports whether tapping permanents can change whether an object is one the cost may name: what its filter says beyond the object's characteristics,
+// controller and attachment can read a permanent being tapped, and a static ability that applies in a layer can change those with it (613.1, 611.3a).
+// So can a resolution's effect lasting "for as long as" a permanent is untapped (611.2b), which neither this nor [tapSupposing] ends, and no card of the catalog has one.
+func tappingCanDisqualify(g staticsReading, cost cardtext.Cost) bool {
+	return namedFilter(cost).Where != nil || g.StaticsApply()
+}
+
+// namedFilter returns what the cost has its controller name objects by, nil for a cost that has them name none.
+func namedFilter(cost cardtext.Cost) *model.ObjectFilter {
+	switch {
+	case cost.TapUntapped != nil:
+		return cost.TapUntapped
+	case cost.SacrificeN.N > 0:
+		return cost.SacrificeN.Filter
+	}
+	return cost.Choose
 }
 
 // hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.

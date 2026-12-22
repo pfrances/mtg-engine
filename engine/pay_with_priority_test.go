@@ -346,3 +346,35 @@ func TestACastIsPaidWithoutTheManaAbilityThatDealsDamage(t *testing.T) {
 		t.Errorf("Life(0) = %d, want %d", got, life)
 	}
 }
+
+// TestRule601_2g_ASourceWhoseManaPaysNothingLeftIsPassedOver checks 601.2g, 118.3: Llanowar Elves's {G} is payable and paid with a Forest though an Island entered before it, and Growth Spiral's {G}{U}
+// with a Forest and Birds of Paradise, which entered first and adds the {U}, not the {G} the Forest alone could add besides.
+func TestRule601_2g_ASourceWhoseManaPaysNothingLeftIsPassedOver(t *testing.T) {
+	t.Parallel()
+
+	growthSpiral := model.PartlyWired(model.Instant(model.CopiableValues{
+		Name: "Growth Spiral", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorBlue: 1}},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+	}), "what it does as it resolves, which the test doesn't read")
+	for _, tc := range []struct {
+		spell   string
+		sources []string
+	}{
+		{spell: "Llanowar Elves", sources: []string{"Island", "Forest"}},
+		{spell: "Growth Spiral", sources: []string{"Birds of Paradise", "Forest"}},
+	} {
+		t.Run(tc.spell, func(t *testing.T) {
+			t.Parallel()
+
+			g, _ := newNamedCostGame(t, []*model.OracleCard{growthSpiral}, tc.sources...)
+			card := engine.PutInHand(g, 0, tc.spell)[0]
+
+			if !mustPayable(t, g, card) {
+				t.Errorf("Actions(0) lists casting %s Payable false, want true", tc.spell)
+			}
+			if err := g.CastSpell(0, card, engine.CastChoices{}); err != nil {
+				t.Errorf("CastSpell(0, %s) returned unexpected error: %v", tc.spell, err)
+			}
+		})
+	}
+}

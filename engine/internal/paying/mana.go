@@ -135,48 +135,136 @@ func sacrificedForMana(sources []manaSource, id model.ObjectID) int {
 }
 
 // canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):
-// whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left.
-func canPayWith(pool model.Mana, cost model.ManaCost, sources []manaSource) bool {
+// whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left. With a limit, the sources tapped for it must also be ones it accepts.
+//
+// It searches which source to tap which way, and leaves a source out if its mana pays nothing still unpaid. What no way of paying the mana goes on from is remembered.
+// Which sources are tapped matters to a limit, so it is asked of each set tried, but of one only among those that sources alike make.
+// What it tries still grows as the number of ways to choose the sources among those unlike each other, when the limit accepts none.
+func canPayWith(pool model.Mana, cost model.ManaCost, sources []manaSource, limit tapLimit) bool {
 	need := unpaid(cost, pool)
 	if need == (model.ManaCost{}) {
-		return true
+		return limit.stays == nil || limit.stays(nil)
 	}
+	var twin []bool // of each source, whether it is alike the one before it
+	if limit.stays != nil {
+		sources, twin = limit.grouped(sources)
+	}
+	isTwin := func(i int) bool { return i < len(twin) && twin[i] }
 	type state struct {
-		source int
-		need   model.ManaCost
+		source, least int
+		need          model.ManaCost
 	}
-	failed := map[state]bool{} // what is left to pay, which the sources from that one on can't pay
-	var pays func(i int, need model.ManaCost) bool
-	pays = func(i int, need model.ManaCost) bool {
+	failed := map[state]bool{} // from which the sources from that one on can't pay what is left
+	var tapped []model.ObjectID
+	paid := 0 // the times the mana was paid
+	// pays takes the sources from i on, the one at i being activated no earlier in its options than least: sources alike are tapped first ones first, in the order of their options.
+	var pays func(i, least int, need model.ManaCost) bool
+	pays = func(i, least int, need model.ManaCost) bool {
 		if need == (model.ManaCost{}) {
-			return true
+			paid++
+			return limit.stays == nil || limit.stays(tapped)
 		}
-		if i == len(sources) || failed[state{i, need}] {
+		at := state{i, least, need}
+		if i == len(sources) || failed[at] {
 			return false
 		}
-		for _, o := range sources[i].options { // mana added never makes a cost harder to pay, so each source is used
-			if pays(i+1, unpaid(need, o.mana)) {
+		before, used := paid, false
+		options := sources[i].options
+		for j := least; j < len(options); j++ {
+			after := unpaid(need, options[j].mana)
+			if after == need || slices.ContainsFunc(options[least:j], func(e manaOption) bool { return unpaid(need, e.mana) == after }) {
+				continue // it pays nothing, or what an earlier way pays
+			}
+			used = true
+			next := 0
+			if isTwin(i + 1) {
+				next = j
+			}
+			if limit.stays != nil {
+				tapped = append(tapped, sources[i].id)
+			}
+			found := pays(i+1, next, after)
+			if limit.stays != nil {
+				tapped = tapped[:len(tapped)-1]
+			}
+			if found {
 				return true
 			}
 		}
-		failed[state{i, need}] = true
+		if !used || limit.stays != nil { // with no limit, leaving out a source that pays never helps, as mana added never makes a cost harder to pay
+			untapped := i + 1 // those alike it are left untapped with it
+			for isTwin(untapped) {
+				untapped++
+			}
+			if pays(untapped, 0, need) {
+				return true
+			}
+		}
+		if paid == before {
+			failed[at] = true
+		}
 		return false
 	}
-	return pays(0, need)
+	return pays(0, 0, need)
+}
+
+// tapLimit is what a cost that names permanents asks of the sources tapped for its mana (601.2g-h); its zero value asks nothing.
+type tapLimit struct {
+	stays func(tapped []model.ObjectID) bool // whether what is named is still nameable once they are tapped
+	alike func(a, b model.ObjectID) bool     // whether tapping one of two sources or the other is the same to stays
+}
+
+// grouped returns the sources with those alike next to each other, and of each whether it is alike the one before it.
+func (l tapLimit) grouped(sources []manaSource) ([]manaSource, []bool) {
+	rest := slices.Clone(sources)
+	grouped := make([]manaSource, 0, len(sources))
+	twin := make([]bool, 0, len(sources))
+	for len(rest) > 0 {
+		first := rest[0]
+		grouped, twin = append(grouped, first), append(twin, false)
+		others := rest[:0]
+		for _, s := range rest[1:] {
+			if slices.Equal(s.options, first.options) && l.alike(first.id, s.id) {
+				grouped, twin = append(grouped, s), append(twin, true)
+			} else {
+				others = append(others, s)
+			}
+		}
+		rest = others
+	}
+	return grouped, twin
+}
+
+// firstAlike returns, for each of the sources alike one before it, the first it is alike; none for a limit that asks nothing.
+func (l tapLimit) firstAlike(sources []manaSource) map[model.ObjectID]model.ObjectID {
+	if l.stays == nil {
+		return nil
+	}
+	grouped, twin := l.grouped(sources)
+	like := map[model.ObjectID]model.ObjectID{}
+	var first model.ObjectID
+	for i, s := range grouped {
+		if twin[i] {
+			like[s.id] = first
+		} else {
+			first = s.id
+		}
+	}
+	return like
 }
 
 // canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
 // the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayPhyrexian(pool model.Mana, pay payment.Payment, x, life int, sources []manaSource) bool {
+func canPayPhyrexian(pool model.Mana, pay payment.Payment, x, life int, sources []manaSource, limit tapLimit) bool {
 	mana := pay.Cost().Mana
 	for color, n := range mana.Phyrexian {
 		if n > 0 {
-			return canPayPhyrexian(pool, pay.PayingWithMana(model.Color(color)), x, life, sources) || canPayPhyrexian(pool, pay.PayingWithLife(model.Color(color)), x, life, sources)
+			return canPayPhyrexian(pool, pay.PayingWithMana(model.Color(color)), x, life, sources, limit) || canPayPhyrexian(pool, pay.PayingWithLife(model.Color(color)), x, life, sources, limit)
 		}
 	}
 	due := pay.Life(x)
-	return (due <= 0 || life >= due) && canPayWith(pool, mana.WithX(x), sources)
+	return (due <= 0 || life >= due) && canPayWith(pool, mana.WithX(x), sources, limit)
 }
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).

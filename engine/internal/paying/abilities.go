@@ -125,6 +125,7 @@ type manaAbilitiesActivating interface {
 	costChoosing
 	manaAbilityPool
 	triggerRewinding
+	stayChecking
 }
 
 // manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
@@ -217,7 +218,8 @@ func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, co
 // announcePhyrexian has player p announce, for each Phyrexian mana symbol of the cost, whether they intend to pay 2 life or one mana of its color (601.2b, 602.2b, 107.4f),
 // before the total cost is determined (601.2f) and paid (601.2h), and returns the payment as they announced it: the mana as colored mana symbols, the life with the life the cost has them pay.
 // Both ways are offered for every symbol, whatever the player can pay: an announcement the player can't pay is an illegal one (601.2h), which [checkCost] finds.
-// Mana comes first when the player can pay the cost that way, and life first otherwise, so that engine.DefaultChooser announces the legal way if there is one.
+// Mana comes first when the mana pays the cost that way, and life first otherwise, so that engine.DefaultChooser announces the legal way if there is one.
+// It doesn't look at what the cost names, which the mana's tapping may disqualify ([namedLimit]).
 // The sources are the mana abilities the player may still activate to pay (601.2g).
 func announcePhyrexian(g phyrexianAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
 	if pay.Cost().Mana.Phyrexian == (model.Mana{}) {
@@ -228,7 +230,7 @@ func announcePhyrexian(g phyrexianAnnouncing, p model.PlayerID, id model.ObjectI
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
 			options := []choosing.Option{{Kind: choosing.OptionKindMana, Color: color}, {Kind: choosing.OptionKindNumber, Number: payment.PhyrexianLife}}
-			if !canPayPhyrexian(pool, withMana, x, life, sources) {
+			if !canPayPhyrexian(pool, withMana, x, life, sources, tapLimit{}) {
 				slices.Reverse(options)
 			}
 			chosen := g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
@@ -266,7 +268,8 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 	// Its one caller, [readyPayment], has announced the cost's Phyrexian mana symbols ([announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
 	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
 		sources := usableSources(manaSources(g, p), spell, cost)
-		c := choosing.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: helpfulMana(want, g.Pool(p), sources), Most: 1}
+		options := offeredMana(g, p, spell, cost, want, sources)
+		c := choosing.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {
 			return undo
@@ -281,18 +284,47 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 	return undo
 }
 
+// offeredMana returns the ways player p could activate a mana ability of the sources toward what they want for the cost ([helpfulMana], within [namedLimit]),
+// which the game's checks compare with those found in full.
+func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choosing.Option {
+	options := helpfulMana(want, g.Pool(p), sources, namedLimit(g, p, id, pay))
+	if toName(pay.Cost()) > 0 && g.RecomputesTapping() {
+		if full := helpfulMana(want, g.Pool(p), sources, exhaustiveLimit(g, p, id, pay)); !slices.Equal(options, full) {
+			g.Report(fmt.Errorf("%w: the mana sources offered for object %d's cost are %v, want %v", layers.ErrRecomputed, id, options, full))
+		}
+	}
+	return options
+}
+
 // helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [manaSources]),
-// whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources.
-func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource) []choosing.Option {
+// whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources, within the limit of what the cost names.
+func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource, limit tapLimit) []choosing.Option {
 	var options []choosing.Option
+	like := limit.firstAlike(sources)
+	of := make(map[model.ObjectID][]choosing.Option, len(like)) // the helpful ways of the sources that others are alike
 	for i, s := range sources {
+		if first, ok := like[s.id]; ok {
+			for _, o := range of[first] {
+				o.Object = s.id
+				options = append(options, o)
+			}
+			continue
+		}
+		before := len(options)
 		others := slices.Delete(slices.Clone(sources), i, i+1)
+		rest := limit
+		if limit.stays != nil {
+			rest.stays = func(tapped []model.ObjectID) bool { return limit.stays(append([]model.ObjectID{s.id}, tapped...)) }
+		}
 		for _, o := range s.options {
 			after := withMana(pool, o.mana)
-			if shortfall(cost, pool) <= shortfall(cost, after) || !canPayWith(after, cost, others) {
+			if shortfall(cost, pool) <= shortfall(cost, after) || !canPayWith(after, cost, others, rest) {
 				continue
 			}
 			options = append(options, choosing.Option{Kind: choosing.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
+		}
+		if limit.stays != nil {
+			of[s.id] = options[before:len(options):len(options)]
 		}
 	}
 	return options

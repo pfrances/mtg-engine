@@ -30,6 +30,10 @@ func (g *payingPort) Characteristics(id ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
 func (g *payingPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *payingPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+func (g *payingPort) StaticsApply() bool              { return g.layers.Summary((*layersPort)(g)).Layered != 0 }
+func (g *payingPort) Report(err error)                { g.checks.Report(err) }
+func (g *payingPort) RecomputesTapping() bool         { return (*Game)(g).recomputes(&g.sampled.tapping) }
 func (g *payingPort) Controls(p PlayerID, id ObjectID) bool {
 	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
@@ -49,6 +53,10 @@ func (g *payingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) 
 
 func (g *payingPort) SetTapped(id ObjectID, tapped bool) {
 	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)
+}
+
+func (g *payingPort) SupposeTapped(ids []ObjectID, read func()) {
+	g.permanents.SupposeTapped((*permanentsPort)(g), ids, read)
 }
 
 func (g *payingPort) IsSummoningSick(id ObjectID) bool {
