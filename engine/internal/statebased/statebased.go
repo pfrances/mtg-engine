@@ -79,7 +79,6 @@ type legendReading interface {
 // legendKeeping is what the legend rule asks.
 type legendKeeping interface {
 	legendReading
-	apnapOrdering
 	Choose(c choosing.Choice) []choosing.Option
 }
 
@@ -95,15 +94,20 @@ type commanderReading interface {
 // commanderReturning is what having owners return their commanders asks (903.9a).
 type commanderReturning interface {
 	commanderReading
-	apnapOrdering
 	Chosen(c choosing.Choice) []int
 	SetStayedOutOfCommandZone(id model.ObjectID)
 }
 
-// ruleChecking is what finding the state-based actions that apply asks, the legend rule's and the commanders' choices made.
-type ruleChecking interface {
-	legendKeeping
+// ruleChoosing is what the choices of the state-based actions ask, the commanders' owners' and the legend rule's.
+type ruleChoosing interface {
+	apnapOrdering
 	commanderReturning
+	legendKeeping
+}
+
+// ruleChecking is what finding the state-based actions that apply asks, the players' choices made.
+type ruleChecking interface {
+	ruleChoosing
 	strayFinding
 	lossReading
 	loyaltyReading
@@ -183,8 +187,7 @@ func PerformUntilNone(g performing) (performed, left bool) {
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
 // It reports whether it performed any, and whether a player left the game.
 func perform(g performing) (performed, left bool) {
-	commanders := commandersToReturn(g)
-	legendRule := legendRuleLosers(g)
+	commanders, legendRule := playersChoices(g)
 	var noToughnessOrLoyalty, destroyed, annihilating []model.ObjectID
 	for _, id := range g.Battlefield() {
 		switch {
@@ -243,45 +246,18 @@ func perform(g performing) (performed, left bool) {
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
 }
 
-// commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
-// that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-func commandersToReturn(g commanderReturning) []model.ObjectID {
-	var commanders []model.ObjectID
-	for _, p := range g.InAPNAPOrder(g.Active()) {
-		for _, id := range slices.Concat(g.Graveyard(p), g.Exiled()) {
-			if !g.IsCommander(id) || g.Owner(id) != p || g.StayedOutOfCommandZone(id) {
-				continue
-			}
-			returns := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1}
-			if len(g.Chosen(returns)) > 0 {
-				commanders = append(commanders, id)
-			} else {
-				g.SetStayedOutOfCommandZone(id)
-			}
-		}
-	}
-	return commanders
-}
-
-// legendRuleLosers returns the legendary permanents that the legend rule puts into their owners' graveyards (704.5j): of the legendary permanents with the same name
-// that a player controls, all but the one they choose to keep. Players choose in APNAP order (101.4).
-func legendRuleLosers(g legendKeeping) []model.ObjectID {
+// playersChoices returns what the players choose for the state-based actions about to be performed: the commanders their owners put into the command zone (903.9a)
+// and the legendary permanents the legend rule puts into graveyards (704.5j). They are performed as one event (704.3), so each player, in APNAP order,
+// makes all their commander and legend choices before the next one does (101.4); the choices of replacement effects on what moves come after, once that is known (616.1).
+// 101.4c lets a player choose the order of their own, which the engine fixes,
+// commanders first, as none depends on another and all are performed at once.
+func playersChoices(g ruleChoosing) (commanders, legendRule []model.ObjectID) {
 	groups := sameNameLegends(g)
-	if groups == nil {
-		return nil
-	}
-	var losers []model.ObjectID
 	for _, p := range g.InAPNAPOrder(g.Active()) {
-		for _, group := range groups {
-			if group.controller != p {
-				continue
-			}
-			keep := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
-			kept := g.Choose(keep)[0].Object
-			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id model.ObjectID) bool { return id == kept }))
-		}
+		commanders = append(commanders, commandersToReturn(g, p)...)
+		legendRule = append(legendRule, legendRuleLosers(g, p, groups)...)
 	}
-	return losers
+	return commanders, legendRule
 }
 
 // sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
@@ -324,6 +300,39 @@ func sameNameLegends(g legendReading) []legends {
 		}
 	}
 	return groups
+}
+
+// commandersToReturn returns each commander of player p put into their graveyard or into exile since the last check of state-based actions
+// that they choose to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
+func commandersToReturn(g commanderReturning, p model.PlayerID) []model.ObjectID {
+	var commanders []model.ObjectID
+	for _, id := range slices.Concat(g.Graveyard(p), g.Exiled()) {
+		if !g.IsCommander(id) || g.Owner(id) != p || g.StayedOutOfCommandZone(id) {
+			continue
+		}
+		returns := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1}
+		if len(g.Chosen(returns)) > 0 {
+			commanders = append(commanders, id)
+		} else {
+			g.SetStayedOutOfCommandZone(id)
+		}
+	}
+	return commanders
+}
+
+// legendRuleLosers returns the legendary permanents of player p that the legend rule puts into their owners' graveyards (704.5j): of each group of
+// legendary permanents with the same name that p controls, all but the one they choose to keep.
+func legendRuleLosers(g legendKeeping, p model.PlayerID, groups []legends) []model.ObjectID {
+	var losers []model.ObjectID
+	for _, group := range groups {
+		if group.controller != p {
+			continue
+		}
+		keep := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
+		kept := g.Choose(keep)[0].Object
+		losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id model.ObjectID) bool { return id == kept }))
+	}
+	return losers
 }
 
 // hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
