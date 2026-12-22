@@ -1,4 +1,7 @@
-package engine
+// Package statebased performs the state-based actions (704), each time a player would receive priority (117.5). A player who loses leaves the game (800.4),
+// which ends once one player or none is left in it (104.2a, 104.4a).
+// It keeps nothing: what they change is the objects' and the players'. It asks the game for each thing that is another's, through the interfaces it declares.
+package statebased
 
 import (
 	"slices"
@@ -9,96 +12,92 @@ import (
 	"mtg-engine/model"
 )
 
-// State-based actions are performed each time a player would receive priority (117.5, 704). A player who loses leaves the game (800.4),
-// which ends once one player or none is left in it (104.2a, 104.4a).
-// It asks the game for each thing that is another's, through the interfaces below.
-
 // apnapOrdering is what ordering the players' choices asks (101.4).
 type apnapOrdering interface {
-	Active() PlayerID
-	InAPNAPOrder(active PlayerID) []PlayerID
+	Active() model.PlayerID
+	InAPNAPOrder(active model.PlayerID) []model.PlayerID
 }
 
 // lossReading is what telling which players lose asks (704.5a-c, 704.6c).
 type lossReading interface {
-	Count() PlayerID
-	HasLeft(p PlayerID) bool
-	Life(p PlayerID) int
-	DrewFromEmpty(p PlayerID) bool
-	Counters(p PlayerID) model.Counters
-	MostCommanderDamage(p PlayerID) int
-	Format() Format
-	ForgetDrawFromEmpty(p PlayerID) // only a draw since this check counts at the next one (704.5b)
+	Count() model.PlayerID
+	HasLeft(p model.PlayerID) bool
+	Life(p model.PlayerID) int
+	DrewFromEmpty(p model.PlayerID) bool
+	Counters(p model.PlayerID) model.Counters
+	MostCommanderDamage(p model.PlayerID) int
+	Format() model.Format
+	ForgetDrawFromEmpty(p model.PlayerID) // only a draw since this check counts at the next one (704.5b)
 }
 
 // characterReading is what an object is.
 type characterReading interface {
-	Characteristics(id ObjectID) layers.Characteristics
+	Characteristics(id model.ObjectID) layers.Characteristics
 }
 
 // loyaltyReading is what telling whether a planeswalker has no loyalty asks (704.5i).
 type loyaltyReading interface {
 	characterReading
-	CountersOn(id ObjectID) model.Counters
+	CountersOn(id model.ObjectID) model.Counters
 }
 
 // damageReading is what telling whether a creature is lethally damaged asks (704.5g-h).
 type damageReading interface {
 	characterReading
-	CanBeDestroyed(id ObjectID) bool // 701.8a, 702.12b
-	Damage(id ObjectID) int
-	Deathtouched(id ObjectID) bool // dealt damage by a source with deathtouch since the last check
+	CanBeDestroyed(id model.ObjectID) bool // 701.8a, 702.12b
+	Damage(id model.ObjectID) int
+	Deathtouched(id model.ObjectID) bool // dealt damage by a source with deathtouch since the last check
 }
 
 // tokenReading is what telling whether a token or a copy of a card is in a zone it can't be in asks (704.5d-e).
 type tokenReading interface {
-	Count() PlayerID
-	Zone(id ObjectID) model.Zone
-	IsToken(id ObjectID) bool
-	IsCopy(id ObjectID) bool // a copy of a card (707.12)
-	IsAbility(id ObjectID) bool
+	Count() model.PlayerID
+	Zone(id model.ObjectID) model.Zone
+	IsToken(id model.ObjectID) bool
+	IsCopy(id model.ObjectID) bool // a copy of a card (707.12)
+	IsAbility(id model.ObjectID) bool
 }
 
 // strayFinding is what finding the tokens and copies that cease to exist asks.
 type strayFinding interface {
-	Stack() []ObjectID // from the bottom up, the table's own: copied before objects leave it
-	Exiled() []ObjectID
-	Library(p PlayerID) []ObjectID
-	Hand(p PlayerID) []ObjectID
-	Graveyard(p PlayerID) []ObjectID
-	CommandZone(p PlayerID) []ObjectID
+	Stack() []model.ObjectID // from the bottom up, the table's own: copied before objects leave it
+	Exiled() []model.ObjectID
+	Library(p model.PlayerID) []model.ObjectID
+	Hand(p model.PlayerID) []model.ObjectID
+	Graveyard(p model.PlayerID) []model.ObjectID
+	CommandZone(p model.PlayerID) []model.ObjectID
 	tokenReading
 }
 
 // legendReading is what grouping the legendary permanents asks (704.5j).
 type legendReading interface {
 	characterReading
-	Battlefield() []ObjectID // in the order the permanents entered it
-	Controller(id ObjectID) PlayerID
+	Battlefield() []model.ObjectID // in the order the permanents entered it
+	Controller(id model.ObjectID) model.PlayerID
 }
 
 // legendKeeping is what the legend rule asks.
 type legendKeeping interface {
 	legendReading
 	apnapOrdering
-	Choose(c Choice) []Option
+	Choose(c choosing.Choice) []choosing.Option
 }
 
 // commanderReading is what telling which commanders may return to the command zone asks (903.9a).
 type commanderReading interface {
-	Exiled() []ObjectID
-	Graveyard(p PlayerID) []ObjectID
-	IsCommander(id ObjectID) bool
-	Owner(id ObjectID) PlayerID
-	StayedOutOfCommandZone(id ObjectID) bool // its owner left it where it is
+	Exiled() []model.ObjectID
+	Graveyard(p model.PlayerID) []model.ObjectID
+	IsCommander(id model.ObjectID) bool
+	Owner(id model.ObjectID) model.PlayerID
+	StayedOutOfCommandZone(id model.ObjectID) bool // its owner left it where it is
 }
 
 // commanderReturning is what having owners return their commanders asks (903.9a).
 type commanderReturning interface {
 	commanderReading
 	apnapOrdering
-	Chosen(c Choice) []int
-	SetStayedOutOfCommandZone(id ObjectID)
+	Chosen(c choosing.Choice) []int
+	SetStayedOutOfCommandZone(id model.ObjectID)
 }
 
 // ruleChecking is what finding the state-based actions that apply asks, the legend rule's and the commanders' choices made.
@@ -109,38 +108,38 @@ type ruleChecking interface {
 	lossReading
 	loyaltyReading
 	damageReading
-	ClearDeathtouched(id ObjectID)
-	IllegalAttachments() (graveyard, unattached []ObjectID) // 704.5m, 704.5n
+	ClearDeathtouched(id model.ObjectID)
+	IllegalAttachments() (graveyard, unattached []model.ObjectID) // 704.5m, 704.5n
 }
 
-// sbaBatch is how what happens at once is bracketed (704.3).
-type sbaBatch interface {
+// batch is how what happens at once is bracketed (704.3).
+type batch interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 }
 
-// sbaActing is how the state-based actions found are performed, the players who lose leaving the game too.
-type sbaActing interface {
-	sbaBatch
-	LeaveGame(players []PlayerID)                                         // at once (800.4a)
-	RemoveCounters(id ObjectID, kind CounterKind, n int)                  // 704.5q
-	RemoveObject(id ObjectID)                                             // 704.5d-e
-	Unattach(id ObjectID)                                                 // 704.5n, 702.103f
-	Destroying(ms []objects.ZoneMove, ids ...ObjectID) []objects.ZoneMove // 701.8a
+// acting is how the state-based actions found are performed, the players who lose leaving the game too.
+type acting interface {
+	batch
+	LeaveGame(players []model.PlayerID)                                         // at once (800.4a)
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)            // 704.5q
+	RemoveObject(id model.ObjectID)                                             // 704.5d-e
+	Unattach(id model.ObjectID)                                                 // 704.5n, 702.103f
+	Destroying(ms []objects.ZoneMove, ids ...model.ObjectID) []objects.ZoneMove // 701.8a
 	MoveAll(ms []objects.ZoneMove) []model.LeftZone
 }
 
 // performing is what performing the state-based actions asks.
 type performing interface {
 	ruleChecking
-	sbaActing
+	acting
 }
 
 // priorityPerforming is what happens each time a player would receive priority asks (117.5).
 type priorityPerforming interface {
 	performing
-	PutTriggersOnStack(order []PlayerID) bool // those waiting, in the given player order (603.3)
-	EndIfDecided()                            // the game, once one player or none is left in it (104.2a, 104.4a)
+	PutTriggersOnStack(order []model.PlayerID) bool // those waiting, in the given player order (603.3)
+	EndIfDecided()                                  // the game, once one player or none is left in it (104.2a, 104.4a)
 }
 
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
@@ -149,17 +148,14 @@ const poisonToLose = 10
 // commanderDamageToLose is the combat damage from the same commander that makes a player lose (704.6c, 903.10a).
 const commanderDamageToLose = 21
 
-// stateBasedActions are the state-based actions. They keep nothing.
-type stateBasedActions struct{}
-
-// beforePriority does what the game does each time a player would receive priority (117.5):
+// BeforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
 // Once that is done, the game ends if one player or none is left in it (104.2a, 104.4a).
 // It returns whether any state-based action was performed or any ability put on the stack, and whether the passes so far no longer tell
 // whether everyone has passed in succession: a player left the game, or an ability went on the stack.
-func (s *stateBasedActions) beforePriority(g priorityPerforming) (acted, restart bool) {
+func BeforePriority(g priorityPerforming) (acted, restart bool) {
 	for {
-		performed, playerLeft := s.performUntilNone(g)
+		performed, playerLeft := PerformUntilNone(g)
 		acted = acted || performed
 		restart = restart || playerLeft
 		if !g.PutTriggersOnStack(g.InAPNAPOrder(g.Active())) {
@@ -171,11 +167,11 @@ func (s *stateBasedActions) beforePriority(g priorityPerforming) (acted, restart
 	return acted, restart
 }
 
-// performUntilNone performs state-based actions until none applies, the check repeated after each event (704.3).
+// PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3).
 // It reports whether it performed any, and whether a player left the game.
-func (s *stateBasedActions) performUntilNone(g performing) (performed, left bool) {
+func PerformUntilNone(g performing) (performed, left bool) {
 	for {
-		p, l := s.perform(g)
+		p, l := perform(g)
 		left = left || l
 		if !p {
 			return performed, left
@@ -186,31 +182,31 @@ func (s *stateBasedActions) performUntilNone(g performing) (performed, left bool
 
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
 // It reports whether it performed any, and whether a player left the game.
-func (s *stateBasedActions) perform(g performing) (performed, left bool) {
-	commanders := s.commandersToReturn(g)
-	legendRule := s.legendRuleLosers(g)
-	var noToughnessOrLoyalty, destroyed, annihilating []ObjectID
+func perform(g performing) (performed, left bool) {
+	commanders := commandersToReturn(g)
+	legendRule := legendRuleLosers(g)
+	var noToughnessOrLoyalty, destroyed, annihilating []model.ObjectID
 	for _, id := range g.Battlefield() {
 		switch {
-		case s.hasZeroToughness(g, id), s.hasZeroLoyalty(g, id):
+		case hasZeroToughness(g, id), hasZeroLoyalty(g, id):
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
-		case s.isLethallyDamaged(g, id):
+		case isLethallyDamaged(g, id):
 			destroyed = append(destroyed, id)
 		}
-		if c := g.CountersOn(id); c.Of(CounterKindPlusOnePlusOne) > 0 && c.Of(CounterKindMinusOneMinusOne) > 0 {
+		if c := g.CountersOn(id); c.Of(model.CounterKindPlusOnePlusOne) > 0 && c.Of(model.CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
 		g.ClearDeathtouched(id) // 704.5h: only damage since this check counts at the next one
 	}
-	ceasing := s.tokensOffBattlefield(g)
+	ceasing := tokensOffBattlefield(g)
 	auras, unattached := g.IllegalAttachments()
-	var losing []PlayerID
+	var losing []model.PlayerID
 	for p := range g.Count() {
 		if g.HasLeft(p) {
 			continue
 		}
 		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
-		if g.Life(p) <= 0 || g.DrewFromEmpty(p) || g.Counters(p).Of(CounterKindPoison) >= poisonToLose || (g.Format() == FormatCommander && g.MostCommanderDamage(p) >= commanderDamageToLose) {
+		if g.Life(p) <= 0 || g.DrewFromEmpty(p) || g.Counters(p).Of(model.CounterKindPoison) >= poisonToLose || (g.Format() == model.FormatCommander && g.MostCommanderDamage(p) >= commanderDamageToLose) {
 			losing = append(losing, p)
 		}
 		g.ForgetDrawFromEmpty(p)
@@ -219,9 +215,9 @@ func (s *stateBasedActions) perform(g performing) (performed, left bool) {
 	g.BeginSimultaneous()
 	for _, id := range annihilating {
 		c := g.CountersOn(id) // 704.5q
-		n := min(c.Of(CounterKindPlusOnePlusOne), c.Of(CounterKindMinusOneMinusOne))
-		g.RemoveCounters(id, CounterKindPlusOnePlusOne, n)
-		g.RemoveCounters(id, CounterKindMinusOneMinusOne, n)
+		n := min(c.Of(model.CounterKindPlusOnePlusOne), c.Of(model.CounterKindMinusOneMinusOne))
+		g.RemoveCounters(id, model.CounterKindPlusOnePlusOne, n)
+		g.RemoveCounters(id, model.CounterKindMinusOneMinusOne, n)
 	}
 	for _, id := range ceasing {
 		g.RemoveObject(id) // 704.5d
@@ -232,11 +228,11 @@ func (s *stateBasedActions) perform(g performing) (performed, left bool) {
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
 	var ms []objects.ZoneMove
 	for _, id := range commanders {
-		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneCommand}}) // 903.9a
+		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneCommand}}) // 903.9a
 	}
-	for _, ids := range [][]ObjectID{auras, legendRule, noToughnessOrLoyalty} {
+	for _, ids := range [][]model.ObjectID{auras, legendRule, noToughnessOrLoyalty} {
 		for _, id := range ids {
-			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
 	g.MoveAll(g.Destroying(ms, destroyed...)) // 704.5g, 704.5h
@@ -249,14 +245,14 @@ func (s *stateBasedActions) perform(g performing) (performed, left bool) {
 
 // commandersToReturn returns each commander put into its owner's graveyard or into exile since the last check of state-based actions
 // that its owner chooses to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-func (*stateBasedActions) commandersToReturn(g commanderReturning) []ObjectID {
-	var commanders []ObjectID
+func commandersToReturn(g commanderReturning) []model.ObjectID {
+	var commanders []model.ObjectID
 	for _, p := range g.InAPNAPOrder(g.Active()) {
 		for _, id := range slices.Concat(g.Graveyard(p), g.Exiled()) {
 			if !g.IsCommander(id) || g.Owner(id) != p || g.StayedOutOfCommandZone(id) {
 				continue
 			}
-			returns := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []Option{{Kind: OptionKindDo}}, Most: 1}
+			returns := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1}
 			if len(g.Chosen(returns)) > 0 {
 				commanders = append(commanders, id)
 			} else {
@@ -269,20 +265,20 @@ func (*stateBasedActions) commandersToReturn(g commanderReturning) []ObjectID {
 
 // legendRuleLosers returns the legendary permanents that the legend rule puts into their owners' graveyards (704.5j): of the legendary permanents with the same name
 // that a player controls, all but the one they choose to keep. Players choose in APNAP order (101.4).
-func (s *stateBasedActions) legendRuleLosers(g legendKeeping) []ObjectID {
-	groups := s.sameNameLegends(g)
+func legendRuleLosers(g legendKeeping) []model.ObjectID {
+	groups := sameNameLegends(g)
 	if groups == nil {
 		return nil
 	}
-	var losers []ObjectID
+	var losers []model.ObjectID
 	for _, p := range g.InAPNAPOrder(g.Active()) {
 		for _, group := range groups {
 			if group.controller != p {
 				continue
 			}
-			keep := Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
+			keep := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
 			kept := g.Choose(keep)[0].Object
-			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id ObjectID) bool { return id == kept }))
+			losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id model.ObjectID) bool { return id == kept }))
 		}
 	}
 	return losers
@@ -291,10 +287,10 @@ func (s *stateBasedActions) legendRuleLosers(g legendKeeping) []ObjectID {
 // sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
 // or nil if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
 // An object with no name has the same name as no other object (201.2a).
-func (*stateBasedActions) sameNameLegends(g legendReading) []legends {
+func sameNameLegends(g legendReading) []legends {
 	type legend struct {
-		id         ObjectID
-		controller PlayerID
+		id         model.ObjectID
+		controller model.PlayerID
 		name       string
 		grouped    bool
 	}
@@ -302,7 +298,7 @@ func (*stateBasedActions) sameNameLegends(g legendReading) []legends {
 	seen := buffer[:0]
 	for _, id := range g.Battlefield() {
 		c := g.Characteristics(id)
-		if !c.Supertypes.Has(SupertypeLegendary) || c.Name == "" {
+		if !c.Supertypes.Has(model.SupertypeLegendary) || c.Name == "" {
 			continue
 		}
 		seen = append(seen, legend{id: id, controller: g.Controller(id), name: c.Name})
@@ -312,13 +308,13 @@ func (*stateBasedActions) sameNameLegends(g legendReading) []legends {
 		if seen[i].grouped {
 			continue
 		}
-		var group []ObjectID
+		var group []model.ObjectID
 		for j := i + 1; j < len(seen); j++ {
 			if seen[j].controller != seen[i].controller || seen[j].name != seen[i].name {
 				continue
 			}
 			if group == nil {
-				group = []ObjectID{seen[i].id}
+				group = []model.ObjectID{seen[i].id}
 			}
 			group = append(group, seen[j].id)
 			seen[j].grouped = true
@@ -332,34 +328,34 @@ func (*stateBasedActions) sameNameLegends(g legendReading) []legends {
 
 // hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
 // It is put into its owner's graveyard, not destroyed (701.8b).
-func (*stateBasedActions) hasZeroToughness(g characterReading, id ObjectID) bool {
+func hasZeroToughness(g characterReading, id model.ObjectID) bool {
 	c := g.Characteristics(id)
-	return c.Types.Has(CardTypeCreature) && c.Toughness <= 0
+	return c.Types.Has(model.CardTypeCreature) && c.Toughness <= 0
 }
 
 // hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
 // It is put into its owner's graveyard, not destroyed (701.8b).
-func (*stateBasedActions) hasZeroLoyalty(g loyaltyReading, id ObjectID) bool {
-	return g.Characteristics(id).Types.Has(CardTypePlaneswalker) && g.CountersOn(id).Of(CounterKindLoyalty) <= 0
+func hasZeroLoyalty(g loyaltyReading, id model.ObjectID) bool {
+	return g.Characteristics(id).Types.Has(model.CardTypePlaneswalker) && g.CountersOn(id).Of(model.CounterKindLoyalty) <= 0
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
 // one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
-func (*stateBasedActions) isLethallyDamaged(g damageReading, id ObjectID) bool {
+func isLethallyDamaged(g damageReading, id model.ObjectID) bool {
 	c := g.Characteristics(id)
-	return c.Types.Has(CardTypeCreature) && g.CanBeDestroyed(id) && (g.Damage(id) >= c.Toughness || g.Deathtouched(id))
+	return c.Types.Has(model.CardTypeCreature) && g.CanBeDestroyed(id) && (g.Damage(id) >= c.Toughness || g.Deathtouched(id))
 }
 
 // tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card in one other than the stack and the battlefield (704.5e, 707.10a):
 // they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
-func (*stateBasedActions) tokensOffBattlefield(g strayFinding) []ObjectID {
-	var tokens []ObjectID
+func tokensOffBattlefield(g strayFinding) []model.ObjectID {
+	var tokens []model.ObjectID
 	zones := slices.Concat(g.Exiled(), g.Stack())
 	for p := range g.Count() {
 		zones = slices.Concat(zones, g.Library(p), g.Hand(p), g.Graveyard(p), g.CommandZone(p))
 	}
 	for _, id := range zones {
-		if (g.IsToken(id) || g.IsCopy(id) && g.Zone(id) != zoneStack) && !g.IsAbility(id) {
+		if (g.IsToken(id) || g.IsCopy(id) && g.Zone(id) != model.ZoneStack) && !g.IsAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}
@@ -368,6 +364,6 @@ func (*stateBasedActions) tokensOffBattlefield(g strayFinding) []ObjectID {
 
 // legends is a group of legendary permanents that one player controls and that have the same name (704.5j).
 type legends struct {
-	controller PlayerID
-	ids        []ObjectID
+	controller model.PlayerID
+	ids        []model.ObjectID
 }

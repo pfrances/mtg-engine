@@ -232,8 +232,8 @@ func TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder(t *testing.T) {
 }
 
 // TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoTheGraveyardGoesOnce checks 704.3, 704.5j, 704.5f: player 0 controls two Tobias Andrion (4/4),
-// each with four -1/-1 counters, as the state-based actions are checked. Both have toughness 0, and the legend rule puts one of them into the graveyard too: one event,
-// in which that one is put into its owner's graveyard once, so the graveyard holds the two cards.
+// each with four -1/-1 counters, as the state-based actions are checked. Both have toughness 0, and the legend rule puts one of them into the graveyard too:
+// that one is put into its owner's graveyard once, so the graveyard holds the two cards.
 func TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoTheGraveyardGoesOnce(t *testing.T) {
 	t.Parallel()
 

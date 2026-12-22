@@ -620,6 +620,27 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 	}
 }
 
+// TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie checks 704.3, 704.5f, 704.5g, 603.10a: Luminous Phantom, with toughness 0, and Grizzly Bears, lethally damaged,
+// are put into the graveyard in one event, so the Phantom's ability sees the Bears leave the battlefield and its controller gains 1 life.
+func TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	phantom := engine.PutOntoBattlefield(g, 0, "Lunarch Veteran")
+	engine.TransformPermanent(g, phantom)
+	before := g.Life(0)
+	engine.MarkDamage(g, bears, 2)
+	engine.PutCounters(g, phantom, engine.CounterKindMinusOneMinusOne, 1)
+
+	g.PassPriority()
+	resolveStack(t, g)
+
+	if got, want := g.Life(0), before+1; got != want {
+		t.Errorf("Life(0) after %s and Grizzly Bears died at once = %d, want %d", luminousPhantom, got, want)
+	}
+}
+
 // TestRule800_4a_SpellControlledButNotOwnedIsExiled checks 800.4a: Hostage Taker: a spell the player who left controls but doesn't own, another player's card, is exiled with them.
 func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 	t.Parallel()

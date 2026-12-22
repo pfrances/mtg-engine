@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
 
@@ -26,7 +27,7 @@ func (g *turnPort) ResolveTop()      { g.stackResolving.resolveTop((*stackResolv
 func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
 
 func (g *turnPort) BeforePriority() (acted, restart bool) {
-	return g.sba.beforePriority((*stateBasedActionsPort)(g))
+	return statebased.BeforePriority((*stateBasedActionsPort)(g))
 }
 
 func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }

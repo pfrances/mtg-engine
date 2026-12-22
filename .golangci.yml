@@ -399,6 +399,17 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/permanents$
             - mtg-engine/engine/internal/rules$
+        "statebased mechanic":
+          files:
+            - "${base-path}/engine/internal/statebased/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/statebased$
         "targeting mechanic":
           files:
             - "${base-path}/engine/internal/targeting/**"

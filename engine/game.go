@@ -48,8 +48,6 @@ type Game struct {
 	turn    turn.Turn
 	// outcome is whether the game is over and who won it.
 	outcome players.Outcome
-	// sba are the state-based actions, which keep nothing.
-	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), after which the game settles.
 	batch eventbatch.Batch
