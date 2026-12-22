@@ -59,7 +59,7 @@ type Summary struct {
 	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Layers.Controller] reads no layer.
 	Control bool
 	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
-	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (the engine's possibleSources).
+	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (triggering's possibleSources).
 	GrantedTriggers model.EventKinds
 }
 

@@ -4,8 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-
-	"mtg-engine/engine/internal/layers"
 )
 
 // Checks are self-checks a game runs as it is played: each compares what the engine did by a cache, a fast path or once only with what it does the long way or again,
@@ -38,11 +36,8 @@ type Checks struct {
 // checking reports whether a flag of the checks is set, each of which needs a [Checks.Report].
 func (c *Checks) checking() bool { return c.Replay || c.Cards || c.RecomputeEvery > 0 }
 
-// errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it ([layers.Layers.Changed]).
+// errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it (layers.Layers.Changed).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
-
-// errRecomputed is what [Checks.Report] is told when a read from a cache or a fast path differs from what is computed again: the layers' sentinel, which theirs wrap too.
-var errRecomputed = layers.ErrRecomputed
 
 // checkAct has the game's report told, as an act ends, if the game is unsettled, then, if the game replays, does the acts of the journal again, with the answers given,
 // and has it told if they come to another game, to another choice waited for, or to the last act refused.
@@ -100,7 +95,7 @@ func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, 
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving (zonechange.KnowTogether);
-//   - the control changes not looked for (permanents.Permanents.NoteControlChanges), and the permanents left out of the search for what triggers ([triggeredAbilities.possibleSources]).
+//   - the control changes not looked for (permanents.Permanents.NoteControlChanges), and the permanents left out of the search for what triggers (triggering's possibleSources).
 //
 // A clone copies it, so that it checks the reads its original would.
 type sampleCounts struct {

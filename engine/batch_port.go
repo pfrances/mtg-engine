@@ -13,7 +13,7 @@ type batchPort Game
 
 func (g *batchPort) Unwinding() bool { return g.driver.stopping }
 func (g *batchPort) CollectTriggered(events []model.Event) {
-	g.triggers.collectTriggered((*triggersPort)(g), events)
+	g.triggers.CollectTriggered((*triggersPort)(g), events)
 }
 func (g *batchPort) UnattachFrom(hosts []ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)

@@ -20,6 +20,7 @@ import (
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/turn"
 )
 
@@ -65,7 +66,7 @@ type Game struct {
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
-	triggers triggeredAbilities
+	triggers triggering.Abilities
 	catalog  *Catalog
 	chooser  Chooser
 	pcg      *rand.PCG  // the state of rng, which Clone copies
@@ -195,7 +196,7 @@ func (g *Game) copyTo(c *Game) {
 	c.objects = g.objects.CopyInto(old.objects)
 	c.batch = g.batch.CopyInto(old.batch)
 	c.effects = g.effects.CopyInto(old.effects)
-	c.triggers = g.triggers.copyInto(old.triggers)
+	c.triggers = g.triggers.CopyInto(old.triggers)
 	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
 	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)

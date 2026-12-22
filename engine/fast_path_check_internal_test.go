@@ -2,8 +2,6 @@ package engine
 
 import (
 	"testing"
-
-	"mtg-engine/model"
 )
 
 // TestChecksCompareTheControllerFastPath checks that the checks compare the controller of a permanent read without the layers, while the summary says no effect changes control,
@@ -32,7 +30,7 @@ func TestChecksCompareTheSkippedControlChanges(t *testing.T) {
 	}
 }
 
-// TestChecksCompareTheGrantedTriggersPreFilter checks that the checks compare the sources [triggeredAbilities.possibleSources] finds with every permanent that has a triggered ability on the events
+// TestChecksCompareTheGrantedTriggersPreFilter checks that the checks compare the sources triggering's possibleSources finds with every permanent that has a triggered ability on the events
 // (603.2, 613.1f) (#248): Infinity Formula's face, told by hand that it grants no triggered ability, leaves the Bears it equips out of the possible sources of an attack,
 // though the layers give it "Whenever this creature attacks", which the search is told of.
 func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
@@ -46,9 +44,14 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	Attach(g, formula, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
 
-	g.triggers.possibleSources((*triggersPort)(g), &batch{kinds: model.KindsOf(model.AttackerDeclared{})})
+	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+		g.PassPriority()
+	}
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: bears, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
 	if !told.recomputed() {
-		t.Errorf("looking for the sources of an attack, as no granted triggered ability is counted, told %v, want the Bears told, and nothing else", told.all())
+		t.Errorf("an attack, as no granted triggered ability is counted, told %v, want the Bears left out of its possible sources told, and nothing else", told.all())
 	}
 }
 

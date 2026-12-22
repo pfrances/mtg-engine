@@ -1,6 +1,9 @@
 package engine
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/triggering"
+	"mtg-engine/model"
+)
 
 // Object is an object of the game (109.1) as a consumer of the engine reads it, through [Game.Object]: its characteristics as the layers make them (613.1),
 // its status (110.5) and what is marked on it. Its values are the game's at the read, not followed afterwards. It is the referee's read, which sees a phased-out permanent
@@ -69,3 +72,9 @@ func (g *Game) Object(id ObjectID) (o Object, ok bool) {
 	}
 	return o, true
 }
+
+// Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
+func (g *Game) Triggered() []TriggeredAbility { return g.triggers.Waiting() }
+
+// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3). [triggering.Triggered] documents its fields.
+type TriggeredAbility = triggering.Triggered

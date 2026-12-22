@@ -52,7 +52,7 @@ func TestRule603_10a_WhatLeavesWithItsOwnerSeesTheRestLeaveEvenWithNoBracketArou
 
 	leaving.Leave((*leavingPort)(g), []PlayerID{0})
 
-	if got := len(g.triggers.pending); got != 1 {
+	if got := g.triggers.WaitingCount(); got != 1 {
 		t.Errorf("%d abilities wait after player 0 left, want 1: the Luminous Phantom saw the Grizzly Bears leave with it", got)
 	}
 }

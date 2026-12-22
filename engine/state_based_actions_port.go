@@ -115,5 +115,5 @@ func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone 
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []PlayerID) bool {
-	return g.triggers.putTriggersOnStack((*triggersPort)(g), order)
+	return g.triggers.PutTriggersOnStack((*triggersPort)(g), order)
 }

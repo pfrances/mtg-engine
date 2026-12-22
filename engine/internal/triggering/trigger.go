@@ -1,4 +1,4 @@
-package engine
+package triggering
 
 import (
 	"mtg-engine/engine/internal/objects"
@@ -6,21 +6,21 @@ import (
 	"mtg-engine/model"
 )
 
-// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3).
+// Triggered is a triggered ability that has triggered and waits to be put on the stack (603.3).
 // It is controlled by the player who controlled its source as it triggered (603.3a).
-type TriggeredAbility struct {
-	Source  ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
-	Ability int      // the index of the ability among the source's abilities as it triggered, static ones included
+type Triggered struct {
+	Source  model.ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
+	Ability int            // the index of the ability among the source's abilities as it triggered, static ones included
 	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
 	ID int
-	// Condition is a short description of the trigger condition of an ability of a card of a [Catalog], for what chooses; empty if it has none.
+	// Condition is a short description of the trigger condition of an ability of a card of engine's Catalog, for what chooses; empty if it has none.
 	Condition string
 
 	triggering *model.Triggering // what this triggering determined; nil for an ability the engine itself puts on the stack
 }
 
 // Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability the engine itself puts on the stack.
-func (t TriggeredAbility) Causes() []model.Event {
+func (t Triggered) Causes() []model.Event {
 	if t.triggering == nil {
 		return nil
 	}
@@ -33,18 +33,15 @@ const noAbilityIndex = -1
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:
 // the player who controlled its source then, who controls it (603.3a, 109.4b), and the ability of the source it is.
 type pendingTrigger struct {
-	TriggeredAbility
+	Triggered
 
-	controller PlayerID
+	controller model.PlayerID
 	// ability is what it is on the stack: its source's triggered ability, or [cardtext.NoAbility].
 	ability objects.OnStack
 }
 
-// Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
-func (g *Game) Triggered() []TriggeredAbility { return g.triggers.waiting() }
-
 // fingerprint writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
-func (p *pendingTrigger) fingerprint(w triggersWriter) {
+func (p *pendingTrigger) fingerprint(w writer) {
 	w.SeenBy(p.Source, p.controller)
 	w.Num(int(p.Source))
 	w.Num(p.Ability)
@@ -91,8 +88,8 @@ func (b *batch) seenBy(s possibleSource) model.Batch {
 
 // possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
 type possibleSource struct {
-	id   ObjectID
-	zone zone // the zone it is in, or was in as it left
+	id   model.ObjectID
+	zone model.Zone // the zone it is in, or was in as it left
 	// entered and left report whether it entered or left its zone in the batch.
 	entered, left bool
 }
@@ -101,11 +98,11 @@ type possibleSource struct {
 // or was put into a hand or library from a zone whose objects all players can see (400.2).
 func looksBack(e model.LeftZone) bool {
 	switch e.From {
-	case zoneBattlefield, zoneGraveyard:
+	case model.ZoneBattlefield, model.ZoneGraveyard:
 		return true
-	case zoneStack, zoneExile, zoneCommand:
-		return e.To == zoneHand || e.To == zoneLibrary
-	case zoneLibrary, zoneHand:
+	case model.ZoneStack, model.ZoneExile, model.ZoneCommand:
+		return e.To == model.ZoneHand || e.To == model.ZoneLibrary
+	case model.ZoneLibrary, model.ZoneHand:
 		return false
 	default:
 		return false
@@ -115,8 +112,8 @@ func looksBack(e model.LeftZone) bool {
 // delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, with what it was as it was created:
 // its source and its controller, the player who controlled what created it as it resolved (603.7d-e). It is not an ability of any object.
 type delayedTriggeredAbility struct {
-	source     ObjectID
-	controller PlayerID
+	source     model.ObjectID
+	controller model.PlayerID
 	ability    model.TriggeredAbility
 }
 
@@ -126,7 +123,7 @@ func (d *delayedTriggeredAbility) pending() pendingTrigger {
 }
 
 // fingerprint writes the delayed triggered ability.
-func (d *delayedTriggeredAbility) fingerprint(w triggersWriter) {
+func (d *delayedTriggeredAbility) fingerprint(w writer) {
 	w.SeenBy(d.source, d.controller)
 	w.Num(int(d.source))
 	w.Num(int(d.controller))
