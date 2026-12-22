@@ -511,7 +511,7 @@ func TestSeededGameWithoutAnEndIsADrawByTheTurnLimit(t *testing.T) {
 
 	var decks [commanderPlayers]simulatedDeck
 	for p := range decks {
-		decks[p] = simulatedDeck{commander: "Thalia, Guardian of Thraben", spells: times(commanderLibrarySize, "Serra Angel")}
+		decks[p] = simulatedDeck{commanders: []string{"Thalia, Guardian of Thraben"}, spells: times(commanderLibrarySize, "Serra Angel")}
 	}
 	game := seededGame{seed: 1, decks: decks}.play(t)
 
