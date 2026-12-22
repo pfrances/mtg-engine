@@ -31,8 +31,10 @@ type triggerViewing interface {
 type triggersWriter interface {
 	Num(n int)
 	LineOf(part string, index int)
-	Pending(p *pendingTrigger)
-	Delayed(d *delayedTriggeredAbility)
+	SeenBy(source ObjectID, you PlayerID) // the numbers written next are worked out as the source sees them, for the player
+	Text(s string)
+	Triggering(t *model.Triggering)
+	TriggeredAbility(a *model.TriggeredAbility)
 }
 
 // sourceTraits is what telling whether an object may have an ability that triggers asks.
@@ -120,11 +122,11 @@ func (ta *triggeredAbilities) fingerprintTriggerings(w triggersWriter) { w.Num(t
 func (ta *triggeredAbilities) fingerprint(w triggersWriter) {
 	for i := range ta.pending {
 		w.LineOf("pending", i)
-		w.Pending(&ta.pending[i])
+		ta.pending[i].fingerprint(w)
 	}
 	for i := range ta.delayed {
 		w.LineOf("delayed", i)
-		w.Delayed(&ta.delayed[i])
+		ta.delayed[i].fingerprint(w)
 	}
 }
 

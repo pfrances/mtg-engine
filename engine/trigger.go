@@ -43,6 +43,17 @@ type pendingTrigger struct {
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
 func (g *Game) Triggered() []TriggeredAbility { return g.triggers.waiting() }
 
+// fingerprint writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
+func (p *pendingTrigger) fingerprint(w triggersWriter) {
+	w.SeenBy(p.Source, p.controller)
+	w.Num(int(p.Source))
+	w.Num(p.Ability)
+	w.Num(p.ID)
+	w.Text(p.Condition)
+	w.Triggering(p.triggering)
+	w.Num(int(p.controller))
+}
+
 // foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.
 type foundTrigger struct {
 	pendingTrigger
@@ -110,6 +121,14 @@ type delayedTriggeredAbility struct {
 }
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
-func (d delayedTriggeredAbility) pending() pendingTrigger {
+func (d *delayedTriggeredAbility) pending() pendingTrigger {
 	return pendingTrigger{Source: d.source, Ability: noAbilityIndex, controller: d.controller, ability: cardtext.NoAbility{}}
+}
+
+// fingerprint writes the delayed triggered ability.
+func (d *delayedTriggeredAbility) fingerprint(w triggersWriter) {
+	w.SeenBy(d.source, d.controller)
+	w.Num(int(d.source))
+	w.Num(int(d.controller))
+	w.TriggeredAbility(&d.ability)
 }

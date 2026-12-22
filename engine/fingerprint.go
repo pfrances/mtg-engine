@@ -590,24 +590,6 @@ func (w *writer) before(b *replacement.Before) {
 	ints(w, b.Battlefield)
 }
 
-// pending writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
-func (w *writer) pending(p *pendingTrigger) {
-	w.seenBy(p.Source, p.controller)
-	w.num(int(p.Source))
-	w.num(p.Ability)
-	w.num(p.ID)
-	w.text(p.Condition)
-	w.triggering(p.triggering)
-	w.num(int(p.controller))
-}
-
-func (w *writer) delayed(d *delayedTriggeredAbility) {
-	w.seenBy(d.source, d.controller)
-	w.num(int(d.source))
-	w.num(int(d.controller))
-	w.triggeredAbility(&d.ability)
-}
-
 func (w *writer) rules(rs []model.ScopedRulesMod) {
 	w.open()
 	for _, r := range rs {
