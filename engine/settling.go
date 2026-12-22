@@ -79,6 +79,11 @@ type settlingExiles interface {
 	ExilePhasedOut(id ObjectID)
 }
 
+// settlingLeaving is how what a player who left would be left controlling is exiled (800.4c).
+type settlingLeaving interface {
+	ExileWhatLeftPlayersControl(was []controlled) // was are the permanents effects gave as the game last settled, with who controlled each
+}
+
 // settlingNoting is what noting the changes of control asks.
 type settlingNoting interface {
 	settlingControl
@@ -101,7 +106,7 @@ type controlSettling interface {
 	settlingChanges
 	settlingEffects
 	settlingNoting
-	settlingExiling
+	settlingLeaving
 	settlingStopped
 }
 
@@ -156,7 +161,7 @@ func (s *settling) isUnsettled(changes int) bool { return changes != s.settledAt
 //   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
 //   - what changed controllers is noted ([settling.noteControlChanges]): 302.6 and 506.4;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4);
-//   - what a player who left the game is left controlling is exiled ([settling.exileWhatLeftPlayersControl]): 800.4c.
+//   - what a player who left the game is left controlling is exiled ([leaving.exileWhatLeftPlayersControl]): 800.4c.
 //
 // It is called by [eventBatch.close] alone, which calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
 // and each pass that ends an effect needs one effect to end, which are finite, so it ends.
@@ -166,7 +171,7 @@ func (s *settling) settle(g controlSettling) {
 	g.BatchCloses()
 	was := s.controlledByEffects
 	s.noteControlChanges(g)
-	s.exileWhatLeftPlayersControl(g, was)
+	g.ExileWhatLeftPlayersControl(was)
 	g.RemoveWhatStoppedBeing()
 }
 

@@ -42,7 +42,7 @@ type Game struct {
 	format  Format
 	players players.Players
 	turn    turn.Turn
-	// sba are the state-based actions, the players leaving and whether the game is over and who won it.
+	// sba are the state-based actions, and whether the game is over and who won it.
 	sba     stateBasedActions
 	objects objects.Table
 	// batch is what happens at once (603.2), and settling what settles as it closes.

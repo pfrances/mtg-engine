@@ -29,6 +29,9 @@ func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p PlayerID) {
 	g.players.ForgetDrawFromEmpty(p)
 }
 func (g *stateBasedActionsPort) Leave(p PlayerID) { g.players.Leave(p) }
+func (g *stateBasedActionsPort) LeaveGame(players []PlayerID) {
+	g.leaving.leave((*leavingPort)(g), players)
+}
 
 func (g *stateBasedActionsPort) Active() PlayerID { return g.turn.Active() }
 func (g *stateBasedActionsPort) InAPNAPOrder(active PlayerID) []PlayerID {

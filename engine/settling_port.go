@@ -45,6 +45,10 @@ func (g *settlingPort) RecomputesControlChanges() bool {
 	return (*Game)(g).recomputes(&g.sampled.controlChanges)
 }
 
+func (g *settlingPort) ExileWhatLeftPlayersControl(was []controlled) {
+	g.leaving.exileWhatLeftPlayersControl((*leavingPort)(g), was)
+}
+
 func (g *settlingPort) KnowTogether(ids []ObjectID) {
 	g.zoneChanges.knowTogether((*zoneChangesPort)(g), ids)
 }
