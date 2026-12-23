@@ -13,8 +13,8 @@ import (
 func TestBreenaTheDemagogue(t *testing.T) {
 	t.Parallel()
 
-	var chosen engine.ObjectID
-	var asked []engine.PlayerID
+	var chosen model.ObjectID
+	var asked []model.PlayerID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c.Player)
 		return indexes(c, chosen)
@@ -23,7 +23,7 @@ func TestBreenaTheDemagogue(t *testing.T) {
 	chosen = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.SetLife(g, 3, 30)
 	var attacks []engine.Attack
-	for _, defender := range []engine.PlayerID{1, 2, 2, 3} {
+	for _, defender := range []model.PlayerID{1, 2, 2, 3} {
 		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	mustReachDeclareAttackers(t, g)
@@ -41,7 +41,7 @@ func TestBreenaTheDemagogue(t *testing.T) {
 	if got := g.Power(chosen); got != 4 {
 		t.Errorf("Power of the creature chosen = %d, want 4", got)
 	}
-	if want := []engine.PlayerID{1}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{1}; !slices.Equal(asked, want) {
 		t.Errorf("players who chose = %v, want %v", asked, want)
 	}
 }
@@ -116,7 +116,7 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 			engine.PutInHand(g, 0, "Grizzly Bears")
 			engine.GivePoisonCounters(g, 2, test.poison)
 			hand := len(g.Hand(0))
-			mustPassUntil(t, g, 1, engine.StepEnd)
+			mustPassUntil(t, g, 1, model.StepEnd)
 			for len(g.Stack()) > 0 {
 				passAll(g)
 			}
@@ -164,7 +164,7 @@ func TestMetastaticEvangelProliferates(t *testing.T) {
 }
 
 // exiled exiles a card of the player's that is on the battlefield as the game began, and returns the object it becomes.
-func exiled(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+func exiled(g *engine.Game, p model.PlayerID, name string) model.ObjectID {
 	engine.ExilePermanent(g, engine.PutOntoBattlefield(g, p, name))
 	exile := g.Exile()
 	return exile[len(exile)-1]
@@ -179,20 +179,20 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 		model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	cfg, decks := testConfig(t, pointer)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 	if got, want := names(g, g.Stack()), []string{"Pointer"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q, targeting the Rotpriest", got, want)
 	}
 	passAll(g)
 
-	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
 	g.PassPriority()
-	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Counterspell"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
@@ -211,10 +211,10 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	cfg, decks := testConfig(t, watcher)
 	decks = append(decks, decks[0])
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Watcher")
 	engine.PutOntoBattlefield(g, 2, "Watcher")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
@@ -234,7 +234,7 @@ func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Elegy Acolyte")
 	var attacks []engine.Attack
-	for _, defender := range []engine.PlayerID{1, 1, 2} {
+	for _, defender := range []model.PlayerID{1, 1, 2} {
 		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	hand, life := len(g.Hand(0)), g.Life(0)
@@ -267,7 +267,7 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 	}
 	engine.PutInHand(g, 0, "Rout")
 	for range 5 {
-		engine.AddMana(g, 0, engine.ColorWhite)
+		engine.AddMana(g, 0, model.ColorWhite)
 	}
 
 	mustCast(t, g, 0, "Rout")
@@ -307,7 +307,7 @@ func TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand(
 	if !slices.Contains(names(g, g.Hand(0)), "Grizzly Bears") {
 		t.Errorf("Hand(0) = %q, want the Grizzly Bears that was milled", names(g, g.Hand(0)))
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 1 {
 		t.Errorf("loyalty counters on Liliana = %d, want 1", got)
 	}
 }

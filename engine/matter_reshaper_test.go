@@ -38,7 +38,7 @@ func TestMatterReshaperPutsTheTopCardOntoTheBattlefieldOrIntoItsControllersHand(
 			}})
 			reshaper := engine.PutOntoBattlefield(g, 0, "Matter Reshaper")
 			engine.PutOnTopOfLibrary(g, 0, tc.top)
-			engine.PutCounters(g, reshaper, engine.CounterKindMinusOneMinusOne, 2)
+			engine.PutCounters(g, reshaper, model.CounterKindMinusOneMinusOne, 2)
 			g.PassPriority() // state-based actions: it dies (704.5f)
 			mustResolveStack(t, g)
 

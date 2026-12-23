@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"mtg-engine/model"
+
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -119,7 +121,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 		p, declaring := g.DeclaringPlayer()
 		var err error
 		switch {
-		case declaring && g.turn.Step() == StepDeclareAttackers:
+		case declaring && g.turn.Step() == model.StepDeclareAttackers:
 			err = g.DeclareAttackers(p, nil)
 		case declaring:
 			err = g.DeclareBlockers(p, nil)

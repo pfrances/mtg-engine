@@ -10,14 +10,14 @@ import (
 	"mtg-engine/model"
 )
 
-func wantPower(t *testing.T, g *engine.Game, id engine.ObjectID, power, toughness int, what string) {
+func wantPower(t *testing.T, g *engine.Game, id model.ObjectID, power, toughness int, what string) {
 	t.Helper()
 	if p, tt := g.Power(id), g.Toughness(id); p != power || tt != toughness {
 		t.Errorf("%s: power and toughness %d/%d, want %d/%d", what, p, tt, power, toughness)
 	}
 }
 
-func wantCreature(t *testing.T, g *engine.Game, id engine.ObjectID, want bool, what string) {
+func wantCreature(t *testing.T, g *engine.Game, id model.ObjectID, want bool, what string) {
 	t.Helper()
 	if got := engine.HasType(g, id, model.CardTypeCreature); got != want {
 		t.Errorf("%s: is a creature = %v, want %v", what, got, want)
@@ -66,7 +66,7 @@ func TestRule613_4_HumilityAndGloriousAnthemMakeTwoTwoWhateverTheTimestamps(t *t
 				engine.PutOntoBattlefield(g, 0, card)
 			}
 			wantPower(t, g, angel, 2, 2, "Serra Angel")
-			wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
+			wantKeyword(t, g, angel, model.KeywordFlying, false, "Serra Angel")
 		})
 	}
 }
@@ -102,7 +102,7 @@ func TestRule613_6_HumilityAndOpalescence(t *testing.T) {
 		wantPower(t, g, humility, 4, 4, "Humility")
 		wantPower(t, g, anthem, 3, 3, "Glorious Anthem")
 		wantPower(t, g, other, 1, 1, "Serra Angel")
-		wantKeyword(t, g, other, engine.KeywordFlying, false, "Serra Angel")
+		wantKeyword(t, g, other, model.KeywordFlying, false, "Serra Angel")
 		wantCreature(t, g, opalescence, false, "Opalescence")
 	})
 }
@@ -117,7 +117,7 @@ func TestRule613_8a_AnEffectDependsOnOneChangingWhatItAppliesTo(t *testing.T) {
 	biotransference := engine.PutOntoBattlefield(g, 0, "Biotransference")
 	anthem := engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
 	engine.PutOntoBattlefield(g, 0, "Opalescence")
-	for _, id := range []engine.ObjectID{biotransference, anthem} {
+	for _, id := range []model.ObjectID{biotransference, anthem} {
 		wantCreature(t, g, id, true, "an enchantment")
 		if !engine.HasType(g, id, model.CardTypeArtifact) {
 			t.Errorf("object %d: is not an artifact, though the effect that makes it a creature applies before the one that makes creatures artifacts", id)
@@ -146,7 +146,7 @@ func TestRule613_8a_AnEffectDependsOnAnotherThatMakesMoreOfWhatItAppliesTo(t *te
 			}
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			trinket := engine.PutOntoBattlefield(g, 0, "Sol Ring")
-			for _, id := range []engine.ObjectID{bears, trinket} {
+			for _, id := range []model.ObjectID{bears, trinket} {
 				wantCreature(t, g, id, true, "an artifact or creature")
 				if !engine.HasType(g, id, model.CardTypeArtifact) {
 					t.Errorf("object %d: is not an artifact", id)
@@ -275,7 +275,7 @@ func TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValu
 }
 
 // putSwamps puts n Swamps onto the battlefield under the player's control.
-func putSwamps(g *engine.Game, p engine.PlayerID, n int) {
+func putSwamps(g *engine.Game, p model.PlayerID, n int) {
 	for range n {
 		engine.PutOntoBattlefield(g, p, "Swamp")
 	}

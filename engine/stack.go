@@ -27,11 +27,11 @@ type CastChoices struct {
 	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
 	Modes []int
 	// Targets are the targets the player chooses for the spell (601.2c): a list for each instance of the word "target" in the modes chosen, in order.
-	Targets [][]Target
+	Targets [][]model.Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
 	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): the permanent to tap, those to sacrifice (118.3), or the object to choose for a spell's additional cost (118.8).
-	Paid []ObjectID
+	Paid []model.ObjectID
 }
 
 // clone returns choices that share nothing with it.
@@ -50,7 +50,7 @@ func (c CastChoices) clone() CastChoices {
 // A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],
 // [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets or the modes, aren't a [*CastError].
-func (g *Game) CastSpell(p PlayerID, id ObjectID, choices CastChoices) error {
+func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
 		return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices, castMode{})
@@ -71,7 +71,7 @@ type TotalCost struct {
 // nor that what choices.Paid names for the spell's additional cost is legal, which [Game.CastSpell] refuses with [ErrIllegalPaid],
 // and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return before payment: up to 601.2e,
 // or a value of X for a total cost without X (107.3, 118.9d).
-func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost, error) {
+func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices) (TotalCost, error) {
 	if err := g.checkInGame(p); err != nil {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
 	}
@@ -93,7 +93,7 @@ func (g *Game) CastCost(p PlayerID, id ObjectID, choices CastChoices) (TotalCost
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);
 // nil for one without one, and for a permanent spell, which has none (113.3a).
 func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
-	if !c.Types.Has(CardTypeInstant) && !c.Types.Has(CardTypeSorcery) {
+	if !c.Types.Has(model.CardTypeInstant) && !c.Types.Has(model.CardTypeSorcery) {
 		return nil
 	}
 	for _, h := range c.Abilities {
@@ -106,11 +106,11 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
 // A triggered ability on the stack is an object of its own (113.1c), named after its source; see [Game.Source].
-func (g *Game) Stack() []ObjectID { return slices.Clone(g.objects.Stack()) }
+func (g *Game) Stack() []model.ObjectID { return slices.Clone(g.objects.Stack()) }
 
 // Source returns the source of the object (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since;
 // for any other object, the object itself. It returns 0 for an ID no object has had.
-func (g *Game) Source(id ObjectID) ObjectID {
+func (g *Game) Source(id model.ObjectID) model.ObjectID {
 	if !g.objects.Known(id) {
 		return 0
 	}

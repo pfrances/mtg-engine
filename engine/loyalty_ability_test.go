@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent checks 606.3: once player 1 has activated a loyalty ability of Jace Beleren this turn, none of its
@@ -20,7 +21,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent(t 
 	}
 	resolveStack(t, g)
 
-	for ability, choices := range map[int]engine.CastChoices{jacePlusTwo: {}, jaceMinusOne: {Targets: oneEach(engine.TargetPlayer(2))}} {
+	for ability, choices := range map[int]engine.CastChoices{jacePlusTwo: {}, jaceMinusOne: {Targets: oneEach(model.TargetPlayer(2))}} {
 		if err := g.ActivateAbility(1, walker, ability, choices); !errors.Is(err, engine.ErrCantActivateNow) {
 			t.Errorf("ActivateAbility(1, Jace Beleren, %d) a second time this turn error = %v, want %v", ability, err, engine.ErrCantActivateNow)
 		}
@@ -36,7 +37,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyOnceEachTurnForEachPermanent(t 
 	}
 	resolveStack(t, g)
 
-	mustPassUntil(t, g, 6, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 6, model.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != 1 {
 		t.Fatalf("ActivePlayer() = %d, want 1", got)
 	}
@@ -52,7 +53,7 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyAsASorcery(t *testing.T) {
 
 	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker := putWalker(g, 1, jace, jaceLoyalty)
-	mustCastWith(t, g, 1, "Grizzly Bears", engine.CastChoices{}, engine.ColorColorless, engine.ColorGreen)
+	mustCastWith(t, g, 1, "Grizzly Bears", engine.CastChoices{}, model.ColorColorless, model.ColorGreen)
 
 	if err := g.ActivateAbility(1, walker, jacePlusTwo, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(1, Jace Beleren, +2) with a spell on the stack error = %v, want %v", err, engine.ErrCantActivateNow)
@@ -62,13 +63,13 @@ func TestRule606_3_ALoyaltyAbilityIsActivatedOnlyAsASorcery(t *testing.T) {
 	}
 	resolveStack(t, g)
 	passAll(g) // precombat main
-	if got := g.Step(); got != engine.StepBeginningOfCombat {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepBeginningOfCombat)
+	if got := g.Step(); got != model.StepBeginningOfCombat {
+		t.Fatalf("Step() = %v, want %v", got, model.StepBeginningOfCombat)
 	}
 	if err := g.ActivateAbility(1, walker, jacePlusTwo, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(1, Jace Beleren, +2) in the beginning of combat step error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != jaceLoyalty {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want %d: a refused activation pays nothing", got, jaceLoyalty)
 	}
 }
@@ -85,7 +86,7 @@ func TestRule606_4_TheCostOfALoyaltyAbilityPutsCountersOnThePlaneswalkerOrRemove
 		wantLoyalty int
 	}{
 		{name: "+2", ability: jacePlusTwo, wantLoyalty: jaceLoyalty + 2},
-		{name: "-1", ability: jaceMinusOne, choices: engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}, wantLoyalty: jaceLoyalty - 1},
+		{name: "-1", ability: jaceMinusOne, choices: engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}, wantLoyalty: jaceLoyalty - 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -98,7 +99,7 @@ func TestRule606_4_TheCostOfALoyaltyAbilityPutsCountersOnThePlaneswalkerOrRemove
 				t.Fatalf("ActivateAbility(1, Jace Beleren, %s) returned unexpected error: %v", tc.name, err)
 			}
 
-			if got := g.Counters(walker, engine.CounterKindLoyalty); got != tc.wantLoyalty {
+			if got := g.Counters(walker, model.CounterKindLoyalty); got != tc.wantLoyalty {
 				t.Errorf("loyalty counters on Jace Beleren after activating %s = %d, want %d", tc.name, got, tc.wantLoyalty)
 			}
 			if got := len(g.Stack()); got != 1 {
@@ -116,12 +117,12 @@ func TestRule606_6_ALoyaltyAbilityWithANegativeCostNeedsThatManyLoyaltyCounters(
 	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker := putWalker(g, 1, jace, jaceLoyalty)
 
-	err := g.ActivateAbility(1, walker, jaceMinusTen, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))})
+	err := g.ActivateAbility(1, walker, jaceMinusTen, engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))})
 
 	if !errors.Is(err, engine.ErrNotEnoughCounters) {
 		t.Errorf("ActivateAbility(1, Jace Beleren, -10) with 3 loyalty counters error = %v, want %v", err, engine.ErrNotEnoughCounters)
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != jaceLoyalty {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want %d: a refused activation pays nothing", got, jaceLoyalty)
 	}
 	actions := offered(g, 1, walker)
@@ -140,15 +141,15 @@ func TestRule122_6_VorinclexDoublesTheLoyaltyCountersAPlaneswalkerEntersWithAndT
 	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	engine.PutOntoBattlefield(g, 1, "Vorinclex, Monstrous Raider")
 
-	walker := castWalker(t, g, 1, jace, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue)
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2*jaceLoyalty {
+	walker := castWalker(t, g, 1, jace, model.ColorColorless, model.ColorBlue, model.ColorBlue)
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2*jaceLoyalty {
 		t.Fatalf("loyalty counters on Jace Beleren as it entered = %d, want %d", got, 2*jaceLoyalty)
 	}
 	if err := g.ActivateAbility(1, walker, jacePlusTwo, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Jace Beleren, +2) returned unexpected error: %v", err)
 	}
 
-	if got, want := g.Counters(walker, engine.CounterKindLoyalty), 2*jaceLoyalty+2*2; got != want {
+	if got, want := g.Counters(walker, model.CounterKindLoyalty), 2*jaceLoyalty+2*2; got != want {
 		t.Errorf("loyalty counters on Jace Beleren after its +2 = %d, want %d", got, want)
 	}
 }
@@ -161,9 +162,9 @@ func TestRule122_6a_AnOpponentsVorinclexHalvesTheLoyaltyCountersAPlaneswalkerEnt
 	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	engine.PutOntoBattlefield(g, 0, "Vorinclex, Monstrous Raider")
 
-	walker := castWalker(t, g, 1, jace, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue)
+	walker := castWalker(t, g, 1, jace, model.ColorColorless, model.ColorBlue, model.ColorBlue)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty/2 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != jaceLoyalty/2 {
 		t.Errorf("loyalty counters on Jace Beleren as it entered = %d, want %d", got, jaceLoyalty/2)
 	}
 	if !slices.Contains(g.Permanents(1), walker) {

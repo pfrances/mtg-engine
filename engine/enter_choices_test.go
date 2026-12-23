@@ -106,7 +106,7 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 			engine.PutOnTopOfLibrary(g, 0, "Breeding Pool", "Island")
 			life := g.Life(0)
 
-			mustCastWithFloatingMana(t, g, 0, tc.spell, engine.ColorGreen, engine.ColorGreen)
+			mustCastWithFloatingMana(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
 			passAll(g)
 
 			lands := g.Permanents(0)
@@ -133,7 +133,7 @@ func TestRule614_1c_TheShockLandAsksOnlyAsItEnters(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		leave func(g *engine.Game, id engine.ObjectID)
+		leave func(g *engine.Game, id model.ObjectID)
 	}{
 		{name: "exiled", leave: engine.ExilePermanent},
 		{name: "returned_to_hand", leave: engine.ReturnToHand},

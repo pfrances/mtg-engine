@@ -9,10 +9,11 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // listsActivation reports whether the actions of player p list an activated ability of the permanent.
-func listsActivation(g *engine.Game, p engine.PlayerID, id engine.ObjectID) bool {
+func listsActivation(g *engine.Game, p model.PlayerID, id model.ObjectID) bool {
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
 			return true
@@ -34,8 +35,8 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 		engine.PutOntoBattlefield(g, 0, "Grand Abolisher")
 		return g
 	}
-	scry := func(g *engine.Game, p engine.PlayerID, id engine.ObjectID) error {
-		for _, c := range []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue} {
+	scry := func(g *engine.Game, p model.PlayerID, id model.ObjectID) error {
+		for _, c := range []model.Color{model.ColorColorless, model.ColorColorless, model.ColorBlue, model.ColorBlue} {
 			engine.AddMana(g, p, c)
 		}
 		return g.ActivateAbility(p, id, castleVantressScrying, engine.CastChoices{})
@@ -47,11 +48,11 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 		g := newGame(t)
 		rotpriest := engine.PutOntoBattlefield(g, 1, necrogenRotpriest)
 		mustPassToPlayer(t, g, 1)
-		for _, c := range []engine.Color{engine.ColorColorless, B, G} {
+		for _, c := range []model.Color{model.ColorColorless, B, G} {
 			engine.AddMana(g, 1, c)
 		}
 
-		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))})
+		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))})
 		if !errors.Is(err, engine.ErrCantActivate) {
 			t.Errorf("ActivateAbility(1, Necrogen Rotpriest) during player 0's turn error = %v, want %v", err, engine.ErrCantActivate)
 		}
@@ -86,12 +87,12 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 
 		g := newGame(t)
 		rotpriest := engine.PutOntoBattlefield(g, 1, necrogenRotpriest)
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		for _, c := range []engine.Color{engine.ColorColorless, B, G} {
+		mustPassUntil(t, g, 2, model.StepPrecombatMain)
+		for _, c := range []model.Color{model.ColorColorless, B, G} {
 			engine.AddMana(g, 1, c)
 		}
 
-		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))})
+		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))})
 		if err != nil {
 			t.Errorf("ActivateAbility(1, Necrogen Rotpriest) during their own turn returned unexpected error: %v", err)
 		}
@@ -101,7 +102,7 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 
 		g := newGame(t)
 		ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-		mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+		mustPassUntil(t, g, 3, model.StepPrecombatMain)
 		mustPassToPlayer(t, g, 1)
 
 		if err := g.TapForMana(1, ring, engine.ManaChoice{}); err != nil {
@@ -113,11 +114,11 @@ func TestRule101_2_GrandAbolisherKeepsOpponentsFromActivatingAbilitiesDuringItsC
 
 		g := newGame(t)
 		rotpriest := engine.PutOntoBattlefield(g, 0, necrogenRotpriest)
-		for _, c := range []engine.Color{engine.ColorColorless, B, G} {
+		for _, c := range []model.Color{model.ColorColorless, B, G} {
 			engine.AddMana(g, 0, c)
 		}
 
-		err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))})
+		err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))})
 		if err != nil {
 			t.Errorf("ActivateAbility(0, Necrogen Rotpriest) during their own turn returned unexpected error: %v", err)
 		}
@@ -179,7 +180,7 @@ func TestRule602_5_CastCostDoesntCountAProhibitedManaAbility(t *testing.T) {
 			engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
 			engine.PutOntoBattlefield(g, 1, "Forest")
 			bears := engine.PutInHand(g, 1, "Grizzly Bears")[0]
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 			total, err := g.CastCost(1, bears, engine.CastChoices{})
 			if err != nil {
@@ -205,12 +206,12 @@ func TestRule602_5_LinvalaKeepsOpponentsCreaturesAbilitiesFromBeingActivated(t *
 		engine.PutOntoBattlefield(g, 0, "Linvala, Keeper of Silence")
 		rotpriest := engine.PutOntoBattlefield(g, 1, necrogenRotpriest)
 		elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
-		mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-		for _, c := range []engine.Color{engine.ColorColorless, B, G} {
+		mustPassUntil(t, g, 2, model.StepPrecombatMain)
+		for _, c := range []model.Color{model.ColorColorless, B, G} {
 			engine.AddMana(g, 1, c)
 		}
 
-		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))})
+		err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))})
 		if !errors.Is(err, engine.ErrCantActivate) {
 			t.Errorf("ActivateAbility(1, Necrogen Rotpriest) during their own turn error = %v, want %v", err, engine.ErrCantActivate)
 		}
@@ -237,11 +238,11 @@ func TestRule602_5_LinvalaKeepsOpponentsCreaturesAbilitiesFromBeingActivated(t *
 		engine.PutOntoBattlefield(g, 0, "Linvala, Keeper of Silence")
 		rotpriest := engine.PutOntoBattlefield(g, 0, necrogenRotpriest)
 		elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
-		for _, c := range []engine.Color{engine.ColorColorless, B, G} {
+		for _, c := range []model.Color{model.ColorColorless, B, G} {
 			engine.AddMana(g, 0, c)
 		}
 
-		err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))})
+		err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))})
 		if err != nil {
 			t.Errorf("ActivateAbility(0, Necrogen Rotpriest) returned unexpected error: %v", err)
 		}
@@ -265,7 +266,7 @@ func TestRule604_2_DressDownEndsGrandAbolishersProhibition(t *testing.T) {
 	if err := g.TapForMana(1, ring, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(1, Sol Ring) under Dress Down returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(1, engine.ColorColorless); got != 2 {
+	if got := g.ManaInPool(1, model.ColorColorless); got != 2 {
 		t.Errorf("ManaInPool(1, colorless) = %d, want 2", got)
 	}
 }

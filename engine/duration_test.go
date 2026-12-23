@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestAnEffectWhoseObjectsHaveAllCeasedToExistIsDropped checks #123, 400.7, 111.7: the game keeps no continuous effect about an object that has ceased to exist, as it can no longer
@@ -22,7 +23,7 @@ func TestAnEffectWhoseObjectsHaveAllCeasedToExistIsDropped(t *testing.T) {
 	}
 	walker := putWalker(g, 1, teferi, 4)
 
-	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: oneEach(engine.TargetObject(ring))})
+	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: oneEach(model.TargetObject(ring))})
 
 	if !slices.Contains(names(g, g.Hand(0)), "Sol Ring") {
 		t.Fatalf("Hand(0) = %q, want Sol Ring returned to its owner's hand", names(g, g.Hand(0)))
@@ -41,7 +42,7 @@ func TestAPermissionWhoseCardWasCastIsDropped(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
-	exiled := slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Grizzly Bears" })
+	exiled := slices.IndexFunc(g.Exile(), func(id model.ObjectID) bool { return g.Name(id) == "Grizzly Bears" })
 	if exiled < 0 {
 		t.Fatalf("Exile() = %q, want the Grizzly Bears Hostage Taker exiled", names(g, g.Exile()))
 	}
@@ -70,7 +71,7 @@ func TestAReplacementEffectWhoseObjectHasCeasedToExistIsDropped(t *testing.T) {
 		t.Fatalf("effects about the Giant Spider after Scorching Dragonfire resolved = %d, want 1: its replacement effect", got)
 	}
 
-	mustCastWith(t, g, 0, "Dismember", engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}, engine.ColorColorless, B, B)
+	mustCastWith(t, g, 0, "Dismember", engine.CastChoices{Targets: oneEach(model.TargetObject(spider))}, model.ColorColorless, B, B)
 	resolveStack(t, g)
 
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Giant Spider"}) {
@@ -91,21 +92,21 @@ func TestRule611_2c_HeroicInterventionStillProtectsWhatRemainsOnceOneOfItsPerman
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := putWalker(g, 0, teferi, 4)
-	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", engine.ColorGreen, engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	resolveStack(t, g)
 
-	if err := g.ActivateAbility(0, walker, teferiMinusThree, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.ActivateAbility(0, walker, teferiMinusThree, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Teferi, -3) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
 	if controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want the Grizzly Bears returned to their owner's hand", permanentNames(g, 0))
 	}
-	if !engine.HasKeyword(g, giant, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, giant, model.KeywordIndestructible) {
 		t.Errorf("Hill Giant lacks indestructible once the Grizzly Bears left, want it still given by Heroic Intervention")
 	}
 
-	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, engine.ColorWhite, engine.ColorWhite, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorWhite, model.ColorWhite, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 
 	if !controls(g, 0, giant) {
@@ -126,12 +127,12 @@ func TestRule611_2a_TeferiTimeRavelersPlusOneLastsUntilItsControllersNextTurn(t 
 	}
 	resolveStack(t, g)
 
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	mustPassToPlayer(t, g, 0)
-	mustCastWith(t, g, 0, "Light Up the Stage", engine.CastChoices{}, engine.ColorRed, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Light Up the Stage", engine.CastChoices{}, model.ColorRed, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 	sorcery := engine.PutInHand(g, 0, "Light Up the Stage")[0]
 	if err := engine.CanBegin(g, 0, sorcery); err == nil {
 		t.Errorf("CanBegin(0, Light Up the Stage) = nil in the upkeep of player 0's next turn, want an error: Teferi's +1 lasts until that turn begins")
@@ -147,14 +148,14 @@ func TestRule611_2a_LilianaTheLastHopesPlusOneLastsUntilItsControllersNextTurn(t
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)
 
-	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Liliana, +1) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
 	wantPower(t, g, giant, 1, 2, "the Hill Giant after Liliana's +1")
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 3, the turn of player 2")
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 	wantPower(t, g, giant, 3, 3, "the Hill Giant as player 0's next turn began")
 }
 
@@ -167,11 +168,11 @@ func TestRule800_4m_LilianaTheLastHopesEffectOfAPlayerWhoLeftEndsWhenTheirTurnWo
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)
-	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+	if err := g.ActivateAbility(0, walker, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Liliana, +1) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	engine.SetLife(g, 0, 0)
 	g.PassPriority() // player 0 loses and leaves
@@ -180,9 +181,9 @@ func TestRule800_4m_LilianaTheLastHopesEffectOfAPlayerWhoLeftEndsWhenTheirTurnWo
 		t.Fatal("HasLost(0) = false, want true")
 	}
 	wantPower(t, g, giant, 1, 2, "the Hill Giant once player 0 left")
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 3, the turn of player 2")
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 	if got := g.ActivePlayer(); got != 1 {
 		t.Fatalf("ActivePlayer() on turn 4 = %d, want 1: player 0 has left the game, so their turn doesn't begin", got)
 	}

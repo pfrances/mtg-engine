@@ -12,59 +12,59 @@ import (
 // triggersPort is the game as its triggered abilities ask it.
 type triggersPort Game
 
-func (g *triggersPort) ChecksCards() bool       { return g.checks.Cards }
-func (g *triggersPort) Name(id ObjectID) string { return (*Game)(g).Name(id) }
-func (g *triggersPort) Report(err error)        { g.checks.Report(err) }
+func (g *triggersPort) ChecksCards() bool             { return g.checks.Cards }
+func (g *triggersPort) Name(id model.ObjectID) string { return (*Game)(g).Name(id) }
+func (g *triggersPort) Report(err error)              { g.checks.Report(err) }
 
-func (g *triggersPort) View(source ObjectID, you PlayerID) model.View {
+func (g *triggersPort) View(source model.ObjectID, you model.PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
 
-func (g *triggersPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
-func (g *triggersPort) CardTriggers(id ObjectID) (model.ZoneSet, model.EventKinds) {
+func (g *triggersPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *triggersPort) CardTriggers(id model.ObjectID) (model.ZoneSet, model.EventKinds) {
 	return g.objects.CardTriggers(id)
 }
-func (g *triggersPort) LastKnown(id ObjectID) *layers.Characteristics {
+func (g *triggersPort) LastKnown(id model.ObjectID) *layers.Characteristics {
 	return g.objects.Object(id).LastKnown
 }
 
 func (g *triggersPort) Table() []layers.Row { return g.layers.Table((*layersPort)(g), nil) }
-func (g *triggersPort) IDs() ObjectID       { return g.objects.IDs() }
+func (g *triggersPort) IDs() model.ObjectID { return g.objects.IDs() }
 func (g *triggersPort) TriggerKinds(z model.Zone) model.EventKinds {
 	return g.objects.TriggerKinds(z)
 }
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
 	return g.layers.Summary((*layersPort)(g)).GrantedTriggers
 }
-func (g *triggersPort) Count() PlayerID { return g.players.Count() }
-func (g *triggersPort) Listed(z model.Zone, owner PlayerID) []ObjectID {
+func (g *triggersPort) Count() model.PlayerID { return g.players.Count() }
+func (g *triggersPort) Listed(z model.Zone, owner model.PlayerID) []model.ObjectID {
 	return g.objects.Listed(z, owner)
 }
 func (g *triggersPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.sources) }
 
-func (g *triggersPort) Abilities(id ObjectID) []cardtext.Held {
+func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Held {
 	return (*Game)(g).characteristics(id).Abilities
 }
-func (g *triggersPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
 
-func (g *triggersPort) XOf(id ObjectID) int { return g.objects.Object(id).Cast().X }
-func (g *triggersPort) PutAbility(source ObjectID, ability objects.OnStack, controller PlayerID) ObjectID {
+func (g *triggersPort) XOf(id model.ObjectID) int { return g.objects.Object(id).Cast().X }
+func (g *triggersPort) PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID {
 	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
 }
-func (g *triggersPort) SetTriggered(id ObjectID, t *model.Triggering, x int) {
+func (g *triggersPort) SetTriggered(id model.ObjectID, t *model.Triggering, x int) {
 	g.objects.SetTriggered(id, t, x)
 }
-func (g *triggersPort) SetSourceTurnedOver(id ObjectID, n int) {
+func (g *triggersPort) SetSourceTurnedOver(id model.ObjectID, n int) {
 	g.objects.SetSourceTurnedOver(id, n)
 }
-func (g *triggersPort) TurnedOver(id ObjectID) int { return g.objects.Object(id).TurnedOver() }
-func (g *triggersPort) AnnounceAsPut(id ObjectID, a model.Announcement, p PlayerID) bool {
+func (g *triggersPort) TurnedOver(id model.ObjectID) int { return g.objects.Object(id).TurnedOver() }
+func (g *triggersPort) AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
 	return targeting.AnnounceAsPut((*targetingPort)(g), id, a, p)
 }
 
-func (g *triggersPort) RemoveObject(id ObjectID) {
+func (g *triggersPort) RemoveObject(id model.ObjectID) {
 	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
-func (g *triggersPort) InGame(p PlayerID) bool   { return g.players.InGame(p) }
-func (g *triggersPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *triggersPort) InGame(p model.PlayerID) bool { return g.players.InGame(p) }
+func (g *triggersPort) Choose(c Choice) []Option     { return (*Game)(g).choose(c) }

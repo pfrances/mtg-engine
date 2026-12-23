@@ -8,10 +8,10 @@ import (
 // playersPort is the game as its players ask it about the rules in force (119.7, 119.8).
 type playersPort Game
 
-func (g *playersPort) CantGainLife(p PlayerID) bool {
+func (g *playersPort) CantGainLife(p model.PlayerID) bool {
 	return rules.AppliesTo[model.CantGainLife]((*rulesPort)(g), p)
 }
 
-func (g *playersPort) CantLoseLife(p PlayerID) bool {
+func (g *playersPort) CantLoseLife(p model.PlayerID) bool {
 	return rules.AppliesTo[model.CantLoseLife]((*rulesPort)(g), p)
 }

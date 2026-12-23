@@ -15,7 +15,7 @@ import (
 	"mtg-engine/model"
 )
 
-const W, U, B, R, G = engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen
+const W, U, B, R, G = model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen
 
 // castOffer is an action to cast a card as a test expects [engine.Game.Actions] to list it: its proposal, with the permission by the name of its
 // source ("" for the rules of the game), the values of X it may be cast with ("" for any), its total cost and whether the player can pay it.
@@ -36,7 +36,7 @@ func (o castOffer) String() string {
 }
 
 // castOffers returns the actions to cast the cards of that name that Actions offers player p, in order.
-func castOffers(g *engine.Game, p engine.PlayerID, name string) []castOffer {
+func castOffers(g *engine.Game, p model.PlayerID, name string) []castOffer {
 	var offers []castOffer
 	for _, a := range g.Actions(p) {
 		if a.Kind != engine.ActionKindCast || g.Name(a.Object) != name {
@@ -62,7 +62,7 @@ func wantOffers(t *testing.T, g *engine.Game, name string, want ...castOffer) {
 }
 
 // wantOffersOf is [wantOffers] for player p.
-func wantOffersOf(t *testing.T, g *engine.Game, p engine.PlayerID, name string, want ...castOffer) {
+func wantOffersOf(t *testing.T, g *engine.Game, p model.PlayerID, name string, want ...castOffer) {
 	t.Helper()
 	if got := castOffers(g, p, name); !reflect.DeepEqual(got, want) {
 		t.Errorf("Actions(%d) to cast %s:\n got  %v\n want %v", p, name, got, want)
@@ -70,8 +70,8 @@ func wantOffersOf(t *testing.T, g *engine.Game, p engine.PlayerID, name string, 
 }
 
 // manaCost returns the cost of that much generic mana and those mana symbols.
-func manaCost(generic int, symbols ...engine.Color) engine.Cost {
-	c := engine.Cost{Mana: engine.ManaCost{Generic: generic}}
+func manaCost(generic int, symbols ...model.Color) engine.Cost {
+	c := engine.Cost{Mana: model.ManaCost{Generic: generic}}
 	for _, s := range symbols {
 		c.Mana.Symbols[s]++
 	}
@@ -95,7 +95,7 @@ func xSorcery() *model.OracleCard { return xSorceryWith(model.CopiableValues{}) 
 
 // xSorceryWith returns xSorcery with the rules the values have about casting it.
 func xSorceryWith(v model.CopiableValues) *model.OracleCard {
-	v.Name, v.ManaCost = "X Sorcery", engine.ManaCost{Symbols: engine.Mana{U: 2}, X: 1}
+	v.Name, v.ManaCost = "X Sorcery", model.ManaCost{Symbols: model.Mana{U: 2}, X: 1}
 	v.Abilities = append([]model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}, v.Abilities...)
 	return model.Sorcery(v)
 }
@@ -105,7 +105,7 @@ const (
 	lavinia  = "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls."
 )
 
-func mustCastID(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID, choices engine.CastChoices, colors ...engine.Color) {
+func mustCastID(t *testing.T, g *engine.Game, p model.PlayerID, id model.ObjectID, choices engine.CastChoices, colors ...model.Color) {
 	t.Helper()
 	for _, c := range colors {
 		engine.AddMana(g, p, c)
@@ -122,7 +122,7 @@ func priorityToPlayer0(t *testing.T, g *engine.Game) {
 }
 
 // mustPassToPlayer has players pass until player p has priority, in the same step.
-func mustPassToPlayer(t *testing.T, g *engine.Game, p engine.PlayerID) {
+func mustPassToPlayer(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 	for range g.PlayerCount() {
 		if who, ok := g.PriorityPlayer(); ok && who == p {
@@ -141,7 +141,7 @@ func formatCost(c engine.Cost) string {
 	}
 	for color, n := range c.Mana.Symbols {
 		for range n {
-			fmt.Fprintf(&b, "{%v}", engine.Color(color))
+			fmt.Fprintf(&b, "{%v}", model.Color(color))
 		}
 	}
 	if life := engine.CostLife(c); life > 0 {
@@ -158,7 +158,7 @@ func endStep(g *engine.Game) {
 	}
 }
 
-func lastIn(ids []engine.ObjectID) engine.ObjectID { return ids[len(ids)-1] }
+func lastIn(ids []model.ObjectID) model.ObjectID { return ids[len(ids)-1] }
 
 // TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow checks 601.3: Lurrus: a permission with a filter, a count and a window.
 func TestRule601_3_LurrusPermissionHasAFilterACountAndAWindow(t *testing.T) {
@@ -191,7 +191,7 @@ func TestRule601_3_WhichPermissionIsThePlayersChoice(t *testing.T) {
 	lurrus := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)}
 	other := castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Karador, Ghost Chieftain", Cost: manaCost(1, G)}
 	wantOffers(t, g, "Grizzly Bears", lurrus, other, lurrus, other) // two cards, two permissions each
-	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen} {
+	for _, c := range []model.Color{model.ColorGreen, model.ColorGreen, model.ColorGreen, model.ColorGreen} {
 		engine.AddMana(g, 0, c)
 	}
 	bears := lastIn(g.Graveyard(0))
@@ -220,7 +220,7 @@ func TestRule601_3_KessExilesInsteadThroughItsPermission(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutInGraveyard(g, 0, "Swords to Plowshares")
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Kess, Dissident Mage", Cost: manaCost(0, W)})
-	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	mustResolveStack(t, g)
 	if names := names(g, g.Exile()); !slices.Contains(names, "Swords to Plowshares") {
 		t.Errorf("exile = %v, want Swords to Plowshares there", names)
@@ -341,14 +341,14 @@ func TestRule611_2a_PermissionFromAResolutionUntilTheEndOfYourNextTurn(t *testin
 	mustResolveStack(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)})
 	wantOffers(t, g, "Grizzly Bears") // a creature, on another player's turn
 	endStep(g)
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(1, G)})
-	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	mustPassUntil(t, g, 6, model.StepUpkeep)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // over at the end of player 0's next turn
 }
@@ -359,18 +359,18 @@ func TestRule611_2a_UntilTheEndOfYourNextTurnIsTheTurnOfWhoseEffectItIs(t *testi
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	engine.PutOnTopOfLibrary(g, 1, "Grizzly Bears", "Swords to Plowshares")
 	mustCastID(t, g, 1, engine.PutInHand(g, 1, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
 	mustResolveStack(t, g)
 	swords := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: manaCost(0, W)}
 	for _, turn := range []int{3, 5, 6} { // players 2 and 0, then player 1 again
-		mustPassUntil(t, g, turn, engine.StepPrecombatMain)
+		mustPassUntil(t, g, turn, model.StepPrecombatMain)
 		mustPassToPlayer(t, g, 1)
 		wantOffersOf(t, g, 1, "Swords to Plowshares", swords)
 	}
 	endStep(g)
-	mustPassUntil(t, g, 7, engine.StepUpkeep)
+	mustPassUntil(t, g, 7, model.StepUpkeep)
 	mustPassToPlayer(t, g, 1)
 	wantOffersOf(t, g, 1, "Swords to Plowshares") // over at the end of player 1's next turn
 }
@@ -474,7 +474,7 @@ func TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth(t *testing.T
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Rout", "Grizzly Bears")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Rout", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)}) // 601.3c: paying {2} is the player's choice
 	wantOffers(t, g, "Grizzly Bears")
@@ -484,7 +484,7 @@ func TestRule601_3c_FlashForMoreFlashForFreeAndAProhibitionOverBoth(t *testing.T
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Optional: []int{0}, Cost: manaCost(5, W, W)},
 	)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), engine.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), model.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
 	wantOffers(t, g, "Rout")
 	wantOffers(t, g, "Grizzly Bears")
 }
@@ -495,9 +495,9 @@ func TestRule601_3b_AsThoughFlashDoesntGiveFlash(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
-	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
 	if bears := lastIn(g.Stack()); engine.HasKeyword(g, bears, model.KeywordFlash) {
 		t.Errorf("Grizzly Bears cast through Vedalken Orrery has flash on the stack")
 	}
@@ -510,7 +510,7 @@ func TestRule601_3b_PermissionFromOneTimingFromTheOther(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
-	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
@@ -525,10 +525,10 @@ func TestRule611_2c_AsThoughFlashForTheTurn(t *testing.T) {
 	engine.PutInHand(g, 0, "Grizzly Bears")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Borne Upon a Wind")[0], engine.CastChoices{}, U, U)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)}) // a card it didn't affect as it began
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears") // this turn only
 }
@@ -544,14 +544,14 @@ func TestRule702_8a_TeferiGivesFlashOutsideTheBattlefield(t *testing.T) {
 	onBattlefield := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	for _, c := range []struct {
 		name string
-		id   engine.ObjectID
+		id   model.ObjectID
 		want bool
 	}{{"your card in hand", mine, true}, {"an opponent's card", theirs, false}, {"your permanent", onBattlefield, false}} {
 		if got := engine.HasKeyword(g, c.id, model.KeywordFlash); got != c.want {
 			t.Errorf("%s: has flash = %v, want %v", c.name, got, c.want)
 		}
 	}
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
 }
@@ -564,7 +564,7 @@ func TestRule601_3_CardsOwnProhibitionOnTiming(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInHand(g, 0, "Berserk")
 	wantOffers(t, g, "Berserk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, G)})
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	wantOffers(t, g, "Berserk")
 }
 
@@ -578,13 +578,13 @@ func TestRule601_3a_ValueOfXGetsAroundAProhibition(t *testing.T) {
 	wantOffers(t, g, "Grizzly Bears")
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "even", Cost: withX(manaCost(2, U))}) // its mana value is 3 + X
-	for _, c := range []engine.Color{U, U, U, U} {
+	for _, c := range []model.Color{U, U, U, U} {
 		engine.AddMana(g, 0, c)
 	}
 	id := inHand(t, g, 0, "Stroke of Genius")
-	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 1})
+	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 1})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
-	mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
+	mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 0})
 }
 
 // TestRule601_3_ProhibitionOnAnyPlayerOnWhatTheSpellIs checks 601.3, 601.3a: Gaddock Teeg: a prohibition on any player, on what the spell is.
@@ -596,11 +596,11 @@ func TestRule601_3_ProhibitionOnAnyPlayerOnWhatTheSpellIs(t *testing.T) {
 	engine.PutInHand(g, 0, "Stroke of Genius", "Rout", "Lashwhip Predator", "Swords to Plowshares")
 	// No value of X gets around "{X} in their mana costs" (601.3a).
 	wantOffers(t, g, "Stroke of Genius")
-	for _, c := range []engine.Color{U, U, U, U} {
+	for _, c := range []model.Color{U, U, U, U} {
 		engine.AddMana(g, 0, c)
 	}
 	stroke := inHand(t, g, 0, "Stroke of Genius")
-	err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 0})
+	err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 0})
 	wantProhibitedBy(t, g, err, "Gaddock Teeg", "Noncreature spells with {X} in their mana costs can't be cast.")
 	wantOffers(t, g, "Rout")
 	wantOffers(t, g, "Lashwhip Predator", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(4, G, G)})
@@ -624,7 +624,7 @@ func TestRule601_3a_ValuesOfXThatGetAroundTwoProhibitions(t *testing.T) {
 	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 1, 2, 3", Cost: withX(manaCost(2, U)), Payable: true})
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 2", Cost: withX(manaCost(2, U)), Payable: true}) // and odd
-	err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: 4})
+	err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 4})
 	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
 }
 
@@ -702,7 +702,7 @@ func TestRule601_3_ProhibitionThatCounts(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Rule of Law")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutInHand(g, 0, "Swords to Plowshares")
-	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Swords to Plowshares")[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Swords to Plowshares")[0], engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	wantOffers(t, g, "Swords to Plowshares")
 }
 
@@ -714,17 +714,17 @@ func TestRule601_3_ProhibitionsForAWhile(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Grand Abolisher")
 	engine.PutInHand(g, 0, "Swords to Plowshares")
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // during player 1's turn
 	endStep(g)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Silence")[0], engine.CastChoices{}, W)
 	mustResolveStack(t, g)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares") // player 2 cast Silence
 	endStep(g)
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 }
@@ -739,7 +739,7 @@ func TestRule716_3a_CardOrItsAdventure(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)},
 	)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)}) // Stomp is an instant
 }
@@ -761,7 +761,7 @@ func TestRule716_3d_AdventureExiledAndItsCardCastFromThere(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutInHand(g, 0, "Bonecrusher Giant")[0]
 	life := g.Life(1)
-	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))}, R, R)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(1))}, R, R)
 	if stomp := lastIn(g.Stack()); g.Name(stomp) != "Stomp" || engine.ManaValue(g, stomp) != 2 {
 		t.Errorf("on the stack: %s with mana value %d, want Stomp with 2 (716.3b)", g.Name(stomp), engine.ManaValue(g, stomp))
 	}
@@ -781,7 +781,7 @@ func TestRule608_2b_AnAdventureWithItsTargetIllegalGoesToItsOwnersGraveyard(t *t
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	target := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	target := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(target)}, R, R)
 	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(target)}, W)
 	mustResolveStack(t, g)
@@ -813,12 +813,12 @@ func TestRule716_3d_AnAdventureThatResolvesWithoutAllItsTargetsIsExiled(t *testi
 			g := mustNewGameInMainPhase(t)
 			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-			targets := [][]engine.Target{nil}
+			targets := [][]model.Target{nil}
 			if tc.targeted {
-				targets[0] = []engine.Target{engine.TargetObject(giant), engine.TargetObject(bears)}
+				targets[0] = []model.Target{model.TargetObject(giant), model.TargetObject(bears)}
 			}
 			mustCastWith(t, g, 0, "Ardenvale Tactician", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: targets}, W, W)
-			mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+			mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 			mustResolveStack(t, g)
 
 			wantTapped(t, g, giant, tc.targeted, "after Dizzying Swoop resolved")
@@ -850,7 +850,7 @@ func TestRule709_3a_HalfOrBothFusedEachWithItsManaValue(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormLeftHalf}, Cost: manaCost(1, U)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormRightHalf}, Cost: manaCost(2, B)},
 	)
-	for _, c := range []engine.Color{U, U, B, B, B} {
+	for _, c := range []model.Color{U, U, B, B, B} {
 		engine.AddMana(g, 0, c)
 	}
 	err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormFused}})
@@ -884,7 +884,7 @@ func TestRule702_102d_LeftHalfThenRightHalf(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	card := engine.PutInHand(g, 0, "Far // Away")[0]
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormFused}, Targets: oneEach(engine.TargetObject(bears), engine.TargetPlayer(1))}, U, B, B, B, B)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormFused}, Targets: oneEach(model.TargetObject(bears), model.TargetPlayer(1))}, U, B, B, B, B)
 	mustResolveStack(t, g)
 	if got := names(g, g.Hand(1)); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Hand(1) = %q, want the Grizzly Bears Far returned", got)
@@ -964,12 +964,12 @@ func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *test
 
 	for _, tc := range []struct {
 		name  string
-		leave func(g *engine.Game, spell, target engine.ObjectID)
+		leave func(g *engine.Game, spell, target model.ObjectID)
 	}{
-		{"countered", func(g *engine.Game, spell, _ engine.ObjectID) {
-			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(spell))}, U, U, U)
+		{"countered", func(g *engine.Game, spell, _ model.ObjectID) {
+			mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}, U, U, U)
 		}},
-		{"its target illegal", func(g *engine.Game, _, target engine.ObjectID) { engine.PutIntoGraveyard(g, target) }},
+		{"its target illegal", func(g *engine.Game, _, target model.ObjectID) { engine.PutIntoGraveyard(g, target) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -978,7 +978,7 @@ func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *test
 			engine.PutOntoBattlefield(g, 0, "Kess, Dissident Mage")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			engine.PutInGraveyard(g, 0, "Swords to Plowshares")
-			mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+			mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 			tc.leave(g, lastIn(g.Stack()), bears)
 			mustResolveStack(t, g)
 
@@ -1008,8 +1008,8 @@ func TestRule616_1_TheReplacementThatComesWithKessIsOfferedAsKess(t *testing.T) 
 	leyline := engine.PutOntoBattlefield(g, 1, leylineOfTheVoidName)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutInGraveyard(g, 0, "Swords to Plowshares")
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	mustCastID(t, g, 0, lastIn(g.Graveyard(0)), engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 
 	mustResolveStack(t, g)
 
@@ -1042,7 +1042,7 @@ func TestRule118_3_ActionsChoosesTheColorOfEachSource(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, name)
 	}
 	wantOffers(t, g, "Ezuri, Stalker of Spheres",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorGreen, engine.ColorBlue), Payable: true})
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, model.ColorGreen, model.ColorBlue), Payable: true})
 }
 
 // TestRule118_3_ActionsSkipsASourceThatDealsDamage checks 118.3: Ancient Tomb deals damage as it taps, so the cast never taps it for the player: {2} isn't payable with it alone.

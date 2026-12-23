@@ -24,7 +24,7 @@ func cascadeFrom(t *testing.T, chooser engine.Chooser, set func(*engine.Game), l
 	if set != nil {
 		set(g)
 	}
-	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	passAll(g) // the cascade trigger is put on the stack above Bloodbraid Elf as player 0 receives priority, and everyone passes it
 	return g
 }
@@ -162,7 +162,7 @@ func TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Vedalken Orrery")
 	engine.PutOnTopOfLibrary(g, 1, lightUp)
 	mustPassToPlayer(t, g, 1)
-	mustCastWith(t, g, 1, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 1, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	passAll(g) // the cascade trigger resolves
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
 		t.Fatalf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
@@ -178,7 +178,7 @@ func TestRule608_2g_CascadeCastsTheSpellInAnotherPlayersTurn(t *testing.T) {
 func TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay(t *testing.T) {
 	t.Parallel()
 
-	var mountains []engine.ObjectID
+	var mountains []model.ObjectID
 	g := cascadeFrom(t, nil, func(g *engine.Game) {
 		engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
 		mountains = append(mountains, engine.PutOntoBattlefield(g, 0, "Mountain"), engine.PutOntoBattlefield(g, 0, "Mountain"))
@@ -192,7 +192,7 @@ func TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay(t *testing.
 
 	g = cascadeFrom(t, nil, func(g *engine.Game) {
 		engine.PutOntoBattlefield(g, 1, "Trinisphere")
-		mountains = []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Mountain"), engine.PutOntoBattlefield(g, 0, "Mountain")}
+		mountains = []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Mountain"), engine.PutOntoBattlefield(g, 0, "Mountain")}
 	}, lightUp)
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
 		t.Errorf("Stack() = %q, want Light Up the Stage not cast with two lands for {3}", got)
@@ -200,7 +200,7 @@ func TestRule601_2g_CastDuringAResolutionActivatesManaAbilitiesToPay(t *testing.
 	if isTapped(g, mountains[0]) || isTapped(g, mountains[1]) {
 		t.Errorf("the Mountains are tapped for a cast that failed, want them untapped")
 	}
-	if got := g.ManaInPool(0, engine.ColorRed); got != 0 {
+	if got := g.ManaInPool(0, model.ColorRed); got != 0 {
 		t.Errorf("ManaInPool(0, red) = %d, want 0: the mana of a cast that failed is gone", got)
 	}
 }
@@ -224,7 +224,7 @@ func TestRule101_2_CastWithoutPayingItsManaCostProhibitionsStillApply(t *testing
 func TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChooser(t *testing.T) {
 	t.Parallel()
 
-	var second engine.ObjectID
+	var second model.ObjectID
 	pickSecond := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, second)
@@ -239,7 +239,7 @@ func TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChoos
 	if got := g.Name(swords); got != "Swords to Plowshares" {
 		t.Fatalf("Name(top of the Stack()) = %q, want Swords to Plowshares", got)
 	}
-	if got := g.Targets(swords); !slices.Equal(got, []engine.Target{engine.TargetObject(second)}) {
+	if got := g.Targets(swords); !slices.Equal(got, []model.Target{model.TargetObject(second)}) {
 		t.Errorf("Targets(Swords to Plowshares) = %v, want the creature the Chooser chose", got)
 	}
 
@@ -316,7 +316,7 @@ func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
 func TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility(t *testing.T) {
 	t.Parallel()
 
-	var object, resolving engine.ObjectID
+	var object, resolving model.ObjectID
 	recording := picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionCast && len(c.Options) > 0 && c.Options[0].Kind == engine.OptionKindForm {
 			object, resolving = c.Object, lastIn(g.Stack())
@@ -337,7 +337,7 @@ func TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility(t *testing.T) {
 func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testing.T) {
 	t.Parallel()
 
-	var mine, theirs engine.ObjectID
+	var mine, theirs model.ObjectID
 	var purposes []model.Purpose // of the choices of what to sacrifice: player 0's creatures, without player 1's, which Embrace Oblivion may target
 	sacrificing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if at := indexes(c, mine, theirs); at[0] >= 0 && at[1] < 0 {
@@ -372,7 +372,7 @@ func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testin
 func TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed(t *testing.T) {
 	t.Parallel()
 
-	var mine []engine.ObjectID
+	var mine []model.ObjectID
 	var purposes []model.Purpose
 	choosing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if len(mine) == 2 && len(c.Options) == 2 && !slices.Contains(indexes(c, mine...), -1) && c.Purpose.Action != model.ActionTarget {
@@ -381,7 +381,7 @@ func TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed(t *testi
 		return nil
 	}}
 	g := cascadeFrom(t, choosing, func(g *engine.Game) {
-		mine = []engine.ObjectID{engine.PutOntoBattlefield(g, 0, bears), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
+		mine = []model.ObjectID{engine.PutOntoBattlefield(g, 0, bears), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
 	}, "Close Encounter")
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Close Encounter"}) {
 		t.Fatalf("Stack() = %q, want Close Encounter above Bloodbraid Elf", got)
@@ -420,7 +420,7 @@ func TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseC
 
 const carnosaur = "Trumpeting Carnosaur"
 
-var carnosaurMana = []engine.Color{engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} //nolint:gochecknoglobals // read-only
+var carnosaurMana = []model.Color{model.ColorRed, model.ColorRed, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless} //nolint:gochecknoglobals // read-only
 
 // discoverFrom has player 0 cast Trumpeting Carnosaur, with the cards on top of their library, the last one given on top, and everyone pass until its discover 5 resolved.
 func discoverFrom(t *testing.T, chooser engine.Chooser, library ...string) *engine.Game {
@@ -456,7 +456,7 @@ func TestRule701_57a_DiscoverPutsTheCardIntoHandIfItIsNotCast(t *testing.T) {
 	if got := len(g.Stack()); got != 0 {
 		t.Errorf("len(Stack()) = %d, want 0: nothing was cast", got)
 	}
-	if got := g.Hand(0); !slices.ContainsFunc(g.Hand(0), func(id engine.ObjectID) bool { return g.Name(id) == "Rout" }) {
+	if got := g.Hand(0); !slices.ContainsFunc(g.Hand(0), func(id model.ObjectID) bool { return g.Name(id) == "Rout" }) {
 		t.Errorf("Hand(0) = %q, want Rout, discovered", names(g, got))
 	}
 	if got := bottomOfLibrary(g, 1); !slices.Equal(got, []string{"Island"}) {
@@ -505,13 +505,13 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 			mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
 			passAll(g)
 			for range test.mana {
-				engine.AddMana(g, 0, engine.ColorColorless)
+				engine.AddMana(g, 0, model.ColorColorless)
 			}
 			passAll(g)
 			if asked != test.wantAsked {
 				t.Errorf("asked %d choices to cast Rout, want %d", asked, test.wantAsked)
 			}
-			if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+			if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 				t.Errorf("ManaInPool(0, colorless) = %d, want 0: the {2} of the optional cost spent", got)
 			}
 			if got := names(g, g.Stack()); !slices.Equal(got, []string{"Rout"}) {
@@ -539,12 +539,12 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
 	passAll(g)
-	addManaToPlayer0(g, engine.ColorColorless, engine.ColorColorless)
+	addManaToPlayer0(g, model.ColorColorless, model.ColorColorless)
 	passAll(g)
 	if got := names(g, g.Stack()); asked != 2 || !slices.Equal(got, []string{"Rout"}) {
 		t.Fatalf("Stack() = %q after %d choices to cast Rout, want Rout after 2", got, asked)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
 		t.Errorf("ManaInPool(0, colorless) = %d, want 2: the optional cost was declined", got)
 	}
 }
@@ -558,7 +558,7 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 	engine.PutOnTopOfLibrary(g, 0, "Swords to Plowshares")
 	creature := engine.PutOntoBattlefield(g, 1, bears)
 	engine.PutOntoBattlefield(g, 2, bears)
-	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	passAll(g)
 	var purposes []model.Action
 	for {
@@ -575,13 +575,13 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 		t.Errorf("purposes of the choices waited for = %v, want %v", purposes, want)
 	}
 	swords := g.Stack()[len(g.Stack())-1]
-	if got := g.Targets(swords); g.Name(swords) != "Swords to Plowshares" || !slices.Equal(got, []engine.Target{engine.TargetObject(creature)}) {
+	if got := g.Targets(swords); g.Name(swords) != "Swords to Plowshares" || !slices.Equal(got, []model.Target{model.TargetObject(creature)}) {
 		t.Errorf("top of the stack = %s targeting %v, want Swords to Plowshares targeting the creature", g.Name(swords), got)
 	}
 }
 
 // isTapped reports whether the permanent is tapped.
-func isTapped(g *engine.Game, id engine.ObjectID) bool {
+func isTapped(g *engine.Game, id model.ObjectID) bool {
 	tapped, _ := g.IsTapped(id)
 	return tapped
 }
@@ -594,7 +594,7 @@ func TestRule603_3_TriggerOfASpellCastDuringAResolutionWaitsForItsEnd(t *testing
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Inexorable Tide")
 	engine.PutOnTopOfLibrary(g, 0, lightUp)
-	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	for range 6 {
 		if slices.Contains(names(g, g.Stack()), lightUp) {
 			break
@@ -644,7 +644,7 @@ func TestRule601_2g_OptionalCostIsPaidWithManaAbilities(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	forests := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Forest"), engine.PutOntoBattlefield(g, 0, "Forest")}
+	forests := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Forest"), engine.PutOntoBattlefield(g, 0, "Forest")}
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, carnosaur, engine.CastChoices{}, carnosaurMana...)
 	passAll(g)

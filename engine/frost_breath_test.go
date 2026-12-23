@@ -6,18 +6,19 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // mustCastFrostBreath has player 0 cast Frost Breath on the creatures in their precombat main phase of turn 1, and resolves it.
-func mustCastFrostBreath(t *testing.T, g *engine.Game, creatures ...engine.ObjectID) {
+func mustCastFrostBreath(t *testing.T, g *engine.Game, creatures ...model.ObjectID) {
 	t.Helper()
 
-	targets := make([]engine.Target, len(creatures))
+	targets := make([]model.Target, len(creatures))
 	for i, id := range creatures {
-		targets[i] = engine.TargetObject(id)
+		targets[i] = model.TargetObject(id)
 	}
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	mustCastWith(t, g, 0, "Frost Breath", engine.CastChoices{Targets: [][]engine.Target{targets}}, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	mustCastWith(t, g, 0, "Frost Breath", engine.CastChoices{Targets: [][]model.Target{targets}}, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 }
 
@@ -31,13 +32,13 @@ func TestRule502_3_FrostBreathsCreaturesOfTwoPlayersEachStayTappedThroughTheirOw
 	spider := engine.PutOntoBattlefield(g, 2, "Giant Spider")
 	mustCastFrostBreath(t, g, giant, spider)
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, true, "in turn 2")
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	wantTapped(t, g, spider, true, "in turn 3")
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 5")
-	mustPassUntil(t, g, 6, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 6, model.StepPrecombatMain)
 	wantTapped(t, g, spider, false, "in turn 6")
 }
 
@@ -53,13 +54,13 @@ func TestRule502_3_FrostBreathsCreaturesOfOnePlayerUntapTogether(t *testing.T) {
 	wantTapped(t, g, giant, true, "after Frost Breath resolved")
 	wantTapped(t, g, bears, true, "after Frost Breath resolved")
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, true, "in turn 2")
 	wantTapped(t, g, bears, true, "in turn 2")
 	if got := engine.EffectsAbout(g, bears); got != 0 {
 		t.Errorf("EffectsAbout(Grizzly Bears) in turn 2 = %d, want 0: its controller's untap step used the effect up", got)
 	}
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 5")
 	wantTapped(t, g, bears, false, "in turn 5")
 }
@@ -74,20 +75,20 @@ func TestRule502_3_FrostBreathsCreatureThatChangedControllersStaysTappedThroughI
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastFrostBreath(t, g, giant, bears)
-	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears under player 0 after Control Magic", permanentNames(g, 0))
 	}
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, true, "in turn 2")
 	wantTapped(t, g, bears, true, "in turn 2")
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	wantTapped(t, g, bears, true, "in turn 4")
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 5")
-	mustPassUntil(t, g, 7, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 7, model.StepPrecombatMain)
 	wantTapped(t, g, bears, false, "in turn 7")
 }
 
@@ -103,9 +104,9 @@ func TestRule502_3_FrostBreathsCreatureUntappedByTheTimeOfItsControllersUntapSte
 	mustCastFrostBreath(t, g, giant, spider)
 	engine.Untap(g, giant)
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	engine.Tap(g, giant)
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 5")
 }
 
@@ -119,7 +120,7 @@ func TestRule800_4a_FrostBreathsCreatureReturnsToItsOwnerWhenItsControllerLeaves
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	spider := engine.PutOntoBattlefield(g, 2, "Giant Spider")
 	mustCastFrostBreath(t, g, giant, spider)
-	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}, engine.ColorBlue, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}, model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 	if !controls(g, 0, giant) {
 		t.Fatalf("Permanents(0) = %q, want Hill Giant under player 0 after Control Magic", permanentNames(g, 0))
@@ -130,13 +131,13 @@ func TestRule800_4a_FrostBreathsCreatureReturnsToItsOwnerWhenItsControllerLeaves
 		t.Fatalf("Permanents(1) = %q, want Hill Giant back under player 1 once player 0 has left the game", permanentNames(g, 1))
 	}
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, true, "in turn 2")
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	wantTapped(t, g, spider, true, "in turn 3")
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 4")
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantTapped(t, g, spider, false, "in turn 5")
 }
 
@@ -150,14 +151,14 @@ func TestAnEffectUsedUpForSomeOfItsObjectsIsAboutTheOthersAlone(t *testing.T) {
 	spider := engine.PutOntoBattlefield(g, 2, "Giant Spider")
 	mustCastFrostBreath(t, g, giant, spider)
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if got := engine.EffectsAbout(g, giant); got != 0 {
 		t.Errorf("EffectsAbout(Hill Giant) in turn 2 = %d, want 0", got)
 	}
 	if got := engine.EffectsAbout(g, spider); got != 1 {
 		t.Errorf("EffectsAbout(Giant Spider) in turn 2 = %d, want 1", got)
 	}
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	if got := engine.EffectsAbout(g, spider); got != 0 {
 		t.Errorf("EffectsAbout(Giant Spider) in turn 3 = %d, want 0", got)
 	}

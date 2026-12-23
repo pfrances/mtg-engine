@@ -21,15 +21,15 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 	t.Fatalf("Stack() = %v, want it resolved", names(g, g.Stack()))
 }
 
-func mana(colors ...engine.Color) []engine.Color { return colors }
+func mana(colors ...model.Color) []model.Color { return colors }
 
 // permanentNamed returns the permanent with the name that the player controls.
-func permanentNamed(g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+func permanentNamed(g *engine.Game, p model.PlayerID, name string) model.ObjectID {
 	mine := g.Permanents(p)
-	return mine[slices.IndexFunc(mine, func(id engine.ObjectID) bool { return g.Name(id) == name })]
+	return mine[slices.IndexFunc(mine, func(id model.ObjectID) bool { return g.Name(id) == name })]
 }
 
-func onBattlefield(g *engine.Game, p engine.PlayerID, name string) bool {
+func onBattlefield(g *engine.Game, p model.PlayerID, name string) bool {
 	return slices.Contains(names(g, g.Permanents(p)), name)
 }
 
@@ -41,7 +41,7 @@ func TestRule702_185a_WarpedCardGoesToExileThenCastsLater(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Thrummingbird")
 
-	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorRed, model.ColorColorless, model.ColorColorless)...)
 	mustResolveStack(t, g) // the spell, then its enters trigger, which targets the only creature an opponent controls
 	if !onBattlefield(g, 0, "Nova Hellkite") {
 		t.Fatalf("Permanents(0) = %v, want Nova Hellkite", names(g, g.Permanents(0)))
@@ -49,7 +49,7 @@ func TestRule702_185a_WarpedCardGoesToExileThenCastsLater(t *testing.T) {
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Thrummingbird"}) {
 		t.Errorf("Graveyard(1) = %v, want the 1/1 dealt 1 damage by the trigger", got)
 	}
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
 
 	if onBattlefield(g, 0, "Nova Hellkite") || !slices.Contains(names(g, g.Exile()), "Nova Hellkite") {
@@ -62,11 +62,11 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
-	i := slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Knight Luminary" })
+	i := slices.IndexFunc(g.Exile(), func(id model.ObjectID) bool { return g.Name(id) == "Knight Luminary" })
 	if i < 0 {
 		t.Fatalf("Exile() = %v, want Knight Luminary", names(g, g.Exile()))
 	}
@@ -75,13 +75,13 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 		t.Errorf("CastSpell(0, Knight Luminary) the turn it was exiled = %v, want %v", err, engine.ErrNoPermission)
 	}
 
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
-	engine.AddMana(g, 0, engine.ColorWhite)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
+	engine.AddMana(g, 0, model.ColorWhite)
 	if err := g.CastSpell(0, exiled, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("CastSpell(0, Knight Luminary) with 1 mana = %v, want %v: from exile it costs its mana cost, {3}{W}", err, engine.ErrNotEnoughMana)
 	}
 	for range 3 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 	if err := g.CastSpell(0, exiled, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Knight Luminary) from exile returned unexpected error: %v", err)
@@ -90,7 +90,7 @@ func TestRule702_185a_WarpedCardCastForItsManaCostOnALaterTurn(t *testing.T) {
 	if !onBattlefield(g, 0, "Knight Luminary") {
 		t.Errorf("Permanents(0) = %v, want Knight Luminary", names(g, g.Permanents(0)))
 	}
-	mustPassUntil(t, g, 5, engine.StepEnd)
+	mustPassUntil(t, g, 5, model.StepEnd)
 	mustResolveStack(t, g)
 	if !onBattlefield(g, 0, "Knight Luminary") {
 		t.Errorf("Permanents(0) = %v at the end step, want Knight Luminary: cast for its mana cost, it isn't exiled again", names(g, g.Permanents(0)))
@@ -103,15 +103,15 @@ func TestRule702_185a_OnlyTheOwnerMayCastTheWarpedCard(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if got := castOffers(g, 1, "Knight Luminary"); len(got) != 0 {
 		t.Errorf("Actions(1) to cast Knight Luminary = %v, want none: only its owner may cast it", got)
 	}
-	exiled := g.Exile()[slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Knight Luminary" })]
+	exiled := g.Exile()[slices.IndexFunc(g.Exile(), func(id model.ObjectID) bool { return g.Name(id) == "Knight Luminary" })]
 	if err := g.CastSpell(1, exiled, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(1, Knight Luminary) = %v, want %v", err, engine.ErrNoPermission)
 	}
@@ -125,7 +125,7 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutInGraveyard(g, 0, "Timeline Culler")
 	culler := g.Graveyard(0)[0]
-	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
 	if err := g.CastSpell(0, culler, engine.CastChoices{}); !errors.Is(err, engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(0, Timeline Culler) from the graveyard for its mana cost = %v, want %v", err, engine.ErrNoSuchWay)
 	}
@@ -142,7 +142,7 @@ func TestRule702_185a_TimelineCullerWarpFromGraveyardPaysLife(t *testing.T) {
 	if got := engine.PutInHand(g, 0, "Grizzly Bears")[0]; !errors.Is(g.CastSpell(0, got, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}), engine.ErrNoSuchWay) {
 		t.Errorf("CastSpell(0, Grizzly Bears, Warp) wasn't refused with %v", engine.ErrNoSuchWay)
 	}
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
 	if !slices.Contains(names(g, g.Exile()), "Timeline Culler") {
 		t.Errorf("Exile() = %v, want Timeline Culler", names(g, g.Exile()))
@@ -157,20 +157,20 @@ func TestRule601_2f_EmbraceOblivionSacrificesAsItIsCast(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	target := oneEach(engine.TargetObject(theirs))
+	target := oneEach(model.TargetObject(theirs))
 	engine.PutInHand(g, 0, "Embrace Oblivion")
-	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
 	spell := inHand(t, g, 0, "Embrace Oblivion")
-	if got := g.CastOptions(0, spell, engine.CastChoices{}).Paid; !slices.Equal(got, []engine.ObjectID{mine}) {
+	if got := g.CastOptions(0, spell, engine.CastChoices{}).Paid; !slices.Equal(got, []model.ObjectID{mine}) {
 		t.Errorf("CastOptions(0, Embrace Oblivion).Paid = %v, want only the creature player 0 controls", got)
 	}
-	for name, paid := range map[string][]engine.ObjectID{"nothing": nil, "an opponent's creature": {theirs}, "two": {mine, mine}} {
+	for name, paid := range map[string][]model.ObjectID{"nothing": nil, "an opponent's creature": {theirs}, "two": {mine, mine}} {
 		if err := g.CastSpell(0, spell, engine.CastChoices{Targets: target, Paid: paid}); !errors.Is(err, engine.ErrIllegalPaid) {
 			t.Errorf("CastSpell with %s to sacrifice = %v, want %v", name, err, engine.ErrIllegalPaid)
 		}
 	}
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: target, Paid: []engine.ObjectID{mine}}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: target, Paid: []model.ObjectID{mine}}); err != nil {
 		t.Fatalf("CastSpell(0, Embrace Oblivion) returned unexpected error: %v", err)
 	}
 
@@ -194,13 +194,13 @@ func TestRule118_8_CloseEncounterDealsDamageOfWhatWasChosen(t *testing.T) {
 	other := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutInHand(g, 0, "Close Encounter")
 	spell := inHand(t, g, 0, "Close Encounter")
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorColorless)
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{other}}); !errors.Is(err, engine.ErrIllegalPaid) {
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorColorless)
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{other}}); !errors.Is(err, engine.ErrIllegalPaid) {
 		t.Fatalf("CastSpell choosing an opponent's creature = %v, want %v", err, engine.ErrIllegalPaid)
 	}
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{mine}}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{mine}}); err != nil {
 		t.Fatalf("CastSpell(0, Close Encounter) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -221,14 +221,14 @@ func TestRule702_185b_CloseEncounterChoosesAWarpedCardInExile(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
-	warped := g.Exile()[slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Knight Luminary" })]
+	warped := g.Exile()[slices.IndexFunc(g.Exile(), func(id model.ObjectID) bool { return g.Name(id) == "Knight Luminary" })]
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-	mustCastWith(t, g, 0, "Close Encounter", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{warped}}, mana(engine.ColorGreen, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Close Encounter", engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{warped}}, mana(model.ColorGreen, model.ColorColorless)...)
 	mustResolveStack(t, g)
 
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Grizzly Bears"}) {
@@ -248,28 +248,28 @@ func TestRule601_2f_CostsLessIfConditionHolds(t *testing.T) {
 	engine.PutInHand(g, 0, "Lashwhip Predator", "Gigastorm Titan")
 	predator, titan := inHand(t, g, 0, "Lashwhip Predator"), inHand(t, g, 0, "Gigastorm Titan")
 	for range 4 {
-		engine.AddMana(g, 0, engine.ColorGreen)
+		engine.AddMana(g, 0, model.ColorGreen)
 	}
 	if err := g.CastSpell(0, predator, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("CastSpell(0, Lashwhip Predator) with 4 mana and no opposing creatures = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
-	for p := range engine.PlayerID(3) {
+	for p := range model.PlayerID(3) {
 		engine.PutOntoBattlefield(g, 1+p, "Grizzly Bears")
 	}
 	if err := g.CastSpell(0, predator, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Lashwhip Predator) against three creatures returned unexpected error: %v", err)
 	}
 
-	engine.AddMana(g, 0, engine.ColorBlue)
-	engine.AddMana(g, 0, engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
 	mustResolveStack(t, g)
 	if err := g.CastSpell(0, titan, engine.CastChoices{}); err != nil {
 		t.Errorf("CastSpell(0, Gigastorm Titan) after another spell returned unexpected error: %v: it costs {1}{U}", err)
 	}
 	g2 := mustNewGameInMainPhase(t)
 	engine.PutInHand(g2, 0, "Gigastorm Titan")
-	engine.AddMana(g2, 0, engine.ColorBlue)
-	engine.AddMana(g2, 0, engine.ColorBlue)
+	engine.AddMana(g2, 0, model.ColorBlue)
+	engine.AddMana(g2, 0, model.ColorBlue)
 	if err := g2.CastSpell(0, inHand(t, g2, 0, "Gigastorm Titan"), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(0, Gigastorm Titan) as the first spell = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
@@ -283,8 +283,8 @@ func TestDiplomaticRelations(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Diplomatic Relations", engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(theirs))},
-		mana(engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Diplomatic Relations", engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(theirs))},
+		mana(model.ColorGreen, model.ColorColorless, model.ColorColorless)...)
 	mustResolveStack(t, g)
 	if got := g.Power(mine); got != 3 {
 		t.Errorf("Power(Grizzly Bears) = %d, want 3", got)
@@ -295,8 +295,8 @@ func TestDiplomaticRelations(t *testing.T) {
 
 	spared := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	gone := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Diplomatic Relations", engine.CastChoices{Targets: oneEach(engine.TargetObject(gone), engine.TargetObject(spared))},
-		mana(engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Diplomatic Relations", engine.CastChoices{Targets: oneEach(model.TargetObject(gone), model.TargetObject(spared))},
+		mana(model.ColorGreen, model.ColorColorless, model.ColorColorless)...)
 	engine.PutIntoGraveyard(g, gone)
 	mustResolveStack(t, g)
 	if !onBattlefield(g, 1, "Grizzly Bears") {
@@ -305,7 +305,7 @@ func TestDiplomaticRelations(t *testing.T) {
 }
 
 // wantAlternativeCost checks the alternative cost a card sees was paid to cast the object (118.9).
-func wantAlternativeCost(t *testing.T, g *engine.Game, id engine.ObjectID, want model.AlternativeCostKind) {
+func wantAlternativeCost(t *testing.T, g *engine.Game, id model.ObjectID, want model.AlternativeCostKind) {
 	t.Helper()
 
 	if got := engine.ObjectAsSeen(g, id).AlternativeCost; got != want {
@@ -319,11 +319,11 @@ func TestRule118_9_ASpellRecordsTheAlternativeCostPaid(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	warped := mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	warped := mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	wantAlternativeCost(t, g, warped, model.AlternativeCostKindWarp)
 
 	g = mustNewGameInMainPhase(t)
-	cast := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, mana(engine.ColorGreen, engine.ColorColorless)...)
+	cast := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, mana(model.ColorGreen, model.ColorColorless)...)
 	wantAlternativeCost(t, g, cast, 0)
 }
 
@@ -333,12 +333,12 @@ func TestRule400_7d_ThePermanentRemembersTheWarpCostPaid(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
 	perm := permanentNamed(g, 0, "Knight Luminary")
 	wantAlternativeCost(t, g, perm, model.AlternativeCostKindWarp)
 
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Knight Luminary"}) {
 		t.Fatalf("Exile() = %v, want Knight Luminary", got)
@@ -352,11 +352,11 @@ func TestRule603_7c_TheDelayedTriggeredAbilityOfWarpDoesNothingToAPermanentThatL
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
 	engine.ReturnToHand(g, permanentNamed(g, 0, "Knight Luminary"))
 	engine.PutOntoBattlefield(g, 0, "Knight Luminary")
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
 
 	if !onBattlefield(g, 0, "Knight Luminary") || len(g.Exile()) != 0 {
@@ -376,21 +376,21 @@ func TestRule603_7a_AWarpedPermanentThatResolvesDuringAnEndStepIsExiledAtTheNext
 	})
 	cfg, decks := testConfig(t, warper)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 
-	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorColorless)...)
+	mustCastWith(t, g, 0, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorColorless)...)
 	mustResolveStack(t, g)
-	if got := g.Step(); got != engine.StepEnd {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepEnd)
+	if got := g.Step(); got != model.StepEnd {
+		t.Fatalf("Step() = %v, want %v", got, model.StepEnd)
 	}
 	if !onBattlefield(g, 0, name) {
 		t.Fatalf("Permanents(0) = %v, want %s still there: this end step began before the delayed triggered ability was created", names(g, g.Permanents(0)), name)
 	}
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	if !onBattlefield(g, 0, name) {
 		t.Fatalf("Permanents(0) = %v, want %s there until the next end step", names(g, g.Permanents(0)), name)
 	}
-	mustPassUntil(t, g, 2, engine.StepEnd)
+	mustPassUntil(t, g, 2, model.StepEnd)
 	mustResolveStack(t, g)
 
 	if onBattlefield(g, 0, name) || !slices.Contains(names(g, g.Exile()), name) {
@@ -410,10 +410,10 @@ func TestRule603_7d_TheDelayedTriggeredAbilityOfWarpIsTheControllersOfTheSpell(t
 	})
 	g := mustNewMainPhaseWith(t, nil, warper)
 	g.PassPriority()
-	mustCastWith(t, g, 1, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorColorless)...)
+	mustCastWith(t, g, 1, name, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorColorless)...)
 	mustResolveStack(t, g)
 
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 
 	stack := g.Stack()
 	if len(stack) != 1 {
@@ -431,10 +431,10 @@ func TestRule118_8_ASpellWhoseAdditionalCostHasNothingToNameIsNotPayable(t *test
 
 	tests := []struct {
 		card string
-		mana []engine.Color
+		mana []model.Color
 	}{
-		{"Embrace Oblivion", []engine.Color{engine.ColorBlack}},
-		{"Close Encounter", []engine.Color{engine.ColorGreen, engine.ColorColorless}},
+		{"Embrace Oblivion", []model.Color{model.ColorBlack}},
+		{"Close Encounter", []model.Color{model.ColorGreen, model.ColorColorless}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.card, func(t *testing.T) {
@@ -463,16 +463,16 @@ func TestRule118_8_CloseEncounterIsPayableChoosingAWarpedCardInExile(t *testing.
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)
 	for _, id := range g.Permanents(0) { // the Human Soldier token the Knight made is a creature to choose too: leave only the warped card
 		engine.ExilePermanent(g, id)
 	}
 	engine.PutInHand(g, 0, "Close Encounter")
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorColorless)
 
 	if got := castOffers(g, 0, "Close Encounter"); len(got) != 1 || !got[0].Payable {
 		t.Errorf("Actions(0) to cast Close Encounter with a warped card in exile = %v, want one payable offer", got)
@@ -486,11 +486,11 @@ func TestRule702_185a_WarpedCardCastOnTheVeryNextTurn(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
-	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorRed, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorRed, model.ColorColorless, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepUpkeep) // the end step's ability exiles it on the way
+	mustPassUntil(t, g, 2, model.StepUpkeep) // the end step's ability exiles it on the way
 	hellkite := g.Exile()[0]
 	mustPassToPlayer(t, g, 0)
 
-	mustCastID(t, g, 0, hellkite, engine.CastChoices{}, mana(engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)...)
+	mustCastID(t, g, 0, hellkite, engine.CastChoices{}, mana(model.ColorRed, model.ColorRed, model.ColorColorless, model.ColorColorless, model.ColorColorless)...)
 }

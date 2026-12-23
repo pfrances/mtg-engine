@@ -30,7 +30,7 @@ func choosingAll() engine.Chooser {
 func mustCastEerieUltimatum(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, eerieUltimatumName, engine.ColorWhite, engine.ColorWhite, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack, engine.ColorGreen, engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, eerieUltimatumName, model.ColorWhite, model.ColorWhite, model.ColorBlack, model.ColorBlack, model.ColorBlack, model.ColorGreen, model.ColorGreen)
 	mustResolveStack(t, g)
 }
 
@@ -38,15 +38,15 @@ func mustCastEerieUltimatum(t *testing.T, g *engine.Game) {
 func mustProliferateWithAtraxa(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	passAll(g)
 }
 
 // mustKillBears has player 0 destroy their Grizzly Bears with Heartless Act, which makes Vengeful Townsfolk's ability put a +1/+1 counter on it as it resolves: player 0 puts it.
-func mustKillBears(t *testing.T, g *engine.Game, bears engine.ObjectID) {
+func mustKillBears(t *testing.T, g *engine.Game, bears model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
 		passAll(g)
 	}
@@ -64,7 +64,7 @@ func TestRule614_1a_VorinclexDoublesTheCountersItsControllerPuts(t *testing.T) {
 
 	mustKillBears(t, g, bears)
 
-	if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 2", got)
 	}
 }
@@ -83,7 +83,7 @@ func TestRule614_1a_VorinclexDoublesThePoisonCountersOfItsControllersCreatures(t
 	mustDealCombatDamage(t, g)
 
 	for p, want := range []int{0, 2, 2, 0} {
-		if got := g.PoisonCounters(engine.PlayerID(p)); got != want {
+		if got := g.PoisonCounters(model.PlayerID(p)); got != want {
 			t.Errorf("PoisonCounters(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -102,9 +102,9 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfInfect(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
-	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 2 {
+	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 2 {
 		t.Errorf("Counters(Hill Giant, -1/-1) = %d, want 2", got)
 	}
 }
@@ -126,11 +126,11 @@ func TestRule614_1a_VorinclexHalvesTheCountersAnOpponentPutsRoundedDown(t *testi
 	mustDealCombatDamage(t, g)
 	passAll(g) // Fynn's ability
 
-	if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != 0 {
+	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 0", got)
 	}
 	for p, want := range []int{0, 0, 0, 1} {
-		if got := g.PoisonCounters(engine.PlayerID(p)); got != want {
+		if got := g.PoisonCounters(model.PlayerID(p)); got != want {
 			t.Errorf("PoisonCounters(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -145,12 +145,12 @@ func TestRule701_34a_VorinclexDoublesTheCountersProliferateGives(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	engine.GivePoisonCounters(g, 1, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 3 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 3 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 3", got)
 	}
 	if got := g.PoisonCounters(1); got != 3 {
@@ -167,12 +167,12 @@ func TestRule701_34a_AnOpponentsVorinclexHalvesTheCountersProliferateGives(t *te
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 1, vorinclex)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	engine.GivePoisonCounters(g, 2, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 1", got)
 	}
 	if got := g.PoisonCounters(2); got != 1 {
@@ -197,7 +197,7 @@ func TestRule616_1_TheAffectedPermanentsControllerOrdersTheCounterReplacements(t
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var first engine.ObjectID
+			var first model.ObjectID
 			var asked []engine.Choice
 			g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 			own := engine.PutOntoBattlefield(g, 0, vorinclex)
@@ -217,7 +217,7 @@ func TestRule616_1_TheAffectedPermanentsControllerOrdersTheCounterReplacements(t
 			if c := asked[0]; c.Player != 0 || c.Object != townsfolk || len(c.Options) != 2 {
 				t.Errorf("choice = %+v, want player 0 choosing one of two for Vengeful Townsfolk (%d)", c, townsfolk)
 			}
-			if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != tc.want {
+			if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != tc.want {
 				t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want %d", got, tc.want)
 			}
 		})
@@ -253,7 +253,7 @@ func TestRule614_12_APlaneswalkerEnteringWithVorinclexEntersWithItsPrintedLoyalt
 			if _, entered := hasCardNamed(g, g.Permanents(0), vorinclex); !ok || !entered {
 				t.Fatalf("Permanents(0) = %q, want Vorinclex and Liliana", names(g, g.Permanents(0)))
 			}
-			if got := g.Counters(walker, engine.CounterKindLoyalty); got != 5 {
+			if got := g.Counters(walker, model.CounterKindLoyalty); got != 5 {
 				t.Errorf("Counters(Liliana, loyalty) = %d, want 5: Vorinclex entered at the same time", got)
 			}
 		})
@@ -265,7 +265,7 @@ func TestRule614_12_APlaneswalkerEnteringWithVorinclexEntersWithItsPrintedLoyalt
 func TestRule616_1_TheAffectedPlayerOrdersTheCounterReplacements(t *testing.T) {
 	t.Parallel()
 
-	var first engine.ObjectID
+	var first model.ObjectID
 	var asked []engine.Choice
 	g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 	engine.PutOntoBattlefield(g, 0, vorinclex)

@@ -13,7 +13,7 @@ import (
 )
 
 // choosing returns a chooser that has every choice of a color be that color, and the others be the default.
-func choosing(color engine.Color) engine.Chooser {
+func choosing(color model.Color) engine.Chooser {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		for i, o := range c.Options {
 			if o.Kind == engine.OptionKindColor && o.Color == color {
@@ -26,14 +26,14 @@ func choosing(color engine.Color) engine.Chooser {
 
 // mustResolveSkrelv puts Skrelv, Defector Mite and a creature, which player 0 controls, onto the battlefield, and has Skrelv's ability resolve with the color chosen, targeting the creature.
 // It returns the creature.
-func mustResolveSkrelv(t *testing.T, color engine.Color, creature string) (*engine.Game, engine.ObjectID) {
+func mustResolveSkrelv(t *testing.T, color model.Color, creature string) (*engine.Game, model.ObjectID) {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, choosing(color))
 	id := engine.PutOntoBattlefield(g, 0, skrelv)
 	target := engine.PutOntoBattlefield(g, 0, creature)
 	engine.AddMana(g, 0, W)
-	if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+	if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 		t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 	}
 	passAll(g) // the ability resolves
@@ -41,11 +41,11 @@ func mustResolveSkrelv(t *testing.T, color engine.Color, creature string) (*engi
 }
 
 // canTarget reports whether player p, casting the card, can choose the permanent for a target of it.
-func canTarget(g *engine.Game, p engine.PlayerID, card string, target engine.ObjectID) bool {
+func canTarget(g *engine.Game, p model.PlayerID, card string, target model.ObjectID) bool {
 	id := engine.PutInHand(g, p, card)[0]
 	for _, m := range g.CastOptions(p, id, engine.CastChoices{}).Modes {
 		for _, t := range m.Targets {
-			if slices.Contains(t.Candidates, engine.TargetObject(target)) {
+			if slices.Contains(t.Candidates, model.TargetObject(target)) {
 				return true
 			}
 		}
@@ -72,7 +72,7 @@ func TestRule702_164c_SkrelvGivesToxic1ToTheCreatureItTargets(t *testing.T) {
 			g, target := mustResolveSkrelv(t, W, tc.creature)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepCombatDamage)
+			mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 			if got := g.PoisonCounters(1); got != tc.want {
 				t.Errorf("PoisonCounters(1) after %s with Skrelv's toxic 1 dealt combat damage = %d, want %d", tc.creature, got, tc.want)
@@ -86,7 +86,7 @@ func TestRule702_164c_SkrelvGivesToxic1ToTheCreatureItTargets(t *testing.T) {
 func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 	t.Parallel()
 
-	var second engine.ObjectID
+	var second model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, second)
@@ -99,14 +99,14 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 		second = engine.PutOntoBattlefield(g, 0, skrelv)
 		engine.PerformStateBasedActions(g) // the legend rule keeps the Skrelv that just entered
 		engine.AddMana(g, 0, W)
-		if err := g.ActivateAbility(0, second, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+		if err := g.ActivateAbility(0, second, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 		}
 		passAll(g) // the ability resolves
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: rotpriest, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got := g.PoisonCounters(1); got != 3 {
 		t.Errorf("PoisonCounters(1) after Venerated Rotpriest with two of Skrelv's toxic 1 dealt combat damage = %d, want 3", got)
@@ -132,7 +132,7 @@ func TestRule113_10b_AnEffectRemovingToxicRemovesEveryInstanceFromItsCreatureAlo
 			t.Parallel()
 
 			var g *engine.Game
-			var losing engine.ObjectID
+			var losing model.ObjectID
 			if tc.granted {
 				g, losing = mustResolveSkrelv(t, W, "Venerated Rotpriest")
 			} else {
@@ -145,7 +145,7 @@ func TestRule113_10b_AnEffectRemovingToxicRemovesEveryInstanceFromItsCreatureAlo
 			})
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: losing, Defender: 1}, engine.Attack{Attacker: keeping, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepCombatDamage)
+			mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 			if got := g.PoisonCounters(1); got != 1 {
 				t.Errorf("PoisonCounters(1) after two Venerated Rotpriests, one without toxic, dealt combat damage = %d, want 1", got)
@@ -161,9 +161,9 @@ func TestRule702_11d_HexproofFromAColorStopsSpellsOfThatColorOfOpponents(t *test
 
 	tests := []struct {
 		name  string
-		p     engine.PlayerID
+		p     model.PlayerID
 		card  string
-		color engine.Color
+		color model.Color
 		want  bool
 	}{
 		{name: "opponents_spell_of_the_color", p: 1, card: "Swords to Plowshares", color: W, want: false},
@@ -192,7 +192,7 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 	t.Parallel()
 
 	color := W
-	var skrelvID engine.ObjectID
+	var skrelvID model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, skrelvID)
@@ -205,7 +205,7 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 		skrelvID = engine.PutOntoBattlefield(g, 0, skrelv)
 		engine.PerformStateBasedActions(g) // the legend rule keeps the Skrelv that just entered
 		engine.AddMana(g, 0, W)
-		if err := g.ActivateAbility(0, skrelvID, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+		if err := g.ActivateAbility(0, skrelvID, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 			t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 		}
 		passAll(g) // the ability resolves
@@ -237,7 +237,7 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 
 	tests := []struct {
 		name    string
-		color   engine.Color
+		color   model.Color
 		blocker string
 		wantErr error
 	}{
@@ -307,7 +307,7 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 
 			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-			mustPassUntil(t, g, g.PlayerCount()+1, engine.StepDeclareAttackers) // player 0 again
+			mustPassUntil(t, g, g.PlayerCount()+1, model.StepDeclareAttackers) // player 0 again
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
 			passAll(g)
 
@@ -332,7 +332,7 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBlockingRestriction(t *testing.T) {
 	t.Parallel()
 
-	setup := func(t *testing.T) (*engine.Game, engine.ObjectID) {
+	setup := func(t *testing.T) (*engine.Game, model.ObjectID) {
 		t.Helper()
 
 		g, target := mustResolveSkrelv(t, B, "Grizzly Bears")
@@ -346,7 +346,7 @@ func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBl
 		g, target := setup(t)
 		mustReachDeclareAttackers(t, g)
 		mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
-		mustPassUntil(t, g, 1, engine.StepCombatDamage)
+		mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 		if got := g.PoisonCounters(1); got != 0 {
 			t.Errorf("PoisonCounters(1) after the creature dealt combat damage under Humility = %d, want 0: toxic 1 was lost", got)
@@ -385,7 +385,7 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 
 	tests := []struct {
 		name    string
-		color   engine.Color
+		color   model.Color
 		wantErr error
 	}{
 		{name: "source_of_the_color", color: B, wantErr: engine.ErrIllegalTarget},
@@ -399,22 +399,22 @@ func TestRule702_11d_HexproofFromAColorStopsAbilitiesOfSourcesOfThatColor(t *tes
 			cfg, decks := testConfig(t, model.TreasureToken())
 			cfg.Chooser = choosing(tc.color)
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn: Kellogg's ability is for sorcery speed
+			mustPassUntil(t, g, 2, model.StepPrecombatMain) // player 1's turn: Kellogg's ability is for sorcery speed
 			id := engine.PutOntoBattlefield(g, 0, skrelv)
 			target := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			kellogg := engine.PutOntoBattlefield(g, 1, "Kellogg, Dangerous Mind")
-			var treasures []engine.ObjectID
+			var treasures []model.ObjectID
 			for range 5 {
 				treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, treasureName))
 			}
 			g.PassPriority() // player 1 passes, and player 0 receives priority
 			engine.AddMana(g, 0, W)
-			if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+			if err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 				t.Fatalf("ActivateAbility(0, %s) returned unexpected error: %v", skrelv, err)
 			}
 			passAll(g) // the ability resolves
 
-			err := g.ActivateAbility(1, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(engine.TargetObject(target)), Paid: treasures})
+			err := g.ActivateAbility(1, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(target)), Paid: treasures})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("ActivateAbility(1, Kellogg, 0) targeting the creature with %v chosen error = %v, want %v", tc.color, err, tc.wantErr)
 			}

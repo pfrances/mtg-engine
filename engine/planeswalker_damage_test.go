@@ -32,14 +32,14 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerRemovesThatManyLoyaltyCounters(t *
 	g := newPlayerGame(t, 0, nil, jaceBeleren(), lightningStrikeCard())
 	walker := putWalker(g, 1, jace, 5)
 
-	mustCastWith(t, g, 0, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
+	mustCastWith(t, g, 0, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(walker))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2 {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 2", got)
 	}
 	for p, want := range []int{40, 40, 40, 40} {
-		if got := g.Life(engine.PlayerID(p)); got != want {
+		if got := g.Life(model.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -58,12 +58,12 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerThatIsntACreatureOnlyRemovesLoyalt
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1, Planeswalker: walker}, engine.Attack{Attacker: agent, Defender: 1, Planeswalker: walker})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: giant})
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2 {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 2", got)
 	}
-	if got := g.Counters(walker, engine.CounterKindMinusOneMinusOne); got != 0 {
+	if got := g.Counters(walker, model.CounterKindMinusOneMinusOne); got != 0 {
 		t.Errorf("-1/-1 counters on Jace Beleren = %d, want 0", got)
 	}
 	if got := g.Damage(walker); got != 0 {
@@ -78,12 +78,12 @@ func TestRule120_3c_DamageDealtToAPermanentThatIsntAPlaneswalkerRemovesNoLoyalty
 
 	g := newPlayerGame(t, 0, nil, lightningStrikeCard())
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	engine.PutCounters(g, giant, engine.CounterKindLoyalty, 1)
+	engine.PutCounters(g, giant, model.CounterKindLoyalty, 1)
 
-	mustCastWith(t, g, 0, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}, engine.ColorColorless, engine.ColorRed)
+	mustCastWith(t, g, 0, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 
-	if got := g.Counters(giant, engine.CounterKindLoyalty); got != 1 {
+	if got := g.Counters(giant, model.CounterKindLoyalty); got != 1 {
 		t.Errorf("loyalty counters on Hill Giant as it last was = %d, want 1", got)
 	}
 }
@@ -127,10 +127,10 @@ func TestRule120_3c_DamageDealtToACreaturePlaneswalkerRemovesLoyaltyCountersAndI
 	walker := putWalker(g, 0, kaito, 4)
 
 	g.PassPriority() // player 0, whose turn it is, passes priority to player 1
-	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
+	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(walker))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 1 {
 		t.Errorf("loyalty counters on Kaito = %d, want 1", got)
 	}
 	if got := g.Damage(walker); got != 3 {
@@ -184,7 +184,7 @@ func TestRule120_4c_CounterReplacementsSeeTheCreaturePlaneswalkerThatDamageTakes
 			engine.PutOntoBattlefield(g, 0, vizier)
 			walker := attackWithKaitoBlockedBy(t, g, blockers)
 
-			if got := g.Counters(walker, engine.CounterKindMinusOneMinusOne); got != 0 {
+			if got := g.Counters(walker, model.CounterKindMinusOneMinusOne); got != 0 {
 				t.Errorf("-1/-1 counters on Kaito as it last was = %d, want 0", got)
 			}
 		})
@@ -206,7 +206,7 @@ func TestRule510_2_TheTypesOfARecipientAreThoseItHasBeforeAnyOfTheCombatDamageIs
 
 // attackWithKaitoBlockedBy has player 0, in their precombat main phase, attack player 1 with the Kaito they put onto the battlefield with one loyalty counter,
 // which player 1 blocks with the named creatures, and plays on until combat damage has been dealt. It returns Kaito.
-func attackWithKaitoBlockedBy(t *testing.T, g *engine.Game, blockers []string) engine.ObjectID {
+func attackWithKaitoBlockedBy(t *testing.T, g *engine.Game, blockers []string) model.ObjectID {
 	t.Helper()
 
 	walker := putWalker(g, 0, kaito, 1)
@@ -218,7 +218,7 @@ func attackWithKaitoBlockedBy(t *testing.T, g *engine.Game, blockers []string) e
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: walker, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, blocks...)
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 	return walker
 }
 
@@ -250,7 +250,7 @@ func TestRule120_3_TheResultsOfDamageFollowFromWhatTheRecipientIsAsItIsDealt(t *
 			if got := g.Damage(walker); got != tc.wantDamage {
 				t.Errorf("damage on Kaito as it last was = %d, want %d", got, tc.wantDamage)
 			}
-			if got := g.Counters(walker, engine.CounterKindMinusOneMinusOne); got != tc.wantMinus {
+			if got := g.Counters(walker, model.CounterKindMinusOneMinusOne); got != tc.wantMinus {
 				t.Errorf("-1/-1 counters on Kaito as it last was = %d, want %d", got, tc.wantMinus)
 			}
 		})

@@ -24,7 +24,7 @@ func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) 
 		return byName(g, c, order...)
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g, asked
 }
 
@@ -33,7 +33,7 @@ func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) 
 func mustCastOpenTheVaults(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	white, generic := engine.ColorWhite, engine.ColorColorless
+	white, generic := model.ColorWhite, model.ColorColorless
 	mustCastWith(t, g, 0, "Open the Vaults", engine.CastChoices{}, white, white, generic, generic, generic, generic)
 	mustResolveStack(t, g)
 }
@@ -100,7 +100,7 @@ func TestRule303_4f_AnAuraCantEnchantWhatEntersTheBattlefieldWithIt(t *testing.T
 
 	for _, test := range []struct {
 		name      string
-		auraOwner engine.PlayerID
+		auraOwner model.PlayerID
 		order     []string
 	}{
 		{name: "owners_in_apnap_order", auraOwner: 1},

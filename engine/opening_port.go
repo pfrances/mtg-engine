@@ -11,15 +11,15 @@ import (
 // openingPort is the game as its opening asks it.
 type openingPort Game
 
-func (g *openingPort) Count() PlayerID { return g.players.Count() }
-func (g *openingPort) Format() Format  { return g.format }
+func (g *openingPort) Count() model.PlayerID { return g.players.Count() }
+func (g *openingPort) Format() model.Format  { return g.format }
 
 func (g *openingPort) Lookup(name string) (*cardtext.Entry, bool) { return g.catalog.lookup(name) }
-func (g *openingPort) NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
+func (g *openingPort) NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) model.CardID {
 	return g.objects.NewCard(def, owner, commander)
 }
 
-func (g *openingPort) PutCard(c CardID, to zone, controller PlayerID) ObjectID {
+func (g *openingPort) PutCard(c model.CardID, to model.Zone, controller model.PlayerID) model.ObjectID {
 	return zonechange.PutCard((*zoneChangesPort)(g), c, to, controller)
 }
 
@@ -27,10 +27,10 @@ func (g *openingPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 
-func (g *openingPort) HandOf(p PlayerID) []ObjectID { return g.objects.Hand(p) }
-func (g *openingPort) Draw(p PlayerID)              { libraries.Draw((*librariesPort)(g), p) }
-func (g *openingPort) Shuffle(p PlayerID)           { libraries.Shuffle((*librariesPort)(g), p) }
-func (g *openingPort) PutUnderLibrary(ordered []ObjectID) {
+func (g *openingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.objects.Hand(p) }
+func (g *openingPort) Draw(p model.PlayerID)                    { libraries.Draw((*librariesPort)(g), p) }
+func (g *openingPort) Shuffle(p model.PlayerID)                 { libraries.Shuffle((*librariesPort)(g), p) }
+func (g *openingPort) PutUnderLibrary(ordered []model.ObjectID) {
 	libraries.PutInOrder((*librariesPort)(g), ordered, true)
 }
 

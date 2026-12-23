@@ -7,13 +7,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // castActOfTreason has player p cast Act of Treason on the creature, with the mana to pay for it.
-func castActOfTreason(t *testing.T, g *engine.Game, p engine.PlayerID, target engine.ObjectID) {
+func castActOfTreason(t *testing.T, g *engine.Game, p model.PlayerID, target model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, p, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}, engine.ColorRed, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, p, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(target))}, model.ColorRed, model.ColorColorless, model.ColorColorless)
 }
 
 // TestRule611_2a_ActOfTreasonGainsControlUntilEndOfTurnUntapsAndGivesHaste checks 611.2a, 701.26b, 702.10b: the thief controls the creature this turn, untapped, and can attack
@@ -34,7 +35,7 @@ func TestRule611_2a_ActOfTreasonGainsControlUntilEndOfTurnUntapsAndGivesHaste(t 
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if !controls(g, 1, bears) {
 		t.Errorf("Permanents(1) = %q, want Grizzly Bears back with its owner at end of turn", permanentNames(g, 1))
 	}
@@ -52,14 +53,14 @@ func TestRule302_6_ACreatureActOfTreasonTookIsSickForItsOwnerUntilTheirNextTurn(
 	}
 	g := mustNewGameFrom(t, engine.Config{}, decks)
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	castActOfTreason(t, g, 1, elves)
 	passAll(g)
 	if !controls(g, 1, elves) {
 		t.Fatalf("Permanents(1) = %q, want Llanowar Elves under player 1", permanentNames(g, 1))
 	}
 
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	g.PassPriority() // player 2, then player 0 has priority
 
 	if !controls(g, 0, elves) {

@@ -13,7 +13,7 @@ import (
 func TestRule702_26d_AStartsPhasedOutPermanentPhasesInDuringItsControllersUntapStep(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepUntap,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepUntap,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, PhasedOut: true},
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, PhasedOut: true},
 	))
@@ -30,7 +30,7 @@ func TestRule702_26g_AStartsAuraPhasesOutWithItsHost(t *testing.T) {
 	t.Parallel()
 
 	const bears, magic = 1, 2
-	start := startAt(engine.StepEnd,
+	start := startAt(model.StepEnd,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, PhasedOut: true},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
 	)
@@ -40,7 +40,7 @@ func TestRule702_26g_AStartsAuraPhasesOutWithItsHost(t *testing.T) {
 	if o, _ := g.Object(bears); !o.PhasedOut || o.Controller != 0 {
 		t.Fatalf("Object(Grizzly Bears) phased out %t under player %d, want phased out under player 0", o.PhasedOut, o.Controller)
 	}
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
 
 	if g.IsPhasedOut(bears) || g.IsPhasedOut(magic) || g.AttachedTo(magic) != bears {
@@ -57,7 +57,7 @@ func TestRule702_26i_AStartsAuraPhasedOutAlonePhasesInAttached(t *testing.T) {
 	t.Parallel()
 
 	const bears, magic = 1, 2
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepUntap,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepUntap,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
 	))
@@ -76,28 +76,28 @@ func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testi
 	t.Parallel()
 
 	const bears, hammer = 1, 2
-	var hosts []engine.ObjectID // what the Hammer is attached to, at each choice of the legend rule
+	var hosts []model.ObjectID // what the Hammer is attached to, at each choice of the legend rule
 	reading := picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			hosts = append(hosts, g.AttachedTo(hammer))
 		}
 		return nil
 	}}
-	g := mustStartAt(t, engine.Config{Chooser: reading}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{Chooser: reading}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0},
 		engine.Permanent{Card: "Colossus Hammer", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
 		engine.Permanent{Card: tobias, Owner: 0, EnteredUnder: 0, PhasedOut: true},
 		engine.Permanent{Card: tobias, Owner: 0, EnteredUnder: 0},
 	))
-	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	resolveStack(t, g)
 
-	mustPassUntil(t, g, g.Turn()+2, engine.StepUpkeep)
+	mustPassUntil(t, g, g.Turn()+2, model.StepUpkeep)
 
 	if g.IsPhasedOut(hammer) {
 		t.Fatalf("IsPhasedOut(Colossus Hammer) at player 0's next upkeep = true, want false")
 	}
-	if len(hosts) == 0 || slices.ContainsFunc(hosts, func(host engine.ObjectID) bool { return host != 0 }) {
+	if len(hosts) == 0 || slices.ContainsFunc(hosts, func(host model.ObjectID) bool { return host != 0 }) {
 		t.Errorf("AttachedTo(Colossus Hammer) at each choice of the legend rule = %v, want 0 at least once, and nothing else", hosts)
 	}
 }
@@ -108,7 +108,7 @@ func TestRule302_6_APermanentAStartsAuraLeavesByPhasingOutIsSummoningSickAsItSay
 	t.Parallel()
 
 	const bears = 1
-	start := startAt(engine.StepBeginningOfCombat,
+	start := startAt(model.StepBeginningOfCombat,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
 	)
@@ -128,11 +128,11 @@ func TestNewGameAtRefusesAPhasedInPermanentOnAPhasedOutOne(t *testing.T) {
 	t.Parallel()
 
 	const bears = 1
-	start := startAt(engine.StepPrecombatMain,
+	start := startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, PhasedOut: true},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears},
 	)
-	if _, err := engine.NewGameAt(engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t)}, start); err == nil {
+	if _, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, start); err == nil {
 		t.Errorf("NewGameAt(%+v) error = nil, want a refusal", start.Battlefield)
 	}
 }

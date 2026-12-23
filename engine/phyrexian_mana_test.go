@@ -22,7 +22,7 @@ func payWithLife() engine.Chooser {
 }
 
 // gambitSpell puts Tezzeret's Gambit in player 0's hand, with the mana in their pool and the life total.
-func gambitSpell(g *engine.Game, life int, mana ...engine.Color) engine.ObjectID {
+func gambitSpell(g *engine.Game, life int, mana ...model.Color) model.ObjectID {
 	id := engine.PutInHand(g, 0, tezzeretsGambit)[0]
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
@@ -36,7 +36,7 @@ func TestRule107_4f_PhyrexianManaSymbolIsPaidWithManaOfItsColor(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) with {3}{U} returned unexpected error: %v", tezzeretsGambit, err)
@@ -44,7 +44,7 @@ func TestRule107_4f_PhyrexianManaSymbolIsPaidWithManaOfItsColor(t *testing.T) {
 	if got := g.Life(0); got != 20 {
 		t.Errorf("Life(0) = %d, want 20: {U/P} was paid with {U}", got)
 	}
-	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorBlue} {
+	for _, c := range []model.Color{model.ColorColorless, model.ColorBlue} {
 		if got := g.ManaInPool(0, c); got != 0 {
 			t.Errorf("ManaInPool(0, %v) = %d, want 0: all the mana was spent", c, got)
 		}
@@ -56,7 +56,7 @@ func TestRule107_4f_PhyrexianManaSymbolIsPaidWithTwoLife(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) with {3} and 20 life returned unexpected error: %v", tezzeretsGambit, err)
@@ -64,7 +64,7 @@ func TestRule107_4f_PhyrexianManaSymbolIsPaidWithTwoLife(t *testing.T) {
 	if got := g.Life(0); got != 18 {
 		t.Errorf("Life(0) = %d, want 18: {U/P} was paid with 2 life", got)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, C) = %d, want 0: {3} was paid", got)
 	}
 }
@@ -74,7 +74,7 @@ func TestRule107_4f_PlayerChoosesHowToPayAPhyrexianManaSymbol(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhaseWith(t, payWithLife())
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", tezzeretsGambit, err)
@@ -82,7 +82,7 @@ func TestRule107_4f_PlayerChoosesHowToPayAPhyrexianManaSymbol(t *testing.T) {
 	if got := g.Life(0); got != 18 {
 		t.Errorf("Life(0) = %d, want 18: the player chose to pay 2 life", got)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
+	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
 		t.Errorf("ManaInPool(0, U) = %d, want 1: {U} wasn't spent", got)
 	}
 }
@@ -111,10 +111,10 @@ func TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid(t *testing.T
 	}})
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	engine.SetLife(g, 0, 20)
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) with 20 life and no {B} returned unexpected error: %v", err)
 	}
 	want := []engine.Option{{Kind: engine.OptionKindMana, Color: B}, {Kind: engine.OptionKindNumber, Number: 2}}
@@ -134,14 +134,14 @@ func TestRule601_2b_SpellWithPhyrexianManaAnnouncedAsManaNeedsThatMana(t *testin
 	t.Parallel()
 
 	g := mustNewGameInMainPhaseWith(t, payWithMana())
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 	err := g.CastSpell(0, spell, engine.CastChoices{})
 	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
 	if got := g.Life(0); got != 20 {
 		t.Errorf("Life(0) = %d, want 20: nothing was paid", got)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 3 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 3 {
 		t.Errorf("ManaInPool(0, C) = %d, want 3: nothing was paid", got)
 	}
 	if got := g.Stack(); len(got) != 0 {
@@ -174,7 +174,7 @@ func TestRule119_4_PhyrexianManaSymbolIsPaidWithExactlyTwoLife(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 2, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 2, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) with 2 life returned unexpected error: %v", tezzeretsGambit, err)
@@ -201,7 +201,7 @@ func TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife(t *testing.T) 
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			spell := gambitSpell(g, tc.life, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+			spell := gambitSpell(g, tc.life, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 			if err := g.CastSpell(0, spell, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
 				t.Errorf("CastSpell(0, %s) with %d life error = %v, want %v", tezzeretsGambit, tc.life, err, engine.ErrNotEnoughLife)
@@ -209,7 +209,7 @@ func TestRule119_4_PhyrexianManaSymbolCantBePaidWithTooLittleLife(t *testing.T) 
 			if got := g.Life(0); got != tc.life {
 				t.Errorf("Life(0) = %d, want %d: nothing was paid", got, tc.life)
 			}
-			if got := g.ManaInPool(0, engine.ColorColorless); got != 3 {
+			if got := g.ManaInPool(0, model.ColorColorless); got != 3 {
 				t.Errorf("ManaInPool(0, C) = %d, want 3: nothing was paid", got)
 			}
 			if got := g.Stack(); len(got) != 0 {
@@ -225,7 +225,7 @@ func TestRule119_4_PlayerWithNegativeLifeCanPayAPhyrexianManaSymbolWithMana(t *t
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, -3, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	spell := gambitSpell(g, -3, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) paid with {U} at -3 life returned unexpected error: %v", tezzeretsGambit, err)
@@ -241,7 +241,7 @@ func TestRule118_3_NotEnoughManaForTheRestOfAPhyrexianCostIsNotALifeProblem(t *t
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(0, %s) with {2} error = %v, want %v", tezzeretsGambit, err, engine.ErrNotEnoughMana)
@@ -288,7 +288,7 @@ func TestRule107_4f_ActionShowsThePhyrexianManaSymbolInTheCost(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	gambitSpell(g, 20)
-	want := engine.Cost{Mana: engine.ManaCost{Generic: 3, Phyrexian: engine.Mana{engine.ColorBlue: 1}}}
+	want := engine.Cost{Mana: model.ManaCost{Generic: 3, Phyrexian: model.Mana{model.ColorBlue: 1}}}
 
 	wantOffers(t, g, tezzeretsGambit, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: want})
 }
@@ -298,7 +298,7 @@ func TestRule202_3_PhyrexianManaSymbolCountsInTheManaValueOfTheSpell(t *testing.
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	if got := engine.ManaValue(g, spell); got != 4 {
 		t.Errorf("ManaValue(%s in hand) = %d, want 4", tezzeretsGambit, got)
 	}
@@ -315,7 +315,7 @@ func TestRule202_2_PhyrexianManaSymbolGivesTheSpellItsColor(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	blue := model.NewColors(model.ColorBlue)
 	if got := engine.Colors(g, spell); got != blue {
 		t.Errorf("Colors(%s in hand) = %v, want %v", tezzeretsGambit, got, blue)
@@ -349,14 +349,14 @@ func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 	tests := []struct {
 		name     string
 		life     int
-		mana     []engine.Color
+		mana     []model.Color
 		wantLife int
 	}{
-		{name: "both_with_mana", life: 20, mana: []engine.Color{engine.ColorColorless, B, B}, wantLife: 20},
-		{name: "one_with_each", life: 20, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 18},
-		{name: "both_with_life", life: 20, mana: []engine.Color{engine.ColorColorless}, wantLife: 16},
-		{name: "both_with_exactly_four_life", life: 4, mana: []engine.Color{engine.ColorColorless}, wantLife: 0},
-		{name: "three_life_and_one_black", life: 3, mana: []engine.Color{engine.ColorColorless, B}, wantLife: 1},
+		{name: "both_with_mana", life: 20, mana: []model.Color{model.ColorColorless, B, B}, wantLife: 20},
+		{name: "one_with_each", life: 20, mana: []model.Color{model.ColorColorless, B}, wantLife: 18},
+		{name: "both_with_life", life: 20, mana: []model.Color{model.ColorColorless}, wantLife: 16},
+		{name: "both_with_exactly_four_life", life: 4, mana: []model.Color{model.ColorColorless}, wantLife: 0},
+		{name: "three_life_and_one_black", life: 3, mana: []model.Color{model.ColorColorless, B}, wantLife: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -370,7 +370,7 @@ func TestRule107_4f_EachPhyrexianManaSymbolIsPaidOnItsOwn(t *testing.T) {
 			}
 			engine.SetLife(g, 0, tc.life)
 
-			if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+			if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 				t.Fatalf("CastSpell(0, Dismember) with %d life and %v returned unexpected error: %v", tc.life, tc.mana, err)
 			}
 			if got := g.Life(0); got != tc.wantLife {
@@ -387,10 +387,10 @@ func TestRule119_4_TwoPhyrexianManaSymbolsCantBePaidWithThreeLife(t *testing.T) 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	engine.SetLife(g, 0, 3)
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("CastSpell(0, Dismember) with 3 life and no {B} error = %v, want %v", err, engine.ErrNotEnoughLife)
 	}
 	if got := g.Life(0); got != 3 {
@@ -405,9 +405,9 @@ func TestRule613_4c_DismemberGivesMinusFiveMinusFive(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	dreadmaw := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(dreadmaw))}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(dreadmaw))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -422,9 +422,9 @@ func TestRule704_5f_DismemberKillsACreatureWithToughnessFive(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	rotpriest := engine.PutOntoBattlefield(g, 1, "Necrogen Rotpriest")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -441,7 +441,7 @@ func TestRule701_34a_TezzeretsGambitDrawsTwoCardsThenProliferates(t *testing.T) 
 
 	g := mustNewGameInMainPhase(t)
 	engine.GivePoisonCounters(g, 1, 1)
-	spell := gambitSpell(g, 20, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", tezzeretsGambit, err)
 	}
@@ -463,11 +463,11 @@ const skrelv = "Skrelv, Defector Mite"
 const skrelvsAbility = 2
 
 // skrelvWithBears puts Skrelv, Defector Mite and Grizzly Bears under player 0's control, and returns Skrelv and the choices to activate its ability, targeting the Bears.
-func skrelvWithBears(g *engine.Game, life int) (engine.ObjectID, engine.CastChoices) {
+func skrelvWithBears(g *engine.Game, life int) (model.ObjectID, engine.CastChoices) {
 	id := engine.PutOntoBattlefield(g, 0, skrelv)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.SetLife(g, 0, life)
-	return id, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}
+	return id, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}
 }
 
 // TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife checks 602.2b, 107.4f, 119.4: Skrelv's "{W/P}, {T}: ..." is paid with {W} or with 2 life, and taps it either way.
@@ -477,12 +477,12 @@ func TestRule602_2b_PhyrexianManaSymbolOfAnActivatedAbilityIsPaidWithManaOrLife(
 	tests := []struct {
 		name     string
 		life     int
-		mana     []engine.Color
+		mana     []model.Color
 		wantLife int
 	}{
-		{name: "with_mana", life: 20, mana: []engine.Color{W}, wantLife: 20},
+		{name: "with_mana", life: 20, mana: []model.Color{W}, wantLife: 20},
 		{name: "with_life", life: 20, wantLife: 18},
-		{name: "one_life_but_mana", life: 1, mana: []engine.Color{W}, wantLife: 1},
+		{name: "one_life_but_mana", life: 1, mana: []model.Color{W}, wantLife: 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -609,7 +609,7 @@ func TestRule115_1_SkrelvsAbilityCantTargetSkrelv(t *testing.T) {
 	id, _ := skrelvWithBears(g, 20)
 	engine.AddMana(g, 0, W)
 
-	err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))})
+	err := g.ActivateAbility(0, id, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(id))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("ActivateAbility(0, %s) targeting itself error = %v, want %v", skrelv, err, engine.ErrIllegalTarget)
 	}
@@ -667,7 +667,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 	g := mustNewGameInMainPhaseWith(t, waiter{})
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	engine.AddMana(g, 0, B)
 	engine.SetLife(g, 0, 3)
 	answerWithLife := func() error {
@@ -678,7 +678,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 		return g.Answer([]int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })})
 	}
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
 	}
 	if err := answerWithLife(); err != nil {
@@ -730,7 +730,7 @@ func answerPhyrexianWithLife(t *testing.T, g *engine.Game) error {
 }
 
 // castLegionnaireWithLife has player 0 cast the Porcelain Legionnaire, whose {W/P} the game waits for, and pay the {W/P} with 2 life.
-func castLegionnaireWithLife(t *testing.T, g *engine.Game, legionnaire engine.ObjectID) {
+func castLegionnaireWithLife(t *testing.T, g *engine.Game, legionnaire model.ObjectID) {
 	t.Helper()
 
 	if err := g.CastSpell(0, legionnaire, engine.CastChoices{}); err != nil {
@@ -742,10 +742,10 @@ func castLegionnaireWithLife(t *testing.T, g *engine.Game, legionnaire engine.Ob
 }
 
 // castDismemberRefusedForLife has player 0, with 3 life and a {B}, cast Dismember on the target and pay both {B/P} with life, which the answer to the second choice shows to be refused for it (119.4).
-func castDismemberRefusedForLife(t *testing.T, g *engine.Game, dismember engine.ObjectID, target engine.ObjectID) {
+func castDismemberRefusedForLife(t *testing.T, g *engine.Game, dismember model.ObjectID, target model.ObjectID) {
 	t.Helper()
 
-	if err := g.CastSpell(0, dismember, engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}); err != nil {
+	if err := g.CastSpell(0, dismember, engine.CastChoices{Targets: oneEach(model.TargetObject(target))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) returned unexpected error: %v", err)
 	}
 	if err := answerPhyrexianWithLife(t, g); err != nil {
@@ -768,7 +768,7 @@ func TestRule601_2b_AnActAfterARefusedAnswerIsDoneWithoutTheRefusedOne(t *testin
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	dismember := engine.PutInHand(g, 0, "Dismember")[0]
 	legionnaire := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	engine.AddMana(g, 0, B)
 	engine.SetLife(g, 0, 3)
 
@@ -793,7 +793,7 @@ func TestRule601_2b_AnswersOfEarlierActsSurviveARefusedAnswer(t *testing.T) {
 	first, second := engine.PutInHand(g, 0, "Porcelain Legionnaire")[0], engine.PutInHand(g, 0, "Porcelain Legionnaire")[0]
 	dismember := engine.PutInHand(g, 0, "Dismember")[0]
 	for range 3 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 	engine.AddMana(g, 0, B)
 	engine.SetLife(g, 0, 5)
@@ -835,7 +835,7 @@ func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.SetLife(g, 0, 1)
 
-			err := g.ActivateAbility(0, skrelv, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			err := g.ActivateAbility(0, skrelv, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 			wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
 			if c, ok := g.Waiting(); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the activation was refused", c)

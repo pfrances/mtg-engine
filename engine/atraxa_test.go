@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestAtraxaProliferatesTheToxicPoisonOfAnOpponent plays a turn of a Commander game: player 0 casts Atraxa, Praetors' Voice from the command zone,
@@ -27,7 +28,7 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 
 	if got := g.PoisonCounters(1); got != 1 {
 		t.Fatalf("PoisonCounters(1) after combat = %d, want 1", got)
@@ -41,7 +42,7 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 	if got := g.PoisonCounters(1); got != 2 {
 		t.Errorf("PoisonCounters(1) after Atraxa proliferated = %d, want 2", got)
 	}
-	for _, p := range []engine.PlayerID{0, 2, 3} {
+	for _, p := range []model.PlayerID{0, 2, 3} {
 		if got := g.PoisonCounters(p); got != 0 {
 			t.Errorf("PoisonCounters(%d) = %d, want 0", p, got)
 		}

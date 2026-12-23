@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const (
@@ -32,11 +33,11 @@ func TestRule502_3_GrimMonolithDoesntUntapDuringItsControllersUntapStep(t *testi
 		t.Fatalf("TapForMana(0, Grim Monolith) returned unexpected error: %v", err)
 	}
 	mustTapForMana(t, g, 0, island)
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 3 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 3 {
 		t.Fatalf("ManaInPool(0, colorless) = %d after tapping Grim Monolith, want 3", got)
 	}
 
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 
 	if !isTapped(g, monolith) {
 		t.Error("Grim Monolith is untapped at player 0's next turn, want tapped: it doesn't untap during their untap step")
@@ -45,7 +46,7 @@ func TestRule502_3_GrimMonolithDoesntUntapDuringItsControllersUntapStep(t *testi
 		t.Error("Island is tapped at player 0's next turn, want untapped")
 	}
 	for range 4 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 	if err := g.ActivateAbility(0, monolith, grimMonolithsUntap, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Grim Monolith, {4}) returned unexpected error: %v", err)
@@ -64,22 +65,22 @@ func TestRule502_3_StopColdKeepsTheEnchantedPermanentTapped(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
 	engine.Tap(g, elves)
-	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(engine.TargetObject(elves))}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(model.TargetObject(elves))}, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
 	passAll(g)
 
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	if !isTapped(g, elves) {
 		t.Error("Llanowar Elves enchanted by Stop Cold is untapped at player 0's next turn, want tapped")
 	}
 
 	aura := g.Permanents(0)[len(g.Permanents(0))-1]
-	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(engine.TargetObject(aura))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(aura))}, model.ColorWhite)
 	passAll(g)
 	if !isTapped(g, elves) {
 		t.Error("Llanowar Elves is untapped once Stop Cold is destroyed, before the next untap step, want tapped")
 	}
 
-	mustPassUntil(t, g, 9, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 9, model.StepPrecombatMain)
 	if isTapped(g, elves) {
 		t.Error("Llanowar Elves is tapped at the untap step after Stop Cold is destroyed, want untapped")
 	}
@@ -91,7 +92,7 @@ func TestRule701_26a_StopColdTapsTheEnchantedPermanent(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue)
+	mustCastWith(t, g, 0, stopCold, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlue)
 	passAll(g) // Stop Cold resolves and its trigger goes on the stack
 	passAll(g) // the trigger resolves
 

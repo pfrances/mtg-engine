@@ -6,6 +6,7 @@ import (
 
 	"mtg-engine/engine"
 	"mtg-engine/legality"
+	"mtg-engine/model"
 )
 
 // TestFormatGameIsTheEngineFormatItIsPlayedIn checks the decision of #40: the engine tells constructed and limited apart from neither (100.2a, 100.2b), which only deck construction does.
@@ -15,18 +16,18 @@ func TestFormatGameIsTheEngineFormatItIsPlayedIn(t *testing.T) {
 	tests := []struct {
 		name   string
 		format legality.Format
-		want   engine.Format
+		want   model.Format
 	}{
-		{name: "constructed", format: legality.Constructed, want: engine.FormatNoCommander},
-		{name: "limited", format: legality.Limited, want: engine.FormatNoCommander},
-		{name: "commander", format: legality.Commander, want: engine.FormatCommander},
-		{name: "brawl", format: legality.Brawl, want: engine.FormatBrawl},
-		{name: "standard", format: legality.Standard, want: engine.FormatNoCommander},
-		{name: "pioneer", format: legality.Pioneer, want: engine.FormatNoCommander},
-		{name: "modern", format: legality.Modern, want: engine.FormatNoCommander},
-		{name: "legacy", format: legality.Legacy, want: engine.FormatNoCommander},
-		{name: "vintage", format: legality.Vintage, want: engine.FormatNoCommander},
-		{name: "pauper", format: legality.Pauper, want: engine.FormatNoCommander},
+		{name: "constructed", format: legality.Constructed, want: model.FormatNoCommander},
+		{name: "limited", format: legality.Limited, want: model.FormatNoCommander},
+		{name: "commander", format: legality.Commander, want: model.FormatCommander},
+		{name: "brawl", format: legality.Brawl, want: model.FormatBrawl},
+		{name: "standard", format: legality.Standard, want: model.FormatNoCommander},
+		{name: "pioneer", format: legality.Pioneer, want: model.FormatNoCommander},
+		{name: "modern", format: legality.Modern, want: model.FormatNoCommander},
+		{name: "legacy", format: legality.Legacy, want: model.FormatNoCommander},
+		{name: "vintage", format: legality.Vintage, want: model.FormatNoCommander},
+		{name: "pauper", format: legality.Pauper, want: model.FormatNoCommander},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -16,6 +16,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/model"
 	"mtg-engine/sim"
 )
 
@@ -31,7 +32,7 @@ import (
 func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits bool, checks engine.Checks) *engine.Game {
 	tb.Helper()
 
-	cfg := engine.Config{Format: engine.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
+	cfg := engine.Config{Format: model.FormatCommander, Seed: seed, Catalog: mustCatalog(tb), Checks: checks}
 	if waits {
 		cfg.Chooser = deferring{}
 	}
@@ -424,7 +425,7 @@ func TestChecksDontChangeTheGame(t *testing.T) {
 
 // alive returns the players who haven't lost: the game has come to its end when one is left, or none, as for [sim.Play].
 func alive(g *engine.Game) (n int) {
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
 			n++
 		}
@@ -434,7 +435,7 @@ func alive(g *engine.Game) (n int) {
 
 // lostByDamage reports whether a player has lost the game with no life left.
 func lostByDamage(g *engine.Game) bool {
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		if g.HasLost(p) && g.Life(p) <= 0 {
 			return true
 		}
@@ -451,13 +452,13 @@ func TestSimulatedGameFaults(t *testing.T) {
 	going := func(t *testing.T) *engine.Game {
 		t.Helper()
 
-		return agentGame(t, agentStart(engine.StepPrecombatMain))
+		return agentGame(t, agentStart(model.StepPrecombatMain))
 	}
 	wonWith := func(battlefield ...engine.Permanent) func(*testing.T) *engine.Game {
 		return func(t *testing.T) *engine.Game {
 			t.Helper()
 
-			s := agentStart(engine.StepPrecombatMain, battlefield...)
+			s := agentStart(model.StepPrecombatMain, battlefield...)
 			for p := 1; p < len(s.Players); p++ {
 				s.Players[p].Life = 0
 			}
@@ -532,7 +533,7 @@ func TestSimulatedGameDraws(t *testing.T) {
 	t.Parallel()
 
 	losers := func(n int) *engine.Game {
-		s := agentStart(engine.StepPrecombatMain)
+		s := agentStart(model.StepPrecombatMain)
 		for p := range n {
 			s.Players[len(s.Players)-1-p].Life = 0
 		}

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule700_2_HopeCharmGivesTargetPlayerTwoLife checks 700.2, 119.1: with its second mode, Hope Charm has the player it targets gain 2 life.
@@ -14,7 +15,7 @@ func TestRule700_2_HopeCharmGivesTargetPlayerTwoLife(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 
-	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorWhite)
 	passAll(g)
 
 	if got := g.Life(1); got != 42 {
@@ -37,7 +38,7 @@ func TestRule700_2_HopeCharmDestroysTargetAura(t *testing.T) {
 		t.Fatalf("Attach(Stop Cold, Grizzly Bears) = false, want true")
 	}
 
-	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(engine.TargetObject(stopCold))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(stopCold))}, model.ColorWhite)
 	passAll(g)
 
 	if controls(g, 0, stopCold) {

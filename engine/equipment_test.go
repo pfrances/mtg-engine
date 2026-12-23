@@ -8,21 +8,22 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // equipAbility is the index of the equip ability of Lightning Greaves and Swiftfoot Boots, after the static ability printed before it.
 const equipAbility = 1
 
 // equip has player 0 activate the equip ability of the Equipment, targeting the creature, and returns the error of the activation. The mana pays for the ability.
-func equip(g *engine.Game, equipment, creature engine.ObjectID, mana ...engine.Color) error {
+func equip(g *engine.Game, equipment, creature model.ObjectID, mana ...model.Color) error {
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
 	}
-	return g.ActivateAbility(0, equipment, equipAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(creature))})
+	return g.ActivateAbility(0, equipment, equipAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(creature))})
 }
 
 // mustEquip has player 0 equip the Equipment to the creature and the ability resolve.
-func mustEquip(t *testing.T, g *engine.Game, equipment, creature engine.ObjectID, mana ...engine.Color) {
+func mustEquip(t *testing.T, g *engine.Game, equipment, creature model.ObjectID, mana ...model.Color) {
 	t.Helper()
 
 	if err := equip(g, equipment, creature, mana...); err != nil {
@@ -32,10 +33,10 @@ func mustEquip(t *testing.T, g *engine.Game, equipment, creature engine.ObjectID
 }
 
 // mustCastBears has player 0 cast Grizzly Bears and the spell resolve, and returns the creature, which came under their control this turn.
-func mustCastBears(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustCastBears(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorColorless)
 	mustResolveStack(t, g)
 	ps := g.Permanents(0)
 	return ps[len(ps)-1]
@@ -47,9 +48,9 @@ func TestRule702_6a_EquipAttachesTheEquipmentToTheCreatureItTargets(t *testing.T
 
 	tests := []struct {
 		equipment string
-		mana      []engine.Color
+		mana      []model.Color
 	}{
-		{equipment: "Swiftfoot Boots", mana: []engine.Color{engine.ColorColorless}},
+		{equipment: "Swiftfoot Boots", mana: []model.Color{model.ColorColorless}},
 		{equipment: "Lightning Greaves"},
 	}
 	for _, tc := range tests {
@@ -101,10 +102,10 @@ func TestRule702_6a_EquipTargetsACreatureYouControl(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		target func(g *engine.Game) engine.ObjectID
+		target func(g *engine.Game) model.ObjectID
 	}{
-		{name: "opponents_creature", target: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 1, "Grizzly Bears") }},
-		{name: "land", target: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 0, "Island") }},
+		{name: "opponents_creature", target: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 1, "Grizzly Bears") }},
+		{name: "land", target: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 0, "Island") }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -130,17 +131,17 @@ func TestRule701_3c_EquippingAnotherCreatureMovesTheEquipment(t *testing.T) {
 	first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
-	mustEquip(t, g, gear, first, engine.ColorColorless)
+	mustEquip(t, g, gear, first, model.ColorColorless)
 
-	mustEquip(t, g, gear, second, engine.ColorColorless)
+	mustEquip(t, g, gear, second, model.ColorColorless)
 
 	if got := g.AttachedTo(gear); got != second {
 		t.Errorf("AttachedTo(Swiftfoot Boots) after equipping the second Grizzly Bears = %d, want %d", got, second)
 	}
-	if engine.HasKeyword(g, first, engine.KeywordHaste) {
+	if engine.HasKeyword(g, first, model.KeywordHaste) {
 		t.Errorf("the first Grizzly Bears has haste once Swiftfoot Boots equip the second one, want none")
 	}
-	if !engine.HasKeyword(g, second, engine.KeywordHaste) {
+	if !engine.HasKeyword(g, second, model.KeywordHaste) {
 		t.Errorf("the second Grizzly Bears has no haste while equipped with Swiftfoot Boots, want haste")
 	}
 }
@@ -153,15 +154,15 @@ func TestRule701_3b_EquippingTheEquippedCreatureDoesNothing(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
-	mustEquip(t, g, gear, bears, engine.ColorColorless)
+	mustEquip(t, g, gear, bears, model.ColorColorless)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 
-	mustEquip(t, g, gear, bears, engine.ColorColorless)
+	mustEquip(t, g, gear, bears, model.ColorColorless)
 
 	if got := g.AttachedTo(gear); got != bears {
 		t.Errorf("AttachedTo(Swiftfoot Boots) = %d, want Grizzly Bears (%d)", got, bears)
 	}
-	if engine.HasKeyword(g, bears, engine.KeywordHexproof) || engine.HasKeyword(g, bears, engine.KeywordHaste) {
+	if engine.HasKeyword(g, bears, model.KeywordHexproof) || engine.HasKeyword(g, bears, model.KeywordHaste) {
 		t.Errorf("Grizzly Bears equipped again with Swiftfoot Boots under Dress Down has hexproof or haste, want none")
 	}
 }
@@ -173,7 +174,7 @@ func TestRule301_5c_AnEquipmentStaysUnattachedWhenItsCreatureLeaves(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	own := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	boots := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
-	mustEquip(t, g, boots, own, engine.ColorColorless)
+	mustEquip(t, g, boots, own, model.ColorColorless)
 
 	engine.ExilePermanent(g, own)
 
@@ -191,8 +192,8 @@ func TestRule701_3d_WhatIsAttachedToEachCreatureLeavingTogetherBecomesUnattached
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	creatures := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
-	equipment := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots"), engine.PutOntoBattlefield(g, 0, "Lightning Greaves")}
+	creatures := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")}
+	equipment := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots"), engine.PutOntoBattlefield(g, 0, "Lightning Greaves")}
 	for i, e := range equipment {
 		mustAttach(t, g, e, creatures[i])
 	}
@@ -222,7 +223,7 @@ func TestRule301_5d_ChangingControlOfTheCreatureDoesntUnattachTheEquipment(t *te
 	passAll(g)
 	mustEquip(t, g, gear, bears)
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 	if !controls(g, 1, bears) || !controls(g, 0, gear) {
 		t.Fatalf("Permanents(0) = %q, Permanents(1) = %q, want Lightning Greaves under player 0 and Grizzly Bears back under player 1", permanentNames(g, 0), permanentNames(g, 1))
@@ -230,7 +231,7 @@ func TestRule301_5d_ChangingControlOfTheCreatureDoesntUnattachTheEquipment(t *te
 	if got := g.AttachedTo(gear); got != bears {
 		t.Errorf("AttachedTo(Lightning Greaves) after the creature returned to its owner = %d, want Grizzly Bears (%d)", got, bears)
 	}
-	if !engine.HasKeyword(g, bears, engine.KeywordShroud) {
+	if !engine.HasKeyword(g, bears, model.KeywordShroud) {
 		t.Errorf("Grizzly Bears has no shroud while equipped with Lightning Greaves under another player's control, want shroud")
 	}
 }
@@ -242,9 +243,9 @@ func TestRule702_10b_AnEquippedCreatureWithHasteAttacksAsItEntered(t *testing.T)
 
 	tests := []struct {
 		equipment string
-		mana      []engine.Color
+		mana      []model.Color
 	}{
-		{equipment: "Swiftfoot Boots", mana: []engine.Color{engine.ColorColorless}},
+		{equipment: "Swiftfoot Boots", mana: []model.Color{model.ColorColorless}},
 		{equipment: "Lightning Greaves"},
 	}
 	for _, tc := range tests {
@@ -286,12 +287,12 @@ func TestRule702_18a_AnEquippedCreatureCanBeTargetedAsTheEquipmentSays(t *testin
 
 	tests := []struct {
 		equipment    string
-		mana         []engine.Color
+		mana         []model.Color
 		wantOwner    bool
 		wantOpponent bool
 	}{
 		{equipment: "Lightning Greaves"},
-		{equipment: "Swiftfoot Boots", mana: []engine.Color{engine.ColorColorless}, wantOwner: true},
+		{equipment: "Swiftfoot Boots", mana: []model.Color{model.ColorColorless}, wantOwner: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.equipment, func(t *testing.T) {
@@ -326,10 +327,10 @@ func TestRule613_7e_AnEquipmentAttachedAfterAnEffectThatRemovesAbilitiesGrantsIt
 		g := mustNewGameInMainPhase(t)
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		boots := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
-		mustEquip(t, g, boots, bears, engine.ColorColorless)
+		mustEquip(t, g, boots, bears, model.ColorColorless)
 		engine.PutOntoBattlefield(g, 1, "Dress Down")
 
-		if engine.HasKeyword(g, bears, engine.KeywordHexproof) || engine.HasKeyword(g, bears, engine.KeywordHaste) {
+		if engine.HasKeyword(g, bears, model.KeywordHexproof) || engine.HasKeyword(g, bears, model.KeywordHaste) {
 			t.Errorf("Grizzly Bears equipped before Dress Down entered has hexproof or haste, want none")
 		}
 	})
@@ -340,9 +341,9 @@ func TestRule613_7e_AnEquipmentAttachedAfterAnEffectThatRemovesAbilitiesGrantsIt
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		boots := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
 		engine.PutOntoBattlefield(g, 1, "Dress Down")
-		mustEquip(t, g, boots, bears, engine.ColorColorless)
+		mustEquip(t, g, boots, bears, model.ColorColorless)
 
-		if !engine.HasKeyword(g, bears, engine.KeywordHexproof) || !engine.HasKeyword(g, bears, engine.KeywordHaste) {
+		if !engine.HasKeyword(g, bears, model.KeywordHexproof) || !engine.HasKeyword(g, bears, model.KeywordHaste) {
 			t.Errorf("Grizzly Bears equipped after Dress Down entered has no hexproof or haste, want both")
 		}
 	})
@@ -353,11 +354,11 @@ func TestRule613_7e_AnEquipmentAttachedAfterAnEffectThatRemovesAbilitiesGrantsIt
 		first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		boots := engine.PutOntoBattlefield(g, 0, "Swiftfoot Boots")
-		mustEquip(t, g, boots, first, engine.ColorColorless)
+		mustEquip(t, g, boots, first, model.ColorColorless)
 		engine.PutOntoBattlefield(g, 1, "Dress Down")
-		mustEquip(t, g, boots, second, engine.ColorColorless)
+		mustEquip(t, g, boots, second, model.ColorColorless)
 
-		if !engine.HasKeyword(g, second, engine.KeywordHexproof) {
+		if !engine.HasKeyword(g, second, model.KeywordHexproof) {
 			t.Errorf("Grizzly Bears that Swiftfoot Boots moved to after Dress Down entered has no hexproof, want hexproof")
 		}
 	})
@@ -372,7 +373,7 @@ func TestRule704_5n_AnEquipmentThatBecomesACreatureIsUnattached(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gear := engine.PutOntoBattlefield(g, 0, "Lightning Greaves")
 	mustEquip(t, g, gear, bears)
-	if !engine.HasKeyword(g, bears, engine.KeywordShroud) {
+	if !engine.HasKeyword(g, bears, model.KeywordShroud) {
 		t.Fatalf("Grizzly Bears has no shroud while equipped with Lightning Greaves, want shroud")
 	}
 
@@ -382,7 +383,7 @@ func TestRule704_5n_AnEquipmentThatBecomesACreatureIsUnattached(t *testing.T) {
 	if got := g.AttachedTo(gear); got != 0 {
 		t.Errorf("AttachedTo(Lightning Greaves) as a creature = %d, want 0", got)
 	}
-	if engine.HasKeyword(g, bears, engine.KeywordHaste) || engine.HasKeyword(g, bears, engine.KeywordShroud) {
+	if engine.HasKeyword(g, bears, model.KeywordHaste) || engine.HasKeyword(g, bears, model.KeywordShroud) {
 		t.Errorf("Grizzly Bears has haste or shroud once Lightning Greaves is a creature, want none")
 	}
 }
@@ -403,13 +404,13 @@ func TestRule702_6a_EquipDoesNothingWhenItsTargetLeavesBeforeItResolves(t *testi
 	}
 	g.PassPriority() // player 0 passes priority, and player 1 responds
 
-	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(second))}, engine.ColorWhite)
+	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(second))}, model.ColorWhite)
 	mustResolveStack(t, g)
 
 	if got := g.AttachedTo(gear); got != first {
 		t.Errorf("AttachedTo(Lightning Greaves) after its equip target was exiled = %d, want the first Grizzly Bears (%d)", got, first)
 	}
-	if engine.HasKeyword(g, first, engine.KeywordHaste) || engine.HasKeyword(g, first, engine.KeywordShroud) {
+	if engine.HasKeyword(g, first, model.KeywordHaste) || engine.HasKeyword(g, first, model.KeywordShroud) {
 		t.Errorf("the first Grizzly Bears has haste or shroud under Dress Down, want none: Lightning Greaves keeps its timestamp, earlier than Dress Down's (613.7e)")
 	}
 }
@@ -431,7 +432,7 @@ func TestRule301_5c_AnEquipmentThatsACreatureCantBeEquippedByItsOwnAbility(t *te
 	if got := g.AttachedTo(gear); got != 0 {
 		t.Errorf("AttachedTo(Lightning Greaves) as a creature after its equip ability = %d, want 0", got)
 	}
-	if engine.HasKeyword(g, bears, engine.KeywordShroud) {
+	if engine.HasKeyword(g, bears, model.KeywordShroud) {
 		t.Errorf("Grizzly Bears has shroud from Lightning Greaves that is a creature, want none")
 	}
 }

@@ -13,11 +13,11 @@ func TestRule603_6a_KnightLuminaryCreatesAWhiteHumanSoldierWhenItEnters(t *testi
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g) // the spell, then its enters trigger
 
 	mine := g.Permanents(0)
-	i := slices.IndexFunc(mine, func(id engine.ObjectID) bool { return g.Name(id) != "Knight Luminary" })
+	i := slices.IndexFunc(mine, func(id model.ObjectID) bool { return g.Name(id) != "Knight Luminary" })
 	if i < 0 {
 		t.Fatalf("Permanents(0) = %v, want a token besides Knight Luminary", names(g, mine))
 	}

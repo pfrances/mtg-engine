@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule903_7_CommanderPlayersStartAt40Life checks 903.7: each player in a Commander game sets their life total to 40.
@@ -12,7 +13,7 @@ func TestRule903_7_CommanderPlayersStartAt40Life(t *testing.T) {
 
 	g := mustNewGame(t, 4)
 
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		if got := g.Life(p); got != 40 {
 			t.Errorf("Life(%d) = %d, want 40", p, got)
 		}
@@ -64,8 +65,8 @@ func TestRule704_3_StateBasedActionsBeforeEachPriority(t *testing.T) {
 	}
 	g.PassPriority() // player 1
 	g.PassPriority() // player 2
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() before player 3 passed = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() before player 3 passed = %v, want %v", got, model.StepPrecombatMain)
 	}
 }
 
@@ -91,7 +92,7 @@ func TestRule117_3c_StateBasedActionsBeforeTheActorGetsPriorityBack(t *testing.T
 		{name: "cast_spell_at_0_life", act: func(g *engine.Game) error {
 			engine.SetLife(g, 0, 0)
 			engine.PutInHand(g, 0, "Sol Ring")
-			engine.AddMana(g, 0, engine.ColorColorless)
+			engine.AddMana(g, 0, model.ColorColorless)
 			return g.CastSpell(0, inHand(t, g, 0, "Sol Ring"), engine.CastChoices{})
 		}},
 	}

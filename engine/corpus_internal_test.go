@@ -55,14 +55,14 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 	PutOntoBattlefield(g, 3, "Atraxa, Praetors' Voice")
 	PutOntoBattlefield(g, 3, "Phyrexian Arena")
 	charm := PutInHand(g, 0, "Hope Charm")[0]
-	AddMana(g, 0, ColorWhite)
-	if err := g.CastSpell(0, charm, CastChoices{Modes: []int{1}, Targets: [][]Target{{{Player: 2}}}}); err != nil {
+	AddMana(g, 0, model.ColorWhite)
+	if err := g.CastSpell(0, charm, CastChoices{Modes: []int{1}, Targets: [][]model.Target{{{Player: 2}}}}); err != nil {
 		t.Fatalf("CastSpell(Hope Charm) returned unexpected error: %v", err)
 	}
 	told()
 	blessing := PutInHand(g, 0, "Shieldmate's Blessing")[0]
-	AddMana(g, 0, ColorWhite)
-	if err := g.CastSpell(0, blessing, CastChoices{Targets: [][]Target{{{Object: rotpriest}}}}); err != nil {
+	AddMana(g, 0, model.ColorWhite)
+	if err := g.CastSpell(0, blessing, CastChoices{Targets: [][]model.Target{{{Object: rotpriest}}}}); err != nil {
 		t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
 	}
 	told()
@@ -86,10 +86,10 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 }
 
 // mustDeclare has the player attack with every creature that can, the last player still in the game while they are, or else the next one, and block with none.
-func mustDeclare(t *testing.T, g *Game, p PlayerID) {
+func mustDeclare(t *testing.T, g *Game, p model.PlayerID) {
 	t.Helper()
 
-	if g.turn.Step() != StepDeclareAttackers {
+	if g.turn.Step() != model.StepDeclareAttackers {
 		if err := g.DeclareBlockers(p, nil); err != nil {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
@@ -118,12 +118,12 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 	g := mustCorpusGame(t, chooser, 5)
 	told := func() { at(g, fmt.Sprintf("turn %d %v", g.turn.Number(), g.turn.Step())) }
 	passTo := func(turn int) {
-		for g.turn.Number() != turn || g.turn.Step() != StepPrecombatMain {
+		for g.turn.Number() != turn || g.turn.Step() != model.StepPrecombatMain {
 			g.PassPriority()
 			told()
 		}
 	}
-	resolve := func(p PlayerID, name string, effect func(model.Ctx)) {
+	resolve := func(p model.PlayerID, name string, effect func(model.Ctx)) {
 		card := model.Instant(model.CopiableValues{Name: name, Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(effect)}}})
 		if err := g.CastSpell(p, PutCardInHand(g, p, card), CastChoices{}); err != nil {
 			t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
@@ -135,8 +135,8 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		}
 	}
 	passTo(2) // player 1's
-	var bears []ObjectID
-	for _, p := range []PlayerID{0, 3, 4} {
+	var bears []model.ObjectID
+	for _, p := range []model.PlayerID{0, 3, 4} {
 		bears = append(bears, PutOntoBattlefield(g, p, "Grizzly Bears"), PutOntoBattlefield(g, p, "Grizzly Bears"))
 	}
 	PutInGraveyard(g, 0, "Grizzly Bears")
@@ -170,7 +170,7 @@ func mustPlayStartAfterLeavers(t *testing.T, chooser Chooser, at func(g *Game, w
 
 	alive := PlayerStart{Life: 20, Library: slices.Repeat([]string{"Island"}, 10)}
 	dead := PlayerStart{Library: alive.Library}
-	g, err := NewGameAt(mustCorpusConfig(t, chooser), Start{Turn: 2, Active: 1, Step: StepUpkeep, Players: []PlayerStart{alive, dead, dead, alive},
+	g, err := NewGameAt(mustCorpusConfig(t, chooser), Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []PlayerStart{alive, dead, dead, alive},
 		Battlefield: []Permanent{{Card: "Grizzly Bears", Owner: 3, EnteredUnder: 3, SummoningSick: true}}})
 	if err != nil {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
@@ -189,7 +189,7 @@ func mustCorpusGame(t *testing.T, chooser Chooser, n int) *Game {
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
-	for g.turn.Step() != StepPrecombatMain {
+	for g.turn.Step() != model.StepPrecombatMain {
 		g.PassPriority()
 	}
 	return g
@@ -204,7 +204,7 @@ func mustCorpusConfig(t *testing.T, chooser Chooser) Config {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	checks := Checks{Replay: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
-	return Config{Format: FormatNoCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
+	return Config{Format: model.FormatNoCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
 }
 
 // state is a game of the corpus as it was at some time.
@@ -240,7 +240,7 @@ func mustCorpus(t *testing.T) []state {
 
 	batch := mustFingerprintedGame(t)
 	batch.batch.Begin()
-	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
@@ -250,7 +250,7 @@ func mustCorpus(t *testing.T) []state {
 	pending := mustFingerprintedGame(t)
 	PutOntoBattlefield(pending, 0, "Zulaport Cutthroat")
 	PutIntoGraveyard(pending, PutOntoBattlefield(pending, 0, "Grizzly Bears"))
-	PutCounters(pending, PutOntoBattlefield(pending, 1, "Grizzly Bears"), CounterKindMinusOneMinusOne, 2)
+	PutCounters(pending, PutOntoBattlefield(pending, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 	if pending.triggers.WaitingCount() == 0 {
 		t.Fatal("no trigger is pending in the state built for one")
 	}
@@ -269,13 +269,13 @@ func mustCorpus(t *testing.T) []state {
 	full := mustFingerprintedGame(t)
 	PutInHand(full, 0, slices.Repeat([]string{"Island"}, 8)...)
 	PutOntoBattlefield(full, 0, "Bedrock Tortoise")
-	AddMana(full, 0, ColorWhite)
+	AddMana(full, 0, model.ColorWhite)
 	full.players.PlayedLand(1)
 	out := PutOntoBattlefield(full, 0, "Grizzly Bears")
 	full.objects.MarkDamage(full.Permanents(0)[0], 1)
 	full.objects.MarkDamage(full.Permanents(0)[1], 1)
 	full.objects.MarkDamage(out, 1)
-	Simultaneously(full, func() { phasing.PhaseOut((*phasingPort)(full), []ObjectID{out}) })
+	Simultaneously(full, func() { phasing.PhaseOut((*phasingPort)(full), []model.ObjectID{out}) })
 	pump(full, full.Permanents(0)[0], 0, model.UntilEndOfYourNextTurn) // not at this turn's cleanup step, as it began during it
 	add("a turn with much to end", full)
 
@@ -284,8 +284,8 @@ func mustCorpus(t *testing.T) []state {
 	gone := mustCorpusGame(t, DefaultChooser{}, 3)
 	taken, pumped := PutOntoBattlefield(gone, 0, "Grizzly Bears"), PutOntoBattlefield(gone, 0, "Grizzly Bears")
 	Create(gone, taken, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{taken}, Mods: []model.Mod{model.GainControl{}}})
-	Simultaneously(gone, func() { phasing.PhaseOut((*phasingPort)(gone), []ObjectID{taken}) })
-	for _, p := range []PlayerID{1, 2} {
+	Simultaneously(gone, func() { phasing.PhaseOut((*phasingPort)(gone), []model.ObjectID{taken}) })
+	for _, p := range []model.PlayerID{1, 2} {
 		pump(gone, pumped, p, model.UntilYourNextTurn)
 		pump(gone, pumped, p, model.UntilEndOfYourNextTurn)
 	}
@@ -299,7 +299,7 @@ func mustCorpus(t *testing.T) []state {
 	// A combat with a single attacker, whose blockers are declared next (508.8).
 	lone := mustCorpusGame(t, DefaultChooser{}, 2)
 	attacker := PutOntoBattlefield(lone, 0, "Grizzly Bears")
-	for lone.turn.Step() != StepDeclareAttackers {
+	for lone.turn.Step() != model.StepDeclareAttackers {
 		lone.PassPriority()
 	}
 	if err := lone.DeclareAttackers(0, []Attack{{Attacker: attacker, Defender: 1}}); err != nil {
@@ -309,14 +309,14 @@ func mustCorpus(t *testing.T) []state {
 
 	// A cleanup step of the second turn in which players receive priority, as a state-based action was performed in it (514.3a).
 	cleanup := mustCorpusGame(t, DefaultChooser{}, 2)
-	for cleanup.turn.Number() != 2 || cleanup.turn.Step() != StepEnd {
+	for cleanup.turn.Number() != 2 || cleanup.turn.Step() != model.StepEnd {
 		cleanup.PassPriority() // before any creature is there to attack with
 	}
 	cutthroat := PutOntoBattlefield(cleanup, 0, "Zulaport Cutthroat")
 	cleanup.PassPriority()
-	PutCounters(cleanup, cutthroat, CounterKindMinusOneMinusOne, 1) // after the last check before the cleanup step
+	PutCounters(cleanup, cutthroat, model.CounterKindMinusOneMinusOne, 1) // after the last check before the cleanup step
 	cleanup.PassPriority()
-	if cleanup.turn.Step() != StepCleanup {
+	if cleanup.turn.Step() != model.StepCleanup {
 		t.Fatalf("the state built in a cleanup step is at %v", cleanup.turn.Step())
 	}
 	add("priority in a cleanup step", cleanup)
@@ -324,7 +324,7 @@ func mustCorpus(t *testing.T) []state {
 	// The same step once its stack is empty, with damage and an effect of this turn to end: another cleanup step follows it (514.3a).
 	cleanup.PassPriority()
 	cleanup.PassPriority()
-	if cleanup.turn.Step() != StepCleanup || len(cleanup.objects.Stack()) > 0 {
+	if cleanup.turn.Step() != model.StepCleanup || len(cleanup.objects.Stack()) > 0 {
 		t.Fatalf("the state built in a cleanup step is at %v with %d objects on the stack", cleanup.turn.Step(), len(cleanup.objects.Stack()))
 	}
 	damaged := PutOntoBattlefield(cleanup, 0, "Grizzly Bears")
@@ -336,7 +336,7 @@ func mustCorpus(t *testing.T) []state {
 	unnoticed := mustCorpusGame(t, DefaultChooser{}, 3)
 	dying := PutOntoBattlefield(unnoticed, 0, "Grizzly Bears")
 	mustPassToEndStep(unnoticed)
-	PutCounters(unnoticed, dying, CounterKindMinusOneMinusOne, 2)
+	PutCounters(unnoticed, dying, model.CounterKindMinusOneMinusOne, 2)
 	add("a state-based action alone", unnoticed)
 
 	// A control effect that ends as the next turn begins, which is noted as of that turn (611.2a, 302.6).
@@ -350,7 +350,7 @@ func mustCorpus(t *testing.T) []state {
 	away := mustCorpusGame(t, DefaultChooser{}, 2)
 	sleeper := PutOntoBattlefield(away, 0, "Grizzly Bears")
 	Tap(away, sleeper)
-	Simultaneously(away, func() { phasing.PhaseOut((*phasingPort)(away), []ObjectID{sleeper}) })
+	Simultaneously(away, func() { phasing.PhaseOut((*phasingPort)(away), []model.ObjectID{sleeper}) })
 	add("tapped and phased out", away)
 
 	// A hand over its maximum size, which it has none of until the turn ends: it is discarded from before that effect ends (514.1, 514.2).
@@ -394,7 +394,7 @@ func layeredStates(t *testing.T) []state {
 	PutInGraveyard(granted, 0, "Nightmare")
 	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
 	PutInGraveyard(granted, 1, "Grizzly Bears")
-	zonechange.Move((*zoneChangesPort)(granted), objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 0}})
+	zonechange.Move((*zoneChangesPort)(granted), objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 0}})
 
 	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
 	removed := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -440,9 +440,9 @@ func layeredStates(t *testing.T) []state {
 	bestowed := mustCorpusGame(t, DefaultChooser{}, 2)
 	host := PutOntoBattlefield(bestowed, 0, "Grizzly Bears")
 	rollicker := PutInHand(bestowed, 0, "Nyxborn Rollicker")[0]
-	AddMana(bestowed, 0, ColorRed)
-	AddMana(bestowed, 0, ColorRed)
-	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]Target{{{Object: host}}}}
+	AddMana(bestowed, 0, model.ColorRed)
+	AddMana(bestowed, 0, model.ColorRed)
+	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
 	if err := bestowed.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}
@@ -458,13 +458,13 @@ func layeredStates(t *testing.T) []state {
 	// A permanent phased out with the Aura that gives control of it (702.26g), and one a later resolution gives to another (613.7).
 	phased := mustCorpusGame(t, DefaultChooser{}, 3)
 	alone, both := PutOntoBattlefield(phased, 0, "Grizzly Bears"), PutOntoBattlefield(phased, 0, "Grizzly Bears")
-	for _, id := range []ObjectID{alone, both} {
+	for _, id := range []model.ObjectID{alone, both} {
 		if !Attach(phased, PutOntoBattlefield(phased, 1, "Control Magic"), id) {
 			t.Fatal("Control Magic isn't attached in the state built for phasing")
 		}
 	}
 	Create(phased, both, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{both}, Mods: []model.Mod{model.GainControl{}}})
-	Simultaneously(phased, func() { phasing.PhaseOut((*phasingPort)(phased), []ObjectID{alone, both}) })
+	Simultaneously(phased, func() { phasing.PhaseOut((*phasingPort)(phased), []model.ObjectID{alone, both}) })
 
 	return []state{
 		{name: "abilities granted", game: granted},
@@ -500,7 +500,7 @@ func combatStates(t *testing.T) []state {
 	brute := PutOntoBattlefield(g, 0, "Boggart Brute")
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
 	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
-	PutCounters(g, walker, CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
+	PutCounters(g, walker, model.CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
 	spider := PutOntoBattlefield(g, 1, "Giant Spider")
 	first, second := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears")
 	fourth := PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -541,7 +541,7 @@ func combatStates(t *testing.T) []state {
 
 	// The first of two combat damage steps (510.4), in which players receive priority.
 	between := g.Clone()
-	for between.turn.Step() != StepCombatDamage {
+	for between.turn.Step() != model.StepCombatDamage {
 		between.PassPriority()
 	}
 	add("between the combat damage steps", between)
@@ -562,7 +562,7 @@ func combatStates(t *testing.T) []state {
 	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()
 	stopped.batch.Begin()
-	for _, id := range []ObjectID{bears, spider, walker} {
+	for _, id := range []model.ObjectID{bears, spider, walker} {
 		Create(stopped, id, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{
 			model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}},
 		}})
@@ -587,19 +587,19 @@ func counterStates(t *testing.T) []state {
 	// in APNAP order (616.1, 101.4); keyword counters (122.1b); permanents and players with counters to proliferate, twice for player 0 (701.34a, Tekuthal).
 	g := mustCorpusGame(t, DefaultChooser{}, 3)
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	PutCounters(g, bears, CounterKindPlusOnePlusOne, 1)
-	PutCounters(g, bears, CounterKindFlying, 1)
-	PutCounters(g, PutOntoBattlefield(g, 0, "Hill Giant"), CounterKindFirstStrike, 2)
+	PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
+	PutCounters(g, bears, model.CounterKindFlying, 1)
+	PutCounters(g, PutOntoBattlefield(g, 0, "Hill Giant"), model.CounterKindFirstStrike, 2)
 	PutOntoBattlefield(g, 0, "Vorinclex, Monstrous Raider")
 	PutOntoBattlefield(g, 0, "Tekuthal, Inquiry Dominus")
 	PutOntoBattlefield(g, 1, "Melira, Sylvok Outcast")
 	PutOntoBattlefield(g, 1, "Conclave Mentor")
-	PutCounters(g, PutOntoBattlefield(g, 1, "Grizzly Bears"), CounterKindMinusOneMinusOne, 1)
-	PutCounters(g, PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting"), CounterKindLoyalty, 5)
+	PutCounters(g, PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 1)
+	PutCounters(g, PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting"), model.CounterKindLoyalty, 5)
 	PutOntoBattlefield(g, 2, "Conclave Mentor")
-	PutCounters(g, PutOntoBattlefield(g, 2, "Grizzly Bears"), CounterKindPlusOnePlusOne, 2)
-	for p := range PlayerID(3) {
-		g.players.AddCounters(p, CounterKindPoison, int(p)+1)
+	PutCounters(g, PutOntoBattlefield(g, 2, "Grizzly Bears"), model.CounterKindPlusOnePlusOne, 2)
+	for p := range model.PlayerID(3) {
+		g.players.AddCounters(p, model.CounterKindPoison, int(p)+1)
 	}
 
 	// A player with counters has left: they aren't among those to proliferate (800.4).
@@ -625,20 +625,20 @@ func damageStates(t *testing.T) []state {
 	PutOntoBattlefield(g, 1, "Grizzly Bears")
 	giant := PutOntoBattlefield(g, 1, "Hill Giant")
 	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
-	PutCounters(g, walker, CounterKindLoyalty, 3)
+	PutCounters(g, walker, model.CounterKindLoyalty, 3)
 	PutOntoBattlefield(g, 2, "Twinflame Tyrant")
 	risen := PutOntoBattlefield(g, 2, "Vraska, Betrayal's Sting")
-	PutCounters(g, risen, CounterKindLoyalty, 4)
+	PutCounters(g, risen, model.CounterKindLoyalty, 4)
 	Create(g, risen, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{risen}, Mods: []model.Mod{
 		model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 4, Toughness: 4})},
 	}})
 
 	// Shields that prevent the next damage to players and to a creature, of which the damage of several sources at once asks which is prevented (615.7), in APNAP order (101.4).
 	shielded := g.Clone()
-	for _, target := range []Target{{Player: 1}, {Player: 2}, {Object: giant}} {
+	for _, target := range []model.Target{{Player: 1}, {Player: 2}, {Object: giant}} {
 		blessing := PutInHand(shielded, 0, "Shieldmate's Blessing")[0]
-		AddMana(shielded, 0, ColorWhite)
-		if err := shielded.CastSpell(0, blessing, CastChoices{Targets: [][]Target{{target}}}); err != nil {
+		AddMana(shielded, 0, model.ColorWhite)
+		if err := shielded.CastSpell(0, blessing, CastChoices{Targets: [][]model.Target{{target}}}); err != nil {
 			t.Fatalf("CastSpell(Shieldmate's Blessing) returned unexpected error: %v", err)
 		}
 		shielded.PassPriority()
@@ -692,9 +692,9 @@ func settlingStates(t *testing.T) []state {
 	host := PutOntoBattlefield(hosts, 0, "Grizzly Bears")
 	PutOntoBattlefield(hosts, 0, "Zulaport Cutthroat")
 	rollicker := PutInHand(hosts, 0, "Nyxborn Rollicker")[0]
-	AddMana(hosts, 0, ColorRed)
-	AddMana(hosts, 0, ColorRed)
-	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]Target{{{Object: host}}}}
+	AddMana(hosts, 0, model.ColorRed)
+	AddMana(hosts, 0, model.ColorRed)
+	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
 	if err := hosts.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}
@@ -704,15 +704,15 @@ func settlingStates(t *testing.T) []state {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
 	hosts.batch.Begin()
-	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
 	// so that the permanents are exiled once the effects end (800.4c, 702.26n).
 	lent := mustCorpusGame(t, DefaultChooser{}, 3)
-	var given []ObjectID
+	var given []model.ObjectID
 	for range 2 {
 		PutInGraveyard(lent, 0, "Grizzly Bears")
-		zonechange.Move((*zoneChangesPort)(lent), objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+		zonechange.Move((*zoneChangesPort)(lent), objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
 		id := lent.objects.Battlefield()[len(lent.objects.Battlefield())-1]
 		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
@@ -728,10 +728,10 @@ func settlingStates(t *testing.T) []state {
 	// that triggers on it leaving; an enchantment would have what is exiled go to the graveyard instead, which it no longer does once it has left (614.4).
 	watched := mustCorpusGame(t, DefaultChooser{}, 3)
 	PutCardOntoBattlefield(watched, 0, exileToGraveyardCard())
-	var lentOut []ObjectID
+	var lentOut []model.ObjectID
 	// An anthem is exiled before the creatures it pumps, whose last known information is taken while it is still there (608.2h).
-	for _, id := range []ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
-		zonechange.Move((*zoneChangesPort)(watched), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: 2}})
+	for _, id := range []model.ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
+		zonechange.Move((*zoneChangesPort)(watched), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
 		id := watched.objects.Battlefield()[len(watched.objects.Battlefield())-1]
 		Create(watched, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		lentOut = append(lentOut, id)
@@ -823,7 +823,7 @@ func powerOfCard(name, target, read string) *model.OracleCard {
 
 // mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
 func mustPassToEndStep(g *Game) {
-	for g.turn.Step() != StepEnd {
+	for g.turn.Step() != model.StepEnd {
 		if p, ok := g.DeclaringPlayer(); ok {
 			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
 			continue
@@ -833,7 +833,7 @@ func mustPassToEndStep(g *Game) {
 }
 
 // pump has the object get +1/+1 for the duration, by an effect of player you's.
-func pump(g *Game, id ObjectID, you PlayerID, until model.Duration) {
+func pump(g *Game, id model.ObjectID, you model.PlayerID, until model.Duration) {
 	Create(g, id, you, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
 }
 

@@ -28,15 +28,15 @@ func newBenchBoard(b *testing.B) *engine.Game {
 	if err != nil {
 		b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 	}
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		for _, name := range boardPermanents {
 			engine.PutOntoBattlefield(g, p, name)
 		}
 	}
 	passAll(g) // upkeep
 	passAll(g) // draw
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		b.Fatalf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		b.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
 	return g
 }
@@ -44,8 +44,8 @@ func newBenchBoard(b *testing.B) *engine.Game {
 // BenchmarkCharacteristics reads the power and toughness of every permanent on a 4-player board of 15 permanents each.
 func BenchmarkCharacteristics(b *testing.B) {
 	g := newBenchBoard(b)
-	var permanents []engine.ObjectID
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	var permanents []model.ObjectID
+	for p := range model.PlayerID(g.PlayerCount()) {
 		permanents = append(permanents, g.Permanents(p)...)
 	}
 	b.ReportAllocs()
@@ -62,18 +62,18 @@ func BenchmarkCharacteristics(b *testing.B) {
 // four effects modifying power and toughness apply, to the creatures that survived them.
 func BenchmarkCharacteristicsWithEffects(b *testing.B) {
 	g := newBenchBoard(b)
-	mustCastWith(b, g, 0, "Toxic Deluge", engine.CastChoices{X: 1}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(b, g, 0, "Toxic Deluge", engine.CastChoices{X: 1}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 { // the spell, then the triggers of Zulaport Cutthroat
 		passAll(g)
 	}
 	engine.GivePoisonCounters(g, 2, 1)
 	engine.GivePoisonCounters(g, 3, 2)
-	mustCastWith(b, g, 0, "Phyresis Outbreak", engine.CastChoices{}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(b, g, 0, "Phyresis Outbreak", engine.CastChoices{}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
 		passAll(g)
 	}
-	var permanents []engine.ObjectID
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	var permanents []model.ObjectID
+	for p := range model.PlayerID(g.PlayerCount()) {
 		permanents = append(permanents, g.Permanents(p)...)
 	}
 	for _, id := range g.Permanents(3) {
@@ -113,7 +113,7 @@ func BenchmarkClone(b *testing.B) {
 func BenchmarkTriggers(b *testing.B) {
 	for name, inGraveyard := range map[string]string{"nothing_functions_in_graveyards": "Grizzly Bears", "something_does": "Voidwing Hybrid"} {
 		b.Run(name, func(b *testing.B) {
-			newBoard := func(b *testing.B) (g *engine.Game, creature engine.ObjectID) {
+			newBoard := func(b *testing.B) (g *engine.Game, creature model.ObjectID) {
 				b.Helper()
 
 				cfg := engine.Config{Catalog: mustCatalog(b)}
@@ -125,7 +125,7 @@ func BenchmarkTriggers(b *testing.B) {
 				if err != nil {
 					b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 				}
-				for p := range engine.PlayerID(g.PlayerCount()) {
+				for p := range model.PlayerID(g.PlayerCount()) {
 					for _, name := range []string{
 						"Forest", "Forest", "Island", "Swamp", "Plains", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears",
 						"Thrummingbird", "Thrummingbird", "Zulaport Cutthroat", "Zulaport Cutthroat", atraxa,
@@ -192,7 +192,7 @@ func BenchmarkResolve(b *testing.B) {
 			if err != nil {
 				b.Fatal(err)
 			}
-			for p := range engine.PlayerID(4) {
+			for p := range model.PlayerID(4) {
 				for _, name := range boardPermanents {
 					engine.PutOntoBattlefield(g, p, name)
 				}
@@ -219,8 +219,8 @@ func BenchmarkResolve(b *testing.B) {
 func BenchmarkCharacteristicsUnderDressDown(b *testing.B) {
 	g := newBenchBoard(b)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	var permanents []engine.ObjectID
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	var permanents []model.ObjectID
+	for p := range model.PlayerID(g.PlayerCount()) {
 		permanents = append(permanents, g.Permanents(p)...)
 	}
 	b.ReportAllocs()
@@ -237,8 +237,8 @@ func BenchmarkCharacteristicsUnderDressDown(b *testing.B) {
 func BenchmarkCharacteristicsUnderDressDownAfterAChange(b *testing.B) {
 	g := newBenchBoard(b)
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	var permanents []engine.ObjectID
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	var permanents []model.ObjectID
+	for p := range model.PlayerID(g.PlayerCount()) {
 		permanents = append(permanents, g.Permanents(p)...)
 	}
 	b.ReportAllocs()
@@ -254,7 +254,7 @@ func BenchmarkCharacteristicsUnderDressDownAfterAChange(b *testing.B) {
 // newDressDownBoard is the board of [BenchmarkCharacteristics] with Teferi, Mage of Zhalfir under player 0 and Dress Down under player 1,
 // whose removal Teferi's grant of flash to the creature cards in player 0's hand waits for (613.8a); player 0 holds seven cards, among them
 // Grizzly Bears with {G}{G} in their pool to cast it, and has five cards in their graveyard.
-func newDressDownBoard(b *testing.B) (g *engine.Game, bears engine.ObjectID) {
+func newDressDownBoard(b *testing.B) (g *engine.Game, bears model.ObjectID) {
 	b.Helper()
 
 	g = newBenchBoard(b)
@@ -264,8 +264,8 @@ func newDressDownBoard(b *testing.B) (g *engine.Game, bears engine.ObjectID) {
 	for _, name := range []string{"Grizzly Bears", "Swords to Plowshares", "Thrummingbird", "Forest", "Timeline Culler"} {
 		engine.PutInGraveyard(g, 0, name)
 	}
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
 	return g, hand[0]
 }
 
@@ -306,8 +306,8 @@ func BenchmarkActionsWithAnthemAndEvasion(b *testing.B) {
 		engine.PutOntoBattlefield(g, 1, name)
 	}
 	engine.PutInHand(g, 0, "Grizzly Bears", "Serra Angel", "Swords to Plowshares", "Rout", "Island", "Hill Giant", "Llanowar Elves")
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
 	land := g.Permanents(0)[0]
 	if len(g.Actions(0)) == 0 {
 		b.Fatal("Actions(0) is empty, want at least a pass")
@@ -359,7 +359,7 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 			for _, name := range test.attackers {
 				attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, name), Defender: 1})
 			}
-			var blocking []engine.ObjectID
+			var blocking []model.ObjectID
 			for _, name := range test.blockers {
 				blocking = append(blocking, engine.PutOntoBattlefield(g, 1, name))
 			}
@@ -367,8 +367,8 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 			passAll(g) // draw
 			passAll(g) // precombat main
 			passAll(g) // beginning of combat
-			if got := g.Step(); got != engine.StepDeclareAttackers {
-				b.Fatalf("Step() = %v, want %v", got, engine.StepDeclareAttackers)
+			if got := g.Step(); got != model.StepDeclareAttackers {
+				b.Fatalf("Step() = %v, want %v", got, model.StepDeclareAttackers)
 			}
 			var blocks []engine.Block
 			for _, bl := range test.blocks {
@@ -415,7 +415,7 @@ func BenchmarkActionsWithAReductionInForce(b *testing.B) {
 }
 
 // putOntoBattlefield puts the cards onto the battlefield under player p's control.
-func putOntoBattlefield(g *engine.Game, p engine.PlayerID, names ...string) {
+func putOntoBattlefield(g *engine.Game, p model.PlayerID, names ...string) {
 	for _, name := range names {
 		engine.PutOntoBattlefield(g, p, name)
 	}
@@ -427,8 +427,8 @@ func benchActions(b *testing.B, g *engine.Game) {
 	b.Helper()
 
 	engine.PutInHand(g, 0, "Grizzly Bears", "Serra Angel", "Swords to Plowshares", "Rout", "Island", "Hill Giant", "Llanowar Elves")
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
 	land := g.Permanents(0)[0]
 	if len(g.Actions(0)) == 0 {
 		b.Fatal("Actions(0) is empty, want at least a pass")
@@ -446,8 +446,8 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 	g := newBenchBoard(b)
 	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite", "Training Grounds", "Suppression Field")
 	putOntoBattlefield(g, 1, "Grand Abolisher")
-	for g.Turn() < 2 || g.Step() != engine.StepPrecombatMain {
-		if p, ok := g.DeclaringPlayer(); ok && g.Step() == engine.StepDeclareAttackers {
+	for g.Turn() < 2 || g.Step() != model.StepPrecombatMain {
+		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
 			if err := g.DeclareAttackers(p, nil); err != nil {
 				b.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}

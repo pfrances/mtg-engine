@@ -37,7 +37,7 @@ func TestAgentRespondsToAnotherPlayersSpell(t *testing.T) {
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, "Forest", "Forest"), owned(1, "Island", "Island"))...)
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Forest", "Forest"), owned(1, "Island", "Island"))...)
 	s.Players[0].Hand = []string{"Grizzly Bears"}
 	s.Players[1].Hand = []string{"Counterspell"}
 	g := agentGame(t, s)
@@ -64,7 +64,7 @@ func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Llanowar Elves"))...)
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Llanowar Elves"))...)
 	s.Players[0].Hand = []string{"Archmage's Charm"}
 	g := agentGame(t, s)
 
@@ -104,7 +104,7 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 			if tc.bears {
 				battlefield = append(battlefield, owned(1, "Grizzly Bears")...)
 			}
-			s := agentStart(engine.StepPrecombatMain, battlefield...)
+			s := agentStart(model.StepPrecombatMain, battlefield...)
 			s.Players[0].Hand = []string{"Diplomatic Relations"}
 			g := agentGame(t, s)
 			cast := castAction(t, g, "Diplomatic Relations")
@@ -130,7 +130,7 @@ func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
 	s.Players[0].Hand = []string{"Shatterskull Smashing"}
 	g := agentGame(t, s)
 	cast := castAction(t, g, "Shatterskull Smashing")
@@ -150,7 +150,7 @@ func TestAgentChoosesALargerX(t *testing.T) {
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Swamp"))...)...)
+	s := agentStart(model.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Swamp"))...)...)
 	s.Players[0].Hand = []string{"Toxic Deluge"}
 	g := agentGame(t, s)
 
@@ -173,7 +173,7 @@ func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Island"))...)...)
+	s := agentStart(model.StepPrecombatMain, owned(0, slices.Concat(times(6, "Grizzly Bears"), times(3, "Island"))...)...)
 	s.Players[0].Hand = []string{"Stroke of Genius"}
 	g := agentGame(t, s)
 	cast := castAction(t, g, "Stroke of Genius")
@@ -195,7 +195,7 @@ func TestAgentAttacksAPlaneswalker(t *testing.T) {
 
 	seeds := agentSeeds()
 	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
-	g := agentGame(t, agentStart(engine.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana))
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana))
 
 	var total sim.Stats
 	for seed := range uint64(seeds) {
@@ -216,14 +216,14 @@ func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testin
 	t.Parallel()
 
 	seeds := agentSeeds()
-	s := agentStart(engine.StepPrecombatMain, slices.Concat(owned(1, "Grenzo, Havoc Raiser"), owned(0, "Grizzly Bears"), owned(0, times(4, "Island")...))...)
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(1, "Grenzo, Havoc Raiser"), owned(0, "Grizzly Bears"), owned(0, times(4, "Island")...))...)
 	s.Players[0].Hand = []string{"Control Magic"}
 	g := agentGame(t, s)
-	grenzo := engine.ObjectID(1) // the first permanent of the start
-	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]engine.Target{{engine.TargetObject(grenzo)}}}); err != nil {
+	grenzo := model.ObjectID(1) // the first permanent of the start
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(grenzo)}}}); err != nil {
 		t.Fatalf("CastSpell(0, Control Magic at Grenzo) returned unexpected error: %v", err)
 	}
-	for g.Step() != engine.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
+	for g.Step() != model.StepDeclareAttackers { // Control Magic resolves, then the players pass in the main phase and the beginning of combat
 		g.PassPriority()
 	}
 	if o, _ := g.Object(grenzo); o.Controller != 0 {

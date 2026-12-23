@@ -10,7 +10,7 @@ import (
 	"mtg-engine/model"
 )
 
-func wantKeyword(t *testing.T, g *engine.Game, id engine.ObjectID, k engine.Keyword, want bool, what string) {
+func wantKeyword(t *testing.T, g *engine.Game, id model.ObjectID, k model.Keyword, want bool, what string) {
 	t.Helper()
 	if got := engine.HasKeyword(g, id, k); got != want {
 		t.Errorf("%s: has %v = %v, want %v", what, k, got, want)
@@ -28,7 +28,7 @@ func TestRule604_2_TeferiGrantsNothingWhileDressDownRemovesItsAbility(t *testing
 	wantKeyword(t, g, bears, model.KeywordFlash, true, "before Dress Down")
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	wantKeyword(t, g, bears, model.KeywordFlash, false, "under Dress Down")
-	mustPassUntil(t, g, 2, engine.StepUpkeep) // Dress Down is sacrificed at the beginning of the end step
+	mustPassUntil(t, g, 2, model.StepUpkeep) // Dress Down is sacrificed at the beginning of the end step
 	wantKeyword(t, g, bears, model.KeywordFlash, true, "once Dress Down is sacrificed")
 }
 
@@ -83,7 +83,7 @@ func TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash(t *testing
 	g := mustNewGameInMainPhase(t)
 	orrery := engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 	engine.PutInHand(g, 0, "Grizzly Bears")
-	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
 	if aura := engine.PutOntoBattlefield(g, 1, "Stop Cold"); !engine.Attach(g, aura, orrery) {
@@ -99,15 +99,15 @@ func TestRule613_7_LaterOfFlyingAndDressDownWins(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
+	engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordFlying))
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	wantKeyword(t, g, bears, engine.KeywordFlying, false, "flying, then Dress Down")
+	wantKeyword(t, g, bears, model.KeywordFlying, false, "flying, then Dress Down")
 
 	g = mustNewGameInMainPhase(t)
 	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
-	wantKeyword(t, g, bears, engine.KeywordFlying, true, "Dress Down, then flying")
+	engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordFlying))
+	wantKeyword(t, g, bears, model.KeywordFlying, true, "Dress Down, then flying")
 }
 
 // TestRule611_3a_GrantReadsAnotherPermanent checks 611.3a: a static ability that gives cards in hand flash while you control a Wizard

@@ -13,7 +13,7 @@ import (
 )
 
 // newSettleGame starts a game of two players in which player 1 controls a creature since the game began, and plays on to player 0's first precombat main phase.
-func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs engine.ObjectID) {
+func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs model.ObjectID) {
 	t.Helper()
 
 	cfg, decks := testConfig(t, model.TreasureToken())
@@ -22,7 +22,7 @@ func newSettleGame(t *testing.T, creature string) (g *engine.Game, theirs engine
 	}
 	g = mustNewGameFrom(t, cfg, decks)
 	theirs = engine.PutOntoBattlefield(g, 1, creature)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g, theirs
 }
 
@@ -32,8 +32,8 @@ func TestRule302_6_ACreatureControlMagicTakesCantAttackThatTurn(t *testing.T) {
 	t.Parallel()
 
 	g, bears := newSettleGame(t, "Grizzly Bears")
-	blue := engine.ColorBlue
-	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, blue, blue, blue, blue)
+	blue := model.ColorBlue
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, blue, blue, blue, blue)
 	passAll(g)
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears under player 0", permanentNames(g, 0))
@@ -53,7 +53,7 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 
 	g, elves := newSettleGame(t, "Llanowar Elves")
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
-	var treasures []engine.ObjectID
+	var treasures []model.ObjectID
 	for range 5 {
 		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 	}
@@ -79,7 +79,7 @@ func TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggD
 
 	g, _ := newSettleGame(t, "Grizzly Bears")
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
-	var treasures []engine.ObjectID
+	var treasures []model.ObjectID
 	for range 5 {
 		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 	}
@@ -114,7 +114,7 @@ func TestRule611_2b_AnEffectEndsBeforeTheChangeOfControlItLeavesBehindIsNoted(t 
 	}), model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
 	magic := engine.PutOntoBattlefield(g, 0, "Control Magic")
 	mustAttach(t, g, magic, bears)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
 	engine.Simultaneously(g, func() {
 		engine.PutIntoGraveyard(g, magic)
@@ -146,7 +146,7 @@ func TestRule603_10a_AnEquipmentSeesTheCreatureExiledAsAPlayerWhoLeftKeepsItLeav
 	g.PassPriority() // player 2 loses and leaves
 	before := g.Life(0)
 
-	mustPassUntil(t, g, 2, engine.StepUpkeep) // the effect ended in the cleanup step of turn 1
+	mustPassUntil(t, g, 2, model.StepUpkeep) // the effect ended in the cleanup step of turn 1
 
 	if got := g.Life(0); got != before+1 {
 		t.Errorf("Life(0) = %d, want %d: the Equipment saw the creature it was attached to leave", got, before+1)

@@ -37,19 +37,19 @@ func TestRule303_4a_AnAuraSpellTargetsWhatItsEnchantAllows(t *testing.T) {
 	aura := engine.PutInHand(g, 0, "Holy Strength")[0]
 	engine.AddMana(g, 0, W)
 
-	if got := g.CastOptions(0, aura, engine.CastChoices{}).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
+	if got := g.CastOptions(0, aura, engine.CastChoices{}).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []model.Target{model.TargetObject(bears)}) {
 		t.Errorf("CastOptions(0, Holy Strength).Modes = %+v, want one target among the creatures only", got)
 	}
 	if err := g.CastSpell(0, aura, engine.CastChoices{}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
 		t.Errorf("CastSpell(0, Holy Strength) without a target = %v, want %v", err, engine.ErrWrongNumberOfTargets)
 	}
-	if err := g.CastSpell(0, aura, engine.CastChoices{Targets: oneEach(engine.TargetObject(island))}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := g.CastSpell(0, aura, engine.CastChoices{Targets: oneEach(model.TargetObject(island))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(0, Holy Strength) at an Island = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	if err := g.CastSpell(0, aura, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.CastSpell(0, aura, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("CastSpell(0, Holy Strength) at Grizzly Bears returned unexpected error: %v", err)
 	}
-	if got := g.Targets(g.Stack()[0]); !slices.Equal(got, []engine.Target{engine.TargetObject(bears)}) {
+	if got := g.Targets(g.Stack()[0]); !slices.Equal(got, []model.Target{model.TargetObject(bears)}) {
 		t.Errorf("Targets(Holy Strength) = %v, want Grizzly Bears", got)
 	}
 }
@@ -62,7 +62,7 @@ func TestRule608_3c_AnAuraSpellEntersAttachedToItsTarget(t *testing.T) {
 	g := mustNewTestGameInMainPhase(t, holyStrength())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	other := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	mustResolveStack(t, g)
 
 	aura := g.Permanents(0)[1]
@@ -84,7 +84,7 @@ func TestRule608_3b_AnAuraSpellWithAnIllegalTargetDoesntResolve(t *testing.T) {
 
 	g := mustNewTestGameInMainPhase(t, holyStrength())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	engine.ExilePermanent(g, bears)
 	mustResolveStack(t, g)
 
@@ -102,7 +102,7 @@ func TestRule704_5m_AnAuraAttachedToNothingGoesToTheGraveyard(t *testing.T) {
 
 	g := mustNewTestGameInMainPhase(t, holyStrength())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	mustResolveStack(t, g)
 	engine.ExilePermanent(g, bears)
 	engine.PerformStateBasedActions(g)

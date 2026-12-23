@@ -38,7 +38,7 @@ func TestRule702_90b_InfectDamageToAPlayerGivesPoisonCounters(t *testing.T) {
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 2})
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got := g.PoisonCounters(2); got != 1 {
 		t.Errorf("PoisonCounters(2) = %d, want 1", got)
@@ -60,13 +60,13 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if !controls(g, 1, giant) {
 		t.Fatalf("Permanents(1) = %q, want Hill Giant %d still there", permanentNames(g, 1), giant)
 	}
-	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 1 {
-		t.Errorf("Counters(Hill Giant, %v) = %d, want 1", engine.CounterKindMinusOneMinusOne, got)
+	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 1 {
+		t.Errorf("Counters(Hill Giant, %v) = %d, want 1", model.CounterKindMinusOneMinusOne, got)
 	}
 	if got := g.Damage(giant); got != 0 {
 		t.Errorf("Damage(Hill Giant) = %d, want 0: infect damage isn't marked", got)
@@ -86,7 +86,7 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: elf})
 	passAll(g)
 
-	for p := range engine.PlayerID(2) {
+	for p := range model.PlayerID(2) {
 		if got, want := names(g, g.Graveyard(p)), []string{"Glistener Elf"}; !slices.Equal(got, want) {
 			t.Errorf("Graveyard(%d) = %v, want %v", p, got, want)
 		}
@@ -115,14 +115,14 @@ func TestRule611_3a_APlayerGettingPoisonCountersAppliesACorruptedStaticAbility(t
 	engine.PutCardOntoBattlefield(g, 0, hive)
 	mite := engine.PutOntoBattlefield(g, 0, skrelv)
 	for n := 1; n <= 3; n++ {
-		if engine.HasKeyword(g, mite, engine.KeywordLifelink) {
+		if engine.HasKeyword(g, mite, model.KeywordLifelink) {
 			t.Fatalf("Skrelv has lifelink with its opponents at %d poison counters, want it from 3", n-1)
 		}
-		mustCastWith(t, g, 0, "Vraska's Fall", engine.CastChoices{}, engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+		mustCastWith(t, g, 0, "Vraska's Fall", engine.CastChoices{}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 		mustResolveStack(t, g)
 	}
 
-	if !engine.HasKeyword(g, mite, engine.KeywordLifelink) {
+	if !engine.HasKeyword(g, mite, model.KeywordLifelink) {
 		t.Errorf("Skrelv lacks lifelink with its opponents at 3 poison counters, want lifelink")
 	}
 }

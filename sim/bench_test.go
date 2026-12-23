@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 	"mtg-engine/sim"
 )
 
@@ -84,7 +85,7 @@ func BenchmarkActionsMidGame(b *testing.B) {
 			b.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
 		}
 		for range 100 {
-			if p, ok := g.PriorityPlayer(); ok && p == g.ActivePlayer() && g.Step() == engine.StepPrecombatMain {
+			if p, ok := g.PriorityPlayer(); ok && p == g.ActivePlayer() && g.Step() == model.StepPrecombatMain {
 				break
 			}
 			g.PassPriority()
@@ -92,7 +93,7 @@ func BenchmarkActionsMidGame(b *testing.B) {
 				b.Fatalf("seed %d: the game waits for a choice, which its default chooser makes at once", seed)
 			}
 		}
-		if p, ok := g.PriorityPlayer(); !ok || p != g.ActivePlayer() || g.Step() != engine.StepPrecombatMain {
+		if p, ok := g.PriorityPlayer(); !ok || p != g.ActivePlayer() || g.Step() != model.StepPrecombatMain {
 			b.Fatalf("seed %d: turn %d, step %v: the active player doesn't have priority in their precombat main phase", seed, g.Turn(), g.Step())
 		}
 		games = append(games, g)

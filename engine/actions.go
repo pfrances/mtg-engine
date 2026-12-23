@@ -54,7 +54,7 @@ type Action struct {
 	Proposal
 
 	Kind   ActionKind
-	Object ObjectID // the card to play or cast, or the permanent whose ability to activate
+	Object model.ObjectID // the card to play or cast, or the permanent whose ability to activate
 	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
 	Ability int // for ActionKindActivate, the index of the ability among the permanent's abilities, static ones included, as they are now
@@ -77,7 +77,7 @@ type Action struct {
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
 // and activate the abilities of their permanents. A card that can be cast in several ways is listed once for each.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
-func (g *Game) Actions(p PlayerID) []Action {
+func (g *Game) Actions(p model.PlayerID) []Action {
 	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return nil
 	}
@@ -86,7 +86,7 @@ func (g *Game) Actions(p PlayerID) []Action {
 	casting, spells, activating := (*castRulesPort)(g), (*spellCastingPort)(g), (*activationPort)(g)
 	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
 	activations := g.activation.activationRules(activating, effects, p)
-	allows := func(id ObjectID) bool { return activations.allows(activating, id) }
+	allows := func(id model.ObjectID) bool { return activations.allows(activating, id) }
 	affords := paying.AffordingWith((*payingPort)(g), p, allows) // each offer counts on the same mana to be paid (601.2g)
 	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
 	ids := g.castRules.castable(casting, p)

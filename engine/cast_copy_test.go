@@ -24,7 +24,7 @@ func shikoEnters(t *testing.T, chooser engine.Chooser, graveyard ...string) *eng
 	for _, name := range graveyard {
 		engine.PutInGraveyard(g, 0, name)
 	}
-	mustCastWith(t, g, 0, shiko, engine.CastChoices{}, engine.ColorBlue, engine.ColorRed, engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, shiko, engine.CastChoices{}, model.ColorBlue, model.ColorRed, model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	passAll(g) // Shiko resolves, and its trigger is put on the stack
 	passAll(g) // the trigger resolves
 	return g
@@ -56,7 +56,7 @@ func TestRule608_3f_ACopyOfAPermanentSpellBecomesATokenAsItResolves(t *testing.T
 	g := shikoEnters(t, nil, bears)
 	passAll(g) // the copy of Grizzly Bears resolves
 
-	var tokens []engine.ObjectID
+	var tokens []model.ObjectID
 	for _, id := range g.Permanents(0) {
 		if g.Name(id) == bears {
 			tokens = append(tokens, id)
@@ -106,7 +106,7 @@ func TestRule704_5e_ACopyThatIsNotCastCeasesToExist(t *testing.T) {
 func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
 	t.Parallel()
 
-	var card engine.ObjectID
+	var card model.ObjectID
 	var copied model.Object
 	copier := instant("Copy It", model.Do(func(ctx model.Ctx) {
 		exiled := ctx.Exile(card)
@@ -114,7 +114,7 @@ func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
 	}))
 	cfg, decks := testConfig(t, copier)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutInGraveyard(g, 1, bears)
 	card = lastIn(g.Graveyard(1))
 
@@ -131,22 +131,22 @@ func TestRule707_12_ACopyOfACardIsInItsZoneAndItsOwners(t *testing.T) {
 func TestRule707_12_APermanentIsNotCopiedAsACardIs(t *testing.T) {
 	t.Parallel()
 
-	var copies []engine.ObjectID
+	var copies []model.ObjectID
 	copier := instant("Copy Them", model.Do(func(ctx model.Ctx) {
 		creatures := ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
 		ctx.PhaseOut(creatures[0])
-		copies = []engine.ObjectID{ctx.CopyCard(creatures[0]), ctx.CopyCard(creatures[1])}
+		copies = []model.ObjectID{ctx.CopyCard(creatures[0]), ctx.CopyCard(creatures[1])}
 	}))
 	cfg, decks := testConfig(t, copier)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, bears)
 	engine.PutOntoBattlefield(g, 0, bears)
 
 	mustCastWith(t, g, 0, "Copy Them", engine.CastChoices{})
 	mustResolveStack(t, g)
 
-	if want := []engine.ObjectID{0, 0}; !slices.Equal(copies, want) {
+	if want := []model.ObjectID{0, 0}; !slices.Equal(copies, want) {
 		t.Errorf("CopyCard of a phased-out permanent and of one on the battlefield = %v, want %v", copies, want)
 	}
 	if got := g.Permanents(0); len(got) != 1 {

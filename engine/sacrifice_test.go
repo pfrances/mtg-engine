@@ -18,7 +18,7 @@ func TestVraskasFallHasEachOpponentSacrificeACreatureOrPlaneswalkerAndPoisonsThe
 	engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
@@ -32,7 +32,7 @@ func TestVraskasFallHasEachOpponentSacrificeACreatureOrPlaneswalkerAndPoisonsThe
 		t.Errorf("Graveyard(2) = %q, want %q", got, want)
 	}
 	for p, want := range []int{0, 1, 1, 1} {
-		if got := g.PoisonCounters(engine.PlayerID(p)); got != want {
+		if got := g.PoisonCounters(model.PlayerID(p)); got != want {
 			t.Errorf("PoisonCounters(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -46,7 +46,7 @@ func TestRule701_21a_DefaultChooserSacrificesTheOldestPermanent(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
@@ -60,7 +60,7 @@ func sacrificeTwoDef() *model.OracleCard {
 	return model.Instant(model.CopiableValues{Name: "Test Edict",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.SacrificeChosen(2, model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}, ctx.Opponents()...)
+				ctx.SacrificeChosen(2, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, ctx.Opponents()...)
 			})},
 		},
 	})
@@ -107,34 +107,34 @@ func TestRule701_21a_PlayerChoosesWhatTheySacrifice(t *testing.T) {
 func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 	t.Parallel()
 
-	var players []engine.PlayerID
+	var players []model.PlayerID
 	var permanents []int
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		players = append(players, c.Player)
 		count := 0
-		for q := range engine.PlayerID(g.PlayerCount()) {
+		for q := range model.PlayerID(g.PlayerCount()) {
 			count += len(g.Permanents(q))
 		}
 		permanents = append(permanents, count)
 		return []int{0}
 	}})
-	for _, p := range []engine.PlayerID{0, 1, 3} {
+	for _, p := range []model.PlayerID{0, 1, 3} {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, p, "Hill Giant")
 	}
 	g.PassPriority() // player 0
 	g.PassPriority() // player 1
-	mustCastWithFloatingMana(t, g, 2, "Vraska's Fall", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 2, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
-	if want := []engine.PlayerID{0, 1, 3}; !slices.Equal(players, want) {
+	if want := []model.PlayerID{0, 1, 3}; !slices.Equal(players, want) {
 		t.Errorf("players choosing what they sacrifice = %v, want %v", players, want)
 	}
 	if want := []int{6, 6, 6}; !slices.Equal(permanents, want) {
 		t.Errorf("permanents on the battlefield at each choice = %v, want %v: none is sacrificed before all have chosen", permanents, want)
 	}
-	for _, p := range []engine.PlayerID{0, 1, 3} {
+	for _, p := range []model.PlayerID{0, 1, 3} {
 		if got, want := permanentNames(g, p), []string{"Hill Giant"}; !slices.Equal(got, want) {
 			t.Errorf("Permanents(%d) = %q, want %q", p, got, want)
 		}
@@ -178,7 +178,7 @@ func TestRule701_21a_ASacrificedPermanentGoesWhereItReallyGoes(t *testing.T) {
 func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.ObjectID
+	var asked []model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionSacrifice {
 			asked = append(asked, c.Object)
@@ -188,10 +188,10 @@ func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	altar := mustCastDef(t, g, model.Permanent(model.CopiableValues{
-		Name: "Test Altar", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Altar", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: model.Do(func(ctx model.Ctx) {
-				ctx.SacrificeChosen(1, model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}, ctx.You())
+				ctx.SacrificeChosen(1, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, ctx.You())
 			})},
 		},
 	}))
@@ -202,7 +202,7 @@ func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 
 	passAll(g)
 
-	if want := []engine.ObjectID{ability}; !slices.Equal(asked, want) {
+	if want := []model.ObjectID{ability}; !slices.Equal(asked, want) {
 		t.Errorf("objects of the choices to sacrifice = %v, want %v, the ability of Test Altar, %d", asked, want, altar)
 	}
 }

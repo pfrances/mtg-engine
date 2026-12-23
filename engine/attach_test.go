@@ -9,10 +9,10 @@ import (
 )
 
 // mustAttachHolyStrength has Holy Strength cast at the creature resolve, and returns the Aura it becomes.
-func mustAttachHolyStrength(t *testing.T, g *engine.Game, creature engine.ObjectID) engine.ObjectID {
+func mustAttachHolyStrength(t *testing.T, g *engine.Game, creature model.ObjectID) model.ObjectID {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(engine.TargetObject(creature))}, W)
+	mustCastWith(t, g, 0, "Holy Strength", engine.CastChoices{Targets: oneEach(model.TargetObject(creature))}, W)
 	mustResolveStack(t, g)
 	ps := g.Permanents(0)
 	return ps[len(ps)-1]
@@ -58,7 +58,7 @@ func TestRule701_3b_AnAuraDoesntMoveToWhatItCantEnchantNorToWhatItEnchants(t *te
 	castActOfTreason(t, g, 0, bears)
 	passAll(g)
 
-	for _, to := range []engine.ObjectID{island, bears} {
+	for _, to := range []model.ObjectID{island, bears} {
 		if engine.Attach(g, aura, to) {
 			t.Errorf("Attach(Control Magic, %s) = true, want false", g.Name(to))
 		}
@@ -155,7 +155,7 @@ func TestRule303_4d_AnAuraCantEnchantItself(t *testing.T) {
 
 	g := mustNewTestGameInMainPhase(t, spiritBond())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Spirit Bond", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastWith(t, g, 0, "Spirit Bond", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	mustResolveStack(t, g)
 	aura := g.Permanents(0)[1]
 
@@ -325,7 +325,7 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 		return []int{1}
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mine := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInHand(g, 1, "Holy Strength")
@@ -356,7 +356,7 @@ func TestRule303_4g_AnAuraWithNothingToEnchantStaysWhereItIs(t *testing.T) {
 
 	cfg, decks := testConfig(t, holyStrength(), unfold())
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	aura := engine.PutInHand(g, 0, "Holy Strength")[0]
 	mustCastWith(t, g, 0, "Unfold", engine.CastChoices{})
 	mustResolveStack(t, g)
@@ -383,7 +383,7 @@ func TestRule303_4g_AnAuraSpellWithNothingToEnchantGoesToTheGraveyard(t *testing
 	engine.PutOntoBattlefield(g, 0, "Animate Auras")
 	engine.PutOntoBattlefield(g, 0, "Enchantment Watcher")
 	life := g.Life(0)
-	mustCastWith(t, g, 0, "Rune of Flight", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorBlue)
+	mustCastWith(t, g, 0, "Rune of Flight", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorBlue)
 
 	mustResolveStack(t, g)
 
@@ -419,7 +419,7 @@ func TestRule603_10a_AnAuraSeesWhatItEnchantedLeave(t *testing.T) {
 
 	g := mustNewTestGameInMainPhase(t, lastRites())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Last Rites", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastWith(t, g, 0, "Last Rites", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	mustResolveStack(t, g)
 	life := g.Life(0)
 	engine.ExilePermanent(g, bears)

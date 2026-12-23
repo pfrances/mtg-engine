@@ -22,15 +22,15 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 		}
 		return nil
 	}}
-	cfg, decks := pairConfig(engine.FormatCommander, surfer)
+	cfg, decks := pairConfig(model.FormatCommander, surfer)
 	cfg.Chooser = chooser
 	decks[pairedPlayer].Library = distinctCards()
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	handBefore := names(g, g.Hand(pairedPlayer))
 	libraryBefore := g.Library(pairedPlayer)
 
-	mustCastFromCommandZone(t, g, surfer, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	mustCastFromCommandZone(t, g, surfer, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	passAll(g) // the triggered ability resolves
 
 	if !offered {

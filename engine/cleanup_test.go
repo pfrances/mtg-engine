@@ -9,7 +9,7 @@ import (
 )
 
 // activePlayer is the player whose turn it is in the games of this file, and so who discards in the cleanup step: never player 0.
-const activePlayer = engine.PlayerID(1)
+const activePlayer = model.PlayerID(1)
 
 // discardRecorder is a chooser that picks the cards its function returns for a discard, records every discard it is asked, and chooses everything else as DefaultChooser does.
 type discardRecorder struct {
@@ -40,7 +40,7 @@ func cleanupGame(t *testing.T, chooser engine.Chooser, n [2]int) *engine.Game {
 	cfg, decks := testConfig(t)
 	cfg.Chooser = chooser
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	fillHand(g, 0, n[0])
 	fillHand(g, activePlayer, n[1])
 	return g
@@ -50,7 +50,7 @@ func cleanupGame(t *testing.T, chooser engine.Chooser, n [2]int) *engine.Game {
 func endTurn(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 }
 
 // TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards checks 514.1, 402.2, 701.9a, 701.9b: at the cleanup step, the active player with nine cards in hand chooses two
@@ -59,12 +59,12 @@ func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing
 	t.Parallel()
 
 	var asked []engine.Choice
-	var hand []engine.ObjectID
+	var hand []model.ObjectID
 	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ *engine.Game, c engine.Choice) []int {
 		return indexes(c, hand[2], hand[5])
 	}}, [2]int{3, 9})
 	hand = g.Hand(activePlayer)
-	chosen := names(g, []engine.ObjectID{hand[2], hand[5]})
+	chosen := names(g, []model.ObjectID{hand[2], hand[5]})
 	if len(hand) != 9 || chosen[0] == chosen[1] {
 		t.Fatalf("Hand(1) = %q, want 9 cards, the third and the sixth of different names", names(g, hand))
 	}
@@ -79,7 +79,7 @@ func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing
 	if got := names(g, g.Graveyard(activePlayer)); !slices.Equal(got, chosen) {
 		t.Errorf("Graveyard(1) = %q, want %q, the cards chosen", got, chosen)
 	}
-	wantHand := slices.DeleteFunc(slices.Clone(hand), func(id engine.ObjectID) bool { return id == hand[2] || id == hand[5] })
+	wantHand := slices.DeleteFunc(slices.Clone(hand), func(id model.ObjectID) bool { return id == hand[2] || id == hand[5] })
 	if got := g.Hand(activePlayer); !slices.Equal(got, wantHand) {
 		t.Errorf("Hand(1) = %v, want %v", got, wantHand)
 	}
@@ -111,10 +111,10 @@ func TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer(t *testing.T)
 				t.Errorf("%d discards were asked, want none", len(asked))
 			}
 			for p, n := range tc.cards {
-				if got := len(g.Hand(engine.PlayerID(p))); got != n {
+				if got := len(g.Hand(model.PlayerID(p))); got != n {
 					t.Errorf("Hand(%d) holds %d cards, want %d", p, got, n)
 				}
-				if got := g.Graveyard(engine.PlayerID(p)); len(got) != 0 {
+				if got := g.Graveyard(model.PlayerID(p)); len(got) != 0 {
 					t.Errorf("Graveyard(%d) = %v, want none", p, got)
 				}
 			}
@@ -129,7 +129,7 @@ func TestRule514_1_TheNextActivePlayerDiscardsAtTheirOwnCleanupStep(t *testing.T
 	var asked []engine.Choice
 	g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{9, 7})
 	endTurn(t, g)
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 
 	// player 0 drew for their turn, so held ten cards
 	if len(asked) != 1 || asked[0].Player != 0 || asked[0].Least != 3 {
@@ -148,8 +148,8 @@ func TestRule514_1_TheNextActivePlayerDiscardsAtTheirOwnCleanupStep(t *testing.T
 func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T) {
 	t.Parallel()
 
-	var bears engine.ObjectID
-	var controllers []engine.PlayerID
+	var bears model.ObjectID
+	var controllers []model.PlayerID
 	var asked []engine.Choice
 	g := cleanupGame(t, discardRecorder{asked: &asked, during: func(g *engine.Game) {
 		p, _ := g.Controller(bears)
@@ -164,7 +164,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 	}
 	endTurn(t, g)
 
-	if !slices.Equal(controllers, []engine.PlayerID{activePlayer}) {
+	if !slices.Equal(controllers, []model.PlayerID{activePlayer}) {
 		t.Errorf("Grizzly Bears was controlled by %v as the discard was chosen, want only player 1", controllers)
 	}
 	if !controls(g, 0, bears) {
@@ -189,7 +189,7 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 		passRound(g)
 	}
 	c, ok := g.Waiting()
-	if !ok || c.Player != activePlayer || c.Purpose.Action != model.ActionDiscard || g.Step() != engine.StepCleanup {
+	if !ok || c.Player != activePlayer || c.Purpose.Action != model.ActionDiscard || g.Step() != model.StepCleanup {
 		t.Fatalf("Waiting() = %+v, %t at %v, want player 1's discard in the cleanup step", c, ok, g.Step())
 	}
 	clone, other := g.Clone(), g.Clone()
@@ -219,7 +219,7 @@ func TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer(t *testing.
 	tests := []struct {
 		name       string
 		card       string
-		controller engine.PlayerID
+		controller model.PlayerID
 		discarded  int
 	}{
 		{name: "Reliquary_Tower_of_the_active_player", card: "Reliquary Tower", controller: activePlayer},
@@ -299,11 +299,11 @@ func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsTh
 	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
 	token := engine.PutTokenOntoBattlefield(g, activePlayer, "Grizzly Bears")
 	bears := engine.PutOntoBattlefield(g, activePlayer, "Grizzly Bears")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	before, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); got != life-4 {
 		t.Fatalf("Life(0) = %d, want %d: both Grizzly Bears dealt combat damage", got, life-4)
@@ -325,11 +325,11 @@ func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerCont
 	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutOntoBattlefield(g, activePlayer, "Curiosity Crafter")
 	token := engine.PutTokenOntoBattlefield(g, 0, "Grizzly Bears")
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	crafter, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(activePlayer)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: activePlayer})
-	mustPassUntil(t, g, 3, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if got := g.Life(activePlayer); got != life-2 {
 		t.Fatalf("Life(1) = %d, want %d: the token dealt combat damage", got, life-2)
@@ -353,7 +353,7 @@ func TestRule514_1_TheCardsDiscardedAreDiscardedAtOnce(t *testing.T) {
 		return struct{}{}, e.From == model.ZoneHand && e.To == model.ZoneGraveyard
 	})
 	engine.PutCardOntoBattlefield(g, activePlayer, model.Permanent(model.CopiableValues{
-		Name: "Test Waste Watcher", Types: engine.NewTypeSet(engine.CardTypeEnchantment),
+		Name: "Test Waste Watcher", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{model.Whenever(discarded, gainLife(1))},
 	}))
 	life := g.Life(activePlayer)
@@ -376,14 +376,14 @@ func TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority(t *testing.T)
 
 	g := mustNewGameInMainPhase(t)
 	theirs := engine.PutOntoBattlefield(g, 1, tobias)
-	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs))}, engine.ColorRed, engine.ColorRed, engine.ColorRed)
+	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(theirs))}, model.ColorRed, model.ColorRed, model.ColorRed)
 	mustResolveStack(t, g)
 	engine.PutOntoBattlefield(g, 1, tobias)
 
-	mustPassUntil(t, g, g.Turn(), engine.StepEnd)
+	mustPassUntil(t, g, g.Turn(), model.StepEnd)
 	passAll(g)
 
-	if p, ok := g.PriorityPlayer(); g.Step() != engine.StepCleanup || !ok || p != 0 {
-		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, engine.StepCleanup)
+	if p, ok := g.PriorityPlayer(); g.Step() != model.StepCleanup || !ok || p != 0 {
+		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, model.StepCleanup)
 	}
 }

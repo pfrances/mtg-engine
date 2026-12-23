@@ -10,7 +10,7 @@ import (
 
 // AttachedTo returns the object the permanent is attached to (303.4b): what an Aura enchants. It returns 0 for a permanent attached to nothing,
 // and for an ID that isn't a permanent's, a phased-out permanent's or one that has ceased to exist included, whose host [Game.Object] reads.
-func (g *Game) AttachedTo(id ObjectID) ObjectID {
+func (g *Game) AttachedTo(id model.ObjectID) model.ObjectID {
 	return attaching.AttachedTo((*attachingPort)(g), id)
 }
 
@@ -27,10 +27,10 @@ func targetingIn(c layers.Characteristics) objects.OnStack {
 }
 
 // enchantTargets is an Aura spell's enchant ability, as what the spell targets (303.4a): one permanent the filter matches.
-type enchantTargets struct{ filter *ObjectFilter }
+type enchantTargets struct{ filter *model.ObjectFilter }
 
 func (e enchantTargets) Announcement(*model.Triggering) model.Announcement {
-	return model.NotModal(model.OneTarget(TargetSpec{Kind: TargetKindPermanent, Filter: *e.filter}))
+	return model.NotModal(model.OneTarget(model.TargetSpec{Kind: model.TargetKindPermanent, Filter: *e.filter}))
 }
 
 func (enchantTargets) Effect() *model.Effect { return nil }

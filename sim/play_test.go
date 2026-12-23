@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 	"mtg-engine/sim"
 )
 
@@ -20,9 +21,9 @@ func (panickingChooser) Choose(*engine.Game, engine.Choice) ([]int, bool) {
 func TestPlayKeepsWhatWasCountedBeforeAPanic(t *testing.T) {
 	t.Parallel()
 
-	s := agentStart(engine.StepPrecombatMain, owned(0, "Grizzly Bears")...)
+	s := agentStart(model.StepPrecombatMain, owned(0, "Grizzly Bears")...)
 	s.Players[0].Hand = times(9, "Counterspell")
-	cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Chooser: panickingChooser{}}
+	cfg := engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t), Chooser: panickingChooser{}}
 	g, err := engine.NewGameAt(cfg, s)
 	if err != nil {
 		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
@@ -47,11 +48,11 @@ func islandsGame(t *testing.T, turn, library int) *engine.Game {
 	t.Helper()
 
 	cfg := engine.Config{
-		Format: engine.FormatNoCommander, Catalog: mustCatalog(t),
+		Format: model.FormatNoCommander, Catalog: mustCatalog(t),
 		Checks: engine.Checks{Cards: true, RecomputeEvery: simulationCheckEvery, Report: testReport(t)},
 	}
 	g, err := engine.NewGameAt(cfg, engine.Start{
-		Turn: turn, Active: 0, Step: engine.StepUpkeep,
+		Turn: turn, Active: 0, Step: model.StepUpkeep,
 		Players: []engine.PlayerStart{{Life: 20, Library: times(library, "Island")}, {Life: 20, Library: times(library, "Island")}},
 	})
 	if err != nil {

@@ -57,7 +57,7 @@ func TestRule702_146a_DisturbCastsTheCardTransformedFromYourGraveyard(t *testing
 	if got := g.Name(spell); got != luminousPhantom {
 		t.Errorf("Name of the spell = %q, want %q: it is on the stack with its back face up (712.8a, 712.6b)", got, luminousPhantom)
 	}
-	if !engine.HasKeyword(g, spell, engine.KeywordFlying) {
+	if !engine.HasKeyword(g, spell, model.KeywordFlying) {
 		t.Error("the spell has no flying, want the back face's")
 	}
 }
@@ -78,7 +78,7 @@ func TestRule702_146a_DisturbIsACostOfTheBackFaceCastOnly(t *testing.T) {
 }
 
 // mustDisturbVeteran puts Lunarch Veteran into player 0's graveyard and casts it for its disturb cost, and returns the spell.
-func mustDisturbVeteran(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustDisturbVeteran(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	engine.PutInGraveyard(g, 0, lunarchVeteran)
@@ -95,9 +95,9 @@ func TestRule702_146b_ASpellCastWithDisturbEntersTransformed(t *testing.T) {
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
 	perm := lastIn(g.Permanents(0))
-	if g.Name(perm) != luminousPhantom || g.Power(perm) != 1 || g.Toughness(perm) != 1 || !engine.HasKeyword(g, perm, engine.KeywordFlying) {
+	if g.Name(perm) != luminousPhantom || g.Power(perm) != 1 || g.Toughness(perm) != 1 || !engine.HasKeyword(g, perm, model.KeywordFlying) {
 		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(perm), g.Power(perm), g.Toughness(perm),
-			engine.HasKeyword(g, perm, engine.KeywordFlying), luminousPhantom)
+			engine.HasKeyword(g, perm, model.KeywordFlying), luminousPhantom)
 	}
 }
 
@@ -121,7 +121,7 @@ func TestRule712_8a_ADisturbedSpellExiledInsteadOfEnteringIsItsCardAgain(t *test
 	})
 	cfg, decks := testConfig(t, doorward)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Test Doorward")
 	mustDisturbVeteran(t, g)
 
@@ -225,7 +225,7 @@ func TestRule614_1a_LuminousPhantomIsExiledInsteadOfPutIntoAGraveyard(t *testing
 
 		g := mustNewGameInMainPhase(t)
 		spell := mustDisturbVeteran(t, g)
-		mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(engine.TargetObject(spell))}, U, U, U)
+		mustCastWith(t, g, 0, "Reject Imperfection", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}, U, U, U)
 		mustResolveStack(t, g)
 		wantExiledNotInGraveyard(t, g)
 	})

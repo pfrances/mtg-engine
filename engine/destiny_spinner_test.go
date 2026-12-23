@@ -18,9 +18,9 @@ func TestRule701_6a_DestinySpinnerKeepsCreatureAndEnchantmentSpellsOfItsControll
 	const none = -1
 	tests := []struct {
 		name      string
-		spinner   engine.PlayerID // who controls a Destiny Spinner on the battlefield; none for nobody
+		spinner   model.PlayerID // who controls a Destiny Spinner on the battlefield; none for nobody
 		spell     string
-		mana      []engine.Color
+		mana      []model.Color
 		countered bool
 	}{
 		{name: "a_creature_spell_of_its_controller", spinner: 0, spell: "Grizzly Bears", mana: mana(G, G)},
@@ -40,7 +40,7 @@ func TestRule701_6a_DestinySpinnerKeepsCreatureAndEnchantmentSpellsOfItsControll
 			engine.PutOnTopOfLibrary(g, 0, "Plains") // what Opt has its caster draw
 			spell := mustCastWith(t, g, 0, tc.spell, engine.CastChoices{}, tc.mana...)
 			g.PassPriority() // player 1 receives priority
-			mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(engine.TargetObject(spell))}, U, U)
+			mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}, U, U)
 
 			passAll(g) // Counterspell resolves
 
@@ -68,14 +68,14 @@ func TestDestinySpinnerMakesALandAnElementalCreatureTheSizeOfItsControllersEncha
 	for _, c := range mana(G, G, G, G) {
 		engine.AddMana(g, 0, c)
 	}
-	if err := g.ActivateAbility(0, spinner, 1, engine.CastChoices{Targets: oneEach(engine.TargetObject(forest))}); err != nil {
+	if err := g.ActivateAbility(0, spinner, 1, engine.CastChoices{Targets: oneEach(model.TargetObject(forest))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Destiny Spinner) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
 	engine.PutOntoBattlefield(g, 0, "Phyrexian Arena")
 
-	if !engine.HasType(g, forest, engine.CardTypeCreature) || !engine.HasType(g, forest, engine.CardTypeLand) {
-		t.Errorf("Forest is a creature %t, a land %t, want both", engine.HasType(g, forest, engine.CardTypeCreature), engine.HasType(g, forest, engine.CardTypeLand))
+	if !engine.HasType(g, forest, model.CardTypeCreature) || !engine.HasType(g, forest, model.CardTypeLand) {
+		t.Errorf("Forest is a creature %t, a land %t, want both", engine.HasType(g, forest, model.CardTypeCreature), engine.HasType(g, forest, model.CardTypeLand))
 	}
 	if !engine.HasSubtype(g, forest, "Elemental") || !engine.HasSubtype(g, forest, "Forest") {
 		t.Errorf("Forest is an Elemental %t, a Forest %t, want both", engine.HasSubtype(g, forest, "Elemental"), engine.HasSubtype(g, forest, "Forest"))
@@ -86,8 +86,8 @@ func TestDestinySpinnerMakesALandAnElementalCreatureTheSizeOfItsControllersEncha
 	if !engine.HasKeyword(g, forest, model.KeywordTrample) || !engine.HasKeyword(g, forest, model.KeywordHaste) {
 		t.Errorf("Forest has trample %t, haste %t, want both", engine.HasKeyword(g, forest, model.KeywordTrample), engine.HasKeyword(g, forest, model.KeywordHaste))
 	}
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
-	if engine.HasType(g, forest, engine.CardTypeCreature) {
+	mustPassUntil(t, g, 2, model.StepUpkeep)
+	if engine.HasType(g, forest, model.CardTypeCreature) {
 		t.Error("Forest is a creature on turn 2, want it a land only")
 	}
 }
@@ -98,7 +98,7 @@ func TestDestinySpinnerMakesALandAnElementalCreatureTheSizeOfItsControllersEncha
 func TestRule701_6a_ARuleAboutSpellsDoesntKeepAnAbilityFromBeingCountered(t *testing.T) {
 	t.Parallel()
 
-	var fleshgorger engine.ObjectID
+	var fleshgorger model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1} // "Return target nonland permanent to its owner's hand."
@@ -116,7 +116,7 @@ func TestRule701_6a_ARuleAboutSpellsDoesntKeepAnAbilityFromBeingCountered(t *tes
 	}}})
 	engine.SetLife(g, 1, 5)
 	g.PassPriority()
-	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, model.ColorBlue)
 	resolveStack(t, g)
 
 	if !controls(g, 0, fleshgorger) {

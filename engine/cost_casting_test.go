@@ -22,8 +22,8 @@ func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engin
 	g := mustNewGameFrom(t, cfg, decks)
 	passAll(g) // upkeep
 	passAll(g) // draw
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
 	return g
 }
@@ -54,9 +54,9 @@ func TestRule601_2f_ThaliaTaxesStompAsAnInstant(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(2, R)},
 	)
 
-	engine.AddMana(g, 0, engine.ColorRed)
-	engine.AddMana(g, 0, engine.ColorRed)
-	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))})
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	err := g.CastSpell(0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Stomp) with {R}{R} error = %v, want %v: it costs {2}{R}", err, engine.ErrNotEnoughMana)
 	}
@@ -96,7 +96,7 @@ func TestRule601_2f_CostEffectReadsTheZoneCastFrom(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormAdventure}, Cost: manaCost(1, R)},
 	)
-	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(1))}, engine.ColorRed, engine.ColorRed)
+	mustCastID(t, g, 0, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed)
 	mustResolveStack(t, g)
 	// From exile, after Stomp resolved (716.3d): {2}{R} + {1} = {3}{R}.
 	wantOffers(t, g, "Bonecrusher Giant", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Stomp", Cost: manaCost(3, R)})
@@ -153,10 +153,10 @@ func TestRule601_2f_ASpellCostsLessIfItTargetsATappedCreature(t *testing.T) {
 				engine.Tap(g, bears)
 			}
 			end := engine.PutInHand(g, 0, "Magnificent End")[0]
-			engine.AddMana(g, 0, engine.ColorWhite)
-			engine.AddMana(g, 0, engine.ColorWhite)
+			engine.AddMana(g, 0, model.ColorWhite)
+			engine.AddMana(g, 0, model.ColorWhite)
 
-			err := g.CastSpell(0, end, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			err := g.CastSpell(0, end, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(Magnificent End) with {W}{W} targeting a creature that is tapped = %v: error = %v, want %v", tc.tapped, err, tc.wantErr)
 			}
@@ -173,13 +173,13 @@ func TestRule601_2f_ASpellCostsMoreIfItTargetsThePermanent(t *testing.T) {
 	charix := engine.PutOntoBattlefield(g, 1, "Charix, the Raging Isle")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
-	engine.AddMana(g, 0, engine.ColorWhite)
+	engine.AddMana(g, 0, model.ColorWhite)
 
 	// Swords to Plowshares costs {W}: {2}{W} when it targets Charix, which one {W} doesn't pay.
-	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(charix))}); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(charix))}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastSpell(Swords to Plowshares) at Charix with {W} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
-	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Errorf("CastSpell(Swords to Plowshares) at another creature with {W} error = %v, want none", err)
 	}
 }
@@ -209,10 +209,10 @@ func TestRule601_2f_ACostEffectReadsTheValueOfX(t *testing.T) {
 			}
 			stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
 			for range 4 {
-				engine.AddMana(g, 0, engine.ColorBlue)
+				engine.AddMana(g, 0, model.ColorBlue)
 			}
 
-			err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0)), X: tc.x})
+			err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: tc.x})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(Stroke of Genius, X = %d) with {U}{U}{U}{U} error = %v, want %v", tc.x, err, tc.wantErr)
 			}
@@ -240,7 +240,7 @@ func TestRule601_2f_ACostEffectReducesTheManaPaidForX(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, "Krosan Drover")
 			ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
 			for range tc.mana {
-				engine.AddMana(g, 0, engine.ColorColorless)
+				engine.AddMana(g, 0, model.ColorColorless)
 			}
 
 			err := g.CastSpell(0, ballista, engine.CastChoices{X: 3})
@@ -260,7 +260,7 @@ func TestRule601_2f_TotalCostEffectCountsX(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Trinisphere")
 	ballista := engine.PutInHand(g, 0, "Walking Ballista")[0]
 	for range 3 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 
 	if err := g.CastSpell(0, ballista, engine.CastChoices{X: 1}); err != nil {
@@ -276,10 +276,10 @@ func TestRule118_8_ASpellWithoutAnAdditionalCostIsCastWithNothingNamedForIt(t *t
 	g := mustNewGameInMainPhase(t)
 	elves := engine.PutOntoBattlefield(g, 0, "Llanowar Elves")
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
-	engine.AddMana(g, 0, engine.ColorGreen)
-	engine.AddMana(g, 0, engine.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
+	engine.AddMana(g, 0, model.ColorGreen)
 
-	if err := g.CastSpell(0, bears, engine.CastChoices{Paid: []engine.ObjectID{elves}}); !errors.Is(err, engine.ErrIllegalPaid) {
+	if err := g.CastSpell(0, bears, engine.CastChoices{Paid: []model.ObjectID{elves}}); !errors.Is(err, engine.ErrIllegalPaid) {
 		t.Errorf("CastSpell(0, Grizzly Bears, Paid: Llanowar Elves) = %v, want %v", err, engine.ErrIllegalPaid)
 	}
 	if !onBattlefield(g, 0, "Llanowar Elves") {

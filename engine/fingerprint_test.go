@@ -15,10 +15,10 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 	// board is a four-player game in player 0's first precombat main phase, in which player 0 and player 1 each control a Grizzly Bears and a Hill Giant.
 	type board struct {
 		g                                *engine.Game
-		bears, giant, theirs, theirGiant engine.ObjectID
-		copied                           engine.ObjectID // what Chameleon copies as it enters
+		bears, giant, theirs, theirGiant model.ObjectID
+		copied                           model.ObjectID // what Chameleon copies as it enters
 	}
-	creature := func(id engine.ObjectID) model.TheseObjects { return model.TheseObjects{id} }
+	creature := func(id model.ObjectID) model.TheseObjects { return model.TheseObjects{id} }
 	tests := []struct {
 		name string
 		a, b func(t *testing.T, b *board)
@@ -35,8 +35,8 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 		},
 		{
 			name: "mana_pool",
-			a:    func(_ *testing.T, b *board) { engine.AddMana(b.g, 0, engine.ColorGreen) },
-			b:    func(_ *testing.T, b *board) { engine.AddMana(b.g, 0, engine.ColorBlue) },
+			a:    func(_ *testing.T, b *board) { engine.AddMana(b.g, 0, model.ColorGreen) },
+			b:    func(_ *testing.T, b *board) { engine.AddMana(b.g, 0, model.ColorBlue) },
 		},
 		{
 			name: "tapped",
@@ -45,8 +45,8 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 		},
 		{
 			name: "counters",
-			a:    func(_ *testing.T, b *board) { engine.PutCounters(b.g, b.bears, engine.CounterKindPlusOnePlusOne, 1) },
-			b:    func(_ *testing.T, b *board) { engine.PutCounters(b.g, b.bears, engine.CounterKindPlusOnePlusOne, 2) },
+			a:    func(_ *testing.T, b *board) { engine.PutCounters(b.g, b.bears, model.CounterKindPlusOnePlusOne, 1) },
+			b:    func(_ *testing.T, b *board) { engine.PutCounters(b.g, b.bears, model.CounterKindPlusOnePlusOne, 2) },
 		},
 		{
 			name: "zone",
@@ -163,10 +163,10 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 }
 
 // mustCastActOfTreason has player 0 cast Act of Treason on the creature, with floating mana.
-func mustCastActOfTreason(t *testing.T, g *engine.Game, creature engine.ObjectID) {
+func mustCastActOfTreason(t *testing.T, g *engine.Game, creature model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: [][]engine.Target{{{Object: creature}}}}, engine.ColorRed, engine.ColorRed, engine.ColorRed)
+	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: [][]model.Target{{{Object: creature}}}}, model.ColorRed, model.ColorRed, model.ColorRed)
 }
 
 // TestFingerprintIsTheSameForAGameAndItsCloneAsTheyPlayAlike checks Game.Fingerprint (#248): a clone has the fingerprint of its game, and keeps it as both

@@ -22,7 +22,7 @@ import (
 // TODO(#125, 707.10): the copy of a card that another player owns is owned by that player here, and not by the player who casts it, as the copy of a spell is.
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
-func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) bool {
+func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Numbers) bool {
 	if !r.g.players.InGame(r.you) || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return false
 	}
@@ -37,7 +37,7 @@ func (r *resolution) MayCastWithoutPaying(id ObjectID, values model.Numbers) boo
 }
 
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
-func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rules.Rule[model.CastPermission] {
+func (r *resolution) freeCast(id model.ObjectID, values model.Numbers) *rules.Rule[model.CastPermission] {
 	return &rules.Rule[model.CastPermission]{
 		Ref:  rules.Ref{Origin: rules.OriginInstruction, Source: r.object},
 		View: r.g.view(r.source, r.you),
@@ -48,18 +48,18 @@ func (r *resolution) freeCast(id ObjectID, values model.Numbers) *rules.Rule[mod
 }
 
 // PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
-func (r *resolution) PutOnBottom(ids ...ObjectID) []model.LeftZone {
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
+func (r *resolution) PutOnBottom(ids ...model.ObjectID) []model.LeftZone {
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 	ms := make([]objects.ZoneMove, len(ids))
 	for i, id := range ids {
-		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneLibrary}, Bottom: true}
+		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: true}
 	}
 	return zonechange.MoveAll((*zoneChangesPort)(r.g), ms)
 }
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
-func (r *resolution) CopyCard(id ObjectID) ObjectID {
+func (r *resolution) CopyCard(id model.ObjectID) model.ObjectID {
 	if !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return 0
 	}

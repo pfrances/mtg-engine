@@ -28,11 +28,11 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	for range 3 { // three leave, each in two events: the list then has room for a fourth's, in its backing array
 		PutOntoBattlefield(g, 1, "Grizzly Bears")
 	}
-	hosts := make([]ObjectID, 0, 5)
+	hosts := make([]model.ObjectID, 0, 5)
 	for range 2 {
 		hosts = append(hosts, PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	}
-	auras := make([]ObjectID, 0, 2)
+	auras := make([]model.ObjectID, 0, 2)
 	for _, h := range hosts {
 		aura := PutOntoBattlefield(g, 0, "Control Magic")
 		if !Attach(g, aura, h) {
@@ -42,12 +42,12 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	}
 	g.batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
-		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: zoneGraveyard}})
-	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	g.batch.End((*batchPort)(g))
 	clone.batch.End((*batchPort)(clone))
 
@@ -112,7 +112,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	library := slices.Repeat([]string{"Island"}, 10)
-	g, err := NewGame(Config{Format: FormatNoCommander, Catalog: catalog, Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
+	g, err := NewGame(Config{Format: model.FormatNoCommander, Catalog: catalog, Chooser: waitingChooser{}}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
@@ -186,13 +186,13 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 
 	first, second := PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	blocks := []Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
-	for g.turn.Step() != StepDeclareAttackers {
+	for g.turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
 	if err := g.DeclareAttackers(0, []Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
-	for g.turn.Step() != StepDeclareBlockers {
+	for g.turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
 	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
@@ -204,7 +204,7 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
 	}
-	for g.turn.Step() != StepPostcombatMain {
+	for g.turn.Step() != model.StepPostcombatMain {
 		g.PassPriority()
 	}
 }
@@ -214,7 +214,7 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	t.Helper()
 
-	cast := func(name string, choices CastChoices, mana ...Color) { // player 0 casts
+	cast := func(name string, choices CastChoices, mana ...model.Color) { // player 0 casts
 		t.Helper()
 		id := PutInHand(g, 0, name)[0]
 		for _, c := range mana {
@@ -237,7 +237,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	controlled, blocker, stolen := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Hill Giant")
 	PutOntoBattlefield(g, 1, "Giant Spider")
 	walker := PutOntoBattlefield(g, 1, "Liliana, the Last Hope") // which the Knight attacks until player 0 gains control of it
-	PutCounters(g, walker, CounterKindLoyalty, 3)
+	PutCounters(g, walker, model.CounterKindLoyalty, 3)
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Voidwing Hybrid"))
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Chameleon, Master of Disguise"))
 	elves, exiled := PutOntoBattlefield(g, 2, "Llanowar Elves"), g.Exile()
@@ -249,13 +249,13 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	})
 	compare("the batch closed")
 
-	cast("Control Magic", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorBlue, ColorBlue, ColorBlue, ColorBlue)
-	cast("Act of Treason", CastChoices{Targets: [][]Target{{{Object: stolen}}}}, ColorRed, ColorRed, ColorRed)
-	cast("Toxic Deluge", CastChoices{X: 1}, ColorBlack, ColorBlack, ColorBlack) // the Cutthroats and the Hybrid die
+	cast("Control Magic", CastChoices{Targets: [][]model.Target{{{Object: controlled}}}}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	cast("Act of Treason", CastChoices{Targets: [][]model.Target{{{Object: stolen}}}}, model.ColorRed, model.ColorRed, model.ColorRed)
+	cast("Toxic Deluge", CastChoices{X: 1}, model.ColorBlack, model.ColorBlack, model.ColorBlack) // the Cutthroats and the Hybrid die
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
-	PutCounters(g, knight, CounterKindFlying, 1) // which Brokers Confluence proliferates twice
+	PutCounters(g, knight, model.CounterKindFlying, 1) // which Brokers Confluence proliferates twice
 
-	for g.turn.Step() != StepDeclareAttackers {
+	for g.turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
@@ -263,7 +263,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
-	for g.turn.Step() != StepDeclareBlockers {
+	for g.turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
 	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
@@ -275,12 +275,12 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)
 		}
 	}
-	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]Target{{{Object: blocker}}}}, ColorWhite, ColorBlue, ColorGreen, ColorGreen, ColorGreen)
-	for g.turn.Step() != StepPostcombatMain {
+	cast("Brokers Confluence", CastChoices{Modes: []int{0, 0, 1}, Targets: [][]model.Target{{{Object: blocker}}}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
+	for g.turn.Step() != model.StepPostcombatMain {
 		g.PassPriority()
 		compare(g.turn.Step().String())
 	}
-	cast("Swords to Plowshares", CastChoices{Targets: [][]Target{{{Object: controlled}}}}, ColorWhite)
+	cast("Swords to Plowshares", CastChoices{Targets: [][]model.Target{{{Object: controlled}}}}, model.ColorWhite)
 }
 
 // mustCloningGame returns a three-player Commander game in player 0's first precombat main phase, in which the players choose with the chooser,
@@ -293,7 +293,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	checks := Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
-	cfg := Config{Format: FormatCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
+	cfg := Config{Format: model.FormatCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
 	library := []string{"Island", "Island", "Island", "Island", "Island"}
 	decks := []Deck{
 		{Commanders: []string{"Grenzo, Havoc Raiser"}, Library: library},
@@ -304,7 +304,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
-	for g.turn.Step() != StepPrecombatMain {
+	for g.turn.Step() != model.StepPrecombatMain {
 		g.PassPriority()
 	}
 	return g

@@ -13,7 +13,7 @@ import (
 func TestRule504_1_AStartAtTheDrawStepDrawsTheTopCard(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: engine.StepDraw, Players: []engine.PlayerStart{
+	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
 		{Life: 20, Library: []string{"Island", "Forest"}},
 		{Life: 20},
 	}})
@@ -21,7 +21,7 @@ func TestRule504_1_AStartAtTheDrawStepDrawsTheTopCard(t *testing.T) {
 	if got := names(g, g.Hand(0)); !cmp.Equal(got, []string{"Forest"}) {
 		t.Errorf("Hand(0) = %v, want [Forest]: the active player draws the top card of their library as the draw step begins", got)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 || g.Step() != engine.StepDraw {
+	if p, ok := g.PriorityPlayer(); !ok || p != 0 || g.Step() != model.StepDraw {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v, want 0 in the draw step", p, ok, g.Step())
 	}
 }
@@ -49,7 +49,7 @@ func TestRule103_8a_AStartAtTheDrawStepOfTurnOne(t *testing.T) {
 			for p := range players {
 				players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island"}}
 			}
-			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: engine.StepDraw, Players: players})
+			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: model.StepDraw, Players: players})
 
 			if got := len(g.Hand(0)); got != tc.want {
 				t.Errorf("len(Hand(0)) of a %d-player start at the draw step of turn %d = %d, want %d", tc.players, tc.turn, got, tc.want)
@@ -69,13 +69,13 @@ func TestRule704_3_AStartsStateBasedActionsComeBeforeItsStep(t *testing.T) {
 	}{
 		{name: "life_0_704_5a", loser: engine.PlayerStart{Life: 0}},
 		{name: "life_below_0_704_5a", loser: engine.PlayerStart{Life: -3}},
-		{name: "ten_poison_counters_704_5c", loser: engine.PlayerStart{Life: 20, Counters: model.CountersOf(engine.CounterKindPoison, 10)}},
+		{name: "ten_poison_counters_704_5c", loser: engine.PlayerStart{Life: 20, Counters: model.CountersOf(model.CounterKindPoison, 10)}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: engine.StepDraw, Players: []engine.PlayerStart{
+			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 2, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
 				{Life: 20, Library: []string{"Island"}},
 				tc.loser,
 			}})
@@ -98,7 +98,7 @@ func TestRule704_3_AStartsStateBasedActionsComeBeforeItsStep(t *testing.T) {
 func TestRule800_4j_AStartWhoseActivePlayerLosesGoesOnWithoutThem(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 3, Active: 0, Step: engine.StepDraw, Players: []engine.PlayerStart{
+	g := mustStartAt(t, engine.Config{}, engine.Start{Turn: 3, Active: 0, Step: model.StepDraw, Players: []engine.PlayerStart{
 		{Life: 0, Library: []string{"Island"}},
 		{Life: 20, Library: []string{"Island"}},
 		{Life: 20, Library: []string{"Island"}},
@@ -110,7 +110,7 @@ func TestRule800_4j_AStartWhoseActivePlayerLosesGoesOnWithoutThem(t *testing.T) 
 	if got := len(g.Hand(0)); got != 0 {
 		t.Errorf("len(Hand(0)) = %d, want 0", got)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != engine.StepDraw {
+	if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != model.StepDraw {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v, want 1 in the draw step", p, ok, g.Step())
 	}
 }
@@ -120,7 +120,7 @@ func TestRule800_4j_AStartWhoseActivePlayerLosesGoesOnWithoutThem(t *testing.T) 
 func TestRule800_4k_AStartWhoseActivePlayerLosesBeforeTheirTurnBegan(t *testing.T) {
 	t.Parallel()
 
-	for _, step := range []engine.Step{engine.StepUntap, engine.StepUpkeep} {
+	for _, step := range []model.Step{model.StepUntap, model.StepUpkeep} {
 		t.Run(step.String(), func(t *testing.T) {
 			t.Parallel()
 
@@ -136,7 +136,7 @@ func TestRule800_4k_AStartWhoseActivePlayerLosesBeforeTheirTurnBegan(t *testing.
 			if g.Turn() != 4 || g.ActivePlayer() != 1 {
 				t.Errorf("Turn() = %d, ActivePlayer() = %d, want turn 4 of player 1", g.Turn(), g.ActivePlayer())
 			}
-			if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != engine.StepUpkeep {
+			if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != model.StepUpkeep {
 				t.Errorf("PriorityPlayer() = %d, %t in step %v, want 1 in the upkeep", p, ok, g.Step())
 			}
 		})
@@ -148,7 +148,7 @@ func TestRule800_4k_AStartWhoseActivePlayerLosesBeforeTheirTurnBegan(t *testing.
 func TestNewGameAtListsTheZonesAsTheStartDoes(t *testing.T) {
 	t.Parallel()
 
-	start := engine.Start{Turn: 3, Active: 1, Step: engine.StepPrecombatMain, Players: []engine.PlayerStart{
+	start := engine.Start{Turn: 3, Active: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
 		{Life: 20, Library: []string{"Island", "Forest", "Swamp"}, Hand: []string{"Brainstorm", "Opt"}, Graveyard: []string{"Plains", "Mountain"}, Exile: []string{"Grizzly Bears"}},
 		{Life: 7, Library: []string{"Llanowar Elves", "Forest"}, Hand: []string{"Island"}, Graveyard: []string{"Humility"}, Exile: []string{"Opalescence", "Control Magic"}},
 	}}
@@ -156,7 +156,7 @@ func TestNewGameAtListsTheZonesAsTheStartDoes(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, start)
 
 	var got []engine.PlayerStart
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		var exile []string
 		for _, id := range g.Exile() {
 			if o, _ := g.Object(id); o.Owner == p {
@@ -179,7 +179,7 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 	t.Parallel()
 
 	hand := []string{"Island", "Island", "Island", "Island", "Island", "Island", "Island", "Forest"}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{Turn: 4, Active: 0, Step: engine.StepCleanup, Players: []engine.PlayerStart{
+	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{Turn: 4, Active: 0, Step: model.StepCleanup, Players: []engine.PlayerStart{
 		{Life: 20, Hand: hand, Library: []string{"Island"}},
 		{Life: 20, Library: []string{"Island"}},
 	}})
@@ -204,9 +204,9 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 func TestNewGameAtComesToTheSameGameFromTheSameStart(t *testing.T) {
 	t.Parallel()
 
-	start := engine.Start{Turn: 2, Active: 1, Step: engine.StepUpkeep, Players: []engine.PlayerStart{
+	start := engine.Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []engine.PlayerStart{
 		{Life: 12, Library: []string{"Island", "Forest"}, Hand: []string{"Opt"}, Graveyard: []string{"Plains"}},
-		{Life: 3, Counters: model.CountersOf(engine.CounterKindPoison, 2), Library: []string{"Swamp"}, Exile: []string{"Humility"}},
+		{Life: 3, Counters: model.CountersOf(model.CounterKindPoison, 2), Library: []string{"Swamp"}, Exile: []string{"Humility"}},
 	}}
 
 	a, b := mustStartAt(t, engine.Config{}, start), mustStartAt(t, engine.Config{}, start)
@@ -232,9 +232,9 @@ func TestNewGameAtRefusesAStartThatCantBe(t *testing.T) {
 		{name: "active_player_unknown", mutate: func(_ *engine.Config, s *engine.Start) { s.Active = 2 }},
 		{name: "active_player_negative", mutate: func(_ *engine.Config, s *engine.Start) { s.Active = -1 }},
 		{name: "step_0", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = 0 }},
-		{name: "step_past_cleanup", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = engine.StepCleanup + 1 }},
-		{name: "declare_blockers_step", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = engine.StepDeclareBlockers }},
-		{name: "combat_damage_step", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = engine.StepCombatDamage }},
+		{name: "step_past_cleanup", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = model.StepCleanup + 1 }},
+		{name: "declare_blockers_step", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = model.StepDeclareBlockers }},
+		{name: "combat_damage_step", mutate: func(_ *engine.Config, s *engine.Start) { s.Step = model.StepCombatDamage }},
 		{name: "checks_without_report", mutate: func(c *engine.Config, _ *engine.Start) { c.Checks = engine.Checks{RecomputeEvery: 1} }},
 		{name: "replay_of_unreplayable", mutate: func(c *engine.Config, _ *engine.Start) {
 			c.Unreplayable, c.Checks = true, engine.Checks{Replay: true, Report: report}
@@ -292,7 +292,7 @@ func TestNewGameAtRefusesWithTheSentinel(t *testing.T) {
 func validStart(tb testing.TB) (engine.Config, engine.Start) {
 	tb.Helper()
 
-	return engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(tb)}, engine.Start{Turn: 2, Active: 1, Step: engine.StepUpkeep, Players: []engine.PlayerStart{
+	return engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(tb)}, engine.Start{Turn: 2, Active: 1, Step: model.StepUpkeep, Players: []engine.PlayerStart{
 		{Life: 20, Library: []string{"Island"}},
 		{Life: 20, Library: []string{"Forest"}},
 	}}

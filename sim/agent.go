@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // The agent's policy, in percent: how likely it is to act when it may, and to send a creature to combat (#199).
@@ -32,7 +33,7 @@ type agent struct {
 	turn      int
 	failed    map[playable]bool // what the game refused since the step began, or that had no legal choice
 	activated map[playable]bool // the abilities activated this turn, each once at most, so that the turn comes to its end
-	step      engine.Step
+	step      model.Step
 	src       rand.PCG
 	rng       *rand.Rand // reads src
 	stats     *Stats
@@ -40,7 +41,7 @@ type agent struct {
 
 // playable is a card to play or cast, whose ability is -1, or an ability of a permanent to activate.
 type playable struct {
-	object  engine.ObjectID
+	object  model.ObjectID
 	ability int
 }
 
@@ -77,7 +78,7 @@ func (a *agent) refused(n *int, err error) {
 // act does what the player the game waits for does next, and reports whether there was one.
 func (a *agent) act(g *engine.Game) bool {
 	if p, ok := g.DeclaringPlayer(); ok {
-		if g.Step() == engine.StepDeclareAttackers {
+		if g.Step() == model.StepDeclareAttackers {
 			return a.declareAttackers(g, p)
 		}
 		return a.declareBlockers(g, p)
@@ -99,21 +100,21 @@ func (a *agent) act(g *engine.Game) bool {
 // declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.CanAttack] says, and have power,
 // each at the opponent with the least life or at one of their opponents' planeswalkers, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
 // A declaration the game refuses is made again without each of the attackers in turn, and without any if none will do.
-func (a *agent) declareAttackers(g *engine.Game, p engine.PlayerID) bool {
-	var opponents []engine.PlayerID
+func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
+	var opponents []model.PlayerID
 	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
-	for q := range engine.PlayerID(g.PlayerCount()) {
+	for q := range model.PlayerID(g.PlayerCount()) {
 		if q == p || g.HasLost(q) {
 			continue
 		}
 		opponents = append(opponents, q)
 		for _, id := range g.Permanents(q) {
-			if o, _ := g.Object(id); o.Types.Has(engine.CardTypePlaneswalker) {
+			if o, _ := g.Object(id); o.Types.Has(model.CardTypePlaneswalker) {
 				walkers = append(walkers, engine.Attack{Defender: q, Planeswalker: id})
 			}
 		}
 	}
-	target := slices.MinFunc(opponents, func(x, y engine.PlayerID) int { return g.Life(x) - g.Life(y) })
+	target := slices.MinFunc(opponents, func(x, y model.PlayerID) int { return g.Life(x) - g.Life(y) })
 	var attacks []engine.Attack
 	for _, id := range g.Permanents(p) {
 		if !g.CanAttack(id) || g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
@@ -150,7 +151,7 @@ func (a *agent) attacked(attacks []engine.Attack) {
 
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
 // A declaration that gives an attacker too few blockers, as one with menace, is refused, and the player blocks nothing.
-func (a *agent) declareBlockers(g *engine.Game, p engine.PlayerID) bool {
+func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	possible := g.BlockOptions(p)
 	var blocks []engine.Block
 	for _, i := range a.rng.Perm(len(possible)) {
@@ -168,9 +169,9 @@ func (a *agent) declareBlockers(g *engine.Game, p engine.PlayerID) bool {
 }
 
 // eagerness returns how likely player p is to act now, in percent.
-func (a *agent) eagerness(g *engine.Game, p engine.PlayerID) int {
+func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 	stack := g.Stack()
-	main := g.Step() == engine.StepPrecombatMain || g.Step() == engine.StepPostcombatMain
+	main := g.Step() == model.StepPrecombatMain || g.Step() == model.StepPostcombatMain
 	switch {
 	case main && g.ActivePlayer() == p && len(stack) == 0:
 		return actAtSorcerySpeed
@@ -183,7 +184,7 @@ func (a *agent) eagerness(g *engine.Game, p engine.PlayerID) int {
 }
 
 // playOrCastOrActivate has the player play a land, or else cast a spell or activate an ability they can pay for, chosen at random, and reports whether one was.
-func (a *agent) playOrCastOrActivate(g *engine.Game, p engine.PlayerID) bool {
+func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
 		if key := (playable{act.Object, -1}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
@@ -220,7 +221,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p engine.PlayerID) bool {
 }
 
 // activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
-func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
+func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bool {
 	options := func(choices engine.CastChoices) engine.Options {
 		return g.ActivationOptions(p, act.Object, act.Ability, choices)
 	}
@@ -237,7 +238,7 @@ func (a *agent) activate(g *engine.Game, p engine.PlayerID, act engine.Action) b
 }
 
 // cast has the player cast the card as the action says, and reports whether it was cast.
-func (a *agent) cast(g *engine.Game, p engine.PlayerID, act engine.Action) bool {
+func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
 	cast := g.CastSpell
 	if slices.Contains(g.CommandZone(p), act.Object) {
 		cast = g.CastCommander
@@ -262,7 +263,7 @@ func (a *agent) cast(g *engine.Game, p engine.PlayerID, act engine.Action) bool 
 // above its least value; an X the game refuses, as one the player can't pay, is tried again at its least value.
 // Choices whose total cost the player can't pay, as payable tells before do, are made again: at the least X, then avoiding their targets where there are others, chooseTries times in all,
 // after which the player gives the action up, which the game didn't refuse (#222).
-func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, payable func(engine.CastChoices) bool, do func(engine.CastChoices) error) (done bool, refusal error) {
+func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, payable func(engine.CastChoices) bool, do func(engine.CastChoices) error) (done bool, refusal error) {
 	key := playable{act.Object, -1}
 	paid := 1             // the object of a spell's additional cost, if it has one
 	var xs engine.XValues // every value: only a spell's X is limited by the rules about casting
@@ -281,7 +282,7 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 			x = larger
 		}
 	}
-	avoid := map[engine.Target]bool{} // the targets of choices the player couldn't pay for
+	avoid := map[model.Target]bool{} // the targets of choices the player couldn't pay for
 	for tries := 0; ; {
 		choices := engine.CastChoices{X: x}
 		if act.Kind == engine.ActionKindCast {
@@ -332,7 +333,7 @@ func (a *agent) put(g *engine.Game, p engine.PlayerID, act engine.Action, option
 
 // choose chooses among the options of a spell or ability: as many modes as it needs or more, at random, for each target candidates at random, those that aren't the player's where there are any,
 // of those the ones not to avoid where there are any, and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
-func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options, paid int, avoid map[engine.Target]bool, choices *engine.CastChoices) (other int, ok bool) {
+func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options, paid int, avoid map[model.Target]bool, choices *engine.CastChoices) (other int, ok bool) {
 	need := max(options.Least, 1)
 	if len(options.Modes) < need || len(options.Paid) < paid {
 		return 0, false
@@ -355,7 +356,7 @@ func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options
 		for _, t := range m.Targets {
 			candidates := slices.Clone(t.Candidates)
 			a.rng.Shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
-			slices.SortStableFunc(candidates, func(x, y engine.Target) int { // the ones to avoid last
+			slices.SortStableFunc(candidates, func(x, y model.Target) int { // the ones to avoid last
 				switch {
 				case avoid[x] == avoid[y]:
 					return 0
@@ -364,7 +365,7 @@ func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options
 				}
 				return -1
 			})
-			var targets []engine.Target
+			var targets []model.Target
 			for _, c := range candidates {
 				if len(targets) < min(max(t.Least, 1), t.Most) && !a.mine(g, p, c) {
 					targets = append(targets, c)
@@ -385,7 +386,7 @@ func (a *agent) choose(g *engine.Game, p engine.PlayerID, options engine.Options
 }
 
 // mine reports whether the target is the player or what they control.
-func (a *agent) mine(g *engine.Game, p engine.PlayerID, t engine.Target) bool {
+func (a *agent) mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
 	if t.Object == 0 {
 		return t.Player == p
 	}

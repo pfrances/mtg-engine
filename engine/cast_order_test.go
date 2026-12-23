@@ -89,7 +89,7 @@ func targetsAny(v model.View, c model.Casting, f model.ObjectFilter) bool {
 }
 
 // wantPool checks that player 0 has n mana of the color in their pool.
-func wantPool(t *testing.T, g *engine.Game, c engine.Color, n int) {
+func wantPool(t *testing.T, g *engine.Game, c model.Color, n int) {
 	t.Helper()
 	if got := g.ManaInPool(0, c); got != n {
 		t.Errorf("ManaInPool(0, %v) = %d, want %d", c, got, n)
@@ -124,14 +124,14 @@ func TestRule601_2f_CostIncreaseForTheTargetChosen(t *testing.T) {
 	// Kopala targeted: {W} + {2} = {2}{W}, three mana; {W}{W} is one short.
 	engine.AddMana(g, 0, W)
 	engine.AddMana(g, 0, W)
-	err := g.CastSpell(0, swords[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(merfolk))})
+	err := g.CastSpell(0, swords[0], engine.CastChoices{Targets: oneEach(model.TargetObject(merfolk))})
 	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
 	engine.AddMana(g, 0, W)
-	mustCastID(t, g, 0, swords[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(merfolk))})
+	mustCastID(t, g, 0, swords[0], engine.CastChoices{Targets: oneEach(model.TargetObject(merfolk))})
 	wantPool(t, g, W, 0)
 
 	// Grizzly Bears, not a Merfolk, targeted: {W}.
-	mustCastID(t, g, 0, swords[1], engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, W)
+	mustCastID(t, g, 0, swords[1], engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, W)
 	wantPool(t, g, W, 0)
 }
 
@@ -146,14 +146,14 @@ func TestRule601_2f_CostReductionForTheTargetChosen(t *testing.T) {
 	acts := engine.PutInHand(g, 0, "Heartless Act", "Heartless Act")
 
 	// Mine targeted: {1}{B} - {2} = {B}, the generic part floored at {0} (601.2f).
-	mustCastID(t, g, 0, acts[0], engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(mine))}, B)
+	mustCastID(t, g, 0, acts[0], engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(mine))}, B)
 	wantPool(t, g, B, 0)
 
 	// Theirs targeted: {1}{B} + {2} = {3}{B}, four mana; {B}{B}{B} is one short.
 	for range 3 {
 		engine.AddMana(g, 0, B)
 	}
-	choices := engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(theirs))}
+	choices := engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(theirs))}
 	err := g.CastSpell(0, acts[1], choices)
 	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
 	mustCastID(t, g, 0, acts[1], choices, B)
@@ -165,21 +165,21 @@ func TestRule601_2f_CostReductionForTheTargetChosen(t *testing.T) {
 func TestRule700_2c_CostOfTheTargetsOfTheModesChosen(t *testing.T) {
 	t.Parallel()
 
-	fiveMana := []engine.Color{G, W, U, U, U}
+	fiveMana := []model.Color{G, W, U, U, U}
 	tests := []struct {
 		name    string
-		choices func(kopala engine.ObjectID) engine.CastChoices
+		choices func(kopala model.ObjectID) engine.CastChoices
 		cost    int // the mana value of the total cost
 	}{
 		{
 			name:    "proliferate three times: {2}{G}{W}{U}",
-			choices: func(engine.ObjectID) engine.CastChoices { return engine.CastChoices{Modes: []int{0, 0, 0}} },
+			choices: func(model.ObjectID) engine.CastChoices { return engine.CastChoices{Modes: []int{0, 0, 0}} },
 			cost:    5,
 		},
 		{
 			name: "Kopala phases out: {2}{G}{W}{U} + {2}",
-			choices: func(kopala engine.ObjectID) engine.CastChoices {
-				return engine.CastChoices{Modes: []int{0, 0, 1}, Targets: oneEach(engine.TargetObject(kopala))}
+			choices: func(kopala model.ObjectID) engine.CastChoices {
+				return engine.CastChoices{Modes: []int{0, 0, 1}, Targets: oneEach(model.TargetObject(kopala))}
 			},
 			cost: 7,
 		},
@@ -221,10 +221,10 @@ func TestRule601_3a_ProhibitionOnTheTargetsChosen(t *testing.T) {
 
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	engine.AddMana(g, 0, W)
-	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs))})
+	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs))})
 	wantStage(t, err, engine.CastStageProhibition, engine.ErrProhibited)
 	wantProhibitedBy(t, g, err, "Shield of the Flock", shieldOfTheFlockText)
-	mustCastID(t, g, 0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(mine))})
+	mustCastID(t, g, 0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(mine))})
 	wantPool(t, g, W, 0)
 }
 
@@ -243,7 +243,7 @@ func TestRule601_2c_TargetsBeforeTheLegalityCheckAndTheCost(t *testing.T) {
 	buried := lastIn(g.Graveyard(0))
 
 	// No mana, and a player for "target creature": the target is refused (601.2c), not the payment (601.2h).
-	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))})
+	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Swords to Plowshares, player 1) without mana = %v, want %v", err, engine.ErrIllegalTarget)
 	}
@@ -252,12 +252,12 @@ func TestRule601_2c_TargetsBeforeTheLegalityCheckAndTheCost(t *testing.T) {
 	for range 4 {
 		engine.AddMana(g, 0, U)
 	}
-	err = g.CastSpell(0, stroke, engine.CastChoices{X: 1, Targets: oneEach(engine.TargetObject(bears))})
+	err = g.CastSpell(0, stroke, engine.CastChoices{X: 1, Targets: oneEach(model.TargetObject(bears))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Stroke of Genius, X = 1, Grizzly Bears) = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	// No permission from the graveyard: the player can't begin to cast it (601.3), whatever its targets.
-	err = g.CastSpell(0, buried, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))})
+	err = g.CastSpell(0, buried, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))})
 	wantStage(t, err, engine.CastStagePermission, engine.ErrNoPermission)
 }
 
@@ -297,11 +297,11 @@ func TestRule601_3a_ProhibitionOnThePlayerTargeted(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
 	)
-	err := g.CastSpell(0, stroke[0], engine.CastChoices{X: 1, Targets: oneEach(engine.TargetPlayer(1))})
+	err := g.CastSpell(0, stroke[0], engine.CastChoices{X: 1, Targets: oneEach(model.TargetPlayer(1))})
 	wantStage(t, err, engine.CastStageProhibition, engine.ErrProhibited)
 	wantProhibitedBy(t, g, err, "Sanctuary Ward", sanctuaryWardText)
 	wantPool(t, g, U, 6)
-	mustCastID(t, g, 0, stroke[1], engine.CastChoices{X: 1, Targets: oneEach(engine.TargetPlayer(0))})
+	mustCastID(t, g, 0, stroke[1], engine.CastChoices{X: 1, Targets: oneEach(model.TargetPlayer(0))})
 	wantPool(t, g, U, 2)
 }
 
@@ -331,13 +331,13 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	for _, tc := range []struct {
 		name   string
-		target engine.ObjectID
+		target model.ObjectID
 		want   engine.Cost
 	}{
 		{name: "Kopala", target: merfolk, want: manaCost(2, W)},
 		{name: "Grizzly Bears", target: bears, want: manaCost(0, W)},
 	} {
-		total, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetObject(tc.target))})
+		total, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(tc.target))})
 		if err != nil {
 			t.Fatalf("CastCost(0, Swords to Plowshares at %s) returned unexpected error: %v", tc.name, err)
 		}
@@ -345,7 +345,7 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 			t.Errorf("CastCost(0, Swords to Plowshares at %s) = %s, want %s", tc.name, formatCost(got), formatCost(tc.want))
 		}
 	}
-	if _, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if _, err := g.CastCost(0, swords, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastCost(0, Swords to Plowshares at player 1) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 	if got := g.Stack(); len(got) != 0 {
@@ -375,13 +375,13 @@ func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost(t *testing.T)
 	wantOffers(t, g, "Diplomatic Relations", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, G), Payable: true})
 	for _, tc := range []struct {
 		name string
-		at   engine.ObjectID
+		at   model.ObjectID
 		want engine.TotalCost
 	}{
 		{name: "Charix", at: charix, want: engine.TotalCost{Cost: manaCost(4, G)}},
 		{name: "Grizzly Bears", at: bears, want: engine.TotalCost{Cost: manaCost(2, G), Payable: true}},
 	} {
-		choices := engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(tc.at))}
+		choices := engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(tc.at))}
 		got, err := g.CastCost(0, relations, choices)
 		if err != nil {
 			t.Fatalf("CastCost(0, Diplomatic Relations at %s) returned unexpected error: %v", tc.name, err)
@@ -390,9 +390,9 @@ func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost(t *testing.T)
 			t.Errorf("CastCost(0, Diplomatic Relations at %s) = %s payable %t, want %s payable %t", tc.name, formatCost(got.Cost), got.Payable, formatCost(tc.want.Cost), tc.want.Payable)
 		}
 	}
-	err := g.CastSpell(0, relations, engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(charix))})
+	err := g.CastSpell(0, relations, engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(charix))})
 	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
-	mustCastID(t, g, 0, relations, engine.CastChoices{Targets: oneEach(engine.TargetObject(mine), engine.TargetObject(bears))})
+	mustCastID(t, g, 0, relations, engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(bears))})
 }
 
 // TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheValueOfX checks 107.3a, 601.2f, 601.2h: with three Islands, Stroke of Genius, {X}{2}{U}, is payable at X = 0 and not at X = 1,
@@ -413,7 +413,7 @@ func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheValueOfX(t *testing.T) 
 		{x: 0, want: true},
 		{x: 1, want: false},
 	} {
-		total, err := g.CastCost(0, stroke, engine.CastChoices{X: tc.x, Targets: oneEach(engine.TargetPlayer(0))})
+		total, err := g.CastCost(0, stroke, engine.CastChoices{X: tc.x, Targets: oneEach(model.TargetPlayer(0))})
 		if err != nil {
 			t.Fatalf("CastCost(0, Stroke of Genius, X=%d) returned unexpected error: %v", tc.x, err)
 		}

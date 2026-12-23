@@ -115,7 +115,7 @@ type ProhibitedError struct {
 
 // Prohibition is a rule that prohibits casting a spell: the object it comes from, 0 for the rules of the game, and its text.
 type Prohibition struct {
-	Source ObjectID
+	Source model.ObjectID
 	Text   string
 }
 
@@ -143,7 +143,7 @@ func prohibitedBy(fs []forbidding) error {
 type Permission struct{ ref rules.Ref }
 
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
-func (p Permission) Source() ObjectID { return p.ref.Source }
+func (p Permission) Source() model.ObjectID { return p.ref.Source }
 
 // castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), those that change what a spell costs (601.2f),
 // and those about how its caster may spend mana to pay it (609.4b).
@@ -171,8 +171,8 @@ type castingRules struct {
 // BenchmarkCastSpellUnderDressDown from ~88 µs, 196,034 B and 282 allocs to ~49 µs, 119,265 B and 178 allocs.
 // Reading the forms the card may be cast in once too took BenchmarkActionsMidGame (-benchtime 8x -cpu 1) from 645 to 615 allocs/op.
 type castCtx struct {
-	p  PlayerID
-	id ObjectID
+	p  model.PlayerID
+	id model.ObjectID
 	in *castingRules // for the card; nil until read
 	// shared is the rules of the effects in force, whichever card they cover: [Game.Actions] collects them once for every card it asks about; nil until read, for a call that asks about one.
 	shared *castingRules
@@ -183,7 +183,7 @@ type castCtx struct {
 	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
 	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
 	modes   []int
-	targets []Target
+	targets []model.Target
 	mode    castMode
 }
 
@@ -204,10 +204,10 @@ type spellAs struct {
 	c  layers.Characteristics
 }
 
-func newCastCtx(p PlayerID, id ObjectID) *castCtx { return &castCtx{p: p, id: id} }
+func newCastCtx(p model.PlayerID, id model.ObjectID) *castCtx { return &castCtx{p: p, id: id} }
 
 // newCastCtxIn is [newCastCtx] for a spell cast in the mode.
-func newCastCtxIn(p PlayerID, id ObjectID, mode castMode) *castCtx {
+func newCastCtxIn(p model.PlayerID, id model.ObjectID, mode castMode) *castCtx {
 	return &castCtx{p: p, id: id, mode: mode}
 }
 
@@ -269,10 +269,10 @@ func ruleValues[T any](rs []rules.Rule[T]) []T {
 // with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
 // They are the same in every game, and only read: each card's rules in force start from them ([castRules.castingRulesFor]).
 var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rules of the game
-	PlayLands: []model.LandPermission{{From: zoneHand, Lands: model.AnyCard}},
+	PlayLands: []model.LandPermission{{From: model.ZoneHand, Lands: model.AnyCard}},
 	Permissions: []model.CastPermission{
-		{From: zoneHand, Spells: model.AnySpell},
-		{From: zoneCommand, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Commander && c.Spell.Owner == c.Player }, Tax: commanderTax},
+		{From: model.ZoneHand, Spells: model.AnySpell},
+		{From: model.ZoneCommand, Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Commander && c.Spell.Owner == c.Player }, Tax: commanderTax},
 	},
 }
 
@@ -281,7 +281,7 @@ var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rul
 type candidate struct {
 	Proposal
 
-	id   ObjectID
+	id   model.ObjectID
 	perm *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
 	alt  model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x    int
@@ -318,12 +318,12 @@ func permissionLimit(perm *rules.Rule[model.CastPermission], c model.Casting) *m
 // timing reports whether the player may cast the spell now (stage 2): at sorcery speed, or any time if it is an instant or has flash (117.1a, 702.8a),
 // read off the spell as it would be on the stack, or if they may cast it as though it had flash (601.3b-c).
 func timing(c model.Casting, asThoughFlash bool) bool {
-	return c.SorceryTiming || c.Spell.Types.Has(CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash) || asThoughFlash
+	return c.SorceryTiming || c.Spell.Types.Has(model.CardTypeInstant) || c.Spell.Keywords.Has(model.KeywordFlash) || asThoughFlash
 }
 
 // asThoughFlash reports whether player p may cast the candidate as though it had flash: an optional cost they pay allows it (601.3c),
 // or a rule in force whose "you" they are covers the casting (601.3b). The spell doesn't have flash for that.
-func asThoughFlash(p PlayerID, cand candidate, def *cardtext.Face, c model.Casting, flash []rules.Rule[model.AsThoughFlash]) bool {
+func asThoughFlash(p model.PlayerID, cand candidate, def *cardtext.Face, c model.Casting, flash []rules.Rule[model.AsThoughFlash]) bool {
 	for _, i := range cand.Optional {
 		if def.OptionalCosts[i].AsThoughFlash {
 			return true
@@ -449,7 +449,7 @@ func (s *turnSpells) reset() { *s = (*s)[:0] }
 // spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
 // The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.
 type spellCast struct {
-	player PlayerID
+	player model.PlayerID
 	spell  model.Object
 	via    rules.Ref
 }

@@ -15,7 +15,7 @@ func TestRule402_2_GnatMiserReducesEachOpponentsMaximumHandSizeByOne(t *testing.
 
 	tests := []struct {
 		name       string
-		controller engine.PlayerID
+		controller model.PlayerID
 		want       int
 	}{
 		{name: "of_an_opponent", controller: 0, want: 6},
@@ -87,7 +87,7 @@ func TestRule603_2_JinGitaxiasDrawsSevenAtTheBeginningOfItsControllersEndStep(t 
 	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 3})
 	engine.PutOnTopOfLibrary(g, activePlayer, "Plains", "Island", "Swamp", "Mountain", "Forest", "Plains", "Island")
 	engine.PutOntoBattlefield(g, activePlayer, "Jin-Gitaxias, Core Augur")
-	mustPassUntil(t, g, 2, engine.StepEnd)
+	mustPassUntil(t, g, 2, model.StepEnd)
 	passAll(g) // the trigger resolves
 
 	if got := len(g.Hand(activePlayer)); got != 10 {
@@ -106,7 +106,7 @@ func TestRule603_2_JinGitaxiasDrawsSevenAtTheBeginningOfItsControllersEndStep(t 
 func TestRule613_11_RulesAboutTheMaximumHandSizeApplyInTimestampOrder(t *testing.T) {
 	t.Parallel()
 
-	put := func(p engine.PlayerID, name string) func(*testing.T, *engine.Game) {
+	put := func(p model.PlayerID, name string) func(*testing.T, *engine.Game) {
 		return func(_ *testing.T, g *engine.Game) { engine.PutOntoBattlefield(g, p, name) }
 	}
 	tests := []struct {
@@ -210,8 +210,8 @@ func TestRule608_2n_PraetorsCounselReturnsTheGraveyardToTheHandAndExilesItself(t
 func mustResolvePraetorsCounsel(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWith(t, g, activePlayer, "Praetor's Counsel", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen,
-		engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, activePlayer, "Praetor's Counsel", engine.CastChoices{}, model.ColorGreen, model.ColorGreen, model.ColorGreen,
+		model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	passAll(g)
 	if len(g.Stack()) != 0 {
 		t.Fatalf("Stack() = %v after every player passed, want Praetor's Counsel resolved", g.Stack())

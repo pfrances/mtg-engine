@@ -14,7 +14,7 @@ const (
 )
 
 // keepChooser keeps the permanent *keep when the legend rule asks which one stays; the others of a choice are left to DefaultChooser.
-func keepChooser(keep *engine.ObjectID) picker {
+func keepChooser(keep *model.ObjectID) picker {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionKeepLegendary {
 			return nil
@@ -28,7 +28,7 @@ func keepChooser(keep *engine.ObjectID) picker {
 func TestRule704_5j_TheRestOfTwoLegendaryPermanentsWithTheSameNameGoToTheGraveyard(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	first := engine.PutOntoBattlefield(g, 0, tobias)
 	second := engine.PutOntoBattlefield(g, 0, tobias)
@@ -49,7 +49,7 @@ func TestRule704_5j_TheRestOfTwoLegendaryPermanentsWithTheSameNameGoToTheGraveya
 func TestRule704_5j_TheChoiceIsTheirs(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	first := engine.PutOntoBattlefield(g, 0, tobias)
 	second := engine.PutOntoBattlefield(g, 0, tobias)
@@ -81,7 +81,7 @@ func TestRule704_5j_PermanentsOfDifferentPlayersStay(t *testing.T) {
 func TestRule704_5j_TheRestGoToTheirOwnersGraveyards(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	mine := engine.PutOntoBattlefield(g, 0, tobias)
 	stolen := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, tobias)
@@ -99,7 +99,7 @@ func TestRule704_5j_TheRestGoToTheirOwnersGraveyards(t *testing.T) {
 func TestRule704_5j_ACopyOfALegendaryPermanentIsSubjectToTheLegendRule(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, tobias)
 	mustEnterChameleon(t, g)
@@ -117,7 +117,7 @@ func TestRule704_5j_ACopyOfALegendaryPermanentIsSubjectToTheLegendRule(t *testin
 func TestRule704_5j_ATokenAndACardWithTheSameNameAreSubjectToTheLegendRule(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	card := engine.PutOntoBattlefield(g, 0, tobias)
 	token := engine.PutTokenOntoBattlefield(g, 0, tobias)
@@ -135,7 +135,7 @@ func TestRule704_5j_ATokenAndACardWithTheSameNameAreSubjectToTheLegendRule(t *te
 func TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	first := engine.PutOntoBattlefield(g, 0, avacynHope)
 	second := engine.PutOntoBattlefield(g, 0, avacynHope)
@@ -143,7 +143,7 @@ func TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed(t
 
 	passAll(g)
 
-	if !engine.HasKeyword(g, first, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, first, model.KeywordIndestructible) {
 		t.Fatal("HasKeyword(indestructible) = false for the one kept, want it")
 	}
 	if controls(g, 0, second) || !controls(g, 0, first) {
@@ -158,7 +158,7 @@ func TestRule704_5j_IndestructiblePermanentsArePutIntoTheGraveyardNotDestroyed(t
 func TestRule704_5j_OneIsKeptOfThree(t *testing.T) {
 	t.Parallel()
 
-	var keep engine.ObjectID
+	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	engine.PutOntoBattlefield(g, 0, tobias)
 	middle := engine.PutOntoBattlefield(g, 0, tobias)
@@ -167,7 +167,7 @@ func TestRule704_5j_OneIsKeptOfThree(t *testing.T) {
 
 	passAll(g)
 
-	if got, want := g.Permanents(0), []engine.ObjectID{middle}; !slices.Equal(got, want) {
+	if got, want := g.Permanents(0), []model.ObjectID{middle}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) = %v, want only %v, the one chosen", got, want)
 	}
 	if got, want := names(g, g.Graveyard(0)), []string{tobias, tobias}; !slices.Equal(got, want) {
@@ -210,23 +210,23 @@ func TestRule704_5j_PermanentsThatAreNotLegendaryStay(t *testing.T) {
 func TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	g := newStockedGameWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			asked = append(asked, c.Player)
 		}
 		return nil
 	}})
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
-	for _, p := range []engine.PlayerID{0, 2} {
+	for _, p := range []model.PlayerID{0, 2} {
 		engine.PutOntoBattlefield(g, p, tobias)
 		engine.PutOntoBattlefield(g, p, tobias)
 	}
 
 	engine.PerformStateBasedActions(g)
 
-	if want := []engine.PlayerID{2, 0}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{2, 0}; !slices.Equal(asked, want) {
 		t.Errorf("players who chose the legend to keep = %v, want %v", asked, want)
 	}
 }
@@ -236,12 +236,12 @@ func TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder(t *testing.T) {
 func TestRule101_4_APlayerMakesAllTheirStateBasedActionChoicesBeforeTheNextPlayer(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
 	}})
-	for p := range engine.PlayerID(2) {
+	for p := range model.PlayerID(2) {
 		engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, p, p))
 		engine.PutOntoBattlefield(g, p, tobias)
 		engine.PutOntoBattlefield(g, p, tobias)
@@ -250,7 +250,7 @@ func TestRule101_4_APlayerMakesAllTheirStateBasedActionChoicesBeforeTheNextPlaye
 
 	engine.PerformStateBasedActions(g)
 
-	if want := []engine.PlayerID{0, 0, 1, 1}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{0, 0, 1, 1}; !slices.Equal(asked, want) {
 		t.Errorf("players who choose = %v, want %v", asked, want)
 	}
 }
@@ -263,7 +263,7 @@ func TestRule704_3_ALegendaryCreatureTheLegendRuleAndToughnessZeroBothPutIntoThe
 
 	g := mustNewGameInMainPhase(t)
 	for range 2 {
-		engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, tobias), engine.CounterKindMinusOneMinusOne, 4)
+		engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, tobias), model.CounterKindMinusOneMinusOne, 4)
 	}
 
 	engine.PerformStateBasedActions(g)

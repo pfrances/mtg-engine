@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule509_1b_CantBeBlockedExceptByCreaturesWithFlying checks 509.1b, 604.2: Silhana Ledgewalker's static ability says it can't be blocked except by creatures with flying,
@@ -49,7 +50,7 @@ func TestRule509_1b_AnotherPermanentsStaticAbilityRestrictsBlocking(t *testing.T
 	tests := []struct {
 		name string
 		// championOf is the player who controls Champion of Lambholt, with counters (+1/+1) put on it, so that its power is 1 plus them.
-		championOf engine.PlayerID
+		championOf model.PlayerID
 		counters   int
 		// anthem puts Glorious Anthem on the battlefield under Champion of Lambholt's controller, so that its power, read through the layers, is 1 more.
 		anthem  bool
@@ -70,7 +71,7 @@ func TestRule509_1b_AnotherPermanentsStaticAbilityRestrictsBlocking(t *testing.T
 			g := mustNewGameInMainPhase(t)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			champion := engine.PutOntoBattlefield(g, tc.championOf, "Champion of Lambholt")
-			engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, tc.counters)
+			engine.PutCounters(g, champion, model.CounterKindPlusOnePlusOne, tc.counters)
 			if tc.anthem {
 				engine.PutOntoBattlefield(g, tc.championOf, "Glorious Anthem")
 			}
@@ -96,11 +97,11 @@ func TestRule509_1b_ChampionOfLambholtRestrictsBlockingOnItsControllersTurn(t *t
 
 	g := mustNewGameInMainPhase(t)
 	champion := engine.PutOntoBattlefield(g, 1, "Champion of Lambholt")
-	engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutCounters(g, champion, model.CounterKindPlusOnePlusOne, 2)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	blocker := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 2, "Serra Angel") // so player 2 has a declaration to make (509.1b)
-	mustPassUntil(t, g, 2, engine.StepDeclareAttackers)
+	mustPassUntil(t, g, 2, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
 	passAll(g)
 
@@ -152,7 +153,7 @@ func TestRule509_1b_NobodyDeclaresBlockersWhoseCreaturesAllLackThePowerToBlock(t
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	champion := engine.PutOntoBattlefield(g, 0, "Champion of Lambholt")
-	engine.PutCounters(g, champion, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutCounters(g, champion, model.CounterKindPlusOnePlusOne, 2)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
@@ -194,7 +195,7 @@ func TestRule603_2_ChampionOfLambholtGetsACounterAsAnotherCreatureYouControlEnte
 
 	tests := []struct {
 		name         string
-		enters       engine.PlayerID
+		enters       model.PlayerID
 		wantCounters int
 	}{
 		{name: "creature_you_control", enters: 0, wantCounters: 1},
@@ -206,8 +207,8 @@ func TestRule603_2_ChampionOfLambholtGetsACounterAsAnotherCreatureYouControlEnte
 
 			g := mustNewGameInMainPhase(t)
 			champion := engine.PutOntoBattlefield(g, 0, "Champion of Lambholt")
-			mustPassUntil(t, g, int(tc.enters)+1, engine.StepPrecombatMain) // the turn of the player who casts Grizzly Bears
-			mustCastWith(t, g, tc.enters, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+			mustPassUntil(t, g, int(tc.enters)+1, model.StepPrecombatMain) // the turn of the player who casts Grizzly Bears
+			mustCastWith(t, g, tc.enters, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
 			resolveStack(t, g)
 
 			if got := g.Power(champion); got != 1+tc.wantCounters {

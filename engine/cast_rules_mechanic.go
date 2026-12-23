@@ -18,27 +18,27 @@ import (
 
 // castViews is what collecting the rules in force of one kind asks (613.11).
 type castViews interface {
-	View(source ObjectID, you PlayerID) model.View
+	View(source model.ObjectID, you model.PlayerID) model.View
 }
 
 // castZoneListing is what listing the cards a player might cast from their zones and exile asks (601.3).
 type castZoneListing interface {
-	Hand(p PlayerID) []ObjectID
-	Graveyard(p PlayerID) []ObjectID
-	CommandZone(p PlayerID) []ObjectID
-	Exiled() []ObjectID
-	Library(p PlayerID) []ObjectID
+	Hand(p model.PlayerID) []model.ObjectID
+	Graveyard(p model.PlayerID) []model.ObjectID
+	CommandZone(p model.PlayerID) []model.ObjectID
+	Exiled() []model.ObjectID
+	Library(p model.PlayerID) []model.ObjectID
 }
 
 // copiableReading is what reading a card's copiable values in a form asks (601.3e, 118.8, 118.9).
 type copiableReading interface {
-	Copiable(id ObjectID, form model.Form) *cardtext.Face
+	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
 }
 
 // spellReading is what reading a card as the spell it would be, cast in a way, asks (601.3e).
 type spellReading interface {
 	copiableReading
-	CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics
+	CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics
 }
 
 // formChoosing is what having a player choose which form of a card to cast asks (601.3e).
@@ -49,15 +49,15 @@ type formChoosing interface {
 
 // castFormReading is what reading a card's forms and zone asks (601.3e, 702.102a, 712.8).
 type castFormReading interface {
-	Entry(id ObjectID) *cardtext.Entry
-	Zone(id ObjectID) model.Zone
+	Entry(id model.ObjectID) *cardtext.Entry
+	Zone(id model.ObjectID) model.Zone
 }
 
 // zoneAvailability is what checking whether a card is in a zone a player may use a permission from asks (400.3).
 type zoneAvailability interface {
-	Zone(id ObjectID) model.Zone
-	Owner(id ObjectID) PlayerID
-	OnTopOfLibrary(id ObjectID) bool
+	Zone(id model.ObjectID) model.Zone
+	Owner(id model.ObjectID) model.PlayerID
+	OnTopOfLibrary(id model.ObjectID) bool
 }
 
 // turnCastReading is what checking how many spells were cast through a permission this turn asks (601.3).
@@ -69,9 +69,9 @@ type turnCastReading interface {
 type castRuleCollecting interface {
 	castViews
 	copiableReading
-	GameView(you PlayerID) view // the view the game's own rules are read through, as a value, which [castingRules] holds so that they cost no allocation of their own
-	Entry(id ObjectID) *cardtext.Entry
-	Lazy(id ObjectID) rules.LazyObject
+	GameView(you model.PlayerID) view // the view the game's own rules are read through, as a value, which [castingRules] holds so that they cost no allocation of their own
+	Entry(id model.ObjectID) *cardtext.Entry
+	Lazy(id model.ObjectID) rules.LazyObject
 }
 
 // castRuleReading is what reading the rules in force about casting a card, walking the effects if needed, asks (601.3).
@@ -82,7 +82,7 @@ type castRuleReading interface {
 
 // castTypesReading is what reading the types of a card as the spell it would be cast asks (305.9, 712.8a).
 type castTypesReading interface {
-	Entry(id ObjectID) *cardtext.Entry
+	Entry(id model.ObjectID) *cardtext.Entry
 	CastAs(cc *castCtx, way CastWay) layers.Characteristics
 }
 
@@ -94,27 +94,27 @@ type spellFormReading interface {
 
 // commanderCasting is what checking and casting a player's commander from the command zone asks (903.8, 117.1).
 type commanderCasting interface {
-	CheckInGame(p PlayerID) error
-	HasPriority(p PlayerID) bool
-	InCommandZone(id ObjectID, p PlayerID) bool
-	IsCommander(id ObjectID) bool
-	Owner(id ObjectID) PlayerID
-	Label(id ObjectID) string
-	CastSpell(p PlayerID, id ObjectID, choices CastChoices, mode castMode) error
+	CheckInGame(p model.PlayerID) error
+	HasPriority(p model.PlayerID) bool
+	InCommandZone(id model.ObjectID, p model.PlayerID) bool
+	IsCommander(id model.ObjectID) bool
+	Owner(id model.ObjectID) model.PlayerID
+	Label(id model.ObjectID) string
+	CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices, mode castMode) error
 }
 
 // landTiming is what reading the current turn, step and sorcery-speed timing for land-play rules asks (116.2a, 305.1).
 type landTiming interface {
-	Active() PlayerID
+	Active() model.PlayerID
 	Number() int
-	Step() Step
-	CanActAtSorcerySpeed(p PlayerID) bool
+	Step() model.Step
+	CanActAtSorcerySpeed(p model.PlayerID) bool
 }
 
 // landObjectReading is what checking whether an object can be played as a land and building its view asks (116.2a, 712.9).
 type landObjectReading interface {
-	Gone(id ObjectID) bool
-	ObjectWith(id ObjectID, c layers.Characteristics) model.Object
+	Gone(id model.ObjectID) bool
+	ObjectWith(id model.ObjectID, c layers.Characteristics) model.Object
 }
 
 // castRules is the collection and evaluation of rules about casting spells and playing lands.
@@ -125,9 +125,9 @@ type castRules struct{}
 func (cr castRules) checkCasting(g interface {
 	castViews
 	ChecksCards() bool
-	Name(id ObjectID) string
+	Name(id model.ObjectID) string
 	Report(err error)
-}, source ObjectID, r model.ScopedRulesMod) bool {
+}, source model.ObjectID, r model.ScopedRulesMod) bool {
 	about := cr.castingRulesIn(g, []rules.Effect{{Mods: []model.ScopedRulesMod{r}}}).castRules() // the rule alone, if it is one about casting; none if it isn't
 	err := about.Check()
 	if err != nil && g.ChecksCards() {
@@ -150,7 +150,7 @@ func (cr castRules) landFaces(g interface {
 	}
 	var faces []model.Form
 	for _, face := range cr.formsFrom(g, cc.id) {
-		if g.CastAs(cc, CastWay{Form: face}).Types.Has(CardTypeLand) {
+		if g.CastAs(cc, CastWay{Form: face}).Types.Has(model.CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
@@ -177,9 +177,9 @@ func (cr castRules) landFaces(g interface {
 
 // availableTo reports whether player p may use a permission "from" the zone the card is in, whether to cast it or to play it: it is in a zone of theirs, if each player has one
 // ("your hand", "your graveyard", "your library": a card is in its owner's, 400.3), and of the library it is the top card, "from the top of your library".
-func (castRules) availableTo(g zoneAvailability, id ObjectID, p PlayerID) bool {
+func (castRules) availableTo(g zoneAvailability, id model.ObjectID, p model.PlayerID) bool {
 	z := g.Zone(id)
-	return (z.IsShared() || g.Owner(id) == p) && (z != zoneLibrary || g.OnTopOfLibrary(id))
+	return (z.IsShared() || g.Owner(id) == p) && (z != model.ZoneLibrary || g.OnTopOfLibrary(id))
 }
 
 // rules returns the rules in force about casting the card ([castRules.castingRulesFor]), read once, with the permission the instruction gives, if one does (608.2g).
@@ -246,7 +246,7 @@ func (castRules) castingRulesFor(g castRuleCollecting, cc *castCtx) *castingRule
 // They are read once for the context, which [spellCasting.canBegin] and [spellCasting.castCandidates] both ask.
 func (cr castRules) spellForms(g spellFormReading, cc *castCtx) []model.Form {
 	if !cc.formsRead {
-		cc.forms = slices.DeleteFunc(cr.formsFrom(g, cc.id), func(form model.Form) bool { return g.CastAs(cc, CastWay{Form: form}).Types.Has(CardTypeLand) })
+		cc.forms = slices.DeleteFunc(cr.formsFrom(g, cc.id), func(form model.Form) bool { return g.CastAs(cc, CastWay{Form: form}).Types.Has(model.CardTypeLand) })
 		cc.formsRead = true
 	}
 	return cc.forms
@@ -254,7 +254,7 @@ func (cr castRules) spellForms(g spellFormReading, cc *castCtx) []model.Form {
 
 // formsFrom returns the forms the card may be cast in from the zone it is in (601.3e): its normal one, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
-func (castRules) formsFrom(g castFormReading, id ObjectID) []model.Form {
+func (castRules) formsFrom(g castFormReading, id model.ObjectID) []model.Form {
 	e := g.Entry(id)
 	var forms []model.Form
 	if e.Layout.CastAsItself() {
@@ -262,7 +262,7 @@ func (castRules) formsFrom(g castFormReading, id ObjectID) []model.Form {
 	}
 	for _, f := range e.Forms {
 		castTransformedOnly := f.Form == model.FormBackFace && e.Layout.BackFaceTransformedOnly() // 712.8a
-		if !castTransformedOnly && (f.Form != model.FormFused || g.Zone(id) == zoneHand) {
+		if !castTransformedOnly && (f.Form != model.FormFused || g.Zone(id) == model.ZoneHand) {
 			forms = append(forms, f.Form)
 		}
 	}
@@ -272,7 +272,7 @@ func (castRules) formsFrom(g castFormReading, id ObjectID) []model.Form {
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (castRules) transformedForms(g castTypesReading, cc *castCtx) []model.Form {
 	e := g.Entry(cc.id)
-	if !e.Layout.BackFaceTransformedOnly() || g.CastAs(cc, CastWay{Form: model.FormBackFace}).Types.Has(CardTypeLand) {
+	if !e.Layout.BackFaceTransformedOnly() || g.CastAs(cc, CastWay{Form: model.FormBackFace}).Types.Has(model.CardTypeLand) {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
@@ -280,7 +280,7 @@ func (castRules) transformedForms(g castTypesReading, cc *castCtx) []model.Form 
 
 // castable returns the cards player p might cast from where they are, which [spellCasting.canBegin] then narrows: their hand, their graveyard, the top of their library,
 // their command zone, and every card in exile, as an effect may let them cast another player's (Hostage Taker).
-func (castRules) castable(g castZoneListing, p PlayerID) []ObjectID {
+func (castRules) castable(g castZoneListing, p model.PlayerID) []model.ObjectID {
 	ids := slices.Concat(g.Hand(p), g.Graveyard(p), g.CommandZone(p), g.Exiled())
 	if library := g.Library(p); len(library) > 0 {
 		ids = append(ids, library[len(library)-1])
@@ -290,7 +290,7 @@ func (castRules) castable(g castZoneListing, p PlayerID) []ObjectID {
 
 // castCommander has player p cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [spellCasting.castSpell] does,
 // paying its mana cost, with the value announced for X, plus the commander tax.
-func (castRules) castCommander(g commanderCasting, p PlayerID, id ObjectID, choices CastChoices) error {
+func (castRules) castCommander(g commanderCasting, p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("casting commander: %w", err)
 	}
@@ -304,7 +304,7 @@ func (castRules) castCommander(g commanderCasting, p PlayerID, id ObjectID, choi
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
-func (castRules) chooseForm(g formChoosing, p PlayerID, begin []candidate, resolving ObjectID) CastWay {
+func (castRules) chooseForm(g formChoosing, p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay {
 	var ways []CastWay
 	for _, c := range begin {
 		if !slices.Contains(ways, c.Way) {
@@ -336,8 +336,8 @@ func (cr castRules) castAs(g spellReading, cc *castCtx, way CastWay) layers.Char
 
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([spellCasting.putOnStack]).
-func (castRules) castState(g copiableReading, id ObjectID, p PlayerID, way CastWay) layers.ObjectState {
-	st := layers.ObjectState{Zone: zoneStack, Form: way.Form, Controller: p}
+func (castRules) castState(g copiableReading, id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState {
+	st := layers.ObjectState{Zone: model.ZoneStack, Form: way.Form, Controller: p}
 	def := g.Copiable(id, way.Form)
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
 	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
@@ -350,7 +350,7 @@ func (castRules) castState(g copiableReading, id ObjectID, p PlayerID, way CastW
 // waysThrough returns the ways the permission lets the card be cast in the form as, one for each cost [model.CopiableValues.CostsThrough] gives (118.9, 601.2b).
 // The values are those of the form cast: an Adventure's costs, not its card's (716.3a), and a face's own permissions give nothing to another face (712.8c):
 // each face of a modal double-faced card with warp is cast for its own warp cost.
-func (castRules) waysThrough(g copiableReading, id ObjectID, form model.Form, perm model.CastPermission) []costedWay {
+func (castRules) waysThrough(g copiableReading, id model.ObjectID, form model.Form, perm model.CastPermission) []costedWay {
 	var ways []costedWay
 	for _, alt := range g.Copiable(id, form).CostsThrough(perm) {
 		ways = append(ways, costedWay{CastWay{From: perm.From, AlternativeCost: alt.Kind(), Form: form}, alt})

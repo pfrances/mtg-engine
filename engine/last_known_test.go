@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule608_2h_PermanentsDestroyedTogetherAreKnownAsTheyAllWere checks 608.2h, 603.10a: the permanents Rout destroys leave the battlefield at once, so each is known
@@ -15,8 +16,8 @@ func TestRule608_2h_PermanentsDestroyedTogetherAreKnownAsTheyAllWere(t *testing.
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Kudo, King Among Bears")
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	white := engine.ColorWhite
-	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, white, white)
+	white := model.ColorWhite
+	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorColorless, white, white)
 	resolveStack(t, g)
 	if got := permanentNames(g, 1); len(got) != 0 {
 		t.Fatalf("Permanents(1) after Rout = %q, want none", got)
@@ -41,7 +42,7 @@ func TestRule608_2h_CardsPutOntoTheBattlefieldTogetherAreKnownAsTheyAllWere(t *t
 		card := g.Graveyard(0)[slices.Index(order, "Nyxborn Rollicker")]
 		mustCastOpenTheVaults(t, g)
 
-		if engine.HasType(g, card, engine.CardTypeArtifact) {
+		if engine.HasType(g, card, model.CardTypeArtifact) {
 			t.Errorf("put into the graveyard in the order %q, the Nyxborn Rollicker card that left it is last an artifact, want not: Biotransference left the graveyard with it", order)
 		}
 	}

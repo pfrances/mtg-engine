@@ -22,11 +22,11 @@ const (
 func mustCastInstant(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 }
 
 // docentWithTwoWizards puts Docent of Perfection onto the battlefield with two Wizards, so that the next Wizard it creates has it transform.
-func docentWithTwoWizards(t *testing.T) (g *engine.Game, id engine.ObjectID, wizards []engine.ObjectID) {
+func docentWithTwoWizards(t *testing.T) (g *engine.Game, id model.ObjectID, wizards []model.ObjectID) {
 	t.Helper()
 
 	g = mustNewGameInMainPhase(t)
@@ -38,7 +38,7 @@ func docentWithTwoWizards(t *testing.T) (g *engine.Game, id engine.ObjectID, wiz
 }
 
 // mustTransformDocent has Docent of Perfection transform as its own triggered ability resolves.
-func mustTransformDocent(t *testing.T, g *engine.Game, id engine.ObjectID) {
+func mustTransformDocent(t *testing.T, g *engine.Game, id model.ObjectID) {
 	t.Helper()
 
 	mustCastInstant(t, g)
@@ -54,7 +54,7 @@ func TestRule701_27c_ATransformedPermanentIsTheSameObject(t *testing.T) {
 	t.Parallel()
 
 	g, id, _ := docentWithTwoWizards(t)
-	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, id, model.CounterKindPlusOnePlusOne, 1)
 	engine.Tap(g, id)
 	before := len(g.Permanents(0))
 	mustTransformDocent(t, g, id)
@@ -62,7 +62,7 @@ func TestRule701_27c_ATransformedPermanentIsTheSameObject(t *testing.T) {
 	if got := g.Power(id); got != 7 { // 6, and the +1/+1 counter
 		t.Errorf("Power = %d, want 7", got)
 	}
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters = %d, want 1: it isn't a new object (701.27c)", got)
 	}
 	if tapped, _ := g.IsTapped(id); !tapped {
@@ -200,7 +200,7 @@ func TestRule701_27g_ADelayedTriggeredAbilityTransformsAPermanentThatTransformed
 	}
 	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
 	mustResolveStack(t, g) // her trigger, which creates the delayed triggered ability
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacynPurifier {
 		t.Errorf("Name = %q, want %q: the ability transformed her", got, avacynPurifier)
@@ -216,13 +216,13 @@ func TestRule701_27g_ADelayedTriggeredAbilityDoesNotTransformAPermanentThatTrans
 	id := engine.PutOntoBattlefield(g, 0, avacyn)
 	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
 	mustResolveStack(t, g) // the first delayed triggered ability is created
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears")) // the first is on the stack
 	mustResolveStack(t, g)                                                       // the second is created, then the first transforms her
 	if got := g.Name(id); got != avacynPurifier {
 		t.Fatalf("Name = %q, want %q", got, avacynPurifier)
 	}
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacynPurifier {
 		t.Errorf("Name = %q, want %q: the second ability does nothing", got, avacynPurifier)
@@ -260,7 +260,7 @@ func TestRule701_27g_AReflexiveTriggeredAbilityTransformsAPermanentOnlyIfItHasNo
 			id := engine.PutOntoBattlefield(g, 0, "Turner")
 			engine.TransformPermanent(g, id)
 			engine.TransformPermanent(g, id)
-			mustPassUntil(t, g, 2, engine.StepUpkeep)
+			mustPassUntil(t, g, 2, model.StepUpkeep)
 			mustResolveStack(t, g)
 			if got := g.Name(id); got != "Turned" {
 				t.Errorf("Name = %q, want %q: turned over once", got, "Turned")
@@ -334,7 +334,7 @@ func TestRule712_15_APermanentThatEnteredTransformedTurnsOverToItsFrontFace(t *t
 }
 
 // avacynWithADyingBears returns a game in the first main phase with Archangel Avacyn, and a Grizzly Bears that dies, which has her trigger resolve.
-func avacynWithADyingBears(t *testing.T) (g *engine.Game, id engine.ObjectID) {
+func avacynWithADyingBears(t *testing.T) (g *engine.Game, id model.ObjectID) {
 	t.Helper()
 
 	g = mustNewGameInMainPhase(t)
@@ -353,12 +353,12 @@ func TestRule603_7b_ADelayedTriggeredAbilityTriggersOnlyOnce(t *testing.T) {
 	if got := g.Name(id); got != avacyn {
 		t.Fatalf("Name = %q, want %q until the next upkeep", got, avacyn)
 	}
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	mustResolveStack(t, g) // the delayed triggered ability, then Avacyn, the Purifier's trigger
 	if got := g.Name(id); got != avacynPurifier {
 		t.Fatalf("Name = %q, want %q after the next upkeep began", got, avacynPurifier)
 	}
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacynPurifier {
 		t.Errorf("Name = %q, want %q: the delayed triggered ability triggered only once", got, avacynPurifier)
@@ -372,13 +372,13 @@ func TestRule603_7a_ADelayedTriggeredAbilityDoesNotSeeWhatHappenedBeforeItWasCre
 
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutOntoBattlefield(g, 0, avacyn)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacyn {
 		t.Fatalf("Name = %q, want %q: the upkeep began before the ability was created", got, avacyn)
 	}
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	mustResolveStack(t, g)
 	if got := g.Name(id); got != avacynPurifier {
 		t.Errorf("Name = %q, want %q", got, avacynPurifier)
@@ -393,7 +393,7 @@ func TestRule603_7c_ADelayedTriggeredAbilityDoesNothingToAnObjectThatWasNotThere
 	g, id := avacynWithADyingBears(t)
 	engine.ReturnToHand(g, id)
 	again := engine.PutOntoBattlefield(g, 0, avacyn)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	mustResolveStack(t, g)
 	if got := g.Name(again); got != avacyn {
 		t.Errorf("Name = %q, want %q: the delayed triggered ability refers to the object that left", got, avacyn)
@@ -406,7 +406,7 @@ func TestRule603_7d_TheDelayedTriggeredAbilityOfASpellOrAbilityHasItsSourceAndIt
 	t.Parallel()
 
 	g, id := avacynWithADyingBears(t)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	if got := g.ActivePlayer(); got != 1 {
 		t.Fatalf("ActivePlayer() = %d, want 1", got)
 	}
@@ -438,7 +438,7 @@ func TestRule701_27g_TwoDelayedTriggeredAbilitiesTransformAPermanentOnce(t *test
 		t.Fatalf("len(Triggered()) = %d, want 2: one for each creature that died", got)
 	}
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	passAll(g)
 	if got := len(g.Stack()); got != 2 {
 		t.Fatalf("len(Stack()) = %d, want the two delayed triggered abilities", got)
@@ -459,7 +459,7 @@ func TestRule603_7e_TheDelayedTriggeredAbilityOfAnotherPlayersAbilityIsTheirs(t 
 	engine.PutIntoGraveyard(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	mustResolveStack(t, g)
 
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	stack := g.Stack()
 	if len(stack) != 1 {
@@ -476,7 +476,7 @@ func TestRule701_27a_ASpellTransformsThePermanentItTargets(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutOntoBattlefield(g, 0, docent)
-	var transformed []engine.ObjectID
+	var transformed []model.ObjectID
 	spell := engine.PutCardInHand(g, 0, model.Instant(model.CopiableValues{Name: "Test Turn Over",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) {
@@ -484,13 +484,13 @@ func TestRule701_27a_ASpellTransformsThePermanentItTargets(t *testing.T) {
 			})},
 		},
 	}))
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(id))}); err != nil {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(id))}); err != nil {
 		t.Fatalf("CastSpell(0, Test Turn Over) returned unexpected error: %v", err)
 	}
 
 	mustResolveStack(t, g)
 
-	if got := g.Name(id); got != finalIteration || !slices.Equal(transformed, []engine.ObjectID{id}) {
+	if got := g.Name(id); got != finalIteration || !slices.Equal(transformed, []model.ObjectID{id}) {
 		t.Errorf("Name = %q, Transform = %v, want %q, %d transformed", got, transformed, finalIteration, id)
 	}
 }

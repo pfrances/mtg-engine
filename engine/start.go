@@ -26,9 +26,9 @@ type Start struct {
 	// Turn is the turn's number, from 1. The active player of turn 1 is the starting player, who skips the draw step of a two-player game (103.8a).
 	Turn int
 	// Active is the active player, whose turn it is (102.1).
-	Active PlayerID
+	Active model.PlayerID
 	// Step is the step the game begins. It can be any step but the declare blockers and combat damage steps, which a combat with no attacker declared skips (508.8), and a start has no combat.
-	Step Step
+	Step model.Step
 	// Players are the players in the game, in turn order (101.4): Players[i] is player i; at least two.
 	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, in the order they list them.
 	Players []PlayerStart
@@ -65,7 +65,7 @@ type Commander struct {
 	// Casts is how many times its owner has cast it from the command zone this game, 0 or more, which the commander tax counts (903.8).
 	Casts int
 	// CombatDamage is the combat damage it has dealt each player over the course of the game (903.10a), 0 or more, by player.
-	CombatDamage map[PlayerID]int
+	CombatDamage map[model.PlayerID]int
 }
 
 // Permanent is a permanent of a [Start] (110.1): a card or a token on the battlefield, with its status (110.5) and what is marked on it.
@@ -74,11 +74,11 @@ type Permanent struct {
 	// TODO(#262): a token a card creates, such as a Treasure, can't be stated until the catalog names its tokens.
 	Card string
 	// Owner is the player who owns it (108.3). A token is owned by the player it entered the battlefield under (111.2).
-	Owner PlayerID
+	Owner model.PlayerID
 	// EnteredUnder is the player it entered the battlefield under. That player controls it, unless a control-changing effect of a static ability in the start,
 	// such as Control Magic's, gives it to another (110.2, 613.1b). A permanent an effect gave a player for the rest of the game, such as Aura Graft's, is stated as entered under that player.
 	// Layer 2 then gives the same result, except for that effect's timestamp against a static one. A token can't be: it entered under its owner (111.2).
-	EnteredUnder PlayerID
+	EnteredUnder model.PlayerID
 	// Token reports whether it is a token (111.1).
 	Token bool
 	// BackFaceUp reports whether it is a double-faced permanent with its back face up (712.6d, 712.6e): transformed, or put onto the battlefield that way, with the timestamp it took
@@ -99,7 +99,7 @@ type Permanent struct {
 	// AttachedTo is the object it is attached to (301.5a, 303.4b), as [Game.AttachedTo] returns it, 0 for nothing: a permanent listed before it, as it became attached
 	// after that one's timestamp (613.7e).
 	// The start doesn't check that it can be attached there: the game performs state-based actions before the step begins (704.5m, 704.5n).
-	AttachedTo ObjectID
+	AttachedTo model.ObjectID
 	// PhasedOut reports whether it is phased out (702.26b). It phased out under the player who controls it as the start is otherwise, during whose untap step it phases in (502.1, 702.26d):
 	// a phased-out permanent of the active player at their upkeep is one their untap step left so, as it has phasing (502.1) or the step was skipped.
 	// What is attached to a phased-out permanent is phased out with it, indirectly (702.26g). An Aura that phased out directly before its host phased out can't be stated (702.26i).
@@ -126,7 +126,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 		switch {
 		case g.outcome.Over():
-		case s.Step <= StepUpkeep && !g.players.InGame(s.Active):
+		case s.Step <= model.StepUpkeep && !g.players.InGame(s.Active):
 			beginNextTurn(g)
 		default:
 			g.turn.BeginStep((*turnPort)(g), s.Step)
@@ -165,9 +165,9 @@ func (s Start) check() error {
 		return fmt.Errorf("turn %d: turns are numbered from 1", s.Turn)
 	case !s.isPlayer(s.Active):
 		return fmt.Errorf("active player %d: no such player", s.Active)
-	case s.Step < StepUntap || s.Step > StepCleanup:
+	case s.Step < model.StepUntap || s.Step > model.StepCleanup:
 		return fmt.Errorf("step %d: no such step", s.Step)
-	case s.Step == StepDeclareBlockers || s.Step == StepCombatDamage:
+	case s.Step == model.StepDeclareBlockers || s.Step == model.StepCombatDamage:
 		return fmt.Errorf("step %v: a combat with no attacker declared skips it (508.8)", s.Step)
 	}
 	for i, perm := range s.Battlefield {
@@ -226,15 +226,15 @@ func (s Start) checkPermanent(perm Permanent) error {
 		return fmt.Errorf("a token owned by player %d entered under player %d: a token is owned by the player it entered under (111.2)", perm.Owner, perm.EnteredUnder)
 	case perm.Damage < 0:
 		return fmt.Errorf("damage %d: damage is marked, or not (120.6)", perm.Damage)
-	case perm.Damage > 0 && (s.Step == StepUntap || s.Step == StepUpkeep):
+	case perm.Damage > 0 && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
 		return fmt.Errorf("damage %d at the %v step: the cleanup step removed it (514.2)", perm.Damage, s.Step)
 	}
 	return nil
 }
 
 // phasingOut returns the phased-out permanents of the start, as the game's objects: [phasing.PhaseOut] has those attached to another of them phase out with it, indirectly (702.26g).
-func (s Start) phasingOut() []ObjectID {
-	var ids []ObjectID
+func (s Start) phasingOut() []model.ObjectID {
+	var ids []model.ObjectID
 	for i, perm := range s.Battlefield {
 		if perm.PhasedOut {
 			ids = append(ids, permanentID(i))
@@ -244,13 +244,13 @@ func (s Start) phasingOut() []ObjectID {
 }
 
 // isPlayer reports whether a player of the start has the ID.
-func (s Start) isPlayer(p PlayerID) bool { return p >= 0 && int(p) < len(s.Players) }
+func (s Start) isPlayer(p model.PlayerID) bool { return p >= 0 && int(p) < len(s.Players) }
 
 // permanentID returns the object that the permanent at index i of [Start.Battlefield] is in the game: the permanents are its first objects.
-func permanentID(i int) ObjectID { return ObjectID(i + 1) }
+func permanentID(i int) model.ObjectID { return model.ObjectID(i + 1) }
 
 // permanent returns the permanent of the start that the object id of the game is, as [permanentID] gives it.
-func (s Start) permanent(id ObjectID) Permanent { return s.Battlefield[id-1] }
+func (s Start) permanent(id model.ObjectID) Permanent { return s.Battlefield[id-1] }
 
 // putStart puts the objects of the start in their zones, in the order the start gives them.
 func putStart(g *Game, s Start) error {
@@ -260,12 +260,12 @@ func putStart(g *Game, s Start) error {
 		}
 	}
 	for p, ps := range s.Players {
-		if err := putPlayer(g, PlayerID(p), ps); err != nil {
+		if err := putPlayer(g, model.PlayerID(p), ps); err != nil {
 			return fmt.Errorf("player %d: %w", p, err)
 		}
 	}
 	for p, ps := range s.Players {
-		if err := putCommanders(g, PlayerID(p), ps.Commanders); err != nil {
+		if err := putCommanders(g, model.PlayerID(p), ps.Commanders); err != nil {
 			return fmt.Errorf("player %d: %w", p, err)
 		}
 	}
@@ -275,7 +275,7 @@ func putStart(g *Game, s Start) error {
 // putCommanders has the cards player p owns with the names of the commanders be their commanders (903.3), once the format allows them ([CheckCommanders]):
 // each the card the start lists, or else a new one in their command zone (903.6), with the times it was cast from there (903.8), whether its owner left it in a graveyard
 // or exile (903.9a), and the combat damage it dealt each player (903.10a).
-func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
+func putCommanders(g *Game, p model.PlayerID, commanders []Commander) error {
 	names := make([]string, len(commanders))
 	for i, c := range commanders {
 		names[i] = c.Card
@@ -290,11 +290,11 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 			return fmt.Errorf("commander %s: %w", c.Card, err)
 		}
 		if id == 0 {
-			id = zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), zoneCommand, p)
+			id = zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(def, p, true), model.ZoneCommand, p)
 		}
 		o := g.objects.Object(id)
 		g.objects.SetCommander(id, c.Casts)
-		g.objects.SetStayedOutOfCommandZone(id, o.Zone == zoneGraveyard || o.Zone == zoneExile)
+		g.objects.SetStayedOutOfCommandZone(id, o.Zone == model.ZoneGraveyard || o.Zone == model.ZoneExile)
 		for q, n := range c.CombatDamage { // each key is another player's, so the map's order makes no difference
 			if n > 0 { // a game notes only a commander that dealt the player damage
 				g.players.AddCommanderDamage(q, o.Card(), n)
@@ -306,8 +306,8 @@ func putCommanders(g *Game, p PlayerID, commanders []Commander) error {
 
 // listedObject returns the object of the card of the definition that player p owns that the start has put in a zone, a token aside; 0 for none.
 // It returns an error for two, as a commander is one card (903.3).
-func listedObject(g *Game, p PlayerID, def *cardtext.Entry) (ObjectID, error) {
-	var found ObjectID
+func listedObject(g *Game, p model.PlayerID, def *cardtext.Entry) (model.ObjectID, error) {
+	var found model.ObjectID
 	for id := range g.objects.IDs() { // object 0 is of no card, whose entry is none
 		if c := g.objects.Card(g.objects.Object(id).Card()); c.Entry() != def || c.Owner() != p || c.IsToken() {
 			continue
@@ -338,10 +338,10 @@ func putPermanent(g *Game, perm Permanent) error {
 			return errors.New("its back face is up, and it has none (712.1)")
 		}
 	}
-	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(CardTypeInstant) || t.Has(CardTypeSorcery) {
+	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(model.CardTypeInstant) || t.Has(model.CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
-	id := zonechange.PutCard((*zoneChangesPort)(g), c, zoneBattlefield, perm.EnteredUnder)
+	id := zonechange.PutCard((*zoneChangesPort)(g), c, model.ZoneBattlefield, perm.EnteredUnder)
 	if perm.BackFaceUp {
 		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
@@ -358,14 +358,14 @@ func putPermanent(g *Game, perm Permanent) error {
 // most recent turn began; and the active player's most recent turn begun at the start's turn once its untap step, which begins it, is past.
 // It returns why a permanent can't be as the start says, the control of each read as the layers make it.
 func noteSummoningSickness(g *Game, s Start) error {
-	if s.Step > StepUntap {
+	if s.Step > model.StepUntap {
 		g.players.TurnBegan(s.Active, s.Turn)
 	}
 	for i, perm := range s.Battlefield {
 		id := permanentID(i)
 		o, _ := g.Object(id)
 		switch {
-		case perm.SummoningSick && o.Controller == s.Active && (s.Step == StepUntap || s.Step == StepUpkeep):
+		case perm.SummoningSick && o.Controller == s.Active && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
 			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, perm.Card, s.Step)
 		case !perm.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, perm.Card, o.Controller)
@@ -379,14 +379,14 @@ func noteSummoningSickness(g *Game, s Start) error {
 }
 
 // putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
-func putPlayer(g *Game, p PlayerID, ps PlayerStart) error {
+func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 	g.players.StartWithLife(p, ps.Life)
 	g.players.StartWithCounters(p, ps.Counters)
 	zones := []struct {
 		name  string
-		zone  zone
+		zone  model.Zone
 		cards []string
-	}{{"library", zoneLibrary, ps.Library}, {"hand", zoneHand, ps.Hand}, {"graveyard", zoneGraveyard, ps.Graveyard}, {"exile", zoneExile, ps.Exile}}
+	}{{"library", model.ZoneLibrary, ps.Library}, {"hand", model.ZoneHand, ps.Hand}, {"graveyard", model.ZoneGraveyard, ps.Graveyard}, {"exile", model.ZoneExile, ps.Exile}}
 	for _, z := range zones {
 		for _, name := range z.cards {
 			def, ok := g.catalog.lookup(name)
@@ -407,5 +407,5 @@ func beginNextTurn(g *Game) {
 	next := g.players.NextInGame(g.turn.Active())
 	g.objects.EnteredATurnEarlier(g.turn.Number(), next, g.controller)
 	g.turn.StepBack()
-	g.turn.BeginStep((*turnPort)(g), StepCleanup+1)
+	g.turn.BeginStep((*turnPort)(g), model.StepCleanup+1)
 }

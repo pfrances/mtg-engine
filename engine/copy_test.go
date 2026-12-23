@@ -21,7 +21,7 @@ const (
 )
 
 // copyChooser has the player enter as a copy of the permanent *of; none, if *of is 0.
-func copyChooser(of *engine.ObjectID) picker {
+func copyChooser(of *model.ObjectID) picker {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
@@ -34,10 +34,10 @@ func copyChooser(of *engine.ObjectID) picker {
 }
 
 // mustEnterChameleon has player 0 cast Chameleon, which resolves, and returns the permanent it becomes.
-func mustEnterChameleon(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustEnterChameleon(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, chameleon, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 	perms := g.Permanents(0)
 	return perms[len(perms)-1]
@@ -48,7 +48,7 @@ func mustEnterChameleon(t *testing.T, g *engine.Game) engine.ObjectID {
 func TestRule707_5_AnObjectEntersAsACopyOfACreatureYouControl(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
 
@@ -63,7 +63,7 @@ func TestRule707_5_AnObjectEntersAsACopyOfACreatureYouControl(t *testing.T) {
 	if got := engine.ManaValue(g, id); got != 2 {
 		t.Errorf("ManaValue = %d, want 2, from the mana cost it copied", got)
 	}
-	if !engine.HasKeyword(g, id, engine.KeywordFlying) {
+	if !engine.HasKeyword(g, id, model.KeywordFlying) {
 		t.Error("HasKeyword(flying) = false, want it, copied")
 	}
 	if !engine.HasSubtype(g, id, "Bat") || engine.HasSubtype(g, id, "Shapeshifter") {
@@ -84,7 +84,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 	t.Run("declined", func(t *testing.T) {
 		t.Parallel()
 
-		var of engine.ObjectID
+		var of model.ObjectID
 		g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 		engine.PutOntoBattlefield(g, 0, voidwing)
 
@@ -98,7 +98,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 	t.Run("only creatures you control", func(t *testing.T) {
 		t.Parallel()
 
-		var options []engine.ObjectID
+		var options []model.ObjectID
 		g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 			if c.Purpose.Action == model.ActionCopy {
 				for _, o := range c.Options {
@@ -113,7 +113,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 
 		mustEnterChameleon(t, g)
 
-		if want := []engine.ObjectID{mine}; !slices.Equal(options, want) {
+		if want := []model.ObjectID{mine}; !slices.Equal(options, want) {
 			t.Errorf("options to copy = %v, want %v: not an opponent's creature, nor an enchantment", options, want)
 		}
 	})
@@ -123,7 +123,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 func TestRule707_5_TheCopysEntersTriggersTrigger(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, wayfarer)
 	before := len(g.Permanents(0))
@@ -141,10 +141,10 @@ func TestRule707_5_TheCopysEntersTriggersTrigger(t *testing.T) {
 func TestRule707_5_ACopyEntersWithWhatTheTextItCopiedSays(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
-	of = mustCastEntering(t, g, servant, engine.ColorGreen)
-	if got := g.Counters(of, engine.CounterKindPlusOnePlusOne); got != 1 {
+	of = mustCastEntering(t, g, servant, model.ColorGreen)
+	if got := g.Counters(of, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Fatalf("Counters(Servant of the Scale, +1/+1) = %d, want 1", got)
 	}
 
@@ -153,7 +153,7 @@ func TestRule707_5_ACopyEntersWithWhatTheTextItCopiedSays(t *testing.T) {
 	if !slices.Contains(g.Permanents(0), id) || g.Name(id) != chameleon {
 		t.Fatalf("Permanents(0) = %q, want Chameleon as a copy of Servant of the Scale", names(g, g.Permanents(0)))
 	}
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(the copy, +1/+1) = %d, want 1", got)
 	}
 	if g.Power(id) != 1 || g.Toughness(id) != 1 {
@@ -166,11 +166,11 @@ func TestRule707_5_ACopyEntersWithWhatTheTextItCopiedSays(t *testing.T) {
 func TestRule707_2_ACopyEntersWithWhatTheCopiedTextSaysWhateverItHasLost(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, servant)
-	engine.PutCounters(g, of, engine.CounterKindPlusOnePlusOne, 1)
-	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, engine.ColorBlue, engine.ColorColorless)
+	engine.PutCounters(g, of, model.CounterKindPlusOnePlusOne, 1)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(of))}, model.ColorBlue, model.ColorColorless)
 	mustResolveStack(t, g)
 
 	id := mustEnterChameleon(t, g)
@@ -178,7 +178,7 @@ func TestRule707_2_ACopyEntersWithWhatTheCopiedTextSaysWhateverItHasLost(t *test
 	if !slices.Contains(g.Permanents(0), id) || g.Name(id) != chameleon {
 		t.Fatalf("Permanents(0) = %q, want Chameleon as a copy of Servant of the Scale", names(g, g.Permanents(0)))
 	}
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(the copy, +1/+1) = %d, want 1", got)
 	}
 }
@@ -200,26 +200,26 @@ func TestRule616_1b_TheCopyIsChosenAmongTheCreaturesOfThePlayerItEntersUnder(t *
 	engine.PutOntoBattlefield(g, 0, bearsName)
 	elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
 
-	mustCastWithFloatingMana(t, g, 0, chameleon, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 
 	if len(asked) != 1 || asked[0].Player != 1 {
 		t.Fatalf("choices of what to copy = %+v, want one, of player 1", asked)
 	}
-	var options []engine.ObjectID
+	var options []model.ObjectID
 	for _, o := range asked[0].Options {
 		options = append(options, o.Object)
 	}
-	if want := []engine.ObjectID{elves}; !slices.Equal(options, want) {
+	if want := []model.ObjectID{elves}; !slices.Equal(options, want) {
 		t.Errorf("options to copy = %v, want %v: the creatures of player 1, whom it enters under", options, want)
 	}
 }
 
 // mustBestowRollicker has player 0 cast Nyxborn Rollicker bestowed onto the creature, which resolves, and returns the Aura it becomes.
-func mustBestowRollicker(t *testing.T, g *engine.Game, onto engine.ObjectID) engine.ObjectID {
+func mustBestowRollicker(t *testing.T, g *engine.Game, onto model.ObjectID) model.ObjectID {
 	t.Helper()
 
-	mustCastWith(t, g, 0, rollicker, bestowed(onto), engine.ColorRed, engine.ColorRed)
+	mustCastWith(t, g, 0, rollicker, bestowed(onto), model.ColorRed, model.ColorRed)
 	mustResolveStack(t, g)
 	perms := g.Permanents(0)
 	aura := perms[len(perms)-1]
@@ -232,10 +232,10 @@ func mustBestowRollicker(t *testing.T, g *engine.Game, onto engine.ObjectID) eng
 func TestRule707_2_CountersStatusAndAttachmentsAreNotCopied(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, bearsName)
-	engine.PutCounters(g, of, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, of, model.CounterKindPlusOnePlusOne, 1)
 	engine.Tap(g, of)
 	mustBestowRollicker(t, g, of)
 	if got := g.Power(of); got != 4 { // 2/2, the counter, the Aura's +1/+1
@@ -247,7 +247,7 @@ func TestRule707_2_CountersStatusAndAttachmentsAreNotCopied(t *testing.T) {
 	if got, want := g.Power(id), 2; got != want {
 		t.Errorf("Power = %d, want %d: no counter, not enchanted", got, want)
 	}
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 0 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("counters = %d, want 0", got)
 	}
 	if tapped, _ := g.IsTapped(id); tapped {
@@ -260,8 +260,8 @@ func TestRule707_2_CountersStatusAndAttachmentsAreNotCopied(t *testing.T) {
 func TestRule707_2_BestowIsNotACopiableValue(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
-	var options []engine.ObjectID
+	var of model.ObjectID
+	var options []model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
@@ -295,11 +295,11 @@ func TestRule707_2_BestowIsNotACopiableValue(t *testing.T) {
 func TestRule707_2_ChargeCountersAreNotCopied(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, lumenClassFrigate)
-	engine.PutCounters(g, of, engine.CounterKindCharge, 12)
-	if !engine.HasType(g, of, engine.CardTypeCreature) {
+	engine.PutCounters(g, of, model.CounterKindCharge, 12)
+	if !engine.HasType(g, of, model.CardTypeCreature) {
 		t.Fatal("HasType(Lumen-Class Frigate with 12 charge counters, creature) = false, want true")
 	}
 
@@ -308,13 +308,13 @@ func TestRule707_2_ChargeCountersAreNotCopied(t *testing.T) {
 	if got := g.Name(id); got != chameleon {
 		t.Errorf("Name = %q, want %q", got, chameleon)
 	}
-	if engine.HasType(g, id, engine.CardTypeCreature) {
+	if engine.HasType(g, id, model.CardTypeCreature) {
 		t.Error("the copy is a creature, want it a Spacecraft with no charge counters")
 	}
-	if !engine.HasSubtype(g, id, "Spacecraft") || !engine.HasType(g, id, engine.CardTypeArtifact) {
+	if !engine.HasSubtype(g, id, "Spacecraft") || !engine.HasType(g, id, model.CardTypeArtifact) {
 		t.Error("the copy isn't an artifact Spacecraft, want the printed types")
 	}
-	if got := g.Counters(id, engine.CounterKindCharge); got != 0 {
+	if got := g.Counters(id, model.CounterKindCharge); got != 0 {
 		t.Errorf("charge counters = %d, want 0", got)
 	}
 }
@@ -323,7 +323,7 @@ func TestRule707_2_ChargeCountersAreNotCopied(t *testing.T) {
 func TestRule707_3_ACopyOfACopyHasTheCopiedValues(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
 	first := mustEnterChameleon(t, g)
@@ -334,7 +334,7 @@ func TestRule707_3_ACopyOfACopyHasTheCopiedValues(t *testing.T) {
 	if got, want := g.Toughness(second), 1; got != want {
 		t.Errorf("Toughness of the copy of the copy = %d, want %d", got, want)
 	}
-	if !engine.HasKeyword(g, second, engine.KeywordFlying) {
+	if !engine.HasKeyword(g, second, model.KeywordFlying) {
 		t.Error("HasKeyword(flying) = false, want it, copied twice")
 	}
 	if got := g.Name(second); got != chameleon {
@@ -347,7 +347,7 @@ func TestRule707_3_ACopyOfACopyHasTheCopiedValues(t *testing.T) {
 func TestRule707_2_ACopyOfThaliaTaxesSpells(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, "Swords to Plowshares")
@@ -360,7 +360,7 @@ func TestRule707_2_ACopyOfThaliaTaxesSpells(t *testing.T) {
 func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, avacyn)
 
@@ -368,7 +368,7 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp(t *
 	if got, want := g.Power(front), 4; got != want {
 		t.Errorf("Power of the copy of the front face = %d, want %d", got, want)
 	}
-	if !engine.HasKeyword(g, front, engine.KeywordVigilance) {
+	if !engine.HasKeyword(g, front, model.KeywordVigilance) {
 		t.Error("HasKeyword(vigilance) = false, want it: the front face has it")
 	}
 	if got := engine.ManaValue(g, front); got != 5 {
@@ -381,7 +381,7 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp(t *
 func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsBackFaceOnceItHasTransformed(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, avacyn)
 	engine.TransformPermanent(g, of)
@@ -391,10 +391,10 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsBackFaceOnceItHasTransfo
 	if got, want := g.Power(back), 6; got != want {
 		t.Errorf("Power of the copy of the back face = %d, want %d", got, want)
 	}
-	if engine.HasKeyword(g, back, engine.KeywordVigilance) || !engine.HasKeyword(g, back, engine.KeywordFlying) {
+	if engine.HasKeyword(g, back, model.KeywordVigilance) || !engine.HasKeyword(g, back, model.KeywordFlying) {
 		t.Error("the copy of the back face has the front face's vigilance, or no flying: want the back face's keywords only")
 	}
-	if got := engine.Colors(g, back); !got.Has(engine.ColorRed) || got.Has(engine.ColorWhite) {
+	if got := engine.Colors(g, back); !got.Has(model.ColorRed) || got.Has(model.ColorWhite) {
 		t.Errorf("Colors = %v, want only red, from the color indicator (707.2a)", got)
 	}
 	if got := engine.ManaValue(g, back); got != 0 {
@@ -410,14 +410,14 @@ func TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsBackFaceOnceItHasTransfo
 func TestRule613_2_LayersApplyToACopyAndLeaveItsCopiableValues(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
 	id := mustEnterChameleon(t, g)
 	humility := engine.PutOntoBattlefield(g, 0, humilityCd)
 
-	if g.Toughness(id) != 1 || engine.HasKeyword(g, id, engine.KeywordFlying) {
-		t.Errorf("Toughness, flying = %d, %t, want 1, false: Humility applies to the copy", g.Toughness(id), engine.HasKeyword(g, id, engine.KeywordFlying))
+	if g.Toughness(id) != 1 || engine.HasKeyword(g, id, model.KeywordFlying) {
+		t.Errorf("Toughness, flying = %d, %t, want 1, false: Humility applies to the copy", g.Toughness(id), engine.HasKeyword(g, id, model.KeywordFlying))
 	}
 	if got := g.Name(id); got != chameleon {
 		t.Errorf("Name under Humility = %q, want %q", got, chameleon)
@@ -425,8 +425,8 @@ func TestRule613_2_LayersApplyToACopyAndLeaveItsCopiableValues(t *testing.T) {
 
 	engine.ExilePermanent(g, humility)
 
-	if g.Toughness(id) != 1 || !engine.HasKeyword(g, id, engine.KeywordFlying) {
-		t.Errorf("Toughness, flying without Humility = %d, %t, want 1, true: the copiable values didn't change", g.Toughness(id), engine.HasKeyword(g, id, engine.KeywordFlying))
+	if g.Toughness(id) != 1 || !engine.HasKeyword(g, id, model.KeywordFlying) {
+		t.Errorf("Toughness, flying without Humility = %d, %t, want 1, true: the copiable values didn't change", g.Toughness(id), engine.HasKeyword(g, id, model.KeywordFlying))
 	}
 }
 
@@ -434,10 +434,10 @@ func TestRule613_2_LayersApplyToACopyAndLeaveItsCopiableValues(t *testing.T) {
 func TestRule707_2_OtherEffectsAreNotCopied(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, voidwing)
-	mustCastWith(t, g, 0, "Berserk", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Berserk", engine.CastChoices{Targets: oneEach(model.TargetObject(of))}, model.ColorGreen)
 	mustResolveStack(t, g)
 	if got := g.Power(of); got != 4 {
 		t.Fatalf("Power of the Hybrid after Berserk = %d, want 4", got)
@@ -482,10 +482,10 @@ func TestRule614_12_UnderHumilityItDoesntEnterAsACopy(t *testing.T) {
 func TestRule707_5_XInTheCopiedManaCostIsZero(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, "Walking Ballista")
-	engine.PutCounters(g, of, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutCounters(g, of, model.CounterKindPlusOnePlusOne, 2)
 	engine.PutOntoBattlefield(g, 0, "Glorious Anthem") // so that the 0/0 copy survives
 
 	id := mustEnterChameleon(t, g)
@@ -504,7 +504,7 @@ func TestRule707_5_XInTheCopiedManaCostIsZero(t *testing.T) {
 func TestRule707_5_ACopyOfATokenHasWhatTheEffectThatCreatedItSays(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	engine.PutOntoBattlefield(g, 0, docent)
 	before := g.Permanents(0)
@@ -521,9 +521,9 @@ func TestRule707_5_ACopyOfATokenHasWhatTheEffectThatCreatedItSays(t *testing.T) 
 
 	id := mustEnterChameleon(t, g)
 
-	if g.Power(id) != 1 || g.Toughness(id) != 1 || !engine.HasSubtype(g, id, "Wizard") || !engine.HasSubtype(g, id, "Human") || !engine.Colors(g, id).Has(engine.ColorBlue) {
+	if g.Power(id) != 1 || g.Toughness(id) != 1 || !engine.HasSubtype(g, id, "Wizard") || !engine.HasSubtype(g, id, "Human") || !engine.Colors(g, id).Has(model.ColorBlue) {
 		t.Errorf("copy = %d/%d, Human Wizard %t, blue %t, want a 1/1 blue Human Wizard", g.Power(id), g.Toughness(id),
-			engine.HasSubtype(g, id, "Human") && engine.HasSubtype(g, id, "Wizard"), engine.Colors(g, id).Has(engine.ColorBlue))
+			engine.HasSubtype(g, id, "Human") && engine.HasSubtype(g, id, "Wizard"), engine.Colors(g, id).Has(model.ColorBlue))
 	}
 	if got := g.Name(id); got != chameleon {
 		t.Errorf("Name = %q, want %q (the exception)", got, chameleon)
@@ -536,7 +536,7 @@ func TestRule707_5_ACopyOfATokenHasWhatTheEffectThatCreatedItSays(t *testing.T) 
 func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 	t.Parallel()
 
-	var options []engine.ObjectID
+	var options []model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			for _, o := range c.Options {
@@ -556,7 +556,7 @@ func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 		}
 	})
 
-	if want := []engine.ObjectID{bears}; !slices.Equal(options, want) {
+	if want := []model.ObjectID{bears}; !slices.Equal(options, want) {
 		t.Errorf("options to copy = %v, want %v: only what was already on the battlefield", options, want)
 	}
 }
@@ -567,7 +567,7 @@ func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 func TestRule614_12a_ItCantCopyWhatEntersWithItAfterAnotherPermanentLeft(t *testing.T) {
 	t.Parallel()
 
-	var options []engine.ObjectID
+	var options []model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			for _, o := range c.Options {
@@ -589,7 +589,7 @@ func TestRule614_12a_ItCantCopyWhatEntersWithItAfterAnotherPermanentLeft(t *test
 		}
 	})
 
-	if !slices.Contains(options, giant) || slices.ContainsFunc(options, func(id engine.ObjectID) bool { return g.Name(id) == voidwing }) {
+	if !slices.Contains(options, giant) || slices.ContainsFunc(options, func(id model.ObjectID) bool { return g.Name(id) == voidwing }) {
 		t.Errorf("options to copy = %v, want the Hill Giant %d and not the Hybrid, which enters with Chameleon", options, giant)
 	}
 }
@@ -601,7 +601,7 @@ func TestRule107_3m_ThePermanentsXIsZero(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Glorious Anthem") // so that the 0/0 Ballista survives
-	c := engine.ColorColorless
+	c := model.ColorColorless
 	mustCastWith(t, g, 0, "Walking Ballista", engine.CastChoices{X: 2}, c, c, c, c)
 	mustResolveStack(t, g)
 	perms := g.Permanents(0)

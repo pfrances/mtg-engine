@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // PlayOptions are how [Play] plays a game.
@@ -98,7 +99,7 @@ func (s *simulation) rollout(g *engine.Game) error {
 
 // alive returns the players who haven't lost.
 func alive(g *engine.Game) (n int) {
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
 			n++
 		}

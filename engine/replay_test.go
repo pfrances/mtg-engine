@@ -31,10 +31,10 @@ func (w waiter) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool)
 func summary(g *engine.Game) string {
 	var s strings.Builder
 	fmt.Fprintln(&s, g.Turn(), g.Step(), names(g, g.Stack()), g.Exile())
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		fmt.Fprintln(&s, p, g.Life(p), g.PoisonCounters(p), g.Library(p), names(g, g.Hand(p)), g.Hand(p), g.Graveyard(p), permanentNames(g, p))
 		for _, id := range g.Permanents(p) {
-			fmt.Fprintln(&s, id, g.Power(id), g.Counters(id, engine.CounterKindPlusOnePlusOne))
+			fmt.Fprintln(&s, id, g.Power(id), g.Counters(id, model.CounterKindPlusOnePlusOne))
 		}
 	}
 	for _, id := range g.Stack() {
@@ -75,7 +75,7 @@ func newGamble(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
 	g := mustNewMainPhaseWith(t, chooser, gamble())
-	for p := range engine.PlayerID(2) {
+	for p := range model.PlayerID(2) {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 		engine.PutOntoBattlefield(g, p, "Hill Giant")
 		engine.PutOntoBattlefield(g, p, "Zulaport Cutthroat")
@@ -201,10 +201,10 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhaseWith(t, waiter{})
-	rotpriest := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest"))
+	rotpriest := model.TargetObject(engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest"))
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
-	bears := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
-	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(rotpriest, bears)}, engine.ColorGreen, engine.ColorGreen)
+	bears := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(rotpriest, bears)}, model.ColorGreen, model.ColorGreen)
 
 	mustAnswer(t, g, 0, 1) // the order of the two abilities
 	for _, p := range []int{0, 2} {
@@ -215,7 +215,7 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	}
 
 	stack := g.Stack()
-	if got, want := slices.Concat(g.Targets(stack[1]), g.Targets(stack[2])), []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(3)}; !slices.Equal(got, want) {
+	if got, want := slices.Concat(g.Targets(stack[1]), g.Targets(stack[2])), []model.Target{model.TargetPlayer(1), model.TargetPlayer(3)}; !slices.Equal(got, want) {
 		t.Errorf("targets = %v, want %v", got, want)
 	}
 	if p, ok := g.PriorityPlayer(); p != 0 || !ok {
@@ -236,12 +236,12 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 		model.On(model.TargetAPlayer(), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
 	g := mustNewMainPhaseWith(t, waiter{}, sweeper)
 	engine.PutOntoBattlefield(g, 0, "Sweeper")
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	passAll(g)
 
 	mustAnswer(t, g, 1)
 
-	if p, ok := g.PriorityPlayer(); p != 0 || !ok || g.Step() != engine.StepCleanup || len(g.Stack()) != 1 {
+	if p, ok := g.PriorityPlayer(); p != 0 || !ok || g.Step() != model.StepCleanup || len(g.Stack()) != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 0 in the cleanup step, the ability on the stack", p, ok, g.Step())
 	}
 	passAll(g)
@@ -263,7 +263,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 		return nil
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	between := g.Clone()
@@ -309,7 +309,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 	for _, chooser := range []engine.Chooser{picker{pick: func(*engine.Game, engine.Choice) []int { return []int{1} }}, waiter{}} {
 		g := mustNewGameInMainPhaseWith(t, chooser)
 		engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest", "Swamp", "Plains", "Mountain")
-		mustCastWithFloatingMana(t, g, 0, "Nature's Lore", engine.ColorGreen, engine.ColorGreen)
+		mustCastWithFloatingMana(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
 		passAll(g)
 		if want == "" {
 			want = summary(g)
@@ -348,7 +348,7 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), model.On(model.TargetAPlayer(), func(ctx model.Ctx, ps []model.PlayerID) { ctx.GainLife(1, ps...) })))
 	g := mustNewMainPhaseWith(t, countingWaiter(&asked), mourner)
 	first, second := engine.PutOntoBattlefield(g, 0, "Mourner"), engine.PutOntoBattlefield(g, 0, "Mourner")
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 	g.PassPriority() // it dies
 
 	chosen := []int{1}
@@ -357,15 +357,15 @@ func TestRule603_3b_OrderIsKeptAsTheGameWaits(t *testing.T) {
 		chosen[0] = 0
 	}
 
-	var sources []engine.ObjectID
+	var sources []model.ObjectID
 	stack := g.Stack()
 	for _, id := range stack {
 		sources = append(sources, g.Source(id))
 	}
-	if want := []engine.ObjectID{first, second}; !slices.Equal(sources, want) || asked != 1 {
+	if want := []model.ObjectID{first, second}; !slices.Equal(sources, want) || asked != 1 {
 		t.Errorf("sources of Stack() = %v, ordered %d times, want %v, once", sources, asked, want)
 	}
-	if got, want := slices.Concat(g.Targets(stack[0]), g.Targets(stack[1])), []engine.Target{engine.TargetPlayer(1), engine.TargetPlayer(0)}; !slices.Equal(got, want) {
+	if got, want := slices.Concat(g.Targets(stack[0]), g.Targets(stack[1])), []model.Target{model.TargetPlayer(1), model.TargetPlayer(0)}; !slices.Equal(got, want) {
 		t.Errorf("targets = %v, want %v", got, want)
 	}
 	g.PassPriority()
@@ -424,7 +424,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Charger", model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), gainTarget())))
 	charger := engine.PutOntoBattlefield(g, 0, "Charger")
-	mustPassUntil(t, g, 1, engine.StepDeclareAttackers)
+	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: charger, Defender: 1})
 	mustAnswer(t, g, 1)
 
@@ -443,7 +443,7 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Caster", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), gainTarget())))
 	engine.PutOntoBattlefield(g, 0, "Caster")
 	commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
-		Name: "Commander", Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Power: 1, Toughness: 1,
+		Name: "Commander", Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Power: 1, Toughness: 1,
 	}))
 	if err := g.CastCommander(0, commander, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander() returned unexpected error: %v", err)
@@ -456,7 +456,7 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	mustAnswer(t, g, 0) // it goes to the command zone
 	passRound(g)
 
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander() without mana for the tax: error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
@@ -496,7 +496,7 @@ func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Magecraft", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
 	engine.PutOntoBattlefield(g, 0, "Magecraft")
-	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorRed, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorRed, model.ColorGreen)
 	if c, ok := g.Waiting(); !ok || c.Player != 0 || c.Purpose.Action != model.ActionPayMana || len(c.Options) != 3 || c.Least != 2 || c.Most != 2 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice of 2 mana among 3", c, ok)
 	}
@@ -506,8 +506,8 @@ func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 
 	for name, test := range map[string]struct {
 		g    *engine.Game
-		left engine.Color
-	}{"game": {g, engine.ColorBlue}, "clone": {clone, engine.ColorGreen}} {
+		left model.Color
+	}{"game": {g, model.ColorBlue}, "clone": {clone, model.ColorGreen}} {
 		if got := test.g.ManaInPool(0, test.left); got != 1 {
 			t.Errorf("%s: mana of color %v left = %d, want 1", name, test.left, got)
 		}
@@ -745,7 +745,7 @@ func TestCloneActsOnItsOwn(t *testing.T) {
 		return []int{map[string]int{"Nothing": 0, "One": 1, "Ten": 10}[g.Name(c.Object)]}
 	}}, ask("Nothing"), ask("One"), ask("Ten"))
 	hand := engine.PutInHand(g, 0, "Nothing", "Nothing", "Nothing", "One", "Ten")
-	cast := func(g *engine.Game, id engine.ObjectID) {
+	cast := func(g *engine.Game, id model.ObjectID) {
 		if err := g.CastSpell(0, id, engine.CastChoices{}); err != nil {
 			t.Fatalf("CastSpell() returned unexpected error: %v", err)
 		}
@@ -812,7 +812,7 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
 			}
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Fickle", engine.CastChoices{})
 			passAll(g)
 
@@ -854,7 +854,7 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 
 	for name, test := range map[string]struct {
 		g          *engine.Game
-		dead, left engine.ObjectID
+		dead, left model.ObjectID
 	}{"game": {g, giant, source}, "clone": {clone, source, giant}} {
 		if controls(test.g, 0, test.dead) || !controls(test.g, 0, test.left) {
 			t.Errorf("%s: Permanents(0) = %v, want %d destroyed, not %d", name, test.g.Permanents(0), test.dead, test.left)

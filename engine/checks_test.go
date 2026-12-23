@@ -29,7 +29,7 @@ func TestNewGameRefusesChecksWithoutReport(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Checks: test.checks}
+			cfg := engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t), Checks: test.checks}
 			if _, err := engine.NewGame(cfg, make([]engine.Deck, 2)); (err != nil) != test.refused {
 				t.Errorf("NewGame(checks %+v) error = %v, want refused %t", test.checks, err, test.refused)
 			}
@@ -53,7 +53,7 @@ func TestNewGameRefusesReplayOfAnUnreplayableGame(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t), Unreplayable: true, Checks: test.checks}
+			cfg := engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t), Unreplayable: true, Checks: test.checks}
 			if _, err := engine.NewGame(cfg, make([]engine.Deck, 2)); (err != nil) != test.refused {
 				t.Errorf("NewGame(unreplayable, checks %+v) error = %v, want refused %t", test.checks, err, test.refused)
 			}
@@ -112,8 +112,8 @@ func TestChecksReplayTellsWhatIsntDeterministic(t *testing.T) {
 			}, destroyOrGain())))
 			cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = err }}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-			for p := range engine.PlayerID(2) {
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+			for p := range model.PlayerID(2) {
 				engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 				engine.PutOntoBattlefield(g, p, "Hill Giant")
 			}
@@ -156,7 +156,7 @@ func TestChecksCardsTellOfATriggeredAbilityThatDoesntFit(t *testing.T) {
 				}, "when you do", of)))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Bell")
 
 			want := 0
@@ -208,7 +208,7 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 				instant("Spell", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			mustCastWith(t, g, 0, "Allow", engine.CastChoices{})
 			passAll(g)
 
@@ -239,7 +239,7 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 			cfg, decks := testConfig(t, instant("Spell", model.Do(func(ctx model.Ctx) { ctx.CreateDelayedTrigger(test.ability) })))
 			cfg.Checks = engine.Checks{Replay: true, Cards: true, Report: func(error) { told++ }}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 			mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 			passAll(g)
@@ -263,7 +263,7 @@ func TestTestGamesTellTheActThatIsntDeterministic(t *testing.T) {
 	var told []error
 	cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = append(told, err) }}
 	g := mustStart(t, cfg, decks, engine.NewGameWithoutOpeningHands)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustCastWith(t, g, 0, "Spell", engine.CastChoices{})
 
 	passAll(g) // the spell resolves as the last player passes
@@ -290,7 +290,7 @@ func TestCheckingCardsDoesntChangeWhatTheyCreate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("NewGame() returned unexpected error: %v", err)
 		}
-		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+		mustPassUntil(t, g, 1, model.StepPrecombatMain)
 		for _, name := range []string{"Allow", "Delay", "Spell"} {
 			g.Actions(0) // what a player may do, which reads the rules about casting in force
 			mustCastWith(t, g, 0, name, engine.CastChoices{})
@@ -340,7 +340,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewGame() returned unexpected error: %v", err)
 			}
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustCastWith(t, g, 0, "Pump And Allow", engine.CastChoices{})
 			passAll(g)
@@ -373,7 +373,7 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 	var told []error
 	cfg.Checks = engine.Checks{Replay: true, Report: func(err error) { told = append(told, err) }}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	hand := engine.PutInHand(g, 0, "Spell", "Kill")
 	engine.KeepEvery(g, 64) // the acts below are all done again from the game as it is here
@@ -383,7 +383,7 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 	passAll(g)
 	told = nil
 
-	if err := g.CastSpell(0, hand[1], engine.CastChoices{Modes: []int{0}, Targets: [][]engine.Target{{{Object: bears}}}}); err != nil {
+	if err := g.CastSpell(0, hand[1], engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{{Object: bears}}}}); err != nil {
 		t.Fatalf("CastSpell(Kill) returned unexpected error: %v", err)
 	}
 	if len(told) != 1 || !errors.Is(told[0], engine.ErrNotDeterministic) {

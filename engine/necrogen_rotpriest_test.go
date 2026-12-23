@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCreatureWithToxic checks 702.164c, 603.2: a creature with toxic that deals combat damage to a player,
@@ -37,7 +38,7 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 			}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepCombatDamage)
+			mustPassUntil(t, g, 1, model.StepCombatDamage)
 			passAll(g) // the ability, if it triggered, resolves
 
 			if got := g.PoisonCounters(1); got != tc.want {
@@ -59,23 +60,23 @@ func TestRule602_2_NecrogenRotpriestGivesDeathtouchToATargetCreatureWithToxic(t 
 	necrogen := engine.PutOntoBattlefield(g, 0, "Necrogen Rotpriest")
 	venerated := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorBlack, engine.ColorGreen} {
+	for _, c := range []model.Color{model.ColorColorless, model.ColorBlack, model.ColorGreen} {
 		engine.AddMana(g, 0, c)
 	}
 
-	err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Fatalf("ActivateAbility(0, Necrogen Rotpriest, targeting Grizzly Bears) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	if err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(venerated))}); err != nil {
+	if err := g.ActivateAbility(0, necrogen, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(venerated))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Necrogen Rotpriest, targeting Venerated Rotpriest) returned unexpected error: %v", err)
 	}
 	passAll(g)
 
-	if !engine.HasKeyword(g, venerated, engine.KeywordDeathtouch) {
+	if !engine.HasKeyword(g, venerated, model.KeywordDeathtouch) {
 		t.Errorf("Venerated Rotpriest has no deathtouch after the ability resolved, want it")
 	}
-	if engine.HasKeyword(g, bears, engine.KeywordDeathtouch) {
+	if engine.HasKeyword(g, bears, model.KeywordDeathtouch) {
 		t.Errorf("Grizzly Bears has deathtouch, want none")
 	}
 }

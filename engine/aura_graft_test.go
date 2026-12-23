@@ -7,11 +7,12 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // newAuraGraftGame starts a game of three players in which, since the game began, player 2's Grizzly Bears are enchanted by player 1's Control Magic and player 1 controls Archangel Avacyn,
 // and plays on to the precombat main phase of the turn.
-func newAuraGraftGame(t *testing.T, turn int) (g *engine.Game, bears, avacyn, controlMagic engine.ObjectID) {
+func newAuraGraftGame(t *testing.T, turn int) (g *engine.Game, bears, avacyn, controlMagic model.ObjectID) {
 	t.Helper()
 
 	decks := make([]engine.Deck, 3)
@@ -26,16 +27,16 @@ func newAuraGraftGame(t *testing.T, turn int) (g *engine.Game, bears, avacyn, co
 	if !controls(g, 1, bears) {
 		t.Fatalf("Permanents(1) = %q, want Grizzly Bears under player 1 once Control Magic enchants them", permanentNames(g, 1))
 	}
-	mustPassUntil(t, g, turn, engine.StepPrecombatMain)
+	mustPassUntil(t, g, turn, model.StepPrecombatMain)
 	return g, bears, avacyn, controlMagic
 }
 
 // castAuraGraft has player p cast Aura Graft on the Aura.
-func castAuraGraft(t *testing.T, g *engine.Game, p engine.PlayerID, aura engine.ObjectID) {
+func castAuraGraft(t *testing.T, g *engine.Game, p model.PlayerID, aura model.ObjectID) {
 	t.Helper()
 
-	blue := engine.ColorBlue
-	mustCastWith(t, g, p, "Aura Graft", engine.CastChoices{Targets: oneEach(engine.TargetObject(aura))}, blue, blue)
+	blue := model.ColorBlue
+	mustCastWith(t, g, p, "Aura Graft", engine.CastChoices{Targets: oneEach(model.TargetObject(aura))}, blue, blue)
 }
 
 // TestRule506_4_ControlMagicMovedByAuraGraftTakesBothCreaturesOutOfCombat checks 506.4, 613.1b, 701.3: player 1 attacks player 0 with player 2's Grizzly Bears, which their Control Magic
@@ -58,7 +59,7 @@ func TestRule506_4_ControlMagicMovedByAuraGraftTakesBothCreaturesOutOfCombat(t *
 	if !controls(g, 2, controlMagic) || !controls(g, 2, avacyn) || !controls(g, 2, bears) {
 		t.Fatalf("Permanents(2) = %q, want Control Magic, Archangel Avacyn and Grizzly Bears", permanentNames(g, 2))
 	}
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40: both creatures left combat as player 2 gained control of them, and dealt no combat damage", got)
 	}
@@ -97,7 +98,7 @@ func TestRule613_8a_AuraGraftCantMoveControlMagicButItsControlTakesTheCreature(t
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
 	castAuraGraft(t, g, 2, controlMagic)
 	mustResolveStack(t, g)
@@ -119,7 +120,7 @@ func TestRule611_2b_AuraGraftMovesControlMagicOffKelloggAndTheEffectDoesNotBegin
 	g, elves := newSettleGame(t, "Llanowar Elves") // the first creature of the battlefield, which the default chooser takes
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	kellogg := engine.PutOntoBattlefield(g, 0, kelloggName)
-	var treasures []engine.ObjectID
+	var treasures []model.ObjectID
 	for range 5 {
 		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 	}
@@ -196,7 +197,7 @@ func TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt(
 	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
-	var bears engine.ObjectID
+	var bears model.ObjectID
 	for _, id := range g.Exile() {
 		if g.Name(id) == "Grizzly Bears" {
 			bears = id
@@ -227,7 +228,7 @@ func TestRule800_4c_TheCreatureHostageTakerCastIsExiledWhenControlMagicLeavesIt(
 		t.Errorf("Exile() = %q, Permanents(0) = %q, Permanents(1) = %q, Permanents(2) = %q, want the Grizzly Bears exiled: no control effect gives them to a player in the game any more",
 			got, permanentNames(g, 0), permanentNames(g, 1), permanentNames(g, 2))
 	}
-	for p := range engine.PlayerID(3) {
+	for p := range model.PlayerID(3) {
 		if controls(g, p, bears) {
 			t.Errorf("Permanents(%d) = %q, want the Grizzly Bears nobody's", p, permanentNames(g, p))
 		}

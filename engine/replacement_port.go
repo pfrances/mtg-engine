@@ -10,45 +10,49 @@ import (
 // replacementPort is the game as the replacement of an event asks it.
 type replacementPort Game
 
-func (g *replacementPort) Kept() *replacement.Before  { return g.batch.Before() }
-func (g *replacementPort) Keep(b *replacement.Before) { g.batch.KeepBefore(b) }
-func (g *replacementPort) Battlefield() []ObjectID    { return g.objects.Battlefield() }
+func (g *replacementPort) Kept() *replacement.Before     { return g.batch.Before() }
+func (g *replacementPort) Keep(b *replacement.Before)    { g.batch.KeepBefore(b) }
+func (g *replacementPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
 	return g.effects.AppendReplacements(rs)
 }
 
-func (g *replacementPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
-func (g *replacementPort) State(id ObjectID) layers.ObjectState {
+func (g *replacementPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *replacementPort) State(id model.ObjectID) layers.ObjectState {
 	return g.objects.Object(id).ObjectState
 }
-func (g *replacementPort) Owner(id ObjectID) PlayerID   { return g.objects.Owner(id) }
-func (g *replacementPort) IsCommander(id ObjectID) bool { return g.objects.IsCommander(id) }
-func (g *replacementPort) CastReplacements(id ObjectID) []replacement.Of[model.ProposedMove] {
+func (g *replacementPort) Owner(id model.ObjectID) model.PlayerID { return g.objects.Owner(id) }
+func (g *replacementPort) IsCommander(id model.ObjectID) bool     { return g.objects.IsCommander(id) }
+func (g *replacementPort) CastReplacements(id model.ObjectID) []replacement.Of[model.ProposedMove] {
 	return g.objects.Object(id).Cast().Replacements
 }
 
-func (g *replacementPort) CharacteristicsIn(id ObjectID, st layers.ObjectState) layers.Characteristics {
+func (g *replacementPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics {
 	return (*Game)(g).characteristicsIn(id, st)
 }
 
-func (g *replacementPort) WatchesItselfIn(id ObjectID, form model.Form) bool {
+func (g *replacementPort) WatchesItselfIn(id model.ObjectID, form model.Form) bool {
 	return g.layers.Copiable((*layersPort)(g), id, form).WatchesItself
 }
 
-func (g *replacementPort) Characteristics(id ObjectID) layers.Characteristics {
+func (g *replacementPort) Characteristics(id model.ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
-func (g *replacementPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
+func (g *replacementPort) Controller(id model.ObjectID) model.PlayerID {
+	return (*Game)(g).controller(id)
+}
 
-func (g *replacementPort) Active() PlayerID                 { return g.turn.Active() }
-func (g *replacementPort) APNAPRank(active, p PlayerID) int { return g.players.APNAPRank(active, p) }
+func (g *replacementPort) Active() model.PlayerID { return g.turn.Active() }
+func (g *replacementPort) APNAPRank(active, p model.PlayerID) int {
+	return g.players.APNAPRank(active, p)
+}
 
-func (g *replacementPort) View(source ObjectID, you PlayerID, entering *layers.Row) model.View {
+func (g *replacementPort) View(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View {
 	return &view{g: (*Game)(g), source: source, you: you, entering: entering}
 }
 
-func (g *replacementPort) Replacing(source ObjectID, you PlayerID, affected ObjectID, entering *layers.Row) model.Replacing {
+func (g *replacementPort) Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing {
 	return &applying{g: (*Game)(g), source: source, you: you, entering: entering, affected: affected}
 }
 

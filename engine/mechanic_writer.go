@@ -12,7 +12,7 @@ type mechanicWriter writer
 
 func (w *mechanicWriter) Num(n int)                       { (*writer)(w).num(n) }
 func (w *mechanicWriter) Flag(v bool)                     { (*writer)(w).flag(v) }
-func (w *mechanicWriter) Mana(m Mana)                     { ints((*writer)(w), m[:]) }
+func (w *mechanicWriter) Mana(m model.Mana)               { ints((*writer)(w), m[:]) }
 func (w *mechanicWriter) Counters(c model.Counters)       { (*writer)(w).counters(c) }
 func (w *mechanicWriter) Open()                           { (*writer)(w).open() }
 func (w *mechanicWriter) Recipient(r model.Recipient)     { (*writer)(w).recipient(r) }
@@ -27,18 +27,18 @@ func (w *mechanicWriter) Bits(s uint64) { (*writer)(w).bits(s) }
 func (w *mechanicWriter) TriggeredAbility(a *model.TriggeredAbility) {
 	(*writer)(w).triggeredAbility(a)
 }
-func (w *mechanicWriter) Event(e model.Event)          { (*writer)(w).event(e) }
-func (w *mechanicWriter) Before(b *replacement.Before) { (*writer)(w).before(b) }
-func (w *mechanicWriter) PlayerIDs(ids []PlayerID)     { ints((*writer)(w), ids) }
-func (w *mechanicWriter) ObjectIDs(ids []ObjectID)     { ints((*writer)(w), ids) }
-func (w *mechanicWriter) Ints(ns []int)                { ints((*writer)(w), ns) }
-func (w *mechanicWriter) Text(s string)                { (*writer)(w).text(s) }
-func (w *mechanicWriter) SeenBy(source ObjectID, you PlayerID) {
+func (w *mechanicWriter) Event(e model.Event)            { (*writer)(w).event(e) }
+func (w *mechanicWriter) Before(b *replacement.Before)   { (*writer)(w).before(b) }
+func (w *mechanicWriter) PlayerIDs(ids []model.PlayerID) { ints((*writer)(w), ids) }
+func (w *mechanicWriter) ObjectIDs(ids []model.ObjectID) { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Ints(ns []int)                  { ints((*writer)(w), ns) }
+func (w *mechanicWriter) Text(s string)                  { (*writer)(w).text(s) }
+func (w *mechanicWriter) SeenBy(source model.ObjectID, you model.PlayerID) {
 	(*writer)(w).seenBy(source, you)
 }
-func (w *mechanicWriter) Face(f *cardtext.Face)    { (*writer)(w).face(f) }
-func (w *mechanicWriter) Parts(p *cardtext.Parts)  { (*writer)(w).parts(p) }
-func (w *mechanicWriter) Targets(targets []Target) { (*writer)(w).targets(targets) }
+func (w *mechanicWriter) Face(f *cardtext.Face)          { (*writer)(w).face(f) }
+func (w *mechanicWriter) Parts(p *cardtext.Parts)        { (*writer)(w).parts(p) }
+func (w *mechanicWriter) Targets(targets []model.Target) { (*writer)(w).targets(targets) }
 func (w *mechanicWriter) MoveReplacements(rs []replacement.Of[model.ProposedMove]) {
 	(*writer)(w).moveReplacements(rs)
 }

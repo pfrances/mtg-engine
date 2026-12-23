@@ -9,41 +9,45 @@ import (
 // combatPort is the game as its combat asks it.
 type combatPort Game
 
-func (g *combatPort) Object(id ObjectID) model.Object { return (*Game)(g).objectOf(id) }
-func (g *combatPort) Types(id ObjectID) TypeSet       { return (*Game)(g).characteristics(id).Types }
-func (g *combatPort) HasKeyword(id ObjectID, k Keyword) bool {
+func (g *combatPort) Object(id model.ObjectID) model.Object { return (*Game)(g).objectOf(id) }
+func (g *combatPort) Types(id model.ObjectID) model.TypeSet {
+	return (*Game)(g).characteristics(id).Types
+}
+func (g *combatPort) HasKeyword(id model.ObjectID, k model.Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
-func (g *combatPort) Power(id ObjectID) int           { return (*Game)(g).characteristics(id).Power }
-func (g *combatPort) Toughness(id ObjectID) int       { return (*Game)(g).characteristics(id).Toughness }
-func (g *combatPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *combatPort) Name(id ObjectID) string         { return (*Game)(g).Name(id) }
+func (g *combatPort) Power(id model.ObjectID) int { return (*Game)(g).characteristics(id).Power }
+func (g *combatPort) Toughness(id model.ObjectID) int {
+	return (*Game)(g).characteristics(id).Toughness
+}
+func (g *combatPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
+func (g *combatPort) Name(id model.ObjectID) string               { return (*Game)(g).Name(id) }
 
-func (g *combatPort) ControlledBy(p PlayerID) []ObjectID {
+func (g *combatPort) ControlledBy(p model.PlayerID) []model.ObjectID {
 	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
-func (g *combatPort) Controls(p PlayerID, id ObjectID) bool {
+func (g *combatPort) Controls(p model.PlayerID, id model.ObjectID) bool {
 	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
-func (g *combatPort) OnBattlefield(id ObjectID) bool { return g.objects.Permanent(id) != nil }
-func (g *combatPort) Tapped(id ObjectID) bool        { return g.objects.Object(id).Tapped() }
-func (g *combatPort) Damage(id ObjectID) int         { return g.objects.Object(id).Damage() }
-func (g *combatPort) SummoningSick(id ObjectID) bool {
+func (g *combatPort) OnBattlefield(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *combatPort) Tapped(id model.ObjectID) bool        { return g.objects.Object(id).Tapped() }
+func (g *combatPort) Damage(id model.ObjectID) int         { return g.objects.Object(id).Damage() }
+func (g *combatPort) SummoningSick(id model.ObjectID) bool {
 	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
 }
 
-func (g *combatPort) Active() PlayerID        { return g.turn.Active() }
-func (g *combatPort) Step() Step              { return g.turn.Step() }
-func (g *combatPort) GivePriority(p PlayerID) { g.turn.GivePriority((*turnPort)(g), p) }
+func (g *combatPort) Active() model.PlayerID        { return g.turn.Active() }
+func (g *combatPort) Step() model.Step              { return g.turn.Step() }
+func (g *combatPort) GivePriority(p model.PlayerID) { g.turn.GivePriority((*turnPort)(g), p) }
 
-func (g *combatPort) Count() PlayerID        { return g.players.Count() }
-func (g *combatPort) InGame(p PlayerID) bool { return g.players.InGame(p) }
+func (g *combatPort) Count() model.PlayerID        { return g.players.Count() }
+func (g *combatPort) InGame(p model.PlayerID) bool { return g.players.InGame(p) }
 
-func (g *combatPort) Over() bool                   { return g.outcome.Over() }
-func (g *combatPort) Waiting() bool                { return g.waiting != nil }
-func (g *combatPort) CheckInGame(p PlayerID) error { return (*Game)(g).checkInGame(p) }
+func (g *combatPort) Over() bool                         { return g.outcome.Over() }
+func (g *combatPort) Waiting() bool                      { return g.waiting != nil }
+func (g *combatPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 
-func (g *combatPort) Tap(id ObjectID) { g.permanents.SetTapped((*permanentsPort)(g), id, true) }
+func (g *combatPort) Tap(id model.ObjectID) { g.permanents.SetTapped((*permanentsPort)(g), id, true) }
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }

@@ -9,7 +9,7 @@ import (
 )
 
 // flyers is a filter for the creatures with flying.
-var flyers = model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(engine.KeywordFlying)} //nolint:gochecknoglobals // a read-only fixture
+var flyers = model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(model.KeywordFlying)} //nolint:gochecknoglobals // a read-only fixture
 
 // TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies checks that a static ability's effect affects the objects its text indicates
 // as the layers have made them before it applies, all of them, even though applying it to some changes what its text would indicate (611.3a).
@@ -17,7 +17,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	angels := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Serra Angel"), engine.PutOntoBattlefield(g, 1, "Serra Angel")}
+	angels := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Serra Angel"), engine.PutOntoBattlefield(g, 1, "Serra Angel")}
 	engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
 		Name: "Test Grounding", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		// "As long as two or more creatures have flying, creatures with flying lose all abilities."
@@ -32,7 +32,7 @@ func TestRule611_3a_StaticEffectAffectsWhatItsTextIndicatesBeforeItApplies(t *te
 		},
 	}))
 	for _, id := range angels {
-		wantKeyword(t, g, id, engine.KeywordFlying, false, "a Serra Angel")
+		wantKeyword(t, g, id, model.KeywordFlying, false, "a Serra Angel")
 	}
 }
 
@@ -62,7 +62,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 
 		g := mustNewGameInMainPhase(t)
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
+		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordFlying))
 		engine.PutCardOntoBattlefield(g, 0, academy)
 		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 		wantKeyword(t, g, inHand, model.KeywordFlash, true, "a card in hand")
@@ -74,7 +74,7 @@ func TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		engine.PutCardOntoBattlefield(g, 0, academy)
-		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(engine.KeywordFlying))
+		engine.GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordFlying))
 		inHand := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 		wantKeyword(t, g, inHand, model.KeywordFlash, true, "a card in hand")
 	})
@@ -97,7 +97,7 @@ func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
 	t.Parallel()
 
 	// Each enters in turn, under its controller: Teferi under player 0, Dress Down under player 1.
-	controllers := map[string]engine.PlayerID{"Teferi, Mage of Zhalfir": 0, "Dress Down": 1}
+	controllers := map[string]model.PlayerID{"Teferi, Mage of Zhalfir": 0, "Dress Down": 1}
 	for name, order := range map[string][]string{
 		"dress_down_first": {"Dress Down", "Teferi, Mage of Zhalfir"},
 		"teferi_first":     {"Teferi, Mage of Zhalfir", "Dress Down"},
@@ -106,7 +106,7 @@ func TestRule613_8a_GrantWaitsForTheRemovalOfItsSourcesAbilities(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			ids := map[string]engine.ObjectID{}
+			ids := map[string]model.ObjectID{}
 			for _, card := range order {
 				ids[card] = engine.PutOntoBattlefield(g, controllers[card], card)
 			}
@@ -130,10 +130,10 @@ func TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWho
 		g := mustNewGameInMainPhase(t)
 		angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
 		engine.PutOntoBattlefield(g, 1, "Sludge Monster")
-		wantKeyword(t, g, angel, engine.KeywordFlying, true, "Serra Angel without a slime counter")
+		wantKeyword(t, g, angel, model.KeywordFlying, true, "Serra Angel without a slime counter")
 		wantPower(t, g, angel, 4, 4, "Serra Angel without a slime counter")
-		engine.PutCounters(g, angel, engine.CounterKindSlime, 1)
-		wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel with a slime counter")
+		engine.PutCounters(g, angel, model.CounterKindSlime, 1)
+		wantKeyword(t, g, angel, model.KeywordFlying, false, "Serra Angel with a slime counter")
 		wantPower(t, g, angel, 2, 2, "Serra Angel with a slime counter")
 	})
 
@@ -143,7 +143,7 @@ func TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWho
 
 			g := mustNewGameInMainPhase(t)
 			angel := engine.PutOntoBattlefield(g, 0, "Serra Angel")
-			engine.PutCounters(g, angel, engine.CounterKindSlime, 1)
+			engine.PutCounters(g, angel, model.CounterKindSlime, 1)
 			if dressDownFirst {
 				engine.PutOntoBattlefield(g, 0, "Dress Down")
 			}
@@ -151,7 +151,7 @@ func TestRule613_1f_OneAbilityRemovesAbilitiesAndSetsPowerAndToughnessAndGoesWho
 			if !dressDownFirst {
 				engine.PutOntoBattlefield(g, 0, "Dress Down")
 			}
-			wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel")
+			wantKeyword(t, g, angel, model.KeywordFlying, false, "Serra Angel")
 			wantPower(t, g, angel, 4, 4, "Serra Angel, which Sludge Monster no longer sets")
 		})
 	}
@@ -165,14 +165,14 @@ func TestRule122_6_SludgeMonsterPutsASlimeCounterOnTheCreatureItTargets(t *testi
 	g := mustNewGameInMainPhase(t)
 	angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
 	mustCastWith(t, g, 0, "Sludge Monster", engine.CastChoices{},
-		engine.ColorBlue, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+		model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	passAll(g) // Sludge Monster resolves, and its ability triggers
 	passAll(g) // the ability resolves
 
-	if got := g.Counters(angel, engine.CounterKindSlime); got != 1 {
+	if got := g.Counters(angel, model.CounterKindSlime); got != 1 {
 		t.Fatalf("Counters(Serra Angel, slime) = %d, want 1", got)
 	}
-	wantKeyword(t, g, angel, engine.KeywordFlying, false, "Serra Angel with a slime counter")
+	wantKeyword(t, g, angel, model.KeywordFlying, false, "Serra Angel with a slime counter")
 	wantPower(t, g, angel, 2, 2, "Serra Angel with a slime counter")
 }
 
@@ -241,17 +241,17 @@ func TestRule613_1f_TwoPermanentsOfTheSameCardEachHaveTheManaAbilityTheirOwnEffe
 	if err := g.TapForMana(0, first, engine.ManaChoice{Ability: given}); err != nil {
 		t.Fatalf("TapForMana(0, the first Pia Nalaar, the ability {G} it was given) returned unexpected error: %v", err)
 	}
-	if got, other := g.ManaInPool(0, engine.ColorGreen), g.ManaInPool(0, engine.ColorRed); got != 1 || other != 0 {
+	if got, other := g.ManaInPool(0, model.ColorGreen), g.ManaInPool(0, model.ColorRed); got != 1 || other != 0 {
 		t.Errorf("green, red mana in player 0's pool after tapping the first Pia Nalaar = %d, %d, want 1, 0", got, other)
 	}
 	g.PassPriority() // player 0 passes priority to player 1
-	if err := g.TapForMana(1, second, engine.ManaChoice{Ability: given, Color: engine.ColorRed}); err != nil {
+	if err := g.TapForMana(1, second, engine.ManaChoice{Ability: given, Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(1, the second Pia Nalaar, the ability of any color it was given) returned unexpected error: %v", err)
 	}
-	if got, other := g.ManaInPool(1, engine.ColorRed), g.ManaInPool(1, engine.ColorGreen); got != 1 || other != 0 {
+	if got, other := g.ManaInPool(1, model.ColorRed), g.ManaInPool(1, model.ColorGreen); got != 1 || other != 0 {
 		t.Errorf("red, green mana in player 1's pool after tapping the second Pia Nalaar = %d, %d, want 1, 0", got, other)
 	}
-	if got := g.ManaInPool(0, engine.ColorGreen); got != 1 {
+	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
 		t.Errorf("green mana in player 0's pool after tapping the second Pia Nalaar too = %d, want 1", got)
 	}
 	g.PassPriority() // player 1 passes priority to player 2

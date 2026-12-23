@@ -23,8 +23,8 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	for range 3 { // the three players left pass
 		g.PassPriority()
 	}
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, model.StepPrecombatMain)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
 		t.Errorf("PriorityPlayer() at the start of %v = %d, %t, want 1, true", g.Step(), got, ok)
@@ -36,7 +36,7 @@ func TestRule800_4k_PlayerWhoLeftTakesNoMoreTurns(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []engine.PlayerID{0, 2, 3} {
+	for _, p := range []model.PlayerID{0, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island")
 	}
 
@@ -115,8 +115,8 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilitie
 	}})
 	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
 	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
-	for _, p := range []engine.PlayerID{0, 2, 3} {
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
+	for _, p := range []model.PlayerID{0, 2, 3} {
 		engine.GivePoisonCounters(g, p, 10)
 	}
 	asked = nil
@@ -144,7 +144,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander(t *testin
 		asked = append(asked, c.Purpose.Action)
 		return nil
 	}})
-	engine.PutCounters(g, engine.PutCommanderOntoBattlefield(g, 1, 1), engine.CounterKindMinusOneMinusOne, 4)
+	engine.PutCounters(g, engine.PutCommanderOntoBattlefield(g, 1, 1), model.CounterKindMinusOneMinusOne, 4)
 	engine.SetLife(g, 0, 0)
 	asked = nil
 
@@ -166,7 +166,7 @@ func TestRule800_4a_PlayerWhoLeftCantAct(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGame(t, 4)
-	for _, p := range []engine.PlayerID{1, 2, 3} {
+	for _, p := range []model.PlayerID{1, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island")
 	}
 	island := engine.PutOntoBattlefield(g, 0, "Island")
@@ -193,8 +193,8 @@ func TestRule800_4a_ObjectsThePlayerOwnsLeaveWithThem(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	tomb := engine.PutOntoBattlefield(g, 1, "Ancient Tomb")
 	engine.PutInHand(g, 1, "Opt", "Opt", "Forest")
-	engine.AddMana(g, 1, engine.ColorBlue)
-	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.AddMana(g, 1, model.ColorBlue)
+	engine.AddMana(g, 1, model.ColorBlue)
 	engine.SetLife(g, 1, 2)
 	g.PassPriority() // player 0
 	mustCast(t, g, 1, "Opt")
@@ -287,9 +287,9 @@ func TestRule800_4a_CardsThatLeaveWithTheirOwnerAreKnownAsTheyAllWere(t *testing
 	}
 
 	for i, name := range []string{"Grizzly Bears", "Hill Giant"} {
-		if got := g.Name(cards[i]); got != name || !engine.HasType(g, cards[i], engine.CardTypeArtifact) {
+		if got := g.Name(cards[i]); got != name || !engine.HasType(g, cards[i], model.CardTypeArtifact) {
 			t.Errorf("the %s card that left the game from a hand is last %q, an artifact = %t, want an artifact %s: it left with Biotransference",
-				name, got, engine.HasType(g, cards[i], engine.CardTypeArtifact), name)
+				name, got, engine.HasType(g, cards[i], model.CardTypeArtifact), name)
 		}
 	}
 }
@@ -307,8 +307,8 @@ func TestRule800_4a_ObjectsThatLeaveWithTheirOwnerKeepTheControllerTheyAllHad(t 
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)
 	elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
-	mustCastWith(t, g, 2, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(elves))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+	mustCastWith(t, g, 2, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(elves))}, model.ColorColorless, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	mustPassToPlayer(t, g, 0)
 	castAuraGraft(t, g, 0, controlMagic)
@@ -336,8 +336,8 @@ func TestRule800_4a_ObjectsLeaveAsTheControlEffectsOfTheirOwnerEnd(t *testing.T)
 	g := mustNewGameInMainPhase(t)
 	galvanizer := engine.PutOntoBattlefield(g, 2, "Myr Galvanizer")
 	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(galvanizer))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(galvanizer))}, model.ColorColorless, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	if g.Power(myr) != 1 {
 		t.Fatalf("Power(Darksteel Myr) under the Myr Galvanizer player 1 took = %d, want 1", g.Power(myr))
@@ -362,8 +362,8 @@ func TestRule800_4a_APermanentLeavesUnderTheControlEffectThatEndsWithItsOwner(t 
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	controlMagic := engine.PutOntoBattlefield(g, 2, "Control Magic")
 	mustAttach(t, g, controlMagic, bears)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorColorless, engine.ColorRed)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	if !controls(g, 1, bears) {
 		t.Fatalf("Permanents(1) = %q, want the Bears back under Act of Treason", permanentNames(g, 1))
@@ -381,7 +381,7 @@ func TestRule800_4a_APermanentLeavesUnderTheControlEffectThatEndsWithItsOwner(t 
 
 // ownsOneObjectOrTwo has player p own nothing but what the test puts onto the battlefield, their library drawn out, and, unless alone, an Island in their graveyard:
 // so that the tests of a player who owns a single object check it against one who owns more.
-func ownsOneObjectOrTwo(g *engine.Game, p engine.PlayerID, alone bool) {
+func ownsOneObjectOrTwo(g *engine.Game, p model.PlayerID, alone bool) {
 	engine.EmptyLibrary(g, p)
 	if !alone {
 		engine.PutInGraveyard(g, p, "Island")
@@ -454,13 +454,13 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 		cfg, decks := testConfig(t, model.TreasureToken())
 		decks = append(decks, engine.Deck{Library: []string{"Island", "Island", "Island"}})
 		g := mustNewGameFrom(t, cfg, decks)
-		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+		mustPassUntil(t, g, 1, model.StepPrecombatMain)
 		ownsOneObjectOrTwo(g, 0, alone)
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 		mustAttach(t, g, controlMagic, bears)
 		kellogg := engine.PutOntoBattlefieldOwnedBy(g, 2, 0, kelloggName)
-		var tokens []engine.ObjectID
+		var tokens []model.ObjectID
 		for range 5 {
 			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 		}
@@ -522,7 +522,7 @@ func TestRule800_4a_ASpellExiledAsItsControllerLeavesIsKnownWithThePermanentsExi
 		engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 		mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 		mustResolveStack(t, g)
-		var bears engine.ObjectID
+		var bears model.ObjectID
 		for _, id := range g.Exile() {
 			if g.Name(id) == "Grizzly Bears" {
 				bears = id
@@ -530,7 +530,7 @@ func TestRule800_4a_ASpellExiledAsItsControllerLeavesIsKnownWithThePermanentsExi
 		}
 		mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
 		spell := g.Stack()[0] // under Biotransference's trigger
-		if !engine.HasType(g, spell, engine.CardTypeArtifact) {
+		if !engine.HasType(g, spell, model.CardTypeArtifact) {
 			t.Fatalf("the Grizzly Bears spell under Biotransference is an artifact = false, want true")
 		}
 		engine.SetLife(g, 0, 0)
@@ -539,7 +539,7 @@ func TestRule800_4a_ASpellExiledAsItsControllerLeavesIsKnownWithThePermanentsExi
 			t.Fatalf("HasLost(0) at 0 life = false, want true")
 		}
 
-		if got := engine.HasType(g, spell, engine.CardTypeArtifact); got != theirs {
+		if got := engine.HasType(g, spell, model.CardTypeArtifact); got != theirs {
 			t.Errorf("Biotransference another player's %t: the Grizzly Bears spell exiled as player 0 left is last an artifact = %t, want %t", theirs, got, theirs)
 		}
 	}
@@ -606,7 +606,7 @@ func TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 
 	mustTapForMana(t, g, 0, tomb) // Ancient Tomb deals player 0 their last 2 life
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if !g.HasLost(0) {
 		t.Fatalf("HasLost(0) after Ancient Tomb dealt 2 damage at 2 life = false, want true")
@@ -624,7 +624,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Island")
 	island := engine.PutOntoBattlefield(g, 0, "Island")
 	hand := engine.PutInHand(g, 0, "Forest", "Opt")
-	for g.ActivePlayer() == 0 || g.Step() != engine.StepDraw {
+	for g.ActivePlayer() == 0 || g.Step() != model.StepDraw {
 		passAll(g)
 	}
 	if winner, ok := g.Winner(); !ok || winner != 0 {
@@ -643,7 +643,7 @@ func TestRule104_1_NoActionsOnceTheGameIsOver(t *testing.T) {
 }
 
 // mustCast has the player cast the named card from their hand.
-func mustCast(t *testing.T, g *engine.Game, p engine.PlayerID, name string) {
+func mustCast(t *testing.T, g *engine.Game, p model.PlayerID, name string) {
 	t.Helper()
 
 	if err := g.CastSpell(p, inHand(t, g, p, name), engine.CastChoices{}); err != nil {
@@ -689,7 +689,7 @@ func TestRule704_3_ACreatureThatDiesAsAnotherDoesSeesItDie(t *testing.T) {
 	engine.TransformPermanent(g, phantom)
 	before := g.Life(0)
 	engine.MarkDamage(g, bears, 2)
-	engine.PutCounters(g, phantom, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, phantom, model.CounterKindMinusOneMinusOne, 1)
 
 	g.PassPriority()
 	resolveStack(t, g)
@@ -707,7 +707,7 @@ func TestRule800_4a_SpellControlledButNotOwnedIsExiled(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
-	var bears engine.ObjectID
+	var bears model.ObjectID
 	for _, id := range g.Exile() {
 		if g.Name(id) == "Grizzly Bears" {
 			bears = id
@@ -736,7 +736,7 @@ func TestRule800_4a_AnEffectOfAPlayerWhoLeftThatIsNotControlDoesntEnd(t *testing
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustPassToPlayer(t, g, 2)
-	mustCastWith(t, g, 2, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorColorless)
+	mustCastWith(t, g, 2, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorColorless)
 	resolveStack(t, g)
 	wantPower(t, g, bears, 1, 1, "Grizzly Bears under Turn to Frog")
 	engine.SetLife(g, 2, 0)
@@ -761,7 +761,7 @@ func TestRule800_4c_ACreatureActOfTreasonTookFromAPlayerWhoLeftIsExiledAsItsEffe
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
-	var bears engine.ObjectID
+	var bears model.ObjectID
 	for _, id := range g.Exile() {
 		if g.Name(id) == "Grizzly Bears" {
 			bears = id
@@ -770,7 +770,7 @@ func TestRule800_4c_ACreatureActOfTreasonTookFromAPlayerWhoLeftIsExiledAsItsEffe
 	mustCastID(t, g, 0, bears, engine.CastChoices{}, G, G)
 	mustResolveStack(t, g)
 	bears = lastIn(g.Permanents(0))
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	castActOfTreason(t, g, 2, bears)
 	passAll(g)
 	engine.SetLife(g, 0, 0)
@@ -779,7 +779,7 @@ func TestRule800_4c_ACreatureActOfTreasonTookFromAPlayerWhoLeftIsExiledAsItsEffe
 		t.Fatalf("HasLost(0) = %v, Permanents(2) = %q, want player 0 gone and the Grizzly Bears with player 2 until the turn ends", g.HasLost(0), permanentNames(g, 2))
 	}
 
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
 	if got := names(g, g.Exile()); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Exile() = %q, Permanents(1) = %q, Permanents(2) = %q, want the Grizzly Bears exiled as Act of Treason's effect ended", got, permanentNames(g, 1), permanentNames(g, 2))
@@ -798,7 +798,7 @@ func TestRule800_4c_PermanentsExiledAsTheEffectsThatGaveThemEndAreKnownTogether(
 	g := mustNewGameInMainPhase(t)
 	galvanizer := engine.PutOntoBattlefieldOwnedBy(g, 0, 2, "Myr Galvanizer")
 	myr := engine.PutOntoBattlefieldOwnedBy(g, 0, 2, "Darksteel Myr")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	castActOfTreason(t, g, 1, galvanizer)
 	resolveStack(t, g)
 	castActOfTreason(t, g, 1, myr)
@@ -809,7 +809,7 @@ func TestRule800_4c_PermanentsExiledAsTheEffectsThatGaveThemEndAreKnownTogether(
 		t.Fatalf("HasLost(2) = %t, Permanents(1) = %q, want player 2 gone and both Myr with player 1 until the turn ends", g.HasLost(2), permanentNames(g, 1))
 	}
 
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 	if got := names(g, g.Exile()); !slices.Contains(got, "Darksteel Myr") || !slices.Contains(got, "Myr Galvanizer") {
 		t.Fatalf("Exile() = %q, want both Myr exiled as the Act of Treason effects ended", got)
 	}
@@ -859,7 +859,7 @@ func TestUnknownPlayerCantAct(t *testing.T) {
 	id := engine.PutInHand(g, 0, "Arcane Signet")[0]
 	land := engine.PutInHand(g, 0, "Island")[0]
 	perm := engine.PutOntoBattlefield(g, 0, "Sol Ring")
-	for _, p := range []engine.PlayerID{-1, 99} {
+	for _, p := range []model.PlayerID{-1, 99} {
 		calls := map[string]func() error{
 			"CastSpell":        func() error { return g.CastSpell(p, id, engine.CastChoices{}) },
 			"CastCost":         func() error { _, err := g.CastCost(p, id, engine.CastChoices{}); return err },
@@ -891,7 +891,7 @@ func TestRule800_4a_WhatEachPlayerWhoLosesAtOnceControlsButDoesntOwnIsDealtWith(
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
 	mustCastID(t, g, 2, engine.PutInHand(g, 2, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
@@ -928,7 +928,7 @@ func TestRule800_4a_AbilitiesOfEachPlayerWhoLosesAtOnceCeaseToExist(t *testing.T
 
 	g := mustNewGameInMainPhase(t)
 	zulaport := engine.PutOntoBattlefieldOwnedBy(g, 3, 2, "Zulaport Cutthroat")
-	engine.PutCounters(g, zulaport, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, zulaport, model.CounterKindMinusOneMinusOne, 1)
 	g.PassPriority() // Zulaport Cutthroat dies, and its ability, which player 2 controls, triggers
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
@@ -950,7 +950,7 @@ func TestRule800_4a_AbilitiesOfEachPlayerWhoLosesAtOnceCeaseToExist(t *testing.T
 func TestRule800_4a_PhasedOutPermanentsOfEachPlayerWhoLosesAtOnceAreExiled(t *testing.T) {
 	t.Parallel()
 
-	start := startAt(engine.StepPrecombatMain,
+	start := startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Hill Giant", Owner: 3, EnteredUnder: 1, PhasedOut: true},
 		engine.Permanent{Card: "Grizzly Bears", Owner: 3, EnteredUnder: 2, PhasedOut: true},
 	)

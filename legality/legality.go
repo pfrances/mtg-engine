@@ -19,7 +19,7 @@ import (
 )
 
 // Format is the kind of deck a player builds, as far as the deck construction rules differ.
-// The engine's [engine.Format] says less: it tells constructed and limited games apart from neither, and only the decks they are played with are built by different rules.
+// The engine's [model.Format] says less: it tells constructed and limited games apart from neither, and only the decks they are played with are built by different rules.
 type Format int
 
 const (
@@ -72,14 +72,14 @@ func (f Format) Key() string {
 }
 
 // Game returns the format of the engine's games that decks of the format are played in.
-func (f Format) Game() engine.Format {
+func (f Format) Game() model.Format {
 	switch f {
 	case Commander:
-		return engine.FormatCommander
+		return model.FormatCommander
 	case Brawl:
-		return engine.FormatBrawl
+		return model.FormatBrawl
 	case Constructed, Limited, Standard, Pioneer, Modern, Legacy, Vintage, Pauper:
-		return engine.FormatNoCommander
+		return model.FormatNoCommander
 	}
 	return 0
 }

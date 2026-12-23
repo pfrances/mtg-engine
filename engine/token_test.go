@@ -38,7 +38,7 @@ func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.
 	var created []model.Object
 	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 2, &created))
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
 	passAll(g)
@@ -64,7 +64,7 @@ func TestRule111_2_TheTokensAnotherPlayerCreatesAreTheirs(t *testing.T) {
 	var created []model.Object
 	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created))
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 	mustCastWith(t, g, 1, testTokenMaker, engine.CastChoices{})
 	mustResolveStack(t, g)
@@ -112,7 +112,7 @@ func TestRule614_6_ATokenPutElsewhereInsteadOfEnteringIsCreatedThere(t *testing.
 			})))
 			cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), turnedAway, watcher)
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Test Turned Away")
 			engine.PutOntoBattlefield(g, 0, "Test Watcher")
 			life := g.Life(0)
@@ -177,7 +177,7 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 			})))
 			cfg, decks := testConfig(t, tokenMaker(tc.token, 1, &created), field, watcher)
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Test Watcher")
 			if tc.field {
 				engine.PutOntoBattlefield(g, 1, slowing)
@@ -210,7 +210,7 @@ func TestRule704_5d_ATokenOutsideTheBattlefieldCeasesToExist(t *testing.T) {
 	})))
 	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created), mourner)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Test Mourner")
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
 	passAll(g)
@@ -239,7 +239,7 @@ func TestRule111_8_ATokenThatLeftTheBattlefieldCantMoveAgain(t *testing.T) {
 	var created []model.Object
 	cfg, decks := testConfig(t, tokenMaker(testToken("Test Token"), 1, &created))
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
 	passAll(g)
 	engine.PutIntoGraveyard(g, created[0].ID)
@@ -265,7 +265,7 @@ func TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist(t *testing.T) {
 	token := engine.PutTokenOntoBattlefield(g, 0, "Mourner")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutIntoGraveyard(g, token)
-	engine.PutCounters(g, bears, engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)
 
 	engine.PerformStateBasedActions(g)
 	g.PassPriority()

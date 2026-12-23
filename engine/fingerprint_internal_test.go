@@ -432,7 +432,7 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
-	cfg := Config{Format: FormatNoCommander, Catalog: catalog, Checks: checks}
+	cfg := Config{Format: model.FormatNoCommander, Catalog: catalog, Checks: checks}
 	g, err := NewGameWithoutOpeningHands(cfg, []Deck{{Library: []string{"Forest", "Island"}}, {Library: []string{"Swamp", "Grizzly Bears"}}})
 	if err != nil {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
@@ -657,11 +657,11 @@ func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
 		ExilePermanent(g, id)
 	}
 	vaults := PutInHand(g, 0, "Open the Vaults")[0]
-	for g.turn.Step() != StepPrecombatMain {
+	for g.turn.Step() != model.StepPrecombatMain {
 		g.PassPriority()
 	}
 	for range 6 {
-		AddMana(g, 0, ColorWhite)
+		AddMana(g, 0, model.ColorWhite)
 	}
 	if err := g.CastSpell(0, vaults, CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(Open the Vaults) returned unexpected error: %v", err)

@@ -13,7 +13,7 @@ import (
 // loopedTrampler is an attacker of a loop, what it is given, and the toughness of the planeswalker creature it attacks.
 type loopedTrampler struct {
 	attacker  string
-	given     engine.KeywordSet
+	given     model.KeywordSet
 	toughness int
 }
 
@@ -84,7 +84,7 @@ func TestRule510_1e_DefaultChooserDividesALoopLegally(t *testing.T) {
 func TestRule510_1e_ADivisionNoOtherCanMakeGoodIsRefused(t *testing.T) {
 	t.Parallel()
 
-	g, walkers := mustAttackInALoop(t, waiter{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", given: engine.NewKeywordSet(engine.KeywordTrample), toughness: 5}}, "Grizzly Bears")
+	g, walkers := mustAttackInALoop(t, waiter{}, []loopedTrampler{dreadmawAtTwo(), {attacker: "Hill Giant", given: model.NewKeywordSet(model.KeywordTrample), toughness: 5}}, "Grizzly Bears")
 	if got, want := mustLethalNumbers(t, g), []int{2, 2}; !slices.Equal(got, want) {
 		t.Errorf("damage each blocker must be assigned = %v, want %v", got, want)
 	}
@@ -101,7 +101,7 @@ func TestRule510_1e_ADivisionNoOtherCanMakeGoodIsRefused(t *testing.T) {
 	}
 	mustAnswer(t, g, divide(0, 3)...)
 
-	if got := g.Counters(walkers[1], engine.CounterKindLoyalty); got != 15 {
+	if got := g.Counters(walkers[1], model.CounterKindLoyalty); got != 15 {
 		t.Errorf("loyalty counters on the planeswalker the Giant attacks = %d, want 15: 2 from the Dreadmaw that it blocks and 3 from the Giant", got)
 	}
 }
@@ -161,7 +161,7 @@ func TestRule510_4_ATramplerThatAssignsNoDamageInTheStepIsNotCountedOn(t *testin
 	t.Parallel()
 
 	tramplers := dreadmaws(2)
-	tramplers[0].given = engine.NewKeywordSet(engine.KeywordFirstStrike)
+	tramplers[0].given = model.NewKeywordSet(model.KeywordFirstStrike)
 	g, _ := mustAttackInALoop(t, waiter{}, tramplers)
 
 	if got, want := mustLethalNumbers(t, g), []int{6}; !slices.Equal(got, want) {
@@ -175,7 +175,7 @@ func TestRule510_4_ATramplerThatAssignsNoDamageInTheStepIsNotCountedOn(t *testin
 // mustAttackInALoop has player 1 attack a planeswalker creature of player 0 with each attacker, in order. Each planeswalker blocks the attacker of the one before it,
 // so the first is blocked by the second's planeswalker, and the last by the first's; the creatures named in beside block the first attacker too.
 // The combat damage step has begun. It returns the planeswalkers.
-func mustAttackInALoop(t *testing.T, chooser engine.Chooser, tramplers []loopedTrampler, beside ...string) (g *engine.Game, walkers []engine.ObjectID) {
+func mustAttackInALoop(t *testing.T, chooser engine.Chooser, tramplers []loopedTrampler, beside ...string) (g *engine.Game, walkers []model.ObjectID) {
 	t.Helper()
 
 	g = newPlayerGame(t, 1, chooser)

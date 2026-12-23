@@ -5,21 +5,22 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // scorch has player 0 cast Scorching Dragonfire at the permanent and lets it resolve.
-func scorch(t *testing.T, g *engine.Game, target engine.ObjectID) {
+func scorch(t *testing.T, g *engine.Game, target model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}, engine.ColorColorless, R)
+	mustCastWith(t, g, 0, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(model.TargetObject(target))}, model.ColorColorless, R)
 	resolveStack(t, g)
 }
 
 // castDelugeForFour has player p cast Toxic Deluge with X = 4 and lets it resolve.
-func castDelugeForFour(t *testing.T, g *engine.Game, p engine.PlayerID) {
+func castDelugeForFour(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
-	mustCastWith(t, g, p, "Toxic Deluge", engine.CastChoices{X: 4}, engine.ColorColorless, engine.ColorColorless, B)
+	mustCastWith(t, g, p, "Toxic Deluge", engine.CastChoices{X: 4}, model.ColorColorless, model.ColorColorless, B)
 	resolveStack(t, g)
 }
 
@@ -91,10 +92,10 @@ func TestRule514_2_ScorchingDragonfiresReplacementEndsInTheCleanupStep(t *testin
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	scorch(t, g, spider)
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	mustPassToPlayer(t, g, 0)
 
-	mustCastWith(t, g, 0, "Dismember", engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}, engine.ColorColorless, B, B)
+	mustCastWith(t, g, 0, "Dismember", engine.CastChoices{Targets: oneEach(model.TargetObject(spider))}, model.ColorColorless, B, B)
 	resolveStack(t, g)
 
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Giant Spider"}) {
@@ -114,16 +115,16 @@ func TestRule400_7_ScorchingDragonfireDoesntExileItsTargetOnceItHasLeftAndReturn
 	spider := engine.PutOntoBattlefield(g, 0, "Giant Spider")
 	walker := putWalker(g, 0, teferi, 4)
 	scorch(t, g, spider)
-	if err := g.ActivateAbility(0, walker, teferiMinusThree, engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}); err != nil {
+	if err := g.ActivateAbility(0, walker, teferiMinusThree, engine.CastChoices{Targets: oneEach(model.TargetObject(spider))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Teferi, -3) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	i := slices.IndexFunc(g.Hand(0), func(id engine.ObjectID) bool { return g.Name(id) == "Giant Spider" })
+	i := slices.IndexFunc(g.Hand(0), func(id model.ObjectID) bool { return g.Name(id) == "Giant Spider" })
 	if i < 0 {
 		t.Errorf("Hand(0) = %q, want the Giant Spider returned to its owner's hand: leaving the battlefield for a hand isn't dying (700.4), so the replacement doesn't apply", names(g, g.Hand(0)))
 		return
 	}
-	mustCastID(t, g, 0, g.Hand(0)[i], engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, G)
+	mustCastID(t, g, 0, g.Hand(0)[i], engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorColorless, G)
 	resolveStack(t, g)
 
 	castDelugeForFour(t, g, 0)

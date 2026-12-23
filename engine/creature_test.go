@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule302_1_CreatureSpellResolvesOntoTheBattlefield checks 302.1, 608.3a: a creature card is cast at sorcery speed and becomes a permanent as it resolves.
@@ -13,7 +14,7 @@ func TestRule302_1_CreatureSpellResolvesOntoTheBattlefield(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", engine.ColorGreen, engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorBlue)
 
 	passAll(g)
 
@@ -43,7 +44,7 @@ func TestRule302_6_CreatureCanAttackOnItsControllersNextTurn(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := mustCastCreature(t, g, "Grizzly Bears")
-	mustPassUntil(t, g, 5, engine.StepDeclareAttackers) // player 0's next turn
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers) // player 0's next turn
 
 	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears attacking 1) on player 0's next turn returned unexpected error: %v", err)
@@ -62,7 +63,7 @@ func TestRule302_6_SummoningSickCreatureCantTapForMana(t *testing.T) {
 		t.Errorf("TapForMana(0, Llanowar Elves) on the turn it entered error = %v, want %v", err, engine.ErrSummoningSick)
 	}
 
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 	for range 3 { // players 1, 2 and 3 pass, so player 0 has priority
 		g.PassPriority()
 	}
@@ -80,23 +81,23 @@ func TestRule302_6_CreatureTapsForManaOnItsControllersNextTurn(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	elves := mustCastCreature(t, g, "Llanowar Elves")
-	mustPassUntil(t, g, 5, engine.StepUpkeep) // player 0's next turn
+	mustPassUntil(t, g, 5, model.StepUpkeep) // player 0's next turn
 
 	if err := g.TapForMana(0, elves, engine.ManaChoice{}); err != nil {
 		t.Fatalf("TapForMana(0, Llanowar Elves) on player 0's next turn returned unexpected error: %v", err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorGreen); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorGreen, got)
+	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorGreen, got)
 	}
 }
 
 // mustCastCreature has the active player cast the creature with mana put in their pool for it, then has every player pass so it resolves; it returns the permanent the creature becomes.
-func mustCastCreature(t *testing.T, g *engine.Game, name string) engine.ObjectID {
+func mustCastCreature(t *testing.T, g *engine.Game, name string) model.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	mustCastWithFloatingMana(t, g, p, name, engine.ColorGreen, engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, p, name, model.ColorGreen, model.ColorGreen)
 	passAll(g)
 	perms := g.Permanents(p)
 	if len(perms) == 0 || g.Name(perms[len(perms)-1]) != name {

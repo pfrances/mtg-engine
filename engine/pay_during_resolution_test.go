@@ -10,7 +10,7 @@ import (
 
 // mustManaLeakOnBears has player 0, who controls the lands, cast Grizzly Bears ({1}{G}), the game tapping two of their lands for it, and player 1 counter it with Mana Leak,
 // which resolves. The players choose with the chooser; nil is DefaultChooser. It returns the game and player 0's lands.
-func mustManaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) (*engine.Game, []engine.ObjectID) {
+func mustManaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) (*engine.Game, []model.ObjectID) {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, chooser)
@@ -18,10 +18,10 @@ func mustManaLeakOnBears(t *testing.T, chooser engine.Chooser, lands ...string) 
 }
 
 // mustManaLeakOnBearsIn is [mustManaLeakOnBears] in the game, in player 0's main phase.
-func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []engine.ObjectID {
+func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []model.ObjectID {
 	t.Helper()
 
-	var ids []engine.ObjectID
+	var ids []model.ObjectID
 	for _, name := range lands {
 		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
 	}
@@ -30,16 +30,16 @@ func mustManaLeakOnBearsIn(t *testing.T, g *engine.Game, lands ...string) []engi
 	}
 	bears := g.Stack()[0]
 	g.PassPriority() // player 1 receives priority
-	mustCastWith(t, g, 1, "Mana Leak", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlue, engine.ColorColorless)
+	mustCastWith(t, g, 1, "Mana Leak", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlue, model.ColorColorless)
 	passAll(g) // Mana Leak resolves
 	return ids
 }
 
 // manaInPool returns the mana in player 0's mana pool.
-func manaInPool(g *engine.Game) engine.Mana {
-	var mana engine.Mana
+func manaInPool(g *engine.Game) model.Mana {
+	var mana model.Mana
 	for c := range mana {
-		mana[c] = g.ManaInPool(0, engine.Color(c))
+		mana[c] = g.ManaInPool(0, model.Color(c))
 	}
 	return mana
 }
@@ -90,7 +90,7 @@ func TestRule117_1d_ManaLeaksCostIsPaidWithManaAbilitiesAsItResolves(t *testing.
 			t.Errorf("IsTapped(Forest %d) = false, want true: two paid for Grizzly Bears, three for Mana Leak", id)
 		}
 	}
-	if got := manaInPool(g); got != (engine.Mana{}) {
+	if got := manaInPool(g); got != (model.Mana{}) {
 		t.Errorf("player 0's mana pool = %v, want empty: the {3} the Forests added paid Mana Leak (118.3a)", got)
 	}
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -155,7 +155,7 @@ func TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool(t *testing.T) 
 
 	g, _ := mustManaLeakOnBears(t, nil, "Forest", "Forest", "Ancient Tomb", "Ancient Tomb")
 
-	if got, want := manaInPool(g), (engine.Mana{engine.ColorColorless: 1}); got != want {
+	if got, want := manaInPool(g), (model.Mana{model.ColorColorless: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -170,7 +170,7 @@ func TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures(t *testing.T) {
 
 	cfg, decks := testConfig(t, model.TreasureToken())
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	for range 3 {
 		engine.PutTokenOntoBattlefield(g, 0, treasureName)
 	}
@@ -215,7 +215,7 @@ func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing
 	if tapped != 3 {
 		t.Errorf("%d Forests tapped, want 3: two for Grizzly Bears, one for Mana Leak", tapped)
 	}
-	if got, want := manaInPool(g), (engine.Mana{engine.ColorGreen: 1}); got != want {
+	if got, want := manaInPool(g), (model.Mana{model.ColorGreen: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 }
@@ -231,7 +231,7 @@ func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testin
 		paid = ctx.MayPayMana(ctx.You(), model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}})
 	}))
 	pays := asksToPayMana(true, &asked)
-	var about []engine.ObjectID
+	var about []model.ObjectID
 	chooser := picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		about = append(about, c.Object)
 		chosen, _ := pays.Choose(g, c)
@@ -250,10 +250,10 @@ func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testin
 	if got := g.Life(0); got != life {
 		t.Errorf("Life(0) = %d, want %d: {W/P} was paid with the Treasure's mana", got, life)
 	}
-	if got := g.ManaInPool(0, engine.ColorWhite); got != 0 {
+	if got := g.ManaInPool(0, model.ColorWhite); got != 0 {
 		t.Errorf("ManaInPool(0, W) = %d, want 0: the Treasure's mana was spent", got)
 	}
-	if want := []engine.ObjectID{spell, spell, spell}; !slices.Equal(about, want) {
+	if want := []model.ObjectID{spell, spell, spell}; !slices.Equal(about, want) {
 		t.Errorf("objects of the choices = %v, want %v: whether to pay, how to pay {W/P} and the Treasure are choices about the spell", about, want)
 	}
 	if slices.Contains(permanentNames(g, 0), treasureName) {

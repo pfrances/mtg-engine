@@ -44,7 +44,7 @@ func TestRule103_3_EachPlayersDeckIsShuffled(t *testing.T) {
 	deck := distinctCards()
 	g := mustNewGameFrom(t, engine.Config{}, slices.Repeat([]engine.Deck{{Library: deck}}, 3))
 
-	for p := range engine.PlayerID(3) {
+	for p := range model.PlayerID(3) {
 		library := names(g, g.Library(p))
 		if slices.Equal(library, deck) {
 			t.Errorf("player %d's library = %q, the order of their deck: it wasn't shuffled", p, library)
@@ -90,8 +90,8 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 
 	commander := func(name string) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{
-			Name: name, Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary),
-			Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike), Power: 1, Toughness: 1,
+			Name: name, Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Keywords: model.NewKeywordSet(model.KeywordFirstStrike), Power: 1, Toughness: 1,
 		})
 	}
 	g := mustNewGameInMainPhase(t)
@@ -115,17 +115,17 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	}
 
 	striker := g.Permanents(0)[1]
-	engine.PutCounters(g, striker, engine.CounterKindPlusOnePlusOne, 1)
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	engine.PutCounters(g, striker, model.CounterKindPlusOnePlusOne, 1)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: striker, Defender: 1})
 	mustDealCombatDamage(t, g) // the first combat damage step
 	striking := g.Clone()
 	want = striking.Fingerprint()
-	mustPassUntil(t, g, 6, engine.StepDraw)
+	mustPassUntil(t, g, 6, model.StepDraw)
 	if got := striking.Fingerprint(); got != want {
 		t.Errorf("clone made in combat became\n%s, want it as it was:\n%s", got, want)
 	}
-	mustPassUntil(t, striking, 5, engine.StepPostcombatMain)
+	mustPassUntil(t, striking, 5, model.StepPostcombatMain)
 	if got := striking.Life(1); got != 38 {
 		t.Errorf("Life(1) in the clone made in combat = %d, want 38: first strike deals damage once", got)
 	}
@@ -164,16 +164,16 @@ func TestCloneKeepsTheDesignationsOfItsOwn(t *testing.T) {
 	x := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	y := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	first, second := engine.PutOntoBattlefield(g, 1, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 2, "Grenzo, Havoc Raiser")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	attackWithGrenzo(t, g, first, 0)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	attackWithGrenzo(t, g, second, 1)
 	if !g.IsGoaded(x) || !g.IsGoaded(y) {
 		t.Fatalf("IsGoaded() = %t, %t after the two goads, want true, true", g.IsGoaded(x), g.IsGoaded(y))
 	}
 	clone := g.Clone()
 
-	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	mustPassUntil(t, g, 5, model.StepUpkeep)
 
 	if g.IsGoaded(x) || !g.IsGoaded(y) {
 		t.Fatalf("IsGoaded() of the original on turn 5 = %t, %t, want false, true: the goad of player 1 ended as their turn began", g.IsGoaded(x), g.IsGoaded(y))

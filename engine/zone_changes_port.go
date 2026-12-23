@@ -17,63 +17,67 @@ func (g *zoneChangesPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *zoneChangesPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
 func (g *zoneChangesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
-func (g *zoneChangesPort) NewCard(def *cardtext.Entry, owner PlayerID, commander bool) CardID {
+func (g *zoneChangesPort) NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) model.CardID {
 	return g.objects.NewCard(def, owner, commander)
 }
-func (g *zoneChangesPort) Add(o objects.Spec) ObjectID { return g.objects.Add(o) }
-func (g *zoneChangesPort) Remove(id ObjectID)          { g.objects.Remove(id) }
-func (g *zoneChangesPort) PutOnBottom(id ObjectID)     { g.objects.PutOnBottom(id) }
-func (g *zoneChangesPort) MarkToken(c CardID)          { g.objects.MarkToken(c) }
-func (g *zoneChangesPort) MarkCopy(c CardID)           { g.objects.MarkCopy(c) }
-func (g *zoneChangesPort) BecomeToken(id ObjectID)     { g.objects.BecomeToken(id) }
-func (g *zoneChangesPort) Exists(id ObjectID) bool     { return g.objects.Exists(id) }
-func (g *zoneChangesPort) IsToken(id ObjectID) bool    { return g.objects.IsToken(id) }
-func (g *zoneChangesPort) IsCopy(id ObjectID) bool     { return g.objects.IsCopy(id) }
+func (g *zoneChangesPort) Add(o objects.Spec) model.ObjectID { return g.objects.Add(o) }
+func (g *zoneChangesPort) Remove(id model.ObjectID)          { g.objects.Remove(id) }
+func (g *zoneChangesPort) PutOnBottom(id model.ObjectID)     { g.objects.PutOnBottom(id) }
+func (g *zoneChangesPort) MarkToken(c model.CardID)          { g.objects.MarkToken(c) }
+func (g *zoneChangesPort) MarkCopy(c model.CardID)           { g.objects.MarkCopy(c) }
+func (g *zoneChangesPort) BecomeToken(id model.ObjectID)     { g.objects.BecomeToken(id) }
+func (g *zoneChangesPort) Exists(id model.ObjectID) bool     { return g.objects.Exists(id) }
+func (g *zoneChangesPort) IsToken(id model.ObjectID) bool    { return g.objects.IsToken(id) }
+func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool     { return g.objects.IsCopy(id) }
 
-func (g *zoneChangesPort) Zone(id ObjectID) model.Zone { return g.objects.Object(id).Zone }
-func (g *zoneChangesPort) State(id ObjectID) layers.ObjectState {
+func (g *zoneChangesPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {
 	return g.objects.Object(id).ObjectState
 }
-func (g *zoneChangesPort) Owner(id ObjectID) PlayerID { return g.objects.Owner(id) }
-func (g *zoneChangesPort) CardOf(id ObjectID) CardID  { return g.objects.Object(id).Card() }
-func (g *zoneChangesPort) IsAbility(id ObjectID) bool { return g.objects.IsAbility(id) }
-func (g *zoneChangesPort) HasLastKnown(id ObjectID) bool {
+func (g *zoneChangesPort) Owner(id model.ObjectID) model.PlayerID { return g.objects.Owner(id) }
+func (g *zoneChangesPort) CardOf(id model.ObjectID) model.CardID  { return g.objects.Object(id).Card() }
+func (g *zoneChangesPort) IsAbility(id model.ObjectID) bool       { return g.objects.IsAbility(id) }
+func (g *zoneChangesPort) HasLastKnown(id model.ObjectID) bool {
 	return g.objects.Object(id).LastKnown != nil
 }
-func (g *zoneChangesPort) TurnedOver(id ObjectID) int { return g.objects.Object(id).TurnedOver() }
-func (g *zoneChangesPort) Entry(id ObjectID) *cardtext.Entry {
+func (g *zoneChangesPort) TurnedOver(id model.ObjectID) int { return g.objects.Object(id).TurnedOver() }
+func (g *zoneChangesPort) Entry(id model.ObjectID) *cardtext.Entry {
 	return g.objects.Entry(id)
 }
 
-func (g *zoneChangesPort) KeepLastKnown(id ObjectID, c layers.Characteristics, controller PlayerID) {
+func (g *zoneChangesPort) KeepLastKnown(id model.ObjectID, c layers.Characteristics, controller model.PlayerID) {
 	g.objects.KeepLastKnownOf(id, c, controller)
 }
-func (g *zoneChangesPort) ForgetThoseThatStayed(ids []ObjectID) { g.objects.ForgetThoseThatStayed(ids) }
+func (g *zoneChangesPort) ForgetThoseThatStayed(ids []model.ObjectID) {
+	g.objects.ForgetThoseThatStayed(ids)
+}
 
 func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
 func (g *zoneChangesPort) LayersChanged()           { g.layers.Changed() }
-func (g *zoneChangesPort) RemoveFromCombat(id ObjectID) {
+func (g *zoneChangesPort) RemoveFromCombat(id model.ObjectID) {
 	g.combat.RemoveFromCombat(id)
 }
 
-func (g *zoneChangesPort) Characteristics(id ObjectID) layers.Characteristics {
+func (g *zoneChangesPort) Characteristics(id model.ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
-func (g *zoneChangesPort) Controller(id ObjectID) PlayerID { return (*Game)(g).controller(id) }
-func (g *zoneChangesPort) PhasedOutController(id ObjectID) PlayerID {
+func (g *zoneChangesPort) Controller(id model.ObjectID) model.PlayerID {
+	return (*Game)(g).controller(id)
+}
+func (g *zoneChangesPort) PhasedOutController(id model.ObjectID) model.PlayerID {
 	return g.layers.PhasedOutController((*layersPort)(g), id)
 }
-func (g *zoneChangesPort) ControllerIn(id ObjectID, z model.Zone, controller PlayerID) PlayerID {
+func (g *zoneChangesPort) ControllerIn(id model.ObjectID, z model.Zone, controller model.PlayerID) model.PlayerID {
 	return g.layers.ControllerIn((*layersPort)(g), id, z, controller)
 }
-func (g *zoneChangesPort) Alone(id ObjectID, st layers.ObjectState) bool {
+func (g *zoneChangesPort) Alone(id model.ObjectID, st layers.ObjectState) bool {
 	return g.layers.Alone((*layersPort)(g), id, st)
 }
-func (g *zoneChangesPort) Table(others []ObjectID) []layers.Row {
+func (g *zoneChangesPort) Table(others []model.ObjectID) []layers.Row {
 	return g.layers.Table((*layersPort)(g), others)
 }
-func (g *zoneChangesPort) TableIn(id ObjectID, st layers.ObjectState) []layers.Row {
+func (g *zoneChangesPort) TableIn(id model.ObjectID, st layers.ObjectState) []layers.Row {
 	return g.layers.TableIn((*layersPort)(g), id, st)
 }
 
@@ -92,19 +96,19 @@ func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedMove
 	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 
-func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo ObjectID, left model.LeftZone, enters bool) {
+func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo model.ObjectID, left model.LeftZone, enters bool) {
 	left, enters = attaching.AsItEnters((*attachingPort)(g), &m)
 	return m.AttachTo, left, enters
 }
 
-func (g *zoneChangesPort) EnterAttached(id, to ObjectID) {
+func (g *zoneChangesPort) EnterAttached(id, to model.ObjectID) {
 	attaching.EnterAttached((*attachingPort)(g), id, to)
 }
 
-func (g *zoneChangesPort) CountersItEntersWith(id ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
+func (g *zoneChangesPort) CountersItEntersWith(id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
 	return counters.EnteringWith((*countersPort)(g), id, st, lifeSymbols, c)
 }
 
-func (g *zoneChangesPort) PutEntersWith(id ObjectID, c model.Counters) {
+func (g *zoneChangesPort) PutEntersWith(id model.ObjectID, c model.Counters) {
 	counters.PutEntering((*countersPort)(g), id, c)
 }

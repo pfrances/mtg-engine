@@ -52,7 +52,7 @@ func mustNewMDFCGame(t *testing.T, own ...*model.OracleCard) *engine.Game {
 	return g
 }
 
-func hasCardNamed(g *engine.Game, ids []engine.ObjectID, name string) (engine.ObjectID, bool) {
+func hasCardNamed(g *engine.Game, ids []model.ObjectID, name string) (model.ObjectID, bool) {
 	for _, id := range ids {
 		if g.Name(id) == name {
 			return id, true
@@ -73,9 +73,9 @@ func TestRule712_6a_ModalDFCInHandHasOnlyItsFrontFace(t *testing.T) {
 	if got := engine.ManaValue(g, smashing); got != 2 { // {X}{R}{R}, X being 0 outside the stack
 		t.Errorf("ManaValue = %d, want 2", got)
 	}
-	if !engine.HasType(g, smashing, engine.CardTypeSorcery) || engine.HasType(g, smashing, engine.CardTypeLand) {
+	if !engine.HasType(g, smashing, model.CardTypeSorcery) || engine.HasType(g, smashing, model.CardTypeLand) {
 		t.Errorf("types of Shatterskull Smashing in hand: sorcery %t, land %t, want a sorcery and no land",
-			engine.HasType(g, smashing, engine.CardTypeSorcery), engine.HasType(g, smashing, engine.CardTypeLand))
+			engine.HasType(g, smashing, model.CardTypeSorcery), engine.HasType(g, smashing, model.CardTypeLand))
 	}
 	valentinID := engine.PutInHand(g, 0, valentin)[0]
 	if got, want := engine.ManaValue(g, valentinID), 1; got != want {
@@ -161,7 +161,7 @@ func TestRule712_8c_ShatterskullSmashingIsCastForXAndTheLandFaceIsNotACard(t *te
 	if !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(as the land face) = %v, want %v (305.9)", err, engine.ErrCantCastLand)
 	}
-	mustCastID(t, g, 0, id, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(bears))}, R, R, R, R)
+	mustCastID(t, g, 0, id, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(bears))}, R, R, R, R)
 	mustResolveStack(t, g)
 	if slices.Contains(g.Permanents(1), bears) {
 		t.Errorf("Permanents(1) = %q, want Grizzly Bears, a 2/2, dead to 2 damage", names(g, g.Permanents(1)))
@@ -186,8 +186,8 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 	if got := g.Name(perm); got != hammerPass {
 		t.Errorf("Name of the permanent = %q, want %q (712.6e)", got, hammerPass)
 	}
-	if !engine.HasType(g, perm, engine.CardTypeLand) || engine.HasType(g, perm, engine.CardTypeSorcery) {
-		t.Errorf("types of the permanent: land %t, sorcery %t, want a land only", engine.HasType(g, perm, engine.CardTypeLand), engine.HasType(g, perm, engine.CardTypeSorcery))
+	if !engine.HasType(g, perm, model.CardTypeLand) || engine.HasType(g, perm, model.CardTypeSorcery) {
+		t.Errorf("types of the permanent: land %t, sorcery %t, want a land only", engine.HasType(g, perm, model.CardTypeLand), engine.HasType(g, perm, model.CardTypeSorcery))
 	}
 	if got := engine.ManaValue(g, perm); got != 0 {
 		t.Errorf("ManaValue of the land = %d, want 0", got)
@@ -204,7 +204,7 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 	if !ok {
 		t.Fatalf("Exile() = %q, want Shatterskull Smashing: the card has its front face off the battlefield (712.6a, 400.7)", names(g, g.Exile()))
 	}
-	if !engine.HasType(g, card, engine.CardTypeSorcery) || engine.HasType(g, card, engine.CardTypeLand) {
+	if !engine.HasType(g, card, model.CardTypeSorcery) || engine.HasType(g, card, model.CardTypeLand) {
 		t.Error("the exiled card isn't the sorcery alone")
 	}
 }
@@ -362,9 +362,9 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 	engine.PutInHand(g, 0, front)
 
 	wantOffers(t, g, front,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(3, engine.ColorGreen)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, engine.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: model.FormBackFace}, Via: front, Cost: manaCost(0, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, model.ColorRed)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(3, model.ColorGreen)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, model.ColorRed)},
+		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: model.FormBackFace}, Via: front, Cost: manaCost(0, model.ColorGreen, model.ColorGreen, model.ColorGreen)},
 	)
 }

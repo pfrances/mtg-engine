@@ -11,7 +11,7 @@ import (
 
 const lumenClassFrigate = "Lumen-Class Frigate"
 
-func activateStation(g *engine.Game, p engine.PlayerID, spacecraft engine.ObjectID, tapped ...engine.ObjectID) error {
+func activateStation(g *engine.Game, p model.PlayerID, spacecraft model.ObjectID, tapped ...model.ObjectID) error {
 	return g.ActivateAbility(p, spacecraft, 0, engine.CastChoices{Paid: tapped})
 }
 
@@ -23,7 +23,7 @@ func TestRule702_184a_StationTapsAnotherCreatureForChargeCountersEqualToItsPower
 	g := mustNewGameInMainPhase(t)
 	frigate := engine.PutOntoBattlefield(g, 0, lumenClassFrigate)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 
 	if err := activateStation(g, 0, frigate, bears); err != nil {
 		t.Fatalf("ActivateAbility(0, Lumen-Class Frigate, station) returned unexpected error: %v", err)
@@ -31,12 +31,12 @@ func TestRule702_184a_StationTapsAnotherCreatureForChargeCountersEqualToItsPower
 	if tapped, _ := g.IsTapped(bears); !tapped {
 		t.Errorf("Grizzly Bears tapped = %t, want it tapped as the cost is paid", tapped)
 	}
-	if got := g.Counters(frigate, engine.CounterKindCharge); got != 0 {
+	if got := g.Counters(frigate, model.CounterKindCharge); got != 0 {
 		t.Errorf("charge counters before it resolves = %d, want 0", got)
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Counters(frigate, engine.CounterKindCharge); got != 3 {
+	if got := g.Counters(frigate, model.CounterKindCharge); got != 3 {
 		t.Errorf("charge counters = %d, want 3, the power of the 3/3 Grizzly Bears", got)
 	}
 }
@@ -53,14 +53,14 @@ func TestRule702_184a_StationIsActivatedAsASorceryWithAnotherUntappedCreatureYou
 	opposing := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	for name, paid := range map[string][]engine.ObjectID{
+	for name, paid := range map[string][]model.ObjectID{
 		"nothing": nil, "the Spacecraft": {frigate}, "a tapped creature": {tappedBears}, "another player's creature": {opposing}, "two creatures": {bears, tappedBears},
 	} {
 		if err := activateStation(g, 0, frigate, paid...); !errors.Is(err, engine.ErrIllegalPaid) {
 			t.Errorf("ActivateAbility(station) tapping %s error = %v, want %v", name, err, engine.ErrIllegalPaid)
 		}
 	}
-	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 	if err := activateStation(g, 0, frigate, bears); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(station) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
@@ -90,7 +90,7 @@ func TestRule722_2_ASpacecraftHasTheAbilitiesOfTheStationSymbolsItHasChargeCount
 		{counters: 11, wantTypes: artifact, wantBearsPower: 3},
 		{counters: 12, wantTypes: artifact | model.NewTypeSet(model.CardTypeCreature), wantBearsPower: 3, wantPT: [2]int{3, 5}, wantFlyLifelink: true},
 	} {
-		engine.PutCounters(g, frigate, engine.CounterKindCharge, tc.counters-charged)
+		engine.PutCounters(g, frigate, model.CounterKindCharge, tc.counters-charged)
 		charged = tc.counters
 		o := engine.ObjectAsSeen(g, frigate)
 		flyLifelink := o.Keywords.Has(model.KeywordFlying) && o.Keywords.Has(model.KeywordLifelink)
@@ -111,18 +111,18 @@ func TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters(t *tes
 	mountain := engine.PutOntoBattlefield(g, 0, "Mountain")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	station := activations(g, kavaron)
-	engine.PutCounters(g, kavaron, engine.CounterKindCharge, 11)
+	engine.PutCounters(g, kavaron, model.CounterKindCharge, 11)
 	if got := activations(g, kavaron); !slices.Equal(got, station) {
 		t.Fatalf("abilities of Kavaron to activate with 11 charge counters = %v, want %v, its station ability alone", got, station)
 	}
-	engine.PutCounters(g, kavaron, engine.CounterKindCharge, 1)
+	engine.PutCounters(g, kavaron, model.CounterKindCharge, 1)
 	got := activations(g, kavaron)
 	if len(got) != len(station)+1 {
 		t.Fatalf("abilities of Kavaron to activate with 12 charge counters = %v, want its station ability and its 12+ ability", got)
 	}
-	engine.AddMana(g, 0, engine.ColorRed)
-	engine.AddMana(g, 0, engine.ColorRed)
-	if err := g.ActivateAbility(0, kavaron, got[len(got)-1], engine.CastChoices{Paid: []engine.ObjectID{mountain}}); err != nil {
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	if err := g.ActivateAbility(0, kavaron, got[len(got)-1], engine.CastChoices{Paid: []model.ObjectID{mountain}}); err != nil {
 		t.Fatalf("ActivateAbility(0, Kavaron, 12+) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -136,7 +136,7 @@ func TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters(t *tes
 	}
 	wantPT(t, g, robot, 3, 2)
 	wantPT(t, g, bears, 3, 2)
-	wantKeyword(t, g, bears, engine.KeywordHaste, true, "Grizzly Bears")
+	wantKeyword(t, g, bears, model.KeywordHaste, true, "Grizzly Bears")
 }
 
 // TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard checks Fell Gravship, 701.17a, 603.6a: as it enters, its controller mills three cards, then returns a creature
@@ -160,7 +160,7 @@ func TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard(t *testing.T
 	engine.PutOnTopOfLibrary(g, 0, "Island", "Island", "Island")
 	library := g.LibrarySize(0)
 
-	mustCastWith(t, g, 0, "Fell Gravship", engine.CastChoices{}, engine.ColorBlack, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Fell Gravship", engine.CastChoices{}, model.ColorBlack, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 
 	if got := library - g.LibrarySize(0); got != 3 {

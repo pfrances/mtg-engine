@@ -11,10 +11,10 @@ import (
 // librariesPort is the game as the drawing, arranging, searching and shuffling of libraries ask it.
 type librariesPort Game
 
-func (g *librariesPort) LibraryOf(p PlayerID) []ObjectID { return g.objects.Library(p) }
-func (g *librariesPort) IsPlayer(p PlayerID) bool        { return g.players.IsPlayer(p) }
-func (g *librariesPort) NoteDrawFromEmpty(p PlayerID)    { g.players.NoteDrawFromEmpty(p) }
-func (g *librariesPort) Random() *rand.Rand              { return g.rng }
+func (g *librariesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return g.objects.Library(p) }
+func (g *librariesPort) IsPlayer(p model.PlayerID) bool              { return g.players.IsPlayer(p) }
+func (g *librariesPort) NoteDrawFromEmpty(p model.PlayerID)          { g.players.NoteDrawFromEmpty(p) }
+func (g *librariesPort) Random() *rand.Rand                          { return g.rng }
 func (g *librariesPort) Move(m objects.ZoneMove) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
@@ -23,6 +23,6 @@ func (g *librariesPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 
-func (g *librariesPort) View(source ObjectID, you PlayerID) model.View {
+func (g *librariesPort) View(source model.ObjectID, you model.PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }

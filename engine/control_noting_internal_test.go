@@ -19,7 +19,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	t.Parallel()
 
 	g := mustCorpusGame(t, DefaultChooser{}, 3)
-	var given []ObjectID
+	var given []model.ObjectID
 	for _, until := range []model.Duration{model.UntilEndOfTurn, model.UntilEndOfTurn, model.UntilEndOfGame} {
 		id := PutOntoBattlefield(g, 1, "Grizzly Bears")
 		Create(g, id, 0, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})

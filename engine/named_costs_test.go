@@ -13,20 +13,20 @@ import (
 
 // newNamedCostGame starts player 0's second turn, in their precombat main phase, with the permanents they have controlled since their first, so that the creatures may pay a {T} (302.6),
 // with the test's own cards in the catalog, and returns them in order.
-func newNamedCostGame(t *testing.T, own []*model.OracleCard, permanents ...string) (*engine.Game, []engine.ObjectID) {
+func newNamedCostGame(t *testing.T, own []*model.OracleCard, permanents ...string) (*engine.Game, []model.ObjectID) {
 	t.Helper()
 
 	g := newPlayerGame(t, 0, nil, own...)
-	var ids []engine.ObjectID
+	var ids []model.ObjectID
 	for _, name := range permanents {
 		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
 	}
-	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1+g.PlayerCount(), model.StepPrecombatMain)
 	return g, ids
 }
 
 // naming returns the choices of an ability without modes or targets whose cost is paid with the permanents.
-func naming(ids ...engine.ObjectID) engine.CastChoices { return engine.CastChoices{Paid: ids} }
+func naming(ids ...model.ObjectID) engine.CastChoices { return engine.CastChoices{Paid: ids} }
 
 // priestOfForgottenGods is Priest of Forgotten Gods: "{T}, Sacrifice two other creatures: Any number of target players each lose 2 life and sacrifice a creature of their choice.
 // You add {B}{B} and draw a card".
@@ -113,11 +113,11 @@ func TestRule118_3_NothingIsAnnouncedForACostOnlyItsOwnSourceCouldPayFor(t *test
 	mite := engine.PutOntoBattlefield(g, 0, skrelv)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Cryptolith Rite")
-	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain) // Skrelv can be tapped
+	mustPassUntil(t, g, 1+g.PlayerCount(), model.StepPrecombatMain) // Skrelv can be tapped
 	engine.Tap(g, bears)
 	engine.SetLife(g, 0, 1)
 
-	err := g.ActivateAbility(0, mite, skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	err := g.ActivateAbility(0, mite, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 	if err == nil {
 		t.Error("ActivateAbility(0, Skrelv, Defector Mite) at 1 life with no mana but its own = nil, want an error")
 	}
@@ -190,7 +190,7 @@ func TestRule118_8_AnAdventureCastDuringAResolutionHasItsOwnAdditionalCostPaid(t
 	}}, myPrecious())
 	engine.PutOnTopOfLibrary(g, 0, "My Precious")
 	mine := engine.PutOntoBattlefield(g, 0, bears)
-	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	passAll(g) // the cascade trigger resolves
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, "Allure of Power"}) {
@@ -208,7 +208,7 @@ func TestRule118_8_AnAdventureCastDuringAResolutionHasItsOwnAdditionalCostPaid(t
 func TestWhatACostSacrificesLeavesOnceItsManaIsPaid(t *testing.T) {
 	t.Parallel()
 
-	var ring engine.ObjectID
+	var ring model.ObjectID
 	asked := 0
 	g := newPlayerGame(t, 0, picker{pick: func(g *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionPayMana {
@@ -222,7 +222,7 @@ func TestWhatACostSacrificesLeavesOnceItsManaIsPaid(t *testing.T) {
 	campsite := engine.PutOntoBattlefield(g, 0, "Sidequest: Catch a Fish")
 	ring = engine.PutOntoBattlefield(g, 0, "Sol Ring")
 	engine.TransformPermanent(g, campsite)
-	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorGreen, engine.ColorRed, engine.ColorRed} {
+	for _, c := range []model.Color{model.ColorGreen, model.ColorGreen, model.ColorRed, model.ColorRed} {
 		engine.AddMana(g, 0, c)
 	}
 
@@ -272,7 +272,7 @@ func TestWhatACostTapsIsTappedBeforeItSacrifices(t *testing.T) {
 	engine.Attach(g, ids[1], ids[0])
 	life := g.Life(1)
 
-	if err := g.ActivateAbility(0, ids[0], 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
+	if err := g.ActivateAbility(0, ids[0], 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Ghitu Fire-Eater) returned unexpected error: %v", err)
 	}
 	passAll(g)
@@ -313,9 +313,9 @@ func TestTheCountersACostRemovesAreRemovedBeforeItSacrifices(t *testing.T) {
 	if !engine.Attach(g, engine.PutOntoBattlefield(g, 0, "Ensoul Artifact"), sylex) {
 		t.Fatal("Attach(Ensoul Artifact, The Filigree Sylex) = false, want true")
 	}
-	engine.PutCounters(g, sylex, engine.CounterKindCharge, 10)
+	engine.PutCounters(g, sylex, model.CounterKindCharge, 10)
 
-	if err := g.ActivateAbility(0, sylex, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
+	if err := g.ActivateAbility(0, sylex, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); err != nil {
 		t.Fatalf("ActivateAbility(0, The Filigree Sylex) returned unexpected error: %v", err)
 	}
 	if got, want := names(g, g.Stack()), []string{"The Filigree Sylex"}; !slices.Equal(got, want) {
@@ -338,7 +338,7 @@ func TestRule118_3_EachPermanentListedToTapCanPay(t *testing.T) {
 			t.Parallel()
 
 			g, ids := newNamedCostGame(t, nil, append([]string{lumenClassFrigate, suppressionField, "Llanowar Elves", "Grizzly Bears"}, tc.lands...)...)
-			var want []engine.ObjectID
+			var want []model.ObjectID
 			if tc.pays {
 				want = ids[3:4]
 			}
@@ -362,7 +362,7 @@ func TestRule118_3_PhyrexianManaIsPaidWithLifeWhenOnlyTheSourceCouldAddIt(t *tes
 	engine.Tap(g, ids[1])
 	life := g.Life(0)
 
-	if err := g.ActivateAbility(0, ids[0], skrelvsAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(ids[1]))}); err != nil {
+	if err := g.ActivateAbility(0, ids[0], skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(ids[1]))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Skrelv, Defector Mite) returned unexpected error: %v", err)
 	}
 	if got, want := g.Life(0), life-2; got != want {
@@ -429,7 +429,7 @@ func TestRule601_2h_ACreatureThatNoLongerMatchesOnceTheManaIsThereIsNotSacrifice
 		t.Errorf("IsTapped(Juniper Order Advocate) = %t, Permanents(0) = %q, Stack() = %q, want nothing paid or cast", tapped, permanentNames(g, 0), names(g, g.Stack()))
 	}
 	for range 4 {
-		engine.AddMana(g, 0, engine.ColorGreen)
+		engine.AddMana(g, 0, model.ColorGreen)
 	}
 	if !mustPayable(t, g, order) {
 		t.Error("Actions(0) lists casting Savage Order Payable false, want true")
@@ -486,7 +486,7 @@ func TestRule601_2h_ACostIsPayableIfAnyCreatureItCouldNameStaysOneOnceTheManaIsT
 func TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlace(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.ObjectID // the sources offered at the first activation
+	var offered []model.ObjectID // the sources offered at the first activation
 	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
@@ -496,11 +496,11 @@ func TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlac
 		return nil
 	}}
 	g := newPlayerGame(t, 0, chooser, savageOrder(), juniperOrderAdvocate(), centaurCourser(), cryptolithRiteCard())
-	var ids []engine.ObjectID
+	var ids []model.ObjectID
 	for _, name := range []string{"Centaur Courser", "Juniper Order Advocate", bears, "Cryptolith Rite", "Forest", "Forest", "Forest"} {
 		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
 	}
-	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1+g.PlayerCount(), model.StepPrecombatMain)
 	courser, advocate, forests := ids[0], ids[1], ids[4:]
 	engine.Tap(g, courser)
 	order := engine.PutInHand(g, 0, "Savage Order")[0]
@@ -530,7 +530,7 @@ func crawWurm() *model.OracleCard {
 }
 
 // mustPayable returns whether the cast of the card is listed payable for player 0, which must list it.
-func mustPayable(t *testing.T, g *engine.Game, card engine.ObjectID) (payable bool) {
+func mustPayable(t *testing.T, g *engine.Game, card model.ObjectID) (payable bool) {
 	t.Helper()
 
 	for _, a := range g.Actions(0) {
@@ -580,7 +580,7 @@ func TestRule118_8_ASpellCastDuringAResolutionHasItsTwoCreaturesSacrificed(t *te
 			for range tc.creatures {
 				engine.PutOntoBattlefield(g, 0, bears)
 			}
-			mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+			mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 			passAll(g) // the cascade trigger resolves
 
 			if got := names(g, g.Stack()); !slices.Equal(got, tc.wantStack) {
@@ -600,10 +600,10 @@ func TestRule601_2h_APermanentTappedForItsOwnAbilityMayBeTheOneSacrificed(t *tes
 
 	g := mustNewGameInMainPhase(t)
 	kavaron := engine.PutOntoBattlefield(g, 0, "Kavaron, Memorial World")
-	engine.PutCounters(g, kavaron, engine.CounterKindCharge, 12)
+	engine.PutCounters(g, kavaron, model.CounterKindCharge, 12)
 	abilities := activations(g, kavaron)
-	engine.AddMana(g, 0, engine.ColorRed)
-	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
 
 	if err := g.ActivateAbility(0, kavaron, abilities[len(abilities)-1], naming(kavaron)); err != nil {
 		t.Fatalf("ActivateAbility(0, Kavaron, Memorial World) sacrificing itself returned unexpected error: %v", err)
@@ -656,7 +656,7 @@ func TestRule603_2c_ASourceSacrificedWithAnotherCreatureDiesWithIt(t *testing.T)
 		t.Fatalf("Permanents(0) = %q, want both Drakes sacrificed", permanentNames(g, 0))
 	}
 	mustResolveStack(t, g)
-	if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on Vengeful Townsfolk = %d, want 1: the two Drakes died at once", got)
 	}
 }
@@ -669,9 +669,9 @@ func TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment
 	g := mustNewGameInMainPhase(t)
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Embrace Oblivion")[0]
-	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
 
-	err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{theirs}})
+	err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{theirs}})
 
 	wantStage(t, err, engine.CastStagePayment, engine.ErrIllegalPaid)
 }
@@ -690,7 +690,7 @@ func TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnoun
 	})
 	g, ids := newNamedCostGame(t, []*model.OracleCard{banner}, "Rallying Banner", "Grizzly Bears")
 
-	for x, want := range [][]engine.ObjectID{ids[1:], nil} {
+	for x, want := range [][]model.ObjectID{ids[1:], nil} {
 		if got := g.ActivationOptions(0, ids[0], 0, engine.CastChoices{X: x}).Paid; !slices.Equal(got, want) {
 			t.Errorf("ActivationOptions(0, Rallying Banner).Paid with X = %d = %q, want %q", x, names(g, got), names(g, want))
 		}
@@ -731,7 +731,7 @@ func TestRule107_5_APermanentTappedForItsOwnTapSymbolIsNotAlsoTheUntappedCreatur
 	if err := g.ActivateAbility(0, evangel, 0, naming(bears)); err != nil {
 		t.Fatalf("ActivateAbility(0, Selesnya Evangel) tapping Grizzly Bears returned unexpected error: %v", err)
 	}
-	for _, id := range []engine.ObjectID{evangel, bears} {
+	for _, id := range []model.ObjectID{evangel, bears} {
 		if tapped, _ := g.IsTapped(id); !tapped {
 			t.Errorf("IsTapped(%s) = false, want true", g.Name(id))
 		}
@@ -759,10 +759,10 @@ func TestRule302_6_ASourceWithoutATapSymbolMayBeTheCreatureToTap(t *testing.T) {
 	drowner := engine.PutOntoBattlefield(g, 0, "Drowner of Secrets")
 	theirs := engine.PutOntoBattlefield(g, 1, "Drowner of Secrets")
 
-	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), Paid: []engine.ObjectID{theirs}}); !errors.Is(err, engine.ErrIllegalPaid) {
+	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1)), Paid: []model.ObjectID{theirs}}); !errors.Is(err, engine.ErrIllegalPaid) {
 		t.Fatalf("ActivateAbility(0, Drowner of Secrets) tapping another player's Merfolk = %v, want %v", err, engine.ErrIllegalPaid)
 	}
-	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1)), Paid: []engine.ObjectID{drowner}}); err != nil {
+	if err := g.ActivateAbility(0, drowner, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1)), Paid: []model.ObjectID{drowner}}); err != nil {
 		t.Fatalf("ActivateAbility(0, Drowner of Secrets) tapping itself returned unexpected error: %v", err)
 	}
 	if tapped, _ := g.IsTapped(drowner); !tapped {
@@ -807,7 +807,7 @@ func TestRule118_3_ASourceSacrificedForACostIsNotAlsoTheCreatureToSacrifice(t *t
 
 	g, ids := newNamedCostGame(t, []*model.OracleCard{greatHallOfStarnheim(), naturesRevolt()}, "Great Hall of Starnheim", "Nature's Revolt")
 	hall := ids[0]
-	for _, c := range []engine.Color{engine.ColorWhite, engine.ColorWhite, engine.ColorBlack} {
+	for _, c := range []model.Color{model.ColorWhite, model.ColorWhite, model.ColorBlack} {
 		engine.AddMana(g, 0, c)
 	}
 
@@ -852,7 +852,7 @@ func creaturesHaveBase(n int, where func(model.View, model.Object) bool) model.S
 func TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.ObjectID
+	var offered []model.ObjectID
 	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
@@ -862,11 +862,11 @@ func TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace(t *testin
 		return nil
 	}}
 	g := newPlayerGame(t, 0, chooser, savageOrder(), centaurCourser(), banner(), shrink())
-	var ids []engine.ObjectID
+	var ids []model.ObjectID
 	for _, name := range []string{"Centaur Courser", "Banner", "Shrink", "Banner", "Forest", "Forest", "Forest"} {
 		ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
 	}
-	mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1+g.PlayerCount(), model.StepPrecombatMain)
 	courser, first, second := ids[0], ids[1], ids[3]
 	order := engine.PutInHand(g, 0, "Savage Order")[0]
 
@@ -953,17 +953,17 @@ func TestChecksCompareTheSourcesTakenAsAlike(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		singled int // among the two Birds
-		act     func(g *engine.Game, order, courser engine.ObjectID)
+		act     func(g *engine.Game, order, courser model.ObjectID)
 	}{
-		{name: "listing", singled: 0, act: func(g *engine.Game, _, _ engine.ObjectID) { g.Actions(0) }},
-		{name: "offers", singled: 1, act: func(g *engine.Game, order, courser engine.ObjectID) {
+		{name: "listing", singled: 0, act: func(g *engine.Game, _, _ model.ObjectID) { g.Actions(0) }},
+		{name: "offers", singled: 1, act: func(g *engine.Game, order, courser model.ObjectID) {
 			_ = g.CastSpell(0, order, naming(courser)) // what the cast comes to is what the wrong offer makes it
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var singled engine.ObjectID // the Birds the Vigil needs untapped
+			var singled model.ObjectID // the Birds the Vigil needs untapped
 			vigil := model.Permanent(model.CopiableValues{Name: "Vigil", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Warrior"), Where: func(v model.View, _ model.Object) bool { return singled == 0 || !v.Object(singled).Tapped }}},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
@@ -975,8 +975,8 @@ func TestChecksCompareTheSourcesTakenAsAlike(t *testing.T) {
 			}
 			decks := []engine.Deck{{Library: []string{"Island", "Island"}}, {Library: []string{"Island", "Island"}}}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-			var ids []engine.ObjectID
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+			var ids []model.ObjectID
 			for _, name := range []string{"Centaur Courser", "Vigil", "Birds of Paradise", "Birds of Paradise", "Forest", "Forest", "Forest"} {
 				ids = append(ids, engine.PutOntoBattlefield(g, 0, name))
 			}
