@@ -1,7 +1,7 @@
 package engine
 
-// PROTOTYPE (explore/options): at each priority, after the game has done what it does first (117.5: state-based actions, then triggered abilities),
-// the engine lists what the player can do. Nothing is cached: every option, and its cost, is computed again from the game as it is when asked.
+// What the player who has priority can do (117.1), listed once the game has done what it does first (117.5: state-based actions, then triggered abilities).
+// Nothing is cached: every option, and its cost, is computed again from the game as it is when asked.
 
 import (
 	"errors"
@@ -77,6 +77,7 @@ type Action struct {
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
 // and activate the abilities of their permanents. A card that can be cast in several ways is listed once for each.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
+// Mana abilities, which the player may activate too (117.1d, 605.3a), aren't listed: [Game.TapForMana] activates one. TODO(#425): decide whether they are.
 func (g *Game) Actions(p model.PlayerID) []Action {
 	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return nil
@@ -94,7 +95,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	for i, id := range ids {
 		ctxs[i] = castCtx{p: p, id: id, shared: shared}
 	}
-	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.players.LandsPlayed(p) == 0 {
+	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.players.LandsPlayed(p) == 0 { // TODO(#426): effects that raise the one land a turn (305.2)
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.castRules.landFaces(casting, &ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})

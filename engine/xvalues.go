@@ -14,7 +14,8 @@ import (
 
 // XValues is the values of X a spell may be cast with, as the rules about casting in force allow them (601.3a): "X must be even", "X can only be 0".
 // The zero XValues is every value.
-// PROTOTYPE: X may be any natural number (107.3a); the engine doesn't know what the player can pay.
+// They are what those rules allow of every natural number (107.3a), not what the player can pay: a value they can't pay is refused as they cast (601.2g-h).
+// TODO(#424): the player isn't told which values they can pay.
 type XValues struct {
 	excluded []bool  // whether x is out, for x below len(excluded)
 	tail     [2]bool // whether x is out from len(excluded) on: tail[0] for len(excluded), len(excluded)+2..., tail[1] for the others
