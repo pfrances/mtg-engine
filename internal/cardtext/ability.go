@@ -180,9 +180,14 @@ func KeywordsOf(def AbilityDef) model.KeywordSet {
 
 // protection returns "protection from [quality]" (702.16a), a static ability of an object whose abilities usually function in the zones.
 func protection(quality model.ObjectFilter, usual model.ZoneSet) *StaticDef {
+	prevent := model.PreventDamage("Prevent all damage that would be dealt to this by sources it has protection from.",
+		func(v model.View, d model.ProposedDamage) bool { return quality.Matches(v, v.Object(d.Source)) })
+	prevent.This = true // the damage dealt to its permanent alone
 	return &StaticDef{
 		Zones: usual, Protection: &quality,
 		Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeBlocked{By: quality}}}, // 702.16f
+
+		Replacements: []model.ReplacementEffect{prevent}, // 702.16e
 	}
 }
 

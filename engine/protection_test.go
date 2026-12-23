@@ -2,6 +2,7 @@ package engine_test
 
 // Black Knight: "First strike, protection from white". Mother of Runes: "{T}: Target creature you control gains protection from the color of your choice until end of turn."
 // Holy Mantle, a white Aura: "Enchant creature. Enchanted creature gets +2/+2 and has protection from creatures." Tel-Jilad Chosen: "Protection from artifacts".
+// Pillarfield Ox is a white 2/4 with no ability.
 // Nyxborn Rollicker, a creature card with bestow {1}{R}, is an Aura spell when bestowed.
 // Mistmeadow Skulk: "Lifelink, protection from mana value 3 or greater". Blaze, {X}{R}: "Blaze deals X damage to any target."
 // Bloodbraid Elf, with cascade, and Bonecrusher Giant, whose Adventure Stomp {1}{R} deals 2 damage to any target and has damage not be prevented.
@@ -23,6 +24,7 @@ const (
 	telJilad      = "Tel-Jilad Chosen"
 	boots         = "Swiftfoot Boots"
 	openTheVaults = "Open the Vaults"
+	ox            = "Pillarfield Ox"
 	motherOfRunes = "Mother of Runes"
 )
 
@@ -120,6 +122,13 @@ func protectionCards() []*model.OracleCard {
 		}),
 		bloodbraidElf(),
 		bonecrusherGiant(),
+		model.Permanent(model.CopiableValues{
+			Name:     ox,
+			ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Ox"),
+			Power:    2, Toughness: 4,
+		}),
 		model.Permanent(model.CopiableValues{
 			Name:     blackKnight,
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
@@ -514,4 +523,87 @@ func TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality(t 
 		t.Errorf("DeclareBlockers(1, Mother of Runes blocks Black Knight) error = %v, want %v", err, engine.ErrCantBlock)
 	}
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
+}
+
+// TestRule702_16e_DamageFromASourceWithTheQualityIsPrevented checks 702.16e, 615.6, 510.2: Black Knight blocks Pillarfield Ox, white, which deals no damage to it,
+// while the Knight deals its own.
+func TestRule702_16e_DamageFromASourceWithTheQualityIsPrevented(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	attacker := engine.PutOntoBattlefield(g, 0, ox)
+	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: knight, Attacker: attacker})
+	mustPassUntil(t, g, 3, model.StepEndOfCombat)
+
+	if o, _ := g.Object(knight); o.Zone != model.ZoneBattlefield || g.Damage(knight) != 0 {
+		t.Errorf("Black Knight is in %v with %d damage, want on the battlefield with none", o.Zone, g.Damage(knight))
+	}
+	if got := g.Damage(attacker); got != 2 {
+		t.Errorf("Damage(Pillarfield Ox) = %d, want 2: Black Knight deals its damage", got)
+	}
+}
+
+// TestRule702_16e_DamageFromASourceWithoutTheQualityIsDealt checks 702.16e: protection from white says nothing of the damage a red Hill Giant deals Black Knight,
+// which it destroys.
+func TestRule702_16e_DamageFromASourceWithoutTheQualityIsDealt(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: knight, Attacker: giant})
+	mustPassUntil(t, g, 3, model.StepEndOfCombat)
+
+	if controls(g, 1, knight) {
+		t.Errorf("Black Knight is on the battlefield, want it destroyed by Hill Giant's damage")
+	}
+}
+
+// TestRule702_16e_AGrantedProtectionPreventsDamage checks 702.16e, 613.1f: Holy Mantle gives Grizzly Bears protection from creatures, so the Hill Giant it blocks
+// deals it no damage.
+func TestRule702_16e_AGrantedProtectionPreventsDamage(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mantle := engine.PutOntoBattlefield(g, 1, holyMantle)
+	if !engine.Attach(g, mantle, bears) {
+		t.Fatalf("Attach(Holy Mantle, Grizzly Bears) = false, want true")
+	}
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
+	mustPassUntil(t, g, 3, model.StepEndOfCombat)
+
+	if got := g.Damage(bears); got != 0 || !controls(g, 1, bears) {
+		t.Errorf("Grizzly Bears has %d damage, on the battlefield: %t, want none and true", got, controls(g, 1, bears))
+	}
+}
+
+// TestRule702_16e_ProtectionPreventsOnlyTheDamageDealtToItsPermanent checks 702.16e: Black Knight's protection from white says nothing of the damage
+// Pillarfield Ox, white, deals its controller.
+func TestRule702_16e_ProtectionPreventsOnlyTheDamageDealtToItsPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	attacker := engine.PutOntoBattlefield(g, 0, ox)
+	engine.PutOntoBattlefield(g, 1, blackKnight)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1)
+	mustPassUntil(t, g, 3, model.StepEndOfCombat)
+
+	if got := g.Life(1); got != 18 {
+		t.Errorf("Life(1) = %d, want 18", got)
+	}
 }
