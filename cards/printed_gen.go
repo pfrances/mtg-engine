@@ -253,6 +253,7 @@ func generatedNames() []string {
 		"Thought Vessel",
 		"Three Visits",
 		"Thrummingbird",
+		"Time Warp",
 		"Timeline Culler",
 		"Tobias Andrion",
 		"Toxic Deluge",
@@ -2244,6 +2245,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Flying\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Time Warp":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Time Warp",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target player takes an extra turn after this one."}, true
 	case "Timeline Culler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Timeline Culler",
@@ -4252,6 +4259,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
+		}, true
+	case "Time Warp":
+		return printed{
+			Name: "Time Warp", Layout: "normal",
+			Faces:         []string{"Time Warp"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Timeline Culler":
 		return printed{

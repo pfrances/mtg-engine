@@ -2449,6 +2449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Time Warp": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Timeline Culler": {
 		"commander": "legal",
 		"legacy": "legal",

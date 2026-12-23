@@ -8,7 +8,7 @@ func nullProfusion() *model.OracleCard {
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SetMaximumHandSize{Players: model.You(), N: 2}}}}},
 		},
 	})),
-		"skipping the draw step (#164)",
+		"skipping the draw step (#458)",
 		`"Whenever you play a card, draw a card", which needs an event for a land played (305.1) next to the one for a spell cast`,
 	)
 }

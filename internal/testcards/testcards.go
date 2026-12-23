@@ -46,6 +46,8 @@ func All() []*model.OracleCard {
 		drana(),
 		linvala(),
 		doorToNothingness(),
+		timeWarp(),
+		lilianaTheLastHope(),
 		celestialConvergence(),
 		platinumAngel(),
 		bloodTyrant(),
@@ -537,6 +539,46 @@ func doorToNothingness() *model.OracleCard {
 			},
 		},
 	})
+}
+
+func timeWarp() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Time Warp",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 3},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Target player takes an extra turn after this one.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, targets []model.PlayerID) {
+				for _, p := range targets {
+					ctx.TakeExtraTurn(p)
+				}
+			})},
+		},
+	})
+}
+
+func lilianaTheLastHope() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name:       "Liliana, the Last Hope",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+		Subtypes:   model.ListOf("Liliana"),
+		Loyalty:    3,
+		Oracle:     "+1: Up to one target creature gets -2/-1 until your next turn.\n−2: Mill two cards, then you may return a creature card from your graveyard to your hand.\n−7: You get an emblem with \"At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.\"",
+		Abilities: []model.Ability{
+			model.LoyaltyAbility(1, model.On(model.UpTo(1, model.TargetPermanent(creatures)), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Create(model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -2, Toughness: -1}}}})
+			})),
+			model.LoyaltyAbility(-2, model.Do(func(ctx model.Ctx) {
+				ctx.Mill(2, ctx.You())
+				if card, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionReturnToHand}, ctx.Graveyard(ctx.You(), creatures)); ok {
+					ctx.ReturnToHand(card)
+				}
+			})),
+		},
+	}), "its −7 ability: the engine has no emblems (#195)")
 }
 
 func celestialConvergence() *model.OracleCard {

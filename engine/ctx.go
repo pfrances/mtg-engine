@@ -627,6 +627,13 @@ func (r *resolution) DrawGame() {
 	ending.Draw((*endingPort)(r.g))
 }
 
+func (r *resolution) TakeExtraTurn(p model.PlayerID) {
+	if r.over {
+		return
+	}
+	r.g.turn.AddExtraTurn(p)
+}
+
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
 	return r.move(ids, model.ZoneHand, r.isNotAbility)
 }

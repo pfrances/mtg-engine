@@ -1,4 +1,4 @@
-// Package turn keeps the structure of a turn and who has priority in it (117, 500-514): the order of the steps, what each begins with (703.4) and when a player receives priority.
+// Package turn keeps the structure of a turn and who has priority in it (117, 500-514): the turns to come, extra turns included (500.7), the order of the steps, what each begins with (703.4) and when a player receives priority.
 // It asks the game for each act that is another's, through the interfaces it declares.
 package turn
 
@@ -141,7 +141,8 @@ type Turn struct {
 	active   model.PlayerID
 	priority model.PlayerID
 	step     model.Step
-	number   int // the turn's, the first one being 1
+	number   int // the turn's, counting those that began, the first one being 1
+	coming   comingTurns
 }
 
 // New returns the turn of a new game, numbered 1 and at no step yet.
@@ -149,6 +150,16 @@ func New() Turn { return Turn{number: 1} }
 
 // Number returns the number of the turn under way.
 func (t *Turn) Number() int { return t.number }
+
+// AddExtraTurn gives player p an extra turn, added directly after the current one (500.7).
+func (t *Turn) AddExtraTurn(p model.PlayerID) { t.coming.add(p) }
+
+// CopyInto returns a copy of the turn, in the memory of the one given if it is large enough.
+func (t *Turn) CopyInto(into Turn) Turn {
+	c := *t
+	c.coming = t.coming.copyInto(into.coming)
+	return c
+}
 
 // Active returns the active player (102.1).
 func (t *Turn) Active() model.PlayerID { return t.active }
@@ -162,11 +173,13 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(int(t.priority))
 	w.Num(int(t.step))
 	w.Num(t.number)
+	t.coming.fingerprint(w)
 }
 
-// StartAt has the turn be the one a start states, at its step, as a game begun at a start does.
+// StartAt has the turn be the one a start states, at its step, as a game begun at a start does; the turn order resumes after its active player (500.7).
 func (t *Turn) StartAt(turn int, active model.PlayerID, s model.Step) {
 	t.number, t.active, t.step = turn, active, s
+	t.coming.seat = active
 }
 
 // StepBack numbers the turn as the one before it, so that the next one to begin takes its number, as it does in place of a turn that doesn't begin (800.4k).
@@ -277,24 +290,22 @@ func (t *Turn) BeginStep(g stepGame, s model.Step) {
 	t.GivePriority(g, t.active) // 117.3a
 }
 
-// beginTurn begins the next turn: the next player in turn order who hasn't left the game (800.4k) becomes the active player, and the effects and designations that last until it begins end
-// (611.2a, 701.15a). The turns of the players who have left the game between the two don't begin, and what lasts until them ends where they would have (800.4m).
+// beginTurn begins the next turn, an extra turn if one is waiting (500.7), otherwise that of the next player in turn order still in the game. Its player becomes the active player,
+// and the effects and designations that last until it begins end (611.2a, 701.15a). The turns of players who have left the game don't begin (800.4k), and what lasts until them ends
+// where they would have (800.4m).
 func (t *Turn) beginTurn(g interface {
 	seats
 	turnOpening
 }) {
-	next := g.NextInGame(t.active)
-	from := t.active
+	next, lapsed := t.coming.take(g)
 	t.active = next // 800.4k
 	g.LayersChanged()
 	t.number++
 	g.ResetLandsPlayed(t.active)
 	g.ResetSpellsCast()
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.
-	// Every seat strictly between the two has left the game, as NextInGame skips those alone, and the turn of each would have begun there (800.4m).
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
-	// TODO(#164): with extra turns (500.7), a departed player's extra turn would have begun before their seat comes up, so their effects end late here.
-	for q := g.SeatAfter(from); q != next; q = g.SeatAfter(q) {
+	for _, q := range lapsed {
 		g.TurnWouldHaveBegun(q)
 		g.PhaseInAfterLeft(q, next) // 702.26n
 	}

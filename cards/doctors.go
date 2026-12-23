@@ -15,5 +15,5 @@ func susanForeman() *model.OracleCard {
 func theNinthDoctor() *model.OracleCard {
 	return model.PartlyWired(creatureCard(face("The Ninth Doctor", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
-	})), "Into the TARDIS: nothing triggers on a permanent becoming untapped, and the engine adds no step (#92)")
+	})), "Into the TARDIS: nothing triggers on a permanent becoming untapped, and the engine adds no step (#458)")
 }
