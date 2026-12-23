@@ -225,7 +225,7 @@ func (g enteringRuling) Object(model.ObjectID) model.Object { return g.EnteringO
 
 func (g enteringRuling) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCountersPut] {
 	// no timestamp: prohibitions apply in any order
-	own := rules.AppendEffectsOf(nil, g, g.as.ID, g.as.Characteristics, 0)
+	own := rules.AppendEffectsOf(nil, g, g.as.ID, model.ZoneBattlefield, g.as.Characteristics, 0)
 	return append(g.entering.CantHaveCountersPutRules(), rules.Of[model.CantHaveCountersPut](g, own)...)
 }
 

@@ -50,7 +50,7 @@ func (x *Scoped) watches(affected model.ObjectID, p model.PlayerID) bool {
 // as they happen at once (608.2f, 603.10a). A permanent another move of the batch has already taken out still applies its static abilities' replacements,
 // and one that has lost its abilities through another's static ability hasn't got them back.
 type Before struct {
-	Statics []InForce // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered
+	Statics []InForce // those of the static abilities in force (604.2) that watch any object, in the order the permanents that have them entered, then those of the emblems (114.4)
 	Own     []InForce // those that watch for their own permanent's events only ([model.Replacement].This), of the permanents that had them (613.1f)
 	// Resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
 	// is filtered by the affected object or player. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.

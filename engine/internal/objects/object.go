@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Card is a physical card in the game, or a token, which isn't one (111.6), indexed by its ID in the [Table].
+// Card is a physical card in the game, or a token or an emblem, which aren't one (111.6, 114.5), indexed by its ID in the [Table].
 type Card struct {
 	entry     *cardtext.Entry
 	owner     model.PlayerID // the player who owns it (108.3)
@@ -17,6 +17,8 @@ type Card struct {
 	// copy reports whether it is a copy of a card (707.12), which an effect creates and which ceases to exist in a zone other than the stack and the battlefield (704.5e, 707.10a);
 	// as a permanent spell resolves, it becomes a token (608.3f).
 	copy bool
+	// emblem reports whether it is an emblem's (114.1), which an effect puts into the command zone and nothing moves.
+	emblem bool
 	// triggerZones are the zones its triggered abilities function in (113.6), and triggerKinds the kinds of events they can trigger on.
 	triggerZones model.ZoneSet
 	triggerKinds model.EventKinds

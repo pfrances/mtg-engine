@@ -1,6 +1,6 @@
 package model
 
-// Continuous is a continuous effect (611): what a static ability of a permanent generates while it is on the battlefield and has it (611.3), or a resolving spell or ability
+// Continuous is a continuous effect (611): what a static ability of a permanent generates while it is on the battlefield and has it (611.3), or one of an emblem (114.4), or a resolving spell or ability
 // creates through [Ctx.Create] (611.2). It modifies the characteristics and control of the objects of its Objects scope with Mods, and the rules of the game with Rules (613.11).
 // It has a part in each layer some of its Mods are in (613.1, 613.4, 613.6), applied there in the order of the list: Opalescence's [AddTypes] in layer 4 and its
 // [SetPT] in layer 7b, Dress Down's [LoseAll] in layer 6, Glorious Anthem's [ModifyPT] in layer 7c.
@@ -17,7 +17,7 @@ type Continuous struct {
 	// and gives control to its permanent's controller with a [GainControl]. Its Rules are not read through Objects: each has the scope of its own.
 	Objects Scope
 	Mods    []Mod
-	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent has the ability, so an effect that removes the ability ends them (604.2).
+	// Rules are its modifications of the rules of the game, each with the objects it is about (611.2c): they apply in no layer. A resolution's last for their duration; a static ability's are in force while its permanent, or the emblem, has the ability, so an effect that removes the ability ends them (604.2).
 	Rules []ScopedRulesMod
 	// Replacements are its replacement effects (614.1), each with the objects it is about ([ScopedReplacement]).
 	// A static ability's say what they apply to themselves ([Replacement].This, or what Applies reads), so they name no objects (604.2). The scope of Objects isn't theirs (613.6).

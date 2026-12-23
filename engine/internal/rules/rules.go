@@ -1,5 +1,5 @@
 // Package rules is what a rule of the game in force is (613.11), as every mechanic that applies one reads it: who holds it, the objects it is about and what it says.
-// It collects the continuous effects in force that affect the rules from the game's permanents and effects, and tells the rules of one kind among them.
+// It collects the continuous effects in force that affect the rules from the game's permanents, emblems and effects, and tells the rules of one kind among them.
 // The errors several mechanics return are here too, as those can't import each other.
 package rules
 
@@ -30,7 +30,7 @@ type Origin int
 const (
 	OriginRules       Origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
 	OriginOwn                           // the card itself (113.6e-f)
-	OriginStatic                        // a static ability of a permanent on the battlefield (611.3)
+	OriginStatic                        // a static ability of a permanent on the battlefield (611.3), or of an emblem (114.4)
 	OriginKeyword                       // a keyword ability of a permanent on the battlefield, one instance of which counts (113.3d, 702.9c); its ref names the permanent only
 	OriginEffect                        // a continuous effect a resolving spell or ability created (611.2)
 	OriginInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)
@@ -41,7 +41,7 @@ type Ref struct {
 	Origin Origin
 	Source model.ObjectID      // the card or the permanent it is on, or what created it; 0 for the rules
 	Effect cardtext.EffectID   // the id of the continuous effect it is in
-	Key    cardtext.AbilityKey // the static ability it is of, which its permanent has (113.2c): two of them that hold the same rule hold two
+	Key    cardtext.AbilityKey // the static ability it is of, which its permanent or emblem has (113.2c): two of them that hold the same rule hold two
 	Index  int                 // its place among the rules of its kind its source has, in the static ability for a permanent
 	Form   model.Form          // for the card's own, the form it counts for: only the face cast counts (712.8c); the back face for one to cast it transformed (712.8d)
 }
@@ -50,7 +50,7 @@ type Ref struct {
 func (r Ref) OfOtherFace(form model.Form) bool { return r.Origin == OriginOwn && r.Form != form }
 
 // Effect is a continuous effect in force that affects the rules of the game rather than objects (613.11): a resolution's (611.2), or one that a static ability in force
-// of a permanent generates (604.2, 611.3), granted or not (113.7), a keyword ability being one (113.3d). Its rules are read from its source, for its "you" (109.5), through a view that each question builds:
+// of a permanent or an emblem generates (604.2, 611.3), granted or not (113.7), a keyword ability being one (113.3d). Its rules are read from its source, for its "you" (109.5), through a view that each question builds:
 // none is kept, as a view kept past the question would tie a clone to this game (#127).
 type Effect struct {
 	Ref   Ref // who has it: the origin, the source, the effect or the static ability; casting adds the index and the form

@@ -24,6 +24,9 @@ type Table struct {
 	phasedOut   []model.ObjectID
 	stack       []model.ObjectID // the spells and abilities on the stack (405.1); the top of the stack is the last element
 	exile       []model.ObjectID // in the order the cards were exiled
+	// emblems lists the emblems of every player, in the order they were put into the command zone, where their abilities function (114.4). Each is in its owner's list
+	// of the command zone too.
+	emblems []model.ObjectID
 	// byOwner holds, for each player, the lists of the zones the game keeps by owner ([ListedByOwner]), of the objects they own.
 	byOwner []ownedZones
 	// triggerKinds are the kinds of events a triggered ability of one of the cards that functions in the zone (113.6) can trigger on, by zone, which [Table.noteTriggers] keeps with each card's own;
@@ -50,6 +53,7 @@ func (t *Table) CopyInto(into Table) Table {
 	c.phasedOut = refill(into.phasedOut, t.phasedOut)
 	c.stack = refill(into.stack, t.stack)
 	c.exile = refill(into.exile, t.exile)
+	c.emblems = refill(into.emblems, t.emblems)
 	c.byOwner = slices.Grow(into.byOwner[:0], len(t.byOwner))[:len(t.byOwner)]
 	for p, own := range t.byOwner {
 		was := &c.byOwner[p]
@@ -92,6 +96,9 @@ func (t *Table) Stack() []model.ObjectID { return t.stack }
 // Exiled returns the cards in exile, in the order they were exiled.
 func (t *Table) Exiled() []model.ObjectID { return t.exile }
 
+// Emblems returns the emblems, in the order they were put into the command zone.
+func (t *Table) Emblems() []model.ObjectID { return t.emblems }
+
 // Library returns the cards of player p's library, the top one last (401.2).
 func (t *Table) Library(p model.PlayerID) []model.ObjectID { return t.byOwner[p].library }
 
@@ -133,6 +140,9 @@ func (t *Table) Add(n Spec) model.ObjectID {
 	if list := t.zoneList(n.Zone, t.Owner(id)); list != nil {
 		*list = append(*list, id)
 	}
+	if t.cards[n.Card].emblem {
+		t.emblems = append(t.emblems, id)
+	}
 	return id
 }
 
@@ -159,6 +169,9 @@ func (t *Table) Remove(id model.ObjectID) {
 	o := &t.byID[id]
 	if list := t.zoneList(o.Zone, t.Owner(id)); list != nil {
 		*list = slices.DeleteFunc(*list, func(b model.ObjectID) bool { return b == id })
+	}
+	if t.cards[o.card].emblem {
+		t.emblems = slices.DeleteFunc(t.emblems, func(b model.ObjectID) bool { return b == id })
 	}
 	o.CeasedToExist = true
 }
@@ -247,6 +260,8 @@ func (t *Table) kind(id model.ObjectID) model.ObjectKind {
 	switch o := &t.byID[id]; {
 	case o.ability != nil:
 		return model.ObjectKindAbility
+	case t.cards[o.card].emblem:
+		return model.ObjectKindEmblem
 	case o.Zone == model.ZoneBattlefield:
 		return model.ObjectKindPermanent
 	case o.Zone == model.ZoneStack:
@@ -410,11 +425,17 @@ func (t *Table) IsToken(id model.ObjectID) bool { return t.cards[t.byID[id].card
 // IsCopy reports whether the object is a copy of a card (707.12).
 func (t *Table) IsCopy(id model.ObjectID) bool { return t.cards[t.byID[id].card].copy }
 
+// IsEmblem reports whether the object is an emblem (114.1).
+func (t *Table) IsEmblem(id model.ObjectID) bool { return t.cards[t.byID[id].card].emblem }
+
 // MarkToken notes that the card is a token's (111.1).
 func (t *Table) MarkToken(c model.CardID) { t.cards[c].token = true }
 
 // MarkCopy notes that the card is a copy of a card (707.12).
 func (t *Table) MarkCopy(c model.CardID) { t.cards[c].copy = true }
+
+// MarkEmblem notes that the card is an emblem's (114.1).
+func (t *Table) MarkEmblem(c model.CardID) { t.cards[c].emblem = true }
 
 // BecomeToken has the object, a copy of a card, be a token (608.3f).
 func (t *Table) BecomeToken(id model.ObjectID) {

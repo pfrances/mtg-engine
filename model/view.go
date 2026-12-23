@@ -95,6 +95,9 @@ type Ctx interface {
 	ExileTop(n int, players ...PlayerID) []LeftZone
 	// GainLife has the players gain n life each (119.3), and returns the life gained in all: none by a player who can't gain life (119.7).
 	GainLife(n int, players ...PlayerID) int
+	// GetEmblem has the player get an emblem with the abilities: "[player] gets an emblem with [ability]" (114.2). One who has left the game gets none (800.4a).
+	// An emblem [Emblem.Check] refuses isn't created, and a game that checks cards tells why (engine's Checks.Cards).
+	GetEmblem(p PlayerID, emblem Emblem)
 	// GetCounters has the players get n counters of the kind each (122.1).
 	GetCounters(kind CounterKind, n int, players ...PlayerID)
 	// Goad goads the creatures, until your next turn (701.15a).

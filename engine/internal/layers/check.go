@@ -50,7 +50,7 @@ func (l *Layers) recomputeSummary(g summaryGame, cached Summary) {
 }
 
 // recomputeAlone compares the characteristics of the object computed alone in the state with its row of the table computed with the whole battlefield (613.1):
-// a static ability of a permanent that reaches the object's zone, which the summary doesn't count ([cardtext.Face].LayeredReach), leaves them different.
+// a static ability of a permanent or an emblem that reaches the object's zone, which the summary doesn't count ([cardtext.Face].LayeredReach), leaves them different.
 func (l *Layers) recomputeAlone(g game, id model.ObjectID, st ObjectState, alone Characteristics) {
 	if r := RowOf(l.TableIn(g, id, st), id); !SameCharacteristics(alone, *r.Characteristics) {
 		_, report := g.Checks()

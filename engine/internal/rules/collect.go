@@ -12,6 +12,7 @@ import (
 type inForceReading interface {
 	ResolutionEffects() []Effect   // those of the effects resolutions created (611.2), in the order they were created
 	Battlefield() []model.ObjectID // in the order the permanents entered it
+	Emblems() []model.ObjectID     // in the order they were put into the command zone
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
 	Timestamp(id model.ObjectID) cardtext.Timestamp // 613.7
@@ -38,7 +39,7 @@ func AppliesTo[T model.PlayerRule](g asking, p model.PlayerID) bool {
 func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInForce(g)) }
 
 // EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
-// then, for each permanent in the order it entered the battlefield, those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
+// then, for each permanent in the order it entered the battlefield, and each emblem in the order it was put into the command zone (114.4), those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
 // one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]. An effect without rules isn't one.
 //
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
@@ -50,9 +51,15 @@ func EffectsInForce(g inForceReading) []Effect {
 	// Room for the effects of most boards at once: grown from nothing instead, the list has whole games (BenchmarkGame) allocate about 3% more.
 	effects := make([]Effect, 0, 16)
 	effects = append(effects, g.ResolutionEffects()...)
-	for _, id := range g.Battlefield() {
+	effects = appendEffectsIn(effects, g, g.Battlefield(), model.ZoneBattlefield)
+	return appendEffectsIn(effects, g, g.Emblems(), model.ZoneCommand) // 114.4
+}
+
+// appendEffectsIn appends to effects those of the abilities the objects, in the zone, have that affect the rules.
+func appendEffectsIn(effects []Effect, g inForceReading, ids []model.ObjectID, z model.Zone) []Effect {
+	for _, id := range ids {
 		c := g.Characteristics(id)
-		effects = AppendEffectsOf(effects, g, id, &c, g.Timestamp(id))
+		effects = AppendEffectsOf(effects, g, id, z, &c, g.Timestamp(id))
 	}
 	return effects
 }
@@ -62,10 +69,10 @@ type controlling interface {
 	Controller(id model.ObjectID) model.PlayerID
 }
 
-// AppendEffectsOf appends to effects those of the static abilities and keyword abilities a permanent with the characteristics, which entered at the timestamp,
-// has that affect the rules ([EffectsInForce]).
-func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
-	for ab, s := range layers.StaticsIn(c, model.ZoneBattlefield) {
+// AppendEffectsOf appends to effects those of the static abilities and keyword abilities an object in the zone with the characteristics, which entered it at the timestamp,
+// has that affect the rules ([EffectsInForce]): a permanent, or an emblem.
+func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, z model.Zone, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
+	for ab, s := range layers.StaticsIn(c, z) {
 		if len(s.Rules) > 0 {
 			effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: ab.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, ab.GrantedAt, false), Mods: s.Rules})
 		}

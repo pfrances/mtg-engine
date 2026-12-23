@@ -17,6 +17,7 @@ type keeping interface {
 // inForceReading is what reading the replacement effects in force asks of the game.
 type inForceReading interface {
 	Battlefield() []model.ObjectID // in the order the permanents entered it
+	Emblems() []model.ObjectID     // in the order they were put into the command zone
 	Characteristics(id model.ObjectID) layers.Characteristics
 	AppendResolutions(rs []Scoped) []Scoped // those of the effects resolutions created (611.2), in the order of the effects
 	Controller(id model.ObjectID) model.PlayerID
@@ -70,26 +71,34 @@ func BeforeEvent(g eventReading) *Before {
 	}
 	b := &Before{Battlefield: slices.Clone(g.Battlefield())}
 	for _, holder := range b.Battlefield {
-		c := g.Characteristics(holder) // the abilities it has once the layers are applied (613.1f): a copy's are what it copied (707.2)
-		for _, s := range layers.StaticsIn(&c, model.ZoneBattlefield) {
-			for _, r := range s.Replacements {
-				x := InForce{Effect: r, Source: holder, You: g.Controller(holder)} // "you" is its controller (109.5)
-				if r.WatchesItself() {
-					b.Own = append(b.Own, x)
-				} else {
-					b.Statics = append(b.Statics, x)
-				}
-			}
-		}
+		b.appendStaticsOf(g, holder, model.ZoneBattlefield)
+	}
+	for _, holder := range g.Emblems() {
+		b.appendStaticsOf(g, holder, model.ZoneCommand) // 114.4
 	}
 	b.Resolutions = g.AppendResolutions(b.Resolutions)
 	g.Keep(b)
 	return b
 }
 
+// appendStaticsOf appends the replacement effects of the static abilities of the holder, in the zone.
+func (b *Before) appendStaticsOf(g inForceReading, holder model.ObjectID, z model.Zone) {
+	c := g.Characteristics(holder) // the abilities it has once the layers are applied (613.1f): a copy's are what it copied (707.2)
+	for _, s := range layers.StaticsIn(&c, z) {
+		for _, r := range s.Replacements {
+			x := InForce{Effect: r, Source: holder, You: g.Controller(holder)} // "you" is its controller (109.5)
+			if r.WatchesItself() {
+				b.Own = append(b.Own, x)
+			} else {
+				b.Statics = append(b.Statics, x)
+			}
+		}
+	}
+}
+
 // ForZoneChange returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
 // is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
-// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered;
+// a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
 // A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:

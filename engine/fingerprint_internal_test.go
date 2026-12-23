@@ -35,14 +35,14 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Layers":              "clock -changes -derived",
 	"turn.Turn":                  "active priority step number coming",
 	"turn.comingTurns":           "seat extra",
-	"objects.Table":              "cards byID battlefield phasedOut stack exile byOwner triggerKinds -lastKnownFree",
+	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree",
 	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left passed",
 	"players.commanderDamage":    "commander amount",
 	"model.Counters":             "s",
 	"model.counter":              "kind n",
 	"layers.CounterStamp":        "Kind At",
-	"objects.Card":               "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
+	"objects.Card":               "entry owner commander token copy emblem triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's or an emblem's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
@@ -185,8 +185,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 
 // writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
 var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglobals // a read-only table of the test
-	// a card's entry is written as its name, which tells the catalog's apart, and a token's as its face, which the card's code makes (111.3)
-	"objects.Card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() },
+	// a card's entry is written as its name, which tells the catalog's apart, and a token's or an emblem's as its face, which the card's code makes (111.3, 114.2)
+	"objects.Card.entry": func(c reflect.Value) bool { return c.FieldByName("token").Bool() || c.FieldByName("emblem").Bool() },
 	// a count is written as the number it is ([model.TargetInstance.Number]), which is its fixed one only if it has no code to work it out by
 	"model.count.fixed": func(c reflect.Value) bool { return c.FieldByName("of").IsNil() },
 	// [model.TriggeredAbility.Zones] is its stated zones, if there are

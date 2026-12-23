@@ -152,6 +152,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	g := mustCloningGame(t, chooser)
 	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
 	mustDivideTwoAttackersDamage(t, mustCloningGame(t, chooser))
+	emblem := mustCloningGame(t, chooser)
+	mustGetAnEmblem(t, emblem)
+	chooser.compare(emblem, "a player has an emblem")
 
 	reported := map[string]bool{}
 	for _, c := range chooser.compared {
@@ -176,6 +179,20 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 		if _, ok := chooser.fields[field]; !ok {
 			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
 		}
+	}
+}
+
+// mustGetAnEmblem has player 0 activate the −7 of Liliana, the Last Hope, and lets it resolve.
+func mustGetAnEmblem(t *testing.T, g *Game) {
+	t.Helper()
+
+	walker := PutOntoBattlefield(g, 0, "Liliana, the Last Hope")
+	PutCounters(g, walker, model.CounterKindLoyalty, 7)
+	if err := g.ActivateAbility(0, walker, 2, CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Liliana, −7) returned unexpected error: %v", err)
+	}
+	for len(g.Stack()) > 0 {
+		g.PassPriority()
 	}
 }
 

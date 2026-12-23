@@ -13,6 +13,7 @@ type replacementPort Game
 func (g *replacementPort) Kept() *replacement.Before     { return g.batch.Before() }
 func (g *replacementPort) Keep(b *replacement.Before)    { g.batch.KeepBefore(b) }
 func (g *replacementPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
+func (g *replacementPort) Emblems() []model.ObjectID     { return g.objects.Emblems() }
 
 func (g *replacementPort) AppendResolutions(rs []replacement.Scoped) []replacement.Scoped {
 	return g.effects.AppendReplacements(rs)

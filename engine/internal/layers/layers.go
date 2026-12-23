@@ -45,23 +45,23 @@ type derived struct {
 }
 
 // Summary tells, for a generation, which of the layers' and the triggers' work can be skipped, as nothing in the game calls for it.
-// Each part is deduced from the battlefield and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
+// Each part is deduced from the battlefield, the emblems and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
 // is counted as what it is now, and nothing keeps a count by hand.
 type Summary struct {
-	// Layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield may affect,
+	// Layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield and of the emblems may affect,
 	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Layers.CharacteristicsIn]): only what applies to an object
 	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; the game's checks compare it with the table.
 	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
 	// -benchmem -benchtime 8x -cpu 1, per op: BenchmarkActionsMidGame went from 1,693 to 645 allocs, BenchmarkGame/no_clones from 305,290 to 157,762.
 	Layered model.ZoneSet
-	// Control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield
+	// Control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield or of an emblem
 	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Layers.Controller] reads no layer.
 	Control bool
 	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
-	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (triggering's possibleSources).
+	// those a resolution's effect grants, a static ability of a permanent on the battlefield or of an emblem, or the alternative cost such a permanent was cast for (triggering's possibleSources).
 	GrantedTriggers model.EventKinds
-	// Activations are the zones in which an activated ability an effect may grant functions (613.1f, 113.6): a resolution's effect, or a static ability of a permanent
+	// Activations are the zones in which an activated ability an effect may grant functions (613.1f, 113.6): a resolution's effect, or a static ability of an emblem or of a permanent
 	// on the battlefield ([cardtext.Face].GrantsActivations). [Layers.MayHaveActivation] reads it.
 	Activations model.ZoneSet
 }
@@ -80,7 +80,7 @@ func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 
 // Changed tells the layers that something they read of the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
 // and the game settles what the rules make of the change at once (engine's event batch), as the count differs from the one it last settled at ([Layers.Changes]).
-// What the layers read of the battlefield changes only where this is called: a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
+// What the layers read of the battlefield changes only where this is called: an emblem put into the command zone, a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
 // another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended,
 // a player getting poison counters, a player leaving the game, whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first. A [model.Continuous] reads nothing else.
 // Control is one of the continuous effects it reads: it changes with them.
@@ -106,7 +106,7 @@ func (l *Layers) Changes() int { return l.changes }
 // modified by the continuous effects applying to it and by its counters, in layers (613.1); see [Layers.applyLayers].
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
-// A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield
+// A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield, or an emblem,
 // has one that applies in a layer to an object in the zone of this one ([Summary].Layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
 // [Layers.BattlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
@@ -152,7 +152,7 @@ func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c
 	*c = *RowOf(l.TableIn(g, id, st), id).Characteristics
 }
 
-// Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent applies in a layer
+// Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent or an emblem applies in a layer
 // in its zone ([Summary].Layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
 	return l.computedAlone(g, g.Object(id), st)
@@ -289,22 +289,24 @@ func (l *Layers) summarize(g interface {
 		s.GrantedTriggers |= p.GrantsTriggers
 		s.Activations |= p.GrantsActivations
 	}
-	for _, id := range g.Battlefield() {
-		o := g.Object(id)
-		f := o.faceUp()
-		s.Layered |= f.LayeredReach
-		s.Control = s.Control || f.Controls
-		s.GrantedTriggers |= f.GrantsTriggers
-		s.Activations |= f.GrantsActivations
-		if p := o.Becomes; p != nil {
-			s.GrantedTriggers |= p.GrantsTriggers
+	for _, ids := range [...][]model.ObjectID{g.Battlefield(), g.Emblems()} {
+		for _, id := range ids {
+			o := g.Object(id)
+			f := o.faceUp()
+			s.Layered |= f.LayeredReach
+			s.Control = s.Control || f.Controls
+			s.GrantedTriggers |= f.GrantsTriggers
+			s.Activations |= f.GrantsActivations
+			if p := o.Becomes; p != nil {
+				s.GrantedTriggers |= p.GrantsTriggers
+			}
 		}
 	}
 	return s
 }
 
-// BattlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, with the layers applied
-// (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
+// BattlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, then of the emblems,
+// whose static abilities apply from the command zone (114.4), with the layers applied (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
 //
 // It is computed once for each generation, that is until something the layers read of the battlefield changes ([Layers.Changed]):
 // what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
@@ -329,7 +331,7 @@ func (l *Layers) BattlefieldLayers(g game) []Row {
 // OwnState returns the state the object is in.
 func (l *Layers) OwnState(g board, id model.ObjectID) ObjectState { return g.Object(id).ObjectState }
 
-// TableIn returns the table of the characteristics of the permanents on the battlefield, then of the object id in the state, with the layers applied (613.1),
+// TableIn returns the table of the characteristics of the permanents on the battlefield and the emblems, then of the object id in the state, with the layers applied (613.1),
 // computed afresh.
 func (l *Layers) TableIn(g tableGame, id model.ObjectID, st ObjectState) []Row {
 	return l.tableWith(g, []model.ObjectID{id}, func(o model.ObjectID) ObjectState {
@@ -340,7 +342,7 @@ func (l *Layers) TableIn(g tableGame, id model.ObjectID, st ObjectState) []Row {
 	})
 }
 
-// Table returns the table of the characteristics of the permanents on the battlefield and the other objects, each in the state it is in, with the layers applied (613.1),
+// Table returns the table of the characteristics of the permanents on the battlefield, the emblems and the other objects, each in the state it is in, with the layers applied (613.1),
 // computed afresh.
 func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
 	return l.tableWith(g, others, func(id model.ObjectID) ObjectState { return l.OwnState(g, id) })
@@ -348,7 +350,7 @@ func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
 
 // tableWith is [Layers.Table] with each object in the state stateOf gives it.
 func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(model.ObjectID) ObjectState) []Row {
-	ids := slices.Clone(g.Battlefield())
+	ids := slices.Concat(g.Battlefield(), g.Emblems())
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)

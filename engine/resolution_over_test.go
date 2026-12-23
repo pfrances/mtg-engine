@@ -107,6 +107,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		[]model.LibraryPosition{model.LibraryPositionBottom},
 		model.Numbers{},
 		token,
+		model.NewEmblem("", model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {}))),
 		[]model.ObjectID{id},
 		[]model.PlayerID{0, 1},
 		[]model.Recipient{model.RecipientPlayer(1), model.RecipientObject(creature)},
