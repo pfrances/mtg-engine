@@ -304,7 +304,7 @@ func unfold() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: "Unfold",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+				ctx.PutOntoBattlefield(model.Entering{}, ctx.Hand(ctx.You(), model.ObjectFilter{})...)
 			})},
 		},
 	})

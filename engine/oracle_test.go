@@ -818,7 +818,7 @@ func act(ctx model.Ctx, id model.ObjectID) {
 	ctx.GetCounters(model.CounterKindPoison, 1, ctx.You())
 	ctx.Proliferate()
 	ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
-	ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+	ctx.PutOntoBattlefield(model.Entering{}, ctx.Hand(ctx.You(), model.ObjectFilter{})...)
 	ctx.ReturnToHand(ctx.Permanents(model.ObjectFilter{})...)
 	ctx.SacrificeChosen(1, model.ObjectFilter{}, ctx.You())
 	ctx.Exile(id)

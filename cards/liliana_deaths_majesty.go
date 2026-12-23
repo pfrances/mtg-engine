@@ -11,7 +11,7 @@ func lilianaDeathsMajesty() *model.OracleCard {
 				ctx.Mill(2, ctx.You())
 			})),
 			model.LoyaltyAbility(-3, model.On(model.TargetCardIn(model.ZoneGraveyard, youOwn(creature())), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.PutOntoBattlefieldThatIs([]model.Mod{model.AddSubtypes{Subtypes: zombie}}, targets...)
+				ctx.PutOntoBattlefield(model.Entering{ThatIs: []model.Mod{model.AddSubtypes{Subtypes: zombie}}}, targets...)
 			})),
 			model.LoyaltyAbility(-7, model.Do(func(ctx model.Ctx) {
 				ctx.Destroy(ctx.Permanents(nonZombie(creature()))...)

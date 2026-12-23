@@ -5,7 +5,7 @@ import "mtg-engine/model"
 func supernaturalStamina() *model.OracleCard {
 	returns := model.WheneverThat(model.Dies(model.This()), model.DoThat(func(ctx model.Ctx, died model.List[model.LeftZone]) {
 		if left, ok := died.First(); ok {
-			ctx.PutOntoBattlefieldUnder(ctx.Object(left.Became).Owner, true, left.Became)
+			ctx.PutOntoBattlefield(model.Entering{Under: model.OwnersControl{}, Tapped: true}, left.Became)
 		}
 	}))
 	return model.Instant(face("Supernatural Stamina", model.CopiableValues{

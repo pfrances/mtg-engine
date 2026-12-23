@@ -219,7 +219,7 @@ func TestRule800_4b_ACardPutOntoTheBattlefieldUnderAPlayerWhoLeftStaysWhereItIs(
 	t.Parallel()
 
 	var card model.ObjectID
-	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, card) })
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(1)}, card) })
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	card = g.Graveyard(0)[0]
 	mustLose(t, g, 1)

@@ -270,6 +270,25 @@ func TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns(t *
 	}
 }
 
+// TestRule110_2a_SupernaturalStaminaReturnsTheCreatureUnderItsOwnersControl checks 110.2a: Grizzly Bears that player 1 owns and player 0 controls, having gained
+// "return it to the battlefield tapped under its owner's control", are sacrificed, and return under player 1's control although the ability is player 0's.
+func TestRule110_2a_SupernaturalStaminaReturnsTheCreatureUnderItsOwnersControl(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	theirs := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack)
+	mustResolveStack(t, g)
+
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{bears}}, model.ColorBlack)
+	mustResolveStack(t, g)
+
+	if _, ok := hasCardNamed(g, g.Permanents(1), "Grizzly Bears"); !ok {
+		t.Errorf("Permanents(1) = %q, Permanents(0) = %q, want Grizzly Bears returned to player 1", permanentNames(g, 1), permanentNames(g, 0))
+	}
+}
+
 // TestRule613_1f_EarthbindGainsAnAbilityThatTakesFlyingFromWhatItEnchants checks 613.1f, 604.2, 603.4, 613.7: Earthbind enters enchanting player 1's Archangel Avacyn, who flies,
 // so its ability deals her 2 damage and Earthbind gains "Enchanted creature loses flying", a static ability whose effect applies at once.
 // Rune of Flight, attached to her afterwards, is later: she flies again.

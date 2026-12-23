@@ -91,7 +91,7 @@ func eerieUltimatum() *model.OracleCard {
 					}
 					chosen, names[ctx.Object(id).Name] = append(chosen, id), true
 				}
-				ctx.PutOntoBattlefield(chosen...)
+				ctx.PutOntoBattlefield(model.Entering{}, chosen...)
 			})},
 		},
 	}))

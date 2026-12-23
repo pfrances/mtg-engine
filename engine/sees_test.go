@@ -45,7 +45,9 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
 	welcome := model.Sorcery(model.CopiableValues{Name: "Welcome",
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(ctx.Hand(ctx.You(), model.ObjectFilter{})...) })},
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.PutOntoBattlefield(model.Entering{}, ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+			})},
 		},
 	})
 	cfg, decks := testConfig(t, greeter, welcome)
@@ -180,7 +182,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 	misuse := model.Sorcery(model.CopiableValues{Name: "Misuse",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.PutOntoBattlefield(ids...)
+				ctx.PutOntoBattlefield(model.Entering{}, ids...)
 				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ids...)
 				counters = 0
 				for _, id := range ids {

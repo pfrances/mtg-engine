@@ -154,7 +154,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		ctx.LoseLife(1, 2, 4)
 		ctx.GetCounters(model.CounterKindPoison, 1, 2, 4)
 		ctx.Damage(ctx.Source(), 1, model.RecipientPlayers(2, 4)...)
-		ctx.PutOntoBattlefieldUnder(2, false, dead)
+		ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(2)}, dead)
 		ctx.Scry(1, 1)
 		ctx.Surveil(2, 1)
 		ctx.LookAtTop(1, 1)
