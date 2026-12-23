@@ -273,7 +273,7 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	bolt := instant("Bolt", model.On(model.PlayerOr(model.TargetAPlayer(), anyPermanent()), func(_ model.Ctx, legal []model.Recipient) { hit = legal }))
 	taunt := instant("Taunt", model.On(model.TargetOpponent(), func(model.Ctx, []model.PlayerID) {}))
 	raise := instant("Raise", model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
-		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
+		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(model.Entering{}, ids...) }))
 	stifler := testCreature("Stifler", model.Whenever(model.Proliferate(model.You()), model.On(model.TargetAbility(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})))
 	proliferate := instant("Progress", model.Do(model.Ctx.Proliferate))
 	g := mustNewMainPhaseWith(t, nil, bolt, taunt, raise, stifler, proliferate)

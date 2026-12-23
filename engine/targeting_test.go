@@ -101,7 +101,7 @@ func TestRule115_1_ACardInExileCanBeTargeted(t *testing.T) {
 	t.Parallel()
 
 	recall := instant("Recall", model.On(model.TargetCardIn(model.ZoneExile, model.ObjectFilter{}),
-		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
+		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(model.Entering{}, ids...) }))
 	g := mustNewMainPhaseWith(t, nil, recall)
 	giant := model.TargetObject(exiled(g, 1, "Hill Giant"))
 	card := engine.PutInHand(g, 0, "Recall")[0]

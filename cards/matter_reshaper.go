@@ -13,7 +13,7 @@ func matterReshaper() *model.OracleCard {
 					return
 				}
 				if card := ctx.Object(top[0]); card.Types.IsPermanent() && card.ManaValue() <= 3 && ctx.May(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}) {
-					ctx.PutOntoBattlefield(top...)
+					ctx.PutOntoBattlefield(model.Entering{}, top...)
 					return
 				}
 				ctx.PutIntoHand(top...)

@@ -11,7 +11,7 @@ func openTheVaults() *model.OracleCard {
 				for _, p := range ctx.Players() {
 					cards = append(cards, ctx.Graveyard(p, artifactOrEnchantment)...)
 				}
-				ctx.PutOntoBattlefieldUnderOwners(cards...) // an Aura with nothing to enchant stays in its graveyard (303.4g)
+				ctx.PutOntoBattlefield(model.Entering{Under: model.OwnersControl{}}, cards...) // an Aura with nothing to enchant stays in its graveyard (303.4g)
 			})},
 		},
 	}))

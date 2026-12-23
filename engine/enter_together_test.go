@@ -123,7 +123,7 @@ func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCount
 
 	var servant model.ObjectID
 	var asked []model.PlayerID
-	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, servant) })))
+	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(1)}, servant) })))
 	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c.Player)
@@ -156,7 +156,7 @@ func TestRule614_17d_ARuleKeepsCountersOffAPermanentAsItWouldExist(t *testing.T)
 	t.Parallel()
 
 	var card model.ObjectID
-	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, card) })), chainbreaker())
+	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(1)}, card) })), chainbreaker())
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Melira, Sylvok Outcast")

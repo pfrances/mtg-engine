@@ -97,7 +97,7 @@ func TestChecksReplayTellsWhatIsntDeterministic(t *testing.T) {
 			if n%2 == 0 {
 				slices.Reverse(ids)
 			}
-			ctx.PutOntoBattlefield(ids...)
+			ctx.PutOntoBattlefield(model.Entering{}, ids...)
 		}, want: true},
 	}
 	for _, tc := range tests {

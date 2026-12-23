@@ -138,21 +138,9 @@ type Ctx interface {
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
-	// PutOntoBattlefield puts the cards onto the battlefield under your control; a permanent isn't one that can be. Here and in the other PutOntoBattlefield instructions,
-	// the order of ids doesn't decide the timestamps of the permanents: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m).
-	PutOntoBattlefield(ids ...ObjectID) []LeftZone
-	// PutOntoBattlefieldUnder is PutOntoBattlefield under the control of the player, as "its controller puts it onto the battlefield" says, tapped if asked.
-	PutOntoBattlefieldUnder(p PlayerID, tapped bool, ids ...ObjectID) []LeftZone
-	// PutOntoBattlefieldUnderOwners is PutOntoBattlefield under the control of each card's owner, as "under their owners' control" says.
-	PutOntoBattlefieldUnderOwners(ids ...ObjectID) []LeftZone
-	// PutOntoBattlefieldTapped is PutOntoBattlefield for the cards to enter tapped (110.5b): they are seen so as they enter.
-	PutOntoBattlefieldTapped(ids ...ObjectID) []LeftZone
-	// PutOntoBattlefieldThatIs is PutOntoBattlefield with the continuous effect that says the permanents put "[are] [characteristic]", "[have] [characteristic]" or don't have one (611.2e):
-	// "That creature is a black Zombie in addition to its other colors and types." The effect applies simultaneously with their entering (611.2e), so what triggers
-	// on their entering sees them with it (611.3c), and the effects of their own static abilities have an earlier timestamp (613.7n). Its modifications, with fixed values as [Ctx.Create]'s,
-	// are about the permanents put, it lasts until the end of the game (611.2a), and its "you" is the controller of what resolves.
-	// What "becomes [characteristic]" or "gains [an ability]" applies once the permanent is on the battlefield (611.2e): that is [Ctx.Create], after the permanent is put.
-	PutOntoBattlefieldThatIs(mods []Mod, ids ...ObjectID) []LeftZone
+	// PutOntoBattlefield puts the cards onto the battlefield, as how says of them; a permanent isn't one that can be. The order of ids doesn't decide
+	// the timestamps of the permanents: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m).
+	PutOntoBattlefield(how Entering, ids ...ObjectID) []LeftZone
 	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.
 	// A search for a card with a stated quality may find none even if the library holds one (701.23b), and one for any card finds one if there is any (701.23d).
 	Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool)

@@ -125,7 +125,7 @@ func triumphantReckoningCard() *model.OracleCard {
 		Oracle: "Return all artifact, enchantment, and planeswalker cards from your graveyard to the battlefield.",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.PutOntoBattlefield(ctx.Graveyard(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment, model.CardTypePlaneswalker)})...)
+				ctx.PutOntoBattlefield(model.Entering{}, ctx.Graveyard(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment, model.CardTypePlaneswalker)})...)
 			})},
 		},
 	})

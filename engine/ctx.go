@@ -455,48 +455,30 @@ func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.Obj
 	counters.PutAll((*countersPort)(r.g), proposed)
 }
 
-func (r *resolution) PutOntoBattlefield(ids ...model.ObjectID) []model.LeftZone {
-	return r.putOntoBattlefield(ids, false)
-}
-
-func (r *resolution) PutOntoBattlefieldTapped(ids ...model.ObjectID) []model.LeftZone {
-	return r.putOntoBattlefield(ids, true)
-}
-
-func (r *resolution) PutOntoBattlefieldUnder(p model.PlayerID, tapped bool, ids ...model.ObjectID) []model.LeftZone {
-	if !r.g.players.InGame(p) {
-		return nil
-	}
-	return r.putOntoBattlefieldUnder(p, ids, tapped)
-}
-
-func (r *resolution) PutOntoBattlefieldUnderOwners(ids ...model.ObjectID) []model.LeftZone {
-	return r.putOntoBattlefieldUnderEach(ids, r.g.objects.Owner, false)
-}
-
-// PutOntoBattlefieldThatIs creates the effect in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
+// PutOntoBattlefield puts the cards onto the battlefield, under the control and tapped as how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
+// The effect is created in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForMove]):
 // those that read a permanent as it would exist, as Master Biomancer's reads whether it would be a creature, don't see what an effect of a type, Liliana, Death's Majesty's,
 // makes it; all she puts onto the battlefield are creature cards already.
-func (r *resolution) PutOntoBattlefieldThatIs(mods []model.Mod, ids ...model.ObjectID) []model.LeftZone {
+func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectID) []model.LeftZone {
+	under := func(model.ObjectID) model.PlayerID { return r.you }
+	switch control := how.Under.(type) {
+	case model.ControlOf:
+		under = func(model.ObjectID) model.PlayerID { return model.PlayerID(control) }
+	case model.OwnersControl:
+		under = r.g.objects.Owner
+	}
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))
-	put := r.putOntoBattlefield(ids, false)
-	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: mods}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
+	put := r.putOntoBattlefieldUnderEach(ids, under, how.Tapped)
+	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: how.ThatIs}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
-}
-
-func (r *resolution) putOntoBattlefield(ids []model.ObjectID, tapped bool) []model.LeftZone {
-	return r.putOntoBattlefieldUnder(r.you, ids, tapped)
-}
-
-func (r *resolution) putOntoBattlefieldUnder(p model.PlayerID, ids []model.ObjectID, tapped bool) []model.LeftZone {
-	return r.putOntoBattlefieldUnderEach(ids, func(model.ObjectID) model.PlayerID { return p }, tapped)
 }
 
 // putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
+// One that would be under the control of a player who has left stays where it is (800.4b), APNAP order having no place for it.
 // They enter in that order, in one event: each controller makes all the choices of how theirs enter, the counters they enter with included (614.1c, 122.6, 616.2),
 // before the next controller makes any (101.4), and all of them before any has entered, so that none changes how another does (614.12, [zonechange.MoveInTurn]).
 func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under func(model.ObjectID) model.PlayerID, tapped bool) []model.LeftZone {
