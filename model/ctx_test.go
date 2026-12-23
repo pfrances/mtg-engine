@@ -12,6 +12,7 @@ type recordingCtx struct {
 
 	objects map[model.ObjectID]model.Object
 	paid    []model.ObjectID
+	pays    bool // whether a player asked to pay does
 
 	actions []string
 }
@@ -35,4 +36,19 @@ func (c *recordingCtx) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 
 func (c *recordingCtx) PutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
 	c.actions = append(c.actions, fmt.Sprintf("put %d counters of kind %d on %v", n, kind, ids))
+}
+
+func (c *recordingCtx) MayPayMana(p model.PlayerID, cost model.ManaCost) bool {
+	c.actions = append(c.actions, fmt.Sprintf("player %d may pay %d generic", p, cost.Generic))
+	return c.pays
+}
+
+func (c *recordingCtx) MayPayLife(p model.PlayerID, n int) bool {
+	c.actions = append(c.actions, fmt.Sprintf("player %d may pay %d life", p, n))
+	return c.pays
+}
+
+func (c *recordingCtx) Counter(ids ...model.ObjectID) []model.LeftZone {
+	c.actions = append(c.actions, fmt.Sprintf("counter %v", ids))
+	return nil
 }
