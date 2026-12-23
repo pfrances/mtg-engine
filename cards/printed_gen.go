@@ -254,6 +254,7 @@ func generatedNames() []string {
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
+		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
 		"The Ninth Doctor",
@@ -278,6 +279,7 @@ func generatedNames() []string {
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
 		"Vedalken Orrery",
+		"Veiled Crocodile",
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
 		"Void Winnower",
@@ -2254,6 +2256,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)"}, true
+	case "Tethered Griffin":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Tethered Griffin",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Griffin"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhen you control no enchantments, sacrifice this creature."}, true
 	case "Tezzeret's Gambit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Tezzeret's Gambit",
@@ -2441,6 +2452,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may cast spells as though they had flash."}, true
+	case "Veiled Crocodile":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Veiled Crocodile",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When a player has no cards in hand, if this permanent is an enchantment, it becomes a 4/4 Crocodile creature."}, true
 	case "Venerated Rotpriest":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Venerated Rotpriest",
@@ -4346,6 +4363,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
 		}, true
+	case "Tethered Griffin":
+		return printed{
+			Name: "Tethered Griffin", Layout: "normal",
+			Faces:         []string{"Tethered Griffin"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Tezzeret's Gambit":
 		return printed{
 			Name: "Tezzeret's Gambit", Layout: "normal",
@@ -4521,6 +4546,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Vedalken Orrery", Layout: "normal",
 			Faces:     []string{"Vedalken Orrery"},
 			ManaValue: 4,
+		}, true
+	case "Veiled Crocodile":
+		return printed{
+			Name: "Veiled Crocodile", Layout: "normal",
+			Faces:         []string{"Veiled Crocodile"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Venerated Rotpriest":
 		return printed{

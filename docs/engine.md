@@ -36,7 +36,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
 - `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.
 - `ending` (104): imports `model` alone.
-- `eventbatch` (603.2, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
+- `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `leaving` (800.4a, 800.4c): imports `layers`, `objects`.
 - `libraries` (121, 401.4, 401.7, 701.23-24): imports `choosing`, `layers`, `objects`.
 - `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.

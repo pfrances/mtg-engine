@@ -47,6 +47,14 @@ func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Ability {
 }
 func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
 
+func (g *triggersPort) Stack() []model.ObjectID { return g.objects.Stack() }
+func (g *triggersPort) Source(id model.ObjectID) model.ObjectID {
+	return g.objects.Object(id).Source
+}
+func (g *triggersPort) Ability(id model.ObjectID) objects.OnStack {
+	return g.objects.Object(id).Ability()
+}
+
 func (g *triggersPort) XOf(id model.ObjectID) int { return g.objects.Object(id).Cast().X }
 func (g *triggersPort) PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID {
 	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)

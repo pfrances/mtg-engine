@@ -244,6 +244,7 @@ Sylvia Brightspear
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
 The Ninth Doctor
@@ -268,6 +269,7 @@ Typhoid Rats
 Valentin, Dean of the Vein
 Vampire Nighthawk
 Vedalken Orrery
+Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
 Void Winnower

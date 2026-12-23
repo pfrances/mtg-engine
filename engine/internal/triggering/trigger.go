@@ -19,7 +19,7 @@ type Triggered struct {
 	triggering *model.Triggering // what this triggering determined; nil for an ability the engine itself puts on the stack
 }
 
-// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for an ability the engine itself puts on the stack.
+// Causes returns the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for a state trigger (603.8) or an ability the engine itself puts on the stack.
 func (t Triggered) Causes() []model.Event {
 	if t.triggering == nil {
 		return nil

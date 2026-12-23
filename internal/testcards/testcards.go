@@ -78,6 +78,7 @@ func All() []*model.OracleCard {
 		wallOfOmens(),
 		bloodrockCyclops(),
 		disruptDecorum(),
+		tetheredGriffin(),
 	}
 }
 
@@ -1100,6 +1101,27 @@ func disruptDecorum() *model.OracleCard {
 		Oracle:   "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Goad(ctx.Permanents(notYours)...) })},
+		},
+	})
+}
+
+func tetheredGriffin() *model.OracleCard {
+	noEnchantment := func(v model.View) bool {
+		return len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment), Controller: model.You()})) == 0
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Tethered Griffin",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Griffin"),
+		Power:     2,
+		Toughness: 3,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nWhen you control no enchantments, sacrifice this creature.",
+		Abilities: []model.Ability{
+			model.Whenever(model.State(noEnchantment), model.Do(func(ctx model.Ctx) {
+				ctx.SacrificeChosen(1, model.ObjectFilter{This: true}, ctx.You())
+			})).Paragraph(2),
 		},
 	})
 }

@@ -224,7 +224,8 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 }
 
 // TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne checks that a game that checks its cards' data tells, as a resolving spell creates it, of a delayed triggered ability that lacks
-// its trigger event and its effect, which no catalog could check, and doesn't create it (603.7) (#248).
+// its trigger event and its effect, or is a state trigger, which the engine checks on objects' abilities alone.
+// A catalog could check neither, and the game doesn't create it (603.7, 603.8) (#248).
 func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 	t.Parallel()
 
@@ -234,6 +235,9 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 	}{
 		"fits":  {ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
 		"empty": {ability: model.TriggeredAbility{}, want: true},
+		"a state trigger": {
+			ability: model.Whenever(model.State(func(model.View) bool { return true }), model.Do(func(model.Ctx) {})), want: true,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

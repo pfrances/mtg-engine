@@ -113,8 +113,11 @@ func (a TriggeredAbility) String() string { return a.text }
 // Keyword returns the keyword ability it is (702.1), [KeywordWard] for one [Ward] or [WardPayLife] returns; 0 for one that is no keyword.
 func (a TriggeredAbility) Keyword() Keyword { return a.keyword }
 
-// Kinds returns the kinds of events it can trigger on.
+// Kinds returns the kinds of events it can trigger on; [EventKindState] alone for a state trigger, which no event triggers (603.8).
 func (a TriggeredAbility) Kinds() EventKinds { return a.kinds }
+
+// IsStateTrigger reports whether it is a state trigger (603.8), one [State] is the trigger condition of.
+func (a TriggeredAbility) IsStateTrigger() bool { return a.kinds == EventKindState }
 
 // Zones returns the zones it functions in; the empty set is where abilities usually do (113.6).
 func (a TriggeredAbility) Zones() ZoneSet {
@@ -128,7 +131,7 @@ func (a TriggeredAbility) Zones() ZoneSet {
 // its modes and instances of the word "target", which are those of each time it triggers, but for what can be chosen for them and how many are.
 func (a TriggeredAbility) Announcement() Announcement { return a.sample.announcement }
 
-// Triggers returns each time it triggers on the events of the batch (603.2c), before its "if" clause is checked.
+// Triggers returns each time it triggers on the events of the batch (603.2c), or, for a state trigger, the one time its state holds (603.8), before its "if" clause is checked.
 func (a TriggeredAbility) Triggers(v View, b Batch) []Triggering { return a.triggers(v, b) }
 
 // failing returns it with why it isn't one, unless a reason is already known.
@@ -162,10 +165,10 @@ func (t *Triggering) Check() error {
 	return nil
 }
 
-// First returns the index in the batch of the first event that caused it.
+// First returns the index in the batch of the first event that caused it; 0 for a state trigger (603.8), which none does.
 func (t *Triggering) First() int { return t.first }
 
-// Causes returns the events that caused the ability to trigger (603.2d), at least one.
+// Causes returns the events that caused the ability to trigger (603.2d), at least one, or none for a state trigger (603.8).
 func (t *Triggering) Causes() []Event { return slices.Clone(t.causes) }
 
 // If reports whether the condition of the intervening "if" clause holds (603.4); true without one.

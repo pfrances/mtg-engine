@@ -1,9 +1,10 @@
 // Package triggering keeps the abilities that trigger on what happens (603): it finds those a batch of events triggers, the delayed and reflexive ones included,
-// and puts those waiting on the stack the next time a player would receive priority. It asks the game for each thing that is another's, through the interfaces it declares.
+// and those the state of the game does (603.8), and puts those waiting on the stack the next time a player would receive priority. It asks the game for each thing that is another's, through the interfaces it declares.
 package triggering
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -235,6 +236,9 @@ func (ta *Abilities) CreateDelayed(g creating, source model.ObjectID, controller
 // checked or not; if the game checks cards (engine's Checks.Cards), it tells why one isn't.
 func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.TriggeredAbility) bool {
 	err := a.Check()
+	if err == nil && a.IsStateTrigger() {
+		err = errors.New("a state trigger, which the engine checks on objects' abilities alone") // 603.8
+	}
 	if err != nil && g.ChecksCards() {
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
 	}
@@ -264,18 +268,8 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 	if len(events) == 0 {
 		return nil
 	}
-	var found []foundTrigger
 	b := batch{events: events, kinds: model.KindsOf(events...)}
-	for _, s := range ta.possibleSources(g, &b) {
-		for i, ab := range g.Abilities(s.id) {
-			a, ok := ab.Def.(*cardtext.TriggeredDef)
-			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
-				continue
-			}
-			t := pendingTrigger{Source: s.id, Ability: i, controller: g.Controller(s.id), ability: a}
-			found = append(found, ta.triggers(g, &b, s, t, a.Ability)...)
-		}
-	}
+	found := ta.triggeredBySources(g, &b)
 	found = append(found, ta.triggerDelayed(g, &b)...)
 	if len(found) == 0 {
 		return nil
@@ -293,10 +287,32 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 		next[f.event]++
 	}
 	for i := range triggered {
-		ta.triggerings++
-		triggered[i].ID = ta.triggerings
+		ta.number(&triggered[i])
 	}
 	return triggered
+}
+
+// triggeredBySources returns the triggerings on the batch of the abilities of the objects that exist, not the delayed ones,
+// by source then ability: those that can trigger on its kinds of events and function where the source is (113.6). They have yet to be numbered ([Abilities.number]).
+func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
+	var found []foundTrigger
+	for _, s := range ta.possibleSources(g, b) {
+		for i, ab := range g.Abilities(s.id) {
+			a, ok := ab.Def.(*cardtext.TriggeredDef)
+			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
+				continue
+			}
+			t := pendingTrigger{Source: s.id, Ability: i, controller: g.Controller(s.id), ability: a}
+			found = append(found, ta.triggers(g, b, s, t, a.Ability)...)
+		}
+	}
+	return found
+}
+
+// number gives the triggering its ID, which tells it from the others (603.2c).
+func (ta *Abilities) number(t *pendingTrigger) {
+	ta.triggerings++
+	t.ID = ta.triggerings
 }
 
 // triggers returns the ability of a card, a, once for each time it triggers on the events of the batch its source sees (603.2c)
@@ -347,7 +363,7 @@ func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 }
 
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
-// in the order they became objects. It looks only through the zones where one of the game's cards has such an ability,
+// in the order they became objects. For the state triggers, the batch has no event and their kind alone ([Abilities.CollectStateTriggers]). It looks only through the zones where one of the game's cards has such an ability,
 // and not through hands and libraries: engine's NewCatalog rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
 // On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [layers.Summary] of the generation counts them (613.1f).
 //
@@ -439,7 +455,7 @@ func (ta *Abilities) recomputeSources(g sourceRecomputing, b *batch, sources []p
 		}
 		for _, ab := range r.Characteristics.Abilities {
 			if a, ok := ab.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(model.ZoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
-				g.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", layers.ErrRecomputed, r.ID, r.Characteristics.Name))
+				g.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on what is checked and isn't one", layers.ErrRecomputed, r.ID, r.Characteristics.Name))
 				return
 			}
 		}

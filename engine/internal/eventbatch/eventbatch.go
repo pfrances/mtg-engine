@@ -1,6 +1,6 @@
 // Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
-// and settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
-// attachments to what left (701.3d) and what a player who left controls (800.4c). It asks the game for each thing that is another's, through the interfaces it declares.
+// settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
+// attachments to what left (701.3d) and what a player who left controls (800.4c), and then has the state triggers checked (603.8). It asks the game for each thing that is another's, through the interfaces it declares.
 package eventbatch
 
 import (
@@ -14,9 +14,10 @@ type unwinding interface {
 	Unwinding() bool
 }
 
-// triggering is how the events of a batch are checked for the triggered abilities they trigger (603.2).
+// triggering is how the events of a batch, then the state of the game, are checked for the triggered abilities they trigger (603.2, 603.8).
 type triggering interface {
 	CollectTriggered(events []model.Event)
+	CollectStateTriggers()
 }
 
 // attachments is what becomes of what was attached to a permanent that left (701.3d).
@@ -149,6 +150,9 @@ func (b *Batch) End(g closing) {
 // The battlefield as the batch's replacement effects read it ([Batch.KeepBefore]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 //
+// Once settled, the game is checked for the state triggers (603.8), so that one triggers as soon as its state holds, to be put on the stack as the others are.
+// TODO(#471): a change no batch closes on, such as to a life total, is seen only by the next batch that does.
+//
 // It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
 func (b *Batch) close(g closing) {
 	if g.Unwinding() {
@@ -165,7 +169,8 @@ func (b *Batch) close(g closing) {
 		}
 		b.settle(g)
 	}
-	b.before = nil // a batch that recorded no event read its replacements too
+	g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
+	b.before = nil           // a batch that recorded no event read its replacements too
 	b.simultaneousDepth--
 }
 

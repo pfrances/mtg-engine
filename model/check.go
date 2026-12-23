@@ -631,6 +631,10 @@ func (a TriggeredAbility) check() error {
 	if a.triggers == nil {
 		return errors.New("none")
 	}
+	if a.IsStateTrigger() && a.sample.announcement.choosesAsPut() {
+		// It would be removed from the stack and trigger again, for ever, with nothing to choose (603.3c-d, 603.8), a loop the engine doesn't end in a draw (104.4b).
+		return errors.New("a state trigger with targets or modes")
+	}
 	return a.sample.check()
 }
 
