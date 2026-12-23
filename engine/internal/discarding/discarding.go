@@ -5,7 +5,6 @@ package discarding
 
 import (
 	"math/rand/v2"
-	"slices"
 
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
@@ -35,9 +34,8 @@ func Cards(g cardDiscarding, ids ...model.ObjectID) []model.LeftZone {
 	return discarded
 }
 
-// choosingCards is what a player's choosing the cards they discard asks (701.9b).
+// choosingCards is what a player's choosing the cards to discard asks (701.9b).
 type choosingCards interface {
-	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
 	Choose(c choosing.Choice) []choosing.Option
 }
 
@@ -47,41 +45,51 @@ type picking interface {
 	Random() *rand.Rand // the game's random source
 }
 
+// instruction is what is asked of the spell or ability whose instruction has cards discarded.
+type instruction interface {
+	You() model.PlayerID // its controller (109.5)
+	// Hand returns the cards in the player's hand that match, in a slice of the caller's.
+	Hand(p model.PlayerID, f model.ObjectFilter) []model.ObjectID
+}
+
 // instructedDiscarding is what an instruction to discard asks.
 type instructedDiscarding interface {
 	picking
 	cardDiscarding
 }
 
-// Instructed has each of the players, in the order given, discard cards of their hand as how says, the spell or ability resolving having them: each picks theirs in turn,
-// then all of them are discarded at once (101.4, 608.2f). It returns what was discarded.
-func Instructed(g instructedDiscarding, players []model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.LeftZone {
+// Instructed has each of the players, in the order given, discard cards of their hand as how says, the spell or ability resolving, instr, having them:
+// the cards of each are picked in turn, then all of them are discarded at once (101.4, 608.2f). It returns what was discarded.
+func Instructed(g instructedDiscarding, instr instruction, players []model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.LeftZone {
 	var ids []model.ObjectID
 	for _, p := range players {
-		ids = append(ids, pick(g, p, how, resolving)...)
+		ids = append(ids, pick(g, instr, p, how, resolving)...)
 	}
 	return Cards(g, ids...)
 }
 
-// pick returns the cards of the player's hand that how has them discard: all of it if they hold no more than it says (609.3).
-func pick(g picking, p model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.ObjectID {
-	held := len(g.HandOf(p))
+// pick returns the cards of the player's hand that how has them discard: all of those that may be if they are no more than it says (609.3).
+func pick(g picking, instr instruction, p model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.ObjectID {
+	among := instr.Hand(p, how.Filter)
 	switch {
-	case how.Hand || how.N >= held:
-		return slices.Clone(g.HandOf(p))
+	case how.Hand || how.N >= len(among):
+		return among
 	case how.N <= 0:
 		return nil
 	case how.AtRandom:
-		hand := slices.Clone(g.HandOf(p))
-		g.Random().Shuffle(held, func(i, j int) { hand[i], hand[j] = hand[j], hand[i] })
-		return hand[:how.N]
+		g.Random().Shuffle(len(among), func(i, j int) { among[i], among[j] = among[j], among[i] })
+		return among[:how.N]
 	}
-	return choose(g, p, how.N, resolving)
+	chooser := p
+	if how.YouChoose {
+		chooser = instr.You() // in the game, as what resolves is theirs (800.4a)
+	}
+	return choose(g, chooser, among, how.N, resolving)
 }
 
-// choose has the player choose n cards of their hand to discard (701.9b).
-func choose(g choosingCards, p model.PlayerID, n int, about model.ObjectID) []model.ObjectID {
-	discard := choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: n, Most: n}
+// choose has the player choose n of the cards to discard (701.9b).
+func choose(g choosingCards, p model.PlayerID, among []model.ObjectID, n int, about model.ObjectID) []model.ObjectID {
+	discard := choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(among), Least: n, Most: n}
 	ids := make([]model.ObjectID, 0, n)
 	for _, o := range g.Choose(discard) {
 		ids = append(ids, o.Object)
@@ -93,6 +101,7 @@ func choose(g choosingCards, p model.PlayerID, n int, about model.ObjectID) []mo
 type handSizing interface {
 	choosingCards
 	cardDiscarding
+	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
 	MaximumHandSize(p model.PlayerID) model.HandSize
 }
 
@@ -107,5 +116,5 @@ func ToMaximumHandSize(g handSizing, p model.PlayerID) {
 	if size.NoMaximum || held <= size.Cards {
 		return
 	}
-	Cards(g, choose(g, p, held-size.Cards, 0)...)
+	Cards(g, choose(g, p, g.HandOf(p), held-size.Cards, 0)...)
 }

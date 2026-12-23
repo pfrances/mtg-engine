@@ -2,6 +2,7 @@ package engine_test
 
 // Careful Study: "Draw two cards, then discard two cards." Mind Rot: "Target player discards two cards."
 // Burning Inquiry: "Each player draws three cards, then discards three cards at random." Delirium Skeins: "Each player discards three cards."
+// Thoughtseize: "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life."
 
 import (
 	"slices"
@@ -189,4 +190,131 @@ func TestRule701_9b_CardsDiscardedAtRandomAreChosenByNoPlayer(t *testing.T) {
 	if !different {
 		t.Errorf("eight seeds all keep %q", first)
 	}
+}
+
+// TestRule609_3_ADiscardAtRandomOfEveryCardHeldPicksNothingAtRandom checks 609.3: players who hold no more cards than they are to discard at random
+// discard them all, in the same order whatever the game's seed.
+func TestRule609_3_ADiscardAtRandomOfEveryCardHeldPicksNothingAtRandom(t *testing.T) {
+	t.Parallel()
+
+	library := []string{"Grizzly Bears", "Hill Giant", "Forest"}
+	var first []string
+	for seed := range uint64(8) {
+		g := mustStartAt(t, engine.Config{Seed: seed}, discardStart("Burning Inquiry", nil, library, nil, library))
+
+		mustCastDiscardSpell(t, g, engine.CastChoices{})
+
+		got := names(g, g.Graveyard(1))
+		if seed == 0 {
+			first = got
+		}
+		if len(got) != 3 || !slices.Equal(got, first) {
+			t.Errorf("seed %d: Graveyard(1) = %q, want the 3 cards drawn, in the order %q of seed 0", seed, got, first)
+		}
+	}
+}
+
+// TestRule701_9b_AnotherPlayerChoosesWhichCardIsDiscarded checks 701.9b: Thoughtseize has its caster, not the player discarding, choose the card,
+// among the nonland cards of that player's hand, and that player discards it.
+func TestRule701_9b_AnotherPlayerChoosesWhichCardIsDiscarded(t *testing.T) {
+	t.Parallel()
+
+	asked := new([]engine.Choice)
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, thoughtseize()), Chooser: discardRecorder{asked: asked, pick: pickNamed("Hill Giant")}},
+		discardStart("Thoughtseize", nil, nil, []string{"Grizzly Bears", "Forest", "Hill Giant"}, nil))
+	hand := g.Hand(1)
+
+	mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
+
+	if len(*asked) != 1 {
+		t.Fatalf("%d discards were asked, want 1", len(*asked))
+	}
+	nonland := []model.ObjectID{hand[0], hand[2]}
+	if c := (*asked)[0]; c.Player != 0 || c.Least != 1 || c.Most != 1 || !slices.Equal(c.Options, objectOptions(nonland)) {
+		t.Errorf("the discard asked was %+v, want player 0 choosing 1 of the nonland cards %v", c, nonland)
+	}
+	if got, want := names(g, g.Graveyard(1)), []string{"Hill Giant"}; !slices.Equal(got, want) {
+		t.Errorf("Graveyard(1) = %q, want %q", got, want)
+	}
+	if got, want := names(g, g.Hand(1)), []string{"Grizzly Bears", "Forest"}; !slices.Equal(got, want) {
+		t.Errorf("Hand(1) = %q, want %q", got, want)
+	}
+}
+
+// TestRule609_3_AHandWithNoMoreCardsThatMayBeChosenThanAskedIsAskedNothing checks 609.3, 701.9b: of a hand with one nonland card, Thoughtseize has it discarded,
+// and of a hand of lands none, asking nothing either time.
+func TestRule609_3_AHandWithNoMoreCardsThatMayBeChosenThanAskedIsAskedNothing(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		hand, discarded []string
+	}{
+		{hand: []string{"Forest", "Hill Giant"}, discarded: []string{"Hill Giant"}},
+		{hand: []string{"Forest", "Island"}},
+	} {
+		asked := new([]engine.Choice)
+		g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, thoughtseize()), Chooser: discardRecorder{asked: asked}},
+			discardStart("Thoughtseize", nil, nil, tc.hand, nil))
+
+		mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
+
+		if len(*asked) != 0 || !slices.Equal(names(g, g.Graveyard(1)), tc.discarded) || g.Life(0) != 18 {
+			t.Errorf("holding %q: asked %v, Graveyard(1) = %q, Life(0) = %d, want no question, %q and 18",
+				tc.hand, *asked, names(g, g.Graveyard(1)), g.Life(0), tc.discarded)
+		}
+	}
+}
+
+// thoughtseize is the card. Nothing is revealed, as the engine has no hidden information to show.
+func thoughtseize() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Thoughtseize",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
+			ctx.Discard(model.Discarding{N: 1, Filter: model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}, YouChoose: true}, players...)
+			ctx.LoseLife(2, ctx.You())
+		})}},
+	})
+}
+
+// TestRule701_9b_OnlyTheCardsAnInstructionAllowsAreDiscarded checks 701.9a-b: an instruction to discard nonland cards leaves the lands in the hand,
+// whether it has all of the others discarded or one picked at random.
+func TestRule701_9b_OnlyTheCardsAnInstructionAllowsAreDiscarded(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		how  model.Discarding
+		want int
+	}{
+		{name: "all of them", how: model.Discarding{Hand: true}, want: 2},
+		{name: "one at random", how: model.Discarding{N: 1, AtRandom: true}, want: 1},
+	} {
+		spell := nonlandDiscard(tc.how)
+		for seed := range uint64(8) {
+			g := mustStartAt(t, engine.Config{Seed: seed, Catalog: mustCatalog(t, spell)},
+				discardStart("Nonland Discard", nil, nil, []string{"Grizzly Bears", "Forest", "Hill Giant"}, nil))
+
+			mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
+
+			if got := names(g, g.Graveyard(1)); len(got) != tc.want || slices.Contains(got, "Forest") {
+				t.Errorf("%s, seed %d: Graveyard(1) = %q, want %d of the nonland cards", tc.name, seed, got, tc.want)
+			}
+		}
+	}
+}
+
+// nonlandDiscard is a sorcery that has the target player discard nonland cards, as many and picked as how says.
+func nonlandDiscard(how model.Discarding) *model.OracleCard {
+	how.Filter = model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Nonland Discard",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
+			ctx.Discard(how, players...)
+		})}},
+	})
 }

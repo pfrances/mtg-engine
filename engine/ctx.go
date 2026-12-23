@@ -411,7 +411,7 @@ func (r *resolution) Discard(how model.Discarding, players ...model.PlayerID) []
 	if r.over {
 		return nil
 	}
-	return discarding.Instructed((*discardingPort)(r.g), r.g.players.APNAP(r.g.turn.Active(), players), how, r.object)
+	return discarding.Instructed((*discardingPort)(r.g), r, r.g.players.APNAP(r.g.turn.Active(), players), how, r.object)
 }
 
 func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
