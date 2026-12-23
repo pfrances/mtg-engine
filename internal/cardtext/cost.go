@@ -16,6 +16,8 @@ type Cost struct {
 	Tap bool
 	// SacrificeSelf reports whether the cost has its controller sacrifice the permanent whose ability it is: "Sacrifice [this]" (701.21a).
 	SacrificeSelf bool
+	// DiscardSelf reports whether the cost has its controller discard the card whose ability it is: "Discard this card" (701.9a).
+	DiscardSelf bool
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a); engine.Fixed and engine.ValueOfX for a caller of the engine.
 	Life Amount
 	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
@@ -37,7 +39,7 @@ type Cost struct {
 
 // costOf returns the cost the engine pays of what a card says it costs (118.1).
 func costOf(c model.Cost) Cost {
-	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
+	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, DiscardSelf: c.DiscardSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
 	if c.Sacrifice != nil {
 		cost.SacrificeN = model.SacrificeCost{N: 1, Filter: c.Sacrifice} // a spell's "sacrifice a [filter]" is sacrificed as "Sacrifice N [filter]" is (118.8)
 	}

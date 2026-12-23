@@ -32,6 +32,8 @@ type ActivatedDef struct {
 	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d); Loyalty whether it is a loyalty ability (606.2), which its controller activates as a sorcery
 	// and only if none of its permanent's loyalty abilities has been activated this turn (606.3).
 	SorcerySpeed, Loyalty bool
+	// Zones are the zones it functions in (113.6): the object whose ability it is must be in one of them for a player to activate it.
+	Zones model.ZoneSet
 	// keyword is the keyword ability it is (702.1); 0 for none.
 	keyword model.Keyword
 	// does is what it does as it resolves.
@@ -119,13 +121,22 @@ type Ability struct {
 	GrantedAt Timestamp
 }
 
+// activatedZones returns the zones an activated ability with the cost functions in (113.6): the hand for one that discards its card, a cost payable nowhere else (113.6j),
+// and the usual ones of its face for another.
+func activatedZones(c model.Cost, usual model.ZoneSet) model.ZoneSet {
+	if c.DiscardSelf {
+		return model.NewZoneSet(model.ZoneHand)
+	}
+	return usual
+}
+
 // compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
 		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage}
 	case model.ActivatedAbility:
-		return &ActivatedDef{Cost: costOf(a.Cost), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
+		return &ActivatedDef{Cost: costOf(a.Cost), Zones: activatedZones(a.Cost, usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
 		return &TriggeredDef{Ability: &a, Zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:

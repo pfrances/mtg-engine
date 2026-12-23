@@ -59,6 +59,7 @@ Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
+Dissenter's Deliverance
 Docent of Perfection
 Drana, Kalastria Bloodchief
 Drannith Magistrate
@@ -142,6 +143,7 @@ Llanowar Elves
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+Macetail Hystrodon
 Magnificent End
 Mana Leak
 Master Biomancer
@@ -234,6 +236,7 @@ True Believer
 Trumpeting Carnosaur
 Turn to Frog
 Twinflame Tyrant
+Twinshot Sniper
 Typhoid Rats
 Valentin, Dean of the Vein
 Vampire Nighthawk

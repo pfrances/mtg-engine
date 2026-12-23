@@ -40,7 +40,8 @@ var ErrUnknownPlayer = errors.New("no such player")
 // ErrNoPriority is returned when a player without priority casts a spell (117.1) or activates a mana ability (605.3a).
 var ErrNoPriority = rules.ErrNoPriority
 
-// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control.
+// ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control, and by [Game.ActivateAbility] for any object they neither control nor,
+// it having no controller, own (602.2).
 var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
 
 type Game struct {

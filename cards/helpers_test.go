@@ -37,3 +37,25 @@ func landsPlayedThisTurn(g *engine.Game) int {
 	}
 	return n
 }
+
+// names returns the names of the objects, in their order.
+func names(g *engine.Game, ids []model.ObjectID) []string {
+	var out []string
+	for _, id := range ids {
+		out = append(out, g.Name(id))
+	}
+	return out
+}
+
+// mustResolveStack has the players pass priority until the stack is empty.
+func mustResolveStack(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	for range 20 {
+		if len(g.Stack()) == 0 {
+			return
+		}
+		g.PassPriority()
+	}
+	t.Fatalf("the stack still holds %v after 20 passes", names(g, g.Stack()))
+}

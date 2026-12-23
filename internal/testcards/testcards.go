@@ -27,6 +27,11 @@ func All() []*model.OracleCard {
 		exploration(),
 		azusaLostButSeeking(),
 		explore(),
+		macetailHystrodon(),
+		dissentersDeliverance(),
+		lightningGreaves(),
+		suppressionField(),
+		trainingGrounds(),
 	}
 }
 
@@ -236,6 +241,77 @@ func explore() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}})
 				ctx.Draw(1, ctx.You())
 			})},
+		},
+	})
+}
+
+func macetailHystrodon() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Macetail Hystrodon",
+		ManaCost:  model.ManaCost{Generic: 6, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Beast"),
+		Power:     4,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordFirstStrike, model.KeywordHaste),
+		Oracle:    "First strike, haste\nCycling {3} ({3}, Discard this card: Draw a card.)",
+		Abilities: []model.Ability{model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 3}})},
+	})
+}
+
+func dissentersDeliverance() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Dissenter's Deliverance",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Destroy target artifact.\nCycling {G} ({G}, Discard this card: Draw a card.)",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Destroy(targets...)
+			})},
+			model.Cycling(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}}),
+		},
+	})
+}
+
+func lightningGreaves() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Lightning Greaves",
+		ManaCost: model.ManaCost{Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf("Equipment"),
+		Oracle:   "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste, model.KeywordShroud)}}}},
+			model.Equip(model.Cost{}),
+		},
+	})
+}
+
+func suppressionField() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Suppression Field",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Activated abilities cost {2} more to activate unless they're mana abilities.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.ActivationCostEffect{CostChange: model.CostChange{Generic: 2}}}}}},
+		},
+	})
+}
+
+func trainingGrounds() *model.OracleCard {
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Training Grounds",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: yours},
+				Mod:   model.ActivationCostEffect{CostChange: model.CostChange{Generic: -2, LeastMana: 1}},
+			}}}},
 		},
 	})
 }

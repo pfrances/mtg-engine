@@ -560,8 +560,8 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 	}
 }
 
-// TestRule602_2_ACardInHandHasNoAbilityToActivate checks 602.2, 113.6: Necrogen Rotpriest in player 0's hand isn't a permanent they control, so its ability can't be activated.
-func TestRule602_2_ACardInHandHasNoAbilityToActivate(t *testing.T) {
+// TestRule113_6_NecrogenRotpriestsAbilityDoesntFunctionInAHand checks 113.6: Necrogen Rotpriest's ability, which functions on the battlefield alone, can't be activated from player 0's hand.
+func TestRule113_6_NecrogenRotpriestsAbilityDoesntFunctionInAHand(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -570,8 +570,8 @@ func TestRule602_2_ACardInHandHasNoAbilityToActivate(t *testing.T) {
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrNoSuchPermanent) {
-		t.Errorf("ActivateAbility(0, Necrogen Rotpriest in hand) = %v, want %v", err, engine.ErrNoSuchPermanent)
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrNotFunctioning) {
+		t.Errorf("ActivateAbility(0, Necrogen Rotpriest in hand) = %v, want %v", err, engine.ErrNotFunctioning)
 	}
 }
 

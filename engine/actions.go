@@ -54,10 +54,10 @@ type Action struct {
 	Proposal
 
 	Kind   ActionKind
-	Object model.ObjectID // the card to play or cast, or the permanent whose ability to activate
+	Object model.ObjectID // the card to play or cast, or the permanent or card whose ability to activate
 	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
-	Ability int // for ActionKindActivate, the index of the ability among the permanent's abilities, static ones included, as they are now
+	Ability int // for ActionKindActivate, the index of the ability among the object's abilities, static ones included, as they are now
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -75,7 +75,7 @@ type Action struct {
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// and activate the abilities of their permanents. A card that can be cast in several ways is listed once for each.
+// and activate the abilities of their permanents and of the cards in their hand that function there (113.6). A card that can be cast in several ways is listed once for each.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 // Mana abilities, which the player may activate too (117.1d, 605.3a), aren't listed: [Game.TapForMana] activates one. TODO(#425): decide whether they are.
 func (g *Game) Actions(p model.PlayerID) []Action {
@@ -113,10 +113,13 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 			})
 		}
 	}
-	for _, id := range g.permanents.ControlledBy((*permanentsPort)(g), p) {
+	for _, id := range append(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p)...) {
+		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
+			continue
+		}
 		for i, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
-			if !ok || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
+			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
 				continue
 			}
 			cost := activations.cost(activating, id, a, 0)

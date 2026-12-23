@@ -2,6 +2,9 @@ package engine
 
 import (
 	"testing"
+
+	"mtg-engine/internal/testcards"
+	"mtg-engine/model"
 )
 
 // TestChecksCompareTheControllerFastPath checks that the checks compare the controller of a permanent read without the layers, while the summary says no effect changes control,
@@ -52,6 +55,31 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	}
 	if !told.recomputed() {
 		t.Errorf("an attack, as no granted triggered ability is counted, told %v, want the Bears left out of its possible sources told, and nothing else", told.all())
+	}
+}
+
+// TestChecksCompareTheCardsFoundWithNothingToActivate checks that the checks compare a card found to have no ability to activate, without its characteristics computed
+// (113.6), with those characteristics: Macetail Hystrodon's face in the hand, told by hand that it prints no activated ability, as a catalog that missed it would,
+// is found to have none though it has cycling, which is told.
+func TestChecksCompareTheCardsFoundWithNothingToActivate(t *testing.T) {
+	t.Parallel()
+
+	var told reports
+	catalog, err := NewCatalog(testcards.All()...) // the test's own, whose face it changes
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	cfg := Config{Format: model.FormatNoCommander, Catalog: catalog, Checks: Checks{RecomputeEvery: 1, Report: told.add}}
+	g, err := NewGameAt(cfg, Start{Turn: 1, Step: model.StepPrecombatMain, Players: []PlayerStart{{Life: 20, Hand: []string{"Macetail Hystrodon"}}, {Life: 20}}})
+	if err != nil {
+		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
+	}
+	hystrodon := g.Hand(0)[0]
+	g.layers.FaceUp((*layersPort)(g), hystrodon).ActivatedIn = 0
+	told.reset() // what the game told as it started
+
+	if g.layers.MayHaveActivation((*layersPort)(g), hystrodon) || !told.recomputed() {
+		t.Errorf("asking whether the Hystrodon may have an ability to activate told %v, want it found to have none and its cycling told, and nothing else", told.all())
 	}
 }
 

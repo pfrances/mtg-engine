@@ -69,6 +69,7 @@ func generatedNames() []string {
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
+		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
@@ -152,6 +153,7 @@ func generatedNames() []string {
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
+		"Macetail Hystrodon",
 		"Magnificent End",
 		"Mana Leak",
 		"Master Biomancer",
@@ -244,6 +246,7 @@ func generatedNames() []string {
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
 		"Twinflame Tyrant",
+		"Twinshot Sniper",
 		"Typhoid Rats",
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
@@ -741,6 +744,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn."}, true
+	case "Dissenter's Deliverance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dissenter's Deliverance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target artifact.\nCycling {G} ({G}, Discard this card: Draw a card.)"}, true
 	case "Dizzying Swoop":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dizzying Swoop",
@@ -1441,6 +1450,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nLifelink\nOnce during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."}, true
+	case "Macetail Hystrodon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Macetail Hystrodon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Beast"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "First strike, haste\nCycling {3} ({3}, Discard this card: Draw a card.)"}, true
 	case "Magnificent End":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Magnificent End",
@@ -2155,6 +2173,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 5,
 		}, Oracle: "Flying\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead."}, true
+	case "Twinshot Sniper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Twinshot Sniper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Goblin", "Archer"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Reach\nWhen this creature enters, it deals 2 damage to any target.\nChannel — {1}{R}, Discard this card: It deals 2 damage to any target."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -2720,6 +2747,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Dismember"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Dissenter's Deliverance":
+		return printed{
+			Name: "Dissenter's Deliverance", Layout: "normal",
+			Faces:         []string{"Dissenter's Deliverance"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Docent of Perfection":
 		return printed{
@@ -3340,6 +3375,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Lifelink", "Companion"},
 			Approximation: "the hybrid mana symbols {W/B}{W/B} are paid as {W}{B}: the engine has no hybrid mana symbol (107.4e)",
+		}, true
+	case "Macetail Hystrodon":
+		return printed{
+			Name: "Macetail Hystrodon", Layout: "normal",
+			Faces:         []string{"Macetail Hystrodon"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"First strike", "Haste", "Cycling"},
 		}, true
 	case "Magnificent End":
 		return printed{
@@ -4007,6 +4050,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Double"},
+		}, true
+	case "Twinshot Sniper":
+		return printed{
+			Name: "Twinshot Sniper", Layout: "normal",
+			Faces:         []string{"Twinshot Sniper"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Reach", "Channel"},
 		}, true
 	case "Typhoid Rats":
 		return printed{

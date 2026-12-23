@@ -38,9 +38,8 @@ func (g *activationPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectSt
 func (g *activationPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
-func (g *activationPort) Controls(p model.PlayerID, id model.ObjectID) bool {
-	return g.permanents.Controls((*permanentsPort)(g), p, id)
-}
+func (g *activationPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
+func (g *activationPort) IsPhasedOut(id model.ObjectID) bool { return g.objects.IsPhasedOut(id) }
 
 func (g *activationPort) LandsPlayed(p model.PlayerID) int { return g.players.LandsPlayed(p) }
 func (g *activationPort) PlayedLand(p model.PlayerID)      { g.players.PlayedLand(p) }
@@ -63,7 +62,6 @@ func (g *activationPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
-func (g *activationPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *activationPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options {
 	return targeting.Options((*targetingPort)(g), a, source, you, x)
 }

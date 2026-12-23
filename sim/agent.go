@@ -39,7 +39,7 @@ type agent struct {
 	stats     *Stats
 }
 
-// playable is a card to play or cast, whose ability is -1, or an ability of a permanent to activate.
+// playable is a card to play or cast, whose ability is -1, or an ability of a permanent or card to activate.
 type playable struct {
 	object  model.ObjectID
 	ability int

@@ -14,9 +14,12 @@ import (
 // Its zero value is {0}, a cost paid by doing nothing (118.5). [cardtext.Cost] documents its fields and HasX.
 type Cost = cardtext.Cost
 
-// ErrNoActivatedAbility is returned when a player activates an ability of a permanent that isn't an activated ability it has (602.1),
+// ErrNotFunctioning is returned when a player activates an ability of an object in a zone the ability doesn't function in (113.6): cycling on the battlefield (702.29a).
+var ErrNotFunctioning = errors.New("the ability doesn't function in the zone the object is in")
+
+// ErrNoActivatedAbility is returned when a player activates an ability of an object that isn't an activated ability it has (602.1),
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
-var ErrNoActivatedAbility = errors.New("permanent has no such activated ability")
+var ErrNoActivatedAbility = errors.New("no such activated ability")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
 // or while the stack isn't empty (602.5d).
@@ -25,7 +28,8 @@ var ErrCantActivateNow = errors.New("can't activate this ability now")
 // ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2).
 var ErrCantActivate = rules.ErrCantActivate
 
-// ActivateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
+// ActivateAbility has player p activate the activated ability of the index, among the abilities of an object (602.2): a permanent they control, or a card they own
+// in a zone the ability functions in (113.6, [ErrNotFunctioning]), as a card with cycling in their hand. They do so with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [CastError]

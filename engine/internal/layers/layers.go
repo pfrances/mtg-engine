@@ -22,10 +22,10 @@ type Layers struct {
 }
 
 // reads counts, from the game's start, the reads of each cache and fast path of the layers the game's checks sample (engine's Checks.RecomputeEvery): the table of the battlefield and the summary
-// read from their caches ([Layers.BattlefieldLayers], [Layers.Summary]), the characteristics computed alone ([Layers.CharacteristicsIn]), and a permanent's
-// controller read without the layers ([Layers.Controller]).
+// read from their caches ([Layers.BattlefieldLayers], [Layers.Summary]), the characteristics computed alone ([Layers.CharacteristicsIn]), a permanent's
+// controller read without the layers ([Layers.Controller]), and a card found to have nothing to activate without its characteristics ([Layers.MayHaveActivation]).
 type reads struct {
-	tables, summaries, alone, controllers int
+	tables, summaries, alone, controllers, activations int
 }
 
 // derived is what the layers deduce of what they read of the game, each part at a generation of it: a part deduced at another generation is stale.
@@ -61,6 +61,9 @@ type Summary struct {
 	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
 	// those a resolution's effect grants, or a static ability or the alternative cost a permanent on the battlefield was cast for (triggering's possibleSources).
 	GrantedTriggers model.EventKinds
+	// Activations are the zones in which an activated ability an effect may grant functions (613.1f, 113.6): a resolution's effect, or a static ability of a permanent
+	// on the battlefield ([cardtext.Face].GrantsActivations). [Layers.MayHaveActivation] reads it.
+	Activations model.ZoneSet
 }
 
 // Tick returns a new timestamp, later than every one given before: the one clock of the game. An object receives one as it enters a zone (613.7d)
@@ -158,6 +161,27 @@ func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
 // computedAlone is [Layers.Alone] of the object o.
 func (l *Layers) computedAlone(g summaryGame, o *Object, st ObjectState) bool {
 	return !l.Summary(g).Layered.Has(st.Zone) && !o.copiable(st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(o.KeywordStamps) == 0
+}
+
+// MayHaveActivation reports whether the object may have an activated ability that functions in the zone it is in (113.6). It is false only for a card outside the battlefield
+// whose face has none there and grants none, while no effect grants one that functions there ([Summary].Activations): a player's cards can then be asked what
+// they can activate without computing the characteristics of most of them, and the game's checks compare the answer with those characteristics.
+// It pays for itself: scripts/bench.sh, on the games the skip leaves as they were, went from 154,461 to 146,402 allocs per BenchmarkGame/no_clones and from 208,372
+// to 197,358 per BenchmarkGame/clones, since the layers compute nothing for
+// the cards in hand it skips.
+func (l *Layers) MayHaveActivation(g game, id model.ObjectID) bool {
+	o := g.Object(id)
+	if o.Zone == model.ZoneBattlefield {
+		return true // a permanent's abilities are those the layers give it, whose table is kept ([Layers.BattlefieldLayers])
+	}
+	f := o.faceUp()
+	if (f.ActivatedIn | f.GrantsActivations | l.Summary(g).Activations).Has(o.Zone) {
+		return true
+	}
+	if l.sampled(g, &l.derived.reads.activations) {
+		l.recomputeActivations(g, id, o.Zone)
+	}
+	return false
 }
 
 // HasKeyword reports whether the object has the keyword ability (702).
@@ -263,6 +287,7 @@ func (l *Layers) summarize(g interface {
 		}
 		s.Control = s.Control || p.In(cardtext.LayerControl)
 		s.GrantedTriggers |= p.GrantsTriggers
+		s.Activations |= p.GrantsActivations
 	}
 	for _, id := range g.Battlefield() {
 		o := g.Object(id)
@@ -270,6 +295,7 @@ func (l *Layers) summarize(g interface {
 		s.Layered |= f.LayeredReach
 		s.Control = s.Control || f.Controls
 		s.GrantedTriggers |= f.GrantsTriggers
+		s.Activations |= f.GrantsActivations
 		if p := o.Becomes; p != nil {
 			s.GrantedTriggers |= p.GrantsTriggers
 		}

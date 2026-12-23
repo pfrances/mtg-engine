@@ -197,6 +197,8 @@ type Parts struct {
 	GrantsStatics bool
 	// GrantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
 	GrantsTriggers model.EventKinds
+	// GrantsActivations are the zones in which the activated abilities it grants function (113.6). A static ability it grants grants none in turn (607.5, [model.OracleCard.Check]).
+	GrantsActivations model.ZoneSet
 }
 
 // NewParts returns the modifications as the parts of an effect.
@@ -210,6 +212,9 @@ func NewParts(mods ...Mod) Parts {
 		g, grants := m.(Grant)
 		if s, ok := g.Def.(*StaticDef); grants && ok && len(s.Effect.Parts.Mods) > 0 {
 			p.GrantsStatics = true
+		}
+		if a, ok := g.Def.(*ActivatedDef); grants && ok {
+			p.GrantsActivations |= a.Zones
 		}
 		if t, ok := g.Def.(*TriggeredDef); grants && ok {
 			p.GrantsTriggers |= t.Ability.Kinds()

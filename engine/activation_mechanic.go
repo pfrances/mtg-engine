@@ -12,11 +12,11 @@ import (
 	"mtg-engine/model"
 )
 
-// Activation handles activating non-mana activated abilities (602, 606.3) and playing lands as a special action (116.2a, 305.1).
+// Activation handles activating non-mana activated abilities, of permanents and of cards in other zones (602, 606.3, 113.6), and playing lands as a special action (116.2a, 305.1).
 // The mechanic keeps nothing: what it changes is the objects', the players', the turn's and the zone changes'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
-// activationLazyReading is what reading a permanent as a scope sees it, once per permanent, asks (602.5, 602.2b).
+// activationLazyReading is what reading an object as a scope sees it, once per object, asks (602.5, 602.2b).
 type activationLazyReading interface {
 	Lazy(id model.ObjectID) rules.LazyObject
 }
@@ -33,6 +33,13 @@ type activationRuleFinding interface {
 	RulesEffects() []rules.Effect
 }
 
+// abilityHolding is what checking that a player may activate an ability of an object asks: that it is theirs, as its controller or, having none, its owner (602.2, 108.4a).
+type abilityHolding interface {
+	Exists(id model.ObjectID) bool
+	IsPhasedOut(id model.ObjectID) bool
+	Controller(id model.ObjectID) model.PlayerID
+}
+
 // activationTiming is what checking sorcery-speed and once-per-turn loyalty timing asks (602.5d, 606.3).
 type activationTiming interface {
 	CanActAtSorcerySpeed(p model.PlayerID) bool
@@ -40,11 +47,12 @@ type activationTiming interface {
 	Number() int
 }
 
-// abilityChecking is what validating that a player may activate an ability of a permanent they control asks (602.1, 602.2, 117.1b).
+// abilityChecking is what validating that a player may activate an ability of an object asks (602.1, 602.2, 117.1b, 113.6).
 type abilityChecking interface {
+	abilityHolding
 	CheckInGame(p model.PlayerID) error
 	HasPriority(p model.PlayerID) bool
-	Controls(p model.PlayerID, id model.ObjectID) bool
+	Zone(id model.ObjectID) model.Zone
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Label(id model.ObjectID) string
 	Name(id model.ObjectID) string
@@ -109,7 +117,8 @@ type landPermitting interface {
 // activation is the activation of non-mana activated abilities and the special action of playing a land.
 type activation struct{}
 
-// activateAbility has player p activate the activated ability of the index, among the abilities of a permanent they control (602.2), with the choices they make for it,
+// activateAbility has player p activate the activated ability of the index, among the abilities of an object they control or, it having no controller, own (602.2),
+// in a zone the ability functions in (113.6), with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 func (act activation) activateAbility(g interface {
@@ -127,12 +136,15 @@ func (act activation) activateAbility(g interface {
 	if !g.HasPriority(p) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoPriority) // 602.2, 117.1b
 	}
-	if !g.Controls(p, id) {
+	if !act.isTheirs(g, p, id) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoSuchPermanent)
 	}
 	a := activatedAt(g.Characteristics(id), ability)
 	if a == nil { // 602.1, 605.3b
 		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+	}
+	if !a.Zones.Has(g.Zone(id)) {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
 	}
 	if !act.canActivateNow(g, p, id, a) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
@@ -164,7 +176,13 @@ func (act activation) activateAbility(g interface {
 	return nil
 }
 
-// canActivateNow reports whether the timing lets player p activate the ability of the permanent: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
+// isTheirs reports whether the object is one player p may activate abilities of (602.2): it exists and they control it, which for a card outside the battlefield
+// and the stack is owning it (108.4a). A phased-out permanent isn't one (702.26b): no ability functions in its zone, but the refusal is that there is no such permanent.
+func (activation) isTheirs(g abilityHolding, p model.PlayerID, id model.ObjectID) bool {
+	return g.Exists(id) && !g.IsPhasedOut(id) && g.Controller(id) == p
+}
+
+// canActivateNow reports whether the timing lets player p activate the ability of the object: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
 // and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
 func (activation) canActivateNow(g activationTiming, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef) bool {
 	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
@@ -173,12 +191,13 @@ func (activation) canActivateNow(g activationTiming, p model.PlayerID, id model.
 	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
 }
 
-// activate puts the ability of the permanent player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
-// they then receive priority again (117.3c). The permanent is its source, which has it, granted or not (113.7).
+// activate puts the ability of the object player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
+// they then receive priority again (117.3c). The object is its source, which has it, granted or not (113.7).
 func (activation) activate(g interface {
 	abilityStacking
 	activationCostPaying
 }, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, choices CastChoices) {
+	// TODO(#434): reveal a card whose ability is activated from a hidden zone (602.2a), once the engine has reveals.
 	id := g.PutAbility(source, a, p)
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
@@ -192,7 +211,8 @@ func (activation) activate(g interface {
 
 // activationListing is what listing what can be chosen for an ability a player would activate asks.
 type activationListing interface {
-	IsPermanent(id model.ObjectID) bool
+	Exists(id model.ObjectID) bool
+	Zone(id model.ObjectID) model.Zone
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options // the modes and their legal targets
 }
@@ -205,11 +225,11 @@ func (act activation) activationOptions(g interface {
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 }, p model.PlayerID, id model.ObjectID, ability int, choices CastChoices,
 ) Options {
-	if !g.IsPermanent(id) {
+	if !g.Exists(id) {
 		return Options{}
 	}
 	a := activatedAt(g.Characteristics(id), ability)
-	if a == nil {
+	if a == nil || !a.Zones.Has(g.Zone(id)) {
 		return Options{}
 	}
 	o := g.Options(a.Announcement(nil), id, p, choices.X)
@@ -229,7 +249,7 @@ func (act activation) nameable(g interface {
 	return g.NameableToPay(p, source, activations.payable(activations.cost(g, source, a, x)), x)
 }
 
-// allowance returns whether player p may activate an ability of a permanent now, as [activationSet.allows] says, for a caller that has no walk of the rules in force
+// allowance returns whether player p may activate an ability of an object now, as [activationSet.allows] says, for a caller that has no walk of the rules in force
 // of its own: it makes the one, and each question reads the rules it collected (602.5, 605.3).
 func (act activation) allowance(g interface {
 	activationRuleFinding
@@ -305,13 +325,13 @@ func (activation) isLandFace(g landFaceChecking, id model.ObjectID, face model.F
 }
 
 // activationSet is what the rules in force say of the activations of one player now, which a call that asks about activating collects once, from its one walk of the rules,
-// and then asks of each permanent: whether the player may activate its abilities (602.5), what it costs them (602.2b), and how they may pay it (609.4b).
+// and then asks of each object: whether the player may activate its abilities (602.5), what it costs them (602.2b), and how they may pay it (609.4b).
 // It lives on the caller's stack, and the call doesn't outlive the game's state it read.
 type activationSet struct {
 	prohibitions []rules.Rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
 	costs        []rules.Rule[model.ActivationCostEffect]
 	spend        model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
-	asked        rules.LazyObject    // the permanent last asked about, as a scope reads it, which every question about it shares
+	asked        rules.LazyObject    // the object last asked about, as a scope reads it, which every question about it shares
 }
 
 // allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3): no prohibition has the source in its scope.
