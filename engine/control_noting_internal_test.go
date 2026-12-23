@@ -28,7 +28,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	Simultaneously(g, func() { phasing.PhaseOut((*phasingPort)(g), given[1:2]) })
 	before := g.turn.Number() - 1 // not the turn in which the changes are noted
 	for _, id := range given {
-		g.objects.SetEnteredTurn(id, before)
+		g.objects.SetControlledSinceTurn(id, before)
 	}
 	g.batch.Begin() // nothing is settled until it ends
 	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(g.turn.Active(), g.turn.Number()))
@@ -40,10 +40,10 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("NoteControlChanges() as the effects change = %v, want %v", got, want)
 	}
-	if got := g.objects.Object(given[0]).EnteredTurn(); got != g.turn.Number() {
+	if got := g.objects.Object(given[0]).ControlledSinceTurn(); got != g.turn.Number() {
 		t.Errorf("entered turn of a permanent that changed controllers = %d, want %d", got, g.turn.Number())
 	}
-	if got := g.objects.Object(given[1]).EnteredTurn(); got != before {
+	if got := g.objects.Object(given[1]).ControlledSinceTurn(); got != before {
 		t.Errorf("entered turn of the phased-out permanent = %d, want %d, as it was", got, before)
 	}
 	if got := g.permanents.NoteControlChanges((*permanentsPort)(g)); len(got) != 0 {

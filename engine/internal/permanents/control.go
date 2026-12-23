@@ -24,7 +24,7 @@ type controlNoted interface {
 	IsPermanent(id model.ObjectID) bool // on the battlefield
 	IsPhasedOut(id model.ObjectID) bool
 	RawController(id model.ObjectID) model.PlayerID // the one it entered under, which no effect has changed
-	SetEnteredTurn(id model.ObjectID, turn int)
+	SetControlledSinceTurn(id model.ObjectID, turn int)
 }
 
 // controlTurn is the turn that control changes in (302.6).
@@ -113,7 +113,7 @@ func (pm *Permanents) NoteControlChanges(g controlNoting) []objects.Controlled {
 		if was, is := by(pm.controlledByEffects, c.ID()), by(now, c.ID()); was != is {
 			changed = append(changed, objects.ControlledOf(c.ID(), was))
 			if g.IsPermanent(c.ID()) {
-				g.SetEnteredTurn(c.ID(), g.Number()) // 302.6
+				g.SetControlledSinceTurn(c.ID(), g.Number()) // 302.6
 			}
 		}
 	}

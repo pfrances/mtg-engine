@@ -217,10 +217,10 @@ func (ps Players) ResetLandsPlayed(p model.PlayerID) { ps[p].landsPlayed = 0 }
 func (ps Players) TurnBegan(p model.PlayerID, turn int) { ps[p].turnBegan = turn }
 
 // ControlledSinceTurnBegan reports whether the player has controlled a permanent continuously since their most recent turn began (302.6):
-// enteredTurn is the turn since which they have controlled it. A permanent set up as there since before the game began, or that a start says isn't summoning sick,
+// since is the turn since which they have controlled it. A permanent set up as there since before the game began, or that a start says isn't summoning sick,
 // is at turn 0, and counts as controlled since before any turn began.
-func (ps Players) ControlledSinceTurnBegan(p model.PlayerID, enteredTurn int) bool {
-	return enteredTurn == 0 || enteredTurn < ps[p].turnBegan
+func (ps Players) ControlledSinceTurnBegan(p model.PlayerID, since int) bool {
+	return since == 0 || since < ps[p].turnBegan
 }
 
 // DrewFromEmpty reports whether the player has attempted to draw from an empty library since the last state-based action check (704.5b).

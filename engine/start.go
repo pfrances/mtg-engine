@@ -370,9 +370,9 @@ func noteSummoningSickness(g *Game, s Start) error {
 		case !permanent.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.Card, o.Controller)
 		}
-		g.objects.SetEnteredTurn(id, 0)
+		g.objects.SetControlledSinceTurn(id, 0)
 		if permanent.SummoningSick {
-			g.objects.SetEnteredTurn(id, s.Turn)
+			g.objects.SetControlledSinceTurn(id, s.Turn)
 		}
 	}
 	return nil

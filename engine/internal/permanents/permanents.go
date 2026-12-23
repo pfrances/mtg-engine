@@ -81,8 +81,8 @@ type sicknessReading interface {
 	Types(id model.ObjectID) model.TypeSet
 	HasKeyword(id model.ObjectID, k model.Keyword) bool
 	Controller(id model.ObjectID) model.PlayerID
-	EnteredTurn(id model.ObjectID) int // the turn since which it has been under its controller's control
-	ControlledSinceTurnBegan(p model.PlayerID, enteredTurn int) bool
+	ControlledSinceTurn(id model.ObjectID) int // the turn since which it has been under its controller's control
+	ControlledSinceTurnBegan(p model.PlayerID, since int) bool
 }
 
 // tappedReading is what reading whether a permanent is tapped asks (701.26).
@@ -132,7 +132,7 @@ func (*Permanents) IsTapped(g tappedReading, id model.ObjectID) (tapped, ok bool
 // IsSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (*Permanents) IsSummoningSick(g sicknessReading, id model.ObjectID) bool {
-	return g.Types(id).Has(model.CardTypeCreature) && !g.HasKeyword(id, model.KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
+	return g.Types(id).Has(model.CardTypeCreature) && !g.HasKeyword(id, model.KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.ControlledSinceTurn(id))
 }
 
 // SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it, what [Permanents.SupposeTapped] supposes aside.
