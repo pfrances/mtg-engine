@@ -186,7 +186,7 @@ func wrath(name string, reversed bool) *model.OracleCard {
 	})
 }
 
-// mustNewReplacementGame is [mustNewGameInMainPhaseWith] for a game with the test cards of this file besides those of package cards.
+// mustNewReplacementGame is [mustNewGameInMainPhaseWith] for a game with the test cards of this file besides those of [mustCatalog].
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 

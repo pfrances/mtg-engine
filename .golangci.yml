@@ -536,6 +536,33 @@ linters:
           deny:
             - pkg: mtg-engine/sim
               desc: "The simulation is a consumer of the engine, which the engine's tests don't depend on. See docs/engine.md#packages"
+        # The fixtures are cards as package cards writes them, against the domain model alone, and only tests play them: docs/testing.md, Fixtures.
+        "fixture cards":
+          files:
+            - "${base-path}/internal/testcards/**"
+            - "!$test"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+        "fixture cards importers":
+          files:
+            - "!$test"
+          deny:
+            - pkg: mtg-engine/internal/testcards
+              desc: "The fixtures are cards of tests alone. See docs/testing.md#fixtures"
+        # The engine's tests play with fixtures. The files listed here imported package cards before the fixtures (#179): the list only shrinks.
+        "engine tests play fixtures":
+          files:
+            - "${base-path}/engine/*_test.go"
+            - "!${base-path}/engine/cache_check_internal_test.go"
+            - "!${base-path}/engine/clone_internal_test.go"
+            - "!${base-path}/engine/corpus_internal_test.go"
+            - "!${base-path}/engine/fingerprint_internal_test.go"
+            - "!${base-path}/engine/helpers_test.go"
+          deny:
+            - pkg: mtg-engine/cards
+              desc: "A test of the engine plays with the fixtures, package testcards. See docs/testing.md#fixtures"
 
     embeddedstructfieldcheck:
       # Checks that sync.Mutex and sync.RWMutex are not used as embedded fields.

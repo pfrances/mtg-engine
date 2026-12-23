@@ -10,7 +10,7 @@ import (
 
 // Cost effects read the spell being cast, as it would be on the stack in the form chosen (601.2f, 601.3e), not the card where it sits.
 
-// mustNewTestGameInMainPhase is [mustNewGameInMainPhase] for a game with the cards besides those of package cards.
+// mustNewTestGameInMainPhase is [mustNewGameInMainPhase] for a game with the cards besides those of [mustCatalog].
 func mustNewTestGameInMainPhase(t *testing.T, cards ...*model.OracleCard) *engine.Game {
 	t.Helper()
 

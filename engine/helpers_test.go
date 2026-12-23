@@ -1,13 +1,16 @@
 package engine_test
 
 import (
+	"os"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/internal/testcards"
 	"mtg-engine/model"
 )
 
@@ -17,16 +20,33 @@ func mustNewGame(t *testing.T, n int) *engine.Game {
 	return mustNewGameFrom(t, engine.Config{}, make([]engine.Deck, n))
 }
 
-// sharedCatalog is the catalog of package cards, which every test's games share.
-var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+// testCatalog builds the catalog of a set of cards, which every game of the tests that use the set shares.
+type testCatalog struct {
+	cards  func() []*model.OracleCard
+	shared func() (*engine.Catalog, error)
+}
 
-// mustCatalog returns the catalog of package cards, with the test's own cards.
+func newTestCatalog(cards func() []*model.OracleCard) testCatalog {
+	return testCatalog{cards: cards, shared: sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards()...) })}
+}
+
+var (
+	fixtureCatalog = newTestCatalog(testcards.All) //nolint:gochecknoglobals // a read-only lookup table, built once
+	cardsCatalog   = newTestCatalog(cards.All)     //nolint:gochecknoglobals // a read-only lookup table, built once
+)
+
+// mustCatalog returns the catalog of the fixtures, package testcards, with the test's own cards; a test the cards allowlist names has those of package cards instead.
 func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	tb.Helper()
 
-	build := sharedCatalog
+	base := fixtureCatalog
+	test, _, _ := strings.Cut(tb.Name(), "/")
+	if _, listed := slices.BinarySearch(mustReadCardsAllowlist(tb), test); listed {
+		base = cardsCatalog
+	}
+	build := base.shared
 	if len(own) > 0 {
-		build = func() (*engine.Catalog, error) { return engine.NewCatalog(append(cards.All(), own...)...) }
+		build = func() (*engine.Catalog, error) { return engine.NewCatalog(append(base.cards(), own...)...) }
 	}
 	catalog, err := build()
 	if err != nil {
@@ -35,7 +55,23 @@ func mustCatalog(tb testing.TB, own ...*model.OracleCard) *engine.Catalog {
 	return catalog
 }
 
-// mustNewGameFrom starts the game as configured, between players with the decks, with the cards of package cards unless it has a catalog, without opening hands:
+// cardsAllowlist reads the names of the tests that play with the cards of package cards, sorted: those written before the fixtures (#179).
+var cardsAllowlist = sync.OnceValues(func() ([]string, error) { //nolint:gochecknoglobals // a read-only list, read once
+	names, err := os.ReadFile("testdata/cards-allowlist.txt")
+	return strings.Fields(string(names)), err
+})
+
+func mustReadCardsAllowlist(tb testing.TB) []string {
+	tb.Helper()
+
+	names, err := cardsAllowlist()
+	if err != nil {
+		tb.Fatalf("reading the cards allowlist: %v", err)
+	}
+	return names
+}
+
+// mustNewGameFrom starts the game as configured, between players with the decks, with the cards of [mustCatalog] unless it has a catalog, without opening hands:
 // see [engine.NewGameWithoutOpeningHands].
 func mustNewGameFrom(t *testing.T, cfg engine.Config, decks []engine.Deck) *engine.Game {
 	t.Helper()
@@ -74,7 +110,7 @@ func mustStart(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func
 	return g
 }
 
-// mustStartAt starts the game at the start as configured, with the cards of package cards unless it has a catalog, of no format unless it has one, and the test checks unless it has its own;
+// mustStartAt starts the game at the start as configured, with the cards of [mustCatalog] unless it has a catalog, of no format unless it has one, and the test checks unless it has its own;
 // nothing of the start is defaulted.
 func mustStartAt(tb testing.TB, cfg engine.Config, s engine.Start) *engine.Game {
 	tb.Helper()
@@ -126,7 +162,7 @@ func testReport(tb testing.TB) func(error) {
 	}
 }
 
-// startGame starts the game as configured, between players with the decks, with the function, with the cards of package cards unless it has a catalog.
+// startGame starts the game as configured, between players with the decks, with the function, with the cards of [mustCatalog] unless it has a catalog.
 // Most tests predate formats and play a Commander game in which the commanders, if any, are put in place by the test: a configuration of no format is that game.
 func startGame(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func(engine.Config, []engine.Deck) (*engine.Game, error)) (*engine.Game, error) {
 	tb.Helper()
@@ -165,12 +201,17 @@ const openingLibrary = 40
 // distinctCards returns the names of as many different cards as the libraries of those tests hold, so that a card can be told from the others by its name.
 func distinctCards() []string {
 	var names []string
-	for _, c := range cards.All() {
+	for _, c := range packageCards() {
 		if front := c.Front(); !front.Supertypes.Has(model.SupertypeLegendary) && len(names) < openingLibrary {
 			names = append(names, front.Name)
 		}
 	}
 	return names
+}
+
+// packageCards returns the cards of package cards, for a test about all of them: a test of a rule plays with fixtures.
+func packageCards() []*model.OracleCard {
+	return cards.All()
 }
 
 // commanderDecks returns the decks of a game with one player per commander, each with no library.
@@ -496,7 +537,7 @@ const (
 )
 
 // newPlayerGame starts the turn of the player, in their precombat main phase, in a four-player game whose players choose with the chooser (nil is DefaultChooser) and whose
-// catalog holds the cards of package cards and the test's own: the player a test makes act is not always player 0.
+// catalog holds the cards of [mustCatalog] and the test's own: the player a test makes act is not always player 0.
 func newPlayerGame(t *testing.T, player model.PlayerID, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 

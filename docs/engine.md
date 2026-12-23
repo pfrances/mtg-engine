@@ -63,6 +63,8 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
 
+`internal/testcards` holds the fixture cards of the tests (`docs/testing.md`, Fixtures). It imports only `model`, and only tests import it (depguard).
+
 ## Moving a mechanic to its package
 
 A move is one commit, "The <mechanic> is a package of its own, `engine/internal/<pkg>` (rules)", as combat's was, after one commit for each type or helper it moves below the mechanics. Its designer meets, and its reviewers check, each of these.
