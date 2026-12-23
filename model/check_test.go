@@ -722,12 +722,12 @@ func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "sacrifices_one", cost: model.Cost{Sacrifice: creature}},
-		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}},
+		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}}},
 		{name: "chooses_one", cost: model.Cost{Choose: creature}},
-		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2}}, wantErr: true},
+		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "sacrifices_and_chooses", cost: model.Cost{Sacrifice: creature, Choose: creature}, wantErr: true},
-		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
-		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}, wantErr: true},
+		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
+		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.NamedCost{N: 2, Filter: creature}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

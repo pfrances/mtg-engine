@@ -8,7 +8,7 @@ func kelloggDangerousMind() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.CreateTokens(model.TreasureToken(), 1) })).Paragraph(2),
 			model.ActivatedAbility{
-				Cost:         model.Cost{SacrificeN: model.SacrificeCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
+				Cost:         model.Cost{SacrificeN: model.NamedCost{N: 5, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Treasure")}}},
 				SorcerySpeed: true,
 				Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 					ctx.Create(model.ForAsLongAs(youControlThis), model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})

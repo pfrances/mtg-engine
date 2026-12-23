@@ -35,7 +35,7 @@ func priestOfForgottenGods() *model.OracleCard {
 		Name: "Priest of Forgotten Gods", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Cleric"), Power: 1, Toughness: 2,
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost: model.Cost{Tap: true, SacrificeN: model.SacrificeCost{N: 2, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true}}},
+			Cost: model.Cost{Tap: true, SacrificeN: model.NamedCost{N: 2, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true}}},
 			Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Draw(1, ctx.You())
 			}),
@@ -546,7 +546,7 @@ func mustPayable(t *testing.T, g *engine.Game, card model.ObjectID) (payable boo
 func bankruptInBlood() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Bankrupt in Blood", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
-		AdditionalCost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}},
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}},
 		Abilities:      []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(3, ctx.You()) })}},
 	})
 }
@@ -627,7 +627,7 @@ func kyscuDrake() *model.OracleCard {
 		Name: "Kyscu Drake", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Drake"), Power: 2, Toughness: 2, Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{SacrificeSelf: true, SacrificeN: model.SacrificeCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: isNamed("Spitting Drake")}}},
+			Cost:   model.Cost{SacrificeSelf: true, SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Where: isNamed("Spitting Drake")}}},
 			Effect: model.Do(func(ctx model.Ctx) { ctx.Shuffle(ctx.You()) }),
 		}},
 	}), "the search for Viashivan Dragon and its {G} ability, which the tests don't read")
@@ -780,7 +780,7 @@ func greatHallOfStarnheim() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost: model.Cost{
 					Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlack: 1}}, Tap: true, SacrificeSelf: true,
-					SacrificeN: model.SacrificeCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+					SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
 				},
 				SorcerySpeed: true,
 				Effect:       model.Do(func(ctx model.Ctx) { ctx.Draw(0, ctx.You()) }),

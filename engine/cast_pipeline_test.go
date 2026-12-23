@@ -43,7 +43,7 @@ func castOffers(g *engine.Game, p model.PlayerID, name string) []castOffer {
 			continue
 		}
 		o := castOffer{Way: a.Way, Optional: a.Optional, Cost: a.Cost, Payable: a.Payable}
-		o.Cost.SacrificeN, o.Cost.Choose = model.SacrificeCost{}, nil // see castOffer
+		o.Cost.SacrificeN, o.Cost.Choose = model.NamedCost{}, nil // see castOffer
 		if a.Via.Source() != 0 {
 			o.Via = g.Name(a.Via.Source())
 		}

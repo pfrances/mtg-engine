@@ -17,7 +17,7 @@ type Cost struct {
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents the payer names as they activate the ability or cast the spell, which are sacrificed as they pay (601.2h, 602.2b).
 	// [View.Paid] is those sacrificed as it resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
 	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
-	SacrificeN SacrificeCost
+	SacrificeN NamedCost
 
 	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
 
@@ -76,10 +76,10 @@ func (c Cost) checkNamed() error {
 	return nil
 }
 
-// SacrificeCost is a number of permanents that match a filter to sacrifice as a cost; its zero value is none.
-type SacrificeCost struct {
+// NamedCost is what a cost has its payer name before they pay it (601.2b, 602.2b): a number of objects that match a filter. Its zero value is none.
+type NamedCost struct {
 	N      int
-	Filter *ObjectFilter // seen from the permanent whose ability it is, for its controller: "Treasures" is any Treasure they control
+	Filter *ObjectFilter // seen from the object whose cost it is, for its controller: "Treasures" is any Treasure they control
 }
 
 // CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.

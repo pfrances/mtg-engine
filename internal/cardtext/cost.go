@@ -29,7 +29,7 @@ type Cost struct {
 	PutCounters model.CounterCost
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents its controller names as they activate the ability, which are sacrificed as they pay. The zero value is none.
 	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf, which sacrifices it besides.
-	SacrificeN model.SacrificeCost
+	SacrificeN model.NamedCost
 	// RemoveCountersAmong is "Remove N counters from among [filter]": the counters its controller names as they activate the ability, from the permanents that match.
 	RemoveCountersAmong model.CountersAmongCost
 	// Choose is, for the additional cost of a spell, "choose a [filter]" (118.8, [model.Cost.Choose]): the one permanent or card in exile its caster names, which isn't sacrificed. nil for none.
@@ -41,7 +41,7 @@ type Cost struct {
 func costOf(c model.Cost) Cost {
 	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, DiscardSelf: c.DiscardSelf, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
 	if c.Sacrifice != nil {
-		cost.SacrificeN = model.SacrificeCost{N: 1, Filter: c.Sacrifice} // a spell's "sacrifice a [filter]" is sacrificed as "Sacrifice N [filter]" is (118.8)
+		cost.SacrificeN = model.NamedCost{N: 1, Filter: c.Sacrifice} // a spell's "sacrifice a [filter]" is sacrificed as "Sacrifice N [filter]" is (118.8)
 	}
 	if c.XLife {
 		cost.Life = ValueOfX()
