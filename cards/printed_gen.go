@@ -157,6 +157,7 @@ func generatedNames() []string {
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
+		"Loyal Sentry",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
@@ -202,6 +203,7 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
+		"Royal Trooper",
 		"Rule of Law",
 		"Rune of Flight",
 		"Scorching Dragonfire",
@@ -1474,6 +1476,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Add {G}."}, true
+	case "Loyal Sentry":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Loyal Sentry",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "When this creature blocks a creature, destroy that creature and this creature."}, true
 	case "Lumen-Class Frigate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lumen-Class Frigate",
@@ -1828,6 +1839,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may cast this spell as though it had flash if you pay {2} more to cast it. (You may cast it any time you could cast an instant.)\nDestroy all creatures. They can't be regenerated."}, true
+	case "Royal Trooper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Royal Trooper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Whenever this creature blocks, it gets +2/+2 until end of turn."}, true
 	case "Rule of Law":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rule of Law",
@@ -3479,6 +3499,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Loyal Sentry":
+		return printed{
+			Name: "Loyal Sentry", Layout: "normal",
+			Faces:         []string{"Loyal Sentry"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Lumen-Class Frigate":
 		return printed{
 			Name: "Lumen-Class Frigate", Layout: "normal",
@@ -3803,6 +3830,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Rout", Layout: "normal",
 			Faces:         []string{"Rout"},
 			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Royal Trooper":
+		return printed{
+			Name: "Royal Trooper", Layout: "normal",
+			Faces:         []string{"Royal Trooper"},
+			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Rule of Law":

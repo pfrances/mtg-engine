@@ -201,6 +201,31 @@ func attacks(who Recipients, named func(View, AttackerDeclared) (Recipient, bool
 // errTooManyRecipients is why an event with more than one "whom" isn't a trigger condition.
 var errTooManyRecipients = errors.New("a trigger event attacking more than one kind of recipient")
 
+// Blocks is "[creatures] block" (509.3a), once for each of them however many creatures it blocks, or "[creatures] block [attackers]" (509.3b),
+// once for each creature blocked if the attackers are "a" creature: attackers is at most one.
+func Blocks(creatures Objects, attackers ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return blockDeclarations(creatures, attackers, func(e BlockerDeclared) (own, other ObjectID) { return e.Blocker, e.Attacker })
+}
+
+// blockDeclarations is the trigger condition of the declarations of blockers, the function giving the creature of each that the text is about and the other one of the pair.
+func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDeclared) (own, other ObjectID)) TriggerCondition[List[BlockerDeclared]] {
+	if len(others) > 1 {
+		return TriggerCondition[List[BlockerDeclared]]{err: errors.New("a trigger event blocking or blocked by more than one kind of creature")}
+	}
+	parts := []Recipients{creatures}
+	for _, o := range others {
+		parts = append(parts, o)
+	}
+	return occurrences(func(v View, e BlockerDeclared) (k key, _ BlockerDeclared, ok bool) {
+		own, other := sides(e)
+		k[0], ok = creatures.object(v, own)
+		if ok && len(others) == 1 {
+			k[1], ok = others[0].object(v, other)
+		}
+		return k, e, ok
+	}, parts...)
+}
+
 // CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
 type CombatDamage struct {
 	DamageDealt

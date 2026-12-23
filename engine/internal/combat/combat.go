@@ -239,14 +239,18 @@ func (c *Combat) DamageStep(g turnUnderWay) DamageStep {
 }
 
 // Withdraw has the game wait no longer on player p, who has left the game, to declare attackers or blockers (800.4a).
-// It reports whether it waited on them alone, so that it now waits on nobody.
-func (c *Combat) Withdraw(p model.PlayerID) (lastAwaited bool) {
+// It reports whether it waited on them alone, so that it now waits on nobody: the blocks declared by the others are then recorded ([Combat.recordBlocks]).
+func (c *Combat) Withdraw(g events, p model.PlayerID) (lastAwaited bool) {
 	i := slices.Index(c.declaring, p)
 	if i < 0 {
 		return false
 	}
 	c.declaring = slices.Delete(c.declaring, i, i+1)
-	return len(c.declaring) == 0
+	if len(c.declaring) > 0 {
+		return false
+	}
+	c.recordBlocks(g) // none while it is attackers that are to be declared
+	return true
 }
 
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
@@ -408,6 +412,17 @@ func (c *Combat) BlockOptions(g interface {
 	return blocks
 }
 
+// recordBlocks records the blockers declared in this combat, once the last defending player has declared theirs, or the last one waited on has left the game:
+// their declarations are one event (101.4, 802.4), which what triggers on blockers being declared sees whole (509.1i).
+// TODO(#166): only declarations are recorded, where an effect or a creature put onto the battlefield blocking makes the attacker a blocked creature too (509.3c-d).
+func (c *Combat) recordBlocks(g events) {
+	g.BeginSimultaneous()
+	for _, b := range c.blocks {
+		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker})
+	}
+	g.EndSimultaneous()
+}
+
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks (509.1); see engine.Game.DeclareBlockers.
 func (c *Combat) DeclareBlockers(g interface {
 	blockChecks
@@ -415,6 +430,7 @@ func (c *Combat) DeclareBlockers(g interface {
 	priority
 	status
 	acting
+	events
 }, p model.PlayerID, blocks []Block) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
@@ -428,7 +444,8 @@ func (c *Combat) DeclareBlockers(g interface {
 	c.blocks = append(c.blocks, blocks...)
 	c.declaring = c.declaring[1:]
 	if len(c.declaring) == 0 {
-		g.GivePriority(g.Active()) // 509.2
+		c.recordBlocks(g)
+		g.GivePriority(g.Active()) // 509.2, 509.2a
 	}
 	return nil
 }

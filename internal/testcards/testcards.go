@@ -49,6 +49,8 @@ func All() []*model.OracleCard {
 		celestialConvergence(),
 		platinumAngel(),
 		bloodTyrant(),
+		royalTrooper(),
+		loyalSentry(),
 	}
 }
 
@@ -384,6 +386,23 @@ func krosanDrover() *model.OracleCard {
 	})
 }
 
+func royalTrooper() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Royal Trooper",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Soldier"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Whenever this creature blocks, it gets +2/+2 until end of turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Blocks(model.This()), model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}}})
+			})).Paragraph(1),
+		},
+	})
+}
+
 func walkingBallista() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(model.CopiableValues{
 		Name:     "Walking Ballista",
@@ -581,6 +600,24 @@ func bloodTyrant() *model.OracleCard {
 			model.Whenever(model.LoseTheGame(model.APlayer()), model.Do(func(ctx model.Ctx) {
 				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 5, ctx.Source())
 			})).Paragraph(3),
+		},
+	})
+}
+
+func loyalSentry() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Loyal Sentry",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Soldier"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "When this creature blocks a creature, destroy that creature and this creature.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Blocks(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.Destroy(b.Attacker, ctx.Source())
+			})).Paragraph(1),
 		},
 	})
 }
