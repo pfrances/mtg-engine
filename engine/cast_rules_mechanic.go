@@ -113,7 +113,7 @@ type landTiming interface {
 
 // landObjectReading is what checking whether an object can be played as a land and building its view asks (116.2a, 712.9).
 type landObjectReading interface {
-	Gone(id model.ObjectID) bool
+	CeasedToExist(id model.ObjectID) bool
 	ObjectWith(id model.ObjectID, c layers.Characteristics) model.Object
 }
 
@@ -145,7 +145,7 @@ func (cr castRules) landFaces(g interface {
 	landTiming
 	landObjectReading
 }, cc *castCtx) []model.Form {
-	if g.Gone(cc.id) {
+	if g.CeasedToExist(cc.id) {
 		return nil
 	}
 	var faces []model.Form

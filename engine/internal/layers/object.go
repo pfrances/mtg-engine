@@ -39,8 +39,8 @@ type Object struct {
 	IsAbility bool
 	// Source is the object an ability on the stack comes from (113.7); 0 for a card.
 	Source model.ObjectID
-	// Gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
-	Gone bool
+	// CeasedToExist reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
+	CeasedToExist bool
 	// LastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
 	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.

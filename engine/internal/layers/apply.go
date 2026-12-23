@@ -85,7 +85,7 @@ func (l *Layers) layeredEffects(g interface {
 	}
 	for i, r := range table {
 		o := g.Object(r.ID)
-		if o.Gone || o.IsAbility {
+		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
 		if r.State.Becomes != nil {
@@ -108,7 +108,7 @@ func (l *Layers) layeredEffects(g interface {
 func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect) []layeredEffect {
 	for i, r := range table {
 		o := g.Object(r.ID)
-		if o.Gone || o.IsAbility {
+		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
 		for ab, s := range StaticsIn(r.Characteristics, r.State.Zone) {

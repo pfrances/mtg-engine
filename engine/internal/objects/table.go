@@ -160,7 +160,7 @@ func (t *Table) Remove(id model.ObjectID) {
 	if list := t.zoneList(o.Zone, t.Owner(id)); list != nil {
 		*list = slices.DeleteFunc(*list, func(b model.ObjectID) bool { return b == id })
 	}
-	o.Gone = true
+	o.CeasedToExist = true
 }
 
 // PutOnBottom moves the card just put on top of its owner's library to the bottom of it (401.4).
@@ -211,7 +211,7 @@ func (t *Table) IsPhasedOut(id model.ObjectID) bool {
 }
 
 // Exists reports whether an object with the ID exists, that is is in a zone.
-func (t *Table) Exists(id model.ObjectID) bool { return t.Known(id) && !t.byID[id].Gone }
+func (t *Table) Exists(id model.ObjectID) bool { return t.Known(id) && !t.byID[id].CeasedToExist }
 
 // Known reports whether an object has had the ID, whether it still exists or has ceased to (608.2h).
 func (t *Table) Known(id model.ObjectID) bool { return id > 0 && int(id) < len(t.byID) }
@@ -513,7 +513,7 @@ func (t *Table) keepLastKnown(c layers.Characteristics) *layers.Characteristics 
 // the battlefield with nothing it can enchant stays where it is (303.4g), the object it was, which the effects that apply to it go on changing.
 func (t *Table) ForgetThoseThatStayed(ids []model.ObjectID) {
 	for _, id := range ids {
-		if o := &t.byID[id]; !o.Gone {
+		if o := &t.byID[id]; !o.CeasedToExist {
 			o.LastKnown, o.LastKnownController = nil, 0
 		}
 	}
