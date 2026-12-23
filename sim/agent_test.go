@@ -158,16 +158,16 @@ func TestAgentChoosesALargerX(t *testing.T) {
 	for seed := range uint64(seeds) {
 		total.Add(playTurn(t, g.Clone(), seed))
 	}
-	if total.RefusedCasts != 0 || total.RefusedLargerX != 0 {
-		t.Errorf("casts refused over %d seeds = %d, with X above 0 = %d, want none, refusing %v", seeds, total.RefusedCasts, total.RefusedLargerX, total.FirstRefusal)
+	if total.RefusedCasts != 0 {
+		t.Errorf("casts refused over %d seeds = %d, want none, refusing %v", seeds, total.RefusedCasts, total.FirstRefusal)
 	}
 	if total.LargerX == 0 {
 		t.Errorf("casts with X above 0 over %d seeds = %d, want some", seeds, total.LargerX)
 	}
 }
 
-// TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor checks that player 0, who has Stroke of Genius in hand with three Islands and six creatures, casts it in every game,
-// at X = 0 where the X it chose first is more than the Islands pay, with no refusal of the game counted (#222).
+// TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor checks that player 0, who has Stroke of Genius in hand with three Islands and six creatures, casts it in every game
+// at X = 0, the only value the Islands pay, with nothing dropped as unpayable nor refused by the game (#222, #424).
 // The agent casts it once for each seed, as a turn played on might not cast it in every game.
 func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 	t.Parallel()
@@ -182,9 +182,9 @@ func TestAgentCastsAtTheLeastXWhatItCantPayALargerXFor(t *testing.T) {
 	for seed := range uint64(seeds) {
 		total.Add(sim.CastOnce(g.Clone(), seed, cast))
 	}
-	if total.Casts != seeds || total.RefusedCasts != 0 || total.RefusedLargerX != 0 || total.LargerX != 0 {
-		t.Errorf("over %d seeds: casts = %d, refused = %d, with X above 0 = %d, refused with X above 0 = %d; want all cast at X = 0 and none refused",
-			seeds, total.Casts, total.RefusedCasts, total.LargerX, total.RefusedLargerX)
+	if total.Casts != seeds || total.RefusedCasts != 0 || total.UnpayableChoices != 0 || total.LargerX != 0 {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d, with X above 0 = %d; want all cast at X = 0 and none dropped or refused",
+			seeds, total.Casts, total.RefusedCasts, total.UnpayableChoices, total.LargerX)
 	}
 }
 

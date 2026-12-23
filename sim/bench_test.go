@@ -14,7 +14,7 @@ import (
 // The games are those of seeds 0 to N-1 with the decks of simulatedDecks, the seed of a game also being that of the agent's choices: compare two runs at the same -benchtime=Nx,
 // where equal acts/game and turns/game show the same games were played. The metrics after refusedCasts/game are, per game, the choices of spells the agent dropped as [engine.Game.CastCost] said it couldn't pay them (unpayableChoices, #222), the abilities activated and those the game refused (activations, refusedActivations), the acts made with a spell or ability on the stack (responses),
 // the modes chosen past the first ones needed (otherModes), the spells and abilities cast with an X above its least value (largerX), the attackers, those of them on a planeswalker, and the blockers
-// (attackers, attackersOnWalkers, blockers), and the declarations of attackers and blockers and the X the game refused (refusedAttacks, refusedBlocks, refusedLargerX).
+// (attackers, attackersOnWalkers, blockers), and the declarations of attackers and blockers (refusedAttacks, refusedBlocks).
 // In the variants with clones they include what the agent did in the clones, whose acts are counted apart in cloneActs/game (#199). The first refusal of each game is logged with its error.
 func BenchmarkGame(b *testing.B) {
 	decks := mustSimulatedDecks(b)
@@ -66,7 +66,6 @@ func BenchmarkGame(b *testing.B) {
 			b.ReportMetric(float64(total.Blockers)/games, "blockers/game")
 			b.ReportMetric(float64(total.RefusedAttacks)/games, "refusedAttacks/game")
 			b.ReportMetric(float64(total.RefusedBlocks)/games, "refusedBlocks/game")
-			b.ReportMetric(float64(total.RefusedLargerX)/games, "refusedLargerX/game")
 		})
 	}
 }

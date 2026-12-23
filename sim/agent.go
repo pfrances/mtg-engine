@@ -255,35 +255,34 @@ func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
 }
 
 // put has the player put the spell or ability of the action on the stack by do, with the choices made among its options, and reports whether it was put there,
-// or else the error of the game's refusal, rather than there being no legal choice. Its X, if its cost has one, is chosen at random up to half the permanents the player controls
-// above its least value; an X the game refuses, as one the player can't pay, is tried again at its least value.
+// or else the error of the game's refusal, rather than there being no legal choice. Its X, if its cost has one, is chosen at random among the values the options say the player can pay,
+// up to half the permanents they control above the least one ([engine.Options].X); the least is taken where the one drawn isn't among them.
 // Choices whose total cost the player can't pay, as payable tells before do, are made again: at the least X, then avoiding their targets where there are others, chooseTries times in all,
 // after which the player gives the action up, which the game didn't refuse (#222).
 func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, payable func(engine.CastChoices) bool, do func(engine.CastChoices) error) (done bool, refusal error) {
 	key := playable{act.Object, -1}
-	paid := 1             // the object of a spell's additional cost, if it has one
-	var xs engine.XValues // every value: only a spell's X is limited by the rules about casting
+	paid := 1 // the object of a spell's additional cost, if it has one
 	if act.Kind == engine.ActionKindActivate {
 		key.ability, paid = act.Ability, act.Cost.SacrificeN.N
 		if act.Cost.TapUntapped != nil {
 			paid = 1
 		}
-	} else {
-		xs = act.X
 	}
-	least := xs.Min()
-	x := least
-	if act.Cost.HasX() {
-		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); xs.Has(larger) {
+	start := engine.CastChoices{}
+	if act.Kind == engine.ActionKindCast {
+		start.Proposal = act.Proposal
+	}
+	least, x := 0, 0
+	if xs := options(start).X; len(xs) > 0 { // the values don't depend on the X of the choices
+		least, x = xs[0], xs[0]
+		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); slices.Contains(xs, larger) {
 			x = larger
 		}
 	}
 	avoid := map[model.Target]bool{} // the targets of choices the player couldn't pay for
 	for tries := 0; ; {
-		choices := engine.CastChoices{X: x}
-		if act.Kind == engine.ActionKindCast {
-			choices.Proposal = act.Proposal
-		}
+		choices := start
+		choices.X = x
 		o := options(choices)
 		if act.Kind == engine.ActionKindCast {
 			paid = min(len(o.Paid), paid)
@@ -311,11 +310,6 @@ func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options
 			continue
 		}
 		if err := do(choices); err != nil {
-			if x != least {
-				a.stats.RefusedLargerX++
-				x = least
-				continue
-			}
 			a.failed[key] = true
 			return false, err
 		}

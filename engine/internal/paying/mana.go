@@ -285,6 +285,15 @@ func withMana(pool model.Mana, mana model.Mana) model.Mana {
 	return pool
 }
 
+// amount returns how many mana the mana is, whatever their types.
+func amount(mana model.Mana) int {
+	n := 0
+	for _, of := range mana {
+		n += of
+	}
+	return n
+}
+
 // shortfall returns how much mana the pool lacks to pay the cost: colored symbols it holds none of, and generic mana beyond what is left.
 func shortfall(cost model.ManaCost, pool model.Mana) int {
 	missing, left := 0, 0

@@ -186,6 +186,23 @@ func Affording(g affordabilityChecking, p model.PlayerID) func(id model.ObjectID
 	return AffordingWith(g, p, g.ActivationAllowance(p))
 }
 
+// AffordingUpTo returns what [Affording] does, with the most mana player p could pay a cost with: what is in their pool,
+// and the most each permanent the game could tap for mana adds (601.2g). Their permanents are listed once, for both.
+func AffordingUpTo(g affordabilityChecking, p model.PlayerID) (affords func(id model.ObjectID, pay payment.Payment, x int) bool, mana int) {
+	sources := manaSources(g, p)
+	mana = amount(g.Pool(p))
+	for _, s := range sources {
+		most := 0
+		for _, o := range s.options {
+			most = max(most, amount(o.mana))
+		}
+		mana += most
+	}
+	return func(id model.ObjectID, pay payment.Payment, x int) bool {
+		return canAfford(g, p, id, pay, x, sources)
+	}, mana
+}
+
 // AffordingWith is [Affording] with the rules about player p's activations, which a caller that has walked the rules in force already has.
 func AffordingWith(g affording, p model.PlayerID, allows func(model.ObjectID) bool) func(id model.ObjectID, pay payment.Payment, x int) bool {
 	sources := manaSourcesWith(g, p, allows)
