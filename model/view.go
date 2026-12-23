@@ -125,17 +125,15 @@ type Ctx interface {
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
 	CopyCard(id ObjectID) ObjectID
-	// PutOnBottom puts the cards on the bottom of their owners' libraries, each owner's in a random order (401.4).
-	PutOnBottom(ids ...ObjectID) []LeftZone
 	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
 	// Nothing reveals them: only the player, through the choices they make about them, sees them.
 	LookAtTop(p PlayerID, n int) []ObjectID
 	// PutBackInAnyOrder has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
 	PutBackInAnyOrder(p PlayerID, n int)
-	// PutOnTopInAnyOrder puts the cards on top of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.
-	PutOnTopInAnyOrder(ids ...ObjectID) []LeftZone
-	// PutOnBottomInAnyOrder puts the cards on the bottom of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.
-	PutOnBottomInAnyOrder(ids ...ObjectID) []LeftZone
+	// ChooseLibraryPosition has the player choose where in a library a card is put, among the positions the text offers (608.2d): "their choice of the top or bottom of their library".
+	ChooseLibraryPosition(p PlayerID, among ...LibraryPosition) LibraryPosition
+	// PutIntoLibrary puts the cards into their owners' libraries at once, as how says (401.4, 401.7, 608.2f), and returns what happened; an ability isn't one that can be.
+	PutIntoLibrary(how LibraryPlacement, ids ...ObjectID) []LeftZone
 	// PutIntoHand puts the cards into their owners' hands (402.1); an ability isn't one that can be.
 	PutIntoHand(ids ...ObjectID) []LeftZone
 	// Scry has the player scry n (701.22a): look at the top n cards of their library, or all of them if there are fewer, then put any number of them on the bottom

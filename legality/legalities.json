@@ -389,6 +389,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Chronostutter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Close Encounter": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1490,6 +1500,16 @@
 		"vintage": "legal"
 	},
 	"Llanowar Elves": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Lost in Space": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

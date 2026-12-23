@@ -85,8 +85,8 @@ type ProposedMove struct {
 	Controller PlayerID
 	// Tapped reports whether it would enter the battlefield tapped (110.5b).
 	Tapped bool
-	// Bottom reports whether it would be put on the bottom of its owner's library rather than on top (401.4); it means nothing for another zone.
-	Bottom bool
+	// Position is where in its owner's library it would be put (401.4, 401.7); it means nothing for another zone.
+	Position LibraryPosition
 	// Counters are the counters it would enter the battlefield with besides those the rules give it (614.1c): "enters with N additional +1/+1 counters".
 	// They are put on it as it enters, through the replacement effects of counters put (122.6), with the loyalty counters a planeswalker enters with (306.5b).
 	Counters Counters

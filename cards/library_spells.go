@@ -72,7 +72,7 @@ func putsOneIntoHandAndTheRestOnTheBottom(ctx model.Ctx, n int) {
 		return
 	}
 	ctx.PutIntoHand(chosen)
-	ctx.PutOnBottomInAnyOrder(slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return id == chosen })...)
+	ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom}, slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return id == chosen })...)
 }
 
 func experimentalAugury() *model.OracleCard {
@@ -116,7 +116,7 @@ func brainstorm() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Draw(3, ctx.You())
 				cards := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionChooseToPutOnTop}, 2, 2, ctx.Hand(ctx.You(), model.ObjectFilter{}))
-				ctx.PutOnTopInAnyOrder(cards...)
+				ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, cards...)
 			})},
 		},
 	}))

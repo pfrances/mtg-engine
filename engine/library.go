@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/model"
 )
@@ -22,21 +23,32 @@ func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
 	r.g.objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
 }
 
-func (r *resolution) PutOnTopInAnyOrder(ids ...model.ObjectID) []model.LeftZone {
-	return r.putInAnyOrder(ids, model.ActionPutOnTop, false)
+// ChooseLibraryPosition has the player choose among the positions (608.2d). The position is the top if the player can't be asked.
+func (r *resolution) ChooseLibraryPosition(p model.PlayerID, among ...model.LibraryPosition) model.LibraryPosition {
+	var options []Option
+	for _, at := range among {
+		options = append(options, Option{Kind: OptionKindLibraryPosition, Number: int(at)})
+	}
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: model.Purpose{Action: model.ActionChooseLibraryPosition}, Options: options, Least: 1, Most: 1}))
+	return model.LibraryPosition(o.Number)
 }
 
-func (r *resolution) PutOnBottomInAnyOrder(ids ...model.ObjectID) []model.LeftZone {
-	return r.putInAnyOrder(ids, model.ActionPutOnBottom, true)
-}
-
-// putInAnyOrder has each owner of the cards that exist order theirs, owners in APNAP order (101.4), then puts all the cards on top of, or under, their owners' libraries at once (401.4).
-func (r *resolution) putInAnyOrder(ids []model.ObjectID, action model.Action, bottom bool) []model.LeftZone {
+// PutIntoLibrary puts the cards that exist into their owners' libraries at once (401.4). Unless the order is random, each owner orders theirs, owners in APNAP order (101.4).
+func (r *resolution) PutIntoLibrary(how model.LibraryPlacement, ids ...model.ObjectID) []model.LeftZone {
 	if r.over {
 		return nil
 	}
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) })
-	return libraries.PutInOrder((*librariesPort)(r.g), r.inPlayersOrder(ids, r.g.objects.Owner, action), bottom)
+	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
+	if how.RandomOrder {
+		r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	} else {
+		action := model.ActionPutOnTop
+		if how.At == model.LibraryPositionBottom {
+			action = model.ActionPutOnBottom
+		}
+		ids = r.inPlayersOrder(ids, r.g.objects.Owner, action)
+	}
+	return libraries.PutInOrder((*librariesPort)(r.g), ids, how.At)
 }
 
 func (r *resolution) PutIntoHand(ids ...model.ObjectID) []model.LeftZone {
@@ -54,7 +66,7 @@ func (r *resolution) Scry(p model.PlayerID, n int) {
 	bottom = r.Order(p, model.Purpose{Action: model.ActionPutOnBottom}, bottom)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.batch.Begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
-	libraries.PutInOrder((*librariesPort)(r.g), bottom, true)
+	libraries.PutInOrder((*librariesPort)(r.g), bottom, model.LibraryPositionBottom)
 	r.g.objects.ArrangeTop(p, top)
 	r.g.batch.Record((*batchPort)(r.g), model.Scried{Player: p})
 	r.g.batch.End((*batchPort)(r.g))

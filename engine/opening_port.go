@@ -31,7 +31,7 @@ func (g *openingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.objec
 func (g *openingPort) Draw(p model.PlayerID)                    { libraries.Draw((*librariesPort)(g), p) }
 func (g *openingPort) Shuffle(p model.PlayerID)                 { libraries.Shuffle((*librariesPort)(g), p) }
 func (g *openingPort) PutUnderLibrary(ordered []model.ObjectID) {
-	libraries.PutInOrder((*librariesPort)(g), ordered, true)
+	libraries.PutInOrder((*librariesPort)(g), ordered, model.LibraryPositionBottom)
 }
 
 func (g *openingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }

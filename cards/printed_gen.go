@@ -47,6 +47,7 @@ func generatedNames() []string {
 		"Charix, the Raging Isle",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
+		"Chronostutter",
 		"Close Encounter",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
@@ -158,6 +159,7 @@ func generatedNames() []string {
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
+		"Lost in Space",
 		"Loyal Sentry",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
@@ -597,6 +599,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control."}, true
+	case "Chronostutter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Chronostutter",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Put target creature into its owner's library second from the top."}, true
 	case "Close Encounter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Close Encounter",
@@ -1489,6 +1497,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Add {G}."}, true
+	case "Lost in Space":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lost in Space",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Target artifact or creature's owner puts it on their choice of the top or bottom of their library. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"}, true
 	case "Loyal Sentry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Sentry",
@@ -2726,6 +2740,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Chromatic Orrery"},
 			ManaValue: 7,
 		}, true
+	case "Chronostutter":
+		return printed{
+			Name: "Chronostutter", Layout: "normal",
+			Faces:         []string{"Chronostutter"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Close Encounter":
 		return printed{
 			Name: "Close Encounter", Layout: "normal",
@@ -3544,6 +3565,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Llanowar Elves"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Lost in Space":
+		return printed{
+			Name: "Lost in Space", Layout: "normal",
+			Faces:         []string{"Lost in Space"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Surveil"},
 		}, true
 	case "Loyal Sentry":
 		return printed{

@@ -1,4 +1,4 @@
-// Package libraries draws cards from libraries (121), puts cards on top of or under them (401.4), searches them for cards (701.23) and shuffles them (701.24).
+// Package libraries draws cards from libraries (121), puts cards into them at a position (401.4, 401.7), searches them for cards (701.23) and shuffles them (701.24).
 // It keeps nothing: the libraries are the objects', and the random source is the game's.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package libraries
@@ -37,7 +37,7 @@ type shuffling interface {
 	Random() *rand.Rand // the game's random source
 }
 
-// arranging is what putting cards on top of or under libraries asks (401.4).
+// arranging is what putting cards into libraries asks (401.4).
 type arranging interface {
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
@@ -82,15 +82,11 @@ func Shuffle(g shuffling, p model.PlayerID) {
 	g.Random().Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
 }
 
-// PutInOrder puts the cards on top of, or under, their owners' libraries at once, the first one the highest of those that go to the same one (401.4).
-func PutInOrder(g arranging, ordered []model.ObjectID, bottom bool) []model.LeftZone {
-	if !bottom {
-		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
-		slices.Reverse(ordered)
-	}
+// PutInOrder puts the cards into their owners' libraries at the position at once, the first one the highest of those that go to the same one (401.4).
+func PutInOrder(g arranging, ordered []model.ObjectID, at model.LibraryPosition) []model.LeftZone {
 	ms := make([]objects.ZoneChange, len(ordered))
 	for i, id := range ordered {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: bottom}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Position: at}
 	}
 	return g.MoveAll(ms)
 }

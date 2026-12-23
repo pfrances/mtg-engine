@@ -20,15 +20,18 @@ func (g *zoneChangesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g)
 func (g *zoneChangesPort) NewCard(def *cardtext.Entry, owner model.PlayerID, commander bool) model.CardID {
 	return g.objects.NewCard(def, owner, commander)
 }
-func (g *zoneChangesPort) Add(o objects.Spec) model.ObjectID { return g.objects.Add(o) }
-func (g *zoneChangesPort) Remove(id model.ObjectID)          { g.objects.Remove(id) }
-func (g *zoneChangesPort) PutOnBottom(id model.ObjectID)     { g.objects.PutOnBottom(id) }
-func (g *zoneChangesPort) MarkToken(c model.CardID)          { g.objects.MarkToken(c) }
-func (g *zoneChangesPort) MarkCopy(c model.CardID)           { g.objects.MarkCopy(c) }
-func (g *zoneChangesPort) BecomeToken(id model.ObjectID)     { g.objects.BecomeToken(id) }
-func (g *zoneChangesPort) Exists(id model.ObjectID) bool     { return g.objects.Exists(id) }
-func (g *zoneChangesPort) IsToken(id model.ObjectID) bool    { return g.objects.IsToken(id) }
-func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool     { return g.objects.IsCopy(id) }
+func (g *zoneChangesPort) Add(o objects.Spec) model.ObjectID           { return g.objects.Add(o) }
+func (g *zoneChangesPort) Remove(id model.ObjectID)                    { g.objects.Remove(id) }
+func (g *zoneChangesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return g.objects.Library(p) }
+func (g *zoneChangesPort) PutInLibrary(id model.ObjectID, cardsAbove int) {
+	g.objects.PutInLibrary(id, cardsAbove)
+}
+func (g *zoneChangesPort) MarkToken(c model.CardID)       { g.objects.MarkToken(c) }
+func (g *zoneChangesPort) MarkCopy(c model.CardID)        { g.objects.MarkCopy(c) }
+func (g *zoneChangesPort) BecomeToken(id model.ObjectID)  { g.objects.BecomeToken(id) }
+func (g *zoneChangesPort) Exists(id model.ObjectID) bool  { return g.objects.Exists(id) }
+func (g *zoneChangesPort) IsToken(id model.ObjectID) bool { return g.objects.IsToken(id) }
+func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool  { return g.objects.IsCopy(id) }
 
 func (g *zoneChangesPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {

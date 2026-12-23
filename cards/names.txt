@@ -37,6 +37,7 @@ Champion of the Perished
 Charix, the Raging Isle
 Chromatic Lantern
 Chromatic Orrery
+Chronostutter
 Close Encounter
 Collective Unconscious
 Colossal Dreadmaw
@@ -148,6 +149,7 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Lost in Space
 Loyal Sentry
 Lumen-Class Frigate
 Lunarch Veteran
