@@ -99,9 +99,9 @@ func mustCastCreature(t *testing.T, g *engine.Game, name string) model.ObjectID 
 	p := g.ActivePlayer()
 	mustCastWithFloatingMana(t, g, p, name, model.ColorGreen, model.ColorGreen)
 	passAll(g)
-	perms := g.Permanents(p)
-	if len(perms) == 0 || g.Name(perms[len(perms)-1]) != name {
-		t.Fatalf("Permanents(%d) after %s resolved = %q, want %s last", p, name, names(g, perms), name)
+	permanents := g.Permanents(p)
+	if len(permanents) == 0 || g.Name(permanents[len(permanents)-1]) != name {
+		t.Fatalf("Permanents(%d) after %s resolved = %q, want %s last", p, name, names(g, permanents), name)
 	}
-	return perms[len(perms)-1]
+	return permanents[len(permanents)-1]
 }

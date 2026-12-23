@@ -100,9 +100,9 @@ func (r *stackResolving) resolveTop(g interface {
 	case layers.IsAura(g.Characteristics(top)):
 		r.resolveAura(g, top) // 608.3b-c
 	case g.Characteristics(top).Types.IsPermanent():
-		perm := g.Move(r.asPermanent(g, top)).Became // 608.3a
-		if g.Cast(perm).AlternativeCost == model.AlternativeCostKindWarp {
-			g.CreateDelayed(perm, g.Controller(perm), warpExile(perm)) // 702.185a
+		permanent := g.Move(r.asPermanent(g, top)).Became // 608.3a
+		if g.Cast(permanent).AlternativeCost == model.AlternativeCostKindWarp {
+			g.CreateDelayed(permanent, g.Controller(permanent), warpExile(permanent)) // 702.185a
 		}
 	default:
 		resolved := r.resolve(g, top, ability)

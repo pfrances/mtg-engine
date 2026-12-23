@@ -150,12 +150,12 @@ func (p Permission) Source() model.ObjectID { return p.ref.Source }
 // [castRules.castingRulesIn] returns the rules of some effects, whichever card they cover: the one collection a call makes for every card it asks about.
 // [castRules.castingRulesFor] returns those of one card: the game's, its own, and those of the first that cover it.
 type castingRules struct {
-	perms   []rules.Rule[model.CastPermission]
-	prohibs []rules.Rule[model.CastProhibition]
-	flash   []rules.Rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
-	lands   []rules.Rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [castRules.landFaces]
-	costs   []rules.Rule[model.SpellCostEffect]
-	totals  []rules.Rule[model.TotalCostEffect]
+	permissions  []rules.Rule[model.CastPermission]
+	prohibitions []rules.Rule[model.CastProhibition]
+	flash        []rules.Rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
+	lands        []rules.Rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [castRules.landFaces]
+	costs        []rules.Rule[model.SpellCostEffect]
+	totals       []rules.Rule[model.TotalCostEffect]
 	// spends is the rules about how players spend mana (609.4b), which are about players and cover every card: [spellCasting.payable] reads them for the one who casts.
 	// It holds the rules rather than how the player may spend mana, as the collection ([castRules.castingRulesIn]) is for no player.
 	spends []rules.Rule[model.SpendMana]
@@ -213,14 +213,14 @@ func newCastCtxIn(p model.PlayerID, id model.ObjectID, mode castMode) *castCtx {
 
 // addHeldRules appends to the rules about casting the rules the game or a card holds itself, which cover whatever card they are asked about: each field by itself, with the place of each in it.
 func addHeldRules(in *castingRules, v model.View, ref rules.Ref, rs *model.CastRules) {
-	first := len(in.perms)
-	in.perms = appendCastRules(in.perms, v, ref, rs.Permissions)
-	for i := first; i < len(in.perms); i++ {
-		if r := &in.perms[i]; r.Mod.Transformed && ref.Origin == rules.OriginOwn {
+	first := len(in.permissions)
+	in.permissions = appendCastRules(in.permissions, v, ref, rs.Permissions)
+	for i := first; i < len(in.permissions); i++ {
+		if r := &in.permissions[i]; r.Mod.Transformed && ref.Origin == rules.OriginOwn {
 			r.Ref.Form = model.FormBackFace // the front face's ability to cast it transformed is the back face's to cast it through (712.8d)
 		}
 	}
-	in.prohibs = appendCastRules(in.prohibs, v, ref, rs.Prohibitions)
+	in.prohibitions = appendCastRules(in.prohibitions, v, ref, rs.Prohibitions)
 	in.flash = appendCastRules(in.flash, v, ref, rs.AsThoughFlash)
 	in.lands = appendCastRules(in.lands, v, ref, rs.PlayLands)
 }
@@ -253,7 +253,7 @@ func appendCovering[T any](dst, shared []rules.Rule[T], obj *rules.LazyObject) [
 
 // castRules returns the rules in force as the rules about casting they are, without whom they hold for.
 func (in *castingRules) castRules() model.CastRules {
-	return model.CastRules{Permissions: ruleValues(in.perms), Prohibitions: ruleValues(in.prohibs), AsThoughFlash: ruleValues(in.flash), PlayLands: ruleValues(in.lands)}
+	return model.CastRules{Permissions: ruleValues(in.permissions), Prohibitions: ruleValues(in.prohibitions), AsThoughFlash: ruleValues(in.flash), PlayLands: ruleValues(in.lands)}
 }
 
 // ruleValues returns what the rules are.
@@ -281,11 +281,11 @@ var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rul
 type candidate struct {
 	Proposal
 
-	id   model.ObjectID
-	perm *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
-	alt  model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
-	x    int
-	xs   XValues
+	id         model.ObjectID
+	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
+	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
+	x          int
+	xs         XValues
 }
 
 // subsets returns the sets of indices below n, the empty one first.
@@ -307,11 +307,11 @@ type costedWay struct {
 }
 
 // permissionLimit returns the mana values the permission allows, as Lurrus's "mana value 2 or less", or nil for every one.
-func permissionLimit(perm *rules.Rule[model.CastPermission], c model.Casting) *model.Numbers {
-	if perm.Mod.ManaValue == nil {
+func permissionLimit(permission *rules.Rule[model.CastPermission], c model.Casting) *model.Numbers {
+	if permission.Mod.ManaValue == nil {
 		return nil
 	}
-	n := perm.Mod.ManaValue(perm.View, c)
+	n := permission.Mod.ManaValue(permission.View, c)
 	return &n
 }
 
@@ -344,10 +344,10 @@ type forbidding struct {
 }
 
 // forbiddingRules returns the prohibitions in force whose filter covers the casting, whatever its mana value.
-func forbiddingRules(prohibs []rules.Rule[model.CastProhibition], c model.Casting) []forbidding {
+func forbiddingRules(prohibitions []rules.Rule[model.CastProhibition], c model.Casting) []forbidding {
 	var fs []forbidding
-	for i := range prohibs {
-		r := &prohibs[i]
+	for i := range prohibitions {
+		r := &prohibitions[i]
 		if r.Ref.OfOtherFace(c.Spell.Form) || !r.Mod.Spells(r.View, c) {
 			continue
 		}

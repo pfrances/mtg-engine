@@ -477,11 +477,11 @@ func mustCastCommander(t *testing.T, g *engine.Game) model.ObjectID {
 		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
 	}
 	passAll(g)
-	perms := g.Permanents(p)
-	if len(perms) == 0 {
-		t.Fatalf("Permanents(%d) after the commander resolved = %q, want the commander last", p, names(g, perms))
+	permanents := g.Permanents(p)
+	if len(permanents) == 0 {
+		t.Fatalf("Permanents(%d) after the commander resolved = %q, want the commander last", p, names(g, permanents))
 	}
-	return perms[len(perms)-1]
+	return permanents[len(permanents)-1]
 }
 
 // mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Giant Spiders, whose reach lets them block a flyer;

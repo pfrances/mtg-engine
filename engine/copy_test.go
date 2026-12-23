@@ -39,8 +39,8 @@ func mustEnterChameleon(t *testing.T, g *engine.Game) model.ObjectID {
 
 	mustCastWithFloatingMana(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
-	perms := g.Permanents(0)
-	return perms[len(perms)-1]
+	permanents := g.Permanents(0)
+	return permanents[len(permanents)-1]
 }
 
 // TestRule707_5_AnObjectEntersAsACopyOfACreatureYouControl checks 707.5, 707.2, 707.2a, 707.9b, 614.1c: Chameleon becomes a copy as it enters, with the copiable values
@@ -221,8 +221,8 @@ func mustBestowRollicker(t *testing.T, g *engine.Game, onto model.ObjectID) mode
 
 	mustCastWith(t, g, 0, rollicker, bestowed(onto), model.ColorRed, model.ColorRed)
 	mustResolveStack(t, g)
-	perms := g.Permanents(0)
-	aura := perms[len(perms)-1]
+	permanents := g.Permanents(0)
+	aura := permanents[len(permanents)-1]
 	wantBestowedForm(t, g, aura, false)
 	return aura
 }
@@ -604,8 +604,8 @@ func TestRule107_3m_ThePermanentsXIsZero(t *testing.T) {
 	c := model.ColorColorless
 	mustCastWith(t, g, 0, "Walking Ballista", engine.CastChoices{X: 2}, c, c, c, c)
 	mustResolveStack(t, g)
-	perms := g.Permanents(0)
-	ballista := perms[len(perms)-1]
+	permanents := g.Permanents(0)
+	ballista := permanents[len(permanents)-1]
 
 	if got := engine.ObjectAsSeen(g, ballista).X; got != 0 {
 		t.Errorf("X of the permanent = %d, want 0", got)

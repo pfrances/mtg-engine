@@ -256,7 +256,7 @@ func TestRule603_2b_AtTheBeginningOfYourEndStepTriggers(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	perm := engine.PutOntoBattlefield(g, 0, atraxa)
+	permanent := engine.PutOntoBattlefield(g, 0, atraxa)
 
 	mustPassUntil(t, g, 1, model.StepEnd)
 
@@ -264,7 +264,7 @@ func TestRule603_2b_AtTheBeginningOfYourEndStepTriggers(t *testing.T) {
 	for _, id := range g.Stack() {
 		sources = append(sources, g.Source(id))
 	}
-	if want := []model.ObjectID{perm}; !slices.Equal(sources, want) {
+	if want := []model.ObjectID{permanent}; !slices.Equal(sources, want) {
 		t.Errorf("sources of Stack() as player 0's end step begins = %v, want %v", sources, want)
 	}
 

@@ -141,8 +141,8 @@ func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...
 		t.Fatalf("CastCommander(%d, %s) with %v returned unexpected error: %v", pairedPlayer, name, mana, err)
 	}
 	passAll(g)
-	perms := g.Permanents(pairedPlayer)
-	return perms[len(perms)-1]
+	permanents := g.Permanents(pairedPlayer)
+	return permanents[len(permanents)-1]
 }
 
 // mustReturnToCommandZone has the commander, exiled, be put into the command zone by its owner (903.9a).

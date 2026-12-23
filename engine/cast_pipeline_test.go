@@ -909,10 +909,10 @@ func TestRule719_3_PrototypedSpellAndPermanent(t *testing.T) {
 	)
 	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototyped}}, B, B, B)
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
-	if g.Name(perm) != "Phyrexian Fleshgorger" || g.Power(perm) != 3 || g.Toughness(perm) != 3 || engine.ManaValue(g, perm) != 3 {
+	permanent := lastIn(g.Permanents(0))
+	if g.Name(permanent) != "Phyrexian Fleshgorger" || g.Power(permanent) != 3 || g.Toughness(permanent) != 3 || engine.ManaValue(g, permanent) != 3 {
 		t.Errorf("%s: %d/%d, mana value %d, want Phyrexian Fleshgorger 3/3, mana value 3 (719.3b)",
-			g.Name(perm), g.Power(perm), g.Toughness(perm), engine.ManaValue(g, perm))
+			g.Name(permanent), g.Power(permanent), g.Toughness(permanent), engine.ManaValue(g, permanent))
 	}
 	engine.PutOntoBattlefield(g, 0, "Omniscience") // not an alternative cost: prototyped, it may be cast for free (118.9a)
 	engine.PutInHand(g, 0, "Phyrexian Fleshgorger")

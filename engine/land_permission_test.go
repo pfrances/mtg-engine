@@ -44,11 +44,11 @@ func TestRule116_2a_BolasCitadelLetsYouPlayTheTopOfTheLibraryAsALand(t *testing.
 	wantLandPlays(t, g, "Mountain", model.FormNormal)
 	wantLandPlays(t, g, "Forest") // not the top card
 	top := lastIn(g.Library(0))
-	perm, err := g.PlayLand(0, top)
+	permanent, err := g.PlayLand(0, top)
 	if err != nil {
 		t.Fatalf("PlayLand(Mountain from the library) returned unexpected error: %v", err)
 	}
-	if got := g.Name(perm); got != "Mountain" {
+	if got := g.Name(permanent); got != "Mountain" {
 		t.Errorf("Name of the permanent = %q, want Mountain", got)
 	}
 	wantLandPlays(t, g, "Forest") // it is the top card now, but the land drop is used

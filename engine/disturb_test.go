@@ -94,10 +94,10 @@ func TestRule702_146b_ASpellCastWithDisturbEntersTransformed(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
-	if g.Name(perm) != luminousPhantom || g.Power(perm) != 1 || g.Toughness(perm) != 1 || !engine.HasKeyword(g, perm, model.KeywordFlying) {
-		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(perm), g.Power(perm), g.Toughness(perm),
-			engine.HasKeyword(g, perm, model.KeywordFlying), luminousPhantom)
+	permanent := lastIn(g.Permanents(0))
+	if g.Name(permanent) != luminousPhantom || g.Power(permanent) != 1 || g.Toughness(permanent) != 1 || !engine.HasKeyword(g, permanent, model.KeywordFlying) {
+		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(permanent), g.Power(permanent), g.Toughness(permanent),
+			engine.HasKeyword(g, permanent, model.KeywordFlying), luminousPhantom)
 	}
 }
 
@@ -272,9 +272,9 @@ func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing
 	g := mustNewGameInMainPhase(t)
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
+	permanent := lastIn(g.Permanents(0))
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	engine.PutIntoGraveyard(g, perm)
+	engine.PutIntoGraveyard(g, permanent)
 	if _, ok := hasCardNamed(g, g.Graveyard(0), lunarchVeteran); !ok {
 		t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))
 	}

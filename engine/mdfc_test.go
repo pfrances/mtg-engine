@@ -104,11 +104,11 @@ func TestRule712_8b_TheCasterChoosesTheFaceAndTheSpellHasOnlyThatFace(t *testing
 		t.Errorf("Power of the spell = %d, want Lisette's 4", got)
 	}
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
-	if g.Name(perm) != lisette || g.Power(perm) != 4 || g.Toughness(perm) != 4 {
-		t.Errorf("the permanent = %s %d/%d, want %s 4/4", g.Name(perm), g.Power(perm), g.Toughness(perm), lisette)
+	permanent := lastIn(g.Permanents(0))
+	if g.Name(permanent) != lisette || g.Power(permanent) != 4 || g.Toughness(permanent) != 4 {
+		t.Errorf("the permanent = %s %d/%d, want %s 4/4", g.Name(permanent), g.Power(permanent), g.Toughness(permanent), lisette)
 	}
-	engine.ReturnToHand(g, perm)
+	engine.ReturnToHand(g, permanent)
 	back, ok := hasCardNamed(g, g.Hand(0), valentin)
 	if !ok {
 		t.Fatalf("Hand(0) = %q, want Valentin: a card is its front face again in a hand (712.6a, 400.7)", names(g, g.Hand(0)))
@@ -179,27 +179,27 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 	if _, err := g.PlayLand(0, id); !errors.Is(err, engine.ErrNotALand) {
 		t.Errorf("PlayLand(Shatterskull Smashing) = %v, want %v", err, engine.ErrNotALand)
 	}
-	perm, err := g.PlayLandAs(0, id, model.FormBackFace)
+	permanent, err := g.PlayLandAs(0, id, model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
 	}
-	if got := g.Name(perm); got != hammerPass {
+	if got := g.Name(permanent); got != hammerPass {
 		t.Errorf("Name of the permanent = %q, want %q (712.6e)", got, hammerPass)
 	}
-	if !engine.HasType(g, perm, model.CardTypeLand) || engine.HasType(g, perm, model.CardTypeSorcery) {
-		t.Errorf("types of the permanent: land %t, sorcery %t, want a land only", engine.HasType(g, perm, model.CardTypeLand), engine.HasType(g, perm, model.CardTypeSorcery))
+	if !engine.HasType(g, permanent, model.CardTypeLand) || engine.HasType(g, permanent, model.CardTypeSorcery) {
+		t.Errorf("types of the permanent: land %t, sorcery %t, want a land only", engine.HasType(g, permanent, model.CardTypeLand), engine.HasType(g, permanent, model.CardTypeSorcery))
 	}
-	if got := engine.ManaValue(g, perm); got != 0 {
+	if got := engine.ManaValue(g, permanent); got != 0 {
 		t.Errorf("ManaValue of the land = %d, want 0", got)
 	}
-	if err := g.TapForMana(0, perm, engine.ManaChoice{Ability: 1}); err != nil { // after "As this land enters, you may pay 3 life"
+	if err := g.TapForMana(0, permanent, engine.ManaChoice{Ability: 1}); err != nil { // after "As this land enters, you may pay 3 life"
 		t.Fatalf("TapForMana(%s) returned unexpected error: %v", hammerPass, err)
 	}
 	if got := g.ManaInPool(0, R); got != 1 {
 		t.Errorf("{R} in the pool after tapping the land = %d, want 1", got)
 	}
 
-	engine.ExilePermanent(g, perm)
+	engine.ExilePermanent(g, permanent)
 	card, ok := hasCardNamed(g, g.Exile(), "Shatterskull Smashing")
 	if !ok {
 		t.Fatalf("Exile() = %q, want Shatterskull Smashing: the card has its front face off the battlefield (712.6a, 400.7)", names(g, g.Exile()))
@@ -233,11 +233,11 @@ func TestRule712_9_AnMDFCOnTopOfTheLibraryIsPlayedAsItsLandFace(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Shatterskull Smashing")
 	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace)
 	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
-	perm, err := g.PlayLandAs(0, lastIn(g.Library(0)), model.FormBackFace)
+	permanent, err := g.PlayLandAs(0, lastIn(g.Library(0)), model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s from the library) returned unexpected error: %v", hammerPass, err)
 	}
-	if got := g.Name(perm); got != hammerPass {
+	if got := g.Name(permanent); got != hammerPass {
 		t.Errorf("Name of the permanent = %q, want %q", got, hammerPass)
 	}
 }

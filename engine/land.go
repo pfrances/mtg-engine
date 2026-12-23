@@ -28,11 +28,11 @@ func (g *Game) PlayLand(p model.PlayerID, id model.ObjectID) (model.ObjectID, er
 // PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) (model.ObjectID, error) {
-	perm := g.objects.IDs() // the first object that the act makes
+	permanent := g.objects.IDs() // the first object that the act makes
 	if err := g.act(func(g *Game) error { return g.activation.playLand((*activationPort)(g), p, id, face) }); err != nil {
 		return 0, err
 	}
-	return perm, nil
+	return permanent, nil
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.

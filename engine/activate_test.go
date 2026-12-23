@@ -169,8 +169,8 @@ func mustCastDef(t *testing.T, g *engine.Game, card *model.OracleCard, mana ...m
 		t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, card.Front().Name, err)
 	}
 	passAll(g)
-	perms := g.Permanents(p)
-	return perms[len(perms)-1]
+	permanents := g.Permanents(p)
+	return permanents[len(permanents)-1]
 }
 
 // loseLifeOfTargetOpponent is the effect "Target opponent loses 1 life".

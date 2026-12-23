@@ -260,7 +260,7 @@ func (l *Layers) dependsOn(g interface {
 	board
 	views
 }, a, b *layeredEffect, layer cardtext.Layer, table, hypothetical []Row, view *model.View) bool {
-	if !a.canDepend(layer) || a.stamp.cda != b.stamp.cda {
+	if !a.canDepend(layer) || a.stamp.characteristicDefining != b.stamp.characteristicDefining {
 		return false
 	}
 	before := l.reachOn(g, a, table, view)

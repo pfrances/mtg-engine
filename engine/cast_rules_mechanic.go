@@ -167,7 +167,7 @@ func (cr castRules) landFaces(g interface {
 			Player: cc.p, Spell: land, From: z, Active: active, Turn: turnNum, Step: step, SorceryTiming: sorcery,
 		}
 		for i := range in.lands {
-			if perm := &in.lands[i]; perm.Mod.From == z && perm.View.You() == cc.p && !perm.Ref.OfOtherFace(face) && perm.Mod.Lands(perm.View, c) {
+			if permission := &in.lands[i]; permission.Mod.From == z && permission.View.You() == cc.p && !permission.Ref.OfOtherFace(face) && permission.Mod.Lands(permission.View, c) {
 				return false
 			}
 		}
@@ -191,7 +191,7 @@ func (cr castRules) rules(g castRuleReading, cc *castCtx) *castingRules {
 		}
 		cc.in = cr.castingRulesFor(g, cc)
 		if cc.mode.granted != nil {
-			cc.in.perms = append(cc.in.perms, *cc.mode.granted)
+			cc.in.permissions = append(cc.in.permissions, *cc.mode.granted)
 		}
 	}
 	return cc.in
@@ -201,13 +201,13 @@ func (cr castRules) rules(g castRuleReading, cc *castCtx) *castingRules {
 // They are those of the effects in force whichever card they cover, and the game's and a card's own aren't among them.
 func (castRules) castingRulesIn(g castViews, effects []rules.Effect) *castingRules {
 	return &castingRules{
-		perms:   rules.Of[model.CastPermission](g, effects),
-		prohibs: rules.Of[model.CastProhibition](g, effects),
-		flash:   rules.Of[model.AsThoughFlash](g, effects),
-		lands:   rules.Of[model.LandPermission](g, effects),
-		costs:   rules.Of[model.SpellCostEffect](g, effects),
-		totals:  rules.Of[model.TotalCostEffect](g, effects),
-		spends:  rules.Of[model.SpendMana](g, effects),
+		permissions:  rules.Of[model.CastPermission](g, effects),
+		prohibitions: rules.Of[model.CastProhibition](g, effects),
+		flash:        rules.Of[model.AsThoughFlash](g, effects),
+		lands:        rules.Of[model.LandPermission](g, effects),
+		costs:        rules.Of[model.SpellCostEffect](g, effects),
+		totals:       rules.Of[model.TotalCostEffect](g, effects),
+		spends:       rules.Of[model.SpendMana](g, effects),
 	}
 }
 
@@ -231,8 +231,8 @@ func (castRules) castingRulesFor(g castRuleCollecting, cc *castCtx) *castingRule
 	}
 	card := g.Lazy(id)
 	shared := cc.shared
-	in.perms = appendCovering(in.perms, shared.perms, &card)
-	in.prohibs = appendCovering(in.prohibs, shared.prohibs, &card)
+	in.permissions = appendCovering(in.permissions, shared.permissions, &card)
+	in.prohibitions = appendCovering(in.prohibitions, shared.prohibitions, &card)
 	in.flash = appendCovering(in.flash, shared.flash, &card)
 	in.lands = appendCovering(in.lands, shared.lands, &card)
 	in.costs = appendCovering(in.costs, shared.costs, &card)
@@ -350,34 +350,34 @@ func (castRules) castState(g copiableReading, id model.ObjectID, p model.PlayerI
 // waysThrough returns the ways the permission lets the card be cast in the form as, one for each cost [model.CopiableValues.CostsThrough] gives (118.9, 601.2b).
 // The values are those of the form cast: an Adventure's costs, not its card's (716.3a), and a face's own permissions give nothing to another face (712.8c):
 // each face of a modal double-faced card with warp is cast for its own warp cost.
-func (castRules) waysThrough(g copiableReading, id model.ObjectID, form model.Form, perm model.CastPermission) []costedWay {
+func (castRules) waysThrough(g copiableReading, id model.ObjectID, form model.Form, permission model.CastPermission) []costedWay {
 	var ways []costedWay
-	for _, alt := range g.Copiable(id, form).CostsThrough(perm) {
-		ways = append(ways, costedWay{CastWay{From: perm.From, AlternativeCost: alt.Kind(), Form: form}, alt})
+	for _, alt := range g.Copiable(id, form).CostsThrough(permission) {
+		ways = append(ways, costedWay{CastWay{From: permission.From, AlternativeCost: alt.Kind(), Form: form}, alt})
 	}
 	return ways
 }
 
 // permits reports whether the permission allows the casting (stage 1, 601.3), but for the mana values it allows ([permissionLimit]):
 // whose turn it is, its filter, and how many spells were cast through it this turn.
-func (castRules) permits(g turnCastReading, perm *rules.Rule[model.CastPermission], c model.Casting) bool {
-	if perm.Mod.OnYourTurn && c.Active != perm.View.You() {
+func (castRules) permits(g turnCastReading, permission *rules.Rule[model.CastPermission], c model.Casting) bool {
+	if permission.Mod.OnYourTurn && c.Active != permission.View.You() {
 		return false
 	}
-	if perm.Mod.AfterTurn > 0 && c.Turn <= perm.Mod.AfterTurn {
+	if permission.Mod.AfterTurn > 0 && c.Turn <= permission.Mod.AfterTurn {
 		return false
 	}
-	if !perm.Mod.Spells(perm.View, c) {
+	if !permission.Mod.Spells(permission.View, c) {
 		return false
 	}
-	if perm.Mod.PerTurn == 0 {
+	if permission.Mod.PerTurn == 0 {
 		return true
 	}
 	used := 0
 	for _, cast := range g.CastThisTurn() {
-		if cast.via == perm.Ref {
+		if cast.via == permission.Ref {
 			used++
 		}
 	}
-	return used < perm.Mod.PerTurn
+	return used < permission.Mod.PerTurn
 }

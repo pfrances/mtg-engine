@@ -69,12 +69,12 @@ func (g *spellCastingPort) AvailableTo(id model.ObjectID, p model.PlayerID) bool
 	return g.castRules.availableTo((*castRulesPort)(g), id, p)
 }
 
-func (g *spellCastingPort) WaysThrough(id model.ObjectID, form model.Form, perm model.CastPermission) []costedWay {
-	return g.castRules.waysThrough((*castRulesPort)(g), id, form, perm)
+func (g *spellCastingPort) WaysThrough(id model.ObjectID, form model.Form, permission model.CastPermission) []costedWay {
+	return g.castRules.waysThrough((*castRulesPort)(g), id, form, permission)
 }
 
-func (g *spellCastingPort) Permits(perm *rules.Rule[model.CastPermission], c model.Casting) bool {
-	return g.castRules.permits((*castRulesPort)(g), perm, c)
+func (g *spellCastingPort) Permits(permission *rules.Rule[model.CastPermission], c model.Casting) bool {
+	return g.castRules.permits((*castRulesPort)(g), permission, c)
 }
 
 func (g *spellCastingPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {

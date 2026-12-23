@@ -335,8 +335,8 @@ func TestRule400_7d_ThePermanentRemembersTheWarpCostPaid(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	perm := permanentNamed(g, 0, "Knight Luminary")
-	wantAlternativeCost(t, g, perm, model.AlternativeCostKindWarp)
+	permanent := permanentNamed(g, 0, "Knight Luminary")
+	wantAlternativeCost(t, g, permanent, model.AlternativeCostKindWarp)
 
 	mustPassUntil(t, g, 1, model.StepEnd)
 	mustResolveStack(t, g)

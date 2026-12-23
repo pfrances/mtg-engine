@@ -103,8 +103,8 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	for i, id := range ids {
 		cc := &ctxs[i]
-		cands, _ := g.spellCasting.canBegin(spells, cc)
-		for _, cand := range cands {
+		candidates, _ := g.spellCasting.canBegin(spells, cc)
+		for _, cand := range candidates {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
 			actions = append(actions, Action{

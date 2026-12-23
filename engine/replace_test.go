@@ -334,15 +334,15 @@ func TestRule616_1b_AControlChangingReplacementIsAppliedBeforeAnyOther(t *testin
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.ExilePermanent(g, bears)
 
-	perm := engine.ReturnFromExile(g, lastIn(g.Exile()))
+	permanent := engine.ReturnFromExile(g, lastIn(g.Exile()))
 
 	if len(asked) != 0 {
 		t.Errorf("replacement choices = %+v, want none: the Usurper's must be applied first", asked)
 	}
-	controller, _ := g.Controller(perm)
-	tapped, _ := g.IsTapped(perm)
-	if g.Name(perm) != "Grizzly Bears" || controller != 0 || tapped {
-		t.Errorf("entered %q under player %d, tapped %t; want Grizzly Bears under player 0, untapped", g.Name(perm), controller, tapped)
+	controller, _ := g.Controller(permanent)
+	tapped, _ := g.IsTapped(permanent)
+	if g.Name(permanent) != "Grizzly Bears" || controller != 0 || tapped {
+		t.Errorf("entered %q under player %d, tapped %t; want Grizzly Bears under player 0, untapped", g.Name(permanent), controller, tapped)
 	}
 }
 
@@ -353,11 +353,11 @@ func TestRule614_1c_ALandThatEntersTappedEntersTapped(t *testing.T) {
 	g := mustNewReplacementGame(t, nil)
 	land := engine.PutInHand(g, 0, testTapland)[0]
 
-	perm, err := g.PlayLand(0, land)
+	permanent, err := g.PlayLand(0, land)
 	if err != nil {
 		t.Fatalf("PlayLand(0, %s) returned unexpected error: %v", testTapland, err)
 	}
-	if tapped, _ := g.IsTapped(perm); !tapped {
+	if tapped, _ := g.IsTapped(permanent); !tapped {
 		t.Errorf("IsTapped(%s) = false, want true", testTapland)
 	}
 }
