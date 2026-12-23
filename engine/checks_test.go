@@ -2,7 +2,9 @@ package engine_test
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/engine"
@@ -25,6 +27,7 @@ func TestNewGameRefusesChecksWithoutReport(t *testing.T) {
 		"recomputed, no report": {checks: engine.Checks{RecomputeEvery: 1}, refused: true},
 		"replayed, no report":   {checks: engine.Checks{Replay: true}, refused: true},
 		"cards, no report":      {checks: engine.Checks{Cards: true}, refused: true},
+		"choices, no report":    {checks: engine.Checks{Choices: true}, refused: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -388,5 +391,65 @@ func TestChecksReplayTellsAnActRefusedAsItIsDoneAgain(t *testing.T) {
 	}
 	if len(told) != 1 || !errors.Is(told[0], engine.ErrNotDeterministic) {
 		t.Errorf("errors told as the spell was cast = %v, want one %v", told, engine.ErrNotDeterministic)
+	}
+}
+
+// TestChecksChoicesTellOfAChoosersIllegalAnswer checks that a game that checks its players' choices ([engine.Checks.Choices]) tells of an answer of its [engine.Chooser] that isn't legal,
+// with the answer and the choice, and plays [engine.DefaultChooser]'s as an unchecked game does: here the target of a triggered ability (603.3d), for which DefaultChooser takes player 1 (#112).
+// A choice left for later is no answer, even in a game that can't wait for it.
+func TestChecksChoicesTellOfAChoosersIllegalAnswer(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		answer       []int // nil leaves the choice for later
+		unchecked    bool
+		unreplayable bool
+		told         bool
+	}{
+		"an option there is none of": {answer: []int{3}, told: true},
+		"none, of the one needed":    {answer: []int{}, told: true},
+		"unchecked":                  {answer: []int{3}, unchecked: true},
+		"a legal answer":             {answer: []int{1}},
+		"not now":                    {unreplayable: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var asked engine.Choice
+			var told []error
+			chooser := waiter{pick: func(_ *engine.Game, c engine.Choice) []int {
+				asked = c
+				return test.answer
+			}}
+			cfg, decks := testConfig(t, testCreature("Landfaller", model.Whenever(model.Enters(model.A(model.ObjectFilter{})), gainTarget())))
+			cfg.Chooser, cfg.Unreplayable = chooser, test.unreplayable
+			cfg.Checks = engine.Checks{Choices: !test.unchecked, Report: func(err error) { told = append(told, err) }}
+			g := mustNewGameFrom(t, cfg, decks)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Landfaller")
+
+			if _, err := g.PlayLand(0, engine.PutInHand(g, 0, "Forest")[0]); err != nil {
+				t.Fatalf("PlayLand(0, Forest) returned unexpected error: %v", err)
+			}
+
+			stack := g.Stack()
+			if got, want := g.Targets(stack[len(stack)-1]), []model.Target{model.TargetPlayer(1)}; !slices.Equal(got, want) {
+				t.Errorf("Targets(the ability) = %v, want %v", got, want)
+			}
+			switch {
+			case !test.told:
+				if len(told) > 0 {
+					t.Errorf("told %v, want nothing", told)
+				}
+			case len(told) != 1 || !errors.Is(told[0], engine.ErrIllegalChoice):
+				t.Errorf("told %v, want one %v", told, engine.ErrIllegalChoice)
+			default:
+				for _, part := range []string{fmt.Sprintf("chose %v", test.answer), fmt.Sprintf("%+v", asked)} {
+					if !strings.Contains(told[0].Error(), part) {
+						t.Errorf("told %q, want it to say %q", told[0], part)
+					}
+				}
+			}
+		})
 	}
 }

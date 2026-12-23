@@ -19,7 +19,7 @@ func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
 	g, err := engine.NewGameAt(engine.Config{
 		Format:  model.FormatNoCommander,
 		Catalog: catalog,
-		Checks:  engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
+		Checks:  engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
 	}, s)
 	if err != nil {
 		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", s, err)

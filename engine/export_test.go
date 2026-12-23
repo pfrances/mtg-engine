@@ -25,6 +25,8 @@ func CheckKind(err error) string {
 		return "unsettled"
 	case errors.Is(err, ErrNotDeterministic):
 		return "not deterministic"
+	case errors.Is(err, ErrIllegalChoice):
+		return "illegal choice"
 	default:
 		return "card data"
 	}

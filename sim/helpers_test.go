@@ -25,13 +25,14 @@ func mustCatalog(tb testing.TB) *engine.Catalog {
 }
 
 // agentGame starts the game at the start, with the cards of package cards and every check: each act done again, the cards' data checked as their abilities create it,
+// the Chooser's answers checked,
 // and every cache and fast path computed again at each read, told to [testReport].
 func agentGame(t *testing.T, s engine.Start) *engine.Game {
 	t.Helper()
 
 	cfg := engine.Config{
 		Format: model.FormatNoCommander, Catalog: mustCatalog(t),
-		Checks: engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: testReport(t)},
+		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: testReport(t)},
 	}
 	g, err := engine.NewGameAt(cfg, s)
 	if err != nil {

@@ -49,7 +49,7 @@ func islandsGame(t *testing.T, turn, library int) *engine.Game {
 
 	cfg := engine.Config{
 		Format: model.FormatNoCommander, Catalog: mustCatalog(t),
-		Checks: engine.Checks{Cards: true, RecomputeEvery: simulationCheckEvery, Report: testReport(t)},
+		Checks: engine.Checks{Cards: true, Choices: true, RecomputeEvery: simulationCheckEvery, Report: testReport(t)},
 	}
 	g, err := engine.NewGameAt(cfg, engine.Start{
 		Turn: turn, Active: 0, Step: model.StepUpkeep,
