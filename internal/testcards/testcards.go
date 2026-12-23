@@ -63,6 +63,8 @@ func All() []*model.OracleCard {
 		mindRot(),
 		burningInquiry(),
 		deliriumSkeins(),
+		thrillOfPossibility(),
+		seismicAssault(),
 	}
 }
 
@@ -829,5 +831,33 @@ func deliriumSkeins() *model.OracleCard {
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 			ctx.Discard(model.Discarding{N: 3}, ctx.Players()...)
 		})}},
+	})
+}
+
+func thrillOfPossibility() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:           "Thrill of Possibility",
+		ManaCost:       model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:          model.NewTypeSet(model.CardTypeInstant),
+		Oracle:         "As an additional cost to cast this spell, discard a card.\nDraw two cards.",
+		AdditionalCost: model.Cost{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.Draw(2, ctx.You())
+		})}},
+	})
+}
+
+func seismicAssault() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Seismic Assault",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Discard a land card: This enchantment deals 2 damage to any target.",
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}}},
+			Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				ctx.Damage(ctx.Source(), 2, targets...)
+			}),
+		}},
 	})
 }

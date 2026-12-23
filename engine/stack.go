@@ -30,7 +30,7 @@ type CastChoices struct {
 	Targets [][]model.Target
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
-	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): the permanent to tap, those to sacrifice (118.3), or the object to choose for a spell's additional cost (118.8).
+	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): the permanent to tap, those to sacrifice (118.3), the cards to discard (701.9a), or the object to choose for a spell's additional cost (118.8).
 	Paid []model.ObjectID
 }
 

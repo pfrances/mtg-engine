@@ -2,7 +2,7 @@ package model
 
 import "errors"
 
-// Cost is what a card says it costs besides, or instead of, its mana cost (118.8, 118.9): a mana cost, life to pay, and an object to sacrifice or choose.
+// Cost is what a card says it costs besides, or instead of, its mana cost (118.8, 118.9): a mana cost, life to pay, and objects to sacrifice, discard or choose.
 // It has no function of the game in it, so that the engine can read what a spell needs, and list what a player can cast, before a spell is on the stack.
 type Cost struct {
 	Mana ManaCost
@@ -18,6 +18,9 @@ type Cost struct {
 	// [View.Paid] is those sacrificed as it resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
 	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
 	SacrificeN NamedCost
+	// Discard is "discard N [filter] cards" (701.9a): the cards of their hand the payer names as they activate the ability or cast the spell, which are discarded as they
+	// pay (601.2h, 602.2b). The card being cast, or whose ability it is, isn't one of them. [View.Paid] is those discarded as it resolves. Its zero value is none.
+	Discard NamedCost
 
 	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
 
@@ -61,17 +64,19 @@ func (c Cost) actsOnItsPermanent() bool {
 
 // checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.
 func (c Cost) checkNamed() error {
-	if s := c.SacrificeN; s.N < 0 || s.N > 0 && s.Filter == nil {
-		return errors.New("a cost that sacrifices a number of permanents without saying which")
+	for _, n := range [...]NamedCost{c.SacrificeN, c.Discard} {
+		if n.N < 0 || n.N > 0 && n.Filter == nil {
+			return errors.New("a cost that sacrifices or discards a number of objects without saying which")
+		}
 	}
 	parts := 0
-	for _, named := range [...]bool{c.TapUntapped != nil, c.Sacrifice != nil, c.SacrificeN.N > 0, c.Choose != nil} {
+	for _, named := range [...]bool{c.TapUntapped != nil, c.Sacrifice != nil, c.SacrificeN.N > 0, c.Discard.N > 0, c.Choose != nil} {
 		if named {
 			parts++
 		}
 	}
 	if parts > 1 {
-		return errors.New("a cost with two parts to name, of those that tap, sacrifice or choose an object")
+		return errors.New("a cost with two parts to name, of those that tap, sacrifice, discard or choose an object")
 	}
 	return nil
 }

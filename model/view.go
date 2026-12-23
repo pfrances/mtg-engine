@@ -32,7 +32,7 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
-	// Paid returns the objects its caster sacrificed or chose as an additional cost, or its controller tapped as the cost of an ability, in order, as they were (608.2h):
+	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
 }

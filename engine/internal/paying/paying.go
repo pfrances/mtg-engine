@@ -33,7 +33,7 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 // ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
-// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice or the object to choose,
+// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice, the cards to discard or the object to choose,
 // matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 var ErrIllegalPaid = errors.New("illegal object named for the cost")
 
@@ -85,6 +85,7 @@ type nameableListing interface {
 	board
 	sighting
 	Exiled() []model.ObjectID
+	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
 	Tapped(id model.ObjectID) bool
 }
 
@@ -193,14 +194,14 @@ type costPaying interface {
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
-// What they could name is tried in turn: the permanents to tap all, those to sacrifice or choose only once the payment has disqualified one.
+// What they could name is tried in turn: the permanents to tap all, those to sacrifice, discard or choose only once the payment has disqualified one.
 func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
 	if toName(cost) == 0 {
 		return canPayNaming(g, p, id, pay, x, sources) == nil
 	}
-	if cost.TapUntapped == nil { // what they sacrifice or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last
+	if cost.TapUntapped == nil { // what they sacrifice, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last
 		slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
 	}
 	disqualified := false
@@ -241,7 +242,7 @@ func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
 }
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those without whose mana they can pay the rest (118.3, 601.2g-h).
-// What they sacrifice or choose is all they may name ([Nameable]), as it leaves the mana as payable: it is asked with priority, when no mana ability counted sacrifices its permanent.
+// What they sacrifice, discard or choose is all they may name ([Nameable]), as it leaves the mana as payable: it is asked with priority, when no mana ability counted sacrifices its permanent.
 // Tapping for that mana may still disqualify one of them, which the activation then refuses.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
@@ -260,7 +261,8 @@ func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 }
 
 // Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
-// the permanents they control that match what they sacrifice (701.21a), or the permanents and cards in exile that match what they choose (118.8); none for a cost that has them name nothing.
+// the permanents they control that match what they sacrifice (701.21a), the cards of their hand but the source that match what they discard (701.9a), or the permanents and cards
+// in exile that match what they choose (118.8); none for a cost that has them name nothing.
 func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID {
 	among := g.Battlefield()
 	filter := namedFilter(cost)
@@ -270,6 +272,9 @@ func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost c
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
 	case cost.SacrificeN.N > 0:
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p }
+	case cost.Discard.N > 0:
+		among = g.HandOf(p)
+		pays = func(id model.ObjectID) bool { return id != source } // the spell is on the stack as it is paid for, and a card isn't discarded twice (601.2a, 118.3)
 	case cost.Choose != nil:
 		among = slices.Concat(among, g.Exiled())
 		pays = func(model.ObjectID) bool { return true } // nothing is paid with it
@@ -390,6 +395,8 @@ func namedFilter(cost cardtext.Cost) *model.ObjectFilter {
 		return cost.TapUntapped
 	case cost.SacrificeN.N > 0:
 		return cost.SacrificeN.Filter
+	case cost.Discard.N > 0:
+		return cost.Discard.Filter
 	}
 	return cost.Choose
 }
@@ -430,8 +437,11 @@ func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost 
 		return nil
 	}
 	var purpose model.Purpose // none to choose an object, which pays nothing
-	if cost.SacrificeN.N > 0 {
+	switch {
+	case cost.SacrificeN.N > 0:
 		purpose.Action = model.ActionSacrifice
+	case cost.Discard.N > 0:
+		purpose.Action = model.ActionDiscard
 	}
 	var named []model.ObjectID
 	for _, o := range g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
@@ -484,9 +494,7 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		g.PutCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.RemoveChosenCounters(pay.Removed())
-	if cost.DiscardSelf {
-		g.Discard(id) // 701.9a
-	}
+	g.Discard(pay.Discarded(id)...)    // 701.9a
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
 }
 
@@ -548,7 +556,7 @@ func choosesTo(g costChoosing, p model.PlayerID, action model.Action, about mode
 	return len(g.Choose(choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1})) > 0
 }
 
-// toName returns how many objects the cost has its controller name besides counters (601.2b, 602.2b): the one they tap, the number they sacrifice or the one they choose; 0 for none.
+// toName returns how many objects the cost has its controller name besides counters (601.2b, 602.2b): the one they tap, the number they sacrifice or discard, or the one they choose; 0 for none.
 // A cost has one such part at most, as what they name is one list ([model.OracleCard.Check]).
 func toName(c cardtext.Cost) int {
 	switch {
@@ -556,6 +564,8 @@ func toName(c cardtext.Cost) int {
 		return 1
 	case c.SacrificeN.N > 0:
 		return c.SacrificeN.N
+	case c.Discard.N > 0:
+		return c.Discard.N
 	case c.Choose != nil:
 		return 1
 	}

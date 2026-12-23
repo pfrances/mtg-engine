@@ -215,6 +215,7 @@ func generatedNames() []string {
 		"Rune of Flight",
 		"Scorching Dragonfire",
 		"Seat of the Synod",
+		"Seismic Assault",
 		"Serra Angel",
 		"Serra Inquisitors",
 		"Serum Visions",
@@ -256,6 +257,7 @@ func generatedNames() []string {
 		"The Ninth Doctor",
 		"Thought Vessel",
 		"Three Visits",
+		"Thrill of Possibility",
 		"Thrummingbird",
 		"Time Warp",
 		"Timeline Culler",
@@ -1929,6 +1931,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Seismic Assault":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Seismic Assault",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Discard a land card: This enchantment deals 2 damage to any target."}, true
 	case "Serra Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Serra Angel",
@@ -2265,6 +2273,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for a Forest card, put it onto the battlefield, then shuffle."}, true
+	case "Thrill of Possibility":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thrill of Possibility",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards."}, true
 	case "Thrummingbird":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Thrummingbird",
@@ -4011,6 +4025,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Seismic Assault":
+		return printed{
+			Name: "Seismic Assault", Layout: "normal",
+			Faces:         []string{"Seismic Assault"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Serra Angel":
 		return printed{
 			Name: "Serra Angel", Layout: "normal",
@@ -4313,6 +4334,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Three Visits"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Thrill of Possibility":
+		return printed{
+			Name: "Thrill of Possibility", Layout: "normal",
+			Faces:         []string{"Thrill of Possibility"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Thrummingbird":
 		return printed{

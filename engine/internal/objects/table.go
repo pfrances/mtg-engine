@@ -306,7 +306,7 @@ func (t *Table) SetChoices(id model.ObjectID, modes []int, targets [][]model.Tar
 // SetX notes the value announced for the X of the ability on the stack (107.3a).
 func (t *Table) SetX(id model.ObjectID, x int) { t.byID[id].cast.X = x }
 
-// SetPaid notes what was sacrificed or chosen to pay for the ability on the stack (602.2b).
+// SetPaid notes what was sacrificed, discarded or chosen to pay for the ability on the stack (602.2b).
 func (t *Table) SetPaid(id model.ObjectID, paid []model.ObjectID) { t.byID[id].cast.Paid = paid }
 
 // SetLoyaltyActivatedTurn notes the turn a loyalty ability of the permanent was last activated (606.3).
