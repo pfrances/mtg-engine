@@ -606,3 +606,27 @@ func offered(g *engine.Game, p model.PlayerID, id model.ObjectID) map[int]engine
 	}
 	return actions
 }
+
+// mustConcede has the player concede.
+func mustConcede(t *testing.T, g *engine.Game, p model.PlayerID) {
+	t.Helper()
+
+	if err := g.Concede(p); err != nil {
+		t.Fatalf("Concede(%d) returned unexpected error: %v", p, err)
+	}
+}
+
+// attackedByBears has player 0 attack players 1 and 2 with a Grizzly Bears each, which have Grizzly Bears to block with, and moves to the declare blockers step.
+func attackedByBears(t *testing.T) *engine.Game {
+	t.Helper()
+
+	g := mustNewGameInMainPhase(t)
+	first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1}, engine.Attack{Attacker: second, Defender: 2})
+	passAll(g)
+	return g
+}

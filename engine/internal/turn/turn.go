@@ -125,7 +125,7 @@ type stepGame interface {
 	cleanupActs
 }
 
-// turnGame is all the turn asks, which passing priority alone does: it resolves the top object of the stack, or ends the step and begins the next one.
+// turnGame is all the turn asks, which passing priority does, and passing that of a player who has left: it resolves the top object of the stack, or ends the step and begins the next one.
 type turnGame interface {
 	stepGame
 	stackZone
@@ -198,12 +198,27 @@ func (t *Turn) PassPriority(g turnGame) {
 		return
 	}
 	g.Pass(t.priority)
-	if !g.AllPassed() {
-		t.GivePriority(g, g.NextInGame(t.priority)) // 117.3d
-		if g.Over() || !g.AllPassed() {             // the one left to pass may have left instead of receiving it (800.4a, 800.4j)
-			return
-		}
+	if g.AllPassed() {
+		t.allPassed(g)
+		return
 	}
+	t.passToNext(g) // 117.3d
+}
+
+// PriorityHolderLeft passes the priority of the player who had it, who has left the game, to the next one (800.4a).
+func (t *Turn) PriorityHolderLeft(g turnGame) { t.passToNext(g) }
+
+// passToNext gives priority to the next player in turn order, once what comes before it is done (117.5). Every player still in the game may then have passed
+// in succession, as the only one who hadn't has left it (800.4a, 800.4j): they don't pass again (117.4).
+func (t *Turn) passToNext(g turnGame) {
+	t.GivePriority(g, g.NextInGame(t.priority))
+	if !g.Over() && g.AllPassed() {
+		t.allPassed(g)
+	}
+}
+
+// allPassed resolves the top object of the stack, or ends the step if the stack is empty: every player still in the game has passed in succession (117.4, 500.2).
+func (t *Turn) allPassed(g turnGame) {
 	if !g.StackEmpty() {
 		g.ResolveTop()
 		return

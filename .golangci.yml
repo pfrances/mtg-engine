@@ -387,6 +387,14 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/leaving$
+        "ending mechanic":
+          files:
+            - "${base-path}/engine/internal/ending/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/ending$
         "permanents mechanic":
           files:
             - "${base-path}/engine/internal/permanents/**"

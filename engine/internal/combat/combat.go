@@ -238,6 +238,17 @@ func (c *Combat) DamageStep(g turnUnderWay) DamageStep {
 	return c.damageStep
 }
 
+// Withdraw has the game wait no longer on player p, who has left the game, to declare attackers or blockers (800.4a).
+// It reports whether it waited on them alone, so that it now waits on nobody.
+func (c *Combat) Withdraw(p model.PlayerID) (lastAwaited bool) {
+	i := slices.Index(c.declaring, p)
+	if i < 0 {
+		return false
+	}
+	c.declaring = slices.Delete(c.declaring, i, i+1)
+	return len(c.declaring) == 0
+}
+
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 func (c *Combat) DeclaringPlayer(g status) (p model.PlayerID, ok bool) {
 	if g.Over() || g.Waiting() || len(c.declaring) == 0 {
