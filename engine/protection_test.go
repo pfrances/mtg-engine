@@ -480,3 +480,38 @@ func TestRule702_16b_TheSpellBeingCastHasItsXAsItsTargetsAreChosen(t *testing.T)
 		})
 	}
 }
+
+// TestRule702_16f_ProtectionRestrictsOnlyTheBlockingOfItsPermanent checks 702.16f: Mother of Runes, white, can block Grizzly Bears, which attacks beside Black Knight.
+func TestRule702_16f_ProtectionRestrictsOnlyTheBlockingOfItsPermanent(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	knight := engine.PutOntoBattlefield(g, 0, blackKnight)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mother := engine.PutOntoBattlefield(g, 1, motherOfRunes)
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	passAll(g)
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: mother, Attacker: bears})
+}
+
+// TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality checks 702.16f, 509.1b: Mother of Runes, white, can't block Black Knight, which has protection
+// from white; Grizzly Bears can.
+func TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	knight := engine.PutOntoBattlefield(g, 0, blackKnight)
+	mother := engine.PutOntoBattlefield(g, 1, motherOfRunes)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	passAll(g)
+
+	err := g.DeclareBlockers(1, []engine.Block{{Blocker: mother, Attacker: knight}})
+	if !errors.Is(err, engine.ErrCantBlock) {
+		t.Errorf("DeclareBlockers(1, Mother of Runes blocks Black Knight) error = %v, want %v", err, engine.ErrCantBlock)
+	}
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
+}

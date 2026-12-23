@@ -182,6 +182,7 @@ func KeywordsOf(def AbilityDef) model.KeywordSet {
 func protection(quality model.ObjectFilter, usual model.ZoneSet) *StaticDef {
 	return &StaticDef{
 		Zones: usual, Protection: &quality,
+		Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeBlocked{By: quality}}}, // 702.16f
 	}
 }
 
