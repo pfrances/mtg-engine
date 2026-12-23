@@ -22,7 +22,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 			g := mustFingerprintedGameChecked(t, Checks{Report: told.add})
 			g.SetUnreplayable(test.unreplayable)
 			if test.waits {
-				g.chooser = unanswering{}
+				g.driver.chooser = unanswering{}
 			}
 			if err := g.act(func(g *Game) error {
 				g.layers.Changed()

@@ -283,6 +283,49 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 	}
 }
 
+// TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft checks 601.2b-c: a chooser that replaces another one while Hope Charm waits for its mode is asked its target,
+// once the mode is answered, and the one it replaced is returned.
+func TestRule601_2b_AReplacedChooserAnnouncesWhatIsLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t), later{}, []string{"Hope Charm"}, []string{"Plains", "Grizzly Bears"}, nil)
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
+	chooser := &asked{}
+
+	if was := g.SetChooser(chooser); was != engine.Chooser(later{}) {
+		t.Errorf("SetChooser returned %v, want the chooser replaced", was)
+	}
+	if err := g.Answer([]int{1}); err != nil {
+		t.Fatalf("Answer returned unexpected error: %v", err)
+	}
+
+	if len(chooser.choices) == 0 || chooser.choices[0].Purpose.Action != model.ActionTarget {
+		t.Errorf("the new chooser was asked %+v, want the target first", chooser.choices)
+	}
+	if was := g.SetChooser(nil); was != engine.Chooser(chooser) {
+		t.Errorf("after the answer, SetChooser returned %v, want the chooser set before it", was)
+	}
+	if was := g.SetChooser(nil); was != engine.Chooser(engine.DefaultChooser{}) {
+		t.Errorf("after SetChooser(nil), SetChooser returned %v, want the default chooser", was)
+	}
+}
+
+// TestAClonesChooserIsItsOwn checks #112: a clone starts with the game's chooser, and SetChooser in the clone leaves the game's as it was.
+func TestAClonesChooserIsItsOwn(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t), &asked{}, []string{"Hope Charm"}, []string{"Plains"}, nil)
+	of := g.SetChooser(later{})
+	clone := g.Clone()
+
+	if was := clone.SetChooser(of); was != engine.Chooser(later{}) {
+		t.Errorf("the clone's chooser was %v, want the game's", was)
+	}
+	if was := g.SetChooser(of); was != engine.Chooser(later{}) {
+		t.Errorf("after the clone's was set, the game's chooser is %v, want its own", was)
+	}
+}
+
 // TestPerformKeepsNothingOfTheAction: what the caller does with the action once performed doesn't change what is done, a choice still waited for included (#425).
 func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 	t.Parallel()
