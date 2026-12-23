@@ -17,6 +17,11 @@ func (*recordingCtx) You() model.PlayerID        { return 0 }
 func (*recordingCtx) Source() model.ObjectID     { return 1 }
 func (*recordingCtx) InGame(model.PlayerID) bool { return true }
 
+func (c *recordingCtx) Attach(attachment, to model.ObjectID) bool {
+	c.actions = append(c.actions, fmt.Sprintf("attach %d to %d", attachment, to))
+	return true
+}
+
 func (c *recordingCtx) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 	c.actions = append(c.actions, fmt.Sprintf("draw %d by %v", n, players))
 	return nil
