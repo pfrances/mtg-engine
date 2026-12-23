@@ -120,6 +120,15 @@ func (r AttacksOtherPlayerIfAble) ObeyedBy(attacked Recipient) bool {
 	return ok && p != r.Than
 }
 
+// AttacksPlayerIfAble is "[the creatures of the Scope] attack [Player] each combat if able" (508.1d), Silver Surfer's "attacks that player": attacking one of their planeswalkers
+// doesn't obey it, as a planeswalker isn't a player. A static ability can't have it, as only the game knows a player.
+type AttacksPlayerIfAble struct{ Player PlayerID }
+
+func (AttacksPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (r AttacksPlayerIfAble) ObeyedBy(attacked Recipient) bool { return attacked.Is(r.Player) }
+
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }
 
