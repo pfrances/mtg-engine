@@ -77,6 +77,7 @@ func All() []*model.OracleCard {
 		arcaneSignet(),
 		wallOfOmens(),
 		bloodrockCyclops(),
+		disruptDecorum(),
 	}
 }
 
@@ -1086,6 +1087,19 @@ func bloodrockCyclops() *model.OracleCard {
 		Oracle:    "This creature attacks each combat if able.",
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.AttacksIfAble{}}}}},
+		},
+	})
+}
+
+func disruptDecorum() *model.OracleCard {
+	notYours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Disrupt Decorum",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Goad(ctx.Permanents(notYours)...) })},
 		},
 	})
 }

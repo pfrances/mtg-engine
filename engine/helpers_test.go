@@ -358,7 +358,8 @@ func mustCastWith(tb testing.TB, g *engine.Game, p model.PlayerID, name string, 
 	return stack[len(stack)-1]
 }
 
-// mustPassUntil plays on until the step of the turn begins: every player passes priority, and declares no attackers or blockers when the game waits on them.
+// mustPassUntil plays on until the step of the turn begins: every player passes priority, and declares no attackers or blockers when the game waits on them,
+// but the creatures that must attack (508.1d), each with the first attack it may make.
 func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 	t.Helper()
 
@@ -367,8 +368,9 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 			t.Fatalf("Turn() = %d, want %d to reach %v", g.Turn(), turn, s)
 		}
 		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
-			if err := g.DeclareAttackers(p, nil); err != nil {
-				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
+			attacks := requiredAttacks(g, p)
+			if err := g.DeclareAttackers(p, attacks); err != nil {
+				t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", p, attacks, err)
 			}
 			continue
 		}
@@ -380,6 +382,18 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 		}
 		passRound(g)
 	}
+}
+
+// requiredAttacks returns the first attack player p may make with each of their creatures that must attack (508.1d), none with the others.
+func requiredAttacks(g *engine.Game, p model.PlayerID) []engine.Attack {
+	var attacks []engine.Attack
+	options := g.AttackOptions(p)
+	for _, id := range g.Permanents(p) {
+		if i := slices.IndexFunc(options, func(a engine.Attack) bool { return a.Attacker == id }); i >= 0 && g.MustAttack(id) {
+			attacks = append(attacks, options[i])
+		}
+	}
+	return attacks
 }
 
 // controls reports whether player p controls the permanent.

@@ -346,6 +346,8 @@ func checkStaticRule(r ScopedRulesMod) error {
 		return checkSaysWhatItCovers(r.Scope)
 	case CantBeBlocked, CantBlock, CantAttack, AttacksIfAble:
 		return checkPermanentScope(r.Scope)
+	case AttacksOtherPlayerIfAble:
+		return errors.New("a static ability's requirement to attack that names a player, which a card can't know") // 508.1d, 611.3a
 	case DamageCantBePrevented:
 		if r.Scope != nil {
 			return errors.New("a rule that the damage of some sources can't be prevented, which the engine reads of all damage only") // 615.12, 609.7c

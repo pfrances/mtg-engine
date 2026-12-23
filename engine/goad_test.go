@@ -1,0 +1,163 @@
+package engine_test
+
+import (
+	"errors"
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestRule701_15b_AGoadedCreatureAttacksAPlayerOtherThanTheGoader checks 701.15b, 508.1d: player 0 goads player 1's Grizzly Bears, which on player 1's turn must attack player 2:
+// not stay back, not attack player 0, and not attack the Liliana, the Last Hope of player 2, a planeswalker being no player.
+func TestRule701_15b_AGoadedCreatureAttacksAPlayerOtherThanTheGoader(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(2, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	g := mustStartAt(t, engine.Config{}, goadStart(3, permanentOfPlayer(1, "Grizzly Bears"), liliana))
+	bears, walker := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+
+	if !g.MustAttack(bears) {
+		t.Error("MustAttack(goaded Grizzly Bears) = false, want true")
+	}
+	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: bears, Defender: 2}}; !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
+	}
+	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2, Planeswalker: walker}}} {
+		if err := g.DeclareAttackers(1, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
+			t.Errorf("DeclareAttackers(1, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
+		}
+	}
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+}
+
+// TestRule701_15b_AGoadedCreatureWithOnlyTheGoaderToAttackAttacks checks 701.15b: in a two-player game the goaded Grizzly Bears can attack no player but the goader, so attacks,
+// the goader or their planeswalker, each obeying "attacks each combat if able" alone.
+func TestRule701_15b_AGoadedCreatureWithOnlyTheGoaderToAttackAttacks(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(0, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), liliana))
+	bears, walker := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+
+	want := []engine.Attack{{Attacker: bears, Defender: 0}, {Attacker: bears, Defender: 0, Planeswalker: walker}}
+	if got := g.AttackOptions(1); !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
+	}
+	if err := g.DeclareAttackers(1, nil); !errors.Is(err, engine.ErrUnobeyedRequirement) {
+		t.Errorf("DeclareAttackers(1, nothing) = %v, want ErrUnobeyedRequirement", err)
+	}
+	mustDeclareAttackers(t, g, want[1])
+}
+
+// TestRule701_15c_ACreatureGoadedByTwoPlayersAttacksOneWhoDidNotGoadIt checks 701.15c, 508.1d: in a game of four players, players 2 and 0 each goad player 1's Grizzly Bears,
+// which has four requirements: player 3 is the one player it can attack and obey them all.
+func TestRule701_15c_ACreatureGoadedByTwoPlayersAttacksOneWhoDidNotGoadIt(t *testing.T) {
+	t.Parallel()
+
+	s := goadStart(4, permanentOfPlayer(1, "Grizzly Bears"))
+	s.Active = 2
+	g := mustStartAt(t, engine.Config{}, s)
+	bears := model.ObjectID(1)
+	mustGoad(t, g) // player 2, turn 3
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
+	mustGoad(t, g) // player 0
+	mustReachTheNextDeclareAttackers(t, g, 6)
+
+	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2}}} {
+		if err := g.DeclareAttackers(1, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
+			t.Errorf("DeclareAttackers(1, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
+		}
+	}
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 3})
+}
+
+// TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither checks 701.15c, 508.1d: in a game of three players, players 2 and 0 each goad player 1's Grizzly Bears:
+// attacking either obeys three of the four requirements, the most it can, so both are legal, and staying back isn't.
+func TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither(t *testing.T) {
+	t.Parallel()
+
+	s := goadStart(3, permanentOfPlayer(1, "Grizzly Bears"))
+	s.Active = 2
+	g := mustStartAt(t, engine.Config{}, s)
+	bears := model.ObjectID(1)
+	mustGoad(t, g) // player 2, turn 3
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
+	mustGoad(t, g) // player 0
+	mustReachTheNextDeclareAttackers(t, g, 5)
+
+	want := []engine.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}
+	if got := g.AttackOptions(1); !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
+	}
+	if err := g.DeclareAttackers(1, nil); !errors.Is(err, engine.ErrUnobeyedRequirement) {
+		t.Errorf("DeclareAttackers(1, nothing) = %v, want ErrUnobeyedRequirement", err)
+	}
+	mustDeclareAttackers(t, g, want[1])
+}
+
+// TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins checks 701.15a: the Grizzly Bears player 0 goads may stay back on player 1's turn after player 0's next one.
+func TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears")))
+	bears := model.ObjectID(1)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustReachTheNextDeclareAttackers(t, g, 6)
+
+	mustDeclareAttackers(t, g)
+}
+
+// TestRule508_1c_AGoadedCreatureThatCantAttackStaysBack checks 508.1c, 508.1d, 702.3b: a goaded Wall of Omens has defender, so it obeys no requirement and is asked none.
+func TestRule508_1c_AGoadedCreatureThatCantAttackStaysBack(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Wall of Omens"), permanentOfPlayer(1, "Grizzly Bears")))
+	wall, bears := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+
+	if g.MustAttack(wall) {
+		t.Error("MustAttack(goaded Wall of Omens) = true, want false")
+	}
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+}
+
+// goadStart is a start of player 0's main phase, among players who each have a library to draw from, with the battlefield.
+func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
+	s := startAt(model.StepPrecombatMain, battlefield...)
+	for len(s.Players) < players {
+		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}})
+	}
+	return s
+}
+
+// permanentOfPlayer is the card as a permanent of player p's.
+func permanentOfPlayer(p model.PlayerID, card string) engine.Permanent {
+	return engine.Permanent{Card: card, Owner: p, EnteredUnder: p}
+}
+
+// mustGoad has the active player cast Disrupt Decorum, which goads every creature they don't control, and everyone let it resolve.
+func mustGoad(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	mustCastWith(t, g, g.ActivePlayer(), "Disrupt Decorum", engine.CastChoices{}, model.ColorRed, model.ColorRed, model.ColorRed, model.ColorRed)
+	passAll(g)
+}
+
+// mustReachTheNextDeclareAttackers plays on to the declare attackers step of the turn.
+func mustReachTheNextDeclareAttackers(t *testing.T, g *engine.Game, turn int) {
+	t.Helper()
+
+	mustPassUntil(t, g, turn, model.StepPrecombatMain)
+	mustReachDeclareAttackers(t, g)
+}

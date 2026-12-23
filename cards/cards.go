@@ -138,7 +138,7 @@ func All() []*model.OracleCard {
 		jaheiraFriendOfTheForest(), raisedByGiants(), susanForeman(), theNinthDoctor(), silverSurferGalactussHerald(),
 		silhanaLedgewalker(), championOfLambholt(), dauthiHorror(), soltariFootSoldier(),
 		doorToNothingness(), celestialConvergence(), platinumAngel(), bloodTyrant(),
-		royalTrooper(), loyalSentry(), wallOfOmens(), bloodrockCyclops(),
+		royalTrooper(), loyalSentry(), wallOfOmens(), bloodrockCyclops(), disruptDecorum(),
 		somberwaldAlpha(), gloomSower(),
 		serraInquisitors(),
 		swampMosquito(),

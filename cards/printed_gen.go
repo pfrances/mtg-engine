@@ -78,6 +78,7 @@ func generatedNames() []string {
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
+		"Disrupt Decorum",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Door to Nothingness",
@@ -834,6 +835,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn."}, true
+	case "Disrupt Decorum":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Disrupt Decorum",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)"}, true
 	case "Dissenter's Deliverance":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dissenter's Deliverance",
@@ -3037,6 +3044,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Dismember"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Disrupt Decorum":
+		return printed{
+			Name: "Disrupt Decorum", Layout: "normal",
+			Faces:         []string{"Disrupt Decorum"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Goad"},
 		}, true
 	case "Dissenter's Deliverance":
 		return printed{
