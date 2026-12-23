@@ -11,7 +11,8 @@ import (
 var (
 	// ErrCantDeclareNow is returned when a player declares attackers or blockers while the game doesn't wait on them to (508.1, 509.1).
 	ErrCantDeclareNow = combat.ErrCantDeclareNow
-	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, or that's declared twice (508.1a).
+	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, that's declared twice (508.1a),
+	// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
 	ErrCantAttack = combat.ErrCantAttack
 	// ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player (802.2, 800.4a).
 	ErrNotDefending = combat.ErrNotDefending
@@ -51,7 +52,7 @@ func (g *Game) DeclareAttackers(p model.PlayerID, attacks []Attack) error {
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
-// untapped (508.1a) and not summoning sick (302.6, 702.10b). A creature they gained control of this turn is summoning sick unless it has haste.
+// untapped (508.1a), not summoning sick (302.6, 702.10b) and kept from attacking by no restriction in force (508.1c). A creature they gained control of this turn is summoning sick unless it has haste.
 func (g *Game) CanAttack(id model.ObjectID) bool {
 	return g.combat.CanDeclareAsAttacker((*combatPort)(g), id)
 }

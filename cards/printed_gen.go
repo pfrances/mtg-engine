@@ -283,6 +283,7 @@ func generatedNames() []string {
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
 		"Walking Ballista",
+		"Wall of Omens",
 		"Windfall",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -2484,6 +2485,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
 			Subtypes: model.ListOf("Construct"),
 		}, Oracle: "This creature enters with X +1/+1 counters on it.\n{4}: Put a +1/+1 counter on this creature.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target."}, true
+	case "Wall of Omens":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Wall of Omens",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wall"),
+			Toughness: 4,
+		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
 	case "Windfall":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Windfall",
@@ -4523,6 +4532,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Walking Ballista", Layout: "normal",
 			Faces: []string{"Walking Ballista"},
+		}, true
+	case "Wall of Omens":
+		return printed{
+			Name: "Wall of Omens", Layout: "normal",
+			Faces:         []string{"Wall of Omens"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Defender"},
 		}, true
 	case "Windfall":
 		return printed{

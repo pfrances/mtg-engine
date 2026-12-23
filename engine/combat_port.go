@@ -64,6 +64,10 @@ func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[mod
 	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)
 }
 
+func (g *combatPort) CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack] {
+	return rules.Of[model.CantAttack]((*rulesPort)(g), effects)
+}
+
 func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
 	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
 }

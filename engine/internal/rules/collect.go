@@ -44,7 +44,7 @@ func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInFo
 //
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
 // a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's, granted or not: the characteristics keep no grant of a keyword,
-// and no question orders the rules of keywords, which are restrictions on blocking that apply in any order.
+// and no question orders the rules of keywords, which are restrictions on attacking and blocking that apply in any order.
 //
 // It is the one walk over what applies the rules, so that a question about them (casting, activating, blocking, the players) reads them all the same way.
 func EffectsInForce(g inForceReading) []Effect {

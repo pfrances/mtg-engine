@@ -87,6 +87,11 @@ type CantBeBlocked struct{ By ObjectFilter }
 
 func (CantBeBlocked) isRulesMod() {}
 
+// CantAttack is "[the creatures of the Scope] can't attack" (508.1c), defender's restriction (702.3b).
+type CantAttack struct{}
+
+func (CantAttack) isRulesMod() {} // 508.1c, 613.11
+
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }
 

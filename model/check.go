@@ -344,7 +344,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a static ability that applies to the total cost of spells without the spells it covers") // 601.2f
 		}
 		return checkSaysWhatItCovers(r.Scope)
-	case CantBeBlocked, CantBlock:
+	case CantBeBlocked, CantBlock, CantAttack:
 		return checkPermanentScope(r.Scope)
 	case DamageCantBePrevented:
 		if r.Scope != nil {

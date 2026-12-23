@@ -75,6 +75,7 @@ func All() []*model.OracleCard {
 		rout(),
 		exsanguinate(),
 		arcaneSignet(),
+		wallOfOmens(),
 	}
 }
 
@@ -1054,6 +1055,21 @@ func arcaneSignet() *model.OracleCard {
 		Oracle:   "{T}: Add one mana of any color in your commander's color identity.",
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity},
+		},
+	})
+}
+
+func wallOfOmens() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Wall of Omens",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wall"),
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordDefender),
+		Oracle:    "Defender\nWhen this creature enters, draw a card.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
 		},
 	})
 }
