@@ -4,6 +4,8 @@
 
 Every card, in `cards/` and in tests, is a real printed card, from Edge of Eternities or another recent set when one has the mechanic. The cards a test of `engine` plays with are its fixtures, not those of `cards/` (`docs/testing.md`, Fixtures). When the engine plays a card only in part, the card says what is missing: `model.PartlyWired(card, "the Knight token, which the engine can't create yet (701.7)")`. The catalog tells it by name (`Catalog.Missing`), and a simulated deck holds such a card only where a list names it: `simulationPartlyWired` for the fixed decks, `drawnPartlyWired` for those drawn from the catalog.
 
+The tests of a card of `cards/` go beside it (`docs/testing.md`, Test files).
+
 ## Printed data
 
 What is printed on a card comes from Scryfall, generated into `cards/printed_gen.go`: name, mana cost, types, power, toughness, loyalty, color indicator and Oracle text of each face, and the card's mana value, color identity and keywords. A card of `cards/` writes only what it does, and takes the rest by name: `face("Sol Ring", model.CopiableValues{Abilities: …})`.
