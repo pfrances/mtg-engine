@@ -1,6 +1,6 @@
 package cards
 
-// PROTOTYPE (explore/disturb): nonmodal double-faced cards with disturb (712.2, 702.146), each with the Oracle text of its faces.
+// Nonmodal double-faced cards with disturb (712.2, 702.146).
 
 import "mtg-engine/model"
 

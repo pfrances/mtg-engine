@@ -1,10 +1,11 @@
 package cards
 
-// PROTOTYPE (explore/mdfc): modal double-faced cards (712.3), each with the Oracle text of its faces and only what the engine has of it.
+// Modal double-faced cards (712.3).
 
 import "mtg-engine/model"
 
 func shatterskullSmashing() *model.OracleCard {
+	// TODO(#421): divide the damage among up to two targets (601.2d).
 	smashing := model.Sorcery(face("Shatterskull Smashing", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureOrPlaneswalker()),
@@ -23,6 +24,7 @@ func shatterskullSmashing() *model.OracleCard {
 }
 
 func valentinDeanOfTheVein() *model.OracleCard {
+	// TODO(#422): the replacement effect and the triggered ability of the two faces.
 	valentin := model.Permanent(face("Valentin, Dean of the Vein", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordMenace, model.KeywordLifelink),
 	}))
