@@ -119,7 +119,7 @@ type PlayerLost struct {
 	Player PlayerID
 }
 
-// EventKinds is a set of the kinds of events, one for each type of event; its zero value is the empty set.
+// EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint16
 
 const (
@@ -138,6 +138,8 @@ const (
 	eventKindPlayerLost
 	eventKindBlockerDeclared
 	eventKindBecameUnblocked
+	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
+	EventKindState
 )
 
 func (StepBegan) kind() EventKinds        { return eventKindStepBegan }

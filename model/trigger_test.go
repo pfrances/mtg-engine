@@ -56,6 +56,19 @@ func (battlefield) Object(id model.ObjectID) model.Object {
 	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature)}
 }
 
+// TestRule603_8_AStateTriggerWithoutItsStateIsRejected checks 603.8: a card whose state trigger says no state isn't one.
+func TestRule603_8_AStateTriggerWithoutItsStateIsRejected(t *testing.T) {
+	t.Parallel()
+
+	griffin := model.Permanent(model.CopiableValues{Name: "Tethered Griffin", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{
+		model.Whenever(model.State(nil), model.Do(nothing)),
+	}})
+
+	if err := griffin.Check(); err == nil {
+		t.Error("Check() = nil, want an error")
+	}
+}
+
 // TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences checks 603.2c, 510.2, 120.1: of the same combat damage,
 // each quantifier of what deals it and of what is dealt it, a player or a creature, makes its own occurrences: "a" one for each object or player it names,
 // "one or more" one for all of them.

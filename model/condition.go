@@ -21,10 +21,10 @@ type TriggerCondition[T any] struct {
 	err         error // why it isn't a trigger condition, if it isn't
 }
 
-// occurrence is one occurrence of a trigger event (603.2c), for which the ability triggers once.
+// occurrence is one occurrence of a trigger event (603.2c), or of the state of a state trigger (603.8), for which the ability triggers once.
 type occurrence[T any] struct {
 	first      int     // the index in the batch of the first of its causes
-	causes     []Event // the events that cause the ability to trigger (603.2d): one, or several for "one or more"
+	causes     []Event // the events that cause the ability to trigger (603.2d): one, several for "one or more", or none for a state
 	determined T
 }
 
@@ -41,6 +41,19 @@ func (b Batch) seen(yield func(int, Event) bool) {
 			return
 		}
 	}
+}
+
+// State is the trigger condition of a state trigger (603.8), "when [the game state is so]", which no event causes: it triggers as soon as the state holds.
+func State(holds func(v View) bool) TriggerCondition[struct{}] {
+	if holds == nil {
+		return TriggerCondition[struct{}]{err: errors.New("a state trigger without its state")}
+	}
+	return TriggerCondition[struct{}]{kinds: EventKindState, occurrences: func(v View, _ Batch) []occurrence[struct{}] {
+		if !holds(v) {
+			return nil
+		}
+		return []occurrence[struct{}]{{}}
+	}}
 }
 
 // comparableEvent is an event a copy of which shares nothing with it.

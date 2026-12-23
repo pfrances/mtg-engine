@@ -15,6 +15,9 @@ func (g *batchPort) Unwinding() bool { return g.driver.stopping }
 func (g *batchPort) CollectTriggered(events []model.Event) {
 	g.triggers.CollectTriggered((*triggersPort)(g), events)
 }
+func (g *batchPort) CollectStateTriggers() {
+	g.triggers.CollectStateTriggers((*triggersPort)(g))
+}
 func (g *batchPort) UnattachFrom(hosts []model.ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)
 }

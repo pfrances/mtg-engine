@@ -254,6 +254,7 @@ func generatedNames() []string {
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
+		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
 		"The Ninth Doctor",
@@ -2254,6 +2255,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)"}, true
+	case "Tethered Griffin":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Tethered Griffin",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Griffin"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhen you control no enchantments, sacrifice this creature."}, true
 	case "Tezzeret's Gambit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Tezzeret's Gambit",
@@ -4345,6 +4355,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
+		}, true
+	case "Tethered Griffin":
+		return printed{
+			Name: "Tethered Griffin", Layout: "normal",
+			Faces:         []string{"Tethered Griffin"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Tezzeret's Gambit":
 		return printed{
