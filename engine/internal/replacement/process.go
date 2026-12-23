@@ -44,7 +44,7 @@ type replacing interface {
 // the controller of a card that is neither a spell nor a permanent is its owner (108.4a). An optional one's controller then chooses whether it applies; one they decline
 // leaves the event as it is. Once one is applied, the process repeats with those that apply to the event as it is now (616.1f, 616.2), each one applied once at most (614.5).
 //
-// It goes on by itself until a player has a choice to make ([Process.next]), which [Process.choose] has them make: [ReplaceAll] interleaves the choices of several events.
+// It goes on by itself until a player has a choice to make, or a shield is to apply ([Process.next]), which [Process.choose] sees to: [ReplaceAll] interleaves those of several events.
 type Process[E model.Proposed] struct {
 	Event   E       // the event as the effects applied so far have modified it
 	Effects []Of[E] // the replacement effects that may apply to it
@@ -52,15 +52,19 @@ type Process[E model.Proposed] struct {
 	// among are the effects, by index, the chooser chooses one of to apply next; or, if optional, the one optional effect whose controller chooses whether it applies.
 	among    []int
 	optional bool
-	chooser  model.PlayerID
-	waits    bool // a choice is to be made, by the chooser
+	// shield is the effect of the shield the event waits to have applied to it, the one effect of among, as which damage it prevents may then be chosen (615.7); 0 for none.
+	shield  cardtext.EffectID
+	chooser model.PlayerID
+	waits   bool // a choice is to be made, or a shield to apply, for the chooser
 	// Happens reports whether the event still happens as the effects applied so far have made it; nil for an event that always does. Once it doesn't, no effect is left
 	// to apply to it: damage all of which is prevented never happens (615.6), and nothing is left for a doubling to double (120.8).
 	Happens func(e E) bool
 	// Prevent returns the event as the prevention effect x has modified it (615.1), after, given the event as it was before, with only what the rules let the effect prevent
 	// taken off; nil while the rules let a prevention effect prevent what its Modify says. Damage that can't be prevented has a limit that takes nothing off (615.12).
-	// Other damage has one that prevents no more than what is left of a shield (615.7).
+	// Other damage has one that prevents no more than what is left of a shield (615.7), nor than the most chosen for the event.
 	Prevent Prevention[E]
+	// Damage returns the source and the amount of the damage the event would deal, which a shield's choice is made among (615.7); nil for an event no shield takes damage off.
+	Damage func(e E) (source model.ObjectID, amount int)
 	// Recollect returns the affected object's own effects as it would exist once a copy effect has applied to the event (616.1c), those of the copy (614.12, 707.5),
 	// and false if none has made it a copy; nil for an event none of whose effects is a copy effect.
 	Recollect func(e E) ([]Of[E], bool)
@@ -84,8 +88,8 @@ func (r *Process[E]) entering() *layers.Row {
 	return r.Entering(r.Event)
 }
 
-// Prevention is [Process.Prevent].
-type Prevention[E model.Proposed] func(g Shields, x *Of[E], before, after E) E
+// Prevention is [Process.Prevent]. most is the most the player chose for the effect to prevent of the event, [unlimited] if they had no choice to make (615.7).
+type Prevention[E model.Proposed] func(g Shields, x *Of[E], before, after E, most int) E
 
 // NewProcess starts the replacement of the event by the effects that may apply to it.
 func NewProcess[E model.Proposed](e E, rs []Of[E]) Process[E] {
@@ -112,6 +116,9 @@ func Replace[E model.Proposed](g replacing, r Process[E]) E {
 // The choices an effect's Modify makes as it applies (614.12a: paying life as a land enters, what a permanent enters as a copy of) are made as it applies, in the order of the events.
 // No batch reaches it with those of several players: no caller of zonechange.MoveAll puts permanents onto the battlefield, the actions that put those of several players
 // replace their moves one at a time in APNAP order (zonechange.MoveInTurn), and no replacement of counters put chooses in Modify.
+// A shield applies once no choice of which effect applies, or whether one does, is left to its player, so that the damage it may apply to is as their orders
+// make it when they choose which of it the shield prevents (615.7); 101.4c lets them make those choices first.
+//
 // TODO(#279, 101.4): a batch that puts permanents of several players onto the battlefield at once, or whose replacements choose in Modify, schedules those choices in APNAP order.
 func ReplaceAll[E model.Proposed](g replacing, rs []Process[E]) {
 	for i := range rs {
@@ -120,21 +127,28 @@ func ReplaceAll[E model.Proposed](g replacing, rs []Process[E]) {
 	for {
 		k := -1
 		for i := range rs {
-			if rs[i].waits && (k < 0 || g.APNAPRank(g.Active(), rs[i].chooser) < g.APNAPRank(g.Active(), rs[k].chooser)) {
+			if rs[i].waits && (k < 0 || comesBefore(g, &rs[i], &rs[k])) {
 				k = i
 			}
 		}
 		if k < 0 {
 			return
 		}
-		rs[k].choose(g)
+		rs[k].choose(g, rs)
 		rs[k].next(g)
 	}
 }
 
-// next applies the effects that apply without a choice until the event waits for one, which sets waits and the chooser, or none is left to apply.
+// comesBefore reports whether what the event a waits for is seen to before what b waits for: that of the earlier player in APNAP order (101.4) and, of one player,
+// a choice before a shield's application.
+func comesBefore[E model.Proposed](g seats, a, b *Process[E]) bool {
+	p, q := g.APNAPRank(g.Active(), a.chooser), g.APNAPRank(g.Active(), b.chooser)
+	return p < q || p == q && a.shield == 0 && b.shield != 0
+}
+
+// next applies the effects that apply without a choice until the event waits for one, or for a shield, which sets waits and the chooser, or none is left to apply.
 func (r *Process[E]) next(g replacing) {
-	for !r.optional {
+	for !r.optional && r.shield == 0 {
 		r.among = r.applicable(g, r.among[:0])
 		switch len(r.among) {
 		case 0:
@@ -143,26 +157,38 @@ func (r *Process[E]) next(g replacing) {
 		case 1:
 			r.offer(g, r.among[0])
 		default:
-			affected, player := r.Event.Affected()
-			r.chooser = player
-			switch {
-			case r.isEntering:
-				r.chooser = r.entersUnder
-			case affected != 0:
-				r.chooser = g.Controller(affected)
-			}
-			r.waits = true
+			r.chooser, r.waits = r.affectedChooser(g), true
 			return
 		}
 	}
-	r.chooser, r.waits = r.Effects[r.among[0]].You, true
+	r.waits = true
+	if r.shield != 0 {
+		r.chooser = r.affectedChooser(g)
+		return
+	}
+	r.chooser = r.Effects[r.among[0]].You
 }
+
+// affectedChooser returns who chooses for the event (616.1, 615.7): the affected object's controller, or the affected player.
+func (r *Process[E]) affectedChooser(g replacing) model.PlayerID {
+	affected, player := r.Event.Affected()
+	switch {
+	case r.isEntering:
+		return r.entersUnder
+	case affected != 0:
+		return g.Controller(affected)
+	}
+	return player
+}
+
+// happens reports whether the event still happens ([Process.Happens]).
+func (r *Process[E]) happens() bool { return r.Happens == nil || r.Happens(r.Event) }
 
 // applicable appends to among, by index, the effects that haven't had their opportunity and apply to the event as it is now, of the first step of 616.1 that has some,
 // none once the event no longer happens.
 // One whose effect has ended since the batch began, as a shield another event of it has used up (615.3, 615.7), doesn't apply.
 func (r *Process[E]) applicable(g replacing, among []int) []int {
-	if r.Happens != nil && !r.Happens(r.Event) {
+	if !r.happens() {
 		return among[:0]
 	}
 	step, entering := 0, r.entering()
@@ -180,16 +206,25 @@ func (r *Process[E]) applicable(g replacing, among []int) []int {
 	return among
 }
 
-// choose has the chooser make the choice the event waits for: which effect applies next, or whether the optional one does.
+// choose sees to what the event waits for: the chooser chooses which effect applies next, or whether the optional one does; or the shield applies, preventing of this
+// damage, and of the others that wait for it, as much as the chooser chooses among the damage of the batch it is still to apply to (615.7).
 // The effects to choose among are those that apply as the choice is made: another event of the batch may have ended the effect of one since this one began to wait,
 // as by using up a shield (615.3, 615.7), which leaves one effect, applied with no choice, or none.
-func (r *Process[E]) choose(g replacing) {
+func (r *Process[E]) choose(g replacing, batch []Process[E]) {
 	affected, _ := r.Event.Affected()
+	if r.shield != 0 {
+		i := r.among[0]
+		r.shield = 0
+		if !r.ended(g, i) {
+			r.applyShield(g, batch, i)
+		}
+		return
+	}
 	if r.optional {
 		i := r.among[0]
 		r.optional = false
 		if !r.ended(g, i) && MayApply(g, affected, r.Effects[i].You, r.Effects[i].Replacement.May) {
-			r.modify(g, i)
+			r.apply(g, i)
 		}
 		return
 	}
@@ -225,18 +260,27 @@ func (r *Process[E]) offer(g replacing, i int) {
 		r.among, r.optional = append(r.among[:0], i), true
 		return
 	}
-	r.modify(g, i)
+	r.apply(g, i)
 }
 
-// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a); a prevention effect prevents only what the rules let it (615.12).
+// apply applies the effect to the event; a shield of which the damage it prevents may be chosen has the event wait for it instead ([Process.choose]).
+func (r *Process[E]) apply(g replacing, i int) {
+	if r.Damage != nil && g.ShieldLeft(r.Effects[i].From) > 0 {
+		r.among, r.shield = append(r.among[:0], i), r.Effects[i].From
+		return
+	}
+	r.modify(g, i, unlimited)
+}
+
+// modify applies the effect to the event (614.6), the choices it has players make being made as it does (614.12a); a prevention effect prevents only what the rules let it (615.12), and no more than most.
 // Once a copy effect has made the object a copy, the effects of its own abilities are the copy's (614.12, 707.5): those of what it was that haven't applied no longer do,
 // and the copy's "enters with" and "as [this] enters" may now (616.1f, 616.2).
-func (r *Process[E]) modify(g replacing, i int) {
+func (r *Process[E]) modify(g replacing, i, most int) {
 	affected, _ := r.Event.Affected()
 	before := r.Event
 	r.Event = r.Effects[i].Replacement.Modify(g.Replacing(r.Effects[i].Source, r.Effects[i].You, affected, r.entering()), r.Event)
 	if r.Prevent != nil && r.Effects[i].Replacement.Kind == model.ReplacementKindPrevention {
-		r.Event = r.Prevent(g, &r.Effects[i], before, r.Event)
+		r.Event = r.Prevent(g, &r.Effects[i], before, r.Event, most)
 	}
 	if r.Effects[i].Replacement.Kind != model.ReplacementKindCopy {
 		return

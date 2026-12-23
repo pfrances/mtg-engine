@@ -73,11 +73,6 @@ type ruling interface {
 	CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented]
 }
 
-// shieldChoices is how players choose which damage their shields prevent (615.7).
-type shieldChoices interface {
-	ChooseShielded(events []replacement.Process[model.ProposedDamage])
-}
-
 // dealing is what dealing damage asks, before and after each damage is dealt.
 type dealing interface {
 	departures
@@ -85,7 +80,6 @@ type dealing interface {
 	replacing
 	replacingAll
 	ruling
-	shieldChoices
 	characteristics
 }
 
@@ -100,7 +94,7 @@ type results interface {
 
 // Deal deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
 // and the replacement and prevention effects of all of them are applied before any is dealt (120.4b, 616.1), the choices players make for them in APNAP order,
-// after the choices of which damage a shield prevents (615.7); then each is dealt as they have made it ([dealOne]), from sources of the characteristics and to recipients of the types they have before any of it is ([readAsDealt]),
+// those of which damage a shield prevents among them (615.7); then each is dealt as they have made it ([dealOne]), from sources of the characteristics and to recipients of the types they have before any of it is ([readAsDealt]),
 // and planeswalkers lose their loyalty counters once all of it has had its other results ([removeLoyalty]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.
 func Deal(g dealing, dealt []model.ProposedDamage) {
@@ -115,9 +109,6 @@ func Deal(g dealing, dealt []model.ProposedDamage) {
 		if isDamageEvent(g, d) {
 			events = append(events, replacingDamage(g, d, unpreventable))
 		}
-	}
-	if !unpreventable {
-		g.ChooseShielded(events)
 	}
 	g.ReplaceAll(events)
 	was := readAsDealt(g, events)
@@ -218,27 +209,30 @@ func cantBePrevented(g ruling) bool {
 
 // replacingDamage starts the replacement of the damage by the replacement and prevention effects that may apply to it: the process stops once
 // none of the damage is dealt ([isDealt]), and a prevention effect prevents none of damage that can't be prevented ([preventsNothing]).
-// Otherwise it prevents no more than what is left of its shield, if it is one ([prevented]).
+// Otherwise it prevents no more than what is left of its shield, if it is one ([prevented]), of the damage its player chooses among ([sourceAndAmount]).
 func replacingDamage(g replacing, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
 	r := replacement.NewProcess(d, g.Replacements(d))
 	r.Happens = isDealt
 	if unpreventable {
 		r.Prevent = preventsNothing
 	} else {
-		r.Prevent = prevented
+		r.Prevent, r.Damage = prevented, sourceAndAmount
 	}
 	return r
 }
 
+// sourceAndAmount returns the source and the amount of the damage, which the choice of which damage a shield prevents is made among (615.7).
+func sourceAndAmount(d model.ProposedDamage) (model.ObjectID, int) { return d.Source, d.Amount }
+
 // prevented returns the damage as the prevention effect x has modified it, after, with no more taken off what it was, before, than what is left of its shield,
 // if it is one, which the damage it prevents then reduces (615.7). It is the one place the rules limit what a prevention effect prevents of damage that can be prevented.
-// It prevents that of the events as they are replaced, within what the player chose for each.
-func prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+// It prevents no more than most either, what the player chose of this damage.
+func prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, most int) model.ProposedDamage {
 	left := g.ShieldLeft(x.From)
 	if left == 0 {
 		return after
 	}
-	n := min(before.Amount-after.Amount, left)
+	n := min(before.Amount-after.Amount, left, most)
 	g.ReduceShield(x.From, n)
 	after.Amount = before.Amount - n
 	return after
@@ -246,7 +240,7 @@ func prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], b
 
 // preventsNothing returns the damage as a prevention effect has modified it, after, with all of it as it was before, as the effect prevents none of damage that can't be prevented,
 // having applied to it all the same (615.12, 615.12a). It is the one place the rules limit what a prevention effect prevents of such damage, whatever its Modify does.
-func preventsNothing(_ replacement.Shields, _ *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage) model.ProposedDamage {
+func preventsNothing(_ replacement.Shields, _ *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, _ int) model.ProposedDamage {
 	after.Amount = before.Amount
 	return after
 }

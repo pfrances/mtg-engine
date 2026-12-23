@@ -89,6 +89,8 @@ const (
 	ActionOrderTimestamps
 	// ActionPreventDamage is choosing which damage a prevention shield prevents (615.7), when damage from two or more sources is dealt at once to what it is around and
 	// is more than what is left of it: each option is one damage, an object that is its source with a number that is its amount, and each damage chosen is 1 of it prevented,
-	// so that the choice is as many as what is left of the shield, an option chosen no more times than its amount.
+	// so that the choice is as many as what is left of the shield, an option chosen no more times than its amount. It is made as the shield applies to a damage, of the amounts
+	// the damage has then, and the first option is that damage. What is chosen of each damage that waits for the shield is prevented; one that waits for another effect first
+	// is chosen among again as the shield applies to it.
 	ActionPreventDamage
 )
