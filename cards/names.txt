@@ -11,6 +11,7 @@ Assassin's Trophy
 Atraxa, Praetors' Voice
 Aura Graft
 Avacyn, Angel of Hope
+Azusa, Lost but Seeking
 Bedrock Tortoise
 Berserk
 Biotransference
@@ -73,6 +74,8 @@ Embrace Oblivion
 Evacuation
 Evolution Sage
 Experimental Augury
+Exploration
+Explore
 Exsanguinate
 Ezuri, Stalker of Spheres
 Far // Away

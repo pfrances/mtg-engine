@@ -16,8 +16,8 @@ var ErrNotALand = errors.New("not a land card")
 // ErrCantPlayLandNow is returned when a player tries to play a land outside a main phase of their turn, without priority or while the stack isn't empty (305.1, 505.6b).
 var ErrCantPlayLandNow = errors.New("can't play a land now")
 
-// ErrLandAlreadyPlayed is returned when a player tries to play a land after playing one this turn (305.2).
-var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
+// ErrLandAlreadyPlayed is returned when a player tries to play a land after playing as many as they can this turn: one, unless effects increase the number (305.2, 305.2b).
+var ErrLandAlreadyPlayed = errors.New("already played as many lands as possible this turn")
 
 // PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
 // and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.

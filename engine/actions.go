@@ -95,7 +95,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	for i, id := range ids {
 		ctxs[i] = castCtx{p: p, id: id, shared: shared}
 	}
-	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.players.LandsPlayed(p) == 0 { // TODO(#426): effects that raise the one land a turn (305.2)
+	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.activation.hasLandPlayLeft(activating, effects, p) {
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.castRules.landFaces(casting, &ctxs[i]) {
 				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})

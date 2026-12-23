@@ -24,6 +24,9 @@ func All() []*model.OracleCard {
 		turnToFrog(),
 		embraceOblivion(),
 		supernaturalStamina(),
+		exploration(),
+		azusaLostButSeeking(),
+		explore(),
 	}
 }
 
@@ -189,6 +192,49 @@ func supernaturalStamina() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
 					model.ModifyPT{PT: model.PT{Power: 2}}, model.GrantAbility{Ability: returns},
 				}})
+			})},
+		},
+	})
+}
+
+func exploration() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Exploration",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "You may play an additional land on each of your turns.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}}},
+		},
+	})
+}
+
+func azusaLostButSeeking() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Azusa, Lost but Seeking",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Monk"),
+		Power:      1,
+		Toughness:  2,
+		Oracle:     "You may play two additional lands on each of your turns.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 2}}}}},
+		},
+	})
+}
+
+func explore() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Explore",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "You may play an additional land this turn.\nDraw a card.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}})
+				ctx.Draw(1, ctx.You())
 			})},
 		},
 	})

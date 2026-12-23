@@ -67,7 +67,7 @@ type Matching struct {
 func (Matching) isScope() {}
 
 // RulesMod is a modification of the rules of the game (613.11): a rule about casting spells or playing lands, about activating abilities, untapping, blocking or counters put on permanents, about countering spells, about preventing damage,
-// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]), their keyword abilities ([PlayerKeywords]), the mana they may spend ([SpendMana]).
+// or about players, which says itself which players it is about (613.10, 613.11): the size of their hands ([HandSizeRule]), their life ([CantGainLife], [CantLoseLife]), the counters they get ([CantGetCounters]), their keyword abilities ([PlayerKeywords]), the mana they may spend ([SpendMana]), the lands they may play ([AdditionalLandPlays]).
 //
 //sumtype:decl
 type RulesMod interface {
