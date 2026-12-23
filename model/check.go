@@ -345,25 +345,22 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return errors.New("a rule about blocking that needs fewer than two blockers, which is none") // 702.111b
 		}
 		return checkPermanentScope(r.Scope)
-	case PlayerKeywords:
-		if m.Keywords == 0 || m.Keywords&^keywordsAPlayerCanHave != 0 {
-			return errors.New("a rule that gives players no keyword, or one other than hexproof and shroud, which targeting is the one thing to read for a player") // 702.11c, 702.18a
-		}
-		return checkSaysWhatItCovers(r.Scope)
-	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife:
-		return checkSaysWhatItCovers(r.Scope)
-	case SpendMana:
-		if m.AsThough != SpendAsThoughAnyColor && m.AsThough != SpendAsThoughAnyType {
-			return errors.New("a rule about spending mana that says neither any color nor any type") // 609.4b
-		}
-		return checkSaysWhatItCovers(r.Scope)
-	case CantGetCounters:
-		if m.Kind == 0 {
-			return errors.New("a rule about counters a player can't get without their kind") // 122.1
-		}
-		return checkSaysWhatItCovers(r.Scope)
+	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
+		PlayerKeywords, SpendMana, CantGetCounters:
+		return checkRuleThatSaysWhatItCovers(r)
 	}
 	return nil
+}
+
+// checkRuleThatSaysWhatItCovers returns why a static ability can't have the rule, which says itself which players or spells it is about, if it can't:
+// its parameters don't make it a rule, or it has a scope.
+func checkRuleThatSaysWhatItCovers(r ScopedRulesMod) error {
+	if m, ok := r.Mod.(interface{ check() error }); ok {
+		if err := m.check(); err != nil {
+			return err
+		}
+	}
+	return checkSaysWhatItCovers(r.Scope)
 }
 
 // checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs, counters put on them) can't have the scope, if it can't: it is the permanents the rule is about,

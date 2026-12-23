@@ -1,5 +1,7 @@
 package model
 
+import "errors"
+
 // PlayerRule is a kind of rule in force about players (613.10, 613.11), which says itself which players it is about.
 type PlayerRule interface {
 	RulesMod
@@ -103,6 +105,13 @@ func (CantGetCounters) isRulesMod() {} // 122.1, 613.11
 // About reports whether the rule is about the player.
 func (r CantGetCounters) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
 
+func (r CantGetCounters) check() error {
+	if r.Kind == 0 {
+		return errors.New("a rule about counters a player can't get without their kind") // 122.1
+	}
+	return nil
+}
+
 // PlayerKeywords is "[Players] have [keywords]" (613.10): Leyline of Sanctity's "You have hexproof" (702.11c), True Believer's "You have shroud" (702.18a).
 // A player has the keyword abilities every such rule about them gives, which only targeting reads: hexproof and shroud are those a player can have here ([checkStaticRule]).
 // TODO(#167): protection from everything (Teferi's Protection) and from a quality.
@@ -116,6 +125,13 @@ func (PlayerKeywords) isRulesMod() {} // 613.10
 // About reports whether the rule is about the player.
 func (r PlayerKeywords) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
 
+func (r PlayerKeywords) check() error {
+	if r.Keywords == 0 || r.Keywords&^keywordsAPlayerCanHave != 0 {
+		return errors.New("a rule that gives players no keyword, or one other than hexproof and shroud, which targeting is the one thing to read for a player") // 702.11c, 702.18a
+	}
+	return nil
+}
+
 // SpendMana is "[Players] may spend mana as though it were mana of [any color or type]" (609.4b): Chromatic Orrery's "You may spend mana as though it were mana of any color"
 // is [You] with [SpendAsThoughAnyColor]. It is about every cost they pay with mana: a spell's, an activated ability's, one a resolution asks for.
 // A rule that says it only of some costs, "to cast creature spells", isn't one: a permission to cast says it of the spells it allows ([CastPermission].Spend).
@@ -128,3 +144,10 @@ func (SpendMana) isRulesMod() {} // 609.4b, 613.11
 
 // About reports whether the rule is about the player.
 func (r SpendMana) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+func (r SpendMana) check() error {
+	if r.AsThough != SpendAsThoughAnyColor && r.AsThough != SpendAsThoughAnyType {
+		return errors.New("a rule about spending mana that says neither any color nor any type") // 609.4b
+	}
+	return nil
+}
