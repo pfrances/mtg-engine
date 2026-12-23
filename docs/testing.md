@@ -16,6 +16,14 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - Test games run every check of `engine.Checks` (`testChecks`): each act, as it ends, is done again from the game last kept and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`); the cards' data is checked as their abilities create it; every cache and fast path is computed again at each read; and an act must end with the game settled.
 - Targeted and mutation runs use `go test -short`, which skips the whole-game simulation (`task check` runs it), on the packages whose tests reach the changed code: `scripts/mutate.sh t.tsv -short ./engine ./sim` for an engine change, `./cards ./engine ./sim` for a card, `./model ./engine ./sim` for a model change: `sim`'s tests play the engine with real cards, and `TestChecksDontChangeTheGame` is there. A package's tests reach a changed package when `go list -deps -test ./<package>` lists it.
 
+## Fixtures
+
+A test of `engine` plays with fixtures: the cards of `internal/testcards`, real printed cards the tests own, so a change to a card of `cards/` leaves a test of a rule as it was. `mustCatalog` gives them, with the test's own cards. A test that needs a card adds it to `testcards`, or, when one file alone needs it, builds it there (`mustCatalog(t, card)`). A fixture of `testcards` is a card `cards/` holds too: `TestFixturesAreAsPrinted` compares the two whole, abilities included, but for what their functions do.
+
+The tests written before the fixtures still play with the cards of `cards/`: `engine/testdata/cards-allowlist.txt` names them, and it only shrinks. A test comes off it once `testcards` has its cards: delete its line and lower `cardsAllowlistLen` (`engine/cards_allowlist_test.go`), which fails on any other count. In the same way, the depguard rule `engine tests play fixtures` (`.golangci.yml`) names the files that import `cards`.
+
+These checks cover `mustCatalog` and the import of `cards`. Review refuses a new test that gets those cards another way: through `packageCards`, through an internal helper such as `mustCorpusGame`, `mustCloningGame` or `mustFingerprintedGame`, from a file the depguard rule excludes, or by taking the place of a name removed from the allowlist.
+
 ## Mutation runs
 
 A change ships with a mutation table: one row per decision the change makes, breaking it, run by `scripts/mutate.sh <table.tsv> [go test args]` (its header gives the format). Each row is killed by a test, or `mutate.sh` prints it `UNREACHED`: its `tried` cell names the key of every adversary below with the game tried, and its probe, a test of that game kept in your scratch directory, passes on HEAD and on the mutant and runs the text the mutation changed. A probe that passes on HEAD and fails on the mutant has found a game that reaches it: it joins the tests.

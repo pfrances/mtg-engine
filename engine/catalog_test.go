@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
@@ -612,7 +611,7 @@ func TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters(t *t
 func TestRule113_2c_EveryTriggeredAbilityOfTheCatalogIsItsOracleParagraph(t *testing.T) {
 	t.Parallel()
 
-	for _, card := range cards.All() {
+	for _, card := range packageCards() {
 		faces := []model.CopiableValues{card.Front()}
 		for _, f := range card.Forms() {
 			faces = append(faces, f.Values)
