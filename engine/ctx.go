@@ -242,35 +242,20 @@ func (r *resolution) MayPay(p model.PlayerID, purpose model.Purpose) bool {
 	return r.g.players.InGame(p) && r.May(p, purpose)
 }
 
-// choose returns the options the player, or the one who chooses for them, chooses; none if nobody can.
+// choose returns the options the player chooses, or for one who has left the game the player the controller chooses (800.4g); none if the ID is no player's.
 func (r *resolution) choose(p model.PlayerID, c Choice) []Option {
-	p, ok := r.whoChooses(p)
-	if !ok {
+	if !r.g.players.IsPlayer(p) {
 		return nil
 	}
 	c.Player, c.Object = p, r.object
 	c.Most = min(c.Most, len(c.Options))
 	c.Least = max(min(c.Least, c.Most), 0)
+	if !r.g.players.InGame(p) && !choosing.Forced(&c) { // a choice with only one outcome is required of nobody
+		// The player who left was an opponent, the game having no teams, so the controller, in the game as what resolves is theirs (800.4a), chooses another one,
+		// and there is one, as the game goes on (104.2a).
+		c.Player, _ = r.ChoosePlayer(r.you, model.Purpose{Action: model.ActionChoosePlayer}, r.Opponents())
+	}
 	return r.g.choose(c)
-}
-
-// whoChooses returns the player who makes a choice required of the player: for one who has left the game, the next opponent of the controller in turn order,
-// or else the controller (800.4g); ok is false if there is none.
-// TODO(#169): let the controller choose which player does.
-func (r *resolution) whoChooses(p model.PlayerID) (chooser model.PlayerID, ok bool) {
-	switch {
-	case r.g.players.InGame(p):
-		return p, true
-	case !r.g.players.IsPlayer(p):
-		return 0, false
-	}
-	for range r.g.players.Count() {
-		p = r.g.players.NextInGame(p)
-		if p != r.you {
-			return p, true
-		}
-	}
-	return r.you, r.g.players.InGame(r.you)
 }
 
 func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
@@ -497,9 +482,8 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 }
 
 func (r *resolution) Search(p model.PlayerID, f model.ObjectFilter) (found model.ObjectID, ok bool) {
-	p, ok = r.whoChooses(p)
-	if !ok {
-		return 0, false
+	if !r.g.players.InGame(p) {
+		return 0, false // their library left the game with them (800.4a)
 	}
 	found = libraries.Search((*librariesPort)(r.g), p, f, r.object)
 	return found, found != 0

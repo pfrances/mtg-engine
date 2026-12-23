@@ -14,7 +14,6 @@ type turnPort Game
 
 func (g *turnPort) Count() model.PlayerID                      { return g.players.Count() }
 func (g *turnPort) InGame(p model.PlayerID) bool               { return g.players.InGame(p) }
-func (g *turnPort) InGameCount() int                           { return g.players.InGameCount() }
 func (g *turnPort) SeatAfter(p model.PlayerID) model.PlayerID  { return g.players.SeatAfter(p) }
 func (g *turnPort) NextInGame(p model.PlayerID) model.PlayerID { return g.players.NextInGame(p) }
 
@@ -26,9 +25,13 @@ func (g *turnPort) Resolving() bool  { return g.stackResolving.resolving }
 func (g *turnPort) ResolveTop()      { g.stackResolving.resolveTop((*stackResolvingPort)(g)) }
 func (g *turnPort) StackEmpty() bool { return g.objects.StackEmpty() }
 
-func (g *turnPort) BeforePriority() (acted, restart bool) {
+func (g *turnPort) BeforePriority() (acted, triggered bool) {
 	return statebased.BeforePriority((*stateBasedActionsPort)(g))
 }
+
+func (g *turnPort) Pass(p model.PlayerID) { g.players.Pass(p) }
+func (g *turnPort) AllPassed() bool       { return g.players.AllPassed() }
+func (g *turnPort) ForgetPasses()         { g.players.ForgetPasses() }
 
 func (g *turnPort) ResetLandsPlayed(p model.PlayerID)    { g.players.ResetLandsPlayed(p) }
 func (g *turnPort) TurnBegan(p model.PlayerID, turn int) { g.players.TurnBegan(p, turn) }

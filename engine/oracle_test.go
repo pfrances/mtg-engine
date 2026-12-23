@@ -957,8 +957,8 @@ func TestRule719_3b_PrototypedPermanentEntersPrototyped(t *testing.T) {
 	}
 }
 
-// TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft checks 800.4g, 800.4a: another opponent of the controller makes a choice required of one who has left the game,
-// who isn't an opponent anymore and no action is done to.
+// TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft checks 800.4g, 800.4a: another opponent of the controller, whom the controller chooses, makes a choice required of
+// one who has left the game, who isn't an opponent anymore and no action is done to.
 func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 	t.Parallel()
 
@@ -991,7 +991,7 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 		passRound(g)
 	}
 
-	if want := []model.PlayerID{0, 1, 2, 1}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{0, 1, 2, 0, 1}; !slices.Equal(asked, want) {
 		t.Errorf("players who chose = %v, want %v", asked, want)
 	}
 	if want := []model.PlayerID{1, 2}; !slices.Equal(opponents, want) {

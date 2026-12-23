@@ -39,6 +39,7 @@ type player struct {
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	left          bool // has left the game (800.4), as a player does who loses it (104.3)
+	passed        bool // has passed priority with no action taken since (117.3d, 117.4)
 }
 
 // commanderDamage is the combat damage a commander has dealt a player over the course of the game (903.10a).
@@ -64,6 +65,27 @@ func (ps Players) HasLeft(p model.PlayerID) bool { return ps.IsPlayer(p) && ps[p
 
 // Leave marks the player as having left the game (800.4); what becomes of what they own and control is the game's to do (800.4a).
 func (ps Players) Leave(p model.PlayerID) { ps[p].left = true }
+
+// Pass notes that the player passes priority (117.3d).
+func (ps Players) Pass(p model.PlayerID) { ps[p].passed = true }
+
+// AllPassed reports whether every player still in the game has passed since the last action (117.4).
+// One who passed and then left counts for nobody (800.4a).
+func (ps Players) AllPassed() bool {
+	for _, pl := range ps {
+		if !pl.passed && !pl.left {
+			return false
+		}
+	}
+	return true
+}
+
+// ForgetPasses has the passes made so far count no longer, as an action does (117.4).
+func (ps Players) ForgetPasses() {
+	for p := range ps {
+		ps[p].passed = false
+	}
+}
 
 // InGameCount returns the number of players still in the game.
 func (ps Players) InGameCount() int {
@@ -267,4 +289,5 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	w.Num(pl.turnBegan)
 	w.Flag(pl.drewFromEmpty)
 	w.Flag(pl.left)
+	w.Flag(pl.passed)
 }

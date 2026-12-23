@@ -8,7 +8,6 @@ import "mtg-engine/model"
 type seats interface {
 	Count() model.PlayerID
 	InGame(p model.PlayerID) bool
-	InGameCount() int
 	SeatAfter(p model.PlayerID) model.PlayerID
 	NextInGame(p model.PlayerID) model.PlayerID
 }
@@ -42,8 +41,15 @@ type stackZone interface {
 
 // priorityCheck is what happens each time a player would receive priority (117.5).
 type priorityCheck interface {
-	// BeforePriority reports whether it did anything, and whether what it did has the passes made so far count no longer.
-	BeforePriority() (acted, restart bool)
+	// BeforePriority reports whether it did anything, and whether it put a triggered ability on the stack.
+	BeforePriority() (acted, triggered bool)
+}
+
+// passing is which players have passed priority since the last action (117.3d, 117.4).
+type passing interface {
+	Pass(p model.PlayerID)
+	AllPassed() bool // every player still in the game
+	ForgetPasses()
 }
 
 // stepStart is what a step beginning asks, besides its turn-based actions.
@@ -104,6 +110,7 @@ type priorityGiving interface {
 	gameEnd
 	resolutions
 	priorityCheck
+	passing
 }
 
 // stepGame is what beginning a step asks: the step's turn-based actions, then its priority, or its end and the steps that follow, the next turn's among them.
@@ -133,7 +140,6 @@ type fingerprintWriter interface{ Num(n int) }
 type Turn struct {
 	active   model.PlayerID
 	priority model.PlayerID
-	passes   int // consecutive passes since the last action
 	step     model.Step
 	number   int // the turn's, the first one being 1
 }
@@ -154,7 +160,6 @@ func (t *Turn) Step() model.Step { return t.step }
 func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(int(t.active))
 	w.Num(int(t.priority))
-	w.Num(t.passes)
 	w.Num(int(t.step))
 	w.Num(t.number)
 }
@@ -192,10 +197,12 @@ func (t *Turn) PassPriority(g turnGame) {
 	if _, ok := t.PriorityPlayer(g); !ok {
 		return
 	}
-	t.passes++
-	if t.passes < g.InGameCount() {
+	g.Pass(t.priority)
+	if !g.AllPassed() {
 		t.GivePriority(g, g.NextInGame(t.priority)) // 117.3d
-		return
+		if g.Over() || !g.AllPassed() {             // the one left to pass may have left instead of receiving it (800.4a, 800.4j)
+			return
+		}
 	}
 	if !g.StackEmpty() {
 		g.ResolveTop()
@@ -222,7 +229,7 @@ func (t *Turn) BeginStep(g stepGame, s model.Step) {
 		s = model.StepEndOfCombat // 508.8
 	}
 	t.step = s
-	t.passes = 0
+	g.ForgetPasses()
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
 	if s == model.StepDraw && g.Count() == 2 && t.number == 1 {
 		t.BeginStep(g, model.StepPrecombatMain)
@@ -326,10 +333,8 @@ func (t *Turn) GivePriority(g priorityGiving, p model.PlayerID) {
 	if g.Resolving() {
 		return
 	}
-	if _, restart := g.BeforePriority(); restart {
-		// A player left, or an ability went on the stack, so the passes so far no longer tell whether everyone left has passed in succession.
-		// Starting over may ask a player to pass twice, but never ends a step or resolves an object before everyone has passed.
-		t.passes = 0
+	if _, triggered := g.BeforePriority(); triggered {
+		g.ForgetPasses() // everyone passes again with the ability on the stack (117.4); a player leaving is no action, and forgets none
 	}
 	if g.Over() {
 		return
@@ -342,12 +347,12 @@ func (t *Turn) GivePriority(g priorityGiving, p model.PlayerID) {
 
 // RetainPriority gives priority back to the player who has it after they act (117.3c), which breaks the succession of passes (117.4).
 func (t *Turn) RetainPriority(g priorityGiving) {
-	t.passes = 0
+	g.ForgetPasses()
 	t.GivePriority(g, t.priority)
 }
 
 // AfterResolving gives the active player priority once a spell or ability has resolved (117.3b), the passes made before counting no longer (117.4).
 func (t *Turn) AfterResolving(g priorityGiving) {
-	t.passes = 0
+	g.ForgetPasses()
 	t.GivePriority(g, t.active)
 }

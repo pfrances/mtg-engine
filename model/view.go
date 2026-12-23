@@ -42,7 +42,8 @@ type View interface {
 type Ctx interface {
 	View
 
-	// The choices, which the player makes as the spell or ability resolves (608.2d), or another player for one who has left the game (800.4g).
+	// The choices, which the player makes as the spell or ability resolves (608.2d), or, for a player who has left the game, another opponent that the controller
+	// of the spell or ability chooses (800.4g), so a choice asked of any player of the game has somebody to make it.
 	// They are for the purpose, which is what the player is told of them. What isn't given isn't an option; nothing is chosen if there are fewer options than must be.
 
 	// Choose has the player choose one of the objects; ok is false if there is none.
