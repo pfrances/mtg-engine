@@ -25,11 +25,11 @@ const (
 	endpoint = "https://api.scryfall.com/cards/collection"
 	output   = "legality/legalities.json"
 	batch    = 75                     // the most identifiers a request to the collection endpoint takes
-	pause    = 100 * time.Millisecond // the least time Scryfall asks between two requests
+	pause    = 500 * time.Millisecond // between two requests: Scryfall limits /cards/collection to 2 requests a second
 
 	timeout    = 30 * time.Second // the longest a request may take
 	attempts   = 4                // the most times a request is sent when Scryfall answers 429
-	retryAfter = 10 * time.Second // how long to wait after a 429 that says nothing of it
+	retryAfter = 30 * time.Second // the wait after a 429 that names none: Scryfall limits access for 30 seconds after a 429
 )
 
 // errRateLimited is Scryfall's 429: too many requests, to be sent again after a wait.
