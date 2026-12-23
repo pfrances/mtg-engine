@@ -49,7 +49,7 @@ type handDrawing interface {
 type mulliganTaking interface {
 	handDrawing
 	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 	Shuffle(p model.PlayerID) // their library
 	Choose(c choosing.Choice) []choosing.Option
 	PutUnderLibrary(ordered []model.ObjectID) // the first one the highest (401.4)
@@ -131,9 +131,9 @@ func declaresMulligan(g mulliganTaking, p model.PlayerID) bool {
 // takeMulligan has player p shuffle their hand into their library, draw a new hand and put n cards of it on the bottom of their library (103.5).
 func takeMulligan(g mulliganTaking, p model.PlayerID, n int) {
 	hand := g.HandOf(p)
-	into := make([]objects.ZoneMove, len(hand))
+	into := make([]objects.ZoneChange, len(hand))
 	for i, id := range hand {
-		into[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}}
+		into[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}}
 	}
 	g.MoveAll(into)
 	g.Shuffle(p)

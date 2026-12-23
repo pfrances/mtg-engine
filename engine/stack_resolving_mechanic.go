@@ -40,7 +40,7 @@ type instructionsFollowing interface {
 type permanentSpellMoving interface {
 	State(id model.ObjectID) layers.ObjectState
 	Cast(id model.ObjectID) objects.CastRecord
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 }
 
 // auraSpellResolving is what resolving an Aura spell asks (608.3b-c, 702.103e).
@@ -108,14 +108,14 @@ func (r *stackResolving) resolveTop(g interface {
 		resolved := r.resolve(g, top, ability)
 		switch {
 		case resolved && g.State(top).Form == model.FormAdventure: // 716.3
-			card := g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: model.ZoneExile}}).Became
+			card := g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneExile}}).Became
 			that := model.TheseObjects{card}
 			g.CreateEffect(top, g.Controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{ // 716.3d: "that player may play it"
 				{Scope: that, Mod: model.CastPermission{From: model.ZoneExile, Spells: notAsAdventure}},
 				{Scope: that, Mod: model.LandPermission{From: model.ZoneExile, Lands: model.AnyCard}}, // no filter against the Adventure: only faces that are lands are asked about, and an Adventure is an instant or sorcery (205.3k)
 			}})
 		default:
-			g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 608.2b, 608.2n
+			g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 608.2b, 608.2n
 		}
 	}
 	r.resolving = false
@@ -158,7 +158,7 @@ func (r *stackResolving) resolveAura(g auraSpellResolving, id model.ObjectID) {
 			g.Move(m)
 			return
 		}
-		g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 		return
 	}
 	m := r.asPermanent(g, id)
@@ -188,10 +188,10 @@ func (*stackResolving) legalTargets(g targetsRechecking, id model.ObjectID, abil
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its
 // controller's control, in the form it was cast in (719.3b) and still what its cast made it (400.7a), with the costs paid to cast it (400.7d), the life paid for its Phyrexian mana symbols included.
 // The rest of its cast isn't the permanent's: its X is 0 (107.3m), and it has no modes, targets, or replacement effects of the permission it was cast through.
-func (*stackResolving) asPermanent(g permanentSpellMoving, id model.ObjectID) objects.ZoneMove {
+func (*stackResolving) asPermanent(g permanentSpellMoving, id model.ObjectID) objects.ZoneChange {
 	st, cast := g.State(id), g.Cast(id)
 	st.Zone = model.ZoneBattlefield
-	return objects.ZoneMove{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
+	return objects.ZoneChange{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
 }
 
 // canBeCountered reports whether the object is a spell or ability (701.6a) that can be countered: it doesn't have "This spell can't be countered" (113.6g),

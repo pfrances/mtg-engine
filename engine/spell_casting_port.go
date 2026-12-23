@@ -131,7 +131,7 @@ func (g *spellCastingPort) PayCost(p model.PlayerID, id model.ObjectID, cost pay
 	paying.PayCost((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *spellCastingPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *spellCastingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 

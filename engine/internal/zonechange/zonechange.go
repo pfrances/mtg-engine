@@ -172,7 +172,7 @@ type arriving interface {
 // settling is what settling how an object enters asks, before anything has moved (614.12).
 type settling interface {
 	// AttachingAsItEnters settles what the object enters attached to (303.4f-h), and returns it, what happened to an Aura that doesn't enter, and whether it does.
-	AttachingAsItEnters(m objects.ZoneMove) (attachTo model.ObjectID, left model.LeftZone, enters bool)
+	AttachingAsItEnters(m objects.ZoneChange) (attachTo model.ObjectID, left model.LeftZone, enters bool)
 	Characteristics(id model.ObjectID) layers.Characteristics // of the permanent copied
 	// CountersItEntersWith returns those the object, which would enter in the state st, its controller having paid life for that many Phyrexian mana symbols of its cost,
 	// enters with, c being those the replacement effects of its entering gave it.
@@ -269,7 +269,7 @@ func CreateToken(g tokenCreating, def *cardtext.Entry, controller model.PlayerID
 	c := g.NewCard(def, controller, false)
 	g.MarkToken(c)
 	id := g.Add(objects.Spec{Zone: objects.ZoneNone, Controller: controller, Card: c, EnteredTurn: g.Number(), Timestamp: g.Tick()})
-	left := Move(g, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}})
+	left := Move(g, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}})
 	if left.To != model.ZoneBattlefield {
 		return 0
 	}
@@ -302,7 +302,7 @@ func CopyCard(g cardCopying, id model.ObjectID) model.ObjectID {
 // A token created enters through it as well, from no zone ([CreateToken], 614.16): it records only the entering.
 // It is the lone-move form of [MoveAll], with its steps: proposed ([proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
 // ([settle], [performMove]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
-func Move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
+func Move(g zoneMoving, m objects.ZoneChange) model.LeftZone {
 	p, ok := proposeMove(g, m)
 	if !ok {
 		return model.LeftZone{}
@@ -325,7 +325,7 @@ func Move(g zoneMoving, m objects.ZoneMove) model.LeftZone {
 //
 // From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b). All that says how an object enters is settled
 // before any of them is made ([settle]), so that what enters with it changes none of it (614.12). The game settles as the batch closes.
-func MoveAll(g zonesMoving, ms []objects.ZoneMove) []model.LeftZone {
+func MoveAll(g zonesMoving, ms []objects.ZoneChange) []model.LeftZone {
 	if len(ms) == 0 {
 		return nil
 	}
@@ -355,7 +355,7 @@ func MoveAll(g zonesMoving, ms []objects.ZoneMove) []model.LeftZone {
 // in the order of the moves: an effect that puts the cards of several players onto the battlefield gives them in APNAP order of their controllers,
 // so that each makes all theirs before the next does (101.4), where [MoveAll] would ask for the counters only once every move has been replaced.
 // The objects leave their zones together before the first is replaced (608.2h, 603.10a).
-func MoveInTurn(g movingInTurn, ms []objects.ZoneMove) []model.LeftZone {
+func MoveInTurn(g movingInTurn, ms []objects.ZoneChange) []model.LeftZone {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
 	proposed := proposeAll(g, ms)
@@ -373,7 +373,7 @@ func MoveInTurn(g movingInTurn, ms []objects.ZoneMove) []model.LeftZone {
 
 // proposeAll returns the zone changes that would happen for the moves ([proposeMove]), in their order, the zero one for an object that doesn't move
 // or that an earlier move is given for.
-func proposeAll(g moveProposing, ms []objects.ZoneMove) []proposedMove {
+func proposeAll(g moveProposing, ms []objects.ZoneChange) []proposedMove {
 	proposed := make([]proposedMove, len(ms))
 	for i, m := range ms {
 		if p, ok := proposeMove(g, m); ok && !givenBefore(ms, i) {
@@ -384,7 +384,7 @@ func proposeAll(g moveProposing, ms []objects.ZoneMove) []proposedMove {
 }
 
 // makeAll makes the zone changes of one event as settled, and returns what really happened, in their order.
-func makeAll(g makingAll, ms []objects.ZoneMove, settled []settledMove, together []model.ObjectID) []model.LeftZone {
+func makeAll(g makingAll, ms []objects.ZoneChange, settled []settledMove, together []model.ObjectID) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
 	for i := range settled {
 		switch {
@@ -399,8 +399,8 @@ func makeAll(g makingAll, ms []objects.ZoneMove, settled []settledMove, together
 }
 
 // givenBefore reports whether the object of the i-th move has an earlier one.
-func givenBefore(ms []objects.ZoneMove, i int) bool {
-	return slices.ContainsFunc(ms[:i], func(o objects.ZoneMove) bool { return o.ID == ms[i].ID })
+func givenBefore(ms []objects.ZoneChange, i int) bool {
+	return slices.ContainsFunc(ms[:i], func(o objects.ZoneChange) bool { return o.ID == ms[i].ID })
 }
 
 // movingTogether returns the objects of a batch of zone changes that move, which leave their zones together, so that each is known as it was with all of them still there
@@ -417,14 +417,14 @@ func movingTogether(proposed []proposedMove) []model.ObjectID {
 
 // proposedMove is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
 type proposedMove struct {
-	m     objects.ZoneMove
+	m     objects.ZoneChange
 	from  model.Zone
 	event model.ProposedMove
 }
 
 // proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
 // a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
-func proposeMove(g moveProposing, m objects.ZoneMove) (proposedMove, bool) {
+func proposeMove(g moveProposing, m objects.ZoneChange) (proposedMove, bool) {
 	id := m.ID
 	if !g.Exists(id) || g.Zone(id) == objects.ZonePhasedOut && !m.OfPhasedOut {
 		return proposedMove{}, false

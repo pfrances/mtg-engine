@@ -89,7 +89,7 @@ type landPlaying interface {
 	CanActAtSorcerySpeed(p model.PlayerID) bool
 	LandsPlayed(p model.PlayerID) int
 	PlayedLand(p model.PlayerID)
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 	RetainPriority()
 	Label(id model.ObjectID) string
 	Name(id model.ObjectID) string
@@ -268,8 +268,8 @@ func (act activation) playLand(g interface {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)
-	g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.RetainPriority()                                                                                                   // 117.3c: playing a land is a special action (116.2a)
+	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.RetainPriority()                                                                                                     // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 

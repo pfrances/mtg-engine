@@ -13,7 +13,7 @@ import (
 // permanentsPort is the game as who controls the permanents, the noting of its changes, and their destroying, sacrificing, tapping and untapping, ask it.
 type permanentsPort Game
 
-func (g *permanentsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
+func (g *permanentsPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }

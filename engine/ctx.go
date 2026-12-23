@@ -489,9 +489,9 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 		ids = slices.DeleteFunc(slices.Clone(ids), cannot) // the caller's slice is left as it is
 	}
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
-	ms := make([]objects.ZoneMove, len(ordered))
+	ms := make([]objects.ZoneChange, len(ordered))
 	for i, id := range ordered {
-		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: tapped}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: tapped}
 	}
 	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
 }
@@ -542,7 +542,7 @@ func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.
 // as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
 func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone {
 	var moved []model.LeftZone
-	var ms []objects.ZoneMove
+	var ms []objects.ZoneChange
 	r.g.batch.Begin() // the abilities ceasing to exist and the moves are one event
 	defer r.g.batch.End((*batchPort)(r.g))
 	for _, id := range ids {
@@ -554,7 +554,7 @@ func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.Ob
 			zonechange.RemoveObject((*zoneChangesPort)(r.g), id)
 			continue
 		}
-		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: to}})
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: to}})
 	}
 	return append(moved, zonechange.MoveAll((*zoneChangesPort)(r.g), ms)...)
 }

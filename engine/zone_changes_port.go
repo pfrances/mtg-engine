@@ -96,7 +96,7 @@ func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedMove
 	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 
-func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneMove) (attachTo model.ObjectID, left model.LeftZone, enters bool) {
+func (g *zoneChangesPort) AttachingAsItEnters(m objects.ZoneChange) (attachTo model.ObjectID, left model.LeftZone, enters bool) {
 	left, enters = attaching.AsItEnters((*attachingPort)(g), &m)
 	return m.AttachTo, left, enters
 }

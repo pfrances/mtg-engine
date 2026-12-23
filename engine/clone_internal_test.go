@@ -42,12 +42,12 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	}
 	g.batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
-		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneChange{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	g.batch.End((*batchPort)(g))
 	clone.batch.End((*batchPort)(clone))
 

@@ -70,7 +70,7 @@ type knowingLeavers interface {
 // exilingObjects is how objects are exiled together (800.4a, 800.4c).
 type exilingObjects interface {
 	knowingObjects
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 }
 
 // departingObjects is how the objects of a leaving player leave with them or are exiled (800.4a).
@@ -232,12 +232,12 @@ func keepControl(g controlKeeping, c objects.Controlled) {
 func exileTogether(g exilingObjects, permanents, phasedOut, spells []model.ObjectID) {
 	g.KnowTogether(slices.Concat(permanents, phasedOut, spells))
 	for _, id := range permanents {
-		g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
+		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
 	}
 	for _, id := range phasedOut {
-		g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}, OfPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
+		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}, OfPhasedOut: true}) // nothing triggers on it leaving (702.26k), as it comes from no zone
 	}
 	for _, id := range spells {
-		g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
+		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
 	}
 }

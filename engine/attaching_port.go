@@ -58,7 +58,7 @@ func (g *attachingPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }
 func (g *attachingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *attachingPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *attachingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 

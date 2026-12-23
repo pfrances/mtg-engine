@@ -160,7 +160,7 @@ func PutTokenOntoBattlefield(g *Game, p model.PlayerID, name string) model.Objec
 func PutCommanderOntoBattlefield(g *Game, owner, controller model.PlayerID) model.ObjectID {
 	setUp(g)
 	commander := g.objects.CommandZone(owner)[0]
-	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
+	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: commander, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
 	g.objects.SetEnteredTurn(id, 0)
 	return id
 }
@@ -234,7 +234,7 @@ func PutCounters(g *Game, id model.ObjectID, kind model.CounterKind, n int) {
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
 func ExilePermanent(g *Game, id model.ObjectID) {
 	setUp(g)
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
 }
 
 // PerformStateBasedActions performs state-based actions until none applies or the game is over (704.3, 104.1), as the game does before a player would receive priority.
@@ -248,7 +248,7 @@ func PerformStateBasedActions(g *Game) {
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
 func ReturnFromExile(g *Game, id model.ObjectID) model.ObjectID {
 	setUp(g)
-	return zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: g.objects.Owner(id)}}).Became
+	return zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: g.objects.Owner(id)}}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
@@ -267,7 +267,7 @@ func BeginUpkeep(g *Game) {
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
 func PutIntoGraveyard(g *Game, id model.ObjectID) (again func()) {
 	setUp(g)
-	left := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	left := zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	return func() {
 		g.triggers.ForgetSince(0)
 		g.batch.Begin()
@@ -294,7 +294,7 @@ func Draw(g *Game, p model.PlayerID) {
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
 func ReturnToHand(g *Game, id model.ObjectID) {
 	setUp(g)
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneHand}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneHand}})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.

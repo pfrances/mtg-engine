@@ -51,9 +51,9 @@ func (r *resolution) freeCast(id model.ObjectID, values model.Numbers) *rules.Ru
 func (r *resolution) PutOnBottom(ids ...model.ObjectID) []model.LeftZone {
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	ms := make([]objects.ZoneMove, len(ids))
+	ms := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
-		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: true}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: true}
 	}
 	return zonechange.MoveAll((*zoneChangesPort)(r.g), ms)
 }

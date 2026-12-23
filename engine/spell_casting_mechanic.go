@@ -84,7 +84,7 @@ type spellPlacing interface {
 	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id model.ObjectID)
 	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 	RecordTargeted(id model.ObjectID)
 	View(source model.ObjectID, you model.PlayerID) model.View
 	UseUp(effect cardtext.EffectID)
@@ -351,8 +351,8 @@ func (c *spellCasting) putOnStack(g spellPlacing, p model.PlayerID, cand candida
 		Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You()),
 	}
-	spell := g.Move(objects.ZoneMove{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.RecordTargeted(spell)                                                                              // 601.2c
+	spell := g.Move(objects.ZoneChange{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.RecordTargeted(spell)                                                                                // 601.2c
 	g.PayCost(p, spell, cost, choices.X)
 	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.perm.Ref})
 	for e := range applied.ids() {

@@ -97,7 +97,7 @@ type enteringAttached interface {
 	Before() *replacement.Before // the battlefield as it was before the event (614.4)
 	Choose(c choosing.Choice) []choosing.Option
 	Zone(id model.ObjectID) model.Zone
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 }
 
 // AttachedTo returns the object the permanent is attached to (303.4b), 0 for one attached to nothing and for an ID that isn't a permanent's, as the engine's Game.AttachedTo does.
@@ -194,7 +194,7 @@ func take(g taking, id, to model.ObjectID) {
 // whose control, so that no choice is made for a move a replacement sends elsewhere. The Aura is read as it would exist on the battlefield (614.12):
 // a bestowed spell that ceased to be bestowed as it resolves enters as the creature it then is (702.103e).
 // An Aura token is not created (303.4g).
-func AsItEnters(g enteringAttached, m *objects.ZoneMove) (left model.LeftZone, enters bool) {
+func AsItEnters(g enteringAttached, m *objects.ZoneChange) (left model.LeftZone, enters bool) {
 	if m.Enters.Zone != model.ZoneBattlefield {
 		return model.LeftZone{}, true
 	}
@@ -220,7 +220,7 @@ func AsItEnters(g enteringAttached, m *objects.ZoneMove) (left model.LeftZone, e
 		return model.LeftZone{}, true
 	}
 	if g.Zone(m.ID) == model.ZoneStack {
-		return g.Move(objects.ZoneMove{ID: m.ID, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}), false
+		return g.Move(objects.ZoneChange{ID: m.ID, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}), false
 	}
 	return model.LeftZone{}, false
 }

@@ -142,10 +142,10 @@ type acting interface {
 	batch
 	playersLeaving
 	staying
-	EndIfDecided() bool                                                         // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
-	RemoveObject(id model.ObjectID)                                             // 704.5d-e
-	Destroying(ms []objects.ZoneMove, ids ...model.ObjectID) []objects.ZoneMove // 701.8a
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+	EndIfDecided() bool                                                             // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
+	RemoveObject(id model.ObjectID)                                                 // 704.5d-e
+	Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange // 701.8a
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
 // performing is what performing the state-based actions asks.
@@ -236,13 +236,13 @@ func perform(g performing) (performed, left bool) {
 		g.RemoveObject(id) // 704.5d
 	}
 	// The zone changes, one event whose replacement effects' choices are made in APNAP order (616.1).
-	var ms []objects.ZoneMove
+	var ms []objects.ZoneChange
 	for _, id := range commanders {
-		ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneCommand}}) // 903.9a
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneCommand}}) // 903.9a
 	}
 	for _, ids := range [][]model.ObjectID{auras, legendRule, noToughnessOrLoyalty} {
 		for _, id := range ids {
-			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
+			ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
 	g.MoveAll(g.Destroying(ms, destroyed...)) // 704.5g, 704.5h
