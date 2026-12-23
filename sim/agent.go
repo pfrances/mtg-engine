@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"errors"
 	"maps"
 	"math/rand/v2"
 	"slices"
@@ -201,7 +202,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
 		if key := (playable{act.Object, -1}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
-			if _, err := g.PlayLandAs(p, act.Object, act.Way.Form); err == nil {
+			if err := g.Perform(p, act); err == nil {
 				return true
 			}
 			a.failed[key] = true
@@ -235,191 +236,44 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 
 // activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
 func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bool {
-	options := func(choices engine.CastChoices) engine.Options {
-		return g.ActivationOptions(p, act.Object, act.Ability, choices)
+	n, ok := a.newAnnouncement(g, p, act, g.ActivationOptions(p, act.Object, act.Ability, engine.CastChoices{}))
+	if !ok {
+		a.failed[playable{act.Object, act.Ability}] = true
+		return false
 	}
-	activate := func(choices engine.CastChoices) error { return g.ActivateAbility(p, act.Object, act.Ability, choices) }
-	done, err := a.put(g, p, act, options, func(engine.CastChoices) bool { return true }, activate) // no activation cost reads the targets (#222), and the options list only what can pay it
-	if done {
-		a.activated[playable{act.Object, act.Ability}] = true
-		a.stats.Activations++
-	}
-	if err != nil {
+	if err := n.perform(g, p); err != nil { // no activation cost reads the targets (#222), so the choices aren't made again
+		a.failed[playable{act.Object, act.Ability}] = true
 		a.refused(&a.stats.RefusedActivations, err)
+		return false
 	}
-	return done
+	n.count()
+	a.activated[playable{act.Object, act.Ability}] = true
+	a.stats.Activations++
+	return true
 }
 
-// cast has the player cast the card as the action says, and reports whether it was cast.
+// cast has the player cast the card as the action says, and reports whether it was cast. Choices whose total cost the player can't pay, which the game refuses (601.2h),
+// are made again, chooseTries times in all, after which the player gives the spell up (#222). Any other refusal is counted, one for the mana of choices
+// [engine.Game.CastCost] says they can pay for included (#134).
 func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
-	options := func(choices engine.CastChoices) engine.Options { return g.CastOptions(p, act.Object, choices) }
-	payable := func(choices engine.CastChoices) bool {
-		total, err := g.CastCost(p, act.Object, choices)
-		return err != nil || total.Payable // a refusal is the cast's to return, and is counted
-	}
-	done, err := a.put(g, p, act, options, payable, func(choices engine.CastChoices) error { return g.CastSpell(p, act.Object, choices) })
-	if done {
-		a.stats.Casts++
-	}
-	if err != nil {
-		a.refused(&a.stats.RefusedCasts, err)
-	}
-	return done
-}
-
-// put has the player put the spell or ability of the action on the stack by do, with the choices made among its options, and reports whether it was put there,
-// or else the error of the game's refusal, rather than there being no legal choice. Its X, if its cost has one, is chosen at random among the values the options say the player can pay,
-// up to half the permanents they control above the least one ([engine.Options].X); the least is taken where the one drawn isn't among them.
-// Choices whose total cost the player can't pay, as payable tells before do, are made again: at the least X, then avoiding their targets where there are others, chooseTries times in all,
-// after which the player gives the action up, which the game didn't refuse (#222).
-func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options func(engine.CastChoices) engine.Options, payable func(engine.CastChoices) bool, do func(engine.CastChoices) error) (done bool, refusal error) {
-	key := playable{act.Object, -1}
-	paid := 1 // the object of a spell's additional cost, if it has one
-	if act.Kind == engine.ActionKindActivate {
-		key.ability, paid = act.Ability, act.Cost.SacrificeN.N+act.Cost.Discard.N // a cost has one such part at most
-		if act.Cost.TapUntapped != nil {
-			paid = 1
+	n, ok := a.newAnnouncement(g, p, act, g.CastOptions(p, act.Object, engine.CastChoices{Proposal: act.Proposal}))
+	for tries := 1; ok; tries++ {
+		err := n.perform(g, p)
+		if err == nil {
+			n.count()
+			a.stats.Casts++
+			return true
 		}
-	}
-	start := engine.CastChoices{}
-	if act.Kind == engine.ActionKindCast {
-		start.Proposal = act.Proposal
-	}
-	least, x := 0, 0
-	if xs := options(start).X; len(xs) > 0 { // the values don't depend on the X of the choices
-		least, x = xs[0], xs[0]
-		if larger := least + a.rng.IntN(len(g.Permanents(p))/2+1); slices.Contains(xs, larger) {
-			x = larger
+		if !errors.Is(err, engine.ErrNotEnoughMana) || n.payable(g, p) {
+			a.refused(&a.stats.RefusedCasts, err)
+			break
 		}
-	}
-	avoid := map[model.Target]bool{} // the targets of choices the player couldn't pay for
-	for tries := 0; ; {
-		choices := start
-		choices.X = x
-		o := options(choices)
-		if act.Kind == engine.ActionKindCast {
-			paid = min(len(o.Paid), paid)
+		a.stats.UnpayableChoices++
+		if tries == chooseTries {
+			break
 		}
-		other, ok := a.choose(g, p, o, paid, avoid, &choices)
-		if !ok {
-			a.failed[key] = true
-			return false, nil
-		}
-		if !payable(choices) {
-			a.stats.UnpayableChoices++
-			if tries++; tries == chooseTries {
-				a.failed[key] = true
-				return false, nil
-			}
-			if x != least {
-				x = least
-				continue
-			}
-			for _, ts := range choices.Targets {
-				for _, t := range ts {
-					avoid[t] = true
-				}
-			}
-			continue
-		}
-		if err := do(choices); err != nil {
-			a.failed[key] = true
-			return false, err
-		}
-		a.stats.OtherModes += other
-		if x != least {
-			a.stats.LargerX++
-		}
-		return true, nil
+		n.again()
 	}
-}
-
-// choose chooses among the options of a spell or ability: as many modes as it needs or more, at random, for each target candidates at random, those that aren't the player's where there are any,
-// of those the ones not to avoid where there are any, for an instance that divides an amount a number of targets at random, each with 1 and the rest at random,
-// and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
-func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options, paid int, avoid map[model.Target]bool, choices *engine.CastChoices) (other int, ok bool) {
-	need := max(options.Least, 1)
-	if len(options.Modes) < need || len(options.Paid) < paid {
-		return 0, false
-	}
-	modes := options.Modes[:1]
-	if len(options.Modes) > 1 || options.Modes[0].Text != "" {
-		most := min(max(options.Most, need), len(options.Modes))
-		picked := a.rng.Perm(len(options.Modes))[:need+a.rng.IntN(most-need+1)]
-		slices.Sort(picked) // in the order printed
-		modes = make([]engine.ModeOption, len(picked))
-		for i, j := range picked {
-			modes[i] = options.Modes[j]
-			choices.Modes = append(choices.Modes, options.Modes[j].Mode)
-			if j >= need {
-				other++
-			}
-		}
-	}
-	var division [][]int // what each target of an instance receives, for those that divide an amount
-	divides := false
-	for _, m := range modes {
-		for _, t := range m.Targets {
-			candidates := slices.Clone(t.Candidates)
-			a.rng.Shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
-			slices.SortStableFunc(candidates, func(x, y model.Target) int { // the ones to avoid last
-				switch {
-				case avoid[x] == avoid[y]:
-					return 0
-				case avoid[x]:
-					return 1
-				}
-				return -1
-			})
-			var targets []model.Target
-			wanted := min(max(t.Least, 1), t.Most)
-			if n := min(t.Most, len(candidates)); t.Divide > 0 && n > 0 { // "up to" may have nothing to target (115.6)
-				wanted = 1 + a.rng.IntN(n)
-			}
-			for _, c := range candidates {
-				if len(targets) < wanted && !a.mine(g, p, c) {
-					targets = append(targets, c)
-				}
-			}
-			for _, c := range candidates {
-				if len(targets) < t.Least && !slices.Contains(targets, c) {
-					targets = append(targets, c)
-				}
-			}
-			choices.Targets = append(choices.Targets, targets)
-			var shares []int
-			if t.Divide > 0 {
-				shares, divides = a.divide(t.Divide, len(targets)), true
-			}
-			division = append(division, shares)
-		}
-	}
-	if divides {
-		choices.Division = division
-	}
-	for _, i := range a.rng.Perm(len(options.Paid))[:paid] {
-		choices.Paid = append(choices.Paid, options.Paid[i])
-	}
-	return other, true
-}
-
-// divide divides the amount among n targets, 1 to each and the rest at random; no share for no target.
-func (a *agent) divide(amount, n int) []int {
-	if n == 0 {
-		return nil
-	}
-	shares := slices.Repeat([]int{1}, n)
-	for range amount - n {
-		shares[a.rng.IntN(n)]++
-	}
-	return shares
-}
-
-// mine reports whether the target is the player or what they control.
-func (a *agent) mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
-	if t.Object == 0 {
-		return t.Player == p
-	}
-	c, ok := g.Controller(t.Object)
-	return ok && c == p
+	a.failed[playable{act.Object, -1}] = true
+	return false
 }

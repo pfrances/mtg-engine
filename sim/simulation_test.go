@@ -24,9 +24,9 @@ import (
 // BenchmarkGame (bench_test.go) measures them (#106); TestSimulatedGameComesToItsEnd checks that a game of decks of its own, the regression game, is played to its end, and TestSimulatedGames, which the daily simulation runs, plays games of random seeds, between BenchmarkGame's decks or decks drawn from the catalog.
 //
 // Three engine bugs found by playing. #133: a cast refused after a choice the game waited for left the game waiting; it is fixed, and the decks hold cards with Phyrexian mana.
-// #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts).
+// #134: a cast that [engine.Action.Payable] allowed was refused by paying with priority; it is fixed, and the agent counts the casts the game still refuses (refusedCasts), those refused for a mana [engine.Game.CastCost] says it can pay included.
 // #218: a spell whose additional cost sacrifices or chooses an object, as Embrace Oblivion's and Close Encounter's, was listed payable when there was none to name; it is fixed, and was most of refusedCasts.
-// #222 was the agent's: it chose targets whose total cost it couldn't pay, as Charix, the Raging Isle, which a spell targeting costs {2} more, and the game rightly refused the cast; it now asks [engine.Game.CastCost] first.
+// #222 was the agent's: it chose targets whose total cost it couldn't pay, as Charix, the Raging Isle, which a spell targeting costs {2} more, and the game rightly refused the cast; it now makes those choices again.
 
 // mustNewSimulatedGame starts the Commander game of the seed between players with the decks, checked as given, whose chooser is the default one, or waits for every choice.
 func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits bool, checks engine.Checks) *engine.Game {
@@ -268,7 +268,7 @@ func logFirstRefusals(tb testing.TB, game simulatedGame) {
 // TestSimulatedGameComesToItsEnd plays the regression game to its end: a seeded game between regressionDecks, the same game with and without clones played ahead, in a game that waits for each choice (#106).
 // The game with clones checks each read from each cache and fast path, which is slow, so it is a small one, of two players with 40-card decks, as it is the one whole game whose clones are compared with it in every run.
 // The game changes when how its cards are played or the agent's policy changes, which is what it is there to show, but not when BenchmarkGame's decks do.
-// Its seed is 23: of seeds 0 to 30, the game of 23 is one of the fastest (1.7 s on a developer's machine) whose game without clones casts, activates, attacks and blocks, several times each,
+// Its seed is 1: of seeds 0 to 25, the game of 1 is one of the fastest (2.3 s on a developer's machine) whose game without clones casts, activates, attacks and blocks, each more than once,
 // and is won by damage, and whose declarations of attackers the game accepts; what the agent chooses of the rest is checked by the tests of the agent,
 // from positions that fix it: responses, modes past the first, attacks on a planeswalker (#199).
 func TestSimulatedGameComesToItsEnd(t *testing.T) {
@@ -278,7 +278,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 		t.Skip("plays whole games, which takes seconds")
 	}
 
-	const seed = 23 // a game that casts, activates, attacks and blocks and is won by damage
+	const seed = 1 // a game that casts, activates, attacks and blocks and is won by damage
 	game := playSimulatedGame(t, seed, regressionDecks[:], 1)
 	logFirstRefusals(t, game)
 	faults := game.faults()
