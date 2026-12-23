@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-// Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as the turn's land drop (305.2).
+// Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as a land played this turn (305.2a).
 func bolassCitadel() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(face("Bolas's Citadel", model.CopiableValues{
 		Abilities: []model.Ability{

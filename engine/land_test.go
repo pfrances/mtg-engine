@@ -32,7 +32,7 @@ func TestRule305_1_PlayingALandPutsItOntoTheBattlefield(t *testing.T) {
 	}
 }
 
-// TestRule305_2_OneLandPerTurn checks 305.2, 505.6b: a player can play only one land during their turn.
+// TestRule305_2_OneLandPerTurn checks 305.2, 505.6b: a player can normally play only one land during their turn.
 func TestRule305_2_OneLandPerTurn(t *testing.T) {
 	t.Parallel()
 

@@ -21,6 +21,7 @@ func generatedNames() []string {
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
 		"Avacyn, Angel of Hope",
+		"Azusa, Lost but Seeking",
 		"Bedrock Tortoise",
 		"Berserk",
 		"Biotransference",
@@ -83,6 +84,7 @@ func generatedNames() []string {
 		"Evacuation",
 		"Evolution Sage",
 		"Experimental Augury",
+		"Exploration",
 		"Exsanguinate",
 		"Ezuri, Stalker of Spheres",
 		"Far // Away",
@@ -373,6 +375,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target player sacrifices a creature of their choice.\nFuse (You may cast one or both halves of this card from your hand.)"}, true
+	case "Azusa, Lost but Seeking":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Azusa, Lost but Seeking",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Monk"),
+			Power:      1,
+			Toughness:  2,
+		}, Oracle: "You may play two additional lands on each of your turns."}, true
 	case "Bedrock Tortoise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bedrock Tortoise",
@@ -849,6 +861,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order. Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Exploration":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exploration",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "You may play an additional land on each of your turns."}, true
 	case "Exsanguinate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Exsanguinate",
@@ -2349,6 +2367,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Indestructible", "Vigilance"},
 		}, true
+	case "Azusa, Lost but Seeking":
+		return printed{
+			Name: "Azusa, Lost but Seeking", Layout: "normal",
+			Faces:         []string{"Azusa, Lost but Seeking"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Bedrock Tortoise":
 		return printed{
 			Name: "Bedrock Tortoise", Layout: "normal",
@@ -2801,6 +2826,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Exploration":
+		return printed{
+			Name: "Exploration", Layout: "normal",
+			Faces:         []string{"Exploration"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Exsanguinate":
 		return printed{

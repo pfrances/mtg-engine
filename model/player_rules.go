@@ -70,6 +70,25 @@ func (r ModifyMaximumHandSize) Apply(s HandSize) HandSize {
 	return s
 }
 
+// AdditionalLandPlays is "[Players] may play N additional lands" (305.2): Exploration's "You may play an additional land on each of your turns" is [You] with N 1.
+// The number of lands a player can play in a turn is one, plus the N of every such rule about them (305.2a); which lands, and from where, is [LandPermission]'s to say.
+type AdditionalLandPlays struct {
+	Players PlayerFilter
+	N       int
+}
+
+func (AdditionalLandPlays) isRulesMod() {} // 305.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r AdditionalLandPlays) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+func (r AdditionalLandPlays) check() error {
+	if r.N < 1 {
+		return errors.New("a rule that lets players play no additional land") // 305.2
+	}
+	return nil
+}
+
 // CantGainLife is "[Players] can't gain life" (119.7): a gain of life they would have doesn't happen, so a replacement effect that would replace it does nothing,
 // and a cost that has them gain life can't be paid.
 type CantGainLife struct{ Players PlayerFilter }

@@ -82,12 +82,17 @@ type landFaceChecking interface {
 	Controller(id model.ObjectID) model.PlayerID
 }
 
-// landPlaying is what validating and performing the special action of playing a land asks (116.2a, 305.1, 305.2, 117.3c).
+// landCounting is what comparing the number of lands a player can play this turn with the number they have played asks (305.2a).
+type landCounting interface {
+	castViews
+	LandsPlayed(p model.PlayerID) int
+}
+
+// landPlaying is what validating and performing the special action of playing a land asks (116.2a, 305.1, 117.3c).
 type landPlaying interface {
 	CheckInGame(p model.PlayerID) error
 	HasPriority(p model.PlayerID) bool
 	CanActAtSorcerySpeed(p model.PlayerID) bool
-	LandsPlayed(p model.PlayerID) int
 	PlayedLand(p model.PlayerID)
 	Move(m objects.ZoneChange) model.LeftZone
 	RetainPriority()
@@ -97,6 +102,7 @@ type landPlaying interface {
 
 // landPermitting is what reading the faces of a card a rule in force lets a player play as a land asks (116.2a, 305.1).
 type landPermitting interface {
+	CastingRulesIn(effects []rules.Effect) *castingRules
 	LandFaces(cc *castCtx) []model.Form
 }
 
@@ -251,6 +257,8 @@ func (act activation) playLand(g interface {
 	landPlaying
 	landFaceChecking
 	landPermitting
+	landCounting
+	RulesEffects() []rules.Effect
 }, p model.PlayerID, id model.ObjectID, face model.Form) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("playing %s: %w", g.Label(id), err)
@@ -258,19 +266,37 @@ func (act activation) playLand(g interface {
 	if !g.HasPriority(p) || !g.CanActAtSorcerySpeed(p) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrCantPlayLandNow)
 	}
-	if g.LandsPlayed(p) > 0 {
+	effects := g.RulesEffects()              // the one walk of the rules in force the call makes
+	if !act.hasLandPlayLeft(g, effects, p) { // 305.2b
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrLandAlreadyPlayed)
 	}
 	if !act.isLandFace(g, id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
-	if !slices.Contains(g.LandFaces(newCastCtx(p, id)), face) {
+	cc := newCastCtx(p, id)
+	cc.shared = g.CastingRulesIn(effects)
+	if !slices.Contains(g.LandFaces(cc), face) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)
 	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
 	g.RetainPriority()                                                                                                     // 117.3c: playing a land is a special action (116.2a)
 	return nil
+}
+
+// normalLandPlays is the number of lands a player can play in a turn when no rule in force increases it (305.2).
+const normalLandPlays = 1
+
+// hasLandPlayLeft reports whether the number of lands player p can play this turn, one and those the rules about them among the effects add (305.2),
+// is greater than the number they have already played this turn (305.2a, 305.2b).
+func (activation) hasLandPlayLeft(g landCounting, effects []rules.Effect, p model.PlayerID) bool {
+	n := normalLandPlays
+	for _, r := range rules.Of[model.AdditionalLandPlays](g, effects) {
+		if r.Mod.About(r.View, p) {
+			n += r.Mod.N
+		}
+	}
+	return n > g.LandsPlayed(p)
 }
 
 // isLandFace reports whether the card has that face, [model.FormNormal] for the front, which is a land; the object's own zone and owner aside.

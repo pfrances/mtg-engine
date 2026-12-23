@@ -46,6 +46,7 @@ func All() []*model.OracleCard {
 		sidequestCatchAFish(),
 		swordsToPlowshares(),
 		thrummingbird(),
+		exploration(), azusaLostButSeeking(),
 		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), exsanguinate(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),
 		veneratedRotpriest(),
 		voidwingHybrid(),

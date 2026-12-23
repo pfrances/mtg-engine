@@ -24,6 +24,8 @@ func All() []*model.OracleCard {
 		turnToFrog(),
 		embraceOblivion(),
 		supernaturalStamina(),
+		exploration(),
+		azusaLostButSeeking(),
 	}
 }
 
@@ -190,6 +192,34 @@ func supernaturalStamina() *model.OracleCard {
 					model.ModifyPT{PT: model.PT{Power: 2}}, model.GrantAbility{Ability: returns},
 				}})
 			})},
+		},
+	})
+}
+
+func exploration() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Exploration",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "You may play an additional land on each of your turns.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}}},
+		},
+	})
+}
+
+func azusaLostButSeeking() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Azusa, Lost but Seeking",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Monk"),
+		Power:      1,
+		Toughness:  2,
+		Oracle:     "You may play two additional lands on each of your turns.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 2}}}}},
 		},
 	})
 }
