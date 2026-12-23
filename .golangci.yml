@@ -415,6 +415,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$

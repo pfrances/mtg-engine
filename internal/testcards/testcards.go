@@ -86,7 +86,10 @@ func All() []*model.OracleCard {
 		brokersConfluence(),
 		historyOfBenalia(),
 		summonChocoMog(),
+		theEldestReborn(),
+		fireWhip(),
 		vorinclexMonstrousRaider(),
+		infinityFormula(),
 	}
 }
 
@@ -1299,6 +1302,68 @@ func summonChocoMog() *model.OracleCard {
 			model.Chapter(2, stampede).Paragraph(2),
 			model.Chapter(3, stampede).Paragraph(2),
 			model.Chapter(4, stampede).Paragraph(2),
+		},
+	})
+}
+
+func theEldestReborn() *model.OracleCard {
+	creatureOrPlaneswalker := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}
+	return model.Permanent(model.CopiableValues{
+		Name:     "The Eldest Reborn",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\n" +
+			"II — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control.",
+		Abilities: []model.Ability{
+			model.Chapter(1, model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, creatureOrPlaneswalker, ctx.Opponents()...) })).Paragraph(2),
+			model.Chapter(2, model.Do(func(ctx model.Ctx) { ctx.Discard(model.Discarding{N: 1}, ctx.Opponents()...) })).Paragraph(3),
+			model.Chapter(3, model.On(model.TargetCardIn(model.ZoneGraveyard, creatureOrPlaneswalker), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.PutOntoBattlefield(model.Entering{}, targets...)
+			})).Paragraph(4),
+		},
+	})
+}
+
+func fireWhip() *model.OracleCard {
+	oneDamage := model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 1, targets...) })
+	enchant := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Fire Whip",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf("Aura"),
+		Oracle:   "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target.",
+		Enchant:  &enchant,
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: oneDamage}}},
+			}},
+			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: oneDamage},
+		},
+	})
+}
+
+func infinityFormula() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Infinity Formula",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf("Equipment"),
+		Oracle:   "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Attach(ctx.Source(), targets[0])
+			})).Paragraph(1),
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods: []model.Mod{
+					model.ModifyPT{PT: model.PT{Power: 1, Toughness: 2}},
+					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) }))},
+				},
+			}},
+			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 2}}),
 		},
 	})
 }

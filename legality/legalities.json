@@ -2559,6 +2559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Eldest Reborn": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Ninth Doctor": {
 		"commander": "legal",
 		"legacy": "legal",

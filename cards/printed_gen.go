@@ -264,6 +264,7 @@ func generatedNames() []string {
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
+		"The Eldest Reborn",
 		"The Ninth Doctor",
 		"Thought Vessel",
 		"Thoughtseize",
@@ -2346,6 +2347,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "First strike\nNoncreature spells cost {1} more to cast."}, true
+	case "The Eldest Reborn":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Eldest Reborn",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -4501,6 +4509,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "The Eldest Reborn":
+		return printed{
+			Name: "The Eldest Reborn", Layout: "saga",
+			Faces:         []string{"The Eldest Reborn"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "The Ninth Doctor":
 		return printed{

@@ -179,14 +179,19 @@ func (pm *Permanents) Destroy(g destroying, ids ...model.ObjectID) []model.LeftZ
 	return g.MoveAll(pm.Destroying(g, nil, ids...))
 }
 
+// Sacrificing appends to ms the moves that sacrifice the permanents (701.21a): each to its owner's graveyard, not destroyed.
+// State-based actions list them among the other moves of their one event (704.3, 704.5s).
+func (*Permanents) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	for _, id := range ids {
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	}
+	return ms
+}
+
 // Sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put one elsewhere (614.1a). They aren't destroyed.
-func (*Permanents) Sacrifice(g sacrificing, ids ...model.ObjectID) []model.LeftZone {
-	ms := make([]objects.ZoneChange, len(ids))
-	for i, id := range ids {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
-	}
-	return g.MoveAll(ms)
+func (pm *Permanents) Sacrifice(g sacrificing, ids ...model.ObjectID) []model.LeftZone {
+	return g.MoveAll(pm.Sacrificing(make([]objects.ZoneChange, 0, len(ids)), ids...))
 }
 
 // SacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:

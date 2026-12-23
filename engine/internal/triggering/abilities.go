@@ -151,6 +151,22 @@ func (ta *Abilities) Waiting() []Triggered {
 // WaitingCount returns how many triggered abilities wait to be put on the stack.
 func (ta *Abilities) WaitingCount() int { return len(ta.pending) }
 
+// ChapterPending reports whether the object is the source of a chapter ability that has triggered but not yet left the stack (715.4, 704.5s): one that waits to be put there, or is there.
+func (ta *Abilities) ChapterPending(g stackReading, source model.ObjectID) bool {
+	if slices.ContainsFunc(ta.pending, func(t pendingTrigger) bool { return t.Source == source && isChapter(t.ability) }) {
+		return true
+	}
+	return slices.ContainsFunc(g.Stack(), func(id model.ObjectID) bool {
+		return g.Source(id) == source && isChapter(g.Ability(id))
+	})
+}
+
+// isChapter reports whether the ability, as the stack has it, is a chapter ability (715.2); nil, which a spell has, is none.
+func isChapter(a objects.OnStack) bool {
+	t, ok := a.(*cardtext.TriggeredDef)
+	return ok && t.Ability.Chapter() > 0
+}
+
 // ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before a cast that turns out illegal (601.2e, 734).
 func (ta *Abilities) ForgetSince(n int) { ta.pending = ta.pending[:n] }
 
