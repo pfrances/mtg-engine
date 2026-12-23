@@ -279,6 +279,7 @@ func generatedNames() []string {
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
 		"Vedalken Orrery",
+		"Veiled Crocodile",
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
 		"Void Winnower",
@@ -2451,6 +2452,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may cast spells as though they had flash."}, true
+	case "Veiled Crocodile":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Veiled Crocodile",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When a player has no cards in hand, if this permanent is an enchantment, it becomes a 4/4 Crocodile creature."}, true
 	case "Venerated Rotpriest":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Venerated Rotpriest",
@@ -4539,6 +4546,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Vedalken Orrery", Layout: "normal",
 			Faces:     []string{"Vedalken Orrery"},
 			ManaValue: 4,
+		}, true
+	case "Veiled Crocodile":
+		return printed{
+			Name: "Veiled Crocodile", Layout: "normal",
+			Faces:         []string{"Veiled Crocodile"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Venerated Rotpriest":
 		return printed{
