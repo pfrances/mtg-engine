@@ -75,6 +75,14 @@ func (g *activationPort) CheckAffordable(p model.PlayerID, id model.ObjectID, co
 	return paying.CheckAffordable((*payingPort)(g), p, id, cost, x)
 }
 
+func (g *activationPort) AffordingUpTo(p model.PlayerID) (affords func(id model.ObjectID, pay payment.Payment, x int) bool, mana int) {
+	return paying.AffordingUpTo((*payingPort)(g), p)
+}
+
+func (g *activationPort) PayableLife(p model.PlayerID) int {
+	return g.players.PayableLife((*playersPort)(g), p)
+}
+
 func (g *activationPort) NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
 	return paying.NameableToPay((*payingPort)(g), p, id, cost, x)
 }

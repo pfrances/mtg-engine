@@ -43,6 +43,8 @@ func All() []*model.OracleCard {
 		voidWinnower(),
 		strokeOfGenius(),
 		toxicDeluge(),
+		drana(),
+		linvala(),
 	}
 }
 
@@ -439,6 +441,53 @@ func toxicDeluge() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
 					Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}}})
 			})},
+		},
+	})
+}
+
+func drana() *model.OracleCard {
+	const black = model.ColorBlack
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Drana, Kalastria Bloodchief",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{black: 2}, Generic: 3},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Vampire", "Shaman"),
+		Power:      4,
+		Toughness:  4,
+		Keywords:   model.NewKeywordSet(model.KeywordFlying),
+		Oracle:     "Flying\n{X}{B}{B}: Target creature gets -0/-X until end of turn and Drana gets +X/+0 until end of turn.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{X: 1, Symbols: model.Mana{black: 2}}},
+				Effect: model.On(model.TargetPermanent(creatures), func(ctx model.Ctx, targets []model.ObjectID) {
+					x := ctx.X()
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Toughness: -x}}}})
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: x}}}})
+				}),
+			},
+		},
+	})
+}
+
+func linvala() *model.OracleCard {
+	theirs := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Linvala, Keeper of Silence",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Angel"),
+		Power:      3,
+		Toughness:  4,
+		Keywords:   model.NewKeywordSet(model.KeywordFlying),
+		Oracle:     "Flying\nActivated abilities of creatures your opponents control can't be activated.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: theirs},
+				Mod:   model.ActivationProhibition{Text: "Activated abilities of creatures your opponents control can't be activated."},
+			}}}},
 		},
 	})
 }

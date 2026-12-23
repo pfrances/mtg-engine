@@ -30,6 +30,7 @@ type TargetOptions = choosing.TargetOptions
 // Options is [choosing.Options], which [Game.CastOptions] and [Game.ActivationOptions] return whatever the moment, whether or not the player can cast the spell or activate the ability now,
 // so that a player can weigh what is out of reach, as [Game.Actions] lists it,
 // but for the values of X ([choosing.Options].X): a spell has none while the player can't begin to cast it (601.3).
+// An ability has none while they may not begin to activate it (602.2, 602.5).
 // [Game.BlockOptions] answers only during the player's declaration of blockers:
 // blocks exist only against the attacks declared, so there is nothing to answer at another time.
 type Options = choosing.Options
@@ -45,8 +46,8 @@ func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, choices CastChoi
 }
 
 // ActivationOptions returns what player p can choose as they activate the ability of the index among the object's abilities, the index [Game.ActivateAbility] takes,
-// with the value of X in choices, as [Game.CastOptions] does for a spell (602.2b, 601.2b-c): its modes with their targets, and what they can name for its cost,
-// the permanents to tap or to sacrifice (118.3, 701.21a).
+// with the value of X in choices, as [Game.CastOptions] does for a spell (602.2b, 601.2b-c): its modes with their targets, what they can name for its cost,
+// the permanents to tap or to sacrifice (118.3, 701.21a), and the values of X they can pay ([choosing.Options].X), whatever X is in choices.
 // It returns none for an ID no object has, for an index that isn't an activated ability's, a mana ability's included (605.3b),
 // and for an ability that doesn't function in the zone the object is in (113.6).
 func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) Options {

@@ -146,12 +146,9 @@ func (act activation) activateAbility(g interface {
 	if !a.Zones.Has(g.Zone(id)) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
 	}
-	if !act.canActivateNow(g, p, id, a) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivateNow) // 602.5d, 606.3
-	}
 	activations := act.activationRules(g, g.RulesEffects(), p) // the one walk of the rules in force the call makes
-	if !activations.allows(g, id) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrCantActivate) // 602.5, 101.2: the timing allows it and a rule prohibits it
+	if err := act.mayActivate(g, p, id, a, &activations); err != nil {
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
 	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
@@ -174,21 +171,6 @@ func (act activation) activateAbility(g interface {
 	}
 	act.activate(g, p, id, a, cost, choices)
 	return nil
-}
-
-// isTheirs reports whether the object is one player p may activate abilities of (602.2): it exists and they control it, which for a card outside the battlefield
-// and the stack is owning it (108.4a). A phased-out permanent isn't one (702.26b): no ability functions in its zone, but the refusal is that there is no such permanent.
-func (activation) isTheirs(g abilityHolding, p model.PlayerID, id model.ObjectID) bool {
-	return g.Exists(id) && !g.IsPhasedOut(id) && g.Controller(id) == p
-}
-
-// canActivateNow reports whether the timing lets player p activate the ability of the object: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
-// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
-func (activation) canActivateNow(g activationTiming, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef) bool {
-	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
-		return false
-	}
-	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
 }
 
 // activate puts the ability of the object player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
@@ -222,6 +204,9 @@ func (act activation) activationOptions(g interface {
 	activationListing
 	activationRuleFinding
 	activationLazyReading
+	activationXListing
+	abilityHolding
+	activationTiming
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 }, p model.PlayerID, id model.ObjectID, ability int, choices CastChoices,
 ) Options {
@@ -233,20 +218,70 @@ func (act activation) activationOptions(g interface {
 		return Options{}
 	}
 	o := g.Options(a.Announcement(nil), id, p, choices.X)
-	o.Paid = act.nameable(g, p, id, a, choices.X)
+	activations := act.activationRules(g, g.RulesEffects(), p)
+	// What they may name to pay, as the rules in force make the total cost with the X announced ([paying.NameableToPay], 602.2b, 601.2f).
+	o.Paid = g.NameableToPay(p, id, activations.payable(activations.cost(g, id, a, choices.X)), choices.X)
+	o.X = act.payableX(g, p, id, a, &activations)
 	return o
 }
 
-// nameable returns what player p may name to pay for activating the ability of the source, with the value x announced for X: what pays its total cost, as the rules in force make it
-// ([paying.NameableToPay], 602.2b, 601.2f).
-func (act activation) nameable(g interface {
-	activationRuleFinding
+// activationXListing is what listing the values of X a player can pay for an ability asks (601.2f-h).
+type activationXListing interface {
+	AffordingUpTo(p model.PlayerID) (affords func(id model.ObjectID, pay payment.Payment, x int) bool, mana int)
+	PayableLife(p model.PlayerID) int
+}
+
+// payableX returns the values of X, ascending, that player p can pay for activating the ability of the source, as the rules in force make its total cost (602.2b, 601.2f-h);
+// none if they may not begin to activate it now ([activation.mayActivate]).
+func (act activation) payableX(g interface {
+	abilityHolding
+	activationTiming
 	activationLazyReading
-	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
-}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, x int,
-) []model.ObjectID {
-	activations := act.activationRules(g, g.RulesEffects(), p)
-	return g.NameableToPay(p, source, activations.payable(activations.cost(g, source, a, x)), x)
+	activationXListing
+}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, activations *activationSet,
+) []int {
+	if !a.Cost.HasX() || act.mayActivate(g, p, source, a, activations) != nil {
+		return nil
+	}
+	affords, mana := g.AffordingUpTo(p)
+	ceiling := xCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
+	return payableValues(XValues{}, ceiling, func(x int) bool {
+		return affords(source, activations.payable(activations.cost(g, source, a, x)), x)
+	})
+}
+
+// mayActivate returns why player p may not begin to activate the ability of the object now, priority aside: it isn't theirs (602.2), or the timing
+// or a rule in force forbids it (602.5).
+func (act activation) mayActivate(g interface {
+	abilityHolding
+	activationTiming
+	activationLazyReading
+}, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef, activations *activationSet,
+) error {
+	switch {
+	case !act.isTheirs(g, p, id):
+		return ErrNoSuchPermanent
+	case !act.canActivateNow(g, p, id, a):
+		return ErrCantActivateNow // 602.5d, 606.3
+	case !activations.allows(g, id):
+		return ErrCantActivate // 602.5, 101.2: the timing allows it and a rule prohibits it
+	}
+	return nil
+}
+
+// isTheirs reports whether the object is one player p may activate abilities of (602.2): it exists and they control it, which for a card outside the battlefield
+// and the stack is owning it (108.4a). A phased-out permanent isn't one (702.26b): no ability functions in its zone, but the refusal is that there is no such permanent.
+func (activation) isTheirs(g abilityHolding, p model.PlayerID, id model.ObjectID) bool {
+	return g.Exists(id) && !g.IsPhasedOut(id) && g.Controller(id) == p
+}
+
+// canActivateNow reports whether the timing lets player p activate the ability of the object: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
+// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
+func (activation) canActivateNow(g activationTiming, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef) bool {
+	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
+		return false
+	}
+	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
 }
 
 // allowance returns whether player p may activate an ability of an object now, as [activationSet.allows] says, for a caller that has no walk of the rules in force
@@ -363,6 +398,15 @@ func (r *activationSet) cost(g activationLazyReading, source model.ObjectID, a *
 	cost := a.Cost
 	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
 	return cost
+}
+
+// reductions returns the most generic mana the cost effects in force, whichever sources they cover, may take off a cost (601.2f).
+func (r *activationSet) reductions() int {
+	n := 0
+	for _, c := range r.costs {
+		n += reducedBy(c.Mod.CostChange)
+	}
+	return n
 }
 
 // about returns the source as a scope reads it, built once for as long as the questions are about it.

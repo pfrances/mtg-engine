@@ -206,6 +206,86 @@ func TestRule601_2b_OnlyACostWithXHasValuesOfX(t *testing.T) {
 	}
 }
 
+// TestRule602_2b_TheValuesOfXOfAnActivationAreThoseThatCanBePaid checks 602.2b, 601.2f-h: Drana's {X}{B}{B} with five Swamps, and with Training Grounds,
+// which each takes up to two generic mana off it, and with Suppression Field, which adds two.
+func TestRule602_2b_TheValuesOfXOfAnActivationAreThoseThatCanBePaid(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		others []string
+		want   []int
+	}{
+		{name: "five_Swamps", others: nil, want: []int{0, 1, 2, 3}},
+		{name: "two_Training_Grounds", others: []string{"Training Grounds", "Training Grounds"}, want: []int{0, 1, 2, 3, 4, 5, 6, 7}},
+		{name: "Suppression_Field", others: []string{"Suppression Field"}, want: []int{0, 1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			mine := append(slices.Repeat([]string{"Swamp"}, 5), append(tc.others, "Drana, Kalastria Bloodchief")...)
+			g := mustXStart(t, mustCatalog(t), nil, mine, nil)
+			drana := lastPermanent(g) // the last of her controller's
+
+			if got := g.ActivationOptions(0, drana, dranasAbility, engine.CastChoices{}).X; !slices.Equal(got, tc.want) {
+				t.Errorf("ActivationOptions(0, Drana).X = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal checks 107.3a, 119.4: an ability whose cost is "Pay X life".
+func TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal(t *testing.T) {
+	t.Parallel()
+
+	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{XLife: true})), nil, []string{"Test Relic"}, nil)
+	engine.SetLife(g, 0, 3)
+
+	got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X
+	if want := []int{0, 1, 2, 3}; !slices.Equal(got, want) {
+		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want %v", got, want)
+	}
+}
+
+// TestRule602_2b_OnlyAnActivationCostWithXHasValuesOfX checks 602.2b, 601.2b: an ability without X has none.
+func TestRule602_2b_OnlyAnActivationCostWithXHasValuesOfX(t *testing.T) {
+	t.Parallel()
+
+	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{Life: 1})), nil, []string{"Test Relic"}, nil)
+
+	if got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X; got != nil {
+		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want none", got)
+	}
+}
+
+// TestRule602_2_OnlyAnAbilityThePlayerMayBeginToActivateHasValuesOfX checks 602.2, 602.5, 602.5d: Drana's ability has none for her controller's opponent,
+// nor under Linvala, Keeper of Silence, and a sorcery-speed ability none in the upkeep.
+func TestRule602_2_OnlyAnAbilityThePlayerMayBeginToActivateHasValuesOfX(t *testing.T) {
+	t.Parallel()
+
+	swamps := []string{"Swamp", "Swamp", "Swamp"}
+	g := mustXStart(t, mustCatalog(t), nil, []string{"Drana, Kalastria Bloodchief"}, swamps)
+	if got := g.ActivationOptions(1, lastPermanent(g), dranasAbility, engine.CastChoices{}).X; got != nil {
+		t.Errorf("ActivationOptions(1, player 0's Drana).X = %v, want none", got)
+	}
+
+	g = mustXStart(t, mustCatalog(t), nil, append(slices.Clone(swamps), "Drana, Kalastria Bloodchief"), []string{"Linvala, Keeper of Silence"})
+	if got := g.ActivationOptions(0, lastPermanent(g), dranasAbility, engine.CastChoices{}).X; got != nil {
+		t.Errorf("ActivationOptions(0, Drana under Linvala).X = %v, want none", got)
+	}
+
+	slow := model.Permanent(model.CopiableValues{
+		Name: "Slow Relic", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{XLife: true}, Effect: drawACard(), SorcerySpeed: true}},
+	})
+	s := startAt(model.StepUpkeep, engine.Permanent{Card: "Slow Relic"})
+	g = mustStartAt(t, engine.Config{Catalog: mustCatalog(t, slow)}, s)
+	if got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X; got != nil {
+		t.Errorf("ActivationOptions(0, Slow Relic in the upkeep).X = %v, want none", got)
+	}
+}
+
 // mustXStart returns a game in player 0's main phase, who has the hand and controls the permanents, against a player who controls theirs.
 func mustXStart(t *testing.T, catalog *engine.Catalog, hand, mine, theirs []string) *engine.Game {
 	t.Helper()
@@ -220,4 +300,10 @@ func mustXStart(t *testing.T, catalog *engine.Catalog, hand, mine, theirs []stri
 	s := startAt(model.StepPrecombatMain, battlefield...)
 	s.Players[0].Hand = hand
 	return mustStartAt(t, engine.Config{Catalog: catalog}, s)
+}
+
+// lastPermanent returns the permanent of player 0 that entered last, the last [mustXStart] lists.
+func lastPermanent(g *engine.Game) model.ObjectID {
+	mine := g.Permanents(0)
+	return mine[len(mine)-1]
 }
