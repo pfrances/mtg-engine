@@ -156,12 +156,12 @@ func TestRule613_8a_AnEffectDependsOnAnotherThatMakesMoreOfWhatItAppliesTo(t *te
 	}
 }
 
-// enchantedEvening is Enchanted Evening, which no card of the catalog is yet, its hybrid symbols {W/U}{W/U} written {W}{U}, as the engine has none (107.4e):
+// enchantedEvening is Enchanted Evening, which no card of the catalog is yet:
 //
 //	All permanents are enchantments in addition to their other types.
 func enchantedEvening() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Enchanted Evening", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 3},
+		Name: "Enchanted Evening", ManaCost: model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWU: 2}, Generic: 3},
 		Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{

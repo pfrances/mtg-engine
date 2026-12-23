@@ -253,14 +253,21 @@ func (l tapLimit) firstAlike(sources []manaSource) map[model.ObjectID]model.Obje
 	return like
 }
 
-// canPayPhyrexian reports whether a player who can pay that much life can pay the cost, with X at x, whose Phyrexian mana symbols each get paid with mana of its color or 2 life (107.4f):
-// the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
+// canPayAnyWay reports whether a player who can pay that much life can pay the cost, with X at x, whose hybrid mana symbols each get paid with mana of one of their halves (107.4e)
+// and whose Phyrexian ones with mana of its color or 2 life (107.4f): the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayPhyrexian(pool model.Mana, pay payment.Payment, x, life int, sources []manaSource, limit tapLimit) bool {
+func canPayAnyWay(pool model.Mana, pay payment.Payment, x, life int, sources []manaSource, limit tapLimit) bool {
 	mana := pay.Cost().Mana
+	for h, n := range mana.Hybrid {
+		if n > 0 {
+			symbol := model.HybridSymbol(h)
+			halves := symbol.Halves()
+			return canPayAnyWay(pool, pay.PayingHybrid(symbol, halves[0]), x, life, sources, limit) || canPayAnyWay(pool, pay.PayingHybrid(symbol, halves[1]), x, life, sources, limit)
+		}
+	}
 	for color, n := range mana.Phyrexian {
 		if n > 0 {
-			return canPayPhyrexian(pool, pay.PayingWithMana(model.Color(color)), x, life, sources, limit) || canPayPhyrexian(pool, pay.PayingWithLife(model.Color(color)), x, life, sources, limit)
+			return canPayAnyWay(pool, pay.PayingWithMana(model.Color(color)), x, life, sources, limit) || canPayAnyWay(pool, pay.PayingWithLife(model.Color(color)), x, life, sources, limit)
 		}
 	}
 	due := pay.Life(x)

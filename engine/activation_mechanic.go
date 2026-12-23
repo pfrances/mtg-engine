@@ -159,7 +159,7 @@ func (act activation) activateAbility(g interface {
 	}
 	choices.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
-	// Its Phyrexian mana symbols are announced with them (601.2b).
+	// Its hybrid and Phyrexian mana symbols are announced with them (601.2b).
 	cost := activations.payable(activations.cost(g, id, a, choices.X)).Naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
 	if err := g.CheckAffordable(p, id, cost, choices.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 601.2g-h

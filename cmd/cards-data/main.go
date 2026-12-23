@@ -27,6 +27,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"mtg-engine/model"
 )
 
 const (
@@ -55,11 +57,6 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	for name := range approximated {
-		if !slices.Contains(names, name) {
-			return fmt.Errorf("%q is approximated but %s doesn't name it", name, namesFile)
-		}
-	}
 	userCache, err := os.UserCacheDir()
 	if err != nil {
 		return fmt.Errorf("finding the cache directory: %v", err)
@@ -79,7 +76,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		if !ok {
 			return fmt.Errorf("no card named %q in Scryfall's Oracle cards", name)
 		}
-		p, err := convert(name, c)
+		p, err := convert(c)
 		if err != nil {
 			return fmt.Errorf("converting card %q: %v", name, err)
 		}
@@ -318,18 +315,6 @@ func scan(file string, names []string) (found map[string]scryfallCard, err error
 	return found, nil
 }
 
-// approximation is printed data the model has no field for, and what the generated data holds instead, which the card is partly wired for.
-type approximation struct {
-	printed  string // the mana cost printed on the card, which the approximation replaces
-	manaCost string // the mana cost generated instead
-	why      string
-}
-
-// approximated are the cards whose printed data the model can't hold, by name: each is generated as said, and cards.All() makes it partly wired for it.
-var approximated = map[string]approximation{ //nolint:gochecknoglobals // a read-only table
-	"Lurrus of the Dream-Den": {printed: "{1}{W/B}{W/B}", manaCost: "{1}{W}{B}", why: "the hybrid mana symbols {W/B}{W/B} are paid as {W}{B}: the engine has no hybrid mana symbol (107.4e)"},
-}
-
 // face is the printed data of a face, in the model's terms.
 type face struct {
 	name           string
@@ -356,7 +341,6 @@ type card struct {
 	keywords      []string
 	prototype     *prototype
 	box           *[2]int // the power and toughness box of its face that isn't a creature's
-	approximation string
 }
 
 // prototype is a prototype card's alternative mana cost, power and toughness (719.2).
@@ -365,8 +349,8 @@ type prototype struct {
 	power, toughness int
 }
 
-// convert returns the printed data of the card in the model's terms; an error for what the model can't hold, unless the card is approximated.
-func convert(name string, c scryfallCard) (card, error) {
+// convert returns the printed data of the card in the model's terms; an error for what the model can't hold.
+func convert(c scryfallCard) (card, error) {
 	p := card{name: c.Name, layout: c.Layout, manaValue: int(c.CMC), colorIdentity: c.ColorIdentity, keywords: c.Keywords}
 	if float64(p.manaValue) != c.CMC {
 		return card{}, fmt.Errorf("a mana value of %v, which isn't a whole number", c.CMC)
@@ -375,17 +359,7 @@ func convert(name string, c scryfallCard) (card, error) {
 	if len(faces) == 0 {
 		faces = []scryfallFace{c.scryfallFace}
 	}
-	a, approx := approximated[name]
-	if approx {
-		p.approximation = a.why
-	}
-	for i, sf := range faces {
-		if approx && i == 0 {
-			if sf.ManaCost != a.printed {
-				return card{}, fmt.Errorf("the mana cost %q, not the %q the approximation replaces: remove or correct it", sf.ManaCost, a.printed)
-			}
-			sf.ManaCost = a.manaCost
-		}
+	for _, sf := range faces {
 		f, err := convertFace(sf)
 		if err != nil {
 			return card{}, fmt.Errorf("converting face %q: %v", sf.Name, err)
@@ -463,10 +437,19 @@ func parseNumber(s *string) (int, error) {
 // colorOrder is the colors in WUBRG order, as Scryfall's letters.
 var colorOrder = []string{"W", "U", "B", "R", "G"} //nolint:gochecknoglobals // a read-only table
 
-// manaCost is a mana cost in the model's terms: its colored and colorless symbols, its Phyrexian symbols, its generic mana and its {X}s (107.4).
+// hybridSymbols are the hybrid symbols of two colors (107.4), as Scryfall writes them without their braces, "W/U", which name the model's constants.
+var hybridSymbols = func() (symbols []string) { //nolint:gochecknoglobals // a read-only table
+	for h := model.HybridSymbolWU; h <= model.HybridSymbolGU; h++ {
+		symbols = append(symbols, strings.Trim(h.String(), "{}"))
+	}
+	return symbols
+}()
+
+// manaCost is a mana cost in the model's terms: its colored and colorless symbols, its Phyrexian symbols, its hybrid symbols, its generic mana and its {X}s (107.4).
 type manaCost struct {
 	symbols   map[string]int // by Scryfall's letter: W, U, B, R, G, C
 	phyrexian map[string]int // by the letter of the color
+	hybrid    map[string]int // by the letters of the two colors, as hybridSymbols writes them
 	generic   int
 	x         int
 }
@@ -475,16 +458,17 @@ type manaCost struct {
 func (m manaCost) colors() []string {
 	var cs []string
 	for _, c := range colorOrder {
-		if m.symbols[c] > 0 || m.phyrexian[c] > 0 {
+		hybrid := slices.ContainsFunc(hybridSymbols, func(s string) bool { return m.hybrid[s] > 0 && strings.Contains(s, c) })
+		if m.symbols[c] > 0 || m.phyrexian[c] > 0 || hybrid {
 			cs = append(cs, c)
 		}
 	}
 	return cs
 }
 
-// parseManaCost returns the mana cost Scryfall writes as symbols, "{2}{W}{U/P}"; an error for a symbol the model has no field for, such as a hybrid one.
+// parseManaCost returns the mana cost Scryfall writes as symbols, "{2}{W}{U/P}{R/G}"; an error for a symbol the model has no field for, such as a monocolored hybrid one.
 func parseManaCost(s string) (manaCost, error) {
-	m := manaCost{symbols: map[string]int{}, phyrexian: map[string]int{}}
+	m := manaCost{symbols: map[string]int{}, phyrexian: map[string]int{}, hybrid: map[string]int{}}
 	rest := s
 	for rest != "" {
 		if rest[0] != '{' {
@@ -504,6 +488,8 @@ func parseManaCost(s string) (manaCost, error) {
 			m.symbols[sym]++
 		case len(sym) == 3 && sym[1:] == "/P" && slices.Contains(colorOrder, sym[:1]):
 			m.phyrexian[sym[:1]]++
+		case slices.Contains(hybridSymbols, sym):
+			m.hybrid[sym]++
 		default:
 			if _, err := fmt.Sscanf(sym, "%d", &n); err != nil || strconv.Itoa(n) != sym {
 				return manaCost{}, fmt.Errorf("the mana symbol {%s}, which the model has no field for", sym)
@@ -618,9 +604,6 @@ func render(names []string, cards []card) ([]byte, error) {
 		if c.box != nil {
 			fmt.Fprintf(&b, "\t\t\tPTBox: &model.PT{Power: %d, Toughness: %d},\n", c.box[0], c.box[1])
 		}
-		if c.approximation != "" {
-			fmt.Fprintf(&b, "\t\t\tApproximation: %q,\n", c.approximation)
-		}
 		b.WriteString("\t\t}, true\n")
 	}
 	b.WriteString("\t}\n\treturn printed{}, false\n}\n")
@@ -698,6 +681,9 @@ func (m manaCost) goExpr() string {
 	if s := manaExpr(m.phyrexian, colorOrder); s != "" {
 		fields = append(fields, "Phyrexian: "+s)
 	}
+	if s := hybridExpr(m.hybrid); s != "" {
+		fields = append(fields, "Hybrid: "+s)
+	}
 	if m.generic != 0 {
 		fields = append(fields, fmt.Sprintf("Generic: %d", m.generic))
 	}
@@ -708,6 +694,19 @@ func (m manaCost) goExpr() string {
 		return ""
 	}
 	return "model.ManaCost{" + strings.Join(fields, ", ") + "}"
+}
+
+func hybridExpr(counts map[string]int) string {
+	var parts []string
+	for _, s := range hybridSymbols {
+		if counts[s] > 0 {
+			parts = append(parts, fmt.Sprintf("model.HybridSymbol%s: %d", strings.ReplaceAll(s, "/", ""), counts[s]))
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "model.HybridMana{" + strings.Join(parts, ", ") + "}"
 }
 
 func manaExpr(counts map[string]int, order []string) string {

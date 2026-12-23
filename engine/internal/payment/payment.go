@@ -8,11 +8,11 @@ import (
 	"mtg-engine/model"
 )
 
-// Payment is a cost as its controller pays it (601.2h, 602.2b, 608.2d): its mana symbols as the mana they may spend pays them (609.4b), its Phyrexian ones as they announced
-// paying them (107.4f, 601.2b), and what they named of it (602.2b). None of it changes the cost, which engine.Action.Cost and engine.Game.CastCost show (609.4b for the spend).
+// Payment is a cost as its controller pays it (601.2h, 602.2b, 608.2d): its mana symbols as the mana they may spend pays them (609.4b), its hybrid and Phyrexian ones as they announced
+// paying them (107.4e-f, 601.2b), and what they named of it (602.2b). None of it changes the cost, which engine.Action.Cost and engine.Game.CastCost show (609.4b for the spend).
 // [Of] makes one; a method that changes the payment returns the changed one.
 type Payment struct {
-	// cost is the cost with its mana as it is paid: [Of] and the Phyrexian announcement rewrite its Mana; the rest is the cost's.
+	// cost is the cost with its mana as it is paid: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
 	cost cardtext.Cost
 	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanent they tap, those they sacrifice, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
@@ -28,7 +28,8 @@ type Payment struct {
 const PhyrexianLife = 2
 
 // Of returns the payment of the cost by a controller who may spend mana so (609.4b): each mana symbol any mana may then pay is paid as generic mana is,
-// and a Phyrexian one paid with mana will be too ([Payment.PayingWithMana]). Every check and payment of the cost reads it, from the check that the player can afford it to the mana they pay.
+// and a Phyrexian one paid with mana will be too ([Payment.PayingWithMana]). A hybrid symbol is one if any mana may pay either of its halves (107.4e), and then has nothing to announce.
+// Every check and payment of the cost reads it, from the check that the player can afford it to the mana they pay.
 // Only the symbols [model.SpendAsThough.AnyManaPays] names are converted: never {S} (107.4h), and a restriction on how mana may be spent would still apply to the generic mana
 // (Mycosynth Lattice's ruling of 2004-12-01).
 func Of(c cardtext.Cost, s model.SpendAsThough) Payment {
@@ -42,6 +43,22 @@ func Of(c cardtext.Cost, s model.SpendAsThough) Payment {
 			pay.cost.Mana.Symbols[color] = 0
 		}
 	}
+	for h, n := range c.Mana.Hybrid {
+		if n == 0 {
+			continue
+		}
+		if halves := model.HybridSymbol(h).Halves(); s.AnyManaPays(halves[0]) || s.AnyManaPays(halves[1]) {
+			pay.cost.Mana.Generic += int(n)
+			pay.cost.Mana.Hybrid[h] = 0
+		}
+	}
+	return pay
+}
+
+// PayingHybrid returns the payment with one of its hybrid mana symbols paid with one mana of the color, one of its halves (107.4e).
+func (pay Payment) PayingHybrid(symbol model.HybridSymbol, color model.Color) Payment {
+	pay.cost.Mana.Hybrid[symbol]--
+	pay.cost.Mana.Symbols[color]++
 	return pay
 }
 
