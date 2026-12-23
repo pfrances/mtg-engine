@@ -11,9 +11,7 @@ func landerToken() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.Generic(2), Tap: true, SacrificeSelf: true},
 				Effect: model.Do(func(ctx model.Ctx) {
-					if land, ok := ctx.Search(ctx.You(), basicLand()); ok {
-						ctx.PutOntoBattlefield(model.Entering{Tapped: true}, land)
-					}
+					ctx.PutOntoBattlefield(model.Entering{Tapped: true}, ctx.Search(ctx.You(), 1, basicLand())...)
 					ctx.Shuffle(ctx.You()) // 701.24a: even a search that finds nothing
 				}),
 			},

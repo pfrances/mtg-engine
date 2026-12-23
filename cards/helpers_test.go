@@ -12,6 +12,13 @@ import (
 func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
 	t.Helper()
 
+	return mustGameChoosingAt(t, nil, s)
+}
+
+// mustGameChoosingAt is [mustGameAt] for a game whose players choose with the chooser, nil being [engine.DefaultChooser].
+func mustGameChoosingAt(t *testing.T, chooser engine.Chooser, s engine.Start) *engine.Game {
+	t.Helper()
+
 	catalog, err := engine.NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
@@ -19,6 +26,7 @@ func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
 	g, err := engine.NewGameAt(engine.Config{
 		Format:  model.FormatNoCommander,
 		Catalog: catalog,
+		Chooser: chooser,
 		Checks:  engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
 	}, s)
 	if err != nil {
@@ -71,4 +79,27 @@ func targetNames(g *engine.Game, card model.ObjectID) []string {
 		}
 	}
 	return out
+}
+
+// searchStart is a start of player 0's main phase with the card in their hand, the mana to cast it on the battlefield and the library given, from the bottom up.
+func searchStart(card string, library ...string) engine.Start {
+	return engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{card}, Library: library},
+			{Life: 20, Library: []string{"Island"}},
+		},
+		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}},
+	}
+}
+
+// mustCastFromHandAndResolve has player 0 cast the card of their hand, paying with the lands they control, and everyone pass until the stack is empty:
+// it and what it triggers have resolved.
+func mustCastFromHandAndResolve(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", g.Name(g.Hand(0)[0]), err)
+	}
+	mustResolveStack(t, g)
 }

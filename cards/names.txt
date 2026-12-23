@@ -50,6 +50,7 @@ Coppercoat Vanguard
 Corrupted Resolve
 Counterspell
 Crashing Tide
+Cultivate
 Curiosity Crafter
 Darksteel Myr
 Dauthi Horror
@@ -131,6 +132,7 @@ Kellogg, Dangerous Mind
 Kess, Dissident Mage
 Khorvath Brightflame
 Knight Luminary
+Kodama's Reach
 Krosan Drover
 Kudo, King Among Bears
 Lashwhip Predator

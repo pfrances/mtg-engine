@@ -121,7 +121,7 @@ func All() []*model.OracleCard {
 		pathToExile(),
 		assassinsTrophy(),
 		anguishedUnmaking(),
-		farseek(),
+		farseek(), cultivate(), kodamasReach(),
 		naturesLore(),
 		threeVisits(),
 		demonicTutor(),

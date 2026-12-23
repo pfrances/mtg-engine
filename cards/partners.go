@@ -34,17 +34,6 @@ func khorvathBrightflame() *model.OracleCard {
 	}))
 }
 
-func sylviaBrightspear() *model.OracleCard {
-	return creatureCard(face("Sylvia Brightspear", model.CopiableValues{
-		Keywords: keywords(model.KeywordDoubleStrike),
-		Partners: []model.PartnerAbility{model.PartnerWith("Khorvath Brightflame")},
-		Abilities: []model.Ability{
-			partnerWithSearch("Khorvath Brightflame").Paragraph(1),
-			model.Static{Effect: teamControls("Dragon", keywords(model.KeywordDoubleStrike))},
-		},
-	}))
-}
-
 // teamControls is "[subtype]s your team controls have [keywords]". The engine has no teams (Two-Headed Giant is out of scope), so a player's team is the player.
 func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
 	return model.Continuous{
@@ -69,9 +58,7 @@ func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 	if !ctx.May(p, model.Purpose{Action: model.ActionSearch}) {
 		return
 	}
-	if found, ok := ctx.Search(p, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }}); ok {
-		ctx.PutIntoHand(found)
-	}
+	ctx.PutIntoHand(ctx.Search(p, 1, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }})...)
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 

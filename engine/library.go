@@ -8,7 +8,7 @@ import (
 )
 
 func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
-	if !r.g.players.InGame(p) {
+	if r.over || !r.g.players.InGame(p) {
 		return nil
 	}
 	return r.g.objects.TopOf(p, n)
@@ -32,6 +32,9 @@ func (r *resolution) PutOnBottomInAnyOrder(ids ...model.ObjectID) []model.LeftZo
 
 // putInAnyOrder has each owner of the cards that exist order theirs, owners in APNAP order (101.4), then puts all the cards on top of, or under, their owners' libraries at once (401.4).
 func (r *resolution) putInAnyOrder(ids []model.ObjectID, action model.Action, bottom bool) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) })
 	return libraries.PutInOrder((*librariesPort)(r.g), r.inPlayersOrder(ids, r.g.objects.Owner, action), bottom)
 }
@@ -41,6 +44,9 @@ func (r *resolution) PutIntoHand(ids ...model.ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) Scry(p model.PlayerID, n int) {
+	if r.over {
+		return
+	}
 	if n <= 0 || !r.g.players.InGame(p) {
 		return // 701.22b
 	}
@@ -55,6 +61,9 @@ func (r *resolution) Scry(p model.PlayerID, n int) {
 }
 
 func (r *resolution) Surveil(p model.PlayerID, n int) {
+	if r.over {
+		return
+	}
 	if n <= 0 || !r.g.players.InGame(p) {
 		return // 701.25c
 	}
