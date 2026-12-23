@@ -1,0 +1,49 @@
+package engine
+
+// Carrying out what [Game.Actions] lists: the player names the action, and the choices it takes are the Chooser's.
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// ErrNoSuchAction is returned when a player performs an [Action] of no kind.
+var ErrNoSuchAction = errors.New("no such action")
+
+// Perform has player p, who has priority, do the action, as [Game.Actions] lists it: pass, play the land as the face listed, cast the card the way listed,
+// or activate the ability. It reads the action's Kind, Object, Proposal and Ability, not what it says of the cost or of X.
+// The choices casting or activating takes, the Chooser makes as they are announced (601.2b-c, 602.2b): the value of X ([model.ActionChooseX]),
+// then the modes, the targets and what is named for the cost.
+// X is asked, for a spell, among every value the rules allow up to the most the player could pay, one whose cost they can't pay once the targets are chosen being refused (601.2h);
+// for an ability, whose cost doesn't depend on its targets, among [Options].X.
+// An action that can't be done returns the error of [Game.PlayLandAs], [Game.CastSpell] or [Game.ActivateAbility], and changes nothing (601.2e);
+// passing without priority returns [ErrNoPriority].
+func (g *Game) Perform(p model.PlayerID, a Action) error {
+	a.Optional = slices.Clone(a.Optional)
+	return g.act(func(g *Game) error { return g.perform(p, a) })
+}
+
+// perform does the action of [Game.Perform].
+func (g *Game) perform(p model.PlayerID, a Action) error {
+	switch a.Kind {
+	case ActionKindPass:
+		if err := g.checkInGame(p); err != nil {
+			return fmt.Errorf("passing priority: %w", err)
+		}
+		if !g.turn.HasPriority((*turnPort)(g), p) {
+			return fmt.Errorf("passing priority: %w", ErrNoPriority)
+		}
+		g.turn.PassPriority((*turnPort)(g))
+		return nil
+	case ActionKindPlayLand:
+		return g.activation.playLand((*activationPort)(g), p, a.Object, a.Way.Form)
+	case ActionKindCast:
+		return g.spellCasting.performCast((*spellCastingPort)(g), p, a.Object, a.Proposal)
+	case ActionKindActivate:
+		return g.activation.performActivation((*activationPort)(g), p, a.Object, a.Ability)
+	}
+	return fmt.Errorf("performing an action of kind %d: %w", a.Kind, ErrNoSuchAction)
+}

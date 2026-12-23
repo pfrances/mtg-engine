@@ -12,7 +12,7 @@ import (
 // Choice is a choice a player makes while the game does something: engine.Choice, which says when.
 type Choice struct {
 	Player model.PlayerID // who chooses
-	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the attacking creature or the commander;
+	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the card or permanent of an action engine.Game.Perform does, the attacking creature or the commander;
 	// 0 for an order of triggered abilities or for which legendary permanent stays. The engine's Game.Causes tells what caused a triggered ability on the stack to trigger,
 	// and its Game.Triggered those that wait to be put on it.
 	Object  model.ObjectID
@@ -80,7 +80,7 @@ type Options struct {
 	// and it has none when they can't pay the cost at all. What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
 	Paid []model.ObjectID
 	// X are the values of X, ascending, that the rules about casting allow (601.3a) and that the player can pay now, with their mana abilities too (601.2g-h),
-	// counted as engine.Action.Payable counts them, so without those the game can't undo: every value they can announce (601.2b, 107.3a), with no gap filled,
+	// counted as engine.Action.Payable counts them, so without those the game can't undo. No gap is filled,
 	// as one may be payable where a smaller one isn't. A spell with {X} cast without paying it lists 0 alone (107.3b). It is empty for what has no X,
 	// and when they can pay none. X life lists a value for each life they can pay, however many. As engine.Action.Payable is, they are computed before any mode or target is chosen,
 	// though these may change the total cost (601.2f); engine.Game.CastCost gives it for the choices made.

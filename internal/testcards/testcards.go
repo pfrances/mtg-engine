@@ -67,6 +67,12 @@ func All() []*model.OracleCard {
 		seismicAssault(),
 		chameleonMasterOfDisguise(),
 		actOfTreason(),
+		birdsOfParadise(),
+		hopeCharm(),
+		shatterskullSmashing(),
+		lumenClassFrigate(),
+		rout(),
+		exsanguinate(),
 	}
 }
 
@@ -907,6 +913,122 @@ func actOfTreason() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
 				ctx.Untap(targets...)
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}})
+			})},
+		},
+	})
+}
+
+func birdsOfParadise() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Birds of Paradise",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Bird"),
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\n{T}: Add one mana of any color.",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
+		},
+	})
+}
+
+func hopeCharm() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Instant(model.CopiableValues{
+		Name:     "Hope Charm",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Choose one —\n• Target creature gains first strike until end of turn.\n• Target player gains 2 life.\n• Destroy target Aura.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.ChooseOne(
+				model.NewMode("Target creature gains first strike until end of turn.",
+					model.On(model.TargetPermanent(creatures), func(ctx model.Ctx, targets []model.ObjectID) {
+						ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFirstStrike)}}})
+					})),
+				model.NewMode("Target player gains 2 life.",
+					model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(2, players...) })),
+				model.NewMode("Destroy target Aura.",
+					model.On(model.TargetPermanent(model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeAura)}), func(ctx model.Ctx, targets []model.ObjectID) {
+						ctx.Destroy(targets...)
+					})),
+			)},
+		},
+	})
+}
+
+func shatterskullSmashing() *model.OracleCard {
+	smashing := model.Sorcery(model.CopiableValues{
+		Name:     "Shatterskull Smashing",
+		ManaCost: model.ManaCost{X: 1, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Shatterskull Smashing deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X is 6 or more, Shatterskull Smashing deals twice X damage divided as you choose among them instead.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
+				func(ctx model.Ctx, targets []model.ObjectID) {
+					damage := ctx.X()
+					if damage >= 6 {
+						damage *= 2
+					}
+					for _, t := range targets {
+						ctx.Damage(ctx.Source(), damage, model.RecipientObject(t))
+					}
+				})},
+		},
+	})
+	pass := model.Permanent(model.CopiableValues{
+		Name:   "Shatterskull, the Hammer Pass",
+		Types:  model.NewTypeSet(model.CardTypeLand),
+		Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {R}.",
+		Abilities: []model.Ability{
+			model.EntersTappedUnlessYouPayLife("As this land enters, you may pay 3 life. If you don't, it enters tapped.", 3),
+			model.AddsMana(model.Mana{model.ColorRed: 1}),
+		},
+	})
+	return model.PartlyWired(model.ModalDoubleFaced(smashing, pass), "dividing the damage among up to two targets: it deals all of it to one")
+}
+
+func lumenClassFrigate() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Lumen-Class Frigate",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf("Spacecraft"),
+		Oracle:   "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 12+.)\n2+ | Other creatures you control get +1/+1.\n12+ | Flying, lifelink",
+		Abilities: append([]model.Ability{model.Station()}, model.Stations(
+			model.StationSymbol{N: 2, Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			}}}},
+			model.StationSymbol{N: 12, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordLifelink), PT: &model.PT{Power: 3, Toughness: 5}},
+		)...),
+	})
+}
+
+func rout() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:          "Rout",
+		ManaCost:      model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+		Types:         model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:        "You may cast this spell as though it had flash if you pay {2} more to cast it. (You may cast it any time you could cast an instant.)\nDestroy all creatures. They can't be regenerated.",
+		OptionalCosts: []model.OptionalCost{{Extra: model.ManaCost{Generic: 2}, AsThoughFlash: true}},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Destroy(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
+			})},
+		},
+	})
+}
+
+func exsanguinate() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Exsanguinate",
+		ManaCost: model.ManaCost{X: 1, Symbols: model.Mana{model.ColorBlack: 2}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Each opponent loses X life. You gain life equal to the life lost this way.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.GainLife(ctx.LoseLife(ctx.X(), ctx.Opponents()...), ctx.You())
 			})},
 		},
 	})

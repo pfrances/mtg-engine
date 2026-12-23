@@ -414,12 +414,12 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 	return sources
 }
 
-// canTapForMana reports whether the permanent can be tapped to activate one of its mana abilities: see [checkTap].
-func canTapForMana(g tapChecking, id model.ObjectID) bool { return checkTap(g, id) == nil }
+// canTapForMana reports whether the permanent can be tapped to activate one of its mana abilities: see [CheckTap].
+func canTapForMana(g tapChecking, id model.ObjectID) bool { return CheckTap(g, id) == nil }
 
-// checkTap returns why the permanent can't be tapped to pay a {T} cost, if it can't: it is already tapped (107.5),
+// CheckTap returns why the permanent can't be tapped to pay a {T} cost, if it can't: it is already tapped (107.5),
 // or it is a creature its controller hasn't controlled continuously since their most recent turn began (302.6).
-func checkTap(g tapChecking, id model.ObjectID) error {
+func CheckTap(g tapChecking, id model.ObjectID) error {
 	if g.Tapped(id) {
 		return ErrTapped
 	}

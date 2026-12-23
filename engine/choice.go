@@ -7,7 +7,7 @@ import (
 
 // Choice is a choice a player makes while the game does something, as opposed to the decisions the game waits on them for, which they make through the methods of [Game]
 // (what they do with priority, the declarations of attackers and blockers): as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
-// as it is put on the stack (603.3c-d), of the order of those (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
+// as it is put on the stack (603.3c-d), of what a spell or ability takes as it is cast or activated with [Game.Perform] (601.2b-c, 602.2b), of the order of triggered abilities (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
 // whether a commander goes to the command zone (903.9a), which legendary permanent stays (704.5j), or which damage a shield prevents (615.7).
 // [choosing.Choice] documents its fields.
 type Choice = choosing.Choice
@@ -32,6 +32,11 @@ const (
 	OptionKindForm            = choosing.OptionKindForm            // a form a card may be cast in: Form is which, Text the name it has in it
 	OptionKindLibraryPosition = choosing.OptionKindLibraryPosition // a position in a library a card is put at: Number is which
 )
+
+// choiceAsking is what having a player make a [Choice] asks.
+type choiceAsking interface {
+	Choose(c Choice) []Option
+}
 
 // choose returns the options the player chooses, in the order chosen; the engine's only way to have a choice made of a [Choice].
 func (g *Game) choose(c Choice) []Option {
@@ -60,4 +65,17 @@ func (g *Game) Causes(id model.ObjectID) []model.Event {
 		return nil
 	}
 	return g.objects.Object(id).Triggering().Causes()
+}
+
+// chooseX has player p announce the value of X of the spell or ability of the object (107.3a, 601.2b) among the values given, and returns it;
+// least, the least value allowed, if none is given, which the cast or activation then refuses.
+func chooseX(g choiceAsking, p model.PlayerID, id model.ObjectID, values []int, least int) int {
+	if len(values) == 0 {
+		return least
+	}
+	c := Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseX}, Least: 1, Most: 1}
+	for _, x := range values {
+		c.Options = append(c.Options, Option{Kind: OptionKindNumber, Number: x})
+	}
+	return g.Choose(c)[0].Number
 }
