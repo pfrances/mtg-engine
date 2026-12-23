@@ -950,6 +950,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "spend_mana_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.SpendMana{Players: model.You(), AsThough: model.SpendAsThoughAnyType}})), wantErr: true},
 		{name: "player_shroud_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordShroud)}})), wantErr: true},
 		{name: "attack_restriction_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttack{}})), wantErr: true},
+		{name: "attack_requirement_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.AttacksIfAble{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},
 		{name: "blocking_rule_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBeBlocked{}}))},
 		{name: "blocking_rule_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}))},

@@ -97,9 +97,11 @@ func (a *agent) act(g *engine.Game) bool {
 	return true
 }
 
-// declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.CanAttack] says, and have power,
-// each at the opponent with the least life or at one of their opponents' planeswalkers, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
-// A declaration the game refuses is made again without each of the attackers in turn, and without any if none will do.
+// declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.AttackOptions] lists them, and have power,
+// each at the opponent with the least life or at one of their opponents' planeswalkers, and with each creature that must attack, as [engine.Game.MustAttack] says,
+// at one of its options, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
+// A declaration the game refuses is made again without each of the attackers in turn, then with none, which is refused too while a creature must attack (508.1d):
+// no rule the engine knows refuses the attacks built here.
 func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 	var opponents []model.PlayerID
 	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
@@ -116,8 +118,19 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 	}
 	target := slices.MinFunc(opponents, func(x, y model.PlayerID) int { return g.Life(x) - g.Life(y) })
 	var attacks []engine.Attack
-	for _, id := range g.Permanents(p) {
-		if !g.CanAttack(id) || g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
+	for options := g.AttackOptions(p); len(options) > 0; { // those of one creature follow each other
+		id := options[0].Attacker
+		n := 1
+		for n < len(options) && options[n].Attacker == id {
+			n++
+		}
+		own := options[:n]
+		options = options[n:]
+		if g.MustAttack(id) {
+			attacks = append(attacks, own[a.rng.IntN(len(own))])
+			continue
+		}
+		if g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
 			continue
 		}
 		attack := engine.Attack{Defender: target}

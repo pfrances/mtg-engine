@@ -31,6 +31,7 @@ func generatedNames() []string {
 		"Bloated Contaminator",
 		"Blood Tyrant",
 		"Bloodbraid Elf",
+		"Bloodrock Cyclops",
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
@@ -488,6 +489,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Haste (This creature can attack and {T} as soon as it comes under your control.)\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)"}, true
+	case "Bloodrock Cyclops":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bloodrock Cyclops",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Cyclops"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "This creature attacks each combat if able."}, true
 	case "Boggart Brute":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Boggart Brute",
@@ -2691,6 +2701,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
 			Keywords:      []string{"Haste", "Cascade"},
+		}, true
+	case "Bloodrock Cyclops":
+		return printed{
+			Name: "Bloodrock Cyclops", Layout: "normal",
+			Faces:         []string{"Bloodrock Cyclops"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Boggart Brute":
 		return printed{

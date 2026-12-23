@@ -662,6 +662,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.filter(&m.By)
 	case model.CantAttack:
 		w.text("cantAttack")
+	case model.AttacksIfAble:
+		w.text("attacksIfAble")
 	case model.CantBlock:
 		w.text("cantBlock")
 		w.filter(&m.Attackers)

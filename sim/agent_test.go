@@ -318,3 +318,24 @@ func TestAgentLeavesManaAbilitiesAlone(t *testing.T) {
 		t.Errorf("PlayOrCastOrActivate() = %t, %t, want false, false", acted, drew)
 	}
 }
+
+// TestRule508_1d_AgentAttacksWithACreatureThatMust checks 508.1d: both of player 0's Bloodrock Cyclops, which attack each combat if able, are declared in every game,
+// each at player 1 in some and at their Liliana, the Last Hope in others, and the game refuses no declaration (#170).
+func TestRule508_1d_AgentAttacksWithACreatureThatMust(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 1, EnteredUnder: 1, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, engine.Permanent{Card: "Bloodrock Cyclops"}, engine.Permanent{Card: "Bloodrock Cyclops"}, liliana))
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 || total.Attackers != 2*seeds {
+		t.Errorf("over %d seeds: declarations refused = %d, attackers = %d; want none refused and both Cyclops in every game, refusing %v", seeds, total.RefusedAttacks, total.Attackers, total.FirstRefusal)
+	}
+	if total.AttackersOnWalkers == 0 || total.AttackersOnWalkers == 2*seeds {
+		t.Errorf("attackers on the planeswalker over %d seeds = %d, want some but not all", seeds, total.AttackersOnWalkers)
+	}
+}

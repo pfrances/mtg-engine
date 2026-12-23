@@ -12,6 +12,18 @@ type combatRules struct {
 	cantBlock     []rules.Rule[model.CantBlock]
 	minimums      []rules.Rule[model.MinimumBlockers]
 	cantAttack    []rules.Rule[model.CantAttack]
+	requirements  []rules.Rule[model.AttackRequirement]
+}
+
+// obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone (701.15c).
+func (in *combatRules) obeyed(attacker model.Object, attacked model.Recipient) int {
+	n := 0
+	for i := range in.requirements {
+		if r := &in.requirements[i]; r.Covers(attacker) && r.Mod.ObeyedBy(attacked) {
+			n++
+		}
+	}
+	return n
 }
 
 // mayAttack reports whether no restriction in force says the creature can't attack (508.1c).

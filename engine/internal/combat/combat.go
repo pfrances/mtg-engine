@@ -96,6 +96,7 @@ type ruling interface {
 	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
 	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
+	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
 }
 
 // fingerprintWriter is what combat writes its state in, for the game's fingerprint.
@@ -340,7 +341,7 @@ func (c *Combat) checkAttacks(g interface {
 			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
 		}
 	}
-	return nil
+	return c.checkRequirements(g, &in, p, attacks)
 }
 
 // isPlaneswalkerOf reports whether the object is a planeswalker on the battlefield that player p controls.
@@ -513,6 +514,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		cantBlock:     g.CantBlockRules(effects),
 		minimums:      g.MinimumBlockerRules(effects),
 		cantAttack:    g.CantAttackRules(effects),
+		requirements:  g.AttackRequirementRules(effects),
 	}
 }
 

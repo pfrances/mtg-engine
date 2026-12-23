@@ -15,6 +15,9 @@ var ErrCantDeclareNow = errors.New("player can't declare now")
 // or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
 var ErrCantAttack = errors.New("permanent can't attack")
 
+// ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction (508.1d).
+var ErrUnobeyedRequirement = errors.New("a requirement to attack isn't obeyed")
+
 // ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player: the attacking player, or a player who has left the game (802.2, 800.4a).
 var ErrNotDefending = errors.New("not a defending player")
 

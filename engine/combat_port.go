@@ -68,6 +68,10 @@ func (g *combatPort) CantAttackRules(effects []rules.Effect) []rules.Rule[model.
 	return rules.Of[model.CantAttack]((*rulesPort)(g), effects)
 }
 
+func (g *combatPort) AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement] {
+	return rules.Of[model.AttackRequirement]((*rulesPort)(g), effects)
+}
+
 func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
 	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
 }

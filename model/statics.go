@@ -92,6 +92,22 @@ type CantAttack struct{}
 
 func (CantAttack) isRulesMod() {} // 508.1c, 613.11
 
+// AttackRequirement is a requirement of the creatures of its Scope to attack (508.1d), as "... attacks each combat if able" is: a rule that an attack obeys or not,
+// each counted alone. A creature declared as no attacker obeys none.
+type AttackRequirement interface {
+	RulesMod
+	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement.
+	ObeyedBy(attacked Recipient) bool
+}
+
+// AttacksIfAble is "[the creatures of the Scope] attack each combat if able" (508.1d): attacking any player or planeswalker obeys it.
+type AttacksIfAble struct{}
+
+func (AttacksIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (AttacksIfAble) ObeyedBy(Recipient) bool { return true }
+
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }
 

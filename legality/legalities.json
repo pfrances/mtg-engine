@@ -229,6 +229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bloodrock Cyclops": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Boggart Brute": {
 		"commander": "legal",
 		"legacy": "legal",
