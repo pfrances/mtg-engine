@@ -215,7 +215,7 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	permits := func(p model.CastPermission) []model.Ability {
 		return castRules(model.CastRules{Permissions: []model.CastPermission{p}})
 	}
-	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal DFC
+	disturb := model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{})}} // 702.146a, 712.8d: of the front face of a nonmodal double-faced card
 	ownRules := func(ps ...model.CastPermission) model.CopiableValues {
 		return model.CopiableValues{Own: model.CastRules{Permissions: ps}}
 	}
@@ -258,9 +258,9 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		{name: "as_though_flash_of_no_spells", card: artifact(model.CopiableValues{Abilities: castRules(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: nil}}})}), wantErr: true},
 		{name: "warp", card: artifact(model.CopiableValues{Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}})},
 		{name: "disturb_on_a_single_faced_card", card: artifact(model.CopiableValues{Own: disturb}), wantErr: true},
-		{name: "disturb_on_the_front_face", card: model.NonmodalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{}))},
-		{name: "disturb_on_the_back_face", card: model.NonmodalDFC(artifact(model.CopiableValues{}), artifact(model.CopiableValues{Own: disturb})), wantErr: true},
-		{name: "disturb_on_a_modal_dfc", card: model.ModalDFC(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{})), wantErr: true},
+		{name: "disturb_on_the_front_face", card: model.NonmodalDoubleFaced(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{}))},
+		{name: "disturb_on_the_back_face", card: model.NonmodalDoubleFaced(artifact(model.CopiableValues{}), artifact(model.CopiableValues{Own: disturb})), wantErr: true},
+		{name: "disturb_on_a_modal_double_faced_card", card: model.ModalDoubleFaced(artifact(model.CopiableValues{Own: disturb}), artifact(model.CopiableValues{})), wantErr: true},
 		{
 			name: "without_paying_its_mana_cost",
 			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()})}),
@@ -276,11 +276,11 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		},
 		{
 			name: "using_disturb", wantErr: true, // engine limit: disturb's ability also casts the card transformed (702.146a, 712.8d)
-			card: model.NonmodalDFC(artifact(ownRules(model.Disturb(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindDisturb))), artifact(model.CopiableValues{})),
+			card: model.NonmodalDoubleFaced(artifact(ownRules(model.Disturb(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindDisturb))), artifact(model.CopiableValues{})),
 		},
 		{
 			name: "transformed_using", wantErr: true, // engine limit: 712.8a, 712.8d
-			card: model.NonmodalDFC(artifact(ownRules(model.Warp(model.Cost{}), model.CastPermission{
+			card: model.NonmodalDoubleFaced(artifact(ownRules(model.Warp(model.Cost{}), model.CastPermission{
 				From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.AlternativeCostKindWarp, Transformed: true,
 			})), artifact(model.CopiableValues{})),
 		},
@@ -370,7 +370,7 @@ func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T
 		{name: "own", card: model.Permanent(cardNamed(t, "Timeline Culler"))},
 		// A misspelled cost is a compile error: the only way to name one the face lacks is to name another kind.
 		{name: "a_cost_the_face_lacks", card: creature("Test Culler", warp, model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindBestow)), wantErr: true},
-		{name: "other_face", card: model.ModalDFC(creature("Test Front", warp), creature("Test Back", model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWarp))), wantErr: true},
+		{name: "other_face", card: model.ModalDoubleFaced(creature("Test Front", warp), creature("Test Back", model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindWarp))), wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

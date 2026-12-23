@@ -30,5 +30,5 @@ func archangelAvacyn() *model.OracleCard {
 			})).Paragraph(2),
 		},
 	}))
-	return model.NonmodalDFC(archangel, purifier)
+	return model.NonmodalDoubleFaced(archangel, purifier)
 }

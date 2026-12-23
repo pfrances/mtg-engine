@@ -18,13 +18,13 @@ const (
 	valentin   = "Valentin, Dean of the Vein"
 )
 
-// mdfcNames are the faces of the test's own card: a sorcery with mana value 2 and a creature with mana value 3.
+// modalDoubleFacedNames are the faces of the test's own card: a sorcery with mana value 2 and a creature with mana value 3.
 const (
 	testSorceryFace  = "Test Sorcery Face"
 	testCreatureFace = "Test Creature Face"
 )
 
-func testModalDFC() *model.OracleCard {
+func testModalDoubleFaced() *model.OracleCard {
 	sorcery := model.Sorcery(model.CopiableValues{Name: testSorceryFace, ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(model.Ctx) {})},
@@ -34,14 +34,14 @@ func testModalDFC() *model.OracleCard {
 		Name: testCreatureFace, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
 	})
-	return model.ModalDFC(sorcery, creature)
+	return model.ModalDoubleFaced(sorcery, creature)
 }
 
-// mustNewMDFCGame starts a stocked game with the test's own card in the catalog and moves it to player 0's first precombat main phase.
-func mustNewMDFCGame(t *testing.T, own ...*model.OracleCard) *engine.Game {
+// mustNewModalDoubleFacedGame starts a stocked game with the test's own card in the catalog and moves it to player 0's first precombat main phase.
+func mustNewModalDoubleFacedGame(t *testing.T, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Catalog: mustCatalog(t, append(own, testModalDFC())...)}
+	cfg := engine.Config{Catalog: mustCatalog(t, append(own, testModalDoubleFaced())...)}
 	decks := make([]engine.Deck, 4)
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
@@ -61,8 +61,8 @@ func hasCardNamed(g *engine.Game, ids []model.ObjectID, name string) (model.Obje
 	return 0, false
 }
 
-// TestRule712_6a_ModalDFCInHandHasOnlyItsFrontFace checks 712.6a, 202.3e: in a hand a modal double-faced card has its front face's name, types and mana value only.
-func TestRule712_6a_ModalDFCInHandHasOnlyItsFrontFace(t *testing.T) {
+// TestRule712_6a_AModalDoubleFacedCardInHandHasOnlyItsFrontFace checks 712.6a, 202.3e: in a hand a modal double-faced card has its front face's name, types and mana value only.
+func TestRule712_6a_AModalDoubleFacedCardInHandHasOnlyItsFrontFace(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -122,7 +122,7 @@ func TestRule712_8b_TheCasterChoosesTheFaceAndTheSpellHasOnlyThatFace(t *testing
 func TestRule712_8c_ThaliaTaxesTheFaceCastOnly(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t)
+	g := mustNewModalDoubleFacedGame(t)
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, testSorceryFace)
 	wantOffers(t, g, testSorceryFace,
@@ -136,7 +136,7 @@ func TestRule712_8c_ThaliaTaxesTheFaceCastOnly(t *testing.T) {
 func TestRule712_8c_VoidWinnowerReadsTheManaValueOfTheFaceCast(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t)
+	g := mustNewModalDoubleFacedGame(t)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	id := engine.PutInHand(g, 0, testSorceryFace)[0]
 	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)})
@@ -209,7 +209,7 @@ func TestRule712_9_TheLandFaceIsPlayedAsALand(t *testing.T) {
 	}
 }
 
-// TestRule305_2_ALandPlayedFromAnotherFaceCountsAgainstTheLandDrop checks 305.2: an MDFC played as a land is the turn's land.
+// TestRule305_2_ALandPlayedFromAnotherFaceCountsAgainstTheLandDrop checks 305.2: a modal double-faced card played as a land is the turn's land.
 func TestRule305_2_ALandPlayedFromAnotherFaceCountsAgainstTheLandDrop(t *testing.T) {
 	t.Parallel()
 
@@ -219,13 +219,13 @@ func TestRule305_2_ALandPlayedFromAnotherFaceCountsAgainstTheLandDrop(t *testing
 		t.Fatalf("PlayLandAs(%s) returned unexpected error: %v", hammerPass, err)
 	}
 	if _, err := g.PlayLand(0, inHand(t, g, 0, "Island")); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
-		t.Errorf("PlayLand(Island) after the MDFC = %v, want %v", err, engine.ErrLandAlreadyPlayed)
+		t.Errorf("PlayLand(Island) after the modal double-faced card = %v, want %v", err, engine.ErrLandAlreadyPlayed)
 	}
 	wantLandPlays(t, g, "Island")
 }
 
-// TestRule712_9_AnMDFCOnTopOfTheLibraryIsPlayedAsItsLandFace checks 712.9, 116.2a: Bolas's Citadel and a modal double-faced card on top: the land face is played, the sorcery face cast.
-func TestRule712_9_AnMDFCOnTopOfTheLibraryIsPlayedAsItsLandFace(t *testing.T) {
+// TestRule712_9_AModalDoubleFacedCardOnTopOfTheLibraryIsPlayedAsItsLandFace checks 712.9, 116.2a: Bolas's Citadel and a modal double-faced card on top: the land face is played, the sorcery face cast.
+func TestRule712_9_AModalDoubleFacedCardOnTopOfTheLibraryIsPlayedAsItsLandFace(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -296,10 +296,10 @@ func testStaticsCards() []*model.OracleCard {
 		Name: ownBack, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Own: model.CastRules{Prohibitions: []model.CastProhibition{{Spells: model.AnySpell, Text: "Can't be cast."}}},
 	})
-	return []*model.OracleCard{model.ModalDFC(anthem, tax), model.ModalDFC(front, back)}
+	return []*model.OracleCard{model.ModalDoubleFaced(anthem, tax), model.ModalDoubleFaced(front, back)}
 }
 
-// TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities checks 712.6e, 604.2: a permanent that is an MDFC has the static abilities of the face that's up:
+// TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities checks 712.6e, 604.2: a permanent that is a modal double-faced card has the static abilities of the face that's up:
 // the front's +1/+1 for creatures, or the back's {1} more for noncreature spells, not both.
 func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 	t.Parallel()
@@ -316,7 +316,7 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewMDFCGame(t, testStaticsCards()...)
+			g := mustNewModalDoubleFacedGame(t, testStaticsCards()...)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.PutInHand(g, 0, "Swords to Plowshares")
 			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: engine.CastWay{Form: tc.face}}, B)
@@ -333,7 +333,7 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t, testStaticsCards()...)
+	g := mustNewModalDoubleFacedGame(t, testStaticsCards()...)
 	id := engine.PutInHand(g, 0, ownFront)[0]
 	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
 	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
@@ -354,11 +354,11 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 			Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{Mana: model.ManaCost{Symbols: warp}})}},
 		})
 	}
-	card := model.ModalDFC(
+	card := model.ModalDoubleFaced(
 		creature(front, model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}}, model.Mana{model.ColorRed: 1}),
 		creature(back, model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}}, model.Mana{model.ColorGreen: 3}),
 	)
-	g := mustNewMDFCGame(t, card)
+	g := mustNewModalDoubleFacedGame(t, card)
 	engine.PutInHand(g, 0, front)
 
 	wantOffers(t, g, front,

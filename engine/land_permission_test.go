@@ -101,7 +101,7 @@ func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
 		},
 	})
-	g := mustNewMDFCGame(t, courser)
+	g := mustNewModalDoubleFacedGame(t, courser)
 	engine.PutOnTopOfLibrary(g, 0, "Mountain")
 	engine.PutOntoBattlefield(g, 0, "Test Courser")
 	wantLandPlays(t, g, "Mountain", model.FormNormal)

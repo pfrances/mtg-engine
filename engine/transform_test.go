@@ -256,7 +256,7 @@ func TestRule701_27g_AReflexiveTriggeredAbilityTransformsAPermanentOnlyIfItHasNo
 				}, "when you do", model.Do(func(ctx model.Ctx) { ctx.Transform(ctx.Source()) }))),
 			}})
 			back := model.Permanent(model.CopiableValues{Name: "Turned", Types: model.NewTypeSet(model.CardTypeArtifact)})
-			g := mustNewMainPhaseWith(t, nil, model.NonmodalDFC(front, back))
+			g := mustNewMainPhaseWith(t, nil, model.NonmodalDoubleFaced(front, back))
 			id := engine.PutOntoBattlefield(g, 0, "Turner")
 			engine.TransformPermanent(g, id)
 			engine.TransformPermanent(g, id)

@@ -19,7 +19,7 @@ func shatterskullSmashing() *model.OracleCard {
 				})},
 		},
 	}))
-	return model.PartlyWired(model.ModalDFC(smashing, landFace("Shatterskull, the Hammer Pass", model.ColorRed, model.EntersTappedUnlessYouPayLife(payThreeLife, 3))), "dividing the damage among up to two targets: it deals all of it to one")
+	return model.PartlyWired(model.ModalDoubleFaced(smashing, landFace("Shatterskull, the Hammer Pass", model.ColorRed, model.EntersTappedUnlessYouPayLife(payThreeLife, 3))), "dividing the damage among up to two targets: it deals all of it to one")
 }
 
 func valentinDeanOfTheVein() *model.OracleCard {
@@ -27,7 +27,7 @@ func valentinDeanOfTheVein() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordMenace, model.KeywordLifelink),
 	}))
 	lisette := model.Permanent(face("Lisette, Dean of the Root", model.CopiableValues{}))
-	return model.PartlyWired(model.ModalDFC(valentin, lisette), "Valentin's replacement effect that exiles a nontoken creature an opponent controls instead, and the Pest token it may create", "Lisette, Dean of the Root's triggered ability")
+	return model.PartlyWired(model.ModalDoubleFaced(valentin, lisette), "Valentin's replacement effect that exiles a nontoken creature an opponent controls instead, and the Pest token it may create", "Lisette, Dean of the Root's triggered ability")
 }
 
 // payThreeLife is the text of the replacement effect of the lands that may have their controller pay 3 life as they enter (614.1c, 614.12a).

@@ -135,22 +135,22 @@ func Split(left, right *OracleCard, fuse bool) *OracleCard {
 	return c
 }
 
-// ModalDFC returns the modal double-faced card (712.3) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
+// ModalDoubleFaced returns the modal double-faced card (712.3) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
 // which are the card's own; the back face is [FormBackFace] (712.8b), which the player chooses to cast it as (712.8c), or to play it as, if it is a land (712.9, 305.9).
 // On the stack and the battlefield it has only the characteristics of the face that's up (712.6e), which the form gives, until it leaves them (400.7).
 // A face that is a land is a form that can't be cast, as the engine lists the forms (305.9); a front face that is a land can't be cast as the card itself either.
-func ModalDFC(front, back *OracleCard) *OracleCard {
+func ModalDoubleFaced(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Form: FormBackFace, Values: b}}, layout: LayoutModalDFC, err: cmp.Or(front.err, back.err), missing: slices.Concat(front.missing, back.missing)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Form: FormBackFace, Values: b}}, layout: LayoutModalDoubleFaced, err: cmp.Or(front.err, back.err), missing: slices.Concat(front.missing, back.missing)}
 }
 
-// NonmodalDFC returns the nonmodal double-faced card (712.2) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
+// NonmodalDoubleFaced returns the nonmodal double-faced card (712.2) with the two faces. Off the battlefield and the stack it has only the front face's characteristics (712.6a),
 // which are the card's own. It is cast with its front face up (712.8), and with its back face up only "transformed" (712.8a): the back face is a form named by the face,
 // [FormBackFace], which only a permission that casts the card transformed reaches. Spell or permanent, it then has only the back face's characteristics,
 // but its front face's mana value (712.6b, 712.6d, 202.3b).
-func NonmodalDFC(front, back *OracleCard) *OracleCard {
+func NonmodalDoubleFaced(front, back *OracleCard) *OracleCard {
 	b := back.faces[0]
-	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Form: FormBackFace, Values: b}}, layout: LayoutNonmodalDFC, err: cmp.Or(front.err, back.err), missing: slices.Concat(front.missing, back.missing)}
+	return &OracleCard{faces: []CopiableValues{front.faces[0], b}, forms: []CastForm{{Form: FormBackFace, Values: b}}, layout: LayoutNonmodalDoubleFaced, err: cmp.Or(front.err, back.err), missing: slices.Concat(front.missing, back.missing)}
 }
 
 // Disturb returns "Disturb [cost]" (702.146a): "You may cast this card transformed from your graveyard by paying [cost] rather than its mana cost",
