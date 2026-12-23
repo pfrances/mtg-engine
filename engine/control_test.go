@@ -10,8 +10,8 @@ import (
 	"mtg-engine/model"
 )
 
-// stealWithCharm has player p cast Archmage's Charm for its third mode, "Gain control of target nonland permanent with mana value 1 or less".
-func stealWithCharm(t *testing.T, g *engine.Game, p model.PlayerID, target model.ObjectID) {
+// gainControlWithCharm has player p cast Archmage's Charm for its third mode, "Gain control of target nonland permanent with mana value 1 or less".
+func gainControlWithCharm(t *testing.T, g *engine.Game, p model.PlayerID, target model.ObjectID) {
 	t.Helper()
 
 	blue := model.ColorBlue
@@ -33,7 +33,7 @@ func TestRule613_1b_ArchmagesCharmGainsControlOfANonlandPermanentWithManaValueOn
 	if modes := g.CastOptions(0, charm, engine.CastChoices{}).Modes; len(modes) != 2 || modes[1].Mode != 2 || !slices.Equal(modes[1].Targets[0].Candidates, []model.Target{model.TargetObject(ring)}) {
 		t.Errorf("modes that can be chosen = %+v, want the third, whose only target is Sol Ring", modes)
 	}
-	stealWithCharm(t, g, 0, ring)
+	gainControlWithCharm(t, g, 0, ring)
 	passAll(g)
 
 	if !controls(g, 0, ring) || controls(g, 1, ring) {
@@ -54,9 +54,9 @@ func TestRule613_7_ControlEffectsApplyInTimestampOrder(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 2, "Sol Ring")
-	stealWithCharm(t, g, 0, ring) // resolves second
+	gainControlWithCharm(t, g, 0, ring) // resolves second
 	g.PassPriority()
-	stealWithCharm(t, g, 1, ring) // resolves first
+	gainControlWithCharm(t, g, 1, ring) // resolves first
 	passAll(g)
 	if !controls(g, 1, ring) {
 		t.Fatalf("after the first Archmage's Charm resolves, Permanents(1) = %q, want Sol Ring", permanentNames(g, 1))
@@ -74,7 +74,7 @@ func TestRule302_6_ACreatureThatChangesControllerCantAttackUntilItsNewController
 
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	mustReachDeclareAttackers(t, g)
 	if p, ok := g.DeclaringPlayer(); ok {
@@ -92,7 +92,7 @@ func TestRule302_6_APermanentThatIsntACreatureTapsForManaAtOnceUnderItsNewContro
 
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-	stealWithCharm(t, g, 0, ring)
+	gainControlWithCharm(t, g, 0, ring)
 	passAll(g)
 
 	mustTapForMana(t, g, 0, ring)
@@ -104,14 +104,14 @@ func TestRule302_6_APermanentThatIsntACreatureTapsForManaAtOnceUnderItsNewContro
 	}
 }
 
-// TestRule400_3_AStolenPermanentGoesToItsOwnersGraveyard checks 108.3, 400.3: control doesn't change who owns a permanent, so a creature destroyed under its thief's
+// TestRule400_3_APermanentAnotherPlayerControlsGoesToItsOwnersGraveyard checks 108.3, 400.3: control doesn't change who owns a permanent, so a creature destroyed under its thief's
 // control goes to its owner's graveyard.
-func TestRule400_3_AStolenPermanentGoesToItsOwnersGraveyard(t *testing.T) {
+func TestRule400_3_APermanentAnotherPlayerControlsGoesToItsOwnersGraveyard(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
@@ -137,7 +137,7 @@ func TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat(t *testing
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: rats, Defender: 1})
 	g.PassPriority()
-	stealWithCharm(t, g, 1, rats)
+	gainControlWithCharm(t, g, 1, rats)
 	passAll(g)
 	if !controls(g, 1, rats) {
 		t.Fatalf("Permanents(1) = %q, want Typhoid Rats stolen", permanentNames(g, 1))
@@ -161,7 +161,7 @@ func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: bears})
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
@@ -183,7 +183,7 @@ func TestRule800_4a_ControlEffectsGivingControlToAPlayerWhoLeftEnd(t *testing.T)
 
 	g := mustNewGameInMainPhase(t)
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-	stealWithCharm(t, g, 0, ring)
+	gainControlWithCharm(t, g, 0, ring)
 	passAll(g)
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, want Sol Ring stolen", permanentNames(g, 0))
@@ -229,7 +229,7 @@ func TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal(t *testing.T
 
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	g.PassPriority()
 	mustCastWith(t, g, 1, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
 	passAll(g)
@@ -246,15 +246,15 @@ func TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal(t *testing.T
 	}
 }
 
-// TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief checks 603.10a, 608.2h: a creature that dies under the control of the player who stole it is a creature that
+// TestRule603_10a_ACreatureItsOwnerDoesntControlDiesUnderItsController checks 603.10a, 608.2h: a creature that dies under the control of the player who stole it is a creature that
 // player controlled as it died, so Zulaport Cutthroat, which they own, triggers, and not for its owner.
-func TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief(t *testing.T) {
+func TestRule603_10a_ACreatureItsOwnerDoesntControlDiesUnderItsController(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
 	passAll(g) // Heartless Act resolves: Typhoid Rats dies, and Zulaport Cutthroat triggers
@@ -268,14 +268,14 @@ func TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief(t *testing.T) 
 	}
 }
 
-// TestRule613_1b_AStolenStaticAbilityServesItsNewController checks 613.1b, 604.2: "you" in the static ability of Galerider Sliver is the player who controls it as layer 2
+// TestRule613_1b_AStaticAbilityServesThePlayerWhoGainedControlOfItsPermanent checks 613.1b, 604.2: "you" in the static ability of Galerider Sliver is the player who controls it as layer 2
 // has made it, so it gives flying to the Slivers that player controls, itself included.
-func TestRule613_1b_AStolenStaticAbilityServesItsNewController(t *testing.T) {
+func TestRule613_1b_AStaticAbilityServesThePlayerWhoGainedControlOfItsPermanent(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
 	sliver := engine.PutOntoBattlefield(g, 1, "Galerider Sliver")
-	stealWithCharm(t, g, 0, sliver)
+	gainControlWithCharm(t, g, 0, sliver)
 	passAll(g)
 
 	if !engine.HasKeyword(g, sliver, model.KeywordFlying) {
@@ -283,17 +283,17 @@ func TestRule613_1b_AStolenStaticAbilityServesItsNewController(t *testing.T) {
 	}
 }
 
-// TestRule302_6_ACreatureStolenAndTakenBackTheSameTurnIsSummoningSick checks 302.6: a creature whose controller changes twice in a turn hasn't been under its final
+// TestRule302_6_ACreatureWhoseControlChangesTwiceInATurnIsSummoningSick checks 302.6: a creature whose controller changes twice in a turn hasn't been under its final
 // controller's control since their most recent turn began, even if they are its owner.
-func TestRule302_6_ACreatureStolenAndTakenBackTheSameTurnIsSummoningSick(t *testing.T) {
+func TestRule302_6_ACreatureWhoseControlChangesTwiceInATurnIsSummoningSick(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
 	g.PassPriority()
-	stealWithCharm(t, g, 1, rats)
+	gainControlWithCharm(t, g, 1, rats)
 	passAll(g)
-	stealWithCharm(t, g, 0, rats)
+	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats taken back", permanentNames(g, 0))

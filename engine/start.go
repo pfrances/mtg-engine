@@ -170,12 +170,12 @@ func (s Start) check() error {
 	case s.Step == model.StepDeclareBlockers || s.Step == model.StepCombatDamage:
 		return fmt.Errorf("step %v: a combat with no attacker declared skips it (508.8)", s.Step)
 	}
-	for i, perm := range s.Battlefield {
-		if err := s.checkPermanent(perm); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+	for i, permanent := range s.Battlefield {
+		if err := s.checkPermanent(permanent); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
 		}
-		if err := s.checkHost(i, perm); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+		if err := s.checkHost(i, permanent); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
 		}
 	}
 	for p, ps := range s.Players {
@@ -189,12 +189,12 @@ func (s Start) check() error {
 }
 
 // checkHost returns why the permanent at index i of the battlefield can't be attached to what it is, nil if it can be: nothing, or a permanent listed before it (613.7e).
-func (s Start) checkHost(i int, perm Permanent) error {
-	if perm.AttachedTo < 0 || perm.AttachedTo >= permanentID(i) {
-		return fmt.Errorf("attached to object %d, which isn't a permanent listed before it: it became attached after its host's timestamp (613.7e)", perm.AttachedTo)
+func (s Start) checkHost(i int, permanent Permanent) error {
+	if permanent.AttachedTo < 0 || permanent.AttachedTo >= permanentID(i) {
+		return fmt.Errorf("attached to object %d, which isn't a permanent listed before it: it became attached after its host's timestamp (613.7e)", permanent.AttachedTo)
 	}
-	if perm.AttachedTo != 0 && !perm.PhasedOut && s.permanent(perm.AttachedTo).PhasedOut {
-		return fmt.Errorf("phased in, attached to object %d, which is phased out: it phased out with it (702.26g)", perm.AttachedTo)
+	if permanent.AttachedTo != 0 && !permanent.PhasedOut && s.permanent(permanent.AttachedTo).PhasedOut {
+		return fmt.Errorf("phased in, attached to object %d, which is phased out: it phased out with it (702.26g)", permanent.AttachedTo)
 	}
 	return nil
 }
@@ -216,18 +216,18 @@ func (s Start) checkCommander(c Commander) error {
 }
 
 // checkPermanent returns why the permanent breaks the docs of its fields, nil if it doesn't, for what can be told without the catalog or the game.
-func (s Start) checkPermanent(perm Permanent) error {
+func (s Start) checkPermanent(permanent Permanent) error {
 	switch {
-	case !s.isPlayer(perm.Owner):
-		return fmt.Errorf("owner %d: no such player", perm.Owner)
-	case !s.isPlayer(perm.EnteredUnder):
-		return fmt.Errorf("entered under player %d: no such player", perm.EnteredUnder)
-	case perm.Token && perm.Owner != perm.EnteredUnder:
-		return fmt.Errorf("a token owned by player %d entered under player %d: a token is owned by the player it entered under (111.2)", perm.Owner, perm.EnteredUnder)
-	case perm.Damage < 0:
-		return fmt.Errorf("damage %d: damage is marked, or not (120.6)", perm.Damage)
-	case perm.Damage > 0 && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
-		return fmt.Errorf("damage %d at the %v step: the cleanup step removed it (514.2)", perm.Damage, s.Step)
+	case !s.isPlayer(permanent.Owner):
+		return fmt.Errorf("owner %d: no such player", permanent.Owner)
+	case !s.isPlayer(permanent.EnteredUnder):
+		return fmt.Errorf("entered under player %d: no such player", permanent.EnteredUnder)
+	case permanent.Token && permanent.Owner != permanent.EnteredUnder:
+		return fmt.Errorf("a token owned by player %d entered under player %d: a token is owned by the player it entered under (111.2)", permanent.Owner, permanent.EnteredUnder)
+	case permanent.Damage < 0:
+		return fmt.Errorf("damage %d: damage is marked, or not (120.6)", permanent.Damage)
+	case permanent.Damage > 0 && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
+		return fmt.Errorf("damage %d at the %v step: the cleanup step removed it (514.2)", permanent.Damage, s.Step)
 	}
 	return nil
 }
@@ -235,8 +235,8 @@ func (s Start) checkPermanent(perm Permanent) error {
 // phasingOut returns the phased-out permanents of the start, as the game's objects: [phasing.PhaseOut] has those attached to another of them phase out with it, indirectly (702.26g).
 func (s Start) phasingOut() []model.ObjectID {
 	var ids []model.ObjectID
-	for i, perm := range s.Battlefield {
-		if perm.PhasedOut {
+	for i, permanent := range s.Battlefield {
+		if permanent.PhasedOut {
 			ids = append(ids, permanentID(i))
 		}
 	}
@@ -254,9 +254,9 @@ func (s Start) permanent(id model.ObjectID) Permanent { return s.Battlefield[id-
 
 // putStart puts the objects of the start in their zones, in the order the start gives them.
 func putStart(g *Game, s Start) error {
-	for i, perm := range s.Battlefield {
-		if err := putPermanent(g, perm); err != nil {
-			return fmt.Errorf("battlefield %d (%s): %w", i, perm.Card, err)
+	for i, permanent := range s.Battlefield {
+		if err := putPermanent(g, permanent); err != nil {
+			return fmt.Errorf("battlefield %d (%s): %w", i, permanent.Card, err)
 		}
 	}
 	for p, ps := range s.Players {
@@ -322,17 +322,17 @@ func listedObject(g *Game, p model.PlayerID, def *cardtext.Entry) (model.ObjectI
 
 // putPermanent puts the permanent onto the battlefield, as a new object under the control of the player it entered under (110.2), then turns its back face up (613.7g)
 // and puts its counters on it (613.7c), each taking its timestamp: what the layers read goes through the paths a game takes. Its status and its damage are marks, which the layers don't read.
-func putPermanent(g *Game, perm Permanent) error {
-	def, ok := g.catalog.lookup(perm.Card)
+func putPermanent(g *Game, permanent Permanent) error {
+	def, ok := g.catalog.lookup(permanent.Card)
 	if !ok {
-		return fmt.Errorf("card %s: %w", perm.Card, ErrUnknownCard)
+		return fmt.Errorf("card %s: %w", permanent.Card, ErrUnknownCard)
 	}
-	c := g.objects.NewCard(def, perm.Owner, false)
-	if perm.Token {
+	c := g.objects.NewCard(def, permanent.Owner, false)
+	if permanent.Token {
 		g.objects.MarkToken(c)
 	}
 	face := model.FormNormal
-	if perm.BackFaceUp {
+	if permanent.BackFaceUp {
 		face = model.FormBackFace
 		if _, ok := def.Form(face); !ok {
 			return errors.New("its back face is up, and it has none (712.1)")
@@ -341,16 +341,16 @@ func putPermanent(g *Game, perm Permanent) error {
 	if t := layers.FaceIn(g.objects.Card(c).Entry(), face).Types; t.Has(model.CardTypeInstant) || t.Has(model.CardTypeSorcery) {
 		return errors.New("an instant or sorcery face can't be up on the battlefield (110.4)")
 	}
-	id := zonechange.PutCard((*zoneChangesPort)(g), c, model.ZoneBattlefield, perm.EnteredUnder)
-	if perm.BackFaceUp {
+	id := zonechange.PutCard((*zoneChangesPort)(g), c, model.ZoneBattlefield, permanent.EnteredUnder)
+	if permanent.BackFaceUp {
 		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
 	}
-	for kind, n := range perm.Counters.All() {
+	for kind, n := range permanent.Counters.All() {
 		counters.Add((*countersPort)(g), id, kind, n)
 	}
-	g.objects.SetTapped(id, perm.Tapped)
-	g.objects.MarkDamage(id, perm.Damage)
-	g.objects.SetAttachedTo(id, perm.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
+	g.objects.SetTapped(id, permanent.Tapped)
+	g.objects.MarkDamage(id, permanent.Damage)
+	g.objects.SetAttachedTo(id, permanent.AttachedTo) // its timestamp, after its host's, is that of its attachment (613.7e)
 	return nil
 }
 
@@ -361,17 +361,17 @@ func noteSummoningSickness(g *Game, s Start) error {
 	if s.Step > model.StepUntap {
 		g.players.TurnBegan(s.Active, s.Turn)
 	}
-	for i, perm := range s.Battlefield {
+	for i, permanent := range s.Battlefield {
 		id := permanentID(i)
 		o, _ := g.Object(id)
 		switch {
-		case perm.SummoningSick && o.Controller == s.Active && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
-			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, perm.Card, s.Step)
-		case !perm.SummoningSick && o.Controller != s.Active && s.Turn == 1:
-			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, perm.Card, o.Controller)
+		case permanent.SummoningSick && o.Controller == s.Active && (s.Step == model.StepUntap || s.Step == model.StepUpkeep):
+			return fmt.Errorf("battlefield %d (%s): summoning sick under the active player at the %v step, whose turn began with nothing new under their control (502.4)", i, permanent.Card, s.Step)
+		case !permanent.SummoningSick && o.Controller != s.Active && s.Turn == 1:
+			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.Card, o.Controller)
 		}
 		g.objects.SetEnteredTurn(id, 0)
-		if perm.SummoningSick {
+		if permanent.SummoningSick {
 			g.objects.SetEnteredTurn(id, s.Turn)
 		}
 	}

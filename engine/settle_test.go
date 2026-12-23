@@ -57,7 +57,7 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 	for range 5 {
 		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 	}
-	mustStealWithKellogg(t, g, kellogg, treasures, elves)
+	mustGainControlWithKellogg(t, g, kellogg, treasures, elves)
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 
 	mustAttach(t, g, controlMagic, kellogg)
@@ -71,10 +71,10 @@ func TestRule611_2b_ControlMagicOnKelloggEndsItsControlEffect(t *testing.T) {
 	}
 }
 
-// TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggDies checks 603.10a, 603.3a, 611.2b: player 0's Kellogg gains control of player 1's Luminous Phantom,
+// TestRule603_10a_LuminousPhantomUnderKelloggsControlTriggersForItsControllerAsKelloggDies checks 603.10a, 603.3a, 611.2b: player 0's Kellogg gains control of player 1's Luminous Phantom,
 // "Whenever another creature you control leaves the battlefield, you gain 1 life". As Kellogg dies, the Phantom looks back at the battlefield immediately before the event,
 // where player 0 controlled it and Kellogg, so player 0 gains 1 life; the effect that gave it lapses after, and the Phantom goes back to player 1.
-func TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggDies(t *testing.T) {
+func TestRule603_10a_LuminousPhantomUnderKelloggsControlTriggersForItsControllerAsKelloggDies(t *testing.T) {
 	t.Parallel()
 
 	g, _ := newSettleGame(t, "Grizzly Bears")
@@ -88,9 +88,9 @@ func TestRule603_10a_LuminousPhantomStolenByKelloggTriggersForItsThiefAsKelloggD
 		t.Fatalf("Transform(Lunarch Veteran) = %v, want it transformed to Luminous Phantom", got)
 	}
 	engine.PutInHand(g, 0, "Heartless Act")
-	mustStealWithKellogg(t, g, kellogg, treasures, phantom)
+	mustGainControlWithKellogg(t, g, kellogg, treasures, phantom)
 
-	killWithHeartlessAct(t, g, kellogg)
+	destroyWithHeartlessAct(t, g, kellogg)
 	mustResolveStack(t, g)
 
 	if !controls(g, 1, phantom) {

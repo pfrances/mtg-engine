@@ -39,12 +39,12 @@ func TestPartlyWiredCardSaysWhatIsMissing(t *testing.T) {
 		},
 		{
 			name: "modal double-faced",
-			card: model.ModalDFC(model.PartlyWired(instant("Sink into Stupor"), "front"), model.PartlyWired(land, "back")),
+			card: model.ModalDoubleFaced(model.PartlyWired(instant("Sink into Stupor"), "front"), model.PartlyWired(land, "back")),
 			want: []string{"front", "back"},
 		},
 		{
 			name: "nonmodal double-faced",
-			card: model.NonmodalDFC(model.PartlyWired(creature("Archangel Avacyn"), "its enters ability"), creature("Avacyn, the Purifier")),
+			card: model.NonmodalDoubleFaced(model.PartlyWired(creature("Archangel Avacyn"), "its enters ability"), creature("Avacyn, the Purifier")),
 			want: []string{"its enters ability"},
 		},
 		{

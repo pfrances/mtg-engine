@@ -65,9 +65,9 @@ type controlling interface {
 // AppendEffectsOf appends to effects those of the static abilities and keyword abilities a permanent with the characteristics, which entered at the timestamp,
 // has that affect the rules ([EffectsInForce]).
 func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
-	for h, s := range layers.StaticsIn(c, model.ZoneBattlefield) {
+	for ab, s := range layers.StaticsIn(c, model.ZoneBattlefield) {
 		if len(s.Rules) > 0 {
-			effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: h.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, h.GrantedAt, false), Mods: s.Rules})
+			effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: ab.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, ab.GrantedAt, false), Mods: s.Rules})
 		}
 	}
 	for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {

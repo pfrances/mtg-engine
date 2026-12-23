@@ -39,8 +39,8 @@ type Object struct {
 	IsAbility bool
 	// Source is the object an ability on the stack comes from (113.7); 0 for a card.
 	Source model.ObjectID
-	// Gone reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
-	Gone bool
+	// CeasedToExist reports whether the object has ceased to exist: its card moved to another zone, becoming a new object (400.7), or left the game (800.4a).
+	CeasedToExist bool
 	// LastKnown is what the object was as it left its zone, its last known information (608.2h, 113.7a); nil for an object that hasn't left it, and for an ability on the stack,
 	// which has no characteristics of its own.
 	// Nothing changes it once it is taken, so a clone of the game shares it.
@@ -76,7 +76,7 @@ type Characteristics struct {
 	// Keywords are the keyword abilities it has an instance of (702.1): a bit of the set itself, or one of its abilities ([cardtext.KeywordsOf]).
 	Keywords     model.KeywordSet
 	Restrictions model.RestrictionSet
-	Abilities    []cardtext.Held
+	Abilities    []cardtext.Ability
 	Power        int
 	Toughness    int
 	// ColorIndicator is the colors of its color indicator (204.2).
@@ -125,8 +125,8 @@ func (c *Characteristics) TotalToxic() int {
 		return 0
 	}
 	total := 0
-	for _, h := range c.Abilities {
-		if k, ok := h.Def.(*cardtext.ParameterizedDef); ok && k.Keyword == model.KeywordToxic {
+	for _, ab := range c.Abilities {
+		if k, ok := ab.Def.(*cardtext.ParameterizedDef); ok && k.Keyword == model.KeywordToxic {
 			total += k.N
 		}
 	}
@@ -138,8 +138,8 @@ func (c *Characteristics) HexproofFrom(colors model.Colors) bool {
 	if !c.Keywords.Has(model.KeywordHexproofFrom) {
 		return false
 	}
-	return slices.ContainsFunc(c.Abilities, func(h cardtext.Held) bool {
-		k, ok := h.Def.(*cardtext.ParameterizedDef)
+	return slices.ContainsFunc(c.Abilities, func(ab cardtext.Ability) bool {
+		k, ok := ab.Def.(*cardtext.ParameterizedDef)
 		return ok && k.Keyword == model.KeywordHexproofFrom && k.From&colors != 0
 	})
 }
@@ -157,11 +157,11 @@ func RowOf(table []Row, id model.ObjectID) Row {
 }
 
 // StaticsIn returns the static abilities an object with the characteristics has that function in the zone (113.6, 604.2).
-func StaticsIn(c *Characteristics, z model.Zone) iter.Seq2[*cardtext.Held, *cardtext.StaticDef] {
-	return func(yield func(*cardtext.Held, *cardtext.StaticDef) bool) {
+func StaticsIn(c *Characteristics, z model.Zone) iter.Seq2[*cardtext.Ability, *cardtext.StaticDef] {
+	return func(yield func(*cardtext.Ability, *cardtext.StaticDef) bool) {
 		for i := range c.Abilities {
-			h := &c.Abilities[i]
-			if s, ok := h.Def.(*cardtext.StaticDef); ok && s.Zones.Has(z) && !yield(h, s) {
+			ab := &c.Abilities[i]
+			if s, ok := ab.Def.(*cardtext.StaticDef); ok && s.Zones.Has(z) && !yield(ab, s) {
 				return
 			}
 		}

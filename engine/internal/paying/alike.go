@@ -67,8 +67,8 @@ func (l *lookalikes) readAll(g alikeReading) {
 // hasLayeredStatic reports whether an object with the characteristics has a static ability that applies in a layer: one of its copiable values, which
 // applies in the earlier layers even once layer 6 has removed it (613.6), or one it was granted.
 func hasLayeredStatic(c layers.Characteristics) bool {
-	return c.Values.LayeredReach != 0 || slices.ContainsFunc(c.Abilities, func(h cardtext.Held) bool {
-		a, ok := h.Def.(*cardtext.StaticDef)
+	return c.Values.LayeredReach != 0 || slices.ContainsFunc(c.Abilities, func(ab cardtext.Ability) bool {
+		a, ok := ab.Def.(*cardtext.StaticDef)
 		return ok && a.Effect.Parts.Layers != 0
 	})
 }

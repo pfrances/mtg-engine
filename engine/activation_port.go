@@ -59,7 +59,7 @@ func (g *activationPort) PutAbility(source model.ObjectID, ability objects.OnSta
 	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
 }
 
-func (g *activationPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *activationPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 

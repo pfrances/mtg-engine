@@ -61,7 +61,7 @@ func (g *stackResolvingPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }
 
-func (g *stackResolvingPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *stackResolvingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 

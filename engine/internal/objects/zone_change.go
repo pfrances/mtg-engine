@@ -22,10 +22,10 @@ type Spec struct {
 	Timestamp                     cardtext.Timestamp // 613.7d
 }
 
-// ZoneMove is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
+// ZoneChange is a zone change to make (400.7): the object, the zone it is put into, on top, and what it is as it enters there.
 // A new object a zone change creates is made as it enters, before the events of the move are recorded, so that what triggers on it entering,
 // and looks back at it then, sees it as it is (603.6a, 603.10).
-type ZoneMove struct {
+type ZoneChange struct {
 	ID model.ObjectID
 	// Enters is the state it enters in (400.7): the zone it is put into and, on the battlefield or the stack, who controls it (108.4, 110.2), the form it has
 	// (a prototyped spell becomes a prototyped permanent, 719.3b; a land enters with the face played up, 712.9) and what its cast made it (702.103b), which the

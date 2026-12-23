@@ -85,7 +85,7 @@ func (l *Layers) layeredEffects(g interface {
 	}
 	for i, r := range table {
 		o := g.Object(r.ID)
-		if o.Gone || o.IsAbility {
+		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
 		if r.State.Becomes != nil {
@@ -108,15 +108,15 @@ func (l *Layers) layeredEffects(g interface {
 func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect) []layeredEffect {
 	for i, r := range table {
 		o := g.Object(r.ID)
-		if o.Gone || o.IsAbility {
+		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
-		for h, s := range StaticsIn(r.Characteristics, r.State.Zone) {
-			if len(s.Effect.Parts.Mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == h.Key }) {
+		for ab, s := range StaticsIn(r.Characteristics, r.State.Zone) {
+			if len(s.Effect.Parts.Mods) == 0 || slices.ContainsFunc(effects, func(e layeredEffect) bool { return e.source == i && e.key == ab.Key }) {
 				continue
 			}
-			at := StaticStamp(o.Timestamp, h.GrantedAt, s.CharacteristicDefining)
-			effects = append(effects, layeredEffect{stamp: at, source: i, key: h.Key, parts: &s.Effect.Parts, objects: s.Effect.Objects})
+			at := StaticStamp(o.Timestamp, ab.GrantedAt, s.CharacteristicDefining)
+			effects = append(effects, layeredEffect{stamp: at, source: i, key: ab.Key, parts: &s.Effect.Parts, objects: s.Effect.Objects})
 		}
 	}
 	return effects
@@ -260,7 +260,7 @@ func (l *Layers) dependsOn(g interface {
 	board
 	views
 }, a, b *layeredEffect, layer cardtext.Layer, table, hypothetical []Row, view *model.View) bool {
-	if !a.canDepend(layer) || a.stamp.cda != b.stamp.cda {
+	if !a.canDepend(layer) || a.stamp.characteristicDefining != b.stamp.characteristicDefining {
 		return false
 	}
 	before := l.reachOn(g, a, table, view)
@@ -303,7 +303,7 @@ func (l *Layers) reach(g interface {
 	if e.started {
 		return reach{e.exists, e.affected}
 	}
-	if !slices.ContainsFunc(table[e.source].Characteristics.Abilities, func(h cardtext.Held) bool { return h.Key == e.key }) {
+	if !slices.ContainsFunc(table[e.source].Characteristics.Abilities, func(ab cardtext.Ability) bool { return ab.Key == e.key }) {
 		return reach{}
 	}
 	// "you" is the controller of the effect's object as the layers have made it so far (613.1b, 613.8a(b), 109.5): the controller of a permanent or a spell,

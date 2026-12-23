@@ -16,9 +16,9 @@ const (
 	luminousPhantom = "Luminous Phantom"
 )
 
-// TestRule712_8_ANonmodalDFCIsCastWithItsFrontFaceUpOnly checks 712.8, 712.6a, 202.3: in a hand, Lunarch Veteran is its front face, a {W} 1/1,
+// TestRule712_8_ANonmodalDoubleFacedCardIsCastWithItsFrontFaceUpOnly checks 712.8, 712.6a, 202.3: in a hand, Lunarch Veteran is its front face, a {W} 1/1,
 // and is cast as that face only, never as Luminous Phantom.
-func TestRule712_8_ANonmodalDFCIsCastWithItsFrontFaceUpOnly(t *testing.T) {
+func TestRule712_8_ANonmodalDoubleFacedCardIsCastWithItsFrontFaceUpOnly(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -94,10 +94,10 @@ func TestRule702_146b_ASpellCastWithDisturbEntersTransformed(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
-	if g.Name(perm) != luminousPhantom || g.Power(perm) != 1 || g.Toughness(perm) != 1 || !engine.HasKeyword(g, perm, model.KeywordFlying) {
-		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(perm), g.Power(perm), g.Toughness(perm),
-			engine.HasKeyword(g, perm, model.KeywordFlying), luminousPhantom)
+	permanent := lastIn(g.Permanents(0))
+	if g.Name(permanent) != luminousPhantom || g.Power(permanent) != 1 || g.Toughness(permanent) != 1 || !engine.HasKeyword(g, permanent, model.KeywordFlying) {
+		t.Errorf("the permanent = %s %d/%d flying %t, want %s 1/1 with flying", g.Name(permanent), g.Power(permanent), g.Toughness(permanent),
+			engine.HasKeyword(g, permanent, model.KeywordFlying), luminousPhantom)
 	}
 }
 
@@ -184,7 +184,7 @@ func testDisturbCard() *model.OracleCard {
 		},
 	})
 	back := model.Permanent(model.CopiableValues{Name: testDisturbBack, Types: model.NewTypeSet(model.CardTypeArtifact), ColorIndicator: model.NewColors(model.ColorGreen)})
-	return model.NonmodalDFC(front, back)
+	return model.NonmodalDoubleFaced(front, back)
 }
 
 // TestRule712_8d_OnlyTheBackFaceAndTheDisturbAbilityAreEvaluated checks 712.8c, 712.8d, 601.3e, 601.2f: the card cast with disturb is the noncreature back face,
@@ -192,7 +192,7 @@ func testDisturbCard() *model.OracleCard {
 func TestRule712_8d_OnlyTheBackFaceAndTheDisturbAbilityAreEvaluated(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t, testDisturbCard())
+	g := mustNewModalDoubleFacedGame(t, testDisturbCard())
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, testDisturbFront)
 	wantOffers(t, g, testDisturbFront)
@@ -206,7 +206,7 @@ func TestRule712_8d_OnlyTheBackFaceAndTheDisturbAbilityAreEvaluated(t *testing.T
 func TestRule712_6b_ATransformedSpellHasTheManaValueOfItsFrontFaceForProhibitions(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t, testDisturbCard())
+	g := mustNewModalDoubleFacedGame(t, testDisturbCard())
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	engine.PutInGraveyard(g, 0, testDisturbFront)
 	id := lastIn(g.Graveyard(0))
@@ -272,9 +272,9 @@ func TestRule614_1a_LuminousPhantomWithoutAbilitiesGoesToTheGraveyard(t *testing
 	g := mustNewGameInMainPhase(t)
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
-	perm := lastIn(g.Permanents(0))
+	permanent := lastIn(g.Permanents(0))
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	engine.PutIntoGraveyard(g, perm)
+	engine.PutIntoGraveyard(g, permanent)
 	if _, ok := hasCardNamed(g, g.Graveyard(0), lunarchVeteran); !ok {
 		t.Errorf("Graveyard(0) = %q, want Lunarch Veteran", names(g, g.Graveyard(0)))
 	}

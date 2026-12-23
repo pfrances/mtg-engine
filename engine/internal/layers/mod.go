@@ -32,7 +32,7 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 	case cardtext.Grant:
 		key := by.key
 		key.Mod = m.Index
-		c.Abilities = append(slices.Clip(c.Abilities), cardtext.Held{Def: m.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
+		c.Abilities = append(slices.Clip(c.Abilities), cardtext.Ability{Def: m.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
 		c.Keywords |= cardtext.KeywordsOf(m.Def)
 	case cardtext.AddEnchant:
 		c.Enchant = m.Enchants
@@ -79,7 +79,7 @@ func (c *Characteristics) loseAll() {
 // The index of its keywords loses them all, so it stays the keywords of what is left.
 func (c *Characteristics) loseKeywords(keywords model.KeywordSet) {
 	c.Keywords &^= keywords
-	lost := func(h cardtext.Held) bool { return cardtext.KeywordsOf(h.Def)&keywords != 0 }
+	lost := func(ab cardtext.Ability) bool { return cardtext.KeywordsOf(ab.Def)&keywords != 0 }
 	if slices.ContainsFunc(c.Abilities, lost) {
 		c.Abilities = slices.DeleteFunc(slices.Clone(c.Abilities), lost) // the face's own slice, which every object of the card shares, isn't ours to write in
 	}

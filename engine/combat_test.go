@@ -527,7 +527,7 @@ func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
 }
 
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
-func damageOn(g *engine.Game, p model.PlayerID, id model.ObjectID) (dmg int, ok bool) {
+func damageOn(g *engine.Game, p model.PlayerID, id model.ObjectID) (damage int, ok bool) {
 	return g.Damage(id), controls(g, p, id)
 }
 

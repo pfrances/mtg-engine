@@ -28,7 +28,7 @@ type reading interface {
 type drawing interface {
 	held
 	NoteDrawFromEmpty(p model.PlayerID) // the player loses as state-based actions are next performed (704.5b)
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 }
 
 // shuffling is what shuffling a library asks (701.24a).
@@ -39,7 +39,7 @@ type shuffling interface {
 
 // arranging is what putting cards on top of or under libraries asks (401.4).
 type arranging interface {
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
 // searching is what searching a library asks (701.23a).
@@ -73,7 +73,7 @@ func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 		return left, false
 	}
 	top := library[len(library)-1]
-	return g.Move(objects.ZoneMove{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}}), true
+	return g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}}), true
 }
 
 // Shuffle randomizes the order of player p's library (701.24a).
@@ -88,9 +88,9 @@ func PutInOrder(g arranging, ordered []model.ObjectID, bottom bool) []model.Left
 		ordered = slices.Clone(ordered) // each goes on top of those put before it, so the top one goes last
 		slices.Reverse(ordered)
 	}
-	ms := make([]objects.ZoneMove, len(ordered))
+	ms := make([]objects.ZoneChange, len(ordered))
 	for i, id := range ordered {
-		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: bottom}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: bottom}
 	}
 	return g.MoveAll(ms)
 }

@@ -62,7 +62,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
-	"layers.Object":           "ObjectState -Entry -IsAbility Source Gone LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
+	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"objects.Controlled":      "id by",
@@ -79,7 +79,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Characteristics":                                  "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
-	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared struckFirst assigned",
+	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared assignedInFirstStep assigned",
 	"combat.Attack":                      "Attacker Defender Planeswalker",
 	"combat.Block":                       "Blocker Attacker",
 	"model.ProposedDamage":               "Source To Amount Combat",

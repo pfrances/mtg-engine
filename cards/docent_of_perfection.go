@@ -25,7 +25,7 @@ func docentOfPerfection() *model.OracleCard {
 			model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3),
 		},
 	}))
-	return model.NonmodalDFC(docent, iteration)
+	return model.NonmodalDoubleFaced(docent, iteration)
 }
 
 func wizard() model.ObjectFilter { return model.ObjectFilter{Subtypes: model.ListOf("Wizard")} }

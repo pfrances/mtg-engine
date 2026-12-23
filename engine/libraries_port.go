@@ -15,11 +15,11 @@ func (g *librariesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return g.
 func (g *librariesPort) IsPlayer(p model.PlayerID) bool              { return g.players.IsPlayer(p) }
 func (g *librariesPort) NoteDrawFromEmpty(p model.PlayerID)          { g.players.NoteDrawFromEmpty(p) }
 func (g *librariesPort) Random() *rand.Rand                          { return g.rng }
-func (g *librariesPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *librariesPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 func (g *librariesPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *librariesPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
+func (g *librariesPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 

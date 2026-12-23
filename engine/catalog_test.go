@@ -193,7 +193,7 @@ func TestIchorRatsPoisonsEachPlayerAsItEnters(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Ichor Rats") // already on the battlefield, so it doesn't trigger
-	mustCastWithFloatingMana(t, g, 0, "Ichor Rats", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Ichor Rats", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g) // Ichor Rats resolves, and its ability triggers
 	if got := len(g.Stack()); got != 1 {
@@ -215,7 +215,7 @@ func TestEvolutionSageProliferatesWhenALandYouControlEnters(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.GivePoisonCounters(g, 1, 1)
-	mustCastWithFloatingMana(t, g, 0, "Evolution Sage", model.ColorGreen, model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Evolution Sage", model.ColorGreen, model.ColorGreen, model.ColorGreen)
 	passAll(g) // Evolution Sage resolves
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Fatalf("Stack() after Evolution Sage entered = %q, want empty", got)
@@ -247,17 +247,17 @@ func TestFluxChannelerProliferatesWhenItsControllerCastsANoncreatureSpell(t *tes
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Flux Channeler")
 
-	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() after casting Grizzly Bears = %q, want %q", got, want)
 	}
 	passAll(g)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
 	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() after casting Sol Ring = %q, want %q", got, want)
 	}
 	g.PassPriority()
-	mustCastWithFloatingMana(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Sol Ring", "Flux Channeler", "Steady Progress"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() after player 1 cast Steady Progress = %q, want %q", got, want)
 	}
@@ -271,7 +271,7 @@ func TestInexorableTideProliferatesWhenItsControllerCastsAnySpell(t *testing.T) 
 	engine.PutOntoBattlefield(g, 0, "Inexorable Tide")
 	engine.GivePoisonCounters(g, 2, 1)
 
-	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	passAll(g) // the ability resolves
 
 	if got := g.PoisonCounters(2); got != 2 {
@@ -291,7 +291,7 @@ func TestCollectiveUnconsciousDrawsACardForEachCreatureYouControl(t *testing.T) 
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	hand := len(g.Hand(0))
 
-	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Collective Unconscious", model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	if got, want := len(g.Hand(0)), hand+2; got != want {
@@ -325,7 +325,7 @@ func TestCollectiveUnconsciousCostsFourAndTwoGreen(t *testing.T) {
 	}
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Collective Unconscious", model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Collective Unconscious", model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorGreen, model.ColorGreen)
 	if got := manaInPool(g); got != (model.Mana{}) {
 		t.Errorf("manaInPool(g) after casting with {C}{C}{C}{C}{G}{G} = %v, want it empty", got)
 	}
@@ -340,7 +340,7 @@ func TestContagionEngineWeakensEachCreatureOfTheTargetPlayerAsItEnters(t *testin
 	bears, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	solRing := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	other := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
+	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 
 	passAll(g) // Contagion Engine resolves, and its ability triggers
 	passAll(g) // the ability resolves
@@ -369,7 +369,7 @@ func TestContagionEngineDefaultChooserTargetsAnOpponent(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
+	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 
 	passAll(g) // Contagion Engine resolves, and its ability triggers
 	passAll(g) // the ability resolves
@@ -431,7 +431,7 @@ func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Ezuri, Stalker of Spheres")
 	hand := len(g.Hand(0))
 
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g) // Steady Progress resolves
 	passAll(g) // Ezuri's ability resolves
 
@@ -439,7 +439,7 @@ func TestEzuriDrawsACardWheneverItsControllerProliferates(t *testing.T) {
 		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
 	}
 	g.PassPriority()
-	mustCastWithFloatingMana(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g) // player 1's Steady Progress resolves
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after player 1 proliferated = %q, want empty", got)
@@ -584,7 +584,7 @@ func TestPhyresisOutbreakWeakensEachOpponentsCreaturesByTheirPoisonCounters(t *t
 	engine.GivePoisonCounters(g, 1, 2)
 	engine.GivePoisonCounters(g, 3, 4)
 
-	mustCastWithFloatingMana(t, g, 0, "Phyresis Outbreak", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Phyresis Outbreak", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	passAll(g)
 
 	if controls(g, 1, giant) {

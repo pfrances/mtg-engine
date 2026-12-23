@@ -41,7 +41,7 @@ type candidateListing interface {
 	SpellForms(cc *castCtx) []model.Form
 	TransformedForms(cc *castCtx) []model.Form
 	AvailableTo(id model.ObjectID, p model.PlayerID) bool
-	WaysThrough(id model.ObjectID, form model.Form, perm model.CastPermission) []costedWay
+	WaysThrough(id model.ObjectID, form model.Form, permission model.CastPermission) []costedWay
 }
 
 // candidateChecking is what checking a candidate through the stages 1 to 3 of 601.3 asks.
@@ -49,7 +49,7 @@ type candidateChecking interface {
 	castingReading
 	castingRulesInForce
 	copiableReading
-	Permits(perm *rules.Rule[model.CastPermission], c model.Casting) bool
+	Permits(permission *rules.Rule[model.CastPermission], c model.Casting) bool
 }
 
 // beginning is what listing what a player may begin to cast a card as asks (601.3).
@@ -84,7 +84,7 @@ type spellPlacing interface {
 	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id model.ObjectID)
 	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 	RecordTargeted(id model.ObjectID)
 	View(source model.ObjectID, you model.PlayerID) model.View
 	UseUp(effect cardtext.EffectID)
@@ -127,7 +127,7 @@ func (c *spellCasting) fingerprint(w spellCastFingerprinting) {
 
 // canBegin returns what the player may begin to cast the card as (601.3): every candidate that passes stages 1 to 3 for some value of X, with those values;
 // err is why, from the stage furthest along, if none does.
-func (c *spellCasting) canBegin(g beginning, cc *castCtx) (cands []candidate, err error) {
+func (c *spellCasting) canBegin(g beginning, cc *castCtx) (candidates []candidate, err error) {
 	if len(g.SpellForms(cc)) == 0 {
 		return nil, refused(CastStageProhibition, ErrCantCastLand) // 305.9: it is a land in every form it could be cast in
 	}
@@ -136,13 +136,13 @@ func (c *spellCasting) canBegin(g beginning, cc *castCtx) (cands []candidate, er
 		xs, e := c.checkBeginning(g, cc, cand)
 		if e == nil {
 			cand.xs = xs
-			cands = append(cands, cand)
+			candidates = append(candidates, cand)
 		} else if stage := stageOf(e); stage > furthest {
 			furthest, err = stage, e
 		}
 	}
-	if len(cands) > 0 {
-		return cands, nil
+	if len(candidates) > 0 {
+		return candidates, nil
 	}
 	return nil, orNoPermission(err)
 }
@@ -212,8 +212,8 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		}
 	}
 	var begun []candidate
-	cands := c.castCandidates(g, cc)
-	for _, cand := range cands {
+	candidates := c.castCandidates(g, cc)
+	for _, cand := range candidates {
 		if cand.Way != way || !slices.Equal(cand.Optional, choices.Optional) || (choices.Via != Permission{} && cand.Via != choices.Via) {
 			continue
 		}
@@ -231,7 +231,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		begun = append(begun, cand)
 	}
 	if len(begun) == 0 {
-		if !matched && len(cands) > 0 {
+		if !matched && len(candidates) > 0 {
 			return candidate{}, CastChoices{}, refused(CastStagePermission, ErrNoSuchWay) // a permission allows the card from here, but not that way
 		}
 		return candidate{}, CastChoices{}, orNoPermission(err)
@@ -266,28 +266,28 @@ func (*spellCasting) castCandidates(g candidateListing, cc *castCtx) []candidate
 	p, id, in := cc.p, cc.id, g.Rules(cc)
 	zone := g.Zone(id)
 	forms, transformed := g.SpellForms(cc), g.TransformedForms(cc)
-	var cands []candidate
-	for i := range in.perms {
-		perm := &in.perms[i]
-		if perm.Mod.From != zone || perm.View.You() != p || !g.AvailableTo(id, p) {
+	var candidates []candidate
+	for i := range in.permissions {
+		permission := &in.permissions[i]
+		if permission.Mod.From != zone || permission.View.You() != p || !g.AvailableTo(id, p) {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
 		}
 		faces := forms
-		if perm.Mod.Transformed {
+		if permission.Mod.Transformed {
 			faces = transformed // 712.8a
 		}
 		for _, form := range faces {
-			if perm.Ref.OfOtherFace(form) {
+			if permission.Ref.OfOtherFace(form) {
 				continue // 712.8c
 			}
-			for _, way := range g.WaysThrough(id, form, perm.Mod) {
+			for _, way := range g.WaysThrough(id, form, permission.Mod) {
 				for _, opt := range subsets(len(g.Copiable(id, form).OptionalCosts)) {
-					cands = append(cands, candidate{Way: way.CastWay, Via: Permission{perm.Ref}, Optional: opt, id: id, perm: perm, alt: way.alt})
+					candidates = append(candidates, candidate{Way: way.CastWay, Via: Permission{permission.Ref}, Optional: opt, id: id, permission: permission, alt: way.alt})
 				}
 			}
 		}
 	}
-	return cands
+	return candidates
 }
 
 // checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [CastError], or nil.
@@ -322,16 +322,16 @@ func (c *spellCasting) checkChosen(g candidateChecking, cc *castCtx, cand candid
 // It returns the prohibitions that would forbid it, for stage 3.
 func (*spellCasting) checkStages(g candidateChecking, cc *castCtx, cand candidate, casting model.Casting, s spellX) (candidateCheck, error) {
 	in := g.Rules(cc)
-	k := candidateCheck{s: s, limit: permissionLimit(cand.perm, casting), withX: casting.Spell.ManaCost.X > 0}
+	k := candidateCheck{s: s, limit: permissionLimit(cand.permission, casting), withX: casting.Spell.ManaCost.X > 0}
 	switch {
-	case !g.Permits(cand.perm, casting) || !s.allows(k.limit):
+	case !g.Permits(cand.permission, casting) || !s.allows(k.limit):
 		return k, refused(CastStagePermission, ErrNoPermission)
 	case !cc.mode.duringResolution && !timing(casting, asThoughFlash(cc.p, cand, g.Copiable(cand.id, cand.Way.Form), casting, in.flash)):
 		return k, refused(CastStageTiming, ErrCantCastNow)
 	case cand.x > 0 && xIsZero(cand, casting):
 		return k, refused(CastStageCost, ErrIllegalX) // 107.3b
 	}
-	k.forbids = forbiddingRules(in.prohibs, casting)
+	k.forbids = forbiddingRules(in.prohibitions, casting)
 	return k, nil
 }
 
@@ -349,12 +349,12 @@ func (c *spellCasting) putOnStack(g spellPlacing, p model.PlayerID, cand candida
 	}
 	record := objects.CastRecord{
 		Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.LifeSymbols(),
-		Replacements: replacement.ForPermission(cand.perm.Mod.ExileInstead, cand.perm.View.Source(), cand.perm.View.You()),
+		Replacements: replacement.ForPermission(cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
-	spell := g.Move(objects.ZoneMove{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
-	g.RecordTargeted(spell)                                                                              // 601.2c
+	spell := g.Move(objects.ZoneChange{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
+	g.RecordTargeted(spell)                                                                                // 601.2c
 	g.PayCost(p, spell, cost, choices.X)
-	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.perm.Ref})
+	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.permission.Ref})
 	for e := range applied.ids() {
 		g.UseUp(e) // 611.2f
 	}
@@ -403,7 +403,7 @@ func (c *spellCasting) chooseCasting(g interface {
 ) (choices CastChoices, ok bool) {
 	p, id := cc.p, cc.id
 	granted := cc.mode.granted.Ref
-	begin = slices.DeleteFunc(slices.Clone(begin), func(c candidate) bool { return c.perm.Ref != granted })
+	begin = slices.DeleteFunc(slices.Clone(begin), func(c candidate) bool { return c.permission.Ref != granted })
 	if len(begin) == 0 {
 		return CastChoices{}, false
 	}
@@ -454,7 +454,7 @@ func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate
 	for _, i := range cand.Optional {
 		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
 	}
-	if tax := cand.perm.Mod.Tax; tax > 0 {
+	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
 	in := g.Rules(cc)
@@ -498,7 +498,7 @@ func (c *spellCasting) casting(g castingReading, cc *castCtx, cand candidate) mo
 // and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
 // Listing what can be cast and casting it both read it, so a spell listed as payable is one the player can pay.
 func (*spellCasting) payable(g castingRulesInForce, cc *castCtx, cost Cost, cand candidate) payment.Payment {
-	return payment.Of(cost, cand.perm.Mod.Spend.Or(rules.Spending(g.Rules(cc).spends, cc.p)))
+	return payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(g.Rules(cc).spends, cc.p)))
 }
 
 // spellsCast returns how many spells player p cast this turn.

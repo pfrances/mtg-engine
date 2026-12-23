@@ -19,8 +19,8 @@ import (
 // The order is thus the same in every game that comes to the same state, which replay needs.
 type Stamp struct {
 	at, grantedAt cardtext.Timestamp
-	// cda reports whether the effect is a characteristic-defining ability's (604.3).
-	cda bool
+	// characteristicDefining reports whether the effect is a characteristic-defining ability's (604.3).
+	characteristicDefining bool
 	// made reports whether the effect is what its object's cast or copy made it, or one of its keyword counters, rather than a static ability's.
 	made bool
 }
@@ -32,13 +32,13 @@ func EffectStamp(at cardtext.Timestamp) Stamp { return Stamp{at: at} }
 func madeStamp(at cardtext.Timestamp) Stamp { return Stamp{at: at, made: true} }
 
 // StaticStamp returns the stamp of the effect of a static ability of an object with the timestamp, granted at grantedAt, 0 if it is printed (613.7a).
-func StaticStamp(object, grantedAt cardtext.Timestamp, cda bool) Stamp {
-	return Stamp{cda: cda, at: max(object, grantedAt), grantedAt: grantedAt}
+func StaticStamp(object, grantedAt cardtext.Timestamp, characteristicDefining bool) Stamp {
+	return Stamp{characteristicDefining: characteristicDefining, at: max(object, grantedAt), grantedAt: grantedAt}
 }
 
 // Compare orders the stamps as their effects apply: a negative number if a's applies first.
 func (a Stamp) Compare(b Stamp) int {
-	return cmp.Or(firstIf(a.cda, b.cda), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
+	return cmp.Or(firstIf(a.characteristicDefining, b.characteristicDefining), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
 }
 
 // firstIf orders two effects by a property that the one that has it applies first with: a negative number if only a has it.

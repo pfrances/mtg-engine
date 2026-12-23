@@ -14,7 +14,7 @@ func (g *discardingPort) MaximumHandSize(p model.PlayerID) model.HandSize {
 	return g.effects.MaximumHandSize((*effectsPort)(g), p)
 }
 func (g *discardingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *discardingPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *discardingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 func (g *discardingPort) BeginSimultaneous() { g.batch.Begin() }

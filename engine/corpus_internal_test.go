@@ -158,7 +158,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		ctx.Scry(1, 1)
 		ctx.Surveil(2, 1)
 		ctx.LookAtTop(1, 1)
-		ctx.RearrangeTop(2, 1)
+		ctx.PutBackInAnyOrder(2, 1)
 	})
 	passTo(3) // player 3's: player 2 has left (800.4k)
 }
@@ -240,7 +240,7 @@ func mustCorpus(t *testing.T) []state {
 
 	batch := mustFingerprintedGame(t)
 	batch.batch.Begin()
-	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneMove{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneChange{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	add("a batch open", batch)
 
 	resolving := mustFingerprintedGame(t)
@@ -394,7 +394,7 @@ func layeredStates(t *testing.T) []state {
 	PutInGraveyard(granted, 0, "Nightmare")
 	// A permanent that entered under another player's control than its owner's, which no effect makes (110.2a).
 	PutInGraveyard(granted, 1, "Grizzly Bears")
-	zonechange.Move((*zoneChangesPort)(granted), objects.ZoneMove{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 0}})
+	zonechange.Move((*zoneChangesPort)(granted), objects.ZoneChange{ID: granted.Graveyard(1)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 0}})
 
 	// Effects that wait for those they depend on, which remove their abilities (613.8a-b).
 	removed := mustCorpusGame(t, DefaultChooser{}, 2)
@@ -555,9 +555,9 @@ func combatStates(t *testing.T) []state {
 	add("removed from combat", removed)
 
 	// A planeswalker another player than the defending one controls, and a planeswalker that left: neither is attacked anymore (506.4c).
-	stolen := g.Clone()
-	Create(stolen, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
-	add("an attacked planeswalker stolen", stolen)
+	taken := g.Clone()
+	Create(taken, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
+	add("an attacked planeswalker stolen", taken)
 
 	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()
@@ -704,7 +704,7 @@ func settlingStates(t *testing.T) []state {
 		t.Fatal("Colossus Hammer isn't attached in the state built for hosts leaving")
 	}
 	hosts.batch.Begin()
-	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneMove{ID: host, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(hosts), objects.ZoneChange{ID: host, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 
 	// Permanents of player 0 that entered under player 2's control, which effects give player 1, one of them phased out; player 2 then left the game,
 	// so that the permanents are exiled once the effects end (800.4c, 702.26n).
@@ -712,7 +712,7 @@ func settlingStates(t *testing.T) []state {
 	var given []model.ObjectID
 	for range 2 {
 		PutInGraveyard(lent, 0, "Grizzly Bears")
-		zonechange.Move((*zoneChangesPort)(lent), objects.ZoneMove{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
+		zonechange.Move((*zoneChangesPort)(lent), objects.ZoneChange{ID: lent.Graveyard(0)[0], Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
 		id := lent.objects.Battlefield()[len(lent.objects.Battlefield())-1]
 		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
@@ -731,7 +731,7 @@ func settlingStates(t *testing.T) []state {
 	var lentOut []model.ObjectID
 	// An anthem is exiled before the creatures it pumps, whose last known information is taken while it is still there (608.2h).
 	for _, id := range []model.ObjectID{PutInHand(watched, 0, "Glorious Anthem")[0], PutCardInHand(watched, 0, proliferationWatcherCard()), PutCardInHand(watched, 0, creatureCard("Watched", 2))} {
-		zonechange.Move((*zoneChangesPort)(watched), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
+		zonechange.Move((*zoneChangesPort)(watched), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: 2}})
 		id := watched.objects.Battlefield()[len(watched.objects.Battlefield())-1]
 		Create(watched, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		lentOut = append(lentOut, id)

@@ -23,7 +23,7 @@ func (g *openingPort) PutCard(c model.CardID, to model.Zone, controller model.Pl
 	return zonechange.PutCard((*zoneChangesPort)(g), c, to, controller)
 }
 
-func (g *openingPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
+func (g *openingPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 

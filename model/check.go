@@ -250,7 +250,7 @@ func (c *Continuous) checkStatic() error {
 
 // checkDefining returns why the static ability can't be a characteristic-defining ability, if it can't (604.3a): it defines its own object's characteristics alone,
 // unconditionally, so its scope is This with no condition; it defines subtypes, power or toughness only, so its modifications are [SetCreatureTypes] or [SetPT];
-// it functions everywhere (113.6a), so it says no zones. No modification sets colors yet, nor does any engine part read a CDA's rules or replacement effects.
+// it functions everywhere (113.6a), so it says no zones. No modification sets colors yet, nor does any engine part read a characteristic-defining ability's rules or replacement effects.
 func (s Static) checkDefining() error {
 	m, _ := s.Effect.Objects.(Matching) // a scope that isn't one is rejected by [Continuous.checkStatic]
 	only := m.Filter

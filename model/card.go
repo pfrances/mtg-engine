@@ -89,13 +89,13 @@ type OracleCard struct {
 type Layout int
 
 const (
-	LayoutNormal     Layout = iota + 1 // one face, with only its normal characteristics
-	LayoutSplit                        // a split card (709), never cast as itself (709.3)
-	LayoutAdventurer                   // an adventurer card (716)
-	LayoutPrototype                    // a prototype card (719)
-	LayoutModalDFC                     // a modal double-faced card (712.1, 712.3)
-	// LayoutNonmodalDFC is a nonmodal double-faced card (712.1, 712.2): its back face is cast only transformed (712.8a) and has its front face's mana value (712.6b, 712.6d).
-	LayoutNonmodalDFC
+	LayoutNormal           Layout = iota + 1 // one face, with only its normal characteristics
+	LayoutSplit                              // a split card (709), never cast as itself (709.3)
+	LayoutAdventurer                         // an adventurer card (716)
+	LayoutPrototype                          // a prototype card (719)
+	LayoutModalDoubleFaced                   // a modal double-faced card (712.1, 712.3)
+	// LayoutNonmodalDoubleFaced is a nonmodal double-faced card (712.1, 712.2): its back face is cast only transformed (712.8a) and has its front face's mana value (712.6b, 712.6d).
+	LayoutNonmodalDoubleFaced
 )
 
 // String returns the name the rules give the kind of card.
@@ -109,9 +109,9 @@ func (l Layout) String() string {
 		return "adventurer"
 	case LayoutPrototype:
 		return "prototype"
-	case LayoutModalDFC:
+	case LayoutModalDoubleFaced:
 		return "modal double-faced"
-	case LayoutNonmodalDFC:
+	case LayoutNonmodalDoubleFaced:
 		return "nonmodal double-faced"
 	}
 	return fmt.Sprintf("Layout(%d)", l)
@@ -122,7 +122,7 @@ func (l Layout) CastAsItself() bool { return l != LayoutSplit }
 
 // BackFaceTransformedOnly reports whether the back face of a card of the layout is cast only transformed, with its front face's mana value:
 // that of a nonmodal double-faced card (712.8a, 712.6b).
-func (l Layout) BackFaceTransformedOnly() bool { return l == LayoutNonmodalDFC }
+func (l Layout) BackFaceTransformedOnly() bool { return l == LayoutNonmodalDoubleFaced }
 
 // Layout returns which kind of card it is.
 func (c *OracleCard) Layout() Layout { return c.layout }

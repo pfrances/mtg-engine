@@ -14,7 +14,7 @@ import (
 func mustContagionEngineWeakensPlayer1(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
+	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 	passAll(g) // Contagion Engine resolves, and its ability triggers
 	passAll(g) // the ability resolves
 }
@@ -23,7 +23,7 @@ func mustContagionEngineWeakensPlayer1(t *testing.T, g *engine.Game) {
 func mustVraskasFallPoisonsOpponents(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	passAll(g)
 }
 

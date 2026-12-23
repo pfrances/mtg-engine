@@ -21,7 +21,7 @@ const (
 func mustCastEntering(t *testing.T, g *engine.Game, name string, mana ...model.Color) model.ObjectID {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, name, mana...)
+	mustCastWithManaInPool(t, g, 0, name, mana...)
 	mustResolveStack(t, g)
 	id, ok := hasCardNamed(g, g.Permanents(0), name)
 	if !ok {
@@ -188,13 +188,13 @@ func TestRule614_1a_ConclaveMentorAddsOneToTheCountersPutOnACreatureOfItsControl
 	townsfolk := engine.PutOntoBattlefield(g, 0, "Vengeful Townsfolk")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	mustKillBears(t, g, bears)
+	mustDestroyBears(t, g, bears)
 
 	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 2", got)
 	}
 	life := g.Life(0)
-	mustKillBears(t, g, mentor) // Heartless Act destroys it as it does the bears
+	mustDestroyBears(t, g, mentor) // Heartless Act destroys it as it does the bears
 	if got := g.Life(0) - life; got != 2 {
 		t.Errorf("life gained = %d, want 2, Conclave Mentor's power", got)
 	}

@@ -186,14 +186,14 @@ func TestRule602_2b_SuppressionFieldTaxesActivatedAbilities(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 1, suppressionField)
 		walker := putWalker(g, 0, teferi, 4)
-		bounce := engine.CastChoices{Targets: oneEach(model.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")))}
+		returnTarget := engine.CastChoices{Targets: oneEach(model.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")))}
 
-		if err := g.ActivateAbility(0, walker, teferisMinusThree, bounce); !errors.Is(err, engine.ErrNotEnoughMana) {
+		if err := g.ActivateAbility(0, walker, teferisMinusThree, returnTarget); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Fatalf("ActivateAbility(0, Teferi, Time Raveler, −3) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
 		}
 		engine.AddMana(g, 0, model.ColorColorless)
 		engine.AddMana(g, 0, model.ColorColorless)
-		if err := g.ActivateAbility(0, walker, teferisMinusThree, bounce); err != nil {
+		if err := g.ActivateAbility(0, walker, teferisMinusThree, returnTarget); err != nil {
 			t.Errorf("ActivateAbility(0, Teferi, Time Raveler, −3) with {2} returned unexpected error: %v", err)
 		}
 	})

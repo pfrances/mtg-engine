@@ -20,8 +20,8 @@ func TestLayoutOfEachConstructor(t *testing.T) {
 		{name: "split", card: "Far // Away", want: model.LayoutSplit},
 		{name: "adventurer", card: "Bonecrusher Giant", want: model.LayoutAdventurer},
 		{name: "prototype", card: "Phyrexian Fleshgorger", want: model.LayoutPrototype},
-		{name: "modal_dfc", card: "Shatterskull Smashing", want: model.LayoutModalDFC},
-		{name: "nonmodal_dfc", card: "Lunarch Veteran", want: model.LayoutNonmodalDFC},
+		{name: "modal_double_faced", card: "Shatterskull Smashing", want: model.LayoutModalDoubleFaced},
+		{name: "nonmodal_double_faced", card: "Lunarch Veteran", want: model.LayoutNonmodalDoubleFaced},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,8 +46,8 @@ func TestLayoutSaysHowItsCardIsCast(t *testing.T) {
 		{model.LayoutSplit, false, false},
 		{model.LayoutAdventurer, true, false},
 		{model.LayoutPrototype, true, false},
-		{model.LayoutModalDFC, true, false},
-		{model.LayoutNonmodalDFC, true, true},
+		{model.LayoutModalDoubleFaced, true, false},
+		{model.LayoutNonmodalDoubleFaced, true, true},
 	}
 	for _, tc := range tests {
 		if tc.layout.CastAsItself() != tc.castAsItself || tc.layout.BackFaceTransformedOnly() != tc.backFaceTransformedOnly {

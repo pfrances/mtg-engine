@@ -65,7 +65,7 @@ func TestCloneSharesNothingWithTheOriginal(t *testing.T) {
 
 	island := mustPlayIsland(t, clone)
 	mustTapForMana(t, clone, 0, island)
-	mustCastWithFloatingMana(t, clone, 0, "Opt")
+	mustCastWithManaInPool(t, clone, 0, "Opt")
 
 	if got, want := permanentNames(g, 0), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) of the original = %q, want %q", got, want)

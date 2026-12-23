@@ -89,7 +89,7 @@ type landPlaying interface {
 	CanActAtSorcerySpeed(p model.PlayerID) bool
 	LandsPlayed(p model.PlayerID) int
 	PlayedLand(p model.PlayerID)
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 	RetainPriority()
 	Label(id model.ObjectID) string
 	Name(id model.ObjectID) string
@@ -235,15 +235,15 @@ func (act activation) allowance(g interface {
 
 // activationRules returns the rules about activating abilities among the effects, for the activations of player p now.
 func (activation) activationRules(g activationRuleBuilding, effects []rules.Effect, p model.PlayerID) activationSet {
-	prohibs := rules.Of[model.ActivationProhibition](g, effects)
+	prohibitions := rules.Of[model.ActivationProhibition](g, effects)
 	a := model.Activation{Player: p, Active: g.Active()}
-	kept := prohibs[:0]
-	for i := range prohibs {
-		if r := &prohibs[i]; r.Mod.Activations == nil || r.Mod.Activations(r.View, a) {
+	kept := prohibitions[:0]
+	for i := range prohibitions {
+		if r := &prohibitions[i]; r.Mod.Activations == nil || r.Mod.Activations(r.View, a) {
 			kept = append(kept, *r)
 		}
 	}
-	return activationSet{prohibs: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: rules.Spending(rules.Of[model.SpendMana](g, effects), p)}
+	return activationSet{prohibitions: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: rules.Spending(rules.Of[model.SpendMana](g, effects), p)}
 }
 
 // playLand has player p play the face of the land card from the zone it is in as a special action (116.2a, 305.1, 712.9).
@@ -268,8 +268,8 @@ func (act activation) playLand(g interface {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)
-	g.Move(objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.RetainPriority()                                                                                                   // 117.3c: playing a land is a special action (116.2a)
+	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
+	g.RetainPriority()                                                                                                     // 117.3c: playing a land is a special action (116.2a)
 	return nil
 }
 
@@ -282,18 +282,18 @@ func (activation) isLandFace(g landFaceChecking, id model.ObjectID, face model.F
 // and then asks of each permanent: whether the player may activate its abilities (602.5), what it costs them (602.2b), and how they may pay it (609.4b).
 // It lives on the caller's stack, and the call doesn't outlive the game's state it read.
 type activationSet struct {
-	prohibs []rules.Rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
-	costs   []rules.Rule[model.ActivationCostEffect]
-	spend   model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
-	asked   rules.LazyObject    // the permanent last asked about, as a scope reads it, which every question about it shares
+	prohibitions []rules.Rule[model.ActivationProhibition] // those whose filter covers the player's activation now: who they keep from activating and when, which doesn't depend on the permanent
+	costs        []rules.Rule[model.ActivationCostEffect]
+	spend        model.SpendAsThough // how the player may spend mana to pay for an activation (609.4b)
+	asked        rules.LazyObject    // the permanent last asked about, as a scope reads it, which every question about it shares
 }
 
 // allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3): no prohibition has the source in its scope.
 // It says nothing of the timing (602.5d), which [activation.canActivateNow] does: 101.2 has the prohibition win where the timing allows.
 func (r *activationSet) allows(g activationLazyReading, source model.ObjectID) bool {
 	obj := r.about(g, source)
-	for i := range r.prohibs {
-		if p := &r.prohibs[i]; obj.CoveredBy(p.View, p.Scope) {
+	for i := range r.prohibitions {
+		if p := &r.prohibitions[i]; obj.CoveredBy(p.View, p.Scope) {
 			return false
 		}
 	}

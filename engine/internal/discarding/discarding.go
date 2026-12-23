@@ -16,7 +16,7 @@ type handDiscarding interface {
 	MaximumHandSize(p model.PlayerID) model.HandSize
 	Choose(c choosing.Choice) []choosing.Option
 	BeginSimultaneous()
-	Move(m objects.ZoneMove) model.LeftZone
+	Move(m objects.ZoneChange) model.LeftZone
 	EndSimultaneous()
 }
 
@@ -35,7 +35,7 @@ func ToMaximumHandSize(g handDiscarding, p model.PlayerID) {
 	discard := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: excess, Most: excess}
 	g.BeginSimultaneous()
 	for _, o := range g.Choose(discard) {
-		g.Move(objects.ZoneMove{ID: o.Object, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		g.Move(objects.ZoneChange{ID: o.Object, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	}
 	g.EndSimultaneous()
 }

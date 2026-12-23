@@ -42,12 +42,12 @@ func TestCloneMidBatchKeepsItsOwnEvents(t *testing.T) {
 	}
 	g.batch.Begin()
 	for _, id := range g.Permanents(1)[:3] {
-		zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	}
 	clone := g.Clone()
 
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneMove{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: hosts[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(clone), objects.ZoneChange{ID: hosts[1], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	g.batch.End((*batchPort)(g))
 	clone.batch.End((*batchPort)(clone))
 
@@ -234,7 +234,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	PutOntoBattlefield(g, 0, "Archangel Avacyn")
 	PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
 	PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
-	controlled, blocker, stolen := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Hill Giant")
+	controlled, blocker, taken := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Hill Giant")
 	PutOntoBattlefield(g, 1, "Giant Spider")
 	walker := PutOntoBattlefield(g, 1, "Liliana, the Last Hope") // which the Knight attacks until player 0 gains control of it
 	PutCounters(g, walker, model.CounterKindLoyalty, 3)
@@ -250,7 +250,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	compare("the batch closed")
 
 	cast("Control Magic", CastChoices{Targets: [][]model.Target{{{Object: controlled}}}}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
-	cast("Act of Treason", CastChoices{Targets: [][]model.Target{{{Object: stolen}}}}, model.ColorRed, model.ColorRed, model.ColorRed)
+	cast("Act of Treason", CastChoices{Targets: [][]model.Target{{{Object: taken}}}}, model.ColorRed, model.ColorRed, model.ColorRed)
 	cast("Toxic Deluge", CastChoices{X: 1}, model.ColorBlack, model.ColorBlack, model.ColorBlack) // the Cutthroats and the Hybrid die
 	knight := PutOntoBattlefield(g, 0, "Youthful Knight")
 	PutCounters(g, knight, model.CounterKindFlying, 1) // which Brokers Confluence proliferates twice
@@ -259,7 +259,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: stolen, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: taken, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
@@ -269,7 +269,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
 		var blocks []Block
 		if p == 1 {
-			blocks = []Block{{Blocker: blocker, Attacker: stolen}}
+			blocks = []Block{{Blocker: blocker, Attacker: taken}}
 		}
 		if err := g.DeclareBlockers(p, blocks); err != nil {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)

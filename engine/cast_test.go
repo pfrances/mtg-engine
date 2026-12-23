@@ -179,7 +179,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}
 	for _, tc := range tests {
@@ -238,7 +238,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+			mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
 		}},
 	}
 	for _, tc := range tests {

@@ -197,7 +197,7 @@ func TestRule611_2c_HeroicInterventionOfAnotherPlayerCoversThePermanentsTheyCont
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustPassToPlayer(t, g, 1)
-	mustCastWithFloatingMana(t, g, 1, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 1, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	resolveStack(t, g)
 
 	if !engine.HasKeyword(g, theirs, model.KeywordHexproof) || engine.HasKeyword(g, mine, model.KeywordHexproof) {

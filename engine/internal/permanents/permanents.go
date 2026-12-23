@@ -25,12 +25,12 @@ type destructibility interface {
 // destroying is what destroying permanents asks (701.8a).
 type destroying interface {
 	destructibility
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
 // sacrificing is what sacrificing permanents at once asks (701.21a).
 type sacrificing interface {
-	MoveAll(ms []objects.ZoneMove) []model.LeftZone
+	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
 // sacrificeChoosing is what having a player choose the permanents they sacrifice asks.
@@ -164,10 +164,10 @@ func (*Permanents) CanBeDestroyed(g destructibility, id model.ObjectID) bool {
 
 // Destroying appends to ms the moves that destroy the permanents that can be (701.8a): an indestructible one can't (702.12b).
 // State-based actions list them among the other moves of their one event (704.3, 704.5g-h).
-func (pm *Permanents) Destroying(g destructibility, ms []objects.ZoneMove, ids ...model.ObjectID) []objects.ZoneMove {
+func (pm *Permanents) Destroying(g destructibility, ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
 	for _, id := range ids {
 		if pm.CanBeDestroyed(g, id) {
-			ms = append(ms, objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+			ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 		}
 	}
 	return ms
@@ -182,9 +182,9 @@ func (pm *Permanents) Destroy(g destroying, ids ...model.ObjectID) []model.LeftZ
 // Sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put one elsewhere (614.1a). They aren't destroyed.
 func (*Permanents) Sacrifice(g sacrificing, ids ...model.ObjectID) []model.LeftZone {
-	ms := make([]objects.ZoneMove, len(ids))
+	ms := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
-		ms[i] = objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
 	}
 	return g.MoveAll(ms)
 }

@@ -218,9 +218,9 @@ func TestHullbreakerHorror(t *testing.T) {
 		pick = pick[1:]
 		return chosen
 	}})
-	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 	g.PassPriority()
-	mustCastWithFloatingMana(t, g, 1, "Hullbreaker Horror", slices.Repeat([]model.Color{model.ColorBlue}, 7)...) // flash
+	mustCastWithManaInPool(t, g, 1, "Hullbreaker Horror", slices.Repeat([]model.Color{model.ColorBlue}, 7)...) // flash
 	horror := g.Stack()[1]
 	mustCastWith(t, g, 1, "Counterspell", engine.CastChoices{Targets: oneEach(model.TargetObject(horror))}, model.ColorBlue, model.ColorBlue)
 	mustCastWith(t, g, 1, "Reject Imperfection", engine.CastChoices{Targets: oneEach(model.TargetObject(horror))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
@@ -233,12 +233,12 @@ func TestHullbreakerHorror(t *testing.T) {
 
 	g.PassPriority()
 	pick = [][]int{{}}
-	mustCastWithFloatingMana(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	if got := len(g.Stack()); got != 2 {
 		t.Errorf("len(Stack()) = %d, want 2: no mode chosen", got)
 	}
 	pick = [][]int{{0}} // the spell player 0 controls, the only one
-	mustCastWithFloatingMana(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 1, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Steady Progress", "Steady Progress"}) {

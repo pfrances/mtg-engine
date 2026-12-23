@@ -14,11 +14,11 @@ import (
 // commanderOnBattlefield is a commander put onto the battlefield: its owner's, under its controller's control.
 type commanderOnBattlefield struct{ owner, controller model.PlayerID }
 
-// TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder checks 616.1, 101.4, 903.9b: player 1, the active player of a game of three, casts Evacuation,
+// TestRule616_1_TheOwnersOfReturnedCommandersChooseInAPNAPOrder checks 616.1, 101.4, 903.9b: player 1, the active player of a game of three, casts Evacuation,
 // which returns every creature to its owner's hand at once. The owner of each commander chooses whether it goes to the command zone instead, and those choices,
 // made at the same time, are made in APNAP order of the players who make them (1, 2, then 0): neither in the order the commanders entered the battlefield
 // nor in the order of their controllers, the owner of a commander another player controls choosing for it.
-func TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder(t *testing.T) {
+func TestRule616_1_TheOwnersOfReturnedCommandersChooseInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
@@ -32,7 +32,7 @@ func TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder(t *testing.T) 
 			want:       []model.PlayerID{1, 2, 0},
 		},
 		{
-			name:       "stolen_commander",
+			name:       "commander_another_player_controls",
 			commanders: []commanderOnBattlefield{{owner: 0, controller: 0}, {owner: 2, controller: 0}},
 			want:       []model.PlayerID{2, 0},
 		},
@@ -128,13 +128,13 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 
 	for _, tc := range []struct {
 		name string
-		kill func(t *testing.T, g *engine.Game)
+		cast func(t *testing.T, g *engine.Game)
 	}{
-		{name: "rout", kill: func(t *testing.T, g *engine.Game) {
+		{name: "rout", cast: func(t *testing.T, g *engine.Game) {
 			t.Helper()
 			mustCastWith(t, g, 1, "Rout", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorColorless, W, W)
 		}},
-		{name: "toxic_deluge", kill: func(t *testing.T, g *engine.Game) {
+		{name: "toxic_deluge", cast: func(t *testing.T, g *engine.Game) {
 			t.Helper()
 			mana := slices.Repeat([]model.Color{model.ColorColorless}, 9)
 			mustCastWith(t, g, 1, "Toxic Deluge", engine.CastChoices{X: 7}, append(mana, B)...)
@@ -161,7 +161,7 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 				}
 			}
 
-			tc.kill(t, g)
+			tc.cast(t, g)
 			resolveStack(t, g)
 
 			var got []model.PlayerID

@@ -79,7 +79,7 @@ func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForThe
 	g.effects.Goad(bears, 1)
 	g.batch.Begin()
 	defer g.batch.End((*batchPort)(g))
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: bears, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 
 	if g.IsGoaded(bears) {
 		t.Error("IsGoaded(Grizzly Bears) = true once it is in the graveyard, want false")

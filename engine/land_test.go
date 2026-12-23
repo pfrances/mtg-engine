@@ -91,7 +91,7 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}
 	for _, tc := range tests {

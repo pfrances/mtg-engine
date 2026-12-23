@@ -464,7 +464,7 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 		for range 5 {
 			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 		}
-		mustStealWithKellogg(t, g, kellogg, tokens, bears)
+		mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 		engine.PerformStateBasedActions(g) // the sacrificed Treasures cease to exist (704.5d)
 		engine.SetLife(g, 0, 0)
 		engine.PerformStateBasedActions(g)
@@ -858,15 +858,15 @@ func TestUnknownPlayerCantAct(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutInHand(g, 0, "Arcane Signet")[0]
 	land := engine.PutInHand(g, 0, "Island")[0]
-	perm := engine.PutOntoBattlefield(g, 0, "Sol Ring")
+	permanent := engine.PutOntoBattlefield(g, 0, "Sol Ring")
 	for _, p := range []model.PlayerID{-1, 99} {
 		calls := map[string]func() error{
 			"CastSpell":        func() error { return g.CastSpell(p, id, engine.CastChoices{}) },
 			"CastCost":         func() error { _, err := g.CastCost(p, id, engine.CastChoices{}); return err },
 			"CastCommander":    func() error { return g.CastCommander(p, id, engine.CastChoices{}) },
 			"PlayLand":         func() error { _, err := g.PlayLand(p, land); return err },
-			"TapForMana":       func() error { return g.TapForMana(p, perm, engine.ManaChoice{}) },
-			"ActivateAbility":  func() error { return g.ActivateAbility(p, perm, 0, engine.CastChoices{}) },
+			"TapForMana":       func() error { return g.TapForMana(p, permanent, engine.ManaChoice{}) },
+			"ActivateAbility":  func() error { return g.ActivateAbility(p, permanent, 0, engine.CastChoices{}) },
 			"DeclareAttackers": func() error { return g.DeclareAttackers(p, nil) },
 			"DeclareBlockers":  func() error { return g.DeclareBlockers(p, nil) },
 		}

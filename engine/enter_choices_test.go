@@ -52,7 +52,7 @@ func TestRule614_12a_AsTheLandEntersItsControllerMayPayLife(t *testing.T) {
 			id := engine.PutInHand(g, 0, tc.card)[0]
 			life := g.Life(0)
 
-			perm, err := g.PlayLandAs(0, id, model.FormBackFace)
+			permanent, err := g.PlayLandAs(0, id, model.FormBackFace)
 			if err != nil {
 				t.Fatalf("PlayLandAs(%s, back face) returned unexpected error: %v", tc.card, err)
 			}
@@ -60,8 +60,8 @@ func TestRule614_12a_AsTheLandEntersItsControllerMayPayLife(t *testing.T) {
 			if len(asked) != 1 || asked[0].Player != 0 || asked[0].Object != id {
 				t.Fatalf("choices to pay life = %+v, want one, of player 0, about the card played", asked)
 			}
-			if got, _ := g.IsTapped(perm); got != tc.tapped {
-				t.Errorf("IsTapped(%s) = %t, want %t", g.Name(perm), got, tc.tapped)
+			if got, _ := g.IsTapped(permanent); got != tc.tapped {
+				t.Errorf("IsTapped(%s) = %t, want %t", g.Name(permanent), got, tc.tapped)
 			}
 			if got, want := g.Life(0), life-tc.lost; got != want {
 				t.Errorf("Life(0) = %d, want %d", got, want)
@@ -106,7 +106,7 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 			engine.PutOnTopOfLibrary(g, 0, "Breeding Pool", "Island")
 			life := g.Life(0)
 
-			mustCastWithFloatingMana(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
+			mustCastWithManaInPool(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
 			passAll(g)
 
 			lands := g.Permanents(0)
@@ -169,7 +169,7 @@ func TestRule119_4_APlayerWithLessLifeThanThePaymentCantPayAsTheLandEnters(t *te
 	id := engine.PutInHand(g, 0, "Sink into Stupor")[0]
 	engine.SetLife(g, 0, 2)
 
-	perm, err := g.PlayLandAs(0, id, model.FormBackFace)
+	permanent, err := g.PlayLandAs(0, id, model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(Sink into Stupor, back face) returned unexpected error: %v", err)
 	}
@@ -177,7 +177,7 @@ func TestRule119_4_APlayerWithLessLifeThanThePaymentCantPayAsTheLandEnters(t *te
 	if len(asked) != 0 {
 		t.Errorf("choices to pay life = %+v, want none", asked)
 	}
-	if got, _ := g.IsTapped(perm); !got {
+	if got, _ := g.IsTapped(permanent); !got {
 		t.Error("IsTapped(Soporific Springs) = false, want true")
 	}
 	if got := g.Life(0); got != 2 {

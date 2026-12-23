@@ -93,7 +93,7 @@ func (g *stateBasedActionsPort) CanBeDestroyed(id model.ObjectID) bool {
 	return g.permanents.CanBeDestroyed((*permanentsPort)(g), id)
 }
 
-func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneMove, ids ...model.ObjectID) []objects.ZoneMove {
+func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
 	return g.permanents.Destroying((*permanentsPort)(g), ms, ids...)
 }
 
@@ -127,7 +127,7 @@ func (g *stateBasedActionsPort) RemoveObject(id model.ObjectID) {
 	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
-func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneMove) []model.LeftZone {
+func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []model.PlayerID) bool {

@@ -35,7 +35,7 @@ func sidequestCatchAFish() *model.OracleCard {
 			},
 		},
 	}))
-	return model.NonmodalDFC(sidequest, campsite)
+	return model.NonmodalDoubleFaced(sidequest, campsite)
 }
 
 // foodToken is a Food: a colorless Food artifact token with "{2}, {T}, Sacrifice this token: You gain 3 life." (111.10b).

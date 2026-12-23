@@ -110,7 +110,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(int(o.Source))
 	w.Triggering(o.triggering)
 	w.Flag(o.warped)
-	w.Flag(o.Gone)
+	w.Flag(o.CeasedToExist)
 	w.Flag(o.tapped)
 	w.Num(o.loyaltyActivatedTurn)
 	w.Num(o.damage)

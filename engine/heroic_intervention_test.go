@@ -21,7 +21,7 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToThePermanentsYouControlW
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
-	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	passAll(g) // Heroic Intervention resolves
 	later := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
@@ -47,7 +47,7 @@ func TestRule611_2c_HeroicInterventionGivesTheKeywordsToPermanentsThatAreNotCrea
 
 	g := mustNewGameInMainPhase(t)
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
-	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	passAll(g)
 
 	if !engine.HasKeyword(g, lantern, model.KeywordHexproof) || !engine.HasKeyword(g, lantern, model.KeywordIndestructible) {

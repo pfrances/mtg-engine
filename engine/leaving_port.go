@@ -62,6 +62,6 @@ func (g *leavingPort) RemoveObject(id model.ObjectID) {
 	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
-func (g *leavingPort) Move(m objects.ZoneMove) model.LeftZone {
+func (g *leavingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }

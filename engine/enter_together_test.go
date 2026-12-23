@@ -192,7 +192,7 @@ func TestRule614_17d_APermanentsOwnRuleKeepsCountersOffItAsItEnters(t *testing.T
 	g := mustNewTestGameInMainPhase(t, tatterkite())
 	engine.PutOntoBattlefield(g, 0, "Master Biomancer")
 
-	mustCastWithFloatingMana(t, g, 0, "Tatterkite", model.ColorColorless, model.ColorColorless, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Tatterkite", model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 
 	if got := g.Counters(permanentNamed(g, 0, "Tatterkite"), model.CounterKindPlusOnePlusOne); got != 0 {
@@ -233,7 +233,7 @@ func TestRule614_12a_ACopiedPlaneswalkerEntersWithItsLoyalty(t *testing.T) {
 	liliana := engine.PutOntoBattlefield(g, 1, "Liliana, Death's Majesty")
 	engine.PutCounters(g, liliana, model.CounterKindLoyalty, 2)
 
-	mustCastWithFloatingMana(t, g, 0, "Clever Impersonator", model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Clever Impersonator", model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 
 	if got := g.Counters(permanentNamed(g, 0, "Liliana, Death's Majesty"), model.CounterKindLoyalty); got != 5 {
@@ -262,7 +262,7 @@ func TestRule614_12_MasterBiomancerSeesAPermanentAsItWouldExist(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Opalescence")
 	engine.PutOntoBattlefield(g, 0, "Master Biomancer")
 
-	mustCastWithFloatingMana(t, g, 0, "Phyrexian Arena", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Phyrexian Arena", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	mustResolveStack(t, g)
 
 	arena := permanentNamed(g, 0, "Phyrexian Arena")

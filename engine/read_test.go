@@ -50,9 +50,9 @@ func objectValues() cmp.Options {
 	}
 }
 
-// TestObjectReadsTheOwnerAndTheControllerOfAStolenPermanent checks Game.Object (#248): player 1's Grizzly Bears, which player 0's Control Magic enchants,
+// TestObjectReadsTheOwnerAndTheControllerOfAPermanentAnotherPlayerControls checks Game.Object (#248): player 1's Grizzly Bears, which player 0's Control Magic enchants,
 // is owned by player 1 and controlled by player 0, and Control Magic is attached to it.
-func TestObjectReadsTheOwnerAndTheControllerOfAStolenPermanent(t *testing.T) {
+func TestObjectReadsTheOwnerAndTheControllerOfAPermanentAnotherPlayerControls(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -177,10 +177,10 @@ func TestObjectReadsAPhasedOutPermanentUnderTheLatestControlEffect(t *testing.T)
 	}
 }
 
-// TestObjectReadsAPhasedOutPermanentUnderAStolenAura checks Game.Object (#248): player 1's Control Magic enchants player 2's Grizzly Bears; player 0's Aura Graft
+// TestObjectReadsAPhasedOutPermanentUnderAnAuraAnotherPlayerControls checks Game.Object (#248): player 1's Control Magic enchants player 2's Grizzly Bears; player 0's Aura Graft
 // takes Control Magic and moves it onto player 2's Llanowar Elves, which phase out with it. Control Magic gives them to its controller, player 0, not to the player
 // it entered under (613.1b, 702.26d).
-func TestObjectReadsAPhasedOutPermanentUnderAStolenAura(t *testing.T) {
+func TestObjectReadsAPhasedOutPermanentUnderAnAuraAnotherPlayerControls(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
@@ -201,10 +201,10 @@ func TestObjectReadsAPhasedOutPermanentUnderAStolenAura(t *testing.T) {
 	}
 }
 
-// mustPhaseOutUnderAStolenAura sets up a four-player game where player 1's Control Magic enchants player 2's Grizzly Bears, and player 0's Aura Graft takes it and moves it
+// mustPhaseOutUnderAnAuraAnotherPlayerControls sets up a four-player game where player 1's Control Magic enchants player 2's Grizzly Bears, and player 0's Aura Graft takes it and moves it
 // onto player 3's Llanowar Elves. In turn 3, player 2's Act of Treason, later, takes the Elves, and player 2 phases them out with Brokers Confluence. Act of Treason ends
 // in turn 3's cleanup step, so in turn 4 Control Magic gives the phased-out Elves to player 0.
-func mustPhaseOutUnderAStolenAura(t *testing.T) (g *engine.Game, elves model.ObjectID) {
+func mustPhaseOutUnderAnAuraAnotherPlayerControls(t *testing.T) (g *engine.Game, elves model.ObjectID) {
 	t.Helper()
 
 	g = mustNewGameInMainPhase(t)
@@ -227,12 +227,12 @@ func mustPhaseOutUnderAStolenAura(t *testing.T) (g *engine.Game, elves model.Obj
 	return g, elves
 }
 
-// TestObjectReadsAPhasedOutPermanentUnderAStolenAuraWhoseThiefLeaves checks Game.Object (#248): as player 0 leaves, Aura Graft's effect ends (800.4a) and Control Magic
+// TestObjectReadsAPhasedOutPermanentUnderAnAuraWhoseNewControllerLeaves checks Game.Object (#248): as player 0 leaves, Aura Graft's effect ends (800.4a) and Control Magic
 // is player 1's again, so the phased-out Elves it is attached to are player 1's at once, before the game settles (613.1b, 702.26d).
-func TestObjectReadsAPhasedOutPermanentUnderAStolenAuraWhoseThiefLeaves(t *testing.T) {
+func TestObjectReadsAPhasedOutPermanentUnderAnAuraWhoseNewControllerLeaves(t *testing.T) {
 	t.Parallel()
 
-	g, elves := mustPhaseOutUnderAStolenAura(t)
+	g, elves := mustPhaseOutUnderAnAuraAnotherPlayerControls(t)
 	engine.SetLife(g, 0, 0)
 	engine.PerformStateBasedActions(g)
 	if !g.HasLost(0) {
@@ -244,12 +244,12 @@ func TestObjectReadsAPhasedOutPermanentUnderAStolenAuraWhoseThiefLeaves(t *testi
 	}
 }
 
-// TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsThiefLeft checks Game.Object (#248): players 0 and 3 lose in one check of the state-based actions.
+// TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsNewControllerLeft checks Game.Object (#248): players 0 and 3 lose in one check of the state-based actions.
 // The phased-out Elves leave with player 3 (702.26k) and are last known as before either left, under player 0, whom Aura Graft gives Control Magic (704.8).
-func TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsThiefLeft(t *testing.T) {
+func TestObjectReadsAPhasedOutPermanentThatLeftWithItsOwnerAsBeforeItsNewControllerLeft(t *testing.T) {
 	t.Parallel()
 
-	g, elves := mustPhaseOutUnderAStolenAura(t)
+	g, elves := mustPhaseOutUnderAnAuraAnotherPlayerControls(t)
 	engine.SetLife(g, 0, 0)
 	engine.SetLife(g, 3, 0)
 	engine.PerformStateBasedActions(g)

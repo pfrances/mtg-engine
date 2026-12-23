@@ -133,10 +133,10 @@ type Combat struct {
 	damageStep DamageStep
 	// attackersDeclared tells that a creature was declared as an attacker this combat (508.8), which stays true once none of them is attacking anymore.
 	attackersDeclared bool
-	// struckFirst lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
+	// assignedInFirstStep lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
 	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
 	// and one that loses it after assigning combat damage in the first doesn't, unless it has double strike (702.7c).
-	struckFirst []model.ObjectID
+	assignedInFirstStep []model.ObjectID
 	// assigned is the combat damage the attacking creatures have assigned in the combat damage step under way, before any of it is dealt:
 	// what the division asked for is checked against (510.1e), by the game that waits for it and by its clones.
 	assigned []model.ProposedDamage
@@ -145,15 +145,15 @@ type Combat struct {
 // CopyInto returns a copy of the combat that shares with it no memory changed in place, made in what into holds where it is large enough.
 func (c *Combat) CopyInto(into Combat) Combat {
 	return Combat{
-		declaring:         refill(into.declaring, c.declaring),
-		attacks:           refill(into.attacks, c.attacks),
-		blocks:            refill(into.blocks, c.blocks),
-		removedBlockers:   refill(into.removedBlockers, c.removedBlockers),
-		removedAttacked:   refill(into.removedAttacked, c.removedAttacked),
-		damageStep:        c.damageStep,
-		attackersDeclared: c.attackersDeclared,
-		struckFirst:       refill(into.struckFirst, c.struckFirst),
-		assigned:          refill(into.assigned, c.assigned),
+		declaring:           refill(into.declaring, c.declaring),
+		attacks:             refill(into.attacks, c.attacks),
+		blocks:              refill(into.blocks, c.blocks),
+		removedBlockers:     refill(into.removedBlockers, c.removedBlockers),
+		removedAttacked:     refill(into.removedAttacked, c.removedAttacked),
+		damageStep:          c.damageStep,
+		attackersDeclared:   c.attackersDeclared,
+		assignedInFirstStep: refill(into.assignedInFirstStep, c.assignedInFirstStep),
+		assigned:            refill(into.assigned, c.assigned),
 	}
 }
 
@@ -180,7 +180,7 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 	w.ObjectIDs(c.removedAttacked)
 	w.Num(int(c.damageStep))
 	w.Flag(c.attackersDeclared)
-	w.ObjectIDs(c.struckFirst)
+	w.ObjectIDs(c.assignedInFirstStep)
 	if len(c.assigned) > 0 { // only while a division of combat damage is asked for
 		w.Open()
 		for _, d := range c.assigned {
@@ -589,7 +589,7 @@ func (c *Combat) DealCombatDamage(g interface {
 		dealt = append(dealt, model.ProposedDamage{Source: b.Blocker, Amount: g.Power(b.Blocker), To: model.RecipientObject(b.Attacker), Combat: true}) // 510.1d: it blocks exactly one creature
 	}
 	if c.damageStep == DamageStepFirstStrike {
-		c.struckFirst = slices.DeleteFunc(c.creaturesInCombat(g), func(id model.ObjectID) bool { return !c.assignsCombatDamage(g, id) })
+		c.assignedInFirstStep = slices.DeleteFunc(c.creaturesInCombat(g), func(id model.ObjectID) bool { return !c.assignsCombatDamage(g, id) })
 	}
 	g.DealDamage(dealt)
 }
@@ -643,7 +643,7 @@ func (c *Combat) assignsCombatDamage(g characteristics, id model.ObjectID) bool 
 	case DamageStepFirstStrike:
 		return c.strikesFirst(g, id) // 702.7b, 702.4b
 	case DamageStepRegular:
-		return !slices.Contains(c.struckFirst, id) || g.HasKeyword(id, model.KeywordDoubleStrike) // 702.4b
+		return !slices.Contains(c.assignedInFirstStep, id) || g.HasKeyword(id, model.KeywordDoubleStrike) // 702.4b
 	case DamageStepNone: // no creature assigns combat damage outside a combat damage step
 		return false
 	}

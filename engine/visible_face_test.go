@@ -15,9 +15,9 @@ const (
 	pulseBack  = "Test Pulse Back"
 )
 
-// testPulseDFC is a modal double-faced card whose front face has no ability and whose back face is a creature
+// testPulseDoubleFaced is a modal double-faced card whose front face has no ability and whose back face is a creature
 // reading "Whenever another creature you control leaves the battlefield, you gain 1 life" (603.2).
-func testPulseDFC() *model.OracleCard {
+func testPulseDoubleFaced() *model.OracleCard {
 	front := model.Permanent(model.CopiableValues{
 		Name: plainFront, ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 	})
@@ -28,7 +28,7 @@ func testPulseDFC() *model.OracleCard {
 			model.Whenever(model.LeavesTheBattlefield(model.A(another)), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })),
 		},
 	})
-	return model.ModalDFC(front, back)
+	return model.ModalDoubleFaced(front, back)
 }
 
 // TestRule712_6e_ATriggeredAbilityOfTheBackFaceTriggersOnceItIsUp checks 712.6e, 603.2: a modal double-faced permanent with its back face up has that face's
@@ -36,7 +36,7 @@ func testPulseDFC() *model.OracleCard {
 func TestRule712_6e_ATriggeredAbilityOfTheBackFaceTriggersOnceItIsUp(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewMDFCGame(t, testPulseDFC())
+	g := mustNewModalDoubleFacedGame(t, testPulseDoubleFaced())
 	id := engine.PutInHand(g, 0, plainFront)[0]
 	engine.AddMana(g, 0, model.ColorRed)
 	engine.AddMana(g, 0, model.ColorRed)
@@ -61,14 +61,14 @@ func TestRule118_8_TheAdditionalCostIsTheOneOfTheFaceCast(t *testing.T) {
 
 	const front, back = "Test Free Front", "Test Sacrifice Back"
 	sacrifice := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
-	card := model.ModalDFC(
+	card := model.ModalDoubleFaced(
 		model.Permanent(model.CopiableValues{Name: front, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1}),
 		model.Permanent(model.CopiableValues{
 			Name: back, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 			AdditionalCost: model.Cost{Sacrifice: &sacrifice},
 		}),
 	)
-	g := mustNewMDFCGame(t, card)
+	g := mustNewModalDoubleFacedGame(t, card)
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	id := engine.PutInHand(g, 0, front)[0]
 	asBack := engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}}

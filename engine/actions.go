@@ -103,8 +103,8 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	for i, id := range ids {
 		cc := &ctxs[i]
-		cands, _ := g.spellCasting.canBegin(spells, cc)
-		for _, cand := range cands {
+		candidates, _ := g.spellCasting.canBegin(spells, cc)
+		for _, cand := range candidates {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
 			actions = append(actions, Action{
@@ -113,8 +113,8 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 	}
 	for _, id := range g.permanents.ControlledBy((*permanentsPort)(g), p) {
-		for i, h := range g.characteristics(id).Abilities {
-			a, ok := h.Def.(*cardtext.ActivatedDef)
+		for i, ab := range g.characteristics(id).Abilities {
+			a, ok := ab.Def.(*cardtext.ActivatedDef)
 			if !ok || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
 				continue
 			}

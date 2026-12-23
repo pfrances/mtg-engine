@@ -16,7 +16,7 @@ func TestAnEffectWhoseObjectsHaveAllCeasedToExistIsDropped(t *testing.T) {
 
 	g := newPlayerGame(t, 1, nil)
 	ring := engine.PutOntoBattlefield(g, 0, "Sol Ring")
-	stealWithCharm(t, g, 1, ring)
+	gainControlWithCharm(t, g, 1, ring)
 	resolveStack(t, g)
 	if !controls(g, 1, ring) || engine.EffectsAbout(g, ring) != 1 {
 		t.Fatalf("Permanents(1) = %q and %d effects about Sol Ring after Archmage's Charm resolved, want Sol Ring player 1's, and one", permanentNames(g, 1), engine.EffectsAbout(g, ring))
@@ -92,7 +92,7 @@ func TestRule611_2c_HeroicInterventionStillProtectsWhatRemainsOnceOneOfItsPerman
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := putWalker(g, 0, teferi, 4)
-	mustCastWithFloatingMana(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	resolveStack(t, g)
 
 	if err := g.ActivateAbility(0, walker, teferiMinusThree, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {

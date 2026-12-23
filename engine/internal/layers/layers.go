@@ -142,7 +142,7 @@ func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c
 		}
 		return
 	}
-	if o.Zone == model.ZoneBattlefield && !o.Gone && st == o.ObjectState {
+	if o.Zone == model.ZoneBattlefield && !o.CeasedToExist && st == o.ObjectState {
 		*c = *RowOf(l.BattlefieldLayers(g), id).Characteristics
 		return
 	}
@@ -173,7 +173,7 @@ func (l *Layers) Controller(g game, id model.ObjectID) model.PlayerID {
 	if o.LastKnown != nil {
 		return o.LastKnownController
 	}
-	if o.Zone != model.ZoneBattlefield || o.Gone {
+	if o.Zone != model.ZoneBattlefield || o.CeasedToExist {
 		return o.Controller // raw on purpose: this is where the raw controller is read for everything but an object already known or a permanent under a control effect
 	}
 	if !l.Summary(g).Control {

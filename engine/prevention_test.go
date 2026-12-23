@@ -363,12 +363,12 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageOfWhatItsControllerControls(t 
 
 	tests := []struct {
 		name string
-		// stolen is player 1's creature player 0 steals and attacks with, beside player 0's own Twinflame Tyrant if tyrant.
-		stolen string
+		// taken is player 1's creature player 0 gains control of and attacks with, beside player 0's own Twinflame Tyrant if tyrant.
+		taken  string
 		tyrant bool
 	}{
-		{name: "stolen_source", stolen: "Hill Giant", tyrant: true},
-		{name: "stolen_tyrant", stolen: "Twinflame Tyrant"},
+		{name: "source_under_control_gained", taken: "Hill Giant", tyrant: true},
+		{name: "tyrant_under_control_gained", taken: "Twinflame Tyrant"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -378,12 +378,12 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageOfWhatItsControllerControls(t 
 			if tt.tyrant {
 				engine.PutOntoBattlefield(g, 0, "Twinflame Tyrant")
 			}
-			stolen := engine.PutOntoBattlefield(g, 1, tt.stolen)
-			castActOfTreason(t, g, 0, stolen)
+			taken := engine.PutOntoBattlefield(g, 1, tt.taken)
+			castActOfTreason(t, g, 0, taken)
 			resolveStack(t, g)
 			life := g.Life(1)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: stolen, Defender: 1})
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: taken, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got, want := g.Life(1), life-6; got != want {

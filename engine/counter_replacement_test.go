@@ -30,7 +30,7 @@ func choosingAll() engine.Chooser {
 func mustCastEerieUltimatum(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, eerieUltimatumName, model.ColorWhite, model.ColorWhite, model.ColorBlack, model.ColorBlack, model.ColorBlack, model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, eerieUltimatumName, model.ColorWhite, model.ColorWhite, model.ColorBlack, model.ColorBlack, model.ColorBlack, model.ColorGreen, model.ColorGreen)
 	mustResolveStack(t, g)
 }
 
@@ -42,8 +42,8 @@ func mustProliferateWithAtraxa(t *testing.T, g *engine.Game) {
 	passAll(g)
 }
 
-// mustKillBears has player 0 destroy their Grizzly Bears with Heartless Act, which makes Vengeful Townsfolk's ability put a +1/+1 counter on it as it resolves: player 0 puts it.
-func mustKillBears(t *testing.T, g *engine.Game, bears model.ObjectID) {
+// mustDestroyBears has player 0 destroy their Grizzly Bears with Heartless Act, which makes Vengeful Townsfolk's ability put a +1/+1 counter on it as it resolves: player 0 puts it.
+func mustDestroyBears(t *testing.T, g *engine.Game, bears model.ObjectID) {
 	t.Helper()
 
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorBlack)
@@ -62,7 +62,7 @@ func TestRule614_1a_VorinclexDoublesTheCountersItsControllerPuts(t *testing.T) {
 	townsfolk := engine.PutOntoBattlefield(g, 0, "Vengeful Townsfolk")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	mustKillBears(t, g, bears)
+	mustDestroyBears(t, g, bears)
 
 	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 2", got)
@@ -120,7 +120,7 @@ func TestRule614_1a_VorinclexHalvesTheCountersAnOpponentPutsRoundedDown(t *testi
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 	fynn := engine.PutOntoBattlefield(g, 0, "Fynn, the Fangbearer")
-	mustKillBears(t, g, bears)
+	mustDestroyBears(t, g, bears)
 
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: syphoner, Defender: 2}, engine.Attack{Attacker: fynn, Defender: 3})
 	mustDealCombatDamage(t, g)
@@ -209,7 +209,7 @@ func TestRule616_1_TheAffectedPermanentsControllerOrdersTheCounterReplacements(t
 			townsfolk := engine.PutOntoBattlefield(g, 0, "Vengeful Townsfolk")
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-			mustKillBears(t, g, bears)
+			mustDestroyBears(t, g, bears)
 
 			if len(asked) != 1 {
 				t.Fatalf("replacement choices = %d, want 1: the second applies with nothing to choose", len(asked))

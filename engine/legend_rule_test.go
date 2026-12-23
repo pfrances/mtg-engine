@@ -84,12 +84,12 @@ func TestRule704_5j_TheRestGoToTheirOwnersGraveyards(t *testing.T) {
 	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	mine := engine.PutOntoBattlefield(g, 0, tobias)
-	stolen := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, tobias)
+	taken := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, tobias)
 	keep = mine
 
 	passAll(g)
 
-	if got, want := names(g, g.Graveyard(1)), []string{tobias}; !slices.Equal(got, want) || controls(g, 0, stolen) {
+	if got, want := names(g, g.Graveyard(1)), []string{tobias}; !slices.Equal(got, want) || controls(g, 0, taken) {
 		t.Errorf("Graveyard(1) = %q, want %q, the one player 1 owns and 0 controls", got, want)
 	}
 }

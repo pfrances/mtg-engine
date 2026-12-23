@@ -2,7 +2,7 @@
 
 ## Three slots
 
-A mechanic lives in one of three slots; generic code (`objects.Object`, `objects.ZoneMove`, function parameters, cache keys) stays the same for every mechanic.
+A mechanic lives in one of three slots; generic code (`objects.Object`, `objects.ZoneChange`, function parameters, cache keys) stays the same for every mechanic.
 
 - **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `objects.Object`, outside the state.
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
@@ -55,7 +55,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters and damage each ask. It holds the replacement effects in force, what collects them from the game's permanents and effects, the battlefield before an event (614.4), the copiable values a permanent entering as a copy acquires (614.1c, 707.5) and the one process that applies them in the order of 616.1, which has a player choose which damage their shield prevents as it applies (615.7). It imports only `model`, `internal/cardtext`, `layers` and `choosing`.
 
-`engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the cards' abilities can trigger on in each zone (113.6), the zone move to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
+`engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
 `engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`), what reads or builds one without the game, and what can be chosen as a spell or ability is put on the stack (601.2b-c: `Options`, `ModeOption`, `TargetOptions`). It too imports only `model`, and `engine` aliases its types in its public API.
 

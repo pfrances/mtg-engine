@@ -21,7 +21,7 @@ func ponder() *model.OracleCard {
 	return model.Sorcery(face("Ponder", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.RearrangeTop(ctx.You(), 3)
+				ctx.PutBackInAnyOrder(ctx.You(), 3)
 				if ctx.May(ctx.You(), model.Purpose{Action: model.ActionShuffle}) {
 					ctx.Shuffle(ctx.You())
 				}

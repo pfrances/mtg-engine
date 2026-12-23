@@ -11,5 +11,5 @@ func sinkIntoStupor() *model.OracleCard {
 			)},
 		},
 	}))
-	return model.ModalDFC(sink, landFace("Soporific Springs", model.ColorBlue, model.EntersTappedUnlessYouPayLife(payThreeLife, 3)))
+	return model.ModalDoubleFaced(sink, landFace("Soporific Springs", model.ColorBlue, model.EntersTappedUnlessYouPayLife(payThreeLife, 3)))
 }

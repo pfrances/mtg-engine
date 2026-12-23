@@ -25,7 +25,9 @@ func (g *castRulesPort) InCommandZone(id model.ObjectID, p model.PlayerID) bool 
 	return g.objects.InZone(id, model.ZoneCommand, p)
 }
 func (g *castRulesPort) IsCommander(id model.ObjectID) bool { return g.objects.IsCommander(id) }
-func (g *castRulesPort) Gone(id model.ObjectID) bool        { return g.objects.Object(id).Gone }
+func (g *castRulesPort) CeasedToExist(id model.ObjectID) bool {
+	return g.objects.Object(id).CeasedToExist
+}
 
 func (g *castRulesPort) Copiable(id model.ObjectID, form model.Form) *cardtext.Face {
 	return g.layers.Copiable((*layersPort)(g), id, form)

@@ -18,7 +18,7 @@ func lunarchVeteran() *model.OracleCard {
 			model.ExileInsteadOfGraveyard(),
 		},
 	}))
-	return model.NonmodalDFC(veteran, phantom)
+	return model.NonmodalDoubleFaced(veteran, phantom)
 }
 
 // gainOneLife is "you gain 1 life".

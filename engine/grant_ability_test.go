@@ -236,7 +236,7 @@ func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) model.Objec
 	t.Helper()
 
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWithFloatingMana(t, g, 0, "Infinity Formula", model.ColorWhite, model.ColorColorless, model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Infinity Formula", model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 	formula := lastIn(g.Permanents(0))
 	if got := g.AttachedTo(formula); got != bears {

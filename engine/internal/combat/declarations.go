@@ -23,7 +23,8 @@ var ErrNotDefending = errors.New("not a defending player")
 var ErrCantBlock = errors.New("permanent can't block that")
 
 // DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
-// a first one is for those creatures only, and a regular one for the others follows (510.4); otherwise the only one is regular.
+// a first one is for those creatures only, and a second one for the others follows (510.4); otherwise there is only one.
+// The one that is only or second is the regular one: no rule names both, and Oracle does, in the reminder text of double strike, "first-strike and regular combat damage".
 type DamageStep int
 
 const (
