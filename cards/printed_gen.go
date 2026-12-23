@@ -26,6 +26,7 @@ func generatedNames() []string {
 		"Berserk",
 		"Biotransference",
 		"Birds of Paradise",
+		"Black Knight",
 		"Blighted Agent",
 		"Bloated Contaminator",
 		"Bloodbraid Elf",
@@ -162,6 +163,7 @@ func generatedNames() []string {
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
 		"Midgar, City of Mako",
+		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
 		"Mutual Destruction",
@@ -417,6 +419,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Bird"),
 			Toughness: 1,
 		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
+	case "Black Knight":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Black Knight",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Knight"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "First strike (This creature deals combat damage before creatures without first strike.)\nProtection from white (This creature can't be blocked, targeted, dealt damage, or enchanted by anything white.)"}, true
 	case "Blighted Agent":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Blighted Agent",
@@ -1523,6 +1534,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Town"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {B}."}, true
+	case "Mother of Runes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Mother of Runes",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "{T}: Target creature you control gains protection from the color of your choice until end of turn."}, true
 	case "Mountain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Mountain",
@@ -2436,6 +2456,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Black Knight":
+		return printed{
+			Name: "Black Knight", Layout: "normal",
+			Faces:         []string{"Black Knight"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"First strike", "Protection"},
 		}, true
 	case "Blighted Agent":
 		return printed{
@@ -3438,6 +3466,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Midgar, City of Mako // Reactor Raid", Layout: "adventure",
 			Faces:         []string{"Midgar, City of Mako", "Reactor Raid"},
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Mother of Runes":
+		return printed{
+			Name: "Mother of Runes", Layout: "normal",
+			Faces:         []string{"Mother of Runes"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Mountain":
 		return printed{

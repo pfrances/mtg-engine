@@ -233,6 +233,9 @@ func (w *writer) ability(a model.Ability) {
 		w.num(int(a.Keyword))
 		w.num(a.N)
 		w.bits(uint64(a.From))
+		if a.Quality != nil {
+			w.filter(a.Quality)
+		}
 	}
 }
 

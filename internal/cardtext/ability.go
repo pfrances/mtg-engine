@@ -70,6 +70,8 @@ type StaticDef struct {
 	Rules        []model.ScopedRulesMod
 	Replacements []model.ReplacementEffect
 	Zones        model.ZoneSet
+	// Protection is the quality of the "protection from [quality]" keyword ability it is (702.16a); nil for another ability.
+	Protection *model.ObjectFilter
 	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
 	CharacteristicDefining bool
 }
@@ -83,6 +85,7 @@ func (a *SpellDef) Announcement(*model.Triggering) model.Announcement { return a
 func (a *SpellDef) Effect() *model.Effect { return a.does }
 
 // ParameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality]. Rules read it on the battlefield; no layer applies it.
+// Protection is a [StaticDef] instead, which names its quality ([StaticDef.Protection]).
 type ParameterizedDef struct{ model.ParameterizedKeyword }
 
 func (*ManaDef) isAbilityDef()          {}
@@ -144,6 +147,9 @@ func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	case model.SpellAbility:
 		return &SpellDef{does: &a.Effect}
 	case model.ParameterizedKeyword:
+		if a.Keyword == model.KeywordProtection {
+			return protection(*a.Quality, usual)
+		}
 		return &ParameterizedDef{a}
 	}
 	return nil
@@ -163,9 +169,20 @@ func KeywordsOf(def AbilityDef) model.KeywordSet {
 		}
 	case *ParameterizedDef:
 		return model.NewKeywordSet(d.Keyword)
-	case *ManaDef, *StaticDef, *SpellDef:
+	case *StaticDef:
+		if d.Protection != nil {
+			return model.NewKeywordSet(model.KeywordProtection)
+		}
+	case *ManaDef, *SpellDef:
 	}
 	return 0
+}
+
+// protection returns "protection from [quality]" (702.16a), a static ability of an object whose abilities usually function in the zones.
+func protection(quality model.ObjectFilter, usual model.ZoneSet) *StaticDef {
+	return &StaticDef{
+		Zones: usual, Protection: &quality,
+	}
 }
 
 // compileStaticAbility returns the static ability, which functions in the zones it says, or the usual ones (113.6), or everywhere if it is characteristic-defining (113.6a).

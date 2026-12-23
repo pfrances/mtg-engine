@@ -144,6 +144,20 @@ func (c *Characteristics) HexproofFrom(colors model.Colors) bool {
 	})
 }
 
+// Matcher is the game as something sees it, which says which objects a filter matches.
+type Matcher interface {
+	Matches(f *model.ObjectFilter, id model.ObjectID) bool
+}
+
+// ProtectedFrom reports whether an object with the characteristics has protection from the source (702.16a), as v matches the source against the quality of
+// each of its protection abilities: the one decision that targeting and attaching rest on. Its instances are redundant (702.16m).
+func (c *Characteristics) ProtectedFrom(source model.ObjectID, v Matcher) bool {
+	return slices.ContainsFunc(c.Abilities, func(ab cardtext.Ability) bool {
+		s, ok := ab.Def.(*cardtext.StaticDef)
+		return ok && s.Protection != nil && v.Matches(s.Protection, source)
+	})
+}
+
 // Row is an object's row of the table [Layers.applyLayers] computes characteristics in.
 type Row struct {
 	ID              model.ObjectID

@@ -1,5 +1,5 @@
 // Package targeting has the modes and targets of a spell or ability chosen as it is put on the stack (601.2b-c, 602.2b, 603.3c-d), among those that are legal (115.1),
-// and tells which are (115, 702.11, 702.18). It keeps nothing: the choices are those of the object on the stack.
+// and tells which are (115, 702.11, 702.16b, 702.18). It keeps nothing: the choices are those of the object on the stack.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package targeting
 
@@ -37,7 +37,7 @@ type sighting interface {
 	Sight(source model.ObjectID, you model.PlayerID, x int) Sight
 }
 
-// permanentShielding is what telling whether a permanent can be the target of a spell or ability asks (702.11b, 702.11d, 702.18a).
+// permanentShielding is what telling whether a permanent can be the target of a spell or ability asks (702.11b, 702.11d, 702.16b, 702.18a).
 type permanentShielding interface {
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
@@ -205,12 +205,12 @@ func IsLegalTarget(g fitting, instance model.TargetInstance, t model.Target, v S
 }
 
 // fits reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
-// and isn't a permanent or a player that can't be its target: one with shroud (702.18a), or with hexproof, a permanent when an opponent of its controller controls the spell or ability (702.11b),
+// and isn't a permanent or a player that can't be its target: one with shroud (702.18a) or protection from the source (702.16b), or with hexproof, a permanent when an opponent of its controller controls the spell or ability (702.11b),
 // or a player when an opponent of theirs does (702.11c).
 func fits(g fitting, spec *model.TargetSpec, t model.Target, v Sight) bool {
 	switch spec.Kind {
 	case model.TargetKindPermanent:
-		return g.IsPermanent(t.Object) && v.Matches(&spec.Filter, t.Object) && canBeTargetedBy(g, t.Object, v.Cards().Source(), v.Cards().You())
+		return g.IsPermanent(t.Object) && v.Matches(&spec.Filter, t.Object) && canBeTargetedBy(g, t.Object, v)
 	case model.TargetKindPlayer:
 		return t.Object == 0 && g.InGame(t.Player) && spec.Player.Matches(v.Cards(), t.Player) && playerCanBeTargetedBy(g, t.Player, v.Cards().You())
 	case model.TargetKindSpell:
@@ -224,12 +224,14 @@ func fits(g fitting, spec *model.TargetSpec, t model.Target, v Sight) bool {
 	}
 }
 
-// canBeTargetedBy reports whether the permanent can be the target of the spell, or the ability of the source, that player you controls:
-// not if it has shroud (702.18a), nor if an opponent of you controls it and it has hexproof (702.11b), or hexproof from a color the spell or source is (702.11d).
-func canBeTargetedBy(g permanentShielding, id, source model.ObjectID, you model.PlayerID) bool {
+// canBeTargetedBy reports whether the permanent can be the target of the spell or ability whose source and controller see the game:
+// not if it has shroud (702.18a) or protection from the source (702.16b), nor if an opponent of the controller controls it and it has hexproof (702.11b),
+// or hexproof from a color the spell or source is (702.11d).
+func canBeTargetedBy(g permanentShielding, id model.ObjectID, v Sight) bool {
 	c := g.Characteristics(id)
+	source, you := v.Cards().Source(), v.Cards().You()
 	switch {
-	case c.Keywords.Has(model.KeywordShroud):
+	case c.Keywords.Has(model.KeywordShroud) || c.ProtectedFrom(source, v):
 		return false
 	case g.Controller(id) == you:
 		return true

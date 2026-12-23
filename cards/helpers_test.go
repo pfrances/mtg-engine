@@ -59,3 +59,16 @@ func mustResolveStack(t *testing.T, g *engine.Game) {
 	}
 	t.Fatalf("the stack still holds %v after 20 passes", names(g, g.Stack()))
 }
+
+// targetNames returns the names of the permanents the card of the active player's hand can target as it is cast.
+func targetNames(g *engine.Game, card model.ObjectID) []string {
+	var out []string
+	for _, m := range g.CastOptions(g.ActivePlayer(), card, engine.CastChoices{}).Modes {
+		for _, t := range m.Targets {
+			for _, c := range t.Candidates {
+				out = append(out, g.Name(c.Object))
+			}
+		}
+	}
+	return out
+}

@@ -16,6 +16,7 @@ Bedrock Tortoise
 Berserk
 Biotransference
 Birds of Paradise
+Black Knight
 Blighted Agent
 Bloated Contaminator
 Bloodbraid Elf
@@ -152,6 +153,7 @@ Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Midgar, City of Mako
+Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutual Destruction

@@ -156,3 +156,8 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)
 }
+
+// protectionFromColor is "protection from [color]" (702.16a).
+func protectionFromColor(c model.Color) model.ParameterizedKeyword {
+	return model.ProtectionFrom(model.ObjectFilter{Colors: model.NewColors(c)})
+}
