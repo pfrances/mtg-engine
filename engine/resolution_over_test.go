@@ -102,6 +102,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {})),
 		model.ManaCost{},
 		model.Entering{},
+		model.LibraryPlacement{},
 		model.Numbers{},
 		token,
 		[]model.ObjectID{id},

@@ -4,6 +4,7 @@
 package zonechange
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -166,7 +167,9 @@ type becoming interface {
 
 // arriving is what becomes of the new object in its zone.
 type arriving interface {
-	PutOnBottom(id model.ObjectID) // 401.4
+	Owner(id model.ObjectID) model.PlayerID
+	LibraryOf(p model.PlayerID) []model.ObjectID // the objects in the player's library, the top one last (401.2)
+	PutInLibrary(id model.ObjectID, cardsAbove int)
 }
 
 // settling is what settling how an object enters asks, before anything has moved (614.12).
@@ -314,7 +317,11 @@ func Move(g zoneMoving, m objects.ZoneChange) model.LeftZone {
 	if !s.moves {
 		return s.left
 	}
-	return performMove(g, s)
+	left := performMove(g, s)
+	if left.To == model.ZoneLibrary {
+		putInLibraries(g, []arrival{{id: left.Became, at: s.event.Position}})
+	}
+	return left
 }
 
 // MoveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Move] makes it, and returns what really happened, in their order.
@@ -386,16 +393,56 @@ func proposeAll(g moveProposing, ms []objects.ZoneChange) []proposedMove {
 // makeAll makes the zone changes of one event as settled, and returns what really happened, in their order.
 func makeAll(g makingAll, ms []objects.ZoneChange, settled []settledMove, together []model.ObjectID) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
+	var arrivals []arrival
 	for i := range settled {
 		switch {
 		case settled[i].moves:
-			moved = append(moved, performMove(g, settled[i]))
+			left := performMove(g, settled[i])
+			if left.To == model.ZoneLibrary {
+				arrivals = append(arrivals, arrival{id: left.Became, at: settled[i].event.Position})
+			}
+			moved = append(moved, left)
 		case !givenBefore(ms, i):
 			moved = append(moved, settled[i].left)
 		}
 	}
+	putInLibraries(g, arrivals)
 	g.ForgetThoseThatStayed(together)
 	return moved
+}
+
+// arrival is a card that has been put on top of its owner's library, and the position it goes to from there.
+type arrival struct {
+	id model.ObjectID
+	at model.LibraryPosition // as the replacement effects have left it
+}
+
+// putInLibraries puts the cards that arrived in libraries at once at their positions, those of one library at the same one in the order given, the first one the highest (401.4).
+// A position counts the cards that were there already, above the card; a library with too few of them has it on its bottom (401.7).
+func putInLibraries(g arriving, arrivals []arrival) {
+	for len(arrivals) > 0 {
+		owner := g.Owner(arrivals[0].id)
+		var theirs, others []arrival
+		for _, a := range arrivals {
+			if g.Owner(a.id) == owner {
+				theirs = append(theirs, a)
+			} else {
+				others = append(others, a)
+			}
+		}
+		there := model.LibraryPosition(len(g.LibraryOf(owner)) - len(theirs))
+		for i := range theirs {
+			if theirs[i].at == model.LibraryPositionBottom || theirs[i].at > there {
+				theirs[i].at = there
+			}
+		}
+		slices.SortStableFunc(theirs, func(a, b arrival) int { return cmp.Compare(a.at, b.at) })
+		// The deepest first, each with the i cards yet to be put above it: those go above it, or right above it at the same position.
+		for i, a := range slices.Backward(theirs) {
+			g.PutInLibrary(a.id, i+int(a.at))
+		}
+		arrivals = others
+	}
 }
 
 // givenBefore reports whether the object of the i-th move has an earlier one.
@@ -433,7 +480,7 @@ func proposeMove(g moveProposing, m objects.ZoneChange) (proposedMove, bool) {
 	if from != objects.ZoneNone && from != model.ZoneBattlefield && g.IsToken(id) {
 		return proposedMove{}, false
 	}
-	event := model.ProposedMove{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Bottom: m.Bottom}
+	event := model.ProposedMove{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Position: m.Position}
 	return proposedMove{m: m, from: from, event: event}, true
 }
 
@@ -485,9 +532,6 @@ func performMove(g moveMaking, s settledMove) model.LeftZone {
 		o.Tapped = p.Tapped
 	}
 	moved := putObject(g, o)
-	if to == model.ZoneLibrary && p.Bottom {
-		g.PutOnBottom(moved) // 401.4
-	}
 	if to == model.ZoneBattlefield {
 		g.PutEntersWith(moved, s.counters)
 		if m.AttachTo != 0 {

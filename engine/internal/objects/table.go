@@ -163,11 +163,11 @@ func (t *Table) Remove(id model.ObjectID) {
 	o.CeasedToExist = true
 }
 
-// PutOnBottom moves the card just put on top of its owner's library to the bottom of it (401.4).
-func (t *Table) PutOnBottom(id model.ObjectID) {
+// PutInLibrary moves the card within its owner's library, so that it has that many cards above it.
+func (t *Table) PutInLibrary(id model.ObjectID, cardsAbove int) {
 	library := t.zoneList(model.ZoneLibrary, t.Owner(id))
-	copy((*library)[1:], (*library)[:len(*library)-1])
-	(*library)[0] = id
+	*library = slices.DeleteFunc(*library, func(card model.ObjectID) bool { return card == id })
+	*library = slices.Insert(*library, len(*library)-cardsAbove, id)
 }
 
 // PhaseOut moves the permanents, in that order, from the list of the battlefield to that of the phased-out permanents, whose zone is [ZonePhasedOut] (702.26b).

@@ -47,6 +47,7 @@ func generatedNames() []string {
 		"Charix, the Raging Isle",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
+		"Chronostutter",
 		"Close Encounter",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
@@ -597,6 +598,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control."}, true
+	case "Chronostutter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Chronostutter",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Put target creature into its owner's library second from the top."}, true
 	case "Close Encounter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Close Encounter",
@@ -2725,6 +2732,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Chromatic Orrery", Layout: "normal",
 			Faces:     []string{"Chromatic Orrery"},
 			ManaValue: 7,
+		}, true
+	case "Chronostutter":
+		return printed{
+			Name: "Chronostutter", Layout: "normal",
+			Faces:         []string{"Chronostutter"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Close Encounter":
 		return printed{

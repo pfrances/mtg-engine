@@ -234,7 +234,7 @@ func TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone(t *testing.T)
 	t.Parallel()
 
 	sink := instant("Bottom Them", model.Do(func(ctx model.Ctx) {
-		ctx.PutOnBottom(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
+		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom}, ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
 	}))
 	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, sink)}, commanderDecks(atraxa, atraxa))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)

@@ -68,7 +68,8 @@ const (
 	ActionSurveil
 	// ActionChooseToPutOnTop is choosing the cards to put on top of a library (401.4), among those the player may: the options are the cards, any of them chosen, in no order.
 	ActionChooseToPutOnTop
-	// ActionPutOnTop is ordering cards that are put on top of a library (401.4): the options are the cards, put in the order chosen, the first one on top.
+	// ActionPutOnTop is ordering cards that are put on top of a library, or at a position counted from its top (401.4, 401.7): the options are the cards, put in the order chosen,
+	// the first one the highest.
 	ActionPutOnTop
 	// ActionPutOnBottom is ordering cards that are put on the bottom of a library (401.4): the options are the cards, put in the order chosen, the first one the highest.
 	ActionPutOnBottom

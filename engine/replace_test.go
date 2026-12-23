@@ -33,7 +33,7 @@ func leyline() *model.OracleCard {
 				Text:    "If a card would be put into a graveyard from anywhere, put it on the bottom of its owner's library instead.",
 				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
 				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
-					m.To, m.Bottom = model.ZoneLibrary, true
+					m.To, m.Position = model.ZoneLibrary, model.LibraryPositionBottom
 					return m
 				},
 			}}}}},

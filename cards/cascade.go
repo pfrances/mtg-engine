@@ -29,7 +29,7 @@ func cascade() model.TriggeredAbility {
 		if cast {
 			exiled = exiled[:len(exiled)-1]
 		}
-		ctx.PutOnBottom(exiled...)
+		ctx.PutIntoLibrary(onTheBottomInARandomOrder(), exiled...)
 	}))
 }
 
@@ -46,5 +46,10 @@ func discover(ctx model.Ctx, n int) {
 			ctx.ReturnToHand(found)
 		}
 	}
-	ctx.PutOnBottom(exiled...)
+	ctx.PutIntoLibrary(onTheBottomInARandomOrder(), exiled...)
+}
+
+// onTheBottomInARandomOrder is "put [the cards] on the bottom of your library in a random order" (401.4).
+func onTheBottomInARandomOrder() model.LibraryPlacement {
+	return model.LibraryPlacement{At: model.LibraryPositionBottom, RandomOrder: true}
 }

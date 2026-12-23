@@ -1,10 +1,6 @@
 package engine
 
 import (
-	"slices"
-
-	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
@@ -45,20 +41,6 @@ func (r *resolution) freeCast(id model.ObjectID, values model.Numbers) *rules.Ru
 			From: r.g.objects.Object(id).Zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
 		},
 	}
-}
-
-// PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
-func (r *resolution) PutOnBottom(ids ...model.ObjectID) []model.LeftZone {
-	if r.over {
-		return nil
-	}
-	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
-	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	ms := make([]objects.ZoneChange, len(ids))
-	for i, id := range ids {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Bottom: true}
-	}
-	return zonechange.MoveAll((*zoneChangesPort)(r.g), ms)
 }
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).

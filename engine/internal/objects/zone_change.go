@@ -36,7 +36,8 @@ type ZoneChange struct {
 	Cast     CastRecord
 	Tapped   bool           // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
 	AttachTo model.ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
-	Bottom   bool           // it is put on the bottom of its owner's library rather than on top (401.4)
+	// Position is where in its owner's library it is put (401.4, 401.7).
+	Position model.LibraryPosition
 	// OfPhasedOut reports that a rule that mentions phased-out permanents moves this one (800.4a, 702.26n); no other phased-out object moves (702.26b).
 	OfPhasedOut bool
 }
