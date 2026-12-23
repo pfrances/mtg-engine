@@ -61,7 +61,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.List[string]":         "elems",
-	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn damage deathtouched " +
+	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone enteredTurn turnedOver sourceTurnedOver phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
@@ -99,7 +99,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
 	"engine.spellCast":                   "player spell via",
-	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped AlternativeCost X Form Transformed FrontCost " +
+	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost X Form Transformed FrontCost " +
 		"AttachedTo",
 	"rules.Ref":                        "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",

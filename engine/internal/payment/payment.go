@@ -14,7 +14,7 @@ import (
 type Payment struct {
 	// cost is the cost with its mana as it is paid: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
 	cost cardtext.Cost
-	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanent they tap, those they sacrifice, or the object they choose (the paying of costs says how many).
+	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanent they tap, those they sacrifice, the cards they discard, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [choosing.OptionKindCounter] each.
 	removed []choosing.Option
@@ -131,6 +131,18 @@ func (pay Payment) Sacrificed(source model.ObjectID) []model.ObjectID {
 		ids = append(ids, pay.named...)
 	}
 	if pay.cost.SacrificeSelf {
+		ids = append(ids, source)
+	}
+	return ids
+}
+
+// Discarded returns the cards paying the cost discards (701.9a): those its controller names for it, and the source, whose ability the cost is of, if it says so.
+func (pay Payment) Discarded(source model.ObjectID) []model.ObjectID {
+	var ids []model.ObjectID
+	if pay.cost.Discard.N > 0 {
+		ids = append(ids, pay.named...)
+	}
+	if pay.cost.DiscardSelf {
 		ids = append(ids, source)
 	}
 	return ids

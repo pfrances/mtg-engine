@@ -220,7 +220,7 @@ func piaNalaarCard() *model.OracleCard {
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Artificer"), Power: 2, Toughness: 2,
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}}, Effect: nothing},
-			model.ActivatedAbility{Cost: model.Cost{Mana: model.Generic(1), SacrificeN: model.SacrificeCost{N: 1, Filter: &artifact}}, Effect: nothing},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.Generic(1), SacrificeN: model.NamedCost{N: 1, Filter: &artifact}}, Effect: nothing},
 			model.Whenever(model.Enters(model.This()), nothing).Paragraph(1),
 		},
 	})

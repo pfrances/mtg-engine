@@ -241,3 +241,19 @@ func TestRule302_6_AgentAttacksWithNoCreatureItGainedControlOfThisTurn(t *testin
 		t.Errorf("attackers over %d seeds = 0, want the Bears in some games", seeds)
 	}
 }
+
+// TestAgentNamesTheCardsACostDiscards checks #160: the agent names the card Seismic Assault's cost discards, so it activates the ability and the game refuses none.
+func TestAgentNamesTheCardsACostDiscards(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, owned(0, "Seismic Assault")...)
+	s.Players[0].Hand = []string{"Forest", "Forest", "Forest"}
+	g := agentGame(t, s)
+	var total sim.Stats
+	for seed := range uint64(16) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.Activations == 0 || total.RefusedActivations != 0 {
+		t.Errorf("activations = %d, refused = %d, want some and none refused, refusing %v", total.Activations, total.RefusedActivations, total.FirstRefusal)
+	}
+}

@@ -263,7 +263,7 @@ func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options
 	key := playable{act.Object, -1}
 	paid := 1 // the object of a spell's additional cost, if it has one
 	if act.Kind == engine.ActionKindActivate {
-		key.ability, paid = act.Ability, act.Cost.SacrificeN.N
+		key.ability, paid = act.Ability, act.Cost.SacrificeN.N+act.Cost.Discard.N // a cost has one such part at most
 		if act.Cost.TapUntapped != nil {
 			paid = 1
 		}

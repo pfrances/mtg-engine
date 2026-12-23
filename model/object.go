@@ -19,6 +19,9 @@ type Object struct {
 	Commander bool
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
+	// DiscardedTurn is the number of the turn in which it was discarded, counted from 1 like [Casting].Turn, for the card the discard made (701.9a, 400.7);
+	// 0 for any other object.
+	DiscardedTurn int
 	// AlternativeCost is the alternative cost paid to cast it (118.9a, 601.2b), for a spell or the permanent it became, which remembers it (400.7d);
 	// 0 for one cast for its mana cost, one not cast, and a card it became in another zone (400.7).
 	AlternativeCost AlternativeCostKind

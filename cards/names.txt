@@ -29,6 +29,8 @@ Brainstorm
 Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
+Burning Inquiry
+Careful Study
 Castle Vantress
 Celestial Convergence
 Chameleon, Master of Disguise
@@ -57,6 +59,7 @@ Cultivate
 Curiosity Crafter
 Darksteel Myr
 Dauthi Horror
+Delirium Skeins
 Demonic Tutor
 Desert
 Destiny Spinner
@@ -163,6 +166,7 @@ Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Midgar, City of Mako
+Mind Rot
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
@@ -201,6 +205,7 @@ Rule of Law
 Rune of Flight
 Scorching Dragonfire
 Seat of the Synod
+Seismic Assault
 Serra Angel
 Serra Inquisitors
 Serum Visions
@@ -242,6 +247,7 @@ Thalia, Guardian of Thraben
 The Ninth Doctor
 Thought Vessel
 Three Visits
+Thrill of Possibility
 Thrummingbird
 Time Warp
 Timeline Culler
@@ -267,5 +273,6 @@ Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting
 Walking Ballista
+Windfall
 Youthful Knight
 Zulaport Cutthroat

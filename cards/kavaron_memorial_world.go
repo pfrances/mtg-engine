@@ -10,7 +10,7 @@ func kavaronMemorialWorld() *model.OracleCard {
 			model.Station(),
 		}, model.Stations(
 			model.StationSymbol{N: 12, Abilities: []model.Ability{model.ActivatedAbility{
-				Cost: model.Cost{Mana: cost(1, red), Tap: true, SacrificeN: model.SacrificeCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}}},
+				Cost: model.Cost{Mana: cost(1, red), Tap: true, SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}}},
 				Effect: model.Do(func(ctx model.Ctx) {
 					ctx.CreateTokens(robotToken(), 1)
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{

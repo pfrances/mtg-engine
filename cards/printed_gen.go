@@ -39,6 +39,8 @@ func generatedNames() []string {
 		"Breeding Pool",
 		"Breena, the Demagogue",
 		"Brokers Confluence",
+		"Burning Inquiry",
+		"Careful Study",
 		"Castle Vantress",
 		"Celestial Convergence",
 		"Chameleon, Master of Disguise",
@@ -67,6 +69,7 @@ func generatedNames() []string {
 		"Curiosity Crafter",
 		"Darksteel Myr",
 		"Dauthi Horror",
+		"Delirium Skeins",
 		"Demonic Tutor",
 		"Desert",
 		"Destiny Spinner",
@@ -173,6 +176,7 @@ func generatedNames() []string {
 		"Merfolk of the Pearl Trident",
 		"Metastatic Evangel",
 		"Midgar, City of Mako",
+		"Mind Rot",
 		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
@@ -211,6 +215,7 @@ func generatedNames() []string {
 		"Rune of Flight",
 		"Scorching Dragonfire",
 		"Seat of the Synod",
+		"Seismic Assault",
 		"Serra Angel",
 		"Serra Inquisitors",
 		"Serum Visions",
@@ -252,6 +257,7 @@ func generatedNames() []string {
 		"The Ninth Doctor",
 		"Thought Vessel",
 		"Three Visits",
+		"Thrill of Possibility",
 		"Thrummingbird",
 		"Time Warp",
 		"Timeline Culler",
@@ -277,6 +283,7 @@ func generatedNames() []string {
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
 		"Walking Ballista",
+		"Windfall",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
 	}
@@ -539,6 +546,18 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose three. You may choose the same mode more than once.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\n• Target creature phases out. (Treat it and anything attached to it as though they don't exist until its controller's next turn.)\n• Counter target activated or triggered ability."}, true
+	case "Burning Inquiry":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Burning Inquiry",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player draws three cards, then discards three cards at random."}, true
+	case "Careful Study":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Careful Study",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw two cards, then discard two cards."}, true
 	case "Castle Vantress":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Castle Vantress",
@@ -751,6 +770,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)\nThis creature can't be blocked by white creatures."}, true
+	case "Delirium Skeins":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Delirium Skeins",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player discards three cards."}, true
 	case "Demonic Tutor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Demonic Tutor",
@@ -1621,6 +1646,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Town"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {B}."}, true
+	case "Mind Rot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mind Rot",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target player discards two cards."}, true
 	case "Mother of Runes":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mother of Runes",
@@ -1900,6 +1931,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Seismic Assault":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Seismic Assault",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Discard a land card: This enchantment deals 2 damage to any target."}, true
 	case "Serra Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Serra Angel",
@@ -2236,6 +2273,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for a Forest card, put it onto the battlefield, then shuffle."}, true
+	case "Thrill of Possibility":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thrill of Possibility",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards."}, true
 	case "Thrummingbird":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Thrummingbird",
@@ -2441,6 +2484,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
 			Subtypes: model.ListOf("Construct"),
 		}, Oracle: "This creature enters with X +1/+1 counters on it.\n{4}: Put a +1/+1 counter on this creature.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target."}, true
+	case "Windfall":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Windfall",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
 	case "Youthful Knight":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Youthful Knight",
@@ -2692,6 +2741,20 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorGreen),
 			Keywords:      []string{"Proliferate"},
 		}, true
+	case "Burning Inquiry":
+		return printed{
+			Name: "Burning Inquiry", Layout: "normal",
+			Faces:         []string{"Burning Inquiry"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Careful Study":
+		return printed{
+			Name: "Careful Study", Layout: "normal",
+			Faces:         []string{"Careful Study"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Castle Vantress":
 		return printed{
 			Name: "Castle Vantress", Layout: "normal",
@@ -2894,6 +2957,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Shadow"},
+		}, true
+	case "Delirium Skeins":
+		return printed{
+			Name: "Delirium Skeins", Layout: "normal",
+			Faces:         []string{"Delirium Skeins"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Demonic Tutor":
 		return printed{
@@ -3676,6 +3746,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Midgar, City of Mako", "Reactor Raid"},
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Mind Rot":
+		return printed{
+			Name: "Mind Rot", Layout: "normal",
+			Faces:         []string{"Mind Rot"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Mother of Runes":
 		return printed{
 			Name: "Mother of Runes", Layout: "normal",
@@ -3947,6 +4024,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Seat of the Synod", Layout: "normal",
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Seismic Assault":
+		return printed{
+			Name: "Seismic Assault", Layout: "normal",
+			Faces:         []string{"Seismic Assault"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Serra Angel":
 		return printed{
@@ -4251,6 +4335,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Thrill of Possibility":
+		return printed{
+			Name: "Thrill of Possibility", Layout: "normal",
+			Faces:         []string{"Thrill of Possibility"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Thrummingbird":
 		return printed{
 			Name: "Thrummingbird", Layout: "normal",
@@ -4432,6 +4523,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Walking Ballista", Layout: "normal",
 			Faces: []string{"Walking Ballista"},
+		}, true
+	case "Windfall":
+		return printed{
+			Name: "Windfall", Layout: "normal",
+			Faces:         []string{"Windfall"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Youthful Knight":
 		return printed{

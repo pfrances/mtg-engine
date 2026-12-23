@@ -27,7 +27,7 @@ func sidequestCatchAFish() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.AddsMana(one(model.ColorWhite)),
 			model.ActivatedAbility{
-				Cost:         model.Cost{Mana: cost(3), Tap: true, SacrificeN: model.SacrificeCost{N: 1, Filter: new(artifact())}},
+				Cost:         model.Cost{Mana: cost(3), Tap: true, SacrificeN: model.NamedCost{N: 1, Filter: new(artifact())}},
 				SorcerySpeed: true,
 				Effect: model.Do(func(ctx model.Ctx) {
 					ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Permanents(creatureYouControl())...)

@@ -43,7 +43,7 @@ func (c *Card) IsCopy() bool { return c.copy }
 func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
 
 // CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
-// and X, the alternative cost paid and what was sacrificed or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
+// and X, the alternative cost paid and what was sacrificed, discarded or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
 // by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
 // no modes or targets; a copy of a spell would copy it all (707.10). Its slices are read-only once chosen, so shared by clones.
 type CastRecord struct {
@@ -54,7 +54,7 @@ type CastRecord struct {
 	X       int // the value announced for X (107.3a)
 	// AlternativeCost is the alternative cost paid to cast the spell (118.9a, 601.2b); 0 for none.
 	AlternativeCost model.AlternativeCostKind
-	// Paid are the objects sacrificed or chosen as an additional cost (601.2b, 601.2h).
+	// Paid are the objects sacrificed, discarded or chosen as an additional cost (601.2b, 601.2h).
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	LifeSymbols int
@@ -100,7 +100,9 @@ type Object struct {
 	tapped bool
 	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
 	loyaltyActivatedTurn int
-	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// discardedTurn is the turn in which the card was discarded (701.9a), for the object the discard made (400.7); 0 for any other.
+	discardedTurn int
+	damage        int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).

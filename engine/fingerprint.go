@@ -791,6 +791,7 @@ func (w *writer) spellCast(s *spellCast) {
 	w.flag(o.Tapped)
 	w.flag(o.Commander)
 	w.flag(o.Warped)
+	w.num(o.DiscardedTurn)
 	w.num(int(o.AlternativeCost))
 	w.num(o.X)
 	w.num(int(o.Form))

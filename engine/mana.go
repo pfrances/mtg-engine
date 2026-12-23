@@ -14,7 +14,7 @@ var (
 	ErrNotEnoughCounters = paying.ErrNotEnoughCounters
 	// ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 	ErrCantPutCounters = paying.ErrCantPutCounters
-	// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice or the object to choose,
+	// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice, the cards to discard or the object to choose,
 	// matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 	ErrIllegalPaid = paying.ErrIllegalPaid
 	// ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).

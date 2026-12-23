@@ -387,6 +387,20 @@ func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T
 	}
 }
 
+// TestRule702_187b_NoPermissionUsesTheMayhemCost checks 702.187b: mayhem asks more of the casting than its cost, so no permission uses the cost alone.
+func TestRule702_187b_NoPermissionUsesTheMayhemCost(t *testing.T) {
+	t.Parallel()
+
+	card := model.Permanent(model.CopiableValues{
+		Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Mayhem(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindMayhem)}},
+	})
+
+	if err := card.Check(); err == nil {
+		t.Error("Check() = nil, want an error")
+	}
+}
+
 // TestCheckReportsTheErrorsOfTheCardsCombined checks (issue 356) that a card built from two others is rejected if either was built badly.
 func TestCheckReportsTheErrorsOfTheCardsCombined(t *testing.T) {
 	t.Parallel()
@@ -711,7 +725,7 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 	}
 }
 
-// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices or chooses objects says which, and has one such part: the engine reads one list of what the player names.
+// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
 func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 	t.Parallel()
 
@@ -722,12 +736,15 @@ func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "sacrifices_one", cost: model.Cost{Sacrifice: creature}},
-		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}},
+		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}}},
 		{name: "chooses_one", cost: model.Cost{Choose: creature}},
-		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2}}, wantErr: true},
+		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "sacrifices_and_chooses", cost: model.Cost{Sacrifice: creature, Choose: creature}, wantErr: true},
-		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.SacrificeCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
-		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.SacrificeCost{N: 2, Filter: creature}}, wantErr: true},
+		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
+		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.NamedCost{N: 2, Filter: creature}}, wantErr: true},
+		{name: "discards_one", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}}},
+		{name: "discards_two_of_what_it_does_not_say", cost: model.Cost{Discard: model.NamedCost{N: 2}}, wantErr: true},
+		{name: "discards_and_chooses", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

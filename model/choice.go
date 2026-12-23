@@ -48,7 +48,7 @@ const (
 	// ActionSearch is finding cards in a library (701.23a).
 	ActionSearch
 	// ActionCast is casting a spell as another spell or ability resolves (608.2g): whether to, the form it is cast in and the optional costs paid (601.2b).
-	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice].
+	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice] or [ActionDiscard].
 	ActionCast
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
 	// ability lets the player choose one. A choice of none is the player having activated all they want.
@@ -77,7 +77,7 @@ const (
 	ActionPutIntoHand
 	// ActionShuffle is whether a player shuffles their library when the text says they may (701.24a).
 	ActionShuffle
-	// ActionDiscard is discarding cards from a hand (701.9a), as the active player does down to their maximum hand size (514.1):
+	// ActionDiscard is discarding cards from a hand (701.9a), as a spell or ability has a player do, or as the active player does down to their maximum hand size (514.1):
 	// the options are the cards in it, and those chosen are put into their owner's graveyard (701.9b).
 	ActionDiscard
 	// ActionMulligan is declaring whether to take a mulligan (103.5): the one option is doing so, and choosing none is keeping the hand.

@@ -224,7 +224,7 @@ func (t *Table) ObjectIn(id model.ObjectID, c *layers.Characteristics, st layers
 		Name: c.Name, ManaCost: c.Cost, Supertypes: c.Supertypes, Types: c.Types, Subtypes: c.Subtypes,
 		Keywords: c.Keywords, Restrictions: c.Restrictions, Power: c.Power, Toughness: c.Toughness, ColorIndicator: c.ColorIndicator,
 		ID: id, Kind: t.kind(id), Token: t.cards[o.card].token, Zone: SeenZone(st.Zone),
-		Owner: t.Owner(id), Controller: st.Controller, Counters: o.Counters, Tapped: o.tapped, X: o.cast.X, Warped: o.warped,
+		Owner: t.Owner(id), Controller: st.Controller, Counters: o.Counters, Tapped: o.tapped, X: o.cast.X, Warped: o.warped, DiscardedTurn: o.discardedTurn,
 		AlternativeCost: o.cast.AlternativeCost, AttachedTo: o.AttachedTo, Form: st.Form, Commander: t.cards[o.card].commander,
 	}
 	switch c.MV {
@@ -306,13 +306,16 @@ func (t *Table) SetChoices(id model.ObjectID, modes []int, targets [][]model.Tar
 // SetX notes the value announced for the X of the ability on the stack (107.3a).
 func (t *Table) SetX(id model.ObjectID, x int) { t.byID[id].cast.X = x }
 
-// SetPaid notes what was sacrificed or chosen to pay for the ability on the stack (602.2b).
+// SetPaid notes what was sacrificed, discarded or chosen to pay for the ability on the stack (602.2b).
 func (t *Table) SetPaid(id model.ObjectID, paid []model.ObjectID) { t.byID[id].cast.Paid = paid }
 
 // SetLoyaltyActivatedTurn notes the turn a loyalty ability of the permanent was last activated (606.3).
 func (t *Table) SetLoyaltyActivatedTurn(id model.ObjectID, turn int) {
 	t.byID[id].loyaltyActivatedTurn = turn
 }
+
+// MarkDiscarded notes the turn in which the card was discarded, on the object the discard made (701.9a).
+func (t *Table) MarkDiscarded(id model.ObjectID, turn int) { t.byID[id].discardedTurn = turn }
 
 // MarkWarped marks the card in exile as a warped card (702.185b).
 func (t *Table) MarkWarped(id model.ObjectID) { t.byID[id].warped = true }

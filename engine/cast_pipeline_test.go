@@ -19,7 +19,7 @@ const W, U, B, R, G = model.ColorWhite, model.ColorBlue, model.ColorBlack, model
 
 // castOffer is an action to cast a card as a test expects [engine.Game.Actions] to list it: its proposal, with the permission by the name of its
 // source ("" for the rules of the game), the values of X it may be cast with ("" for any), its total cost and whether the player can pay it.
-// The cost is compared without what its caster names (SacrificeN and Choose of [engine.Cost]): a filter holds a func, which [reflect.DeepEqual] can't compare.
+// The cost is compared without what its caster names (SacrificeN, Discard and Choose of [engine.Cost]): a filter holds a func, which [reflect.DeepEqual] can't compare.
 // That a spell has someone to name for them is what Payable says.
 type castOffer struct {
 	Way      engine.CastWay
@@ -43,7 +43,7 @@ func castOffers(g *engine.Game, p model.PlayerID, name string) []castOffer {
 			continue
 		}
 		o := castOffer{Way: a.Way, Optional: a.Optional, Cost: a.Cost, Payable: a.Payable}
-		o.Cost.SacrificeN, o.Cost.Choose = model.SacrificeCost{}, nil // see castOffer
+		o.Cost.SacrificeN, o.Cost.Discard, o.Cost.Choose = model.NamedCost{}, model.NamedCost{}, nil // see castOffer
 		if a.Via.Source() != 0 {
 			o.Via = g.Name(a.Via.Source())
 		}
