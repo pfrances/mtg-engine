@@ -30,7 +30,8 @@ const (
 
 type (
 	// DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
-	// a first one is for those creatures only, and a regular one for the others follows (510.4); otherwise the only one is regular.
+	// a first one is for those creatures only, and a second one for the others follows (510.4); otherwise there is only one.
+	// The one that is only or second is the regular one: no rule names both, and Oracle does, in the reminder text of double strike, "first-strike and regular combat damage".
 	DamageStep = combat.DamageStep
 	// Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
 	// In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
