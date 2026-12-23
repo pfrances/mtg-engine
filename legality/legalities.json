@@ -2379,6 +2379,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Twinshot Sniper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Typhoid Rats": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -246,6 +246,7 @@ func generatedNames() []string {
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
 		"Twinflame Tyrant",
+		"Twinshot Sniper",
 		"Typhoid Rats",
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
@@ -2172,6 +2173,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 5,
 		}, Oracle: "Flying\nIf a source you control would deal damage to an opponent or a permanent an opponent controls, it deals double that damage instead."}, true
+	case "Twinshot Sniper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Twinshot Sniper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Goblin", "Archer"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Reach\nWhen this creature enters, it deals 2 damage to any target.\nChannel — {1}{R}, Discard this card: It deals 2 damage to any target."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -4040,6 +4050,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Double"},
+		}, true
+	case "Twinshot Sniper":
+		return printed{
+			Name: "Twinshot Sniper", Layout: "normal",
+			Faces:         []string{"Twinshot Sniper"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Reach", "Channel"},
 		}, true
 	case "Typhoid Rats":
 		return printed{
