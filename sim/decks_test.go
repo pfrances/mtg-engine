@@ -300,7 +300,7 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 // The decks drawn from the catalog hold them too (see drawnPartlyWired).
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
-	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage", "Liliana, the Last Hope",
+	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage",
 	"Silver Surfer, Galactus's Herald", "Turn to Frog",
 }
 

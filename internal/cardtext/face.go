@@ -44,17 +44,17 @@ type Face struct {
 // NewFace returns the face with the copiable values, and the abilities they give: what the engine plays of them.
 func NewFace(v model.CopiableValues) *Face {
 	f := &Face{}
-	f.build(v)
+	f.build(v, v.UsualZones())
 	return f
 }
 
-// build makes the face the one with the copiable values, as [NewFace] returns it. The keys of its abilities name it where it is, which nothing moves afterward.
-func (f *Face) build(v model.CopiableValues) {
+// build makes the face the one with the copiable values, whose abilities usually function in the zones (113.6). The keys of its abilities name it where it is, which nothing moves afterward.
+func (f *Face) build(v model.CopiableValues, usual model.ZoneSet) {
 	f.CopiableValues = v
 	f.Additional = costOf(v.AdditionalCost)
 	f.Keywords = v.Keywords
 	for _, a := range v.Abilities {
-		ab := f.add(compileAbility(a, v.UsualZones()))
+		ab := f.add(compileAbility(a, usual))
 		f.Keywords |= KeywordsOf(ab.Def)
 		if activated, ok := ab.Def.(*ActivatedDef); ok {
 			f.ActivatedIn |= activated.Zones
@@ -108,10 +108,18 @@ type Entry struct {
 // Compile returns the entry of the card. It doesn't check the card: [model.OracleCard.Check] does, which the engine's catalog calls first.
 func Compile(card *model.OracleCard) *Entry {
 	e := &Entry{Layout: card.Layout()}
-	e.Face.build(card.Front()) // its abilities are keyed on the face in the entry
+	front := card.Front()
+	e.Face.build(front, front.UsualZones()) // its abilities are keyed on the face in the entry
 	for _, f := range card.Forms() {
 		e.Forms = append(e.Forms, FormFace{Form: f.Form, Face: NewFace(f.Values)})
 	}
+	return e
+}
+
+// CompileEmblem returns the entry of the emblem, whose abilities function in the command zone (114.4, 113.6p). It doesn't check the emblem: [model.Emblem.Check] does.
+func CompileEmblem(emblem model.Emblem) *Entry {
+	e := &Entry{Layout: model.LayoutNormal}
+	e.Face.build(emblem.Values(), model.NewZoneSet(model.ZoneCommand))
 	return e
 }
 

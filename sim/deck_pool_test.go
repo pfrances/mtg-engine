@@ -546,15 +546,15 @@ func TestDrawnDecksHoldThePartlyWiredCardsOfTheirList(t *testing.T) {
 }
 
 // TestDeckPoolLeavesOutWhatNoDeckMayHold checks which cards of a catalog of a few the pool has: no basic land, which a deck is filled with, nor Walking Ballista, which the engine plays only in part,
-// but Liliana, the Last Hope and Silver Surfer, which the list given names; and which lead a deck: Thalia and Grenzo, not Liliana, no creature (903.3), nor Silver Surfer, whose deck could hold no basic land (903.5d).
+// but Liliana, Death's Majesty and Silver Surfer, which the list given names; and which lead a deck: Thalia and Grenzo, not Liliana, no creature (903.3), nor Silver Surfer, whose deck could hold no basic land (903.5d).
 // Thalia's deck then holds the few cards that fit it, each once, Thalia not among them (903.5b), and Plains up to 99 cards (903.5a).
 func TestDeckPoolLeavesOutWhatNoDeckMayHold(t *testing.T) {
 	t.Parallel()
 
 	few := []string{
-		"Walking Ballista", "Thalia, Guardian of Thraben", "Sol Ring", "Silver Surfer, Galactus's Herald", "Plains", "Liliana, the Last Hope", "Humility", "Grenzo, Havoc Raiser", "Breeding Pool",
+		"Walking Ballista", "Thalia, Guardian of Thraben", "Sol Ring", "Silver Surfer, Galactus's Herald", "Plains", "Liliana, Death's Majesty", "Humility", "Grenzo, Havoc Raiser", "Breeding Pool",
 	}
-	pool := newDeckPool(slices.DeleteFunc(cards.All(), func(card *model.OracleCard) bool { return !slices.Contains(few, card.Front().Name) }), []string{"Liliana, the Last Hope", "Silver Surfer, Galactus's Herald"})
+	pool := newDeckPool(slices.DeleteFunc(cards.All(), func(card *model.OracleCard) bool { return !slices.Contains(few, card.Front().Name) }), []string{"Liliana, Death's Majesty", "Silver Surfer, Galactus's Herald"})
 	names := func(of []poolCard) (names []string) {
 		for _, c := range of {
 			names = append(names, c.name)
@@ -569,7 +569,7 @@ func TestDeckPoolLeavesOutWhatNoDeckMayHold(t *testing.T) {
 		t.Fatalf("the commanders of the pool of %q = %q, want %q", few, commanders, want)
 	}
 	wantCards := []string{
-		"Breeding Pool", "Grenzo, Havoc Raiser", "Humility", "Liliana, the Last Hope", "Silver Surfer, Galactus's Herald", "Sol Ring", "Thalia, Guardian of Thraben",
+		"Breeding Pool", "Grenzo, Havoc Raiser", "Humility", "Liliana, Death's Majesty", "Silver Surfer, Galactus's Herald", "Sol Ring", "Thalia, Guardian of Thraben",
 	}
 	if got := names(pool.cards); !slices.Equal(got, wantCards) {
 		t.Errorf("the cards of the pool of %q = %q, want %q", few, got, wantCards)

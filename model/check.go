@@ -110,11 +110,8 @@ func (v *CopiableValues) checkAbilities() error {
 		case SpellAbility:
 			spells++
 		case TriggeredAbility:
-			if v.Oracle != "" && a.paragraph == 0 {
-				return fmt.Errorf("ability %d: not said which paragraph of the Oracle text it is", i) // 113.2c
-			}
-			if a.paragraph < paragraph {
-				return fmt.Errorf("ability %d: paragraph %d after paragraph %d", i, a.paragraph, paragraph) // 113.2c; one paragraph may hold several (702.72a, 607.2h)
+			if err := a.checkParagraph(v.Oracle, paragraph); err != nil {
+				return fmt.Errorf("ability %d: %w", i, err)
 			}
 			paragraph = a.paragraph
 		case Static:
@@ -132,6 +129,18 @@ func (v *CopiableValues) checkAbilities() error {
 	}
 	if listed(v.Keywords) {
 		return errors.New("a keyword each instance of which is an ability of its own in a set of keywords") // 702.1, 113.2c
+	}
+	return nil
+}
+
+// checkParagraph returns why the triggered ability can't be the paragraph it says it is of the text, if it can't, previous being that of the triggered ability before it
+// (113.2c); one paragraph may hold several (702.72a, 607.2h).
+func (a TriggeredAbility) checkParagraph(text string, previous int) error {
+	if text != "" && a.paragraph == 0 {
+		return errors.New("not said which paragraph of the Oracle text it is") // 113.2c
+	}
+	if a.paragraph < previous {
+		return fmt.Errorf("paragraph %d after paragraph %d", a.paragraph, previous) // 113.2c
 	}
 	return nil
 }

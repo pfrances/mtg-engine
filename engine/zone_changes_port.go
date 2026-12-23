@@ -26,12 +26,14 @@ func (g *zoneChangesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return 
 func (g *zoneChangesPort) PutInLibrary(id model.ObjectID, cardsAbove int) {
 	g.objects.PutInLibrary(id, cardsAbove)
 }
-func (g *zoneChangesPort) MarkToken(c model.CardID)       { g.objects.MarkToken(c) }
-func (g *zoneChangesPort) MarkCopy(c model.CardID)        { g.objects.MarkCopy(c) }
-func (g *zoneChangesPort) BecomeToken(id model.ObjectID)  { g.objects.BecomeToken(id) }
-func (g *zoneChangesPort) Exists(id model.ObjectID) bool  { return g.objects.Exists(id) }
-func (g *zoneChangesPort) IsToken(id model.ObjectID) bool { return g.objects.IsToken(id) }
-func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool  { return g.objects.IsCopy(id) }
+func (g *zoneChangesPort) MarkToken(c model.CardID)        { g.objects.MarkToken(c) }
+func (g *zoneChangesPort) MarkEmblem(c model.CardID)       { g.objects.MarkEmblem(c) }
+func (g *zoneChangesPort) MarkCopy(c model.CardID)         { g.objects.MarkCopy(c) }
+func (g *zoneChangesPort) BecomeToken(id model.ObjectID)   { g.objects.BecomeToken(id) }
+func (g *zoneChangesPort) Exists(id model.ObjectID) bool   { return g.objects.Exists(id) }
+func (g *zoneChangesPort) IsToken(id model.ObjectID) bool  { return g.objects.IsToken(id) }
+func (g *zoneChangesPort) IsEmblem(id model.ObjectID) bool { return g.objects.IsEmblem(id) }
+func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool   { return g.objects.IsCopy(id) }
 
 func (g *zoneChangesPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"slices"
 
 	"mtg-engine/engine/internal/attaching"
@@ -335,6 +336,19 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.Object
 	}
 	r.g.batch.End((*batchPort)(r.g))
 	return created
+}
+
+func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
+	if r.over || !r.g.players.InGame(p) {
+		return
+	}
+	if err := emblem.Check(); err != nil {
+		if r.g.checks.Cards {
+			r.g.checks.Report(fmt.Errorf("creating an emblem of %s: %w", r.g.Name(r.source), err))
+		}
+		return
+	}
+	zonechange.CreateEmblem((*zoneChangesPort)(r.g), cardtext.CompileEmblem(emblem), p)
 }
 
 func (r *resolution) Damage(source model.ObjectID, n int, to ...model.Recipient) {

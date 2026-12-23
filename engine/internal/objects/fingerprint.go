@@ -75,14 +75,16 @@ func (t *Table) FingerprintZones(w valueWriter) {
 	w.ObjectIDs(t.phasedOut)
 	w.ObjectIDs(t.stack)
 	w.ObjectIDs(t.exile)
+	w.ObjectIDs(t.emblems)
 }
 
-// fingerprint writes the card's definition as its name, which tells the catalog's apart, and a token's as its face: the card's code makes it as it creates the token (111.3).
+// fingerprint writes the card's definition as its name, which tells the catalog's apart, and a token's or an emblem's as its face: the card's code makes it
+// as it creates the token (111.3) or the emblem (114.2).
 func (c *Card) fingerprint(w fingerprintWriter) {
 	switch {
 	case c.entry == nil:
 		w.Face(nil)
-	case c.token:
+	case c.token, c.emblem:
 		w.SeenBy(0, c.owner)
 		w.Face(&c.entry.Face)
 	default:
@@ -92,6 +94,7 @@ func (c *Card) fingerprint(w fingerprintWriter) {
 	w.Flag(c.commander)
 	w.Flag(c.token)
 	w.Flag(c.copy)
+	w.Flag(c.emblem)
 	w.Bits(uint64(c.triggerZones))
 	w.Bits(uint64(c.triggerKinds))
 	w.Num(c.commandZoneCasts)

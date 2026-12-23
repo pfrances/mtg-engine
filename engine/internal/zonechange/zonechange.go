@@ -1,5 +1,5 @@
 // Package zonechange puts objects into zones, each as a new object (400.7), or has them cease to exist, keeping what they were as their last known information (608.2h).
-// It makes cards, tokens (111), copies of cards (707.12) and abilities into objects too. It keeps nothing: the objects are the table's.
+// It makes cards, tokens (111), emblems (114), copies of cards (707.12) and abilities into objects too. It keeps nothing: the objects are the table's.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package zonechange
 
@@ -127,7 +127,8 @@ type ceasing interface {
 type zoneChangeProposing interface {
 	objectLocating
 	Exists(id model.ObjectID) bool
-	IsToken(id model.ObjectID) bool // 111.1
+	IsToken(id model.ObjectID) bool  // 111.1
+	IsEmblem(id model.ObjectID) bool // 114.1
 	ControllerIn(id model.ObjectID, z model.Zone, controller model.PlayerID) model.PlayerID
 }
 
@@ -233,6 +234,14 @@ type tokenCreating interface {
 	zoneMoving
 }
 
+// emblemCreating is what creating an emblem asks.
+type emblemCreating interface {
+	cardMaking
+	MarkEmblem(c model.CardID)
+	cardPutting
+	bracketing
+}
+
 // cardCopying is what creating a copy of a card asks.
 type cardCopying interface {
 	cardMaking
@@ -277,6 +286,17 @@ func CreateToken(g tokenCreating, def *cardtext.Entry, controller model.PlayerID
 		return 0
 	}
 	return left.Became
+}
+
+// CreateEmblem puts an emblem of the definition into the command zone, owned and controlled by the player (114.2). It records no event: no ability triggers
+// on an emblem being put there.
+func CreateEmblem(g emblemCreating, def *cardtext.Entry, player model.PlayerID) {
+	c := g.NewCard(def, player, false)
+	g.MarkEmblem(c)
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
+	PutCard(g, c, model.ZoneCommand, player)
+	g.LayersChanged() // its static abilities apply from there (114.4)
 }
 
 // CopyCard creates a copy of the card in the zone the card is in, which the card doesn't leave (707.12), owned by the card's owner, and returns the object it is; 0 if the card isn't in a zone
@@ -470,10 +490,11 @@ type proposedZoneChange struct {
 }
 
 // proposeZoneChange returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
-// a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
+// a rule that mentions phased-out permanents doesn't move (702.26b), an emblem, which is no card nor permanent that an instruction could move (114.5),
+// or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
 func proposeZoneChange(g zoneChangeProposing, m objects.ZoneChange) (proposedZoneChange, bool) {
 	id := m.ID
-	if !g.Exists(id) || g.Zone(id) == objects.ZonePhasedOut && !m.OfPhasedOut {
+	if !g.Exists(id) || g.IsEmblem(id) || g.Zone(id) == objects.ZonePhasedOut && !m.OfPhasedOut {
 		return proposedZoneChange{}, false
 	}
 	from := g.Zone(id)

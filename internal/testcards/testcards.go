@@ -568,7 +568,7 @@ func timeWarp() *model.OracleCard {
 
 func lilianaTheLastHope() *model.OracleCard {
 	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
-	return model.PartlyWired(model.Permanent(model.CopiableValues{
+	return model.Permanent(model.CopiableValues{
 		Name:       "Liliana, the Last Hope",
 		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
 		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
@@ -586,8 +586,21 @@ func lilianaTheLastHope() *model.OracleCard {
 					ctx.ReturnToHand(card)
 				}
 			})),
+			model.LoyaltyAbility(-7, model.Do(func(ctx model.Ctx) { ctx.GetEmblem(ctx.You(), lilianaTheLastHopeEmblem()) })),
 		},
-	}), "its −7 ability: the engine has no emblems (#195)")
+	})
+}
+
+func lilianaTheLastHopeEmblem() model.Emblem {
+	const text = "At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control."
+	zombie := model.Permanent(model.CopiableValues{
+		Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie"),
+		ColorIndicator: model.NewColors(model.ColorBlack), Power: 2, Toughness: 2,
+	})
+	return model.NewEmblem(text, model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(ctx model.Ctx) {
+		zombies := ctx.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Zombie"), Controller: model.You()})
+		ctx.CreateTokens(zombie, 2+len(zombies))
+	})).Paragraph(1))
 }
 
 func celestialConvergence() *model.OracleCard {

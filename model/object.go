@@ -37,9 +37,9 @@ type Object struct {
 	AttachedTo ObjectID
 }
 
-// ObjectKind is what an object is (109.1), which its zone decides: it is the same as long as the object exists (400.7).
+// ObjectKind is what an object is (109.1), which its zone decides, but for an ability on the stack and an emblem: it is the same as long as the object exists (400.7).
 // A token on the battlefield is a permanent, and so is a card there (110.1).
-// Copies of cards and emblems (109.1) aren't in the list, as the engine has none.
+// Copies of cards (109.1) aren't in the list: each has the kind of the card it copies.
 type ObjectKind int
 
 const (
@@ -51,6 +51,8 @@ const (
 	ObjectKindAbility
 	// ObjectKindPermanent is a permanent: a card or token on the battlefield (110.1).
 	ObjectKindPermanent
+	// ObjectKindEmblem is an emblem, in the command zone (114.1).
+	ObjectKindEmblem
 )
 
 // ManaValue returns the mana value of the object (202.3), X being 0 except on the stack (202.3e).
