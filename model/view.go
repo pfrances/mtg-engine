@@ -109,6 +109,8 @@ type Ctx interface {
 	LoseGame(players ...PlayerID)
 	// DrawGame makes the game a draw, which ends it at once (104.1, 104.4c).
 	DrawGame()
+	// TakeExtraTurn gives the player an extra turn, added directly after the current turn, so that of two, the one given last is taken first (500.7).
+	TakeExtraTurn(p PlayerID)
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
 	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.

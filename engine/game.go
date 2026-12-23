@@ -195,6 +195,7 @@ func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
 	c.players = g.players.CopyInto(old.players)
+	c.turn = g.turn.CopyInto(old.turn)
 	c.objects = g.objects.CopyInto(old.objects)
 	c.batch = g.batch.CopyInto(old.batch)
 	c.effects = g.effects.CopyInto(old.effects)
@@ -217,7 +218,9 @@ func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 func (g *Game) PlayerCount() int             { return int(g.players.Count()) }
 func (g *Game) ActivePlayer() model.PlayerID { return g.turn.Active() }
 func (g *Game) Step() model.Step             { return g.turn.Step() }
-func (g *Game) Turn() int                    { return g.turn.Number() }
+
+// Turn returns the number of the turn under way: the turns are numbered in the order they begin, extra turns included (500.7), from 1.
+func (g *Game) Turn() int { return g.turn.Number() }
 
 // PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers, or on a choice ([Game.Waiting]).
 func (g *Game) PriorityPlayer() (p model.PlayerID, ok bool) {
