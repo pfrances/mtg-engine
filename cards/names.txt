@@ -103,6 +103,7 @@ Giant Spider
 Gigastorm Titan
 Gladecover Scout
 Glistener Elf
+Gloom Sower
 Glorious Anthem
 Gnat Miser
 Grand Abolisher
@@ -215,6 +216,7 @@ Sleight of Hand
 Sludge Monster
 Sol Ring
 Soltari Foot Soldier
+Somberwald Alpha
 Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage

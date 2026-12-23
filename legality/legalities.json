@@ -1049,6 +1049,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Gloom Sower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Glorious Anthem": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2165,6 +2175,16 @@
 		"modern": "not_legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Somberwald Alpha": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

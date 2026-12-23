@@ -207,6 +207,12 @@ func Blocks(creatures Objects, attackers ...Objects) TriggerCondition[List[Block
 	return blockDeclarations(creatures, attackers, func(e BlockerDeclared) (own, other ObjectID) { return e.Blocker, e.Attacker })
 }
 
+// BecomesBlocked is "[creatures] become blocked" (509.3c), once for each of them however many creatures block it,
+// or "[creatures] become blocked by [blockers]" (509.3d), once for each creature that blocks it if the blockers are "a" creature: blockers is at most one.
+func BecomesBlocked(creatures Objects, blockers ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return blockDeclarations(creatures, blockers, func(e BlockerDeclared) (own, other ObjectID) { return e.Attacker, e.Blocker })
+}
+
 // blockDeclarations is the trigger condition of the declarations of blockers, the function giving the creature of each that the text is about and the other one of the pair.
 func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDeclared) (own, other ObjectID)) TriggerCondition[List[BlockerDeclared]] {
 	if len(others) > 1 {

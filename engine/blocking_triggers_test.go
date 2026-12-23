@@ -1,6 +1,8 @@
 package engine_test
 
 // Royal Trooper, a 2/2: "Whenever this creature blocks, it gets +2/+2 until end of turn." Loyal Sentry: "When this creature blocks a creature, destroy that creature and this creature."
+// Somberwald Alpha, a 3/2: "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn." Gloom Sower: "Whenever this creature becomes blocked by a creature,
+// that creature's controller loses 2 life and you gain 2 life."
 
 import (
 	"slices"
@@ -13,6 +15,8 @@ import (
 const (
 	royalTrooper = "Royal Trooper"
 	loyalSentry  = "Loyal Sentry"
+	alpha        = "Somberwald Alpha"
+	gloomSower   = "Gloom Sower"
 )
 
 func TestRule509_3a_AnAbilityOfACreatureThatBlocksTriggersAsItIsDeclaredAsABlocker(t *testing.T) {
@@ -74,6 +78,40 @@ func TestRule800_4a_TheBlocksDeclaredTriggerAsTheLastDefendingPlayerAwaitedConce
 	resolveStack(t, g)
 	if o, _ := g.Object(trooper); o.Power != 4 {
 		t.Errorf("power of Royal Trooper = %d, want 4", o.Power)
+	}
+}
+
+func TestRule509_3c_AnAbilityOfACreatureThatBecomesBlockedTriggersOnceHoweverManyCreaturesBlockIt(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears", "Hill Giant", alpha}, []string{"Grizzly Bears", "Grizzly Bears"})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]}, engine.Block{Blocker: blockers[1], Attacker: attackers[0]})
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d, for the one attacker that became blocked", got, want)
+	}
+	resolveStack(t, g)
+	for i, want := range []int{3, 3, 3} {
+		if o, _ := g.Object(attackers[i]); o.Power != want {
+			t.Errorf("power of attacker %d = %d, want %d", i, o.Power, want)
+		}
+	}
+}
+
+func TestRule509_3d_AnAbilityOfACreatureThatBecomesBlockedByACreatureTriggersForEachBlocker(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{gloomSower}, []string{"Grizzly Bears", "Grizzly Bears"})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]}, engine.Block{Blocker: blockers[1], Attacker: attackers[0]})
+
+	if got, want := len(g.Stack()), 2; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d, one for each blocker", got, want)
+	}
+	resolveStack(t, g)
+	if got, want := []int{g.Life(0), g.Life(1)}, []int{24, 16}; !slices.Equal(got, want) {
+		t.Errorf("life totals = %v, want %v", got, want)
 	}
 }
 

@@ -113,6 +113,7 @@ func generatedNames() []string {
 		"Gigastorm Titan",
 		"Gladecover Scout",
 		"Glistener Elf",
+		"Gloom Sower",
 		"Glorious Anthem",
 		"Gnat Miser",
 		"Grand Abolisher",
@@ -225,6 +226,7 @@ func generatedNames() []string {
 		"Sludge Monster",
 		"Sol Ring",
 		"Soltari Foot Soldier",
+		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
 		"Spectacle Mage",
@@ -1109,6 +1111,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)"}, true
+	case "Gloom Sower":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gloom Sower",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Horror"),
+			Power:     8,
+			Toughness: 6,
+		}, Oracle: "Whenever this creature becomes blocked by a creature, that creature's controller loses 2 life and you gain 2 life."}, true
 	case "Glorious Anthem":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Glorious Anthem",
@@ -2007,6 +2018,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)"}, true
+	case "Somberwald Alpha":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Somberwald Alpha",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wolf"),
+			Power:     3,
+			Toughness: 2,
+		}, Oracle: "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn.\n{1}{G}: Target creature you control gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)"}, true
 	case "Sophina, Spearsage Deserter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Sophina, Spearsage Deserter",
@@ -3174,6 +3194,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Infect"},
 		}, true
+	case "Gloom Sower":
+		return printed{
+			Name: "Gloom Sower", Layout: "normal",
+			Faces:         []string{"Gloom Sower"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Glorious Anthem":
 		return printed{
 			Name: "Glorious Anthem", Layout: "normal",
@@ -3992,6 +4019,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Shadow"},
+		}, true
+	case "Somberwald Alpha":
+		return printed{
+			Name: "Somberwald Alpha", Layout: "normal",
+			Faces:         []string{"Somberwald Alpha"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Sophina, Spearsage Deserter":
 		return printed{

@@ -51,6 +51,8 @@ func All() []*model.OracleCard {
 		bloodTyrant(),
 		royalTrooper(),
 		loyalSentry(),
+		somberwaldAlpha(),
+		gloomSower(),
 	}
 }
 
@@ -617,6 +619,50 @@ func loyalSentry() *model.OracleCard {
 			model.WheneverThat(model.Blocks(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
 				b, _ := blocks.First()
 				ctx.Destroy(b.Attacker, ctx.Source())
+			})).Paragraph(1),
+		},
+	})
+}
+
+func somberwaldAlpha() *model.OracleCard {
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Somberwald Alpha",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wolf"),
+		Power:     3,
+		Toughness: 2,
+		Oracle:    "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn.\n{1}{G}: Target creature you control gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.BecomesBlocked(model.A(yours)), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+			})).Paragraph(1),
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}}},
+				Effect: model.On(model.TargetPermanent(yours), func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordTrample)}}})
+				}),
+			},
+		},
+	})
+}
+
+func gloomSower() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Gloom Sower",
+		ManaCost:  model.ManaCost{Generic: 5, Symbols: model.Mana{model.ColorBlack: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Horror"),
+		Power:     8,
+		Toughness: 6,
+		Oracle:    "Whenever this creature becomes blocked by a creature, that creature's controller loses 2 life and you gain 2 life.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.BecomesBlocked(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.LoseLife(2, ctx.Object(b.Blocker).Controller)
+				ctx.GainLife(2, ctx.You())
 			})).Paragraph(1),
 		},
 	})
