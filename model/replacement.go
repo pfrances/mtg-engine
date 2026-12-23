@@ -1,14 +1,5 @@
 package model
 
-// PROTOTYPE (explore/replacements): a framework of replacement effects (614) for the events of [Proposed], including how a permanent enters (614.1c-d).
-// What it leaves for later, each where it would go:
-//   - 614.12: which replacements apply to a permanent entering, and how, depends on the permanent as it would exist on the battlefield, with the
-//     replacements applied so far (the engine takes only a copy effect into account, 707.5), its own static abilities and the continuous effects that would apply to it. The engine reads only the face it enters as,
-//     not that object in layers: it would need a layer table of the battlefield with the object added as the permanent it would be, which it can't compute yet.
-//   - 614.16: a token enters the battlefield through a zone change from no zone; creating it is not an event of its own, which a replacement could watch for.
-//   - Destroying (701.8, regeneration 614.8), drawing (614.11) and skipping (614.10) are events other replacements watch for:
-//     each is a type of [Proposed] to add (#107).
-
 // Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedMove]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
@@ -54,6 +45,7 @@ type Replacing interface {
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
+// TODO(#428): creating tokens (614.16), destroying (614.8) and drawing (614.11) aren't events a replacement can watch.
 type Proposed interface {
 	ProposedMove | ProposedCounters | ProposedProliferate | ProposedDamage
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
