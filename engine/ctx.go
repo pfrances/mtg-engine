@@ -28,6 +28,7 @@ type view struct {
 	table []layers.Row
 	// asIf is an object as it would exist, which the view reads it as: a permanent that would enter the battlefield, while the replacement effects apply to an event
 	// about it, or an attachment as the attaching reads it (614.12); nil otherwise.
+	// It is also the card a player casts as the spell it would be, as its targets are chosen (601.3e).
 	// Its characteristics, if nil, are those of its state, computed as they are first read.
 	asIf *layers.Row
 }
@@ -45,7 +46,13 @@ func (g *Game) viewValue(source model.ObjectID, you model.PlayerID) view {
 }
 
 // viewAs returns the game as the source sees it for the player with the value of X, reading the source in the state st.
+// For the zero state, it reads the source as it is.
 func (g *Game) viewAs(source model.ObjectID, st layers.ObjectState, you model.PlayerID, x int) *view {
+	if st.Zone == 0 { // the source is read as it is
+		v := g.view(source, you)
+		v.x = x
+		return v
+	}
 	v := &struct {
 		view
 
@@ -151,12 +158,22 @@ func (v *view) Object(id model.ObjectID) model.Object {
 			c := v.g.characteristicsIn(id, v.asIf.State)
 			v.asIf.Characteristics = &c
 		}
+		if v.x > 0 { // only the view of a spell being cast reads its source with an X announced
+			return v.spellBeingCast()
+		}
 		return v.g.objects.ObjectIn(id, v.asIf.Characteristics, v.asIf.State)
 	}
 	if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
 		return v.g.objects.ObjectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
+}
+
+// spellBeingCast returns the card a player casts as the spell it would be, with the value of X they announced for it (601.2b), which its mana value counts (202.3e).
+func (v *view) spellBeingCast() model.Object {
+	o := v.g.objects.ObjectIn(v.asIf.ID, v.asIf.Characteristics, v.asIf.State)
+	o.X = v.x
+	return o
 }
 
 // objectOf returns the object as a card sees it, with the characteristics it has.

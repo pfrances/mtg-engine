@@ -10,8 +10,8 @@ import (
 // targetingPort is the game as its targeting asks it.
 type targetingPort Game
 
-func (g *targetingPort) Sight(source model.ObjectID, you model.PlayerID, x int) targeting.Sight {
-	return &targetingView{g: (*Game)(g), source: source, you: you, x: x}
+func (g *targetingPort) Sight(source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) targeting.Sight {
+	return (*targetingView)((*Game)(g).viewAs(source, as, you, x))
 }
 
 func (g *targetingPort) SightOf(id model.ObjectID) targeting.Sight {
@@ -33,7 +33,6 @@ func (g *targetingPort) Characteristics(id model.ObjectID) layers.Characteristic
 func (g *targetingPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
-func (g *targetingPort) Object(id model.ObjectID) model.Object { return (*Game)(g).objectOf(id) }
 func (g *targetingPort) PlayerKeywords(p model.PlayerID) model.KeywordSet {
 	return g.effects.PlayerKeywords((*effectsPort)(g), p)
 }

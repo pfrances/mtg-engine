@@ -2,6 +2,9 @@ package engine_test
 
 // Black Knight: "First strike, protection from white". Mother of Runes: "{T}: Target creature you control gains protection from the color of your choice until end of turn."
 // Holy Mantle, a white Aura: "Enchant creature. Enchanted creature gets +2/+2 and has protection from creatures." Tel-Jilad Chosen: "Protection from artifacts".
+// Nyxborn Rollicker, a creature card with bestow {1}{R}, is an Aura spell when bestowed.
+// Mistmeadow Skulk: "Lifelink, protection from mana value 3 or greater". Blaze, {X}{R}: "Blaze deals X damage to any target."
+// Bloodbraid Elf, with cascade, and Bonecrusher Giant, whose Adventure Stomp {1}{R} deals 2 damage to any target and has damage not be prevented.
 // Swiftfoot Boots, an Equipment with equip {1}; Open the Vaults returns every artifact and enchantment card from graveyards to the battlefield.
 
 import (
@@ -90,6 +93,33 @@ func protectionCards() []*model.OracleCard {
 				ctx.PutOntoBattlefield(model.Entering{Under: model.OwnersControl{}}, cards...)
 			})}},
 		}),
+		model.Permanent(model.CopiableValues{
+			Name:     rollicker,
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes: model.ListOf("Satyr"),
+			Power:    1, Toughness: 1,
+			AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}})},
+		}),
+		model.Permanent(model.CopiableValues{
+			Name:     "Mistmeadow Skulk",
+			ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Kithkin", "Rogue"),
+			Power:    1, Toughness: 1,
+			Keywords:  model.NewKeywordSet(model.KeywordLifelink),
+			Abilities: []model.Ability{model.ProtectionFrom(model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.ManaValue() >= 3 }})},
+		}),
+		model.Sorcery(model.CopiableValues{
+			Name:     "Blaze",
+			ManaCost: model.ManaCost{X: 1, Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+			Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				ctx.Damage(ctx.Source(), ctx.X(), targets...)
+			})}},
+		}),
+		bloodbraidElf(),
+		bonecrusherGiant(),
 		model.Permanent(model.CopiableValues{
 			Name:     blackKnight,
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
@@ -308,5 +338,145 @@ func TestRule702_16d_AnEquipmentWithTheQualityCantBeAttached(t *testing.T) {
 
 	if engine.Attach(g, equipment, chosen) {
 		t.Errorf("Attach(Swiftfoot Boots, Tel-Jilad Chosen) = true, want false")
+	}
+}
+
+// TestRule702_16b_ASpellIsTargetedAsWhatItIsCastAs checks 601.2a, 601.2c, 702.103b, 702.16b: bestowed, Nyxborn Rollicker is an Aura spell and no creature spell,
+// so it can target the creature Holy Mantle gives protection from creatures, though its card is a creature card.
+func TestRule702_16b_ASpellIsTargetedAsWhatItIsCastAs(t *testing.T) {
+	t.Parallel()
+
+	g := mustProtectionGame(t, nil)
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mantle := engine.PutOntoBattlefield(g, 0, holyMantle)
+	if !engine.Attach(g, mantle, bears) {
+		t.Fatalf("Attach(Holy Mantle, Grizzly Bears) = false, want true")
+	}
+
+	card := engine.PutInHand(g, 0, rollicker)[0]
+	offered := g.CastOptions(0, card, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}}).Modes
+	if len(offered) != 1 || !slices.Contains(offered[0].Targets[0].Candidates, model.TargetObject(bears)) {
+		t.Errorf("CastOptions(0, Nyxborn Rollicker bestowed) = %+v, want Grizzly Bears among the targets", offered)
+	}
+	mustCastID(t, g, 0, card, bestowed(bears), R, R)
+	resolveStack(t, g)
+
+	if got := g.AttachedTo(lastIn(g.Permanents(0))); got != bears {
+		t.Errorf("AttachedTo(Nyxborn Rollicker) = %d, want Grizzly Bears %d", got, bears)
+	}
+}
+
+// bloodbraidElf returns Bloodbraid Elf, played without what its cascade does with the cards it doesn't cast (702.85a).
+func bloodbraidElf() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Bloodbraid Elf",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1, model.ColorGreen: 1}},
+		Types:    model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Elf", "Berserker"),
+		Power:    3, Toughness: 2,
+		Keywords: model.NewKeywordSet(model.KeywordHaste),
+		Abilities: []model.Ability{model.Whenever(model.Cast(model.You(), model.This()), model.Do(func(ctx model.Ctx) {
+			less := model.AtMost(ctx.Object(ctx.Source()).ManaValue() - 1)
+			for {
+				top := model.Became(ctx.ExileTop(1, ctx.You()))
+				if len(top) == 0 {
+					return
+				}
+				if o := ctx.Object(top[0]); !o.Types.Has(model.CardTypeLand) && less.Has(o.ManaValue()) {
+					ctx.MayCastWithoutPaying(top[0], less)
+					return
+				}
+			}
+		}))},
+	})
+}
+
+// bonecrusherGiant returns Bonecrusher Giant // Stomp, played without the Giant's triggered ability.
+func bonecrusherGiant() *model.OracleCard {
+	giant := model.Permanent(model.CopiableValues{
+		Name:     "Bonecrusher Giant",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Giant"),
+		Power:    4, Toughness: 3,
+	})
+	stomp := model.Instant(model.CopiableValues{
+		Name:     "Stomp",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Subtypes: model.ListOf("Adventure"),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DamageCantBePrevented{}}}})
+			ctx.Damage(ctx.Source(), 2, targets...)
+		})}},
+	})
+	return model.Adventurer(giant, stomp)
+}
+
+// TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs checks 601.2a, 601.2c, 608.2g, 702.16b: cascade has Stomp cast, an instant and no creature spell,
+// which can target the creature Holy Mantle gives protection from creatures, though its card is a creature card.
+func TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs(t *testing.T) {
+	t.Parallel()
+
+	var bears model.ObjectID
+	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		i := slices.IndexFunc(c.Options, func(o engine.Option) bool {
+			return o.Kind == engine.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
+		})
+		if i < 0 {
+			return nil
+		}
+		return []int{i}
+	}})
+	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mantle := engine.PutOntoBattlefield(g, 0, holyMantle)
+	if !engine.Attach(g, mantle, bears) {
+		t.Fatalf("Attach(Holy Mantle, Grizzly Bears) = false, want true")
+	}
+	engine.PutOnTopOfLibrary(g, 0, "Bonecrusher Giant")
+
+	mustCastWith(t, g, 0, "Bloodbraid Elf", engine.CastChoices{}, R, G, model.ColorColorless, model.ColorColorless)
+	passAll(g) // the cascade trigger resolves, casting Stomp
+	passAll(g) // Stomp resolves
+
+	if got := g.Damage(bears); got != 2 {
+		t.Errorf("Damage(Grizzly Bears) = %d, want 2", got)
+	}
+}
+
+// TestRule702_16b_TheSpellBeingCastHasItsXAsItsTargetsAreChosen checks 601.2b-c, 202.3e, 702.16b: with X = 3, Blaze has mana value 4 as its target is chosen,
+// so Mistmeadow Skulk, which has protection from mana value 3 or greater, can't be it; with X = 1, mana value 2, it can.
+func TestRule702_16b_TheSpellBeingCastHasItsXAsItsTargetsAreChosen(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		x    int
+		want error
+	}{
+		{x: 1},
+		{x: 3, want: engine.ErrIllegalTarget},
+	}
+	for _, tc := range tests {
+		t.Run(strconv.Itoa(tc.x), func(t *testing.T) {
+			t.Parallel()
+
+			g := mustProtectionGame(t, nil)
+			skulk := engine.PutOntoBattlefield(g, 0, "Mistmeadow Skulk")
+			card := engine.PutInHand(g, 0, "Blaze")[0]
+			for range 4 {
+				engine.AddMana(g, 0, R)
+			}
+
+			options := g.CastOptions(0, card, engine.CastChoices{X: tc.x})
+			offered := len(options.Modes) == 1 && slices.Contains(options.Modes[0].Targets[0].Candidates, model.TargetObject(skulk))
+			err := g.CastSpell(0, card, engine.CastChoices{X: tc.x, Targets: oneEach(model.TargetObject(skulk))})
+
+			if offered != (tc.want == nil) {
+				t.Errorf("CastOptions(0, Blaze, X=%d) offers Mistmeadow Skulk: %t, want %t", tc.x, offered, tc.want == nil)
+			}
+			if !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Blaze, X=%d) error = %v, want %v", tc.x, err, tc.want)
+			}
+		})
 	}
 }
