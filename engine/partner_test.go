@@ -137,8 +137,8 @@ func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...
 	for _, c := range mana {
 		engine.AddMana(g, pairedPlayer, c)
 	}
-	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, name), engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(%d, %s) with %v returned unexpected error: %v", pairedPlayer, name, mana, err)
+	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, name), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d, %s) with %v returned unexpected error: %v", pairedPlayer, name, mana, err)
 	}
 	passAll(g)
 	permanents := g.Permanents(pairedPlayer)
@@ -168,12 +168,12 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 
 	// Rograkh costs {2} now: {1} doesn't pay.
 	engine.AddMana(g, pairedPlayer, model.ColorColorless)
-	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastCommander(%d, Rograkh) the second time with {C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
+	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(%d, Rograkh) the second time with {C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
 	}
 	engine.AddMana(g, pairedPlayer, model.ColorColorless)
-	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(%d, Rograkh) the second time with {C}{C} returned unexpected error: %v", pairedPlayer, err)
+	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d, Rograkh) the second time with {C}{C} returned unexpected error: %v", pairedPlayer, err)
 	}
 	passAll(g)
 	mustReturnToCommandZone(t, g, g.Permanents(pairedPlayer)[0], rograkh)
@@ -182,12 +182,12 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 	for _, c := range append(ishaiCost, model.ColorColorless) {
 		engine.AddMana(g, pairedPlayer, c)
 	}
-	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastCommander(%d, Ishai) the second time with {W}{U}{C}{C}{C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
+	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(%d, Ishai) the second time with {W}{U}{C}{C}{C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
 	}
 	engine.AddMana(g, pairedPlayer, model.ColorColorless)
-	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); err != nil {
-		t.Errorf("CastCommander(%d, Ishai) the second time with {W}{U}{C}{C}{C}{C} returned unexpected error: %v", pairedPlayer, err)
+	if err := g.CastSpell(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); err != nil {
+		t.Errorf("CastSpell(%d, Ishai) the second time with {W}{U}{C}{C}{C}{C} returned unexpected error: %v", pairedPlayer, err)
 	}
 }
 

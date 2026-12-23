@@ -18,8 +18,8 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 	for _, c := range atraxaCost() {
 		engine.AddMana(g, 0, c)
 	}
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(0, Atraxa) returned unexpected error: %v", err)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Atraxa) returned unexpected error: %v", err)
 	}
 	passAll(g) // Atraxa resolves
 	if got := permanentNames(g, 0); len(got) != 2 {

@@ -20,7 +20,7 @@ import (
 // ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Game.SetUnreplayable].
 var ErrNoChoice = errors.New("no choice to answer")
 
-// ErrIllegalChoice is returned when a choice is answered with options that can't be chosen.
+// ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
 var ErrIllegalChoice = errors.New("illegal choice")
 
 // ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Waiting]), or while a [Chooser] is making one.
@@ -163,7 +163,11 @@ func (g *Game) ask(c Choice) []int {
 		g.driver.stop()
 	}
 	g.waiting = nil
-	if now && g.legalAnswer(&c, chosen) {
+	legal := now && g.legalAnswer(&c, chosen)
+	if now && !legal && g.checks.Choices {
+		g.checks.Report(fmt.Errorf("%w: a Chooser chose %v of %+v", ErrIllegalChoice, chosen, c))
+	}
+	if legal {
 		chosen = slices.Clone(chosen)
 	} else {
 		chosen, _ = DefaultChooser{}.Choose(g, c)

@@ -141,14 +141,14 @@ func playAlone(play func(checkEvery int) simulatedRun, checkEvery int) simulated
 	return alone
 }
 
-// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, and one read in checkEvery
+// checkedPlay plays the game variant, which play starts with the checks it is given and plays: the cards' data checked as their abilities create it, the Chooser's answers checked, and one read in checkEvery
 // from each cache and fast path ([engine.Checks.RecomputeEvery]), none if checkEvery is 0; and returns what stopped it, what the checks told first, as a fault of kind check, ahead of a panic or an error after it,
 // nil if the play went to its end with nothing told.
 func checkedPlay(tb testing.TB, variant string, checkEvery int, play func(engine.Checks) error) *simulationFault {
 	tb.Helper()
 
 	told := &finding{tb: tb}
-	checks := engine.Checks{Cards: true, RecomputeEvery: checkEvery, Report: told.report}
+	checks := engine.Checks{Cards: true, Choices: true, RecomputeEvery: checkEvery, Report: told.report}
 	return told.stoppedBy(variant, played(variant, func() error { return play(checks) }))
 }
 
@@ -413,7 +413,7 @@ func TestChecksDontChangeTheGame(t *testing.T) {
 		return g
 	}
 	unchecked := play(engine.Checks{})
-	checked := play(engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: testReport(t)})
+	checked := play(engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: testReport(t)})
 
 	if unchecked.Turn() <= turns {
 		t.Fatalf("the game ended on turn %d, want it played past turn %d", unchecked.Turn(), turns)

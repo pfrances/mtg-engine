@@ -863,7 +863,6 @@ func TestUnknownPlayerCantAct(t *testing.T) {
 		calls := map[string]func() error{
 			"CastSpell":        func() error { return g.CastSpell(p, id, engine.CastChoices{}) },
 			"CastCost":         func() error { _, err := g.CastCost(p, id, engine.CastChoices{}); return err },
-			"CastCommander":    func() error { return g.CastCommander(p, id, engine.CastChoices{}) },
 			"PlayLand":         func() error { _, err := g.PlayLand(p, land); return err },
 			"TapForMana":       func() error { return g.TapForMana(p, permanent, engine.ManaChoice{}) },
 			"ActivateAbility":  func() error { return g.ActivateAbility(p, permanent, 0, engine.CastChoices{}) },

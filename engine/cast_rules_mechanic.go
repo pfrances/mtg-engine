@@ -13,7 +13,7 @@ import (
 
 // Cast rules collect the rules in force about casting spells and playing lands (601.3, 116.2a, 613.11),
 // enumerate a card's castable forms, ways, and additional-cost candidates (601.3e, 118.8, 118.9),
-// and check permission limits and commander-zone casting (903.8).
+// and check permission limits.
 // The mechanic keeps nothing: it asks the game for each thing that is another's, through the interfaces below.
 
 // castViews is what collecting the rules in force of one kind asks (613.11).
@@ -90,17 +90,6 @@ type castTypesReading interface {
 type spellFormReading interface {
 	castFormReading
 	castTypesReading
-}
-
-// commanderCasting is what checking and casting a player's commander from the command zone asks (903.8, 117.1).
-type commanderCasting interface {
-	CheckInGame(p model.PlayerID) error
-	HasPriority(p model.PlayerID) bool
-	InCommandZone(id model.ObjectID, p model.PlayerID) bool
-	IsCommander(id model.ObjectID) bool
-	Owner(id model.ObjectID) model.PlayerID
-	Label(id model.ObjectID) string
-	CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices, mode castMode) error
 }
 
 // landTiming is what reading the current turn, step and sorcery-speed timing for land-play rules asks (116.2a, 305.1).
@@ -286,21 +275,6 @@ func (castRules) castable(g castZoneListing, p model.PlayerID) []model.ObjectID 
 		ids = append(ids, library[len(library)-1])
 	}
 	return ids
-}
-
-// castCommander has player p cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [spellCasting.castSpell] does,
-// paying its mana cost, with the value announced for X, plus the commander tax.
-func (castRules) castCommander(g commanderCasting, p model.PlayerID, id model.ObjectID, choices CastChoices) error {
-	if err := g.CheckInGame(p); err != nil {
-		return fmt.Errorf("casting commander: %w", err)
-	}
-	if !g.HasPriority(p) {
-		return fmt.Errorf("casting commander: %w", ErrNoPriority) // 117.1
-	}
-	if !g.InCommandZone(id, p) || !g.IsCommander(id) || g.Owner(id) != p { // 903.8: a commander they own
-		return fmt.Errorf("casting %s: %w", g.Label(id), ErrNotInCommandZone)
-	}
-	return g.CastSpell(p, id, choices, castMode{}) // 903.8: a permission of the rules, with the tax
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.

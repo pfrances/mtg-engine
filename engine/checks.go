@@ -6,8 +6,8 @@ import (
 	"fmt"
 )
 
-// Checks are self-checks a game runs as it is played: each compares what the engine did by a cache, a fast path or once only with what it does the long way or again,
-// and tells Report of a difference as it finds it. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
+// Checks are checks a game runs as it is played: each tells Report of what it finds as it finds it. Those of the engine itself compare what it did by a cache, a fast path or once only
+// with what it does the long way or again; [Checks.Choices] checks what the game's [Chooser] answers. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
 // a game comes to the same game, by its [Game.Fingerprint], with any checks as with none.
 // The zero value checks nothing and costs nothing. A clone of the game has its checks, as the game it keeps to do its acts again from does.
 type Checks struct {
@@ -22,11 +22,15 @@ type Checks struct {
 	// the effect of a triggering that doesn't fit it, a delayed triggered ability that isn't one (603.7), a rule about casting that can't be applied (601.3).
 	// The last two are left out, checked or not, the rest of what creates them created all the same. It moves to the catalog with #114.
 	Cards bool
+	// Choices has the game tell of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.
+	// The game plays [DefaultChooser]'s answer in its place, checked or not, as an act can't always be undone. A choice the Chooser leaves for later is no answer,
+	// and [Game.Answer] returns the error itself.
+	Choices bool
 	// RecomputeEvery has one read in RecomputeEvery from each of the engine's caches and fast paths computed again the long way and compared,
 	// a difference reported; less than 1 checks none, 1 each read. Each counts its reads from the game's start, in its clones too, so that a game
 	// fails at the same read each time it is played.
 	RecomputeEvery int
-	// Report is told of each difference a check finds, as it finds it, and of each act that ends with the game unsettled, a change to what the layers read having closed
+	// Report is told of what a check finds, as it finds it, and of each act that ends with the game unsettled, a change to what the layers read having closed
 	// no batch, which costs a comparison; the game goes on as it would unchecked. It is called in the middle of an act and must not call the game's methods:
 	// the error says what it is about. Clones share it and may go on in goroutines of their own, so it must be safe for concurrent use.
 	// [NewGame] and [NewGameAt] refuse a check without it.
@@ -34,7 +38,7 @@ type Checks struct {
 }
 
 // checking reports whether a flag of the checks is set, each of which needs a [Checks.Report].
-func (c *Checks) checking() bool { return c.Replay || c.Cards || c.RecomputeEvery > 0 }
+func (c *Checks) checking() bool { return c.Replay || c.Cards || c.Choices || c.RecomputeEvery > 0 }
 
 // errUnsettled is what [Checks.Report] is told if an act ends, not waiting for a choice, with the game unsettled: it changed what the layers read, and no batch closed after it (layers.Layers.Changed).
 var errUnsettled = errors.New("the game is unsettled as the act ends: a change to what the layers read closed no batch")
