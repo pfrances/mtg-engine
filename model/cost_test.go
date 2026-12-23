@@ -77,3 +77,64 @@ func TestRule601_2f_PlusAddsPhyrexianManaSymbols(t *testing.T) {
 		t.Errorf("Plus() = %+v, want %+v", cost, want)
 	}
 }
+
+// TestRule118_7_ASpellCostsLessIfItsConditionHolds checks 118.7, 601.2f: "This spell costs {n} less to cast if [condition]" reduces the generic mana of the cost
+// by n while the condition holds, and leaves the cost as it is otherwise.
+func TestRule118_7_ASpellCostsLessIfItsConditionHolds(t *testing.T) {
+	t.Parallel()
+
+	cost := model.Cost{Mana: model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorBlue: 1}}}
+	reduced := model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 1}}}
+	twoLess := model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1}}}
+	tests := []struct {
+		name string
+		n    int
+		from model.Zone
+		want model.Cost
+	}{
+		{name: "condition_holds", n: 3, from: model.ZoneHand, want: reduced},
+		{name: "another_amount", n: 2, from: model.ZoneHand, want: twoLess},
+		{name: "condition_fails", n: 3, from: model.ZoneGraveyard, want: cost},
+	}
+	fromHand := func(_ model.View, c model.Casting) bool { return c.From == model.ZoneHand }
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := model.CostsLessIf(tc.n, fromHand)(watching{}, model.Casting{From: tc.from}, cost); got != tc.want {
+				t.Errorf("CostsLessIf(%d)() = %+v, want %+v", tc.n, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_CostLessAndCostMoreChangeTheGenericMana checks 601.2f, 118.7a: "spells cost {n} less to cast" takes n generic mana from what the spells cost,
+// "{n} more" adds it, for the spells the filter says.
+func TestRule601_2f_CostLessAndCostMoreChangeTheGenericMana(t *testing.T) {
+	t.Parallel()
+
+	fromHand := func(_ model.View, c model.Casting) bool { return c.From == model.ZoneHand }
+	tests := []struct {
+		name string
+		got  model.SpellCostEffect
+		want model.CostChange
+	}{
+		{name: "less", got: model.CostLess(2, fromHand), want: model.CostChange{Generic: -2}},
+		{name: "more", got: model.CostMore(1, fromHand), want: model.CostChange{Generic: 1}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if tc.got.CostChange != tc.want {
+				t.Errorf("CostChange = %+v, want %+v", tc.got.CostChange, tc.want)
+			}
+			if !tc.got.Spells(watching{}, model.Casting{From: model.ZoneHand}) {
+				t.Error("Spells(cast from the hand) = false, want true")
+			}
+			if tc.got.Spells(watching{}, model.Casting{From: model.ZoneGraveyard}) {
+				t.Error("Spells(cast from the graveyard) = true, want false")
+			}
+		})
+	}
+}

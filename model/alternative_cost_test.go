@@ -4,6 +4,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/go-cmp/cmp/cmpopts"
+
 	"mtg-engine/model"
 )
 
@@ -70,6 +73,77 @@ func TestRule118_9_ThePermissionAndTheFaceGiveTheCosts(t *testing.T) {
 			}
 			if !slices.Equal(got, tc.want) {
 				t.Errorf("CostsThrough(%+v) = %v, want %v", tc.permission, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestRule702_185a_WarpAndDisturbArePermissionsWithTheirCost checks 702.185a, 702.146a: "Warp [cost]" lets the card be cast from the hand for that cost,
+// and "Disturb [cost]" lets it be cast transformed from the graveyard for that cost. Both say what the card may be cast for rather than its mana cost.
+func TestRule702_185a_WarpAndDisturbArePermissionsWithTheirCost(t *testing.T) {
+	t.Parallel()
+
+	cost := model.Cost{Mana: model.Generic(2)}
+	tests := []struct {
+		name string
+		got  model.CastPermission
+		kind model.AlternativeCostKind
+		want model.CastPermission // but for Instead and Spells, which can't be compared
+	}{
+		{name: "warp", got: model.Warp(cost), kind: model.AlternativeCostKindWarp, want: model.CastPermission{From: model.ZoneHand}},
+		{
+			name: "disturb", got: model.Disturb(cost), kind: model.AlternativeCostKindDisturb,
+			want: model.CastPermission{From: model.ZoneGraveyard, Transformed: true},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if diff := cmp.Diff(tc.want, tc.got, cmpopts.IgnoreFields(model.CastPermission{}, "Instead", "Spells")); diff != "" {
+				t.Errorf("permission mismatch (-want +got):\n%s", diff)
+			}
+			if !tc.got.Spells(watching{}, model.Casting{}) {
+				t.Error("Spells() = false, want the card itself")
+			}
+			if got := tc.got.Instead.Kind(); got != tc.kind {
+				t.Errorf("Instead.Kind() = %v, want %v", got, tc.kind)
+			}
+			if got := tc.got.Instead.Cost(model.Object{}); got != cost {
+				t.Errorf("Instead.Cost() = %+v, want %+v", got, cost)
+			}
+			if tc.got.Instead.Becomes() != nil {
+				t.Errorf("Instead.Becomes() = %v, want nothing", tc.got.Instead.Becomes())
+			}
+		})
+	}
+}
+
+// TestRule118_9_ACostFromAnotherEffectIsReadFromTheSpell checks 118.9: a cost another effect applies is what it says for the spell as it is (Bolas's Citadel:
+// life equal to its mana value), and casting without paying its mana cost costs nothing.
+func TestRule118_9_ACostFromAnotherEffectIsReadFromTheSpell(t *testing.T) {
+	t.Parallel()
+
+	citadel := model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} })
+	spell := model.Object{ManaCost: model.Generic(3)}
+	tests := []struct {
+		name string
+		got  model.AlternativeCost
+		kind model.AlternativeCostKind
+		want model.Cost
+	}{
+		{name: "citadel", got: citadel, kind: model.AlternativeCostKindFromAnotherEffect, want: model.Cost{Life: 3}},
+		{name: "without_paying", got: model.WithoutPayingManaCost(), kind: model.AlternativeCostKindWithoutPayingManaCost},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.got.Kind(); got != tc.kind {
+				t.Errorf("Kind() = %v, want %v", got, tc.kind)
+			}
+			if got := tc.got.Cost(spell); got != tc.want {
+				t.Errorf("Cost() = %+v, want %+v", got, tc.want)
 			}
 		})
 	}

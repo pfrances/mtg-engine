@@ -22,39 +22,61 @@ func TestRule107_1b_WardAsksForNoLifeForANegativeNumber(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			ctx := &warding{}
+			ctx := &recordingCtx{pays: true, objects: map[model.ObjectID]model.Object{
+				1: {ID: 1, Kind: model.ObjectKindPermanent},
+				2: {ID: 2, Kind: model.ObjectKindSpell, Controller: 1},
+			}}
 			triggered := tt.ward.Triggers(ctx, model.Batch{Events: []model.Event{model.BecameTarget{Object: 1, Of: 2}}})
 			if len(triggered) != 1 {
 				t.Fatalf("len(Triggers()) = %d, want 1", len(triggered))
 			}
 			triggered[0].Effect().Resolve(ctx, []int{0}, nil)
-			if want := []int{0}; !slices.Equal(ctx.asked, want) {
-				t.Errorf("MayPayLife(1, n) called with n = %v, want %v", ctx.asked, want)
+			if want := []string{"player 1 may pay 0 life"}; !slices.Equal(ctx.actions, want) {
+				t.Errorf("ward did %q, want %q", ctx.actions, want)
 			}
 		})
 	}
 }
 
-// warding resolves player 0's ward ability, whose source is object 1, targeted by object 2, a spell player 1 controls. It records the life each MayPayLife asks for.
-type warding struct {
-	model.Ctx
+// TestRule702_21a_WardCountersUnlessTheOpponentPays checks 702.21a: "Ward [cost]" triggers as its permanent becomes the target of a spell or ability
+// an opponent controls, and counters it unless that player pays the cost.
+func TestRule702_21a_WardCountersUnlessTheOpponentPays(t *testing.T) {
+	t.Parallel()
 
-	asked []int
-}
-
-func (*warding) You() model.PlayerID    { return 0 }
-func (*warding) Source() model.ObjectID { return 1 }
-
-func (*warding) InGame(model.PlayerID) bool { return true }
-
-func (*warding) Object(id model.ObjectID) model.Object {
-	if id == 2 {
-		return model.Object{ID: id, Kind: model.ObjectKindSpell, Controller: 1}
+	objects := map[model.ObjectID]model.Object{
+		1: {ID: 1, Kind: model.ObjectKindPermanent},
+		2: {ID: 2, Kind: model.ObjectKindSpell, Controller: 1},
+		3: {ID: 3, Kind: model.ObjectKindAbility, Controller: 1},
+		4: {ID: 4, Kind: model.ObjectKindSpell, Controller: 0},
+		5: {ID: 5, Kind: model.ObjectKindPermanent},
 	}
-	return model.Object{ID: id, Kind: model.ObjectKindPermanent, Types: model.NewTypeSet(model.CardTypeCreature)}
-}
+	ward := model.Ward(model.Generic(1)) // Coppercoat Vanguard
+	if got := ward.Keyword(); got != model.KeywordWard {
+		t.Errorf("Keyword() = %v, want ward", got)
+	}
+	tests := []struct {
+		name       string
+		target, of model.ObjectID
+		pays       bool
+		want       []string
+	}{
+		{name: "an_opponents_spell", target: 1, of: 2, want: []string{"player 1 may pay 1 generic", "counter [2]"}},
+		{name: "an_opponents_ability", target: 1, of: 3, want: []string{"player 1 may pay 1 generic", "counter [3]"}},
+		{name: "paid", target: 1, of: 2, pays: true, want: []string{"player 1 may pay 1 generic"}},
+		{name: "your_spell", target: 1, of: 4},
+		{name: "another_permanent_targeted", target: 5, of: 2},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func (w *warding) MayPayLife(_ model.PlayerID, n int) bool {
-	w.asked = append(w.asked, n)
-	return true
+			ctx := &recordingCtx{objects: objects, pays: tc.pays}
+			for _, triggering := range ward.Triggers(ctx, model.Batch{Events: []model.Event{model.BecameTarget{Object: tc.target, Of: tc.of}}}) {
+				triggering.Effect().Resolve(ctx, []int{0}, [][]model.Target{})
+			}
+			if !slices.Equal(ctx.actions, tc.want) {
+				t.Errorf("ward did %q, want %q", ctx.actions, tc.want)
+			}
+		})
+	}
 }

@@ -28,3 +28,14 @@ func TestRule609_4a_TheBroaderWayOfSpendingManaApplies(t *testing.T) {
 		}
 	}
 }
+
+// TestRule605_1a_AddsManaTapsForTheManaItSays checks 605.1a, 107.5: "{T}: Add [mana]" is a mana ability whose cost is {T} and that adds that mana each time.
+func TestRule605_1a_AddsManaTapsForTheManaItSays(t *testing.T) {
+	t.Parallel()
+
+	mana := model.Mana{model.ColorColorless: 5} // Chromatic Orrery
+	want := model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: mana}
+	if got := model.AddsMana(mana); got != want {
+		t.Errorf("AddsMana() = %+v, want %+v", got, want)
+	}
+}
