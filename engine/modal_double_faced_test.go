@@ -161,7 +161,7 @@ func TestRule712_8c_ShatterskullSmashingIsCastForXAndTheLandFaceIsNotACard(t *te
 	if !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(as the land face) = %v, want %v (305.9)", err, engine.ErrCantCastLand)
 	}
-	mustCastID(t, g, 0, id, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(bears))}, R, R, R, R)
+	mustCastID(t, g, 0, id, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(bears)), Division: [][]int{{2}}}, R, R, R, R)
 	mustResolveStack(t, g)
 	if slices.Contains(g.Permanents(1), bears) {
 		t.Errorf("Permanents(1) = %q, want Grizzly Bears, a 2/2, dead to 2 damage", names(g, g.Permanents(1)))

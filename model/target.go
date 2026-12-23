@@ -47,10 +47,12 @@ type TargetSpec struct {
 	Player PlayerFilter
 }
 
-// TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, and how many are chosen (601.2c).
+// TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, how many are chosen (601.2c),
+// and what is divided among them, if something is (601.2d).
 type TargetInstance struct {
 	AnyOf       []TargetSpec
 	least, most count
+	amount      *count // what is divided among them; nil if nothing is
 }
 
 // OneTarget is one instance of the word "target" with one target, of the spec.
@@ -59,7 +61,23 @@ func OneTarget(s TargetSpec) TargetInstance {
 }
 
 // Number returns at least and at most how many targets are chosen, as the view sees it as they are (601.2c): it doesn't change from then on.
+// What is divided among them may allow fewer ([TargetInstance.Divided]).
 func (t TargetInstance) Number(v View) (least, most int) { return t.least.in(v), t.most.in(v) }
+
+// Divided returns the amount divided among the targets, as the view sees it as they are chosen (601.2d), 0 rather than a negative number (107.1b);
+// ok is false if nothing is divided among them.
+func (t TargetInstance) Divided(v View) (amount int, ok bool) {
+	if t.amount == nil {
+		return 0, false
+	}
+	return t.amount.in(v), true
+}
+
+// Share is what one target receives of what is divided among the targets (601.2d).
+type Share[R any] struct {
+	To     R
+	Amount int
+}
 
 // Targets is one instance of the word "target" for an effect that is given what each of its targets is to it, an object ID or a player say.
 type Targets[R any] struct {
@@ -123,6 +141,11 @@ func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
 	}
 }
 
+// AsRecipient is "target [permanent]" for an effect that deals it damage, which takes it as a [Recipient] (120.1).
+func AsRecipient(t Targets[ObjectID]) Targets[Recipient] {
+	return Targets[Recipient]{instance: t.instance, read: func(x Target) Recipient { return RecipientObject(t.read(x)) }}
+}
+
 // UpTo is "up to [a number of] target [something]" (115.6).
 func UpTo[R any, N Number](n N, t Targets[R]) Targets[R] { return several(count{}, countOf(n), t) }
 
@@ -154,6 +177,10 @@ func (t TargetInstance) check() error {
 	}
 	if t.least.isLess(count{}) || t.most.isLess(count{}) {
 		return fmt.Errorf("%d to %d targets", t.least.fixed, t.most.fixed) // 107.1b; there may be 0, as X may be
+	}
+	// A number of targets that the amount divided may not reach would leave no legal choice (601.2d), which no printed card needs.
+	if t.amount != nil && !t.least.isFixed(0) && (t.amount.of != nil || t.least.of != nil || t.amount.isLess(t.least)) {
+		return errors.New("an amount divided that may be less than the number of targets")
 	}
 	for _, s := range t.AnyOf {
 		switch s.Kind {

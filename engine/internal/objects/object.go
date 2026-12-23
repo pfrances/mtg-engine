@@ -44,8 +44,8 @@ func (c *Card) IsCopy() bool { return c.copy }
 // CommandZoneCasts returns the number of times its owner cast it from the command zone this game (903.8).
 func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
 
-// CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets
-// and X, the alternative cost paid and what was sacrificed, discarded or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
+// CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets,
+// division and X, the alternative cost paid and what was sacrificed, discarded or chosen to pay, and the replacement effects of the permission it was cast through. It isn't read
 // by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
 // no modes or targets; a copy of a spell would copy it all (707.10). Its slices are read-only once chosen, so shared by clones.
 type CastRecord struct {
@@ -53,7 +53,10 @@ type CastRecord struct {
 	// "target" in them (601.2c, 603.3d), in order (115.1).
 	Modes   []int
 	Targets [][]model.Target
-	X       int // the value announced for X (107.3a)
+	// Division is what each target receives of the amount divided among those of its instance (601.2d), as Targets are listed, with no share for an instance
+	// that divides nothing; nil if nothing is divided.
+	Division [][]int
+	X        int // the value announced for X (107.3a)
 	// AlternativeCost is the alternative cost paid to cast the spell (118.9a, 601.2b); 0 for none.
 	AlternativeCost model.AlternativeCostKind
 	// Paid are the objects sacrificed, discarded or chosen as an additional cost (601.2b, 601.2h).

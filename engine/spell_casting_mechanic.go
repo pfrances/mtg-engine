@@ -61,8 +61,8 @@ type beginning interface {
 // proposing is what matching the choices a player makes with a spell they may cast, and checking them, asks (601.2a-e).
 type proposing interface {
 	beginning
-	// AnnounceSpell checks the modes and targets of the card as the spell in the state (601.2b-c), and returns the modes as kept.
-	AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error)
+	// AnnounceSpell checks the modes, targets and division of the card as the spell in the state (601.2b-d), and returns the modes as kept.
+	AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error)
 }
 
 // costDetermining is what determining the total cost of a spell asks (601.2f, 118.9, 903.8).
@@ -148,8 +148,8 @@ func (c *spellCasting) canBegin(g beginning, cc *castCtx) (candidates []candidat
 	return nil, orNoPermission(err)
 }
 
-// performCast casts the card as proposed, with priority ([spellCasting.castSpell]), having the player choose X, the modes and targets and what they name for the additional cost
-// (601.2b-c) if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
+// performCast casts the card as proposed, with priority ([spellCasting.castSpell]), having the player choose X, the modes, targets and divisions and what they name for the additional cost
+// (601.2b-d) if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
 // X is chosen first, as the modes and targets that are legal may depend on it, among every value the rules allow up to the most they could pay ([spellCasting.announceableX]).
 func (c *spellCasting) performCast(g interface {
 	castBeginning
@@ -262,7 +262,7 @@ func (c *spellCasting) castSpell(g interface {
 
 // propose returns the spell the player proposes with the choices they made, with the modes and targets as the spell keeps them, once checked,
 // or why it can't be cast, in the order of 601.2: whether they may begin to cast it (601.3), with the value of X they announce legal for the cost
-// they chose (107.3b, 601.2b); then the modes and targets (601.2b-c), which cc keeps for the rest of the casting; then whether it can legally be cast,
+// they chose (107.3b, 601.2b); then the modes, targets and divisions (601.2b-d), of which cc keeps the modes and targets for the rest of the casting; then whether it can legally be cast,
 // with them and X (601.2e). The candidates are matched on the way, the optional costs and the permission; without a permission named,
 // it is the only one that allows the way they cast it.
 func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (candidate, CastChoices, error) {
@@ -277,7 +277,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 	if len(begun) == 0 {
 		return candidate{}, CastChoices{}, err
 	}
-	modes, e := g.AnnounceSpell(cc.id, g.CastState(cc.id, cc.p, way), targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, cc.p)
+	modes, e := g.AnnounceSpell(cc.id, g.CastState(cc.id, cc.p, way), targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, choices.Division, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}
@@ -391,7 +391,7 @@ func (c *spellCasting) putOnStack(g spellPlacing, p model.PlayerID, cand candida
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		Modes: choices.Modes, Targets: choices.Targets, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.LifeSymbols(),
+		Modes: choices.Modes, Targets: choices.Targets, Division: choices.Division, X: choices.X, AlternativeCost: cand.Way.AlternativeCost, Paid: choices.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForPermission(cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: g.CastState(id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
@@ -545,8 +545,8 @@ func (c *spellCasting) reductions(g costDetermining, cc *castCtx, cand candidate
 	return n + printed.Mana.Generic - own.Mana.Generic
 }
 
-// chooseCasting has the player choose, as the Chooser does for them, what 601.2b-c asks of them as they begin to cast the card, among what they may begin it as:
-// the form, the optional costs paid, the modes and targets, and what they name for the additional cost. X is 0, as the cost has none to pay (107.3b).
+// chooseCasting has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
+// the form, the optional costs paid, the modes, targets and divisions, and what they name for the additional cost. X is 0, as the cost has none to pay (107.3b).
 // ok is false if some choice can't be made: no mode with a legal choice of targets. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
 func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
@@ -576,30 +576,30 @@ func (c *spellCasting) chooseCasting(g interface {
 	return choices, true
 }
 
-// spellAnnouncing is what having the player choose the modes, the targets and what the additional cost names of a spell asks (601.2b-c).
+// spellAnnouncing is what having the player choose the modes, the targets, the divisions and what the additional cost names of a spell asks (601.2b-d).
 type spellAnnouncing interface {
 	CastAs(cc *castCtx, way CastWay) layers.Characteristics
 	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
 	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
 	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options
-	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
+	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
 	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost Cost, object model.ObjectID) []model.ObjectID
 }
 
-// chooseAnnounced has the player choose the modes and targets of the spell they cast in the way of the choices, with their X, then what they name for its additional cost (601.2b-c),
+// chooseAnnounced has the player choose the modes, targets and divisions of the spell they cast in the way of the choices, with their X, then what they name for its additional cost (601.2b-d),
 // asked about the object: the spell or ability resolving that has them cast it (608.2g), or else the card. ok is false if no mode is chosen, or none can be.
 func (*spellCasting) chooseAnnounced(g spellAnnouncing, cc *castCtx, choices *CastChoices, object model.ObjectID) (ok bool) {
 	p, id := cc.p, cc.id
 	announcement := targetingIn(g.CastAs(cc, choices.Way)).Announcement(nil)
 	options := g.SpellOptions(announcement, id, g.CastState(id, p, choices.Way), p, choices.X)
-	modes, targets, ok := g.ChooseAnnounced(id, options, p)
+	modes, targets, division, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
 		return false
 	}
 	if announcement.Modal {
 		choices.Modes = modes
 	}
-	choices.Targets = targets
+	choices.Targets, choices.Division = targets, division
 	choices.Paid = g.AnnounceNamed(p, id, g.Copiable(id, choices.Way.Form).Additional, object)
 	return true
 }

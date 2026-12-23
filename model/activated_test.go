@@ -46,7 +46,7 @@ func TestRule702_29a_CyclingDiscardsItsCardToDrawACard(t *testing.T) {
 		t.Errorf("Cycling() = %+v, want %+v", shapeOf(got), want)
 	}
 	ctx := &recordingCtx{}
-	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{})
+	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{}, nil)
 	if want := []string{"draw 1 by [0]"}; !slices.Equal(ctx.actions, want) {
 		t.Errorf("Resolve() did %q, want %q", ctx.actions, want)
 	}

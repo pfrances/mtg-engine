@@ -45,7 +45,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `choosing`, `layers`, `objects`.
-- `targeting` (115, 601.2b-c, 603.3c-d, 702.11, 702.16b, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
+- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `TriggeredAbility`.
 - `turn` (117, 500-514): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.
@@ -58,7 +58,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
-`engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`), what reads or builds one without the game, and what can be chosen as a spell or ability is put on the stack (601.2b-c: `Options`, `ModeOption`, `TargetOptions`). It too imports only `model`, and `engine` aliases its types in its public API.
+`engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`), what reads or builds one without the game, and what can be chosen as a spell or ability is put on the stack (601.2b-d: `Options`, `ModeOption`, `TargetOptions`). It too imports only `model`, and `engine` aliases its types in its public API.
 
 `engine/internal/payment` is no mechanic: it holds a cost as its controller pays it (601.2h, 602.2b), which casting and activation build, and the paying of costs checks and pays. It imports only `model`, `internal/cardtext` and `choosing`, whose options name the counters to remove.
 

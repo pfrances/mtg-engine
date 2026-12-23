@@ -67,8 +67,8 @@ func (g *activationPort) Options(a model.Announcement, source model.ObjectID, yo
 }
 
 func (g *activationPort) Label(id model.ObjectID) string { return label((*Game)(g), id) }
-func (g *activationPort) Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), source, layers.ObjectState{}, a, x, modes, targets, p)
+func (g *activationPort) Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {
+	return targeting.Announce((*targetingPort)(g), source, layers.ObjectState{}, a, x, modes, targets, division, p)
 }
 
 func (g *activationPort) CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
@@ -110,8 +110,8 @@ func (g *activationPort) FormsFrom(id model.ObjectID) []model.Form {
 	return g.castRules.formsFrom((*castRulesPort)(g), id)
 }
 
-func (g *activationPort) SetChoices(id model.ObjectID, modes []int, targets [][]model.Target) {
-	targeting.SetChoices((*targetingPort)(g), id, modes, targets)
+func (g *activationPort) SetChoices(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
+	targeting.SetChoices((*targetingPort)(g), id, modes, targets, division)
 }
 
 func (g *activationPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
@@ -127,7 +127,7 @@ func (g *activationPort) CheckInGame(p model.PlayerID) error { return (*Game)(g)
 func (g *activationPort) Name(id model.ObjectID) string      { return (*Game)(g).Name(id) }
 func (g *activationPort) Choose(c Choice) []Option           { return (*Game)(g).choose(c) }
 
-func (g *activationPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool) {
+func (g *activationPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
 }
 

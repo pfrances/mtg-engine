@@ -146,6 +146,13 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 		w.Targets(targets)
 	}
 	w.Close()
+	if r.Division != nil { // only where something is divided, its "[" telling it from the X that follows
+		w.Open()
+		for _, shares := range r.Division {
+			w.Ints(shares)
+		}
+		w.Close()
+	}
 	w.Num(r.X)
 	w.Num(int(r.AlternativeCost))
 	w.ObjectIDs(r.Paid)

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 	"mtg-engine/sim"
@@ -123,17 +124,21 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 	}
 }
 
-// TestAgentMakesAsManyChoicesWhateverTheX checks that player 0, who casts Shatterskull Smashing, {X}{R}{R}, with two Mountains and six creatures at Charix, the Raging Isle, the only creature of player 1,
+// TestAgentMakesAsManyChoicesWhateverTheX checks that player 0, who casts Death Wind, {X}{B}, with two Swamps at Charix, the Raging Isle, the only creature,
 // at which it costs {2} more whatever X, drops sim.ChooseTries choices in each game, the X it chose first counted among them, and casts nothing (#222).
-// The agent casts it once for each seed, as a turn played on would cast it again in each main phase.
+// The agent casts it once for each seed, as a turn played on would cast it again in each step.
 func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	t.Parallel()
 
+	catalog, err := engine.NewCatalog(append(cards.All(), deathWind())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
 	seeds := agentSeeds()
-	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(6, "Grizzly Bears")...), owned(0, "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
-	s.Players[0].Hand = []string{"Shatterskull Smashing"}
-	g := agentGame(t, s)
-	cast := castAction(t, g, "Shatterskull Smashing")
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Swamp", "Swamp"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Death Wind"}
+	g := agentGameOf(t, catalog, s)
+	cast := castAction(t, g, "Death Wind")
 
 	var total sim.Stats
 	for seed := range uint64(seeds) {
@@ -142,6 +147,50 @@ func TestAgentMakesAsManyChoicesWhateverTheX(t *testing.T) {
 	if total.Casts != 0 || total.RefusedCasts != 0 || total.UnpayableChoices != seeds*sim.ChooseTries {
 		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d; want none cast, none refused and %d dropped",
 			seeds, total.Casts, total.RefusedCasts, total.UnpayableChoices, seeds*sim.ChooseTries)
+	}
+}
+
+// deathWind returns Death Wind, a spell with {X} that must have a target.
+func deathWind() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: "Death Wind", ManaCost: model.ManaCost{X: 1, Symbols: model.Mana{model.ColorBlack: 1}}, Types: model.NewTypeSet(model.CardTypeInstant),
+		Oracle: "Target creature gets -X/-X until end of turn.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+			func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -ctx.X(), Toughness: -ctx.X()}}}})
+			})}},
+	})
+}
+
+// TestAgentDividesDamage checks that player 0, who has Shatterskull Smashing in hand with six Mountains, casts it in every game with targets and a division
+// the game accepts (601.2d): between two creatures of player 1 in some games, and with no target when no creature is on the battlefield (115.6).
+func TestAgentDividesDamage(t *testing.T) {
+	t.Parallel()
+
+	for name, theirs := range map[string][]string{"two_creatures": {"Grizzly Bears", "Grizzly Bears"}, "nothing_to_target": nil} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			seeds := agentSeeds()
+			s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(6, "Mountain")...), owned(1, theirs...))...)
+			s.Players[0].Hand = []string{"Shatterskull Smashing"}
+			g := agentGame(t, s)
+			cast := castAction(t, g, "Shatterskull Smashing")
+
+			var total sim.Stats
+			between := 0 // the casts that divide between the two
+			for seed := range uint64(seeds) {
+				clone := g.Clone()
+				total.Add(sim.CastOnce(clone, seed, cast))
+				if stack := clone.Stack(); len(stack) == 1 && len(clone.Targets(stack[0])) == 2 {
+					between++
+				}
+			}
+			if total.Casts != seeds || total.RefusedCasts != 0 || (between > 0) != (len(theirs) > 1) {
+				t.Errorf("over %d seeds: casts = %d, refused = %d, dividing between two = %d, refusing %v; want all cast, none refused, dividing between two if there are two",
+					seeds, total.Casts, total.RefusedCasts, between, total.FirstRefusal)
+			}
+		})
 	}
 }
 

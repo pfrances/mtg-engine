@@ -52,8 +52,8 @@ func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) 
 func (g *targetingPort) ChosenTargets(id model.ObjectID) [][]model.Target {
 	return g.objects.Object(id).Cast().Targets
 }
-func (g *targetingPort) SetChosen(id model.ObjectID, modes []int, targets [][]model.Target) {
-	g.objects.SetChoices(id, modes, targets)
+func (g *targetingPort) SetChosen(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
+	g.objects.SetChoices(id, modes, targets, division)
 }
 func (g *targetingPort) ChosenModes(id model.ObjectID) []int {
 	return g.objects.Object(id).Cast().Modes

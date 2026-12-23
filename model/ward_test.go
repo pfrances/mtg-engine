@@ -30,7 +30,7 @@ func TestRule107_1b_WardAsksForNoLifeForANegativeNumber(t *testing.T) {
 			if len(triggered) != 1 {
 				t.Fatalf("len(Triggers()) = %d, want 1", len(triggered))
 			}
-			triggered[0].Effect().Resolve(ctx, []int{0}, nil)
+			triggered[0].Effect().Resolve(ctx, []int{0}, nil, nil)
 			if want := []string{"player 1 may pay 0 life"}; !slices.Equal(ctx.actions, want) {
 				t.Errorf("ward did %q, want %q", ctx.actions, want)
 			}
@@ -72,7 +72,7 @@ func TestRule702_21a_WardCountersUnlessTheOpponentPays(t *testing.T) {
 
 			ctx := &recordingCtx{objects: objects, pays: tc.pays}
 			for _, triggering := range ward.Triggers(ctx, model.Batch{Events: []model.Event{model.BecameTarget{Object: tc.target, Of: tc.of}}}) {
-				triggering.Effect().Resolve(ctx, []int{0}, [][]model.Target{})
+				triggering.Effect().Resolve(ctx, []int{0}, [][]model.Target{}, nil)
 			}
 			if !slices.Equal(ctx.actions, tc.want) {
 				t.Errorf("ward did %q, want %q", ctx.actions, tc.want)

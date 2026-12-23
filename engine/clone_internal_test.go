@@ -152,6 +152,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	g := mustCloningGame(t, chooser)
 	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
 	mustDivideTwoAttackersDamage(t, mustCloningGame(t, chooser))
+	smashing := mustCloningGame(t, chooser)
+	mustDivideDamage(t, smashing)
+	chooser.compare(smashing, "a spell that divides its damage is on the stack")
 	emblem := mustCloningGame(t, chooser)
 	mustGetAnEmblem(t, emblem)
 	chooser.compare(emblem, "a player has an emblem")
@@ -179,6 +182,21 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 		if _, ok := chooser.fields[field]; !ok {
 			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
 		}
+	}
+}
+
+// mustDivideDamage has player 0 cast Shatterskull Smashing, its damage divided between two creatures.
+func mustDivideDamage(t *testing.T, g *Game) {
+	t.Helper()
+
+	first, second := PutOntoBattlefield(g, 1, "Grizzly Bears"), PutOntoBattlefield(g, 1, "Grizzly Bears")
+	card := PutInHand(g, 0, "Shatterskull Smashing")[0]
+	for range 4 {
+		AddMana(g, 0, model.ColorRed)
+	}
+	choices := CastChoices{X: 2, Targets: [][]model.Target{{{Object: first}, {Object: second}}}, Division: [][]int{{1, 1}}}
+	if err := g.CastSpell(0, card, choices); err != nil {
+		t.Fatalf("CastSpell(Shatterskull Smashing) returned unexpected error: %v", err)
 	}
 }
 
@@ -355,6 +373,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"triggering.Triggered.triggering":            "what the triggering determined, as it triggered",
 	"objects.CastRecord.Modes":                   "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Targets":                 "chosen as the spell was cast, read-only then ([objects.CastRecord])",
+	"objects.CastRecord.Division":                "announced as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Paid":                    "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Replacements":            "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
 	"engine.spellCast.spell":                     "what the spell was as it became cast",

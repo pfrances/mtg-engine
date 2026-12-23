@@ -8,17 +8,21 @@ import (
 // Effect is what a spell or ability does as it resolves (608.2c, 609.1): the instructions of a spell ability (113.3a), or the effect of a triggered ability (113.3c),
 // with the targets they are about (115.1) and, for a modal one, its modes (700.2). What of it is chosen as it is put on the stack is its [Announcement].
 //
-// [Do], [On] and [OnTwo] build it, and [Choose], [ChooseOne] and [ChooseUpToOne] a modal one. Its zero value, which does nothing, isn't one.
+// [Do], [On], [OnTwo] and [OnDivided] build it, and [Choose], [ChooseOne] and [ChooseUpToOne] a modal one. Its zero value, which does nothing, isn't one.
 // The functions it is built from keep no state of their own and are deterministic, as every game shares them and a resolution can be run again:
 // the choices they have players make go through the [Ctx].
 type Effect struct {
 	announcement Announcement
-	resolve      []func(ctx Ctx, legal [][]Target) // for each mode, given the legal targets of each of its instances of the word "target"
-	reflexive    []Effect                          // the effects of the reflexive triggered abilities it can create, or what they are checked by
-	err          error                             // why it isn't an effect, if it isn't
+	resolve      []resolveMode // for each mode
+	reflexive    []Effect      // the effects of the reflexive triggered abilities it can create, or what they are checked by
+	err          error         // why it isn't an effect, if it isn't
 }
 
-// Announcement is what the controller of a spell or ability chooses as they put it on the stack (601.2b-c, 602.2b, 603.3c-d).
+// resolveMode is what a mode does as it resolves, given the legal targets of each of its instances of the word "target" and, for one that divides,
+// what each of them receives (608.2b).
+type resolveMode func(ctx Ctx, legal [][]Target, division [][]int)
+
+// Announcement is what the controller of a spell or ability chooses as they put it on the stack (601.2b-d, 602.2b, 603.3c-d).
 // What isn't modal has one mode, which is chosen. Its slices are shared, so read-only.
 type Announcement struct {
 	Modal        bool // it is modal (700.2)
@@ -59,7 +63,7 @@ func Do(instructions func(Ctx)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect(func(ctx Ctx, _ [][]Target) { instructions(ctx) })
+	return newEffect(func(ctx Ctx, _ [][]Target, _ [][]int) { instructions(ctx) })
 }
 
 // DoThat returns what [WheneverThat] is given for an effect that targets nothing.
@@ -77,7 +81,7 @@ func On[R any](t Targets[R], instructions func(ctx Ctx, legal []R)) Effect {
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect(func(ctx Ctx, legal [][]Target) { instructions(ctx, t.of(legal[0])) }, t.instance)
+	return newEffect(func(ctx Ctx, legal [][]Target, _ [][]int) { instructions(ctx, t.of(legal[0])) }, t.instance)
 }
 
 // OnTwo is [On] for two instances of the word "target". The same object or player can be chosen for both (115.3).
@@ -85,7 +89,26 @@ func OnTwo[R, S any](first Targets[R], second Targets[S], instructions func(ctx 
 	if instructions == nil {
 		return Effect{err: errNoInstructions}
 	}
-	return newEffect(func(ctx Ctx, legal [][]Target) { instructions(ctx, first.of(legal[0]), second.of(legal[1])) }, first.instance, second.instance)
+	return newEffect(func(ctx Ctx, legal [][]Target, _ [][]int) { instructions(ctx, first.of(legal[0]), second.of(legal[1])) }, first.instance, second.instance)
+}
+
+// OnDivided is what a spell or ability does to the targets of one instance of the word "target" among which it divides an amount, "deals X damage divided
+// as you choose among up to two target creatures": the player announces the division as they announce the targets, at least 1 for each (601.2d),
+// and the instructions are given the share of each legal one, the others' going to none (608.2b).
+func OnDivided[R any, N Number](amount N, t Targets[R], instructions func(ctx Ctx, shares []Share[R])) Effect {
+	if instructions == nil {
+		return Effect{err: errNoInstructions}
+	}
+	divided := countOf(amount)
+	t.instance.amount = &divided
+	return newEffect(func(ctx Ctx, legal [][]Target, division [][]int) {
+		targets := t.of(legal[0])
+		shares := make([]Share[R], len(targets))
+		for i, to := range targets {
+			shares[i] = Share[R]{To: to, Amount: division[0][i]}
+		}
+		instructions(ctx, shares)
+	}, t.instance)
 }
 
 // Mode is one of the options of a modal spell or ability (700.2): its text, as printed, and its effect.
@@ -139,19 +162,24 @@ func (e Effect) MoreThanOnce() Effect {
 // Announcement returns what is chosen as the spell or ability is put on the stack.
 func (e Effect) Announcement() Announcement { return e.announcement }
 
-// Resolve has the modes chosen, by index and in order, have their effect, given the legal targets of each of their instances of the word "target", in order (608.2b-c).
-func (e Effect) Resolve(ctx Ctx, modes []int, legal [][]Target) {
+// Resolve has the modes chosen, by index and in order, have their effect, given the legal targets of each of their instances of the word "target", in order (608.2b-c),
+// and division, what each legal target of an instance receives of what is divided among them (601.2d); division is nil if nothing is divided.
+func (e Effect) Resolve(ctx Ctx, modes []int, legal [][]Target, division [][]int) {
 	for _, m := range modes {
 		n := len(e.announcement.Modes[m].Targets)
-		e.resolve[m](ctx, legal[:n])
+		var shares [][]int
+		if division != nil {
+			shares, division = division[:n], division[n:]
+		}
+		e.resolve[m](ctx, legal[:n], shares)
 		legal = legal[n:]
 	}
 }
 
-func newEffect(resolve func(ctx Ctx, legal [][]Target), targets ...TargetInstance) Effect {
+func newEffect(resolve resolveMode, targets ...TargetInstance) Effect {
 	return Effect{
 		announcement: NotModal(targets...),
-		resolve:      []func(Ctx, [][]Target){resolve},
+		resolve:      []resolveMode{resolve},
 	}
 }
 

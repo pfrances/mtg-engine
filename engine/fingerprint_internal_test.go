@@ -56,7 +56,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Announcement":         "Modal MoreThanOnce Modes least most",
 	"model.count":                "fixed -of", // as Number: see writtenWhen
 	"model.AnnouncedMode":        "Text Targets",
-	"model.TargetInstance":       "AnyOf least most",
+	"model.TargetInstance":       "AnyOf least most amount",
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
@@ -68,7 +68,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
-	"objects.CastRecord":      "Modes Targets X AlternativeCost Paid LifeSymbols Replacements",
+	"objects.CastRecord":      "Modes Targets Division X AlternativeCost Paid LifeSymbols Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",

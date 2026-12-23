@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
 )
 
@@ -216,14 +217,17 @@ func (g *Game) Answer(chosen []int) error {
 	return nil
 }
 
-// legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and for a rule that depends on the game, which a choice alone can't tell,
-// the division of combat damage (702.19b), and the damage a shield prevents, no more of one than its amount (615.7).
+// legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and the rule of what is chosen for, if it has one:
+// the division of combat damage (702.19b), the division among targets (601.2d), and the damage a shield prevents, no more of one than its amount (615.7).
 func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 	if !choosing.Legal(c, chosen) {
 		return false
 	}
 	if c.Purpose.Action == model.ActionPreventDamage {
 		return legalPrevention(c, chosen)
+	}
+	if c.Purpose.Action == model.ActionDivide {
+		return targeting.LegalDivision(c, chosen)
 	}
 	return c.Purpose.Action != model.ActionAssignDamage || g.combat.LegalDivision((*combatPort)(g), c, chosen)
 }
