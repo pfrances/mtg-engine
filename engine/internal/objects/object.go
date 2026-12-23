@@ -100,7 +100,9 @@ type Object struct {
 	tapped bool
 	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
 	loyaltyActivatedTurn int
-	damage               int // the damage marked on it (120.3e), until the cleanup step (120.6)
+	// discardedTurn is the turn in which the card was discarded (701.9a), for the object the discard made (400.7); 0 for any other.
+	discardedTurn int
+	damage        int // the damage marked on it (120.3e), until the cleanup step (120.6)
 	// deathtouched reports whether a source with deathtouch has dealt it damage since state-based actions were last checked (704.5h).
 	deathtouched bool
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).

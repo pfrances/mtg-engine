@@ -65,6 +65,8 @@ func All() []*model.OracleCard {
 		deliriumSkeins(),
 		thrillOfPossibility(),
 		seismicAssault(),
+		chameleonMasterOfDisguise(),
+		actOfTreason(),
 	}
 }
 
@@ -859,5 +861,40 @@ func seismicAssault() *model.OracleCard {
 				ctx.Damage(ctx.Source(), 2, targets...)
 			}),
 		}},
+	})
+}
+
+func chameleonMasterOfDisguise() *model.OracleCard {
+	const name = "Chameleon, Master of Disguise"
+	return model.Permanent(model.CopiableValues{
+		Name:       name,
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Shapeshifter", "Villain"),
+		Power:      2,
+		Toughness:  3,
+		Oracle:     "You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.\nMayhem {2}{U} (You may cast this card from your graveyard for {2}{U} if you discarded it this turn. Timing rules still apply.)",
+		Abilities: []model.Ability{model.MayEnterAsCopy(
+			"You may have Chameleon enter as a copy of a creature you control, except his name is Chameleon, Master of Disguise.",
+			model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}, func(v *model.CopiableValues) { v.Name = name }, // 707.9b
+		)},
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Mayhem(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2}})}},
+	})
+}
+
+func actOfTreason() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Act of Treason",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.GainControl{}}})
+				ctx.Untap(targets...)
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}})
+			})},
+		},
 	})
 }

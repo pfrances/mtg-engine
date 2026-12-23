@@ -20,3 +20,7 @@ func (g *discardingPort) Random() *rand.Rand       { return g.rng }
 func (g *discardingPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
+func (g *discardingPort) Number() int { return g.turn.Number() }
+func (g *discardingPort) MarkDiscarded(id model.ObjectID, turn int) {
+	g.objects.MarkDiscarded(id, turn)
+}

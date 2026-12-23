@@ -387,6 +387,20 @@ func TestRule118_9_APermissionUsingACostItsFaceDoesntHaveIsRejected(t *testing.T
 	}
 }
 
+// TestRule702_187b_NoPermissionUsesTheMayhemCost checks 702.187b: mayhem asks more of the casting than its cost, so no permission uses the cost alone.
+func TestRule702_187b_NoPermissionUsesTheMayhemCost(t *testing.T) {
+	t.Parallel()
+
+	card := model.Permanent(model.CopiableValues{
+		Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Own: model.CastRules{Permissions: []model.CastPermission{model.Mayhem(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindMayhem)}},
+	})
+
+	if err := card.Check(); err == nil {
+		t.Error("Check() = nil, want an error")
+	}
+}
+
 // TestCheckReportsTheErrorsOfTheCardsCombined checks (issue 356) that a card built from two others is rejected if either was built badly.
 func TestCheckReportsTheErrorsOfTheCardsCombined(t *testing.T) {
 	t.Parallel()

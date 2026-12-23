@@ -87,7 +87,7 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 			return errors.New("an alternative cost that is none") // 118.9
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
-		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindWithoutPayingManaCost:
+		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindWithoutPayingManaCost:
 			kinds = append(kinds, a.kind)
 		}
 	}
@@ -549,8 +549,8 @@ func (p CastPermission) checkCost() error {
 	case !p.Using.keyword():
 		return errors.New("a permission using an alternative cost no keyword names") // 702.185a, 702.146b
 	case !p.Using.usable():
-		// TODO(#185): casting a card using the cost of its disturb ability, which also casts it transformed.
-		return errors.New("a permission using disturb, whose ability also casts the card transformed, which the engine can't use apart from it") // 702.146a, 712.8d
+		// TODO(#185): casting a card using the cost of its disturb ability, which also casts it transformed. Nor is its mayhem ability's used, which also asks that it was discarded.
+		return fmt.Errorf("a permission using a %s cost, whose ability does more than set it, which the engine can't use apart from it", p.Using) // 702.146a, 702.187b, 712.8d
 	case p.Transformed:
 		// TODO(#185): casting a card transformed using an alternative cost it names.
 		return errors.New("a permission to cast the card transformed using an alternative cost, which the engine can't") // 712.8a, 712.8d

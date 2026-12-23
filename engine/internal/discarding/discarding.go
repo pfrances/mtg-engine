@@ -16,15 +16,23 @@ import (
 // cardDiscarding is what discarding cards asks (701.9a).
 type cardDiscarding interface {
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
+	Number() int                               // the turn's
+	MarkDiscarded(id model.ObjectID, turn int) // of the card the discard made
 }
 
-// Cards has the cards, each in its owner's hand, discarded at once (608.2f): put into their graveyards (701.9a). It returns what was discarded.
+// Cards has the cards, each in its owner's hand, discarded at once (608.2f): put into their graveyards (701.9a). Each card the discard makes is marked with the turn,
+// which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
 func Cards(g cardDiscarding, ids ...model.ObjectID) []model.LeftZone {
 	moves := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
 		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
 	}
-	return g.MoveAll(moves)
+	discarded := g.MoveAll(moves)
+	turn := g.Number()
+	for _, id := range model.Became(discarded) {
+		g.MarkDiscarded(id, turn)
+	}
+	return discarded
 }
 
 // choosingCards is what a player's choosing the cards they discard asks (701.9b).

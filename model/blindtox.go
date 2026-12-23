@@ -34,7 +34,7 @@ func (k AlternativeCostKind) sampleTypes() []TypeLine {
 	switch k {
 	case AlternativeCostKindBestow:
 		return []TypeLine{bestowedTypeLine()}
-	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
 	return cardTypeLines()
 }

@@ -148,3 +148,12 @@ func TestRule118_9_ACostFromAnotherEffectIsReadFromTheSpell(t *testing.T) {
 		})
 	}
 }
+
+// TestRule702_187b_TheMayhemCostIsNamedMayhem checks 702.187b: the alternative cost of the ability is its mayhem cost.
+func TestRule702_187b_TheMayhemCostIsNamedMayhem(t *testing.T) {
+	t.Parallel()
+
+	if got := model.AlternativeCostKindMayhem.String(); got != "mayhem" {
+		t.Errorf("String() = %q, want %q", got, "mayhem")
+	}
+}

@@ -299,7 +299,7 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 // A deck that gets another partly wired card, or a card of a deck that becomes one, is a fault until it is named here.
 // The decks drawn from the catalog hold them too (see drawnPartlyWired).
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Berserk", "Bolas's Citadel", "Chameleon, Master of Disguise", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
+	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
 	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage", "Liliana, the Last Hope",
 	"Silver Surfer, Galactus's Herald", "Turn to Frog",
 }
