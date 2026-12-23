@@ -186,7 +186,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 
 	g := mustNewGameInMainPhase(t)
 	healer := mustCastDef(t, g, healerDef(), model.ColorGreen)
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
+	mustCastWithManaInPool(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 	passAll(g)
 	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")
 

@@ -309,7 +309,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 	for _, chooser := range []engine.Chooser{picker{pick: func(*engine.Game, engine.Choice) []int { return []int{1} }}, waiter{}} {
 		g := mustNewGameInMainPhaseWith(t, chooser)
 		engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest", "Swamp", "Plains", "Mountain")
-		mustCastWithFloatingMana(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
+		mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
 		passAll(g)
 		if want == "" {
 			want = summary(g)

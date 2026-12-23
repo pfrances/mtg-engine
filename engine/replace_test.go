@@ -11,14 +11,14 @@ import (
 )
 
 const (
-	testLeyline    = "Test Leyline"
-	testUnexiler   = "Test Unexiler"
-	testUsurper    = "Test Usurper"
-	testGatekeeper = "Test Gatekeeper"
-	testTapland    = "Test Tapland"
-	testExiler     = "Test Exiler"
-	testWrath      = "Test Wrath"
-	testHtarw      = "Test Htarw"
+	testLeyline            = "Test Leyline"
+	testUnexiler           = "Test Unexiler"
+	testUsurper            = "Test Usurper"
+	testGatekeeper         = "Test Gatekeeper"
+	testTapland            = "Test Tapland"
+	testExiler             = "Test Exiler"
+	testDestroyAll         = "Test Destroy All"
+	testDestroyAllReversed = "Test Destroy All Reversed"
 
 	leylineOfTheVoidName = "Leyline of the Void"
 	dauthiVoidwalkerName = "Dauthi Voidwalker"
@@ -170,9 +170,9 @@ func exiler() *model.OracleCard {
 	})
 }
 
-// wrath is a test sorcery that destroys all nonland permanents at once (608.2f), the one moved first being the one that entered the battlefield first,
+// destroyAll is a test sorcery that destroys all nonland permanents at once (608.2f), the one moved first being the one that entered the battlefield first,
 // or last if reversed, so that a test sees that the order of the moves of one event changes nothing.
-func wrath(name string, reversed bool) *model.OracleCard {
+func destroyAll(name string, reversed bool) *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{Name: name,
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
@@ -190,7 +190,7 @@ func wrath(name string, reversed bool) *model.OracleCard {
 func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
-	cfg := engine.Config{Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), dauthiVoidwalker(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), wrath(testWrath, false), wrath(testHtarw, true)), Chooser: chooser}
+	cfg := engine.Config{Catalog: mustCatalog(t, leyline(), leylineOfTheVoid(), dauthiVoidwalker(), unexiler(), usurper(), gatekeeper(), tapland(), exiler(), destroyAll(testDestroyAll, false), destroyAll(testDestroyAllReversed, true)), Chooser: chooser}
 	decks := make([]engine.Deck, 4)
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
@@ -368,7 +368,7 @@ func TestRule614_1c_ALandThatEntersTappedEntersTapped(t *testing.T) {
 func TestRule608_2f_TheReplacementsOfAnEventAreThoseOfTheGameBeforeIt(t *testing.T) {
 	t.Parallel()
 
-	for _, spell := range []string{testWrath, testHtarw} {
+	for _, spell := range []string{testDestroyAll, testDestroyAllReversed} {
 		t.Run("Exiler and bears/"+spell, func(t *testing.T) {
 			t.Parallel()
 

@@ -42,7 +42,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			name: "a_creature_on_a_spell",
 			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
-				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
@@ -54,7 +54,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
 				engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
 				return g.Graveyard(0)[0], engine.CastChoices{}
 			},
@@ -91,7 +91,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			name: "x_for_a_cost_without_x_on_a_spell",
 			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
-				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
 				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
 			},
@@ -312,7 +312,7 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 				AlternativeCosts: []model.AlternativeCost{model.WithoutPayingManaCost()},
 			})))
 			if tc.onASpell {
-				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 			}
 			id := g.Graveyard(0)[0]
 
@@ -353,7 +353,7 @@ func TestTheRefusalToBeginIsTheOneOfTheStageFurthestAlong(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+			mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 			for _, name := range tc.rules {
 				engine.PutOntoBattlefield(g, 1, name)
 			}

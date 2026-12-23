@@ -160,7 +160,7 @@ func TestRule113_6m_AbilityFunctionsInTheGraveyard(t *testing.T) {
 	}
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g) // proliferate
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: only the Voidwing Hybrid in the graveyard triggers", got)
@@ -358,7 +358,7 @@ func TestRule701_34a_ProliferatingIsSeenOnceDone(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.GivePoisonCounters(g, 1, 1)
 
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 
 	if got := len(g.Stack()); got != 1 {
@@ -450,7 +450,7 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 
 			g := newGame(t)
 			engine.PutOntoBattlefield(g, 0, "Titan")
-			mustCastWithFloatingMana(t, g, 0, test.cast, model.ColorGreen, model.ColorGreen)
+			mustCastWithManaInPool(t, g, 0, test.cast, model.ColorGreen, model.ColorGreen)
 
 			if got := len(g.Stack()) - 1; got != test.want {
 				t.Errorf("abilities on the stack above %s = %d, want %d", test.cast, got, test.want)
@@ -464,7 +464,7 @@ func TestRule113_6_AbilityFunctionsInTheZonesItsTextSays(t *testing.T) {
 		engine.PutOntoBattlefield(g, 0, "Emissary")
 		engine.ExilePermanent(g, engine.PutOntoBattlefield(g, 0, "Emissary"))
 		engine.PutInHand(g, 0, "Emissary")
-		mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
+		mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 
 		if got := len(g.Stack()) - 1; got != 2 {
 			t.Errorf("abilities on the stack above the spell = %d, want 2", got)
@@ -568,20 +568,20 @@ func TestRule109_1_WhatAnObjectIs(t *testing.T) {
 
 	engine.PutOntoBattlefield(g, 0, "Targeted")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 	if ability.Kind != model.ObjectKindAbility || ability.Controller != 0 || ability.ManaValue() != 0 {
 		t.Errorf("ability = kind %v, controller %d, mana value %d, want an ability player 0 controls, of mana value 0", ability.Kind, ability.Controller, ability.ManaValue())
 	}
 	passAll(g)
 
-	stolen := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
-	engine.PutCounters(g, stolen, model.CounterKindPlusOnePlusOne, 2)
+	taken := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	engine.PutCounters(g, taken, model.CounterKindPlusOnePlusOne, 2)
 	token := engine.PutTokenOntoBattlefield(g, 1, "Grizzly Bears")
 	gone := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.ExilePermanent(g, gone)
 	inGraveyard := g.Graveyard(0)[0] // the Probe
-	ids = []model.ObjectID{stolen, token, gone, inGraveyard, 0, 9999, -1}
+	ids = []model.ObjectID{taken, token, gone, inGraveyard, 0, 9999, -1}
 	mustCastWith(t, g, 0, "Look", engine.CastChoices{})
 	passAll(g)
 
@@ -665,7 +665,7 @@ func TestRule107_1b_ActionsLeaveTheGameSound(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	id := engine.PutOntoBattlefield(g, 0, "Reckless")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 	hand := len(g.Hand(0))
 

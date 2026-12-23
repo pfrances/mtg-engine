@@ -680,7 +680,7 @@ func TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone(t *testing.T) 
 	}})
 	engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest")
 
-	mustCastWithFloatingMana(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	if len(asked) != 1 || len(asked[0].Options) < 2 || asked[0].Least != 0 || asked[0].Most != 1 {

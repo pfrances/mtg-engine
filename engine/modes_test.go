@@ -348,15 +348,15 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 func TestRule608_2c_WhatHappenedThisWay(t *testing.T) {
 	t.Parallel()
 
-	wrath := instant("Wrath", model.Do(func(ctx model.Ctx) {
+	destroyAll := instant("Destroy All", model.Do(func(ctx model.Ctx) {
 		ctx.Draw(len(ctx.Destroy(ctx.Permanents(model.ObjectFilter{})...)), ctx.You())
 		ctx.GainLife(ctx.LoseLife(2, ctx.Opponents()...), ctx.You())
 	}))
-	g := mustNewMainPhaseWith(t, nil, wrath)
+	g := mustNewMainPhaseWith(t, nil, destroyAll)
 	engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Wrath", engine.CastChoices{})
+	mustCastWith(t, g, 0, "Destroy All", engine.CastChoices{})
 	hand := len(g.Hand(0))
 
 	passAll(g)

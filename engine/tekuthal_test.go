@@ -63,7 +63,7 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
-	mustCastWithFloatingMana(t, g, 1, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 1, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 2, model.StepEnd)
 

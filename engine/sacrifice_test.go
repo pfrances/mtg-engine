@@ -18,7 +18,7 @@ func TestVraskasFallHasEachOpponentSacrificeACreatureOrPlaneswalkerAndPoisonsThe
 	engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	giant := engine.PutOntoBattlefield(g, 2, "Hill Giant")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
@@ -46,7 +46,7 @@ func TestRule701_21a_DefaultChooserSacrificesTheOldestPermanent(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 
@@ -124,7 +124,7 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 	}
 	g.PassPriority() // player 0
 	g.PassPriority() // player 1
-	mustCastWithFloatingMana(t, g, 2, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 2, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 

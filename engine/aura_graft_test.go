@@ -124,7 +124,7 @@ func TestRule611_2b_AuraGraftMovesControlMagicOffKelloggAndTheEffectDoesNotBegin
 	for range 5 {
 		treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 	}
-	mustStealWithKellogg(t, g, kellogg, treasures, bears)
+	mustGainControlWithKellogg(t, g, kellogg, treasures, bears)
 	controlMagic := engine.PutOntoBattlefield(g, 1, "Control Magic")
 	mustAttach(t, g, controlMagic, kellogg)
 	if !controls(g, 1, bears) || !controls(g, 1, kellogg) {

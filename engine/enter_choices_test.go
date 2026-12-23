@@ -106,7 +106,7 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 			engine.PutOnTopOfLibrary(g, 0, "Breeding Pool", "Island")
 			life := g.Life(0)
 
-			mustCastWithFloatingMana(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
+			mustCastWithManaInPool(t, g, 0, tc.spell, model.ColorGreen, model.ColorGreen)
 			passAll(g)
 
 			lands := g.Permanents(0)

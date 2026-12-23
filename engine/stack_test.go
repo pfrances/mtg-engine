@@ -14,7 +14,7 @@ func TestRule608_3a_PermanentSpellResolvesOntoTheBattlefield(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
 
 	passAll(g)
 
@@ -36,7 +36,7 @@ func TestRule117_3b_ActivePlayerReceivesPriorityAfterResolution(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	g.PassPriority() // player 0
 	g.PassPriority() // player 1
-	mustCastWithFloatingMana(t, g, 2, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 2, "Opt", model.ColorBlue)
 
 	passAll(g) // players 2, 3, 0 and 1
 
@@ -53,8 +53,8 @@ func TestRule405_5_LastInFirstOut(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 
 	passAll(g)
 
@@ -82,7 +82,7 @@ func TestRule608_2n_InstantsAndSorceriesGoToTheGraveyard(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			mustCastWithFloatingMana(t, g, 0, tc.card, model.ColorBlue)
+			mustCastWithManaInPool(t, g, 0, tc.card, model.ColorBlue)
 
 			passAll(g)
 
@@ -103,7 +103,7 @@ func TestRule500_5_ManaStaysInThePoolThroughAResolution(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.AddMana(g, 0, model.ColorGreen)
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 
 	passAll(g) // Opt resolves
 
@@ -121,8 +121,8 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 	passAll(g) // Opt resolves
 
 	g.PassPriority() // player 0

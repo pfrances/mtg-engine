@@ -22,7 +22,7 @@ const (
 func mustCastInstant(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 }
 
 // docentWithTwoWizards puts Docent of Perfection onto the battlefield with two Wizards, so that the next Wizard it creates has it transform.

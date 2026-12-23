@@ -14,7 +14,7 @@ func TestRule302_1_CreatureSpellResolvesOntoTheBattlefield(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Grizzly Bears", model.ColorGreen, model.ColorBlue)
 
 	passAll(g)
 
@@ -97,7 +97,7 @@ func mustCastCreature(t *testing.T, g *engine.Game, name string) model.ObjectID 
 	t.Helper()
 
 	p := g.ActivePlayer()
-	mustCastWithFloatingMana(t, g, p, name, model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, p, name, model.ColorGreen, model.ColorGreen)
 	passAll(g)
 	permanents := g.Permanents(p)
 	if len(permanents) == 0 || g.Name(permanents[len(permanents)-1]) != name {

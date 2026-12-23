@@ -17,7 +17,7 @@ func TestRule608_2c_InstantFollowsItsInstructionsThenGoesToTheGraveyard(t *testi
 	g := mustNewGameInMainPhase(t)
 	engine.GivePoisonCounters(g, 1, 1)
 	hand := len(g.Hand(0))
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 
 	passAll(g)
 

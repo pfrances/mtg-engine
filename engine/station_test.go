@@ -60,7 +60,7 @@ func TestRule702_184a_StationIsActivatedAsASorceryWithAnotherUntappedCreatureYou
 			t.Errorf("ActivateAbility(station) tapping %s error = %v, want %v", name, err, engine.ErrIllegalPaid)
 		}
 	}
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 	if err := activateStation(g, 0, frigate, bears); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(station) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
 	}

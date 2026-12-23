@@ -68,7 +68,7 @@ func TestRule500_2_AStepDoesntEndAsTheStackBecomesEmpty(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 
 	passAll(g) // Opt resolves
 

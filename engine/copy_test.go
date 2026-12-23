@@ -37,7 +37,7 @@ func copyChooser(of *model.ObjectID) picker {
 func mustEnterChameleon(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 	permanents := g.Permanents(0)
 	return permanents[len(permanents)-1]
@@ -200,7 +200,7 @@ func TestRule616_1b_TheCopyIsChosenAmongTheCreaturesOfThePlayerItEntersUnder(t *
 	engine.PutOntoBattlefield(g, 0, bearsName)
 	elves := engine.PutOntoBattlefield(g, 1, "Llanowar Elves")
 
-	mustCastWithFloatingMana(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 
 	if len(asked) != 1 || asked[0].Player != 1 {

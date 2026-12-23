@@ -336,8 +336,8 @@ func mustPlayIsland(t *testing.T, g *engine.Game) model.ObjectID {
 	return id
 }
 
-// mustCastWithFloatingMana puts the card in the player's hand and the mana in their pool, then has them cast it.
-func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p model.PlayerID, name string, mana ...model.Color) {
+// mustCastWithManaInPool puts the card in the player's hand and the mana in their pool, then has them cast it.
+func mustCastWithManaInPool(t *testing.T, g *engine.Game, p model.PlayerID, name string, mana ...model.Color) {
 	t.Helper()
 
 	mustCastWith(t, g, p, name, engine.CastChoices{}, mana...)

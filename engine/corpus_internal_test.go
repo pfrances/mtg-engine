@@ -555,9 +555,9 @@ func combatStates(t *testing.T) []state {
 	add("removed from combat", removed)
 
 	// A planeswalker another player than the defending one controls, and a planeswalker that left: neither is attacked anymore (506.4c).
-	stolen := g.Clone()
-	Create(stolen, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
-	add("an attacked planeswalker stolen", stolen)
+	taken := g.Clone()
+	Create(taken, walker, 2, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
+	add("an attacked planeswalker stolen", taken)
 
 	// Attackers, blockers and an attacked planeswalker that stopped being what they were, before the game settles (506.4).
 	stopped := g.Clone()

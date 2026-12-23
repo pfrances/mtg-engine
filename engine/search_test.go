@@ -56,7 +56,7 @@ func TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed(t *testing.T) {
 	g := mustNewGameOfForestsInMainPhase(t)
 	engine.PutOnTopOfLibrary(g, 0, "Swamp", "Forest")
 
-	mustCastWithFloatingMana(t, g, 0, "Farseek", model.ColorGreen, model.ColorGreen)
+	mustCastWithManaInPool(t, g, 0, "Farseek", model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	lands := g.Permanents(0)
@@ -80,7 +80,7 @@ func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testin
 			g := mustNewGameInMainPhase(t) // a library of Islands
 			engine.PutOnTopOfLibrary(g, 0, "Forest", "Island")
 
-			mustCastWithFloatingMana(t, g, 0, card, model.ColorGreen, model.ColorGreen)
+			mustCastWithManaInPool(t, g, 0, card, model.ColorGreen, model.ColorGreen)
 			passAll(g)
 
 			lands := g.Permanents(0)
@@ -107,7 +107,7 @@ func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Island")
 	before := g.LibrarySize(0)
 
-	mustCastWithFloatingMana(t, g, 0, "Demonic Tutor", model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Demonic Tutor", model.ColorBlack, model.ColorBlack)
 	passAll(g)
 
 	if got := names(g, g.Hand(0)); !slices.Contains(got, "Sol Ring") {

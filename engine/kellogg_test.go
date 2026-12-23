@@ -37,8 +37,8 @@ func activateKellogg(g *engine.Game, kellogg, target model.ObjectID, paid []mode
 	return g.ActivateAbility(0, kellogg, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(target)), Paid: paid})
 }
 
-// mustStealWithKellogg has player 0 activate Kellogg's ability by sacrificing the five Treasures, and the ability resolve.
-func mustStealWithKellogg(t *testing.T, g *engine.Game, kellogg model.ObjectID, tokens []model.ObjectID, target model.ObjectID) {
+// mustGainControlWithKellogg has player 0 activate Kellogg's ability by sacrificing the five Treasures, and the ability resolve.
+func mustGainControlWithKellogg(t *testing.T, g *engine.Game, kellogg model.ObjectID, tokens []model.ObjectID, target model.ObjectID) {
 	t.Helper()
 
 	if err := activateKellogg(g, kellogg, target, tokens); err != nil {
@@ -50,8 +50,8 @@ func mustStealWithKellogg(t *testing.T, g *engine.Game, kellogg model.ObjectID, 
 	}
 }
 
-// killWithHeartlessAct has player 0 cast Heartless Act on the permanent, without letting it resolve.
-func killWithHeartlessAct(t *testing.T, g *engine.Game, target model.ObjectID) {
+// destroyWithHeartlessAct has player 0 cast Heartless Act on the permanent, without letting it resolve.
+func destroyWithHeartlessAct(t *testing.T, g *engine.Game, target model.ObjectID) {
 	t.Helper()
 
 	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(target))}, model.ColorBlack, model.ColorBlack)
@@ -130,7 +130,7 @@ func TestRule602_5d_KelloggCanBeActivatedOnlyAsASorcery(t *testing.T) {
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
 	engine.PutInHand(g, 0, "Heartless Act")
-	killWithHeartlessAct(t, g, bears)
+	destroyWithHeartlessAct(t, g, bears)
 	if err := activateKellogg(g, kellogg, bears, tokens); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Kellogg, 0) with a spell on the stack error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
@@ -153,7 +153,7 @@ func TestRule302_6_ACreatureKelloggGainsIsSummoningSick(t *testing.T) {
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 	mustReachDeclareAttackers(t, g)
 
 	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}})
@@ -169,9 +169,9 @@ func TestRule611_2b_ControlEndsTheMomentKelloggLeavesTheBattlefield(t *testing.T
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
 	engine.PutInHand(g, 0, "Heartless Act")
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 
-	killWithHeartlessAct(t, g, kellogg)
+	destroyWithHeartlessAct(t, g, kellogg)
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears while Kellogg is still there", permanentNames(g, 0))
 	}
@@ -191,7 +191,7 @@ func TestRule611_2b_ControlEndsTheMomentKelloggChangesController(t *testing.T) {
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if !controls(g, 0, bears) {
 		t.Fatalf("Permanents(0) = %q, want Grizzly Bears still stolen on the next turn", permanentNames(g, 0))
@@ -227,17 +227,17 @@ func TestRule611_2b_AnEffectThatEndsEndsTheOneWhoseConditionItMadeTrue(t *testin
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	kellogg := engine.PutOntoBattlefield(g, 1, kelloggName)
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
-	for _, steal := range []struct{ source, target model.ObjectID }{{kellogg, copyOfKellogg}, {copyOfKellogg, bears}} {
+	for _, gain := range []struct{ source, target model.ObjectID }{{kellogg, copyOfKellogg}, {copyOfKellogg, bears}} {
 		var treasures []model.ObjectID
 		for range 5 {
 			treasures = append(treasures, engine.PutTokenOntoBattlefield(g, 1, treasureName))
 		}
-		if err := g.ActivateAbility(1, steal.source, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(steal.target)), Paid: treasures}); err != nil {
-			t.Fatalf("ActivateAbility(1, %s) returned unexpected error: %v", g.Name(steal.source), err)
+		if err := g.ActivateAbility(1, gain.source, kelloggGainsControl, engine.CastChoices{Targets: oneEach(model.TargetObject(gain.target)), Paid: treasures}); err != nil {
+			t.Fatalf("ActivateAbility(1, %s) returned unexpected error: %v", g.Name(gain.source), err)
 		}
 		mustResolveStack(t, g)
-		if !controls(g, 1, steal.target) {
-			t.Fatalf("Permanents(1) = %q, want %s stolen", permanentNames(g, 1), g.Name(steal.target))
+		if !controls(g, 1, gain.target) {
+			t.Fatalf("Permanents(1) = %q, want %s stolen", permanentNames(g, 1), g.Name(gain.target))
 		}
 	}
 
@@ -253,7 +253,7 @@ func TestRule611_2b_ControlLastsAsLongAsKelloggStays(t *testing.T) {
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
@@ -268,7 +268,7 @@ func TestRule613_7_AControlEffectThatBeganLaterWinsOverKelloggs(t *testing.T) {
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 	castActOfTreason(t, g, 1, bears)
@@ -291,11 +291,11 @@ func TestRule506_4_ACreatureThatLeavesKelloggsControlLeavesCombat(t *testing.T) 
 	g, kellogg, tokens, _ := newKelloggGame(t, 5)
 	culler := engine.PutOntoBattlefield(g, 1, "Timeline Culler")
 	engine.PutInHand(g, 0, "Heartless Act")
-	mustStealWithKellogg(t, g, kellogg, tokens, culler)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, culler)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: culler, Defender: 1})
 
-	killWithHeartlessAct(t, g, kellogg)
+	destroyWithHeartlessAct(t, g, kellogg)
 	passAll(g)
 	if !controls(g, 1, culler) {
 		t.Fatalf("Permanents(1) = %q, want Timeline Culler back with player 1", permanentNames(g, 1))
@@ -317,7 +317,7 @@ func TestRule611_2b_ControlIsNotGainedIfKelloggIsGoneAsTheAbilityResolves(t *tes
 	if err := activateKellogg(g, kellogg, bears, tokens); err != nil {
 		t.Fatalf("ActivateAbility(0, Kellogg, 0) returned unexpected error: %v", err)
 	}
-	killWithHeartlessAct(t, g, kellogg)
+	destroyWithHeartlessAct(t, g, kellogg)
 
 	passAll(g) // Heartless Act resolves
 	passAll(g) // the ability resolves

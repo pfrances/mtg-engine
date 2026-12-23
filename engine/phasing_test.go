@@ -159,7 +159,7 @@ func TestRule702_26f_ForAsLongAsYouControlEndsAsThePermanentPhasesOut(t *testing
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 
 	mustPhaseOut(t, g, kellogg)
 	if !controls(g, 1, bears) {
@@ -434,7 +434,7 @@ func TestRule702_26d_PhasingInUnderTheEffectThatGaveItIsNoChangeOfControl(t *tes
 	t.Parallel()
 
 	g, kellogg, tokens, bears := newKelloggGame(t, 5)
-	mustStealWithKellogg(t, g, kellogg, tokens, bears)
+	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 	mustPhaseOut(t, g, bears)
 
 	mustPassUntil(t, g, 3, model.StepUpkeep)

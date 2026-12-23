@@ -183,7 +183,7 @@ func TestVeneratedRotpriestTriggersOnSpellsOnly(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 	engine.PutOntoBattlefield(g, 0, "Pointer")
 
-	mustCastWithFloatingMana(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
+	mustCastWithManaInPool(t, g, 0, "Steady Progress", model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 	if got, want := names(g, g.Stack()), []string{"Pointer"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q, targeting the Rotpriest", got, want)
@@ -214,7 +214,7 @@ func TestVraskasFallSacrificesAtOnceThenPoisons(t *testing.T) {
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Watcher")
 	engine.PutOntoBattlefield(g, 2, "Watcher")
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastWithManaInPool(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 
 	passAll(g)
 

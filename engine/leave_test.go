@@ -464,7 +464,7 @@ func TestRule800_4a_ALoneOwnedPermanentLeavesUnderTheResolutionEffectThatEndsWit
 		for range 5 {
 			tokens = append(tokens, engine.PutTokenOntoBattlefield(g, 0, treasureName))
 		}
-		mustStealWithKellogg(t, g, kellogg, tokens, bears)
+		mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 		engine.PerformStateBasedActions(g) // the sacrificed Treasures cease to exist (704.5d)
 		engine.SetLife(g, 0, 0)
 		engine.PerformStateBasedActions(g)

@@ -49,12 +49,12 @@ func TestRule506_4c_AnAttackedPlaneswalkerThatChangedControllersIsNotAttackedWhe
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	g.PassPriority() // player 1, who attacked, passes priority to player 2
-	stealWithCharm(t, g, 2, walker)
+	gainControlWithCharm(t, g, 2, walker)
 	resolveStack(t, g)
 	for p, ok := g.PriorityPlayer(); ok && p != 0; p, ok = g.PriorityPlayer() {
 		g.PassPriority() // until player 0 has priority: the step ends only when all pass in a row
 	}
-	stealWithCharm(t, g, 0, walker)
+	gainControlWithCharm(t, g, 0, walker)
 	resolveStack(t, g)
 	if !controls(g, 0, walker) {
 		t.Fatalf("Permanents(0) = %q, want Grist, the Plague Swarm back under its first controller", permanentNames(g, 0))

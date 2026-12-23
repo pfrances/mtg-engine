@@ -136,7 +136,7 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithManaInPool(t, g, 0, "Sol Ring", model.ColorColorless)
 	passAll(g) // Sol Ring resolves
 	solRing := mustFindPermanent(t, g, 0, "Sol Ring")
 
