@@ -159,6 +159,7 @@ func generatedNames() []string {
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
+		"Lost in Space",
 		"Loyal Sentry",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
@@ -1496,6 +1497,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Add {G}."}, true
+	case "Lost in Space":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lost in Space",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Target artifact or creature's owner puts it on their choice of the top or bottom of their library. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"}, true
 	case "Loyal Sentry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Sentry",
@@ -3558,6 +3565,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Llanowar Elves"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Lost in Space":
+		return printed{
+			Name: "Lost in Space", Layout: "normal",
+			Faces:         []string{"Lost in Space"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Surveil"},
 		}, true
 	case "Loyal Sentry":
 		return printed{

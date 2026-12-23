@@ -96,4 +96,6 @@ const (
 	ActionPreventDamage
 	// ActionChoosePlayer is the controller of a resolving spell or ability choosing the player who makes a choice required of one who has left the game (800.4g).
 	ActionChoosePlayer
+	// ActionChooseLibraryPosition is choosing where in a library a card is put (608.2d, 401.4): each option is an [OptionKindLibraryPosition].
+	ActionChooseLibraryPosition
 )

@@ -20,16 +20,17 @@ type OptionKind = choosing.OptionKind
 
 // The kinds of option.
 const (
-	OptionKindObject    = choosing.OptionKindObject
-	OptionKindPlayer    = choosing.OptionKindPlayer
-	OptionKindNumber    = choosing.OptionKindNumber
-	OptionKindColor     = choosing.OptionKindColor
-	OptionKindCounter   = choosing.OptionKindCounter // one counter, of those on an object
-	OptionKindText      = choosing.OptionKindText
-	OptionKindMana      = choosing.OptionKindMana      // one mana of a pool
-	OptionKindTriggered = choosing.OptionKindTriggered // a triggered ability that waits to be put on the stack
-	OptionKindDo        = choosing.OptionKindDo        // doing what a player may do
-	OptionKindForm      = choosing.OptionKindForm      // a form a card may be cast in: Form is which, Text the name it has in it
+	OptionKindObject          = choosing.OptionKindObject
+	OptionKindPlayer          = choosing.OptionKindPlayer
+	OptionKindNumber          = choosing.OptionKindNumber
+	OptionKindColor           = choosing.OptionKindColor
+	OptionKindCounter         = choosing.OptionKindCounter // one counter, of those on an object
+	OptionKindText            = choosing.OptionKindText
+	OptionKindMana            = choosing.OptionKindMana            // one mana of a pool
+	OptionKindTriggered       = choosing.OptionKindTriggered       // a triggered ability that waits to be put on the stack
+	OptionKindDo              = choosing.OptionKindDo              // doing what a player may do
+	OptionKindForm            = choosing.OptionKindForm            // a form a card may be cast in: Form is which, Text the name it has in it
+	OptionKindLibraryPosition = choosing.OptionKindLibraryPosition // a position in a library a card is put at: Number is which
 )
 
 // choose returns the options the player chooses, in the order chosen; the engine's only way to have a choice made of a [Choice].

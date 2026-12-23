@@ -130,6 +130,8 @@ type Ctx interface {
 	LookAtTop(p PlayerID, n int) []ObjectID
 	// PutBackInAnyOrder has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
 	PutBackInAnyOrder(p PlayerID, n int)
+	// ChooseLibraryPosition has the player choose where in a library a card is put, among the positions the text offers (608.2d): "their choice of the top or bottom of their library".
+	ChooseLibraryPosition(p PlayerID, among ...LibraryPosition) LibraryPosition
 	// PutIntoLibrary puts the cards into their owners' libraries at once, as how says (401.4, 401.7, 608.2f), and returns what happened; an ability isn't one that can be.
 	PutIntoLibrary(how LibraryPlacement, ids ...ObjectID) []LeftZone
 	// PutIntoHand puts the cards into their owners' hands (402.1); an ability isn't one that can be.

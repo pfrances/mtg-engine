@@ -3,6 +3,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/model"
 )
@@ -20,6 +21,16 @@ func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
 	}
 	top := r.g.objects.TopOf(p, n)
 	r.g.objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
+}
+
+// ChooseLibraryPosition has the player choose among the positions (608.2d). The position is the top if the player can't be asked.
+func (r *resolution) ChooseLibraryPosition(p model.PlayerID, among ...model.LibraryPosition) model.LibraryPosition {
+	var options []Option
+	for _, at := range among {
+		options = append(options, Option{Kind: OptionKindLibraryPosition, Number: int(at)})
+	}
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: model.Purpose{Action: model.ActionChooseLibraryPosition}, Options: options, Least: 1, Most: 1}))
+	return model.LibraryPosition(o.Number)
 }
 
 // PutIntoLibrary puts the cards that exist into their owners' libraries at once (401.4). Unless the order is random, each owner orders theirs, owners in APNAP order (101.4).

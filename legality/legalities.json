@@ -1509,6 +1509,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Lost in Space": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Loyal Sentry": {
 		"commander": "legal",
 		"legacy": "legal",
