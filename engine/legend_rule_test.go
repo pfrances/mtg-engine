@@ -62,6 +62,36 @@ func TestRule704_5j_TheChoiceIsTheirs(t *testing.T) {
 	}
 }
 
+// TestRule704_5j_AllOfThreeAreOneChoice checks 704.5j: of three legendary permanents with the same name, the player chooses one once, and the other two go to the graveyard.
+func TestRule704_5j_AllOfThreeAreOneChoice(t *testing.T) {
+	t.Parallel()
+
+	var keep model.ObjectID
+	choices := 0
+	keeping := keepChooser(&keep)
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionKeepLegendary {
+			choices++
+		}
+		return keeping.pick(g, c)
+	}})
+	first := engine.PutOntoBattlefield(g, 0, tobias)
+	engine.Simultaneously(g, func() {
+		engine.PutOntoBattlefield(g, 0, tobias)
+		engine.PutOntoBattlefield(g, 0, tobias)
+	})
+	keep = first
+
+	passAll(g)
+
+	if got := g.Permanents(0); !slices.Equal(got, []model.ObjectID{first}) {
+		t.Errorf("Permanents(0) = %v, want only %d, the one chosen", got, first)
+	}
+	if choices != 1 {
+		t.Errorf("asked %d times which to keep, want once", choices)
+	}
+}
+
 // TestRule704_5j_PermanentsOfDifferentPlayersStay checks 704.5j: the rule counts what one player controls, so two with the same name under two players both stay.
 func TestRule704_5j_PermanentsOfDifferentPlayersStay(t *testing.T) {
 	t.Parallel()

@@ -14,6 +14,14 @@ func All() []*model.OracleCard {
 		basicLand("Forest", model.Mana{model.ColorGreen: 1}, "({T}: Add {G}.)"),
 		vanillaCreature("Grizzly Bears", "Bear", model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}}, 2, 2),
 		vanillaCreature("Hill Giant", "Giant", model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}}, 3, 3),
+		creature("Typhoid Rats", "Rat", model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, 1, 1, model.KeywordDeathtouch,
+			"Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"),
+		darksteelMyr(),
+		tobiasAndrion(),
+		zulaportCutthroat(),
+		gloriousAnthem(),
+		controlMagic(),
+		turnToFrog(),
 		embraceOblivion(),
 		supernaturalStamina(),
 	}
@@ -41,6 +49,109 @@ func vanillaCreature(name, subtype string, cost model.ManaCost, power, toughness
 		Power:     power,
 		Toughness: toughness,
 	})
+}
+
+// creature returns the creature card of the name that has the keyword and no other ability.
+func creature(name, subtype string, cost model.ManaCost, power, toughness int, keyword model.Keyword, oracle string) *model.OracleCard {
+	c := model.CopiableValues{
+		Name:      name,
+		ManaCost:  cost,
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf(subtype),
+		Power:     power,
+		Toughness: toughness,
+		Keywords:  model.NewKeywordSet(keyword),
+		Oracle:    oracle,
+	}
+	return model.Permanent(c)
+}
+
+func darksteelMyr() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Darksteel Myr",
+		ManaCost:  model.ManaCost{Generic: 3},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Myr"),
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordIndestructible),
+		Oracle:    "Indestructible (Damage and effects that say \"destroy\" don't destroy this creature. If its toughness is 0 or less, it still dies.)",
+	})
+}
+
+func tobiasAndrion() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Tobias Andrion",
+		ManaCost:   model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Advisor"),
+		Power:      4,
+		Toughness:  4,
+	})
+}
+
+func zulaportCutthroat() *model.OracleCard {
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Zulaport Cutthroat",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Rogue", "Ally"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Dies(model.A(yours)), model.Do(func(ctx model.Ctx) {
+				ctx.LoseLife(1, ctx.Opponents()...)
+				ctx.GainLife(1, ctx.You())
+			})).Paragraph(1),
+		},
+	})
+}
+
+func gloriousAnthem() *model.OracleCard {
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Glorious Anthem",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Creatures you control get +1/+1.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: yours}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}},
+		},
+	})
+}
+
+func controlMagic() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Control Magic",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 2}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf("Aura"),
+		Oracle:   "Enchant creature\nYou control enchanted creature.",
+		Enchant:  model.EnchantCreature(),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: []model.Mod{model.GainControl{}}}},
+		},
+	})
+}
+
+func turnToFrog() *model.OracleCard {
+	return model.PartlyWired(model.Instant(model.CopiableValues{
+		Name:     "Turn to Frog",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
+					model.SetCreatureTypes{Types: model.ListOf("Frog")},
+					model.LoseAll{},
+					model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
+				}})
+			})},
+		},
+	}), "the blue color it gives: the engine has no effect that changes a color (105.3, 613.1e, #136)")
 }
 
 func embraceOblivion() *model.OracleCard {

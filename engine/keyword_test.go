@@ -624,3 +624,27 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 		t.Errorf("Life(1) before the second combat damage step = %d, want 38", got)
 	}
 }
+
+// TestRule704_5h_DeathtouchDamageCountsOnlyAtTheNextCheck checks 704.5h, 702.12b: player 0's Darksteel Myr, 1/2 under their Glorious Anthem, takes 1 damage from a Typhoid Rats
+// and is indestructible as state-based actions are checked. Turn to Frog then takes indestructible from it; no deathtouch damage was dealt to it since, and 1 damage isn't
+// lethal for a 2/2, so it stays.
+func TestRule704_5h_DeathtouchDamageCountsOnlyAtTheNextCheck(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
+	myr := engine.PutOntoBattlefield(g, 0, "Darksteel Myr")
+	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: myr, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: myr})
+	mustDealCombatDamage(t, g)
+
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(myr))}, model.ColorBlue, model.ColorColorless)
+	mustResolveStack(t, g)
+
+	if !controls(g, 0, myr) {
+		t.Errorf("Permanents(0) = %q, want the Darksteel Myr: its deathtouch damage was checked before it lost indestructible", permanentNames(g, 0))
+	}
+}

@@ -483,3 +483,20 @@ func TestRule800_4c_AnAuraAndTheCreatureItGaveAreBothExiledAsTheEffectThatGaveTh
 		t.Errorf("Exile() = %q, want Control Magic and Grizzly Bears", got)
 	}
 }
+
+// TestRule800_4c_ACreatureGivenToAnotherPlayerAfterItsDefaultControllerLeftIsNotExiled checks 800.4c, 613.1b, 613.7: player 1's Grizzly Bears entered under player 0, and player 2's
+// Control Magic takes them. Player 0 leaves; player 1's Control Magic then takes them from player 2. No effect ended and player 1 is in the game, so the Bears are not exiled.
+func TestRule800_4c_ACreatureGivenToAnotherPlayerAfterItsDefaultControllerLeftIsNotExiled(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameOfThreePlayersInMainPhase(t)
+	bears := engine.PutOntoBattlefieldOwnedBy(g, 1, 0, "Grizzly Bears")
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 2, "Control Magic"), bears)
+	mustLose(t, g, 0)
+
+	mustAttach(t, g, engine.PutOntoBattlefield(g, 1, "Control Magic"), bears)
+
+	if !controls(g, 1, bears) {
+		t.Errorf("Permanents(1) = %q, Exile() = %q, want the Grizzly Bears with player 1", permanentNames(g, 1), names(g, g.Exile()))
+	}
+}

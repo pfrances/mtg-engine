@@ -154,6 +154,26 @@ func TestRule707_12_APermanentIsNotCopiedAsACardIs(t *testing.T) {
 	}
 }
 
+// TestRule707_12_ASpellIsNotCopiedAsACardIs checks 707.12, 707.10: asked to copy a card that is a spell on the stack, as it would a card in another zone, an effect makes no copy.
+func TestRule707_12_ASpellIsNotCopiedAsACardIs(t *testing.T) {
+	t.Parallel()
+
+	var copied model.ObjectID
+	copier := instant("Copy Me", model.Do(func(ctx model.Ctx) {
+		copied = ctx.CopyCard(ctx.Source())
+	}))
+	cfg, decks := testConfig(t, copier)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+
+	mustCastWith(t, g, 0, "Copy Me", engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if copied != 0 {
+		t.Errorf("CopyCard of the resolving spell = %d, want 0", copied)
+	}
+}
+
 // TestShikoTargetsOnlyANonlandCardWithManaValueThreeOrLess checks Shiko's text: Rout, whose mana value is 5, and an Island are no targets, so nothing is exiled or copied.
 func TestShikoTargetsOnlyANonlandCardWithManaValueThreeOrLess(t *testing.T) {
 	t.Parallel()
