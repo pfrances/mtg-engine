@@ -256,6 +256,7 @@ func generatedNames() []string {
 		"Thalia, Guardian of Thraben",
 		"The Ninth Doctor",
 		"Thought Vessel",
+		"Thoughtseize",
 		"Three Visits",
 		"Thrill of Possibility",
 		"Thrummingbird",
@@ -2267,6 +2268,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You have no maximum hand size.\n{T}: Add {C}."}, true
+	case "Thoughtseize":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thoughtseize",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target player reveals their hand. You choose a nonland card from it. That player discards that card. You lose 2 life."}, true
 	case "Three Visits":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Three Visits",
@@ -4327,6 +4334,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Thought Vessel", Layout: "normal",
 			Faces:     []string{"Thought Vessel"},
 			ManaValue: 2,
+		}, true
+	case "Thoughtseize":
+		return printed{
+			Name: "Thoughtseize", Layout: "normal",
+			Faces:         []string{"Thoughtseize"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Three Visits":
 		return printed{

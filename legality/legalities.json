@@ -2479,6 +2479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Thoughtseize": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Three Visits": {
 		"commander": "legal",
 		"legacy": "legal",

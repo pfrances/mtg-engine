@@ -143,6 +143,6 @@ func All() []*model.OracleCard {
 		serraInquisitors(),
 		swampMosquito(),
 		carefulStudy(), mindRot(), burningInquiry(), windfall(), deliriumSkeins(),
-		thrillOfPossibility(), seismicAssault(),
+		thrillOfPossibility(), seismicAssault(), thoughtseize(),
 	}
 }
