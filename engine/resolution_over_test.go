@@ -1,0 +1,138 @@
+package engine_test
+
+import (
+	"reflect"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing checks what [model.Ctx] promises (#415): every method of a Ctx a card keeps after the resolution, those of its View included,
+// changes nothing, asks no player anything and returns nothing of the game. Each is called with what it would act on: a creature of each tapped status, one with counters,
+// an Aura that another creature could be attached to, a card in the hand and one in the graveyard, poison counters to proliferate,
+// and Matoya, Archon Elder, whose ability would trigger on a scry or a surveil.
+func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) {
+	t.Parallel()
+
+	const tapped, bears, magic, matoyaID = 1, 2, 3, 4
+	draws := model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })
+	matoya := model.Permanent(model.CopiableValues{Name: "Matoya, Archon Elder", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 4,
+		Abilities: []model.Ability{model.Whenever(model.Scry(model.You()), draws), model.Whenever(model.Surveil(model.You()), draws)}})
+	var kept model.Ctx
+	var triggerReflexive func(model.Ctx)
+	probe := model.Sorcery(model.CopiableValues{Name: "Probe", Types: model.NewTypeSet(model.CardTypeSorcery),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Reflexive(func(trigger func(model.Ctx)) model.Effect {
+			return model.Do(func(ctx model.Ctx) { kept, triggerReflexive = ctx, trigger })
+		}, "When you do", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))}}})
+	var asked int
+	chooser := picker{pick: func(*engine.Game, engine.Choice) []int {
+		asked++
+		return nil
+	}}
+	start := startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Tapped: true},
+		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1)},
+		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: tapped},
+		engine.Permanent{Card: "Matoya, Archon Elder", Owner: 0, EnteredUnder: 0},
+	)
+	start.Players[0].Graveyard = []string{"Grizzly Bears"}
+	start.Players[0].Hand = []string{"Forest", "Grizzly Bears"}
+	start.Players[0].Counters = model.CountersOf(model.CounterKindPoison, 1)
+	// Unreplayable, so that the Ctx kept is the game's own: an act done again from the game last kept would have Probe keep the one of that other game.
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe, matoya), Chooser: chooser, Unreplayable: true}, start)
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	passAll(g)
+	if kept == nil {
+		t.Fatal("Probe didn't resolve")
+	}
+
+	ids := append(append(g.Hand(0), g.Graveyard(0)...), tapped, bears, magic, matoyaID)
+	before, askedBefore := g.Fingerprint(), asked
+	triggerReflexive(kept)
+	ctx := reflect.ValueOf(&kept).Elem()
+	for i := range ctx.Type().NumMethod() {
+		method := ctx.Type().Method(i)
+		for _, id := range ids {
+			args := mustCtxArguments(t, method.Type, id, bears)
+			results := ctx.Method(i).Call(args)
+			for _, result := range results {
+				if !saysNothing(method.Name, result) {
+					t.Errorf("%s(%v) = %v, want nothing", method.Name, args, result)
+				}
+			}
+		}
+		if g.Fingerprint() != before || asked != askedBefore {
+			t.Fatalf("%s changed the game, or asked a player a choice (%d asked, want %d)", method.Name, asked, askedBefore)
+		}
+	}
+}
+
+// saysNothing reports whether the result of the method says nothing of the game: it is zero, or it is what the method answers of its own resolution or arguments.
+func saysNothing(method string, result reflect.Value) bool {
+	switch method {
+	case "You", "Source", "X", "Paid":
+		return true // the resolution's own
+	case "ChooseNumber":
+		return result.Int() == 1 // the least asked
+	}
+	if result.Kind() == reflect.Slice {
+		return result.Len() == 0
+	}
+	return result.IsZero()
+}
+
+// mustCtxArguments returns arguments for a method of Ctx that would have it act in the game: the first object is id, alone in a list of objects, as a lone one needs no ordering, and any other one the creature.
+func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.ObjectID) []reflect.Value {
+	t.Helper()
+
+	token := model.Permanent(model.CopiableValues{Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
+	values := []any{
+		model.PlayerID(0),
+		1,
+		id,
+		model.Purpose{},
+		model.ObjectFilter{},
+		model.CounterKindPoison,
+		model.UntilEndOfTurn,
+		model.Continuous{Objects: model.TheseObjects{creature}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}},
+		model.ReflexiveTriggering{},
+		model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {})),
+		model.ManaCost{},
+		model.Entering{},
+		model.Numbers{},
+		token,
+		[]model.ObjectID{id},
+		[]model.PlayerID{0, 1},
+		[]model.Recipient{model.RecipientPlayer(1), model.RecipientObject(creature)},
+		[]string{"one", "another"},
+	}
+	var args []reflect.Value
+	objects := 0
+	for i := range method.NumIn() {
+		in, variadic := method.In(i), method.IsVariadic() && i == method.NumIn()-1
+		var arg reflect.Value
+		for _, v := range values {
+			if reflect.TypeOf(v) == in {
+				arg = reflect.ValueOf(v)
+			}
+		}
+		if !arg.IsValid() {
+			t.Fatalf("mustCtxArguments has no value of type %v: add one", in)
+		}
+		if in == reflect.TypeFor[model.ObjectID]() {
+			if objects > 0 {
+				arg = reflect.ValueOf(creature)
+			}
+			objects++
+		}
+		if variadic {
+			for j := range arg.Len() {
+				args = append(args, arg.Index(j))
+			}
+			continue
+		}
+		args = append(args, arg)
+	}
+	return args
+}

@@ -49,6 +49,9 @@ func (r *resolution) freeCast(id model.ObjectID, values model.Numbers) *rules.Ru
 
 // PutOnBottom puts the cards on the bottom of their owners' libraries at once, in a random order (401.4), one owner's cards after another's.
 func (r *resolution) PutOnBottom(ids ...model.ObjectID) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
 	r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 	ms := make([]objects.ZoneChange, len(ids))
@@ -60,7 +63,7 @@ func (r *resolution) PutOnBottom(ids ...model.ObjectID) []model.LeftZone {
 
 // CopyCard creates a copy of the card in the zone it is in (707.12), and returns it for the effect to cast (608.2g).
 func (r *resolution) CopyCard(id model.ObjectID) model.ObjectID {
-	if !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
+	if r.over || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return 0
 	}
 	return zonechange.CopyCard((*zoneChangesPort)(r.g), id)

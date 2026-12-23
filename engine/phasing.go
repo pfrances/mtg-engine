@@ -12,4 +12,9 @@ func (g *Game) IsPhasedOut(id model.ObjectID) bool {
 }
 
 // PhaseOut has the permanents among the objects phase out at once (702.26b); see [phasing.PhaseOut].
-func (r *resolution) PhaseOut(ids ...model.ObjectID) { phasing.PhaseOut((*phasingPort)(r.g), ids) }
+func (r *resolution) PhaseOut(ids ...model.ObjectID) {
+	if r.over {
+		return
+	}
+	phasing.PhaseOut((*phasingPort)(r.g), ids)
+}

@@ -31,6 +31,8 @@ type view struct {
 	// It is also the card a player casts as the spell it would be, as its targets are chosen (601.3e).
 	// Its characteristics, if nil, are those of its state, computed as they are first read.
 	asIf *layers.Row
+	// over is, for the view of a resolution, whether it is over ([resolution.end]): the view then sees nothing of the game.
+	over bool
 }
 
 var _ model.View = (*view)(nil)
@@ -86,15 +88,27 @@ func (v *view) You() model.PlayerID    { return v.you }
 func (v *view) Source() model.ObjectID { return v.source }
 func (v *view) X() int                 { return v.x }
 func (v *view) SpellsCast(p model.PlayerID) int {
-	if !v.g.players.IsPlayer(p) {
+	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
 	return v.g.spellCasting.spellsCast(p)
 }
 
-func (v *view) Paid() []model.ObjectID              { return slices.Clone(v.paid) }
-func (v *view) Life(p model.PlayerID) int           { return v.g.Life(p) }
-func (v *view) PoisonCounters(p model.PlayerID) int { return v.g.PoisonCounters(p) }
+func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
+
+func (v *view) Life(p model.PlayerID) int {
+	if v.over {
+		return 0
+	}
+	return v.g.Life(p)
+}
+
+func (v *view) PoisonCounters(p model.PlayerID) int {
+	if v.over {
+		return 0
+	}
+	return v.g.PoisonCounters(p)
+}
 
 func (v *view) Permanents(f model.ObjectFilter) []model.ObjectID {
 	return v.matching(v.g.objects.Battlefield(), &f)
@@ -103,7 +117,7 @@ func (v *view) Permanents(f model.ObjectFilter) []model.ObjectID {
 // CanBeAttached reads the table while the layers apply (see [view.table]): the attachment and the permanent as the layers have made them so far, "you" in the enchant ability being
 // the controller the table gives the attachment, or its owner's state if it is no permanent. What isn't a row of the table isn't on the battlefield, and can't be enchanted.
 func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
-	if !v.g.objects.Known(attachment) {
+	if v.over || !v.g.objects.Known(attachment) {
 		return false
 	}
 	if v.table == nil {
@@ -150,7 +164,7 @@ func (v *view) matching(ids []model.ObjectID, f *model.ObjectFilter) []model.Obj
 }
 
 func (v *view) Object(id model.ObjectID) model.Object {
-	if !v.g.objects.Known(id) {
+	if v.over || !v.g.objects.Known(id) {
 		return model.Object{}
 	}
 	if v.asIf != nil && v.asIf.ID == id {
@@ -192,11 +206,18 @@ func (v *view) Opponents() []model.PlayerID {
 	return slices.DeleteFunc(v.Players(), func(p model.PlayerID) bool { return p == v.you })
 }
 
-func (v *view) Players() []model.PlayerID { return v.g.players.InAPNAPOrder(v.g.turn.Active()) }
+func (v *view) Players() []model.PlayerID {
+	if v.over {
+		return nil
+	}
+	return v.g.players.InAPNAPOrder(v.g.turn.Active())
+}
 
-func (v *view) InGame(p model.PlayerID) bool { return v.g.players.InGame(p) }
+func (v *view) InGame(p model.PlayerID) bool { return !v.over && v.g.players.InGame(p) }
 
 // resolution is a spell or ability of a card of a [Catalog] resolving: every action goes through the engine's own path for it.
+// Once it is over, a card that kept it acts on nothing and sees nothing of the game: each method says so for itself, or through the one it does everything by
+// ([resolution.choose], [resolution.move], [resolution.together], [resolution.each]) or reads the game by ([view.Object]).
 type resolution struct {
 	view
 
@@ -205,10 +226,8 @@ type resolution struct {
 
 var _ model.Ctx = (*resolution)(nil)
 
-// end ends the resolution: a card that kept it acts on nothing and sees nothing from then on, a game without players or objects.
-func (r *resolution) end() {
-	r.g = &Game{objects: objects.NewTable(0), chooser: DefaultChooser{}}
-}
+// end ends the resolution: it is over from then on.
+func (r *resolution) end() { r.over = true }
 
 func (r *resolution) Choose(p model.PlayerID, purpose model.Purpose, among []model.ObjectID) (chosen model.ObjectID, ok bool) {
 	return choosing.First(r.ChooseSome(p, purpose, 1, 1, among))
@@ -279,7 +298,7 @@ func (r *resolution) MayPay(p model.PlayerID, purpose model.Purpose) bool {
 
 // choose returns the options the player chooses, or for one who has left the game the player the controller chooses (800.4g); none if the ID is no player's.
 func (r *resolution) choose(p model.PlayerID, c Choice) []Option {
-	if !r.g.players.IsPlayer(p) {
+	if r.over || !r.g.players.IsPlayer(p) {
 		return nil
 	}
 	c.Player, c.Object = p, r.object
@@ -298,6 +317,9 @@ func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.ObjectID {
+	if r.over {
+		return nil
+	}
 	if token.Check() != nil {
 		return nil
 	}
@@ -314,6 +336,9 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.Object
 }
 
 func (r *resolution) Damage(source model.ObjectID, n int, to ...model.Recipient) {
+	if r.over {
+		return
+	}
 	var dealt []model.ProposedDamage
 	for _, t := range to {
 		p, toPlayer := t.Player()
@@ -332,6 +357,9 @@ func (r *resolution) Untap(ids ...model.ObjectID) { r.tapOrUntap(ids, false) } /
 // tapOrUntap taps or untaps the permanents among the objects, all at once (608.2f): only an untapped permanent can be tapped, and only a tapped one untapped (701.26a-b),
 // so one that is already as wanted is left as it is, with no change to start a generation.
 func (r *resolution) tapOrUntap(ids []model.ObjectID, tapped bool) {
+	if r.over {
+		return
+	}
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))
 	for _, id := range ids {
@@ -342,14 +370,23 @@ func (r *resolution) tapOrUntap(ids []model.ObjectID, tapped bool) {
 }
 
 func (r *resolution) Create(until model.Duration, c model.Continuous) {
+	if r.over {
+		return
+	}
 	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...model.ObjectID) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	return r.g.permanents.Destroy((*permanentsPort)(r.g), ids...)
 }
 
 func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	var drawn []model.LeftZone
 	for _, p := range r.g.players.APNAP(r.g.turn.Active(), players) {
 		for _, q := range players {
@@ -396,6 +433,9 @@ func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 }
 
 func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model.PlayerID) {
+	if r.over {
+		return
+	}
 	if !counters.IsKind(kind) {
 		return
 	}
@@ -453,16 +493,30 @@ func (r *resolution) LoseLife(n int, players ...model.PlayerID) int {
 }
 
 func (r *resolution) MayPayLife(p model.PlayerID, n int) bool {
+	if r.over {
+		return false
+	}
 	return paying.MayPayLife((*payingPort)(r.g), p, n, r.object)
 }
 
 func (r *resolution) MayPayMana(p model.PlayerID, cost model.ManaCost) bool {
+	if r.over {
+		return false
+	}
 	return paying.MayPayMana((*payingPort)(r.g), p, cost, r.object)
 }
 
-func (r *resolution) Proliferate() { counters.Proliferate((*countersPort)(r.g), r.you, r.object) }
+func (r *resolution) Proliferate() {
+	if r.over {
+		return
+	}
+	counters.Proliferate((*countersPort)(r.g), r.you, r.object)
+}
 
 func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
+	if r.over {
+		return
+	}
 	if !counters.IsKind(kind) {
 		return
 	}
@@ -482,6 +536,9 @@ func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.Obj
 // those that read a permanent as it would exist, as Master Biomancer's reads whether it would be a creature, don't see what an effect of a type, Liliana, Death's Majesty's,
 // makes it; all she puts onto the battlefield are creature cards already.
 func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectID) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	under := func(model.ObjectID) model.PlayerID { return r.you }
 	switch control := how.Under.(type) {
 	case model.ControlOf:
@@ -517,6 +574,9 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 }
 
 func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []model.ObjectID {
+	if r.over {
+		return nil
+	}
 	if !r.g.players.InGame(p) {
 		return nil // their library left the game with them (800.4a)
 	}
@@ -547,10 +607,16 @@ func (r *resolution) SacrificeChosen(n int, f model.ObjectFilter, players ...mod
 }
 
 func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
+	if r.over {
+		return
+	}
 	r.g.triggers.TriggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
 }
 
 func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
+	if r.over {
+		return
+	}
 	r.g.triggers.CreateDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
@@ -559,6 +625,9 @@ func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.
 // move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zonechange.MoveAll]), and returns what happened: where each really went,
 // as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
 func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone {
+	if r.over {
+		return nil
+	}
 	var moved []model.LeftZone
 	var ms []objects.ZoneChange
 	r.g.batch.Begin() // the abilities ceasing to exist and the moves are one event
@@ -580,6 +649,9 @@ func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.Ob
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:
 // as many times as it is given an object, which can be a target twice (115.3).
 func (r *resolution) together(ids []model.ObjectID, act func(model.ObjectID)) {
+	if r.over {
+		return
+	}
 	r.g.batch.Begin()
 	for _, id := range ids {
 		if r.g.objects.Exists(id) {
@@ -615,6 +687,9 @@ func (r *resolution) inPlayersOrder(ids []model.ObjectID, playerOf func(model.Ob
 
 // each does the action to all the players still in the game at once (608.2f), as one event, as many times as it is given a player.
 func (r *resolution) each(players []model.PlayerID, act func(model.PlayerID)) {
+	if r.over {
+		return
+	}
 	r.g.batch.Begin()
 	for _, p := range players {
 		if r.g.players.InGame(p) {
