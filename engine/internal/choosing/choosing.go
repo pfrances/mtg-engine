@@ -78,6 +78,12 @@ type Options struct {
 	// Of the permanents to tap, it has those with which they could pay the whole cost now, with the value of X in their choices: the mana of the one tapped can't pay the rest,
 	// and it has none when they can't pay the cost at all. What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
 	Paid []model.ObjectID
+	// X are the values of X, ascending, that the rules about casting allow (601.3a) and that the player can pay now, with their mana abilities too (601.2g-h),
+	// counted as engine.Action.Payable counts them, so without those the game can't undo: every value they can announce (601.2b, 107.3a), with no gap filled,
+	// as one may be payable where a smaller one isn't. A spell with {X} cast without paying it lists 0 alone (107.3b). It is empty for what has no X,
+	// and when they can pay none. X life lists a value for each life they can pay, however many. As engine.Action.Payable is, they are computed before any mode or target is chosen,
+	// though these may change the total cost (601.2f); engine.Game.CastCost gives it for the choices made.
+	X []int
 }
 
 // Legal reports whether the options of the indexes can be chosen.

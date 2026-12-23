@@ -92,6 +92,7 @@ type CounterCost struct {
 // from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
 // alternative cost, it returns the cost. The engine then adds the additional costs and what the rules in force add and take (601.2f).
 // The generic mana may come out below 0: the engine floors it at {0}, once everything is counted (601.2f).
+// What it takes off doesn't depend on the value of X, though it may read the casting: the engine lists the values of X a player can pay on that assumption.
 type CastFunc func(v View, c Casting, cost Cost) Cost
 
 // CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less {n} when the condition holds (118.7).

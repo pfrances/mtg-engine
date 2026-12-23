@@ -119,6 +119,14 @@ func (g *spellCastingPort) Affording(p model.PlayerID) func(id model.ObjectID, p
 	return paying.Affording((*payingPort)(g), p)
 }
 
+func (g *spellCastingPort) AffordingUpTo(p model.PlayerID) (affords func(id model.ObjectID, pay payment.Payment, x int) bool, mana int) {
+	return paying.AffordingUpTo((*payingPort)(g), p)
+}
+
+func (g *spellCastingPort) PayableLife(p model.PlayerID) int {
+	return g.players.PayableLife((*playersPort)(g), p)
+}
+
 func (g *spellCastingPort) CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
 	return paying.CheckAffordable((*payingPort)(g), p, id, cost, x)
 }

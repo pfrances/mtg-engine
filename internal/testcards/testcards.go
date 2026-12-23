@@ -37,6 +37,12 @@ func All() []*model.OracleCard {
 		suppressionField(),
 		trainingGrounds(),
 		cultivate(),
+		omniscience(),
+		krosanDrover(),
+		walkingBallista(),
+		voidWinnower(),
+		strokeOfGenius(),
+		toxicDeluge(),
 	}
 }
 
@@ -336,6 +342,102 @@ func cultivate() *model.OracleCard {
 					ctx.PutIntoHand(slices.DeleteFunc(found, func(id model.ObjectID) bool { return id == onto })...)
 				}
 				ctx.Shuffle(ctx.You())
+			})},
+		},
+	})
+}
+
+func omniscience() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Omniscience",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}, Generic: 7},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "You may cast spells from your hand without paying their mana costs.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+				From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(),
+			}}}}},
+		},
+	})
+}
+
+func krosanDrover() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Krosan Drover",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Elf"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Creature spells you cast with mana value 6 or greater cost {2} less to cast.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(2, func(v model.View, c model.Casting) bool {
+				return c.Player == v.You() && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.ManaValue() >= 6
+			})}}}},
+		},
+	})
+}
+
+func walkingBallista() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name:     "Walking Ballista",
+		ManaCost: model.ManaCost{X: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes: model.ListOf("Construct"),
+		Oracle:   "This creature enters with X +1/+1 counters on it.\n{4}: Put a +1/+1 counter on this creature.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target.",
+	}), "entering with X +1/+1 counters, and its two activated abilities: only its cost is modeled")
+}
+
+func voidWinnower() *model.OracleCard {
+	opponents := func(v model.View, c model.Casting) bool { return model.AnOpponent().Matches(v, c.Player) }
+	even := model.ObjectFilter{
+		Controller: model.AnOpponent(),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Where:      func(_ model.View, o model.Object) bool { return o.ManaValue()%2 == 0 },
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Void Winnower",
+		ManaCost:  model.ManaCost{Generic: 9},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Eldrazi"),
+		Power:     11,
+		Toughness: 9,
+		Oracle:    "Your opponents can't cast spells with even mana values. (Zero is even.)\nYour opponents can't block with creatures with even mana values.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
+				Spells:    opponents,
+				ManaValue: model.Always(model.Even()),
+				Text:      "Your opponents can't cast spells with even mana values.",
+			}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: even}, Mod: model.CantBlock{}}}}},
+		},
+	})
+}
+
+func strokeOfGenius() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Stroke of Genius",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2, X: 1},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Target player draws X cards.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Draw(ctx.X(), players...) })},
+		},
+	})
+}
+
+func toxicDeluge() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:           "Toxic Deluge",
+		ManaCost:       model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+		Types:          model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:         "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
+		AdditionalCost: model.Cost{XLife: true},
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				x := ctx.X()
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+					Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}}})
 			})},
 		},
 	})
