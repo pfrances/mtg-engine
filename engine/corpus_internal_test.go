@@ -158,7 +158,7 @@ func mustPlayAdjacentLeavers(t *testing.T, chooser Chooser, at func(g *Game, whe
 		ctx.Scry(1, 1)
 		ctx.Surveil(2, 1)
 		ctx.LookAtTop(1, 1)
-		ctx.RearrangeTop(2, 1)
+		ctx.PutBackInAnyOrder(2, 1)
 	})
 	passTo(3) // player 3's: player 2 has left (800.4k)
 }

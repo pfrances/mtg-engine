@@ -120,8 +120,8 @@ type Ctx interface {
 	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
 	// Nothing reveals them: only the player, through the choices they make about them, sees them.
 	LookAtTop(p PlayerID, n int) []ObjectID
-	// RearrangeTop has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
-	RearrangeTop(p PlayerID, n int)
+	// PutBackInAnyOrder has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
+	PutBackInAnyOrder(p PlayerID, n int)
 	// PutOnTopInAnyOrder puts the cards on top of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.
 	PutOnTopInAnyOrder(ids ...ObjectID) []LeftZone
 	// PutOnBottomInAnyOrder puts the cards on the bottom of their owners' libraries at once, each owner's in the order they choose (401.4), and returns what happened.

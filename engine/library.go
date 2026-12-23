@@ -14,7 +14,7 @@ func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
 	return r.g.objects.TopOf(p, n)
 }
 
-func (r *resolution) RearrangeTop(p model.PlayerID, n int) {
+func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
 	if !r.g.players.InGame(p) {
 		return
 	}
