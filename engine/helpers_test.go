@@ -630,3 +630,18 @@ func attackedByBears(t *testing.T) *engine.Game {
 	passAll(g)
 	return g
 }
+
+// mustOpenDoor has player 0 sacrifice Door to Nothingness, with player target losing the game as the ability resolves.
+func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
+	t.Helper()
+
+	door := engine.PutOntoBattlefield(g, 0, "Door to Nothingness")
+	for _, c := range allColors()[:5] {
+		engine.AddMana(g, 0, c)
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.ActivateAbility(0, door, 1, engine.CastChoices{Targets: oneEach(model.TargetPlayer(target))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Door to Nothingness) returned unexpected error: %v", err)
+	}
+	passRound(g)
+}

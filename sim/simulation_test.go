@@ -231,12 +231,16 @@ func (sg simulatedGame) faults() []simulationFault {
 // drawByTurnLimit reports whether the game alone was still going as it was stopped after turn simulationTurnLimit, a play that a panic or an error stopped apart.
 // The simulation counts it as a draw, as a tournament does a game still going when its extra turns end: the Comprehensive Rules have no turn limit, so the engine's game has neither a winner nor a draw.
 func (sg simulatedGame) drawByTurnLimit() bool {
-	return sg.alone.stopped == nil && alive(sg.alone.game) > 1
+	return sg.alone.stopped == nil && !sg.alone.game.IsOver()
 }
 
-// drawByRules reports whether the game alone ended in a draw, as every player left in it lost at once (104.4a).
+// drawByRules reports whether the game alone ended in a draw, as every player left in it lost at once (104.4a) or an effect said so (104.4c).
 func (sg simulatedGame) drawByRules() bool {
-	return sg.alone.stopped == nil && alive(sg.alone.game) == 0
+	if sg.alone.stopped != nil || !sg.alone.game.IsOver() {
+		return false
+	}
+	_, won := sg.alone.game.Winner()
+	return !won
 }
 
 // turnLimitFault returns the fault of a run of so many games, of which those of the seeds are draws by the turn limit, or nil if their share is none to report (see turnLimitShare).
@@ -341,7 +345,7 @@ func TestSimulatedGames(t *testing.T) {
 	var turnLimit []uint64 // the seeds of the games that are draws by the turn limit
 	var drawsByRules int
 	t.Cleanup(func() { // after the games of every seed
-		t.Logf("of %d games, %d are draws by the turn limit, after turn %d, and %d are draws by the rules (104.4a)", n, len(turnLimit), simulationTurnLimit, drawsByRules)
+		t.Logf("of %d games, %d are draws by the turn limit, after turn %d, and %d are draws by the rules (104.4)", n, len(turnLimit), simulationTurnLimit, drawsByRules)
 		if f := turnLimitFault(turnLimit, n); f != nil {
 			t.Error(f)
 		}
@@ -423,7 +427,7 @@ func TestChecksDontChangeTheGame(t *testing.T) {
 	}
 }
 
-// alive returns the players who haven't lost: the game has come to its end when one is left, or none, as for [sim.Play].
+// alive returns the players who haven't lost.
 func alive(g *engine.Game) (n int) {
 	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
@@ -527,7 +531,7 @@ func TestSeededGameWithoutAnEndIsADrawByTheTurnLimit(t *testing.T) {
 	}
 }
 
-// TestSimulatedGameDraws checks which games are draws, by the turn limit for one stopped with players still in it, and by the rules for one every player has lost (104.4a):
+// TestSimulatedGameDraws checks which games are draws, by the turn limit for one stopped with players still in it, and by the rules for one over with no winner, as every player has lost it (104.4a):
 // neither one that a player has won nor one that an error stopped.
 func TestSimulatedGameDraws(t *testing.T) {
 	t.Parallel()

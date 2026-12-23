@@ -8,8 +8,11 @@ type Outcome struct {
 	winner model.PlayerID // meaningful only once over; -1 for a draw
 }
 
-// Decide ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over.
+// Decide ends the game if one player or none is left in it (104.2a, 104.4a), and reports whether it is over. One that has ended keeps its outcome (104.1).
 func (o *Outcome) Decide(ps Players) bool {
+	if o.over {
+		return true
+	}
 	switch ps.InGameCount() {
 	case 0: // 104.4a: everyone left lost at once
 		o.over, o.winner = true, -1
@@ -22,6 +25,20 @@ func (o *Outcome) Decide(ps Players) bool {
 		}
 	}
 	return o.over
+}
+
+// Win ends the game with the player as its winner (104.2b), unless it has ended already: a game ends once (104.1).
+func (o *Outcome) Win(p model.PlayerID) {
+	if !o.over {
+		o.over, o.winner = true, p
+	}
+}
+
+// Draw ends the game as a draw (104.4c), unless it has ended already (104.1).
+func (o *Outcome) Draw() {
+	if !o.over {
+		o.over, o.winner = true, -1
+	}
 }
 
 // Over reports whether the game has ended (104.1).

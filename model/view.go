@@ -101,6 +101,12 @@ type Ctx interface {
 	PhaseOut(ids ...ObjectID)
 	// LoseLife has the players lose n life each (119.3), and returns the life lost in all: none by a player who can't lose life (119.8).
 	LoseLife(n int, players ...PlayerID) int
+	// WinGame has the player win the game, which ends it at once (104.1, 104.2b), unless they have left it (800.4a).
+	WinGame(p PlayerID)
+	// LoseGame has the players lose the game, all at once, so that each leaves it (104.3e, 104.5); the others play on while two or more are left.
+	LoseGame(players ...PlayerID)
+	// DrawGame makes the game a draw, which ends it at once (104.1, 104.4c).
+	DrawGame()
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
 	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.
@@ -155,6 +161,8 @@ type Ctx interface {
 	Transform(ids ...ObjectID) []ObjectID
 	// Shuffle has the players shuffle their libraries (701.24a).
 	Shuffle(players ...PlayerID)
+	// RemoveCounters removes n counters of the kind from the permanent, or as many as it has (122.1).
+	RemoveCounters(kind CounterKind, n int, id ObjectID)
 	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.
 	RemoveUpTo(n int, id ObjectID) int
 	// ReturnToHand returns the objects to their owners' hands; an ability isn't one that can be.

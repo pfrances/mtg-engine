@@ -183,16 +183,16 @@ func BeforePriority(g priorityPerforming) (acted, triggered bool) {
 }
 
 // PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3),
-// or until an event leaves one player or none in the game, which ends it at once (104.2a, 104.4a). It reports whether it performed any, and whether the game is over.
+// or until the game is over, which an effect or an event that leaves one player or none in it makes it at once (104.1, 104.2a, 104.4a): none is performed in a game
+// that already is. It reports whether it performed any, and whether the game is over.
 func PerformUntilNone(g performing) (performed, over bool) {
-	for {
-		p := perform(g)
-		performed = performed || p
-		over = g.EndIfDecided()
-		if over || !p {
-			return performed, over
+	for !g.EndIfDecided() {
+		if !perform(g) {
+			return performed, false
 		}
+		performed = true
 	}
+	return performed, true
 }
 
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).

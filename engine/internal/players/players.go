@@ -1,4 +1,4 @@
-// Package players keeps a game's players: their seats in turn order, who is still in the game, their life, mana pools and counters, what else the rules keep about a player, and how the game ends (104.2a, 104.4a).
+// Package players keeps a game's players: their seats in turn order, who is still in the game, their life, mana pools and counters, what else the rules keep about a player, and how the game ends (104.2a, 104.2b, 104.4a, 104.4c).
 package players
 
 import (

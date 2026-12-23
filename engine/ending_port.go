@@ -14,6 +14,13 @@ func (g *endingPort) LeaveGame(players []model.PlayerID) {
 }
 func (g *endingPort) EndIfDecided() bool { return g.outcome.Decide(g.players) }
 
+func (g *endingPort) Win(p model.PlayerID)         { g.outcome.Win(p) }
+func (g *endingPort) Draw()                        { g.outcome.Draw() }
+func (g *endingPort) InGame(p model.PlayerID) bool { return g.players.InGame(p) }
+func (g *endingPort) APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID {
+	return g.players.APNAP(active, among)
+}
+
 func (g *endingPort) HasPriority(p model.PlayerID) bool {
 	return g.turn.HasPriority((*turnPort)(g), p)
 }

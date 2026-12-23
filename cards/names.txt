@@ -29,6 +29,7 @@ Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
 Castle Vantress
+Celestial Convergence
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
@@ -63,6 +64,7 @@ Diplomatic Relations
 Dismember
 Dissenter's Deliverance
 Docent of Perfection
+Door to Nothingness
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down

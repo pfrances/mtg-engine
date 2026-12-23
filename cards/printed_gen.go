@@ -39,6 +39,7 @@ func generatedNames() []string {
 		"Breena, the Demagogue",
 		"Brokers Confluence",
 		"Castle Vantress",
+		"Celestial Convergence",
 		"Chameleon, Master of Disguise",
 		"Champion of Lambholt",
 		"Champion of the Perished",
@@ -73,6 +74,7 @@ func generatedNames() []string {
 		"Dismember",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
+		"Door to Nothingness",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
 		"Dress Down",
@@ -522,6 +524,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Castle Vantress",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you control an Island.\n{T}: Add {U}.\n{2}{U}{U}, {T}: Scry 2."}, true
+	case "Celestial Convergence":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Celestial Convergence",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "This enchantment enters with seven omen counters on it.\nAt the beginning of your upkeep, remove an omen counter from this enchantment. If there are no omen counters on this enchantment, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw."}, true
 	case "Chameleon, Master of Disguise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Chameleon, Master of Disguise",
@@ -786,6 +794,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature."}, true
+	case "Door to Nothingness":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Door to Nothingness",
+			ManaCost: model.ManaCost{Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game."}, true
 	case "Drana, Kalastria Bloodchief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Drana, Kalastria Bloodchief",
@@ -2577,6 +2591,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
 		}, true
+	case "Celestial Convergence":
+		return printed{
+			Name: "Celestial Convergence", Layout: "normal",
+			Faces:         []string{"Celestial Convergence"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Chameleon, Master of Disguise":
 		return printed{
 			Name: "Chameleon, Master of Disguise", Layout: "normal",
@@ -2821,6 +2842,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Transform"},
+		}, true
+	case "Door to Nothingness":
+		return printed{
+			Name: "Door to Nothingness", Layout: "normal",
+			Faces:         []string{"Door to Nothingness"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen),
 		}, true
 	case "Drana, Kalastria Bloodchief":
 		return printed{

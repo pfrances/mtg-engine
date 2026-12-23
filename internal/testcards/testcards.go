@@ -45,6 +45,8 @@ func All() []*model.OracleCard {
 		toxicDeluge(),
 		drana(),
 		linvala(),
+		doorToNothingness(),
+		celestialConvergence(),
 	}
 }
 
@@ -488,6 +490,54 @@ func linvala() *model.OracleCard {
 				Scope: model.Matching{Filter: theirs},
 				Mod:   model.ActivationProhibition{Text: "Activated abilities of creatures your opponents control can't be activated."},
 			}}}},
+		},
+	})
+}
+
+func doorToNothingness() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Door to Nothingness",
+		ManaCost: model.ManaCost{Generic: 5},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "This artifact enters tapped.\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game.",
+		Abilities: []model.Ability{
+			model.EntersTapped(),
+			model.ActivatedAbility{
+				Cost: model.Cost{
+					Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlue: 2, model.ColorBlack: 2, model.ColorRed: 2, model.ColorGreen: 2}},
+					Tap:  true, SacrificeSelf: true,
+				},
+				Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, targets []model.PlayerID) { ctx.LoseGame(targets...) }),
+			},
+		},
+	})
+}
+
+func celestialConvergence() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Celestial Convergence",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "This enchantment enters with seven omen counters on it.\nAt the beginning of your upkeep, remove an omen counter from this enchantment. If there are no omen counters on this enchantment, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw.",
+		Abilities: []model.Ability{
+			model.EntersWithCounters("This enchantment enters with seven omen counters on it.", model.CounterKindOmen, 7),
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+				ctx.RemoveCounters(model.CounterKindOmen, 1, ctx.Source())
+				if ctx.Object(ctx.Source()).Counters.Of(model.CounterKindOmen) > 0 {
+					return
+				}
+				players := ctx.Players()
+				most := ctx.Life(players[0])
+				for _, p := range players {
+					most = max(most, ctx.Life(p))
+				}
+				leaders := slices.DeleteFunc(players, func(p model.PlayerID) bool { return ctx.Life(p) < most })
+				if len(leaders) > 1 {
+					ctx.DrawGame()
+					return
+				}
+				ctx.WinGame(leaders[0])
+			})).Paragraph(2),
 		},
 	})
 }

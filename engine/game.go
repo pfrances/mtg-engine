@@ -271,6 +271,9 @@ func (g *Game) Life(p model.PlayerID) int {
 // HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
 func (g *Game) HasLost(p model.PlayerID) bool { return g.players.HasLeft(p) }
 
+// IsOver reports whether the game has ended (104.1): somebody has won, or it is a draw.
+func (g *Game) IsOver() bool { return g.outcome.Over() }
+
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 

@@ -39,7 +39,7 @@ func BenchmarkGame(b *testing.B) {
 					b.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
 				}
 				turns += g.Turn()
-				if alive(g) <= 1 {
+				if g.IsOver() {
 					finished++
 				}
 				total.Add(stats)
