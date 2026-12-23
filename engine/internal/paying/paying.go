@@ -143,9 +143,9 @@ type sacrificing interface {
 	Sacrifice(ids ...model.ObjectID)
 }
 
-// discardingCards is what discarding a card as a cost asks (701.9a).
+// discardingCards is what discarding cards all at once as a cost asks (701.9a, 601.2h).
 type discardingCards interface {
-	Discard(id model.ObjectID)
+	Discard(ids ...model.ObjectID)
 }
 
 // lifePayment is what an optional payment of life ("you may pay N life") asks (118.12, 119.4, 119.8).

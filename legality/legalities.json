@@ -309,6 +309,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Burning Inquiry": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Careful Study": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Castle Vantress": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -583,6 +603,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Delirium Skeins": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -1649,6 +1679,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Mind Rot": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mother of Runes": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2688,6 +2728,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
+	},
+	"Windfall": {
+		"commander": "legal",
+		"legacy": "banned",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "restricted"
 	},
 	"Youthful Knight": {
 		"commander": "legal",

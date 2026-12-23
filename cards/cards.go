@@ -142,5 +142,6 @@ func All() []*model.OracleCard {
 		somberwaldAlpha(), gloomSower(),
 		serraInquisitors(),
 		swampMosquito(),
+		carefulStudy(), mindRot(), burningInquiry(), windfall(), deliriumSkeins(),
 	}
 }

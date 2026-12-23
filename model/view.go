@@ -82,6 +82,9 @@ type Ctx interface {
 	Counter(ids ...ObjectID) []LeftZone
 	// Destroy destroys the permanents (701.8a), but those with indestructible (702.12b).
 	Destroy(ids ...ObjectID) []LeftZone
+	// Discard has each of the players discard cards from their hand (701.9a), as how says: they choose in APNAP order (101.4), then all the cards
+	// are discarded at once (608.2f). It returns what was discarded, which "the card discarded this way" reads (608.2c).
+	Discard(how Discarding, players ...PlayerID) []LeftZone
 	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.

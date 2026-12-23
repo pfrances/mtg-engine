@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"math/rand/v2"
+
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
@@ -14,8 +16,7 @@ func (g *discardingPort) MaximumHandSize(p model.PlayerID) model.HandSize {
 	return g.effects.MaximumHandSize((*effectsPort)(g), p)
 }
 func (g *discardingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *discardingPort) Move(m objects.ZoneChange) model.LeftZone {
-	return zonechange.Move((*zoneChangesPort)(g), m)
+func (g *discardingPort) Random() *rand.Rand       { return g.rng }
+func (g *discardingPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
+	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
-func (g *discardingPort) BeginSimultaneous() { g.batch.Begin() }
-func (g *discardingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }

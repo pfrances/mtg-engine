@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
+	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/layers"
@@ -382,6 +383,13 @@ func (r *resolution) Destroy(ids ...model.ObjectID) []model.LeftZone {
 		return nil
 	}
 	return r.g.permanents.Destroy((*permanentsPort)(r.g), ids...)
+}
+
+func (r *resolution) Discard(how model.Discarding, players ...model.PlayerID) []model.LeftZone {
+	if r.over {
+		return nil
+	}
+	return discarding.Instructed((*discardingPort)(r.g), r.g.players.APNAP(r.g.turn.Active(), players), how, r.object)
 }
 
 func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {

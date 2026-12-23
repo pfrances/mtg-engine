@@ -59,6 +59,10 @@ func All() []*model.OracleCard {
 		swampMosquito(),
 		giantSpider(),
 		chromaticOrrery(),
+		carefulStudy(),
+		mindRot(),
+		burningInquiry(),
+		deliriumSkeins(),
 	}
 }
 
@@ -775,5 +779,55 @@ func chromaticOrrery() *model.OracleCard {
 				}),
 			},
 		},
+	})
+}
+
+func carefulStudy() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Careful Study",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Draw two cards, then discard two cards.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.Draw(2, ctx.You())
+			ctx.Discard(model.Discarding{N: 2}, ctx.You())
+		})}},
+	})
+}
+
+func mindRot() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Mind Rot",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Target player discards two cards.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
+			ctx.Discard(model.Discarding{N: 2}, players...)
+		})}},
+	})
+}
+
+func burningInquiry() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Burning Inquiry",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Each player draws three cards, then discards three cards at random.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.Draw(3, ctx.Players()...)
+			ctx.Discard(model.Discarding{N: 3, AtRandom: true}, ctx.Players()...)
+		})}},
+	})
+}
+
+func deliriumSkeins() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Delirium Skeins",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Each player discards three cards.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.Discard(model.Discarding{N: 3}, ctx.Players()...)
+		})}},
 	})
 }

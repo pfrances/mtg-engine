@@ -77,7 +77,7 @@ const (
 	ActionPutIntoHand
 	// ActionShuffle is whether a player shuffles their library when the text says they may (701.24a).
 	ActionShuffle
-	// ActionDiscard is discarding cards from a hand (701.9a), as the active player does down to their maximum hand size (514.1):
+	// ActionDiscard is discarding cards from a hand (701.9a), as a spell or ability has a player do, or as the active player does down to their maximum hand size (514.1):
 	// the options are the cards in it, and those chosen are put into their owner's graveyard (701.9b).
 	ActionDiscard
 	// ActionMulligan is declaring whether to take a mulligan (103.5): the one option is doing so, and choosing none is keeping the hand.
