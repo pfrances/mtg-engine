@@ -516,12 +516,11 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
 }
 
-func (r *resolution) Search(p model.PlayerID, f model.ObjectFilter) (found model.ObjectID, ok bool) {
+func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []model.ObjectID {
 	if !r.g.players.InGame(p) {
-		return 0, false // their library left the game with them (800.4a)
+		return nil // their library left the game with them (800.4a)
 	}
-	found = libraries.Search((*librariesPort)(r.g), p, f, r.object)
-	return found, found != 0
+	return libraries.Search((*librariesPort)(r.g), p, n, f, r.object)
 }
 
 func (r *resolution) Shuffle(players ...model.PlayerID) {

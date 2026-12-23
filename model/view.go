@@ -142,9 +142,10 @@ type Ctx interface {
 	// PutOntoBattlefield puts the cards onto the battlefield, as how says of them; a permanent isn't one that can be. The order of ids doesn't decide
 	// the timestamps of the permanents: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m).
 	PutOntoBattlefield(how Entering, ids ...ObjectID) []LeftZone
-	// Search has the player search their library for a card that matches (701.23a), and returns the one they find; ok is false if they find none.
-	// A search for a card with a stated quality may find none even if the library holds one (701.23b), and one for any card finds one if there is any (701.23d).
-	Search(p PlayerID, f ObjectFilter) (found ObjectID, ok bool)
+	// Search has the player search their library for n cards that match (701.23a), and returns those they find, none for a player who has left the game (800.4a):
+	// "a card" is 1, "up to two basic land cards" 2. A search for cards with a stated quality may find fewer than n, or none, even if the library holds more (701.23b),
+	// and one for any cards finds n, or as many as there are (701.23d), so "up to n cards" of no stated quality isn't a search it makes.
+	Search(p PlayerID, n int, f ObjectFilter) []ObjectID
 	// Transform transforms the permanents (701.27a): each double-faced permanent turns over to its other face, and stays the same object (701.27c).
 	// A permanent that isn't a double-faced one, or whose other face is an instant or sorcery face, is left as it is (701.27d, 701.27e).
 	// An ability of a permanent that tries to transform it does so only if it hasn't transformed since the ability was put on the stack (701.27g).

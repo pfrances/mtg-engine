@@ -2,7 +2,11 @@
 // so that a change to a card of package cards leaves a test of a rule as it was (docs/testing.md).
 package testcards
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // All returns every fixture card, built anew by each call.
 func All() []*model.OracleCard {
@@ -32,6 +36,7 @@ func All() []*model.OracleCard {
 		lightningGreaves(),
 		suppressionField(),
 		trainingGrounds(),
+		cultivate(),
 	}
 }
 
@@ -312,6 +317,26 @@ func trainingGrounds() *model.OracleCard {
 				Scope: model.Matching{Filter: yours},
 				Mod:   model.ActivationCostEffect{CostChange: model.CostChange{Generic: -2, LeastMana: 1}},
 			}}}},
+		},
+	})
+}
+
+func cultivate() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Cultivate",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				basicLands := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Supertypes: model.NewSupertypeSet(model.SupertypeBasic)}
+				found := ctx.Search(ctx.You(), 2, basicLands)
+				if onto, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, found); ok {
+					ctx.PutOntoBattlefield(model.Entering{Tapped: true}, onto)
+					ctx.PutIntoHand(slices.DeleteFunc(found, func(id model.ObjectID) bool { return id == onto })...)
+				}
+				ctx.Shuffle(ctx.You())
+			})},
 		},
 	})
 }

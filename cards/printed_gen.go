@@ -60,6 +60,7 @@ func generatedNames() []string {
 		"Corrupted Resolve",
 		"Counterspell",
 		"Crashing Tide",
+		"Cultivate",
 		"Curiosity Crafter",
 		"Darksteel Myr",
 		"Dauthi Horror",
@@ -141,6 +142,7 @@ func generatedNames() []string {
 		"Kess, Dissident Mage",
 		"Khorvath Brightflame",
 		"Knight Luminary",
+		"Kodama's Reach",
 		"Krosan Drover",
 		"Kudo, King Among Bears",
 		"Lashwhip Predator",
@@ -683,6 +685,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "This spell has flash as long as you control a Merfolk.\nReturn target creature to its owner's hand.\nDraw a card."}, true
+	case "Cultivate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cultivate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
 	case "Curiosity Crafter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Curiosity Crafter",
@@ -1330,6 +1338,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "When this creature enters, create a 1/1 white Human Soldier creature token.\nWarp {1}{W} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"}, true
+	case "Kodama's Reach":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kodama's Reach",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+			Subtypes: model.ListOf("Arcane"),
+		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
 	case "Krosan Drover":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Krosan Drover",
@@ -2714,6 +2729,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Cultivate":
+		return printed{
+			Name: "Cultivate", Layout: "normal",
+			Faces:         []string{"Cultivate"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Curiosity Crafter":
 		return printed{
 			Name: "Curiosity Crafter", Layout: "normal",
@@ -3311,6 +3333,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Warp"},
+		}, true
+	case "Kodama's Reach":
+		return printed{
+			Name: "Kodama's Reach", Layout: "normal",
+			Faces:         []string{"Kodama's Reach"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Krosan Drover":
 		return printed{

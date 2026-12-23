@@ -15,19 +15,19 @@ import (
 func TestRule800_4a_APlayerWhoLeftSearchesNoLibrary(t *testing.T) {
 	t.Parallel()
 
-	var found, foundByNobody bool
+	var found, foundByNobody []model.ObjectID
 	var asked []engine.Choice
 	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c)
 		return nil
 	}}
 	mustResolveWithoutPlayers(t, chooser, func(ctx model.Ctx) {
-		_, found = ctx.Search(1, model.ObjectFilter{})
-		_, foundByNobody = ctx.Search(9, model.ObjectFilter{}) // an ID no player has
+		found = ctx.Search(1, 1, model.ObjectFilter{})
+		foundByNobody = ctx.Search(9, 1, model.ObjectFilter{}) // an ID no player has
 	}, 1)
 
-	if found || foundByNobody || slices.ContainsFunc(asked, func(c engine.Choice) bool { return c.Purpose.Action == model.ActionSearch }) {
-		t.Errorf("Search(1) by a player who left found %t, Search(9) %t, choices asked %+v, want nothing found and no search", found, foundByNobody, asked)
+	if len(found) > 0 || len(foundByNobody) > 0 || slices.ContainsFunc(asked, func(c engine.Choice) bool { return c.Purpose.Action == model.ActionSearch }) {
+		t.Errorf("Search(1) by a player who left found %v, Search(9) %v, choices asked %+v, want nothing found and no search", found, foundByNobody, asked)
 	}
 }
 

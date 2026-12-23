@@ -95,21 +95,25 @@ func PutInOrder(g arranging, ordered []model.ObjectID, bottom bool) []model.Left
 	return g.MoveAll(ms)
 }
 
-// Search has player p search their library for a card matching the filter (701.23a) and returns the one they find; 0 if they find none.
-// A search for a card with a stated quality may find none even if the library holds one (701.23b); a search for any card finds one if there is any (701.23d).
-// A filter about "this" matches no card, as a search has no source.
-func Search(g searching, p model.PlayerID, f model.ObjectFilter, resolving model.ObjectID) model.ObjectID {
-	var found []model.ObjectID
+// Search has player p search their library for n cards matching the filter (701.23a) and returns those they find.
+// A search for cards with a stated quality may find fewer, or none, even if the library holds more (701.23b); one for any cards finds n, or all there are (701.23d).
+// A negative n is 0 (107.1b). A filter about "this" matches no card, as a search has no source.
+func Search(g searching, p model.PlayerID, n int, f model.ObjectFilter, resolving model.ObjectID) []model.ObjectID {
+	var matching []model.ObjectID
 	for _, id := range g.LibraryOf(p) {
 		v := g.View(0, p)
 		if f.Matches(v, v.Object(id)) {
-			found = append(found, id)
+			matching = append(matching, id)
 		}
 	}
-	c := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(found), Least: min(len(found), 1), Most: min(len(found), 1)}
+	most := min(len(matching), max(n, 0))
+	c := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(matching), Least: most, Most: most}
 	if !f.IsZero() {
 		c.Least = 0
 	}
-	o, _ := choosing.First(g.Choose(c))
-	return o.Object
+	var found []model.ObjectID
+	for _, o := range g.Choose(c) {
+		found = append(found, o.Object)
+	}
+	return found
 }

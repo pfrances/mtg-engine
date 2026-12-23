@@ -26,7 +26,7 @@ var _ Chooser = DefaultChooser{}
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
 // no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
-// and otherwise the first options, one if it may, or else as few as it must.
+// when searching, as many cards as it may; and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
@@ -43,6 +43,9 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 		return []int{1}, true
 	}
 	n := max(c.Least, min(c.Most, 1))
+	if c.Purpose.Action == model.ActionSearch {
+		n = c.Most
+	}
 	for i := range n {
 		chosen = append(chosen, min(i, len(c.Options)-1)) // the last one again, when it may be
 	}

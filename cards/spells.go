@@ -37,9 +37,7 @@ func counterspell() *model.OracleCard {
 
 // searchesForABasicLand has the player search their library for a basic land card, put it onto the battlefield under their control, then shuffle.
 func searchesForABasicLand(ctx model.Ctx, p model.PlayerID, tapped bool) {
-	if land, ok := ctx.Search(p, basicLand()); ok {
-		ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(p), Tapped: tapped}, land)
-	}
+	ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(p), Tapped: tapped}, ctx.Search(p, 1, basicLand())...)
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 
@@ -85,9 +83,7 @@ func searchToBattlefield(name string, f model.ObjectFilter, tapped bool) *model.
 	return model.Sorcery(face(name, model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				if found, ok := ctx.Search(ctx.You(), f); ok {
-					ctx.PutOntoBattlefield(model.Entering{Tapped: tapped}, found)
-				}
+				ctx.PutOntoBattlefield(model.Entering{Tapped: tapped}, ctx.Search(ctx.You(), 1, f)...)
 				ctx.Shuffle(ctx.You())
 			})},
 		},
@@ -110,9 +106,7 @@ func demonicTutor() *model.OracleCard {
 	return model.Sorcery(face("Demonic Tutor", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				if found, ok := ctx.Search(ctx.You(), model.ObjectFilter{}); ok {
-					ctx.ReturnToHand(found)
-				}
+				ctx.ReturnToHand(ctx.Search(ctx.You(), 1, model.ObjectFilter{})...)
 				ctx.Shuffle(ctx.You())
 			})},
 		},
