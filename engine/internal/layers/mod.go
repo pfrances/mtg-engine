@@ -14,7 +14,9 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 	case cardtext.CopyOf:
 		*c = ValuesAs(m.Values, MVOwn)
 	case cardtext.Control:
-		st.Controller = by.you
+		st.Controller = m.Gainer(by.you)
+	case cardtext.ControlOf:
+		st.Controller = m.Gainer(by.you)
 	case cardtext.SetTypes:
 		c.Types, c.Subtypes = m.Types.Types, m.Types.Subtypes
 	case cardtext.SetCreatureTypes:

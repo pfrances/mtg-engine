@@ -45,12 +45,30 @@ func (CopyOf) Layer() Layer { return LayerCopy }
 
 func (CopyOf) isMod() {}
 
-// Control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which the effect that applies it says. It is the one place layer 2 sets a controller.
+// ControlMod is a modification that gives control of the object to a player (613.1b): [Control] or [ControlOf].
+type ControlMod interface {
+	Mod
+	// Gainer returns the player given control, you being the player the effect that applies it calls "you".
+	Gainer(you model.PlayerID) model.PlayerID
+}
+
+// Control gives control of the object to the player its effect's text calls "you" (613.1b, 109.5), which the effect that applies it says.
 type Control struct{}
 
 func (Control) Layer() Layer { return LayerControl }
 
 func (Control) isMod() {}
+
+func (Control) Gainer(you model.PlayerID) model.PlayerID { return you }
+
+// ControlOf is [model.PlayerGainsControl]: it gives control of the object to the player its effect's text names.
+type ControlOf struct{ Player model.PlayerID }
+
+func (ControlOf) Layer() Layer { return LayerControl }
+
+func (ControlOf) isMod() {}
+
+func (c ControlOf) Gainer(model.PlayerID) model.PlayerID { return c.Player }
 
 // SetTypes is [model.SetTypes].
 type SetTypes struct{ Types model.TypeLine }
@@ -149,6 +167,8 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 	switch m := m.(type) {
 	case model.GainControl:
 		return Control{}, true
+	case model.PlayerGainsControl:
+		return ControlOf{m.Player}, true
 	case model.SetTypes:
 		return SetTypes{m.Types}, true
 	case model.SetCreatureTypes:
@@ -236,6 +256,17 @@ func CompileMods(mods []model.Mod) Parts {
 
 // In reports whether the effect has a part in the layer (613.6).
 func (p *Parts) In(l Layer) bool { return p.Layers.Has(l) }
+
+// Gainer returns the player given control of the objects, you being the player the effect of these parts calls "you" (613.1b), if one is:
+// the last such modification wins.
+func (p *Parts) Gainer(you model.PlayerID) (to model.PlayerID, gives bool) {
+	for _, m := range p.Mods {
+		if c, ok := m.(ControlMod); ok {
+			to, gives = c.Gainer(you), true
+		}
+	}
+	return to, gives
+}
 
 // StaticEffect is what a static ability does to the characteristics of objects (611.3a), compiled once for the ability: its [model.Continuous].
 type StaticEffect struct {

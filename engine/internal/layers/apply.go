@@ -359,8 +359,8 @@ func (l *Layers) modify(g interface {
 		if m.Layer() != layer {
 			continue
 		}
-		if _, gives := m.(cardtext.Control); gives && !g.InGame(by.you) {
-			continue // a control effect of a player who has left the game gives nothing (800.4a, 800.4b)
+		if c, gives := m.(cardtext.ControlMod); gives && !g.InGame(c.Gainer(by.you)) {
+			continue // control doesn't go to a player who has left the game (800.4a, 800.4b)
 		}
 		var read []model.PT
 		if s, ok := m.(cardtext.SetPT); ok && s.Reads {

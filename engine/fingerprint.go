@@ -385,6 +385,9 @@ func (w *writer) mod(m cardtext.Mod) {
 		w.face(m.Values)
 	case cardtext.Control:
 		w.text("control")
+	case cardtext.ControlOf:
+		w.text("controlOf")
+		w.num(int(m.Player))
 	case cardtext.SetTypes:
 		w.text("setTypes")
 		w.bits(uint64(m.Types.Types))
@@ -766,6 +769,9 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.bits(uint64(m.Keywords))
 		case model.GainControl:
 			w.text("gainControl")
+		case model.PlayerGainsControl:
+			w.text("playerGainsControl")
+			w.num(int(m.Player))
 		case model.LoseAll:
 			w.text("loseAll")
 		case model.AddKeywords:

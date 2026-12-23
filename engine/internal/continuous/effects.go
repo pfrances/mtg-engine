@@ -203,7 +203,6 @@ func sortedDesignations(ds []designation) []designation {
 //     before its point does ([Effects.EndAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
-// TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
 		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
@@ -447,7 +446,8 @@ func (ce *Effects) EndAt(g ending, m Moment) {
 		case m.kind == momentUsedUp:
 			return e.ID == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
 		case m.kind == momentLeftGame:
-			return e.Parts.In(cardtext.LayerControl) && e.You == m.player // 800.4a
+			to, gives := e.Parts.Gainer(e.You)
+			return gives && to == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
 			if table == nil {
 				table = g.BattlefieldLayers()
