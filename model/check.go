@@ -346,7 +346,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 		}
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
-		PlayerKeywords, SpendMana, CantGetCounters, AdditionalLandPlays:
+		CantLoseGame, CantWinGame, PlayerKeywords, SpendMana, CantGetCounters, AdditionalLandPlays:
 		return checkRuleThatSaysWhatItCovers(r)
 	}
 	return nil

@@ -101,9 +101,11 @@ type Ctx interface {
 	PhaseOut(ids ...ObjectID)
 	// LoseLife has the players lose n life each (119.3), and returns the life lost in all: none by a player who can't lose life (119.8).
 	LoseLife(n int, players ...PlayerID) int
-	// WinGame has the player win the game, which ends it at once (104.1, 104.2b), unless they have left it (800.4a).
+	// WinGame has the player win the game, which ends it at once (104.1, 104.2b), unless they have left it (800.4a)
+	// or a rule in force says they can't (101.2).
 	WinGame(p PlayerID)
 	// LoseGame has the players lose the game, all at once, so that each leaves it (104.3e, 104.5); the others play on while two or more are left.
+	// One a rule in force says can't lose stays (101.2).
 	LoseGame(players ...PlayerID)
 	// DrawGame makes the game a draw, which ends it at once (104.1, 104.4c).
 	DrawGame()

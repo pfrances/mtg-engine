@@ -112,6 +112,24 @@ func LifeTotalCantChange(players PlayerFilter) []ScopedRulesMod {
 	return []ScopedRulesMod{{Mod: CantGainLife{Players: players}}, {Mod: CantLoseLife{Players: players}}}
 }
 
+// CantLoseGame is "[Players] can't lose the game" (101.2): Platinum Angel's "You can't lose the game" is [You]. Neither the state-based actions (704.5a-c, 704.6c)
+// nor an effect (104.3e) makes such a player lose; they can still concede (104.3a).
+type CantLoseGame struct{ Players PlayerFilter }
+
+func (CantLoseGame) isRulesMod() {} // 101.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r CantLoseGame) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// CantWinGame is "[Players] can't win the game" (101.2): Platinum Angel's "your opponents can't win the game" is [AnOpponent].
+// An effect that says such a player wins does nothing (104.2b); they still win once their opponents have all left the game, which overrides it (104.2a).
+type CantWinGame struct{ Players PlayerFilter }
+
+func (CantWinGame) isRulesMod() {} // 101.2, 613.11
+
+// About reports whether the rule is about the player.
+func (r CantWinGame) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
 // CantGetCounters is "[Players] can't get [kind] counters" (122.1): Melira, Sylvok Outcast's "You can't get poison counters" is [You] with [CounterKindPoison].
 // The counters aren't put, and no replacement effect of counters put sees them (614.17c); those the player already has stay (Melira's ruling of 2011-06-01).
 type CantGetCounters struct {

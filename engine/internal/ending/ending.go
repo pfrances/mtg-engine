@@ -2,7 +2,11 @@
 // It keeps nothing: who is in the game and how it ends are the players'. It asks the game for each thing that is another's, through the interfaces it declares.
 package ending
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // leaving is how players leave the game, and the game ends once one player or none is left in it (800.4, 104.2a, 104.4a).
 type leaving interface {
@@ -14,6 +18,7 @@ type leaving interface {
 type winning interface {
 	Win(p model.PlayerID)
 	InGame(p model.PlayerID) bool
+	CantWinGame(p model.PlayerID) bool // a rule in force says so (101.2)
 }
 
 // drawing is how the game is made a draw (104.4c).
@@ -26,6 +31,7 @@ type losing interface {
 	leaving
 	APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID // those still in the game
 	Active() model.PlayerID
+	CantLoseGame(p model.PlayerID) bool // a rule in force says so (101.2)
 }
 
 // priorityHolding is what telling and passing the priority of a player who leaves asks (800.4a).
@@ -68,17 +74,17 @@ func Concede(g conceding, p model.PlayerID) error {
 	return nil
 }
 
-// Win has player p win the game, which ends it at once (104.1, 104.2b); a player who has left the game wins nothing (800.4a).
+// Win has player p win the game, which ends it at once (104.1, 104.2b), unless a rule says they can't (101.2); a player who has left the game wins nothing (800.4a).
 func Win(g winning, p model.PlayerID) {
-	if g.InGame(p) {
+	if g.InGame(p) && !g.CantWinGame(p) {
 		g.Win(p)
 	}
 }
 
 // Lose has the players lose the game, all at once (104.3e): each leaves it (104.5), and it ends if one player or none is left (104.2a, 104.4a).
-// One who has left already, or named twice, loses once.
+// One who has left already, or named twice, loses once, and one a rule says can't lose stays (101.2).
 func Lose(g losing, players ...model.PlayerID) {
-	g.LeaveGame(g.APNAP(g.Active(), players))
+	g.LeaveGame(slices.DeleteFunc(g.APNAP(g.Active(), players), g.CantLoseGame))
 	g.EndIfDecided()
 }
 

@@ -47,6 +47,7 @@ func All() []*model.OracleCard {
 		linvala(),
 		doorToNothingness(),
 		celestialConvergence(),
+		platinumAngel(),
 	}
 }
 
@@ -538,6 +539,25 @@ func celestialConvergence() *model.OracleCard {
 				}
 				ctx.WinGame(leaders[0])
 			})).Paragraph(2),
+		},
+	})
+}
+
+func platinumAngel() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Platinum Angel",
+		ManaCost:  model.ManaCost{Generic: 7},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Angel"),
+		Power:     4,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nYou can't lose the game and your opponents can't win the game.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{
+				{Mod: model.CantLoseGame{Players: model.You()}},
+				{Mod: model.CantWinGame{Players: model.AnOpponent()}},
+			}}},
 		},
 	})
 }

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/leaving"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
@@ -19,6 +20,13 @@ func (g *endingPort) Draw()                        { g.outcome.Draw() }
 func (g *endingPort) InGame(p model.PlayerID) bool { return g.players.InGame(p) }
 func (g *endingPort) APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID {
 	return g.players.APNAP(active, among)
+}
+
+func (g *endingPort) CantLoseGame(p model.PlayerID) bool {
+	return rules.AppliesTo[model.CantLoseGame]((*rulesPort)(g), p)
+}
+func (g *endingPort) CantWinGame(p model.PlayerID) bool {
+	return rules.AppliesTo[model.CantWinGame]((*rulesPort)(g), p)
 }
 
 func (g *endingPort) HasPriority(p model.PlayerID) bool {

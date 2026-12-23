@@ -190,6 +190,7 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Platinum Angel",
 		"Platinum Emperion",
 		"Ponder",
 		"Porcelain Legionnaire",
@@ -1731,6 +1732,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Platinum Angel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Platinum Angel",
+			ManaCost:  model.ManaCost{Generic: 7},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nYou can't lose the game and your opponents can't win the game."}, true
 	case "Platinum Emperion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Platinum Emperion",
@@ -3699,6 +3709,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Plains", Layout: "normal",
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Platinum Angel":
+		return printed{
+			Name: "Platinum Angel", Layout: "normal",
+			Faces:     []string{"Platinum Angel"},
+			ManaValue: 7,
+			Keywords:  []string{"Flying"},
 		}, true
 	case "Platinum Emperion":
 		return printed{
