@@ -672,9 +672,9 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	}
 }
 
-// TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf checks 118.8 that a spell's additional cost that taps, sacrifices or removes counters from the permanent
+// TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave checks 118.8 that a spell's additional cost that discards, taps, sacrifices or removes counters from the card or permanent
 // whose ability it would be is rejected, as a spell is none, and that one that pays life, X life included, isn't.
-func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) {
+func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -685,9 +685,11 @@ func TestCheckRejectsAnAdditionalCostThatActsOnThePermanentItIsOf(t *testing.T) 
 		{name: "pays_2_life", cost: model.Cost{Life: 2}},
 		{name: "pays_x_life", cost: model.Cost{XLife: true}},
 		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
+		{name: "discards_itself", cost: model.Cost{DiscardSelf: true}, wantErr: true},
 		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
 		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
 		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
+		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: &model.ObjectFilter{}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -855,6 +857,12 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "triggered_abilities_out_of_order", card: printed(trigger.Paragraph(2), trigger.Paragraph(1)), wantErr: true},
 		{name: "equip_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordEquip)}), wantErr: true},
 		{name: "equip", card: artifact(model.Equip(model.Cost{}))},
+		{name: "cycling", card: artifact(model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}))},
+		{name: "discards_itself_and_taps", card: artifact(model.Cycling(model.Cost{Tap: true})), wantErr: true},
+		{name: "discards_itself_and_sacrifices_itself", card: artifact(model.Cycling(model.Cost{SacrificeSelf: true})), wantErr: true},
+		{name: "discards_itself_and_puts_counters_on_itself", card: artifact(model.Cycling(model.Cost{PutCounters: model.CounterCost{Kind: model.CounterKindCharge, N: 1}})), wantErr: true},
+		{name: "discards_itself_and_removes_its_counters", card: artifact(model.Cycling(model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindCharge, N: 1}})), wantErr: true},
+		{name: "mana_ability_that_discards_itself", card: artifact(model.ManaAbility{Cost: model.Cost{DiscardSelf: true}, Kind: model.ManaAbilityKindAnyColor}), wantErr: true},
 		{name: "keyword_that_isnt_activated", card: artifact(model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing), Keyword: model.KeywordFlying}), wantErr: true},
 		{name: "grant_of_equip_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordEquip)}}}}), wantErr: true},
 		{name: "toxic", card: artifact(model.Toxic(1))},

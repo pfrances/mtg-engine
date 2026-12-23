@@ -37,6 +37,7 @@ func All() []*model.OracleCard {
 		fynnTheFangbearer(),
 		grenzoHavocRaiser(),
 		grizzlyBears(),
+		macetailHystrodon(), dissentersDeliverance(),
 		heartlessAct(),
 		hullbreakerHorror(),
 		metastaticEvangel(),

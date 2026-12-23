@@ -45,8 +45,8 @@ func (v *CopiableValues) check() error {
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
 	}
-	if v.AdditionalCost.actsOnItsPermanent() {
-		return errors.New("an additional cost that taps, sacrifices or removes counters from the permanent whose ability it would be, or from among permanents, which a spell isn't") // 118.8
+	if v.AdditionalCost.actsAsAnAbility() {
+		return errors.New("an additional cost that discards the card, or taps, sacrifices or removes counters from the permanent, whose ability it would be, or from among permanents, which a spell isn't") // 118.8
 	}
 	if err := v.AdditionalCost.checkNamed(); err != nil {
 		return err
@@ -365,7 +365,7 @@ func checkRuleThatSaysWhatItCovers(r ScopedRulesMod) error {
 
 // checkPermanentScope returns why a static ability's rule about permanents (blocking, what activating costs, counters put on them) can't have the scope, if it can't: it is the permanents the rule is about,
 // as the text of the ability indicates them (611.3a), so none (the rule is about every permanent) or a [Matching], which is its source with no zones if it is This (113.6).
-// TODO(#175): an ability that functions in another zone (cycling, channel) is about an object there, which this rejects.
+// TODO(#434): accept a scope about the abilities of cards in another zone, with the first card that has one.
 func checkPermanentScope(scope Scope) error {
 	switch s := scope.(type) {
 	case nil:

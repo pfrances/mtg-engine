@@ -25,6 +25,8 @@ type Cost struct {
 	Tap bool
 	// SacrificeSelf is "Sacrifice [this permanent]" (701.21a).
 	SacrificeSelf bool
+	// DiscardSelf is "Discard this card" (701.9a), which only a card in a hand can pay: an activated ability with it functions there alone (113.6j).
+	DiscardSelf bool
 	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
 	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
 	// It isn't the permanent whose ability it is if the cost has Tap too: that one is tapped for {T} (107.5).
@@ -46,10 +48,15 @@ type CountersAmongCost struct {
 	Filter *ObjectFilter
 }
 
-// actsOnItsPermanent reports whether the cost is one only an activated ability can have (602.1b): it taps, sacrifices, or puts counters on or removes them from the permanent whose ability it is,
-// or from among permanents.
+// actsAsAnAbility reports whether the cost is one only an activated ability can have (602.1b): it discards the card whose ability it is, taps, sacrifices, or puts counters on
+// or removes them from the permanent whose ability it is, or from among permanents.
+func (c Cost) actsAsAnAbility() bool {
+	return c.DiscardSelf || c.actsOnItsPermanent() || c.TapUntapped != nil || c.RemoveCountersAmong.N != 0
+}
+
+// actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.
 func (c Cost) actsOnItsPermanent() bool {
-	return c.Tap || c.SacrificeSelf || c.TapUntapped != nil || c.RemoveCounters.N != 0 || c.PutCounters.N != 0 || c.RemoveCountersAmong.N != 0
+	return c.Tap || c.SacrificeSelf || c.RemoveCounters.N != 0 || c.PutCounters.N != 0
 }
 
 // checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.

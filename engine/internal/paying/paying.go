@@ -143,6 +143,11 @@ type sacrificing interface {
 	Sacrifice(ids ...model.ObjectID)
 }
 
+// discardingCards is what discarding a card as a cost asks (701.9a).
+type discardingCards interface {
+	Discard(id model.ObjectID)
+}
+
 // lifePayment is what an optional payment of life ("you may pay N life") asks (118.12, 119.4, 119.8).
 type lifePayment interface {
 	InGame(p model.PlayerID) bool
@@ -183,6 +188,7 @@ type costPaying interface {
 	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
 	counterRemoving
 	sacrificing
+	discardingCards
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
@@ -463,7 +469,7 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
 // What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
-// The object is what it is the cost of: the permanent whose activated ability it is, or the spell.
+// The object is what it is the cost of: the permanent or card whose activated ability it is, or the spell.
 func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
 	payMana(g, p, id, cost.Mana.WithX(x))
@@ -478,6 +484,9 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		g.PutCountersOn(p, id, model.CountersOf(pc.Kind, pc.N)) // 606.4: its controller puts them
 	}
 	g.RemoveChosenCounters(pay.Removed())
+	if cost.DiscardSelf {
+		g.Discard(id) // 701.9a
+	}
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
 }
 

@@ -2,8 +2,8 @@ package model
 
 import "errors"
 
-// ActivatedAbility is an activated ability (113.3b, 602.1), "[Cost]: [Effect]", which isn't a mana ability (605.1a): its controller activates it by putting it on the stack
-// and paying its cost (602.2), and it does what Effect says as it resolves.
+// ActivatedAbility is an activated ability (113.3b, 602.1), "[Cost]: [Effect]", which isn't a mana ability (605.1a): its object's controller, or its owner if it has none,
+// activates it by putting it on the stack and paying its cost (602.2), and it does what Effect says as it resolves.
 type ActivatedAbility struct {
 	Cost Cost
 	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d).
@@ -12,7 +12,7 @@ type ActivatedAbility struct {
 	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
 	Loyalty bool
 	Effect  Effect
-	// Keyword is the keyword ability it is (702.1): [KeywordEquip], [KeywordStation]; 0 for none.
+	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation]; 0 for none.
 	Keyword Keyword
 }
 
@@ -29,6 +29,12 @@ func LoyaltyAbility(change int, effect Effect) ActivatedAbility {
 	return a
 }
 
+// Cycling returns "Cycling [cost]" (702.29a): "[Cost], Discard this card: Draw a card.", which functions only in a hand, as only there is its cost payable (113.6j).
+func Cycling(cost Cost) ActivatedAbility {
+	cost.DiscardSelf = true
+	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(func(ctx Ctx) { ctx.Draw(1, ctx.You()) })}
+}
+
 // check returns why it isn't an activated ability the engine can play, if it isn't.
 func (a ActivatedAbility) check() error {
 	if err := a.Effect.check(); err != nil {
@@ -36,6 +42,9 @@ func (a ActivatedAbility) check() error {
 	}
 	if a.Cost.Sacrifice != nil || a.Cost.Choose != nil {
 		return errors.New("an activated ability whose cost sacrifices or chooses an object other than itself") // not played yet
+	}
+	if a.Cost.DiscardSelf && a.Cost.actsOnItsPermanent() {
+		return errors.New("an activated ability whose cost discards its card, which only a card in a hand can pay, and acts on its permanent") // 701.9a, 113.6j
 	}
 	if err := a.Cost.checkNamed(); err != nil {
 		return err

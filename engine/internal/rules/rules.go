@@ -12,7 +12,8 @@ import (
 )
 
 // ErrNoSuchPermanent is returned when an action names a permanent the player doesn't control: engine.ErrNoSuchPermanent, which combat, the paying of costs and activation alike return.
-var ErrNoSuchPermanent = errors.New("no such permanent under the player's control")
+// Activation also returns it for any object the player neither controls nor, it having no controller, owns: a card in another player's hand (602.2).
+var ErrNoSuchPermanent = errors.New("no such permanent or card of the player's")
 
 // ErrNoPriority is returned when a player without priority casts a spell (117.1), activates an ability (117.1b) or activates a mana ability (605.3a): engine.ErrNoPriority.
 var ErrNoPriority = errors.New("player doesn't have priority")

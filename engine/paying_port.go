@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
+	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -66,6 +67,8 @@ func (g *payingPort) SupposeTapped(ids []model.ObjectID, read func()) {
 func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
 	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
 }
+func (g *payingPort) Discard(id model.ObjectID) { discarding.Card((*discardingPort)(g), id) }
+
 func (g *payingPort) Sacrifice(ids ...model.ObjectID) {
 	g.permanents.Sacrifice((*permanentsPort)(g), ids...)
 }
