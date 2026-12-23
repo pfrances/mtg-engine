@@ -84,7 +84,7 @@ type lastKnownReading interface {
 type togetherReading interface {
 	State(id model.ObjectID) layers.ObjectState
 	Alone(id model.ObjectID, st layers.ObjectState) bool // whether its characteristics are computed without the other objects of its zone
-	Table(others []model.ObjectID) []layers.Row          // of the permanents on the battlefield and of the others
+	Table(others []model.ObjectID) []layers.Row          // of the permanents on the battlefield, the emblems and the others
 }
 
 // togetherComparing is what comparing the characteristics read together with those read alone asks of the game's checks.

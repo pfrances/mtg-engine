@@ -280,6 +280,7 @@ func (s Static) checkDefining() error {
 // checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
 // off the battlefield, the engine applies what it does to its own object only: in the layers, as it computes that object's characteristics, and through its replacement effects
 // that watch for that object's zone changes ([Replacement].This). It doesn't compute another object's from it, nor read its rules or its other replacement effects there.
+// An emblem's static ability, which applies all it does from the command zone (114.4), is checked by [Emblem.Check] instead.
 // TODO(#187): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b).
 func (s Static) checkZones(usual ZoneSet) error {
 	if s.Zones&^EveryZone != 0 {

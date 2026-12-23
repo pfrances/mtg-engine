@@ -29,7 +29,7 @@ func (l *Layers) applyLayers(g tableGame, table []Row) {
 	}
 }
 
-// applyResolutionLayers is [Layers.applyLayers] while no permanent on the battlefield has a static ability that applies in a layer: only the effects of resolutions apply,
+// applyResolutionLayers is [Layers.applyLayers] while no permanent on the battlefield, nor emblem, has a static ability that applies in a layer: only the effects of resolutions apply,
 // in the order they were created, which is their timestamp order (613.7b), and none depends on another: each affects the objects it was created for (611.2c).
 // Nothing it calls keeps the table, which may then be on the caller's stack. It pays for itself: through applyLayers, whose layers store the table in a view
 // on the heap, escape analysis moved the table to the heap, and BenchmarkCharacteristics went from 0 B/op to 24,960 B/op and 240 allocs/op, about 7× slower.

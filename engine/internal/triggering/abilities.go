@@ -52,7 +52,7 @@ type sourceTraits interface {
 
 // sourceRecomputing is what comparing the sources found with every permanent that could be one asks (engine's Checks.RecomputeEvery).
 type sourceRecomputing interface {
-	Table() []layers.Row // the characteristics of each permanent (613)
+	Table() []layers.Row // the characteristics of each permanent (613), and of each emblem
 	Report(err error)
 }
 

@@ -58,6 +58,13 @@ func checkEmblemAbility(a Ability) error {
 		}
 		return a.check()
 	case Static:
+		if a.Zones != 0 || a.CharacteristicDefining {
+			return errors.New("a static ability that states its zones or defines a characteristic, while an emblem's functions in the command zone and it has none") // 114.3, 114.4
+		}
+		if err := a.Effect.checkStatic(); err != nil {
+			return err
+		}
+		return a.checkCasting()
 	case ManaAbility, ActivatedAbility, SpellAbility, ParameterizedKeyword, nil:
 		// TODO(#464): an emblem's activated abilities, as that of Karn, Living Legacy's −7 (113.6p, 114.4).
 	}
