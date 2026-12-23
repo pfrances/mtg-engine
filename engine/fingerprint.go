@@ -599,6 +599,7 @@ func (w *writer) event(e model.Event) {
 		w.num(int(e.Kind))
 		w.num(e.Had)
 		w.num(e.Has)
+		w.flag(e.EnteredThisTurn)
 	case model.TappedForMana:
 		w.text("tappedForMana")
 		w.num(int(e.Permanent))

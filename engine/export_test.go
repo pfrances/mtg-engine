@@ -144,6 +144,7 @@ func PutOntoBattlefieldOwnedBy(g *Game, owner, controller model.PlayerID, name s
 	setUp(g)
 	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), model.ZoneBattlefield, controller)
 	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	settled(g)
 	return id
 }
@@ -165,6 +166,7 @@ func PutCommanderOntoBattlefield(g *Game, owner, controller model.PlayerID) mode
 	commander := g.objects.CommandZone(owner)[0]
 	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: commander, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
 	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	return id
 }
 
@@ -356,6 +358,7 @@ func PutCardOntoBattlefield(g *Game, p model.PlayerID, card *model.OracleCard) m
 	setUp(g)
 	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), model.ZoneBattlefield, p)
 	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	settled(g)
 	return id
 }

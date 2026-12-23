@@ -15,6 +15,7 @@ const (
 	knight  = "Knight Token"
 	choco   = "Summon: Choco/Mog"
 	reborn  = "The Eldest Reborn"
+	song    = "Love Song of Night and Day"
 )
 
 // TestRule715_3a_ASagaEntersWithALoreCounterAndItsFirstChapterTriggers checks 715.3a, 715.2b, 122.6: History of Benalia enters with one lore counter,
@@ -312,6 +313,145 @@ func TestRule704_5s_ATriggeredAbilityThatIsNoChapterAbilityDoesNotKeepASaga(t *t
 	}
 }
 
+// TestRule715_3b_ASagaWithReadAheadEntersWithTheChosenNumberOfLoreCounters checks 715.3b, 702.155a-b: the controller of Love Song of Night and Day chooses among one,
+// two and three, its final chapter number, and only the chapter ability of the number chosen triggers.
+func TestRule715_3b_ASagaWithReadAheadEntersWithTheChosenNumberOfLoreCounters(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 2, offered: &offered}}, sagaStart())
+
+	saga := mustCastLoveSong(t, g)
+
+	if got := g.Counters(saga, model.CounterKindLore); got != 2 || !slices.Equal(offered, []int{1, 2, 3}) {
+		t.Errorf("lore counters, numbers offered = %d, %v, want 2, [1 2 3]", got, offered)
+	}
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1: chapter II", got)
+	}
+	resolveStack(t, g)
+	if got := count(g, "Bird Token"); got != 1 {
+		t.Errorf("Bird tokens = %d, want 1", got)
+	}
+}
+
+// TestRule702_155a_ReadAheadSkipsTheChaptersPassedTheTurnTheSagaEntered checks 702.155a: with Vorinclex, Monstrous Raider doubling the one lore counter chosen,
+// Love Song of Night and Day enters with two, and chapter I, which isn't the number it has, doesn't trigger.
+func TestRule702_155a_ReadAheadSkipsTheChaptersPassedTheTurnTheSagaEntered(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 1, offered: &offered}}, sagaStart(engine.Permanent{Card: vorinclex}))
+
+	mustCastLoveSong(t, g)
+
+	if got := len(g.Stack()); got != 1 {
+		t.Fatalf("len(Stack()) = %d, want 1: chapter II", got)
+	}
+	resolveStack(t, g)
+	if got := count(g, "Bird Token"); got != 1 {
+		t.Errorf("Bird tokens = %d, want 1: chapter II alone triggered", got)
+	}
+}
+
+// TestRule702_155a_ReadAheadSkipsChaptersForTheWholeTurn checks 702.155a: Love Song of Night and Day enters with one lore counter, then, the same turn, Vorinclex's
+// controller proliferates, which takes it to three: chapter II, passed, doesn't trigger, and III does.
+func TestRule702_155a_ReadAheadSkipsChaptersForTheWholeTurn(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 1, offered: &offered}}, sagaStart())
+	saga := mustCastLoveSong(t, g)
+	resolveStack(t, g)
+	engine.PutOntoBattlefield(g, 0, vorinclex)
+
+	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorColorless, model.ColorColorless)
+	passAll(g)
+
+	if got := g.Counters(saga, model.CounterKindLore); got != 3 || len(g.Stack()) != 1 {
+		t.Fatalf("lore counters, len(Stack()) = %d, %d, want 3, 1: chapter III", got, len(g.Stack()))
+	}
+}
+
+// TestRule702_155a_ReadAheadSkipsNothingAfterTheTurnTheSagaEntered checks 702.155a: on a later turn, the turn-based action takes Love Song of Night and Day, doubled by
+// Vorinclex, from one lore counter to three, and chapters II and III both trigger.
+func TestRule702_155a_ReadAheadSkipsNothingAfterTheTurnTheSagaEntered(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(song, 0, 1), engine.Permanent{Card: vorinclex}))
+
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d, want 2: chapters II and III", got)
+	}
+}
+
+// TestRule702_155a_ASagaASummoningSickStartHasEnteredThisTurn checks 702.155a: a Saga a start has summoning sick entered this turn, so that the turn-based action of the
+// precombat main phase the start begins, doubled by Vorinclex, skips chapter II.
+func TestRule702_155a_ASagaASummoningSickStartHasEnteredThisTurn(t *testing.T) {
+	t.Parallel()
+
+	sick := withLore(song, 0, 1)
+	sick.SummoningSick = true
+	s := sagaStart(sick, engine.Permanent{Card: vorinclex})
+
+	g := mustStartAt(t, engine.Config{}, s)
+
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d, want 1: chapter III, as II is skipped", got)
+	}
+}
+
+// TestRule702_155b_TheControllerOfAReadAheadSagaChoosesItsNumber checks 702.155b, 614.12a: player 1, casting Love Song of Night and Day, chooses the lore counters
+// it enters with.
+func TestRule702_155b_TheControllerOfAReadAheadSagaChoosesItsNumber(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	var asked model.PlayerID
+	s := sagaStart()
+	s.Active = 1
+	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 3, offered: &offered, asked: &asked}}, s)
+
+	mustCastWith(t, g, 1, song, engine.CastChoices{}, model.ColorWhite, model.ColorColorless, model.ColorColorless)
+	passAll(g)
+
+	if asked != 1 || mustLore(t, g, 1, song) != 3 {
+		t.Errorf("player asked, lore counters = %d, %d, want 1, 3", asked, mustLore(t, g, 1, song))
+	}
+}
+
+// TestRule715_3a_ASagaWithoutReadAheadOffersNoChoice checks 715.3a: History of Benalia enters with one lore counter, without its controller being asked for a number.
+func TestRule715_3a_ASagaWithoutReadAheadOffersNoChoice(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	g := mustStartAt(t, engine.Config{Chooser: choosingLore{n: 2, offered: &offered}}, sagaStart())
+
+	saga := mustCastBenalia(t, g)
+
+	if got := g.Counters(saga, model.CounterKindLore); got != 1 || len(offered) != 0 {
+		t.Errorf("lore counters, numbers offered = %d, %v, want 1, none", got, offered)
+	}
+}
+
+// TestRule715_2b_ACounterOfAnotherKindTriggersNoChapter checks 715.2b: the +1/+1 counter that chapter III of Love Song of Night and Day puts on player 1's
+// Summon: Choco/Mog is its first counter of that kind, and triggers none of its chapter abilities.
+func TestRule715_2b_ACounterOfAnotherKindTriggersNoChapter(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(song, 0, 2), withLore(choco, 1, 1)))
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+
+	passAll(g)
+
+	saga, _ := hasCardNamed(g, g.Permanents(1), choco)
+	if got := g.Counters(saga, model.CounterKindPlusOnePlusOne); got != 1 || len(g.Stack()) != 0 {
+		t.Errorf("+1/+1 counters, len(Stack()) = %d, %d, want 1, 0", got, len(g.Stack()))
+	}
+}
+
 // sagaStart is a game in player 0's precombat main phase with the permanents on the battlefield, every player having cards to draw.
 func sagaStart(permanents ...engine.Permanent) engine.Start {
 	islands := []string{"Island", "Island", "Island"}
@@ -373,4 +513,31 @@ func withLore(name string, p model.PlayerID, n int) engine.Permanent {
 func inGraveyard(g *engine.Game, p model.PlayerID, name string) bool {
 	_, ok := hasCardNamed(g, g.Graveyard(p), name)
 	return ok
+}
+
+// choosingLore chooses the number of lore counters a read ahead Saga enters with, chooses as [proliferatingEverything] does otherwise;
+// it keeps the numbers offered, and the player who was asked last.
+type choosingLore struct {
+	n       int
+	offered *[]int
+	asked   *model.PlayerID
+}
+
+func (c choosingLore) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+	if choice.Purpose != (model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore}) {
+		return proliferatingEverything().Choose(g, choice)
+	}
+	for _, o := range choice.Options {
+		*c.offered = append(*c.offered, o.Number)
+	}
+	if c.asked != nil {
+		*c.asked = choice.Player
+	}
+	return []int{c.n - 1}, true
+}
+
+func mustCastLoveSong(t *testing.T, g *engine.Game) model.ObjectID {
+	t.Helper()
+
+	return mustCastSaga(t, g, song, model.ColorWhite, model.ColorColorless, model.ColorColorless)
 }

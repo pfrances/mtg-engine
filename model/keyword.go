@@ -61,6 +61,8 @@ const (
 	KeywordDefender
 	// KeywordUnearth is "Unearth [cost]" (702.84a), an activated ability: an [ActivatedAbility] says it is one, never a [KeywordSet].
 	KeywordUnearth
+	// KeywordReadAhead is read ahead (702.155a), which some Sagas have: its controller chooses the lore counters it enters with, and the chapters skipped don't trigger (715.3b).
+	KeywordReadAhead
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -87,7 +89,7 @@ func (k Keyword) Rules() []ScopedRulesMod {
 	case KeywordDefender:
 		return defenderRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead:
 	}
 	return nil
 }

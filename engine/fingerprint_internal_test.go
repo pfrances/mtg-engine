@@ -62,7 +62,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
-		"stayedOutOfCommandZone controlledSinceTurn turnedOver sourceTurnedOver phased",
+		"stayedOutOfCommandZone controlledSinceTurn enteredTurn turnedOver sourceTurnedOver phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
@@ -123,7 +123,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.PlayerLost":                 "Player",
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
-	"model.CountersPut":                "Object Kind Had Has",
+	"model.CountersPut":                "Object Kind Had Has EnteredThisTurn",
 	"model.BlockerDeclared":            "Blocker Attacker",
 	"model.BecameUnblocked":            "Attacker Defending",
 	"cardtext.CopyOf":                  "Values",

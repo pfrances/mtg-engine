@@ -76,6 +76,7 @@ func All() []*model.OracleCard {
 		historyOfBenalia(),
 		summonChocoMog(),
 		theEldestReborn(),
+		loveSongOfNightAndDay(),
 		plains(),
 		island(),
 		swamp(),

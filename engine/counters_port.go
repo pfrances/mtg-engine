@@ -34,6 +34,10 @@ func (g *countersPort) AddCounters(p model.PlayerID, kind model.CounterKind, n i
 	g.players.AddCounters(p, kind, n)
 }
 
+func (g *countersPort) EnteredThisTurn(id model.ObjectID) bool {
+	return g.objects.EnteredIn(id, g.turn.Number())
+}
+
 func (g *countersPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *countersPort) LayersChanged()           { g.layers.Changed() }
 

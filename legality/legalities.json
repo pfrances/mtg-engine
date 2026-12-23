@@ -1609,6 +1609,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Love Song of Night and Day": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Sentry": {
 		"commander": "legal",
 		"legacy": "legal",

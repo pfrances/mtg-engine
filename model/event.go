@@ -125,6 +125,8 @@ type CountersPut struct {
 	Kind   CounterKind
 	// Had and Has are the numbers of counters of the kind on it before and after.
 	Had, Has int
+	// EnteredThisTurn reports whether the object entered its zone this turn, which read ahead asks (702.155a).
+	EnteredThisTurn bool
 }
 
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.

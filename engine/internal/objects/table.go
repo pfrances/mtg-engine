@@ -132,6 +132,7 @@ func (t *Table) Add(n Spec) model.ObjectID {
 	t.byID = append(t.byID, Object{
 		ObjectState: n.ObjectState, Entry: t.cards[n.Card].entry, IsAbility: n.Ability != nil, Source: n.Source, Timestamp: n.Timestamp,
 		cast: n.Cast, card: n.Card, ability: n.Ability, tapped: n.Tapped, controlledSinceTurn: n.EnteredTurn, sourceTurnedOver: n.SourceTurnedOver,
+		enteredTurn: n.EnteredTurn,
 	})
 	if n.CopiedFace != nil {
 		t.noteTriggers(&t.cards[n.Card], n.CopiedFace)
@@ -402,6 +403,12 @@ func (t *Table) CountTransformation(id model.ObjectID) { t.byID[id].turnedOver++
 func (t *Table) SetControlledSinceTurn(id model.ObjectID, turn int) {
 	t.byID[id].controlledSinceTurn = turn
 }
+
+// SetEnteredBeforeTheGame notes that the object has been in its zone since before the game began, so that it entered during no turn.
+func (t *Table) SetEnteredBeforeTheGame(id model.ObjectID) { t.byID[id].enteredTurn = 0 }
+
+// EnteredIn reports whether the object entered its zone during the turn of the number.
+func (t *Table) EnteredIn(id model.ObjectID, turn int) bool { return t.byID[id].enteredTurn == turn }
 
 // ClearDeathtouched forgets that a source with deathtouch has dealt the permanent damage: only damage since a check of state-based actions counts at the next one (704.5h).
 func (t *Table) ClearDeathtouched(id model.ObjectID) { t.byID[id].deathtouched = false }

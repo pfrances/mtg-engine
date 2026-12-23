@@ -87,6 +87,8 @@ func All() []*model.OracleCard {
 		historyOfBenalia(),
 		summonChocoMog(),
 		theEldestReborn(),
+		loveSongOfNightAndDay(),
+		steadyProgress(),
 		fireWhip(),
 		vorinclexMonstrousRaider(),
 		infinityFormula(),
@@ -1364,6 +1366,49 @@ func infinityFormula() *model.OracleCard {
 				},
 			}},
 			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
+	})
+}
+
+func loveSongOfNightAndDay() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Love Song of Night and Day",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\n" +
+			"I — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures.",
+		Keywords: model.NewKeywordSet(model.KeywordReadAhead),
+		Abilities: []model.Ability{
+			model.Chapter(1, model.On(model.TargetOpponent(), func(ctx model.Ctx, targets []model.PlayerID) {
+				ctx.Draw(2, append(targets, ctx.You())...)
+			})).Paragraph(2),
+			model.Chapter(2, model.Do(func(ctx model.Ctx) { ctx.CreateTokens(loveSongBirdToken(), 1) })).Paragraph(3),
+			model.Chapter(3, model.On(model.UpTo(2, model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, targets...)
+			})).Paragraph(4),
+		},
+	})
+}
+
+func loveSongBirdToken() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Bird Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird"),
+		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordFlying),
+	})
+}
+
+func steadyProgress() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Steady Progress",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nDraw a card.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Proliferate()
+				ctx.Draw(1, ctx.You())
+			})},
 		},
 	})
 }
