@@ -68,11 +68,13 @@ func All() []*model.OracleCard {
 		chameleonMasterOfDisguise(),
 		actOfTreason(),
 		birdsOfParadise(),
+		ancientTomb(),
 		hopeCharm(),
 		shatterskullSmashing(),
 		lumenClassFrigate(),
 		rout(),
 		exsanguinate(),
+		arcaneSignet(),
 	}
 }
 
@@ -933,6 +935,17 @@ func birdsOfParadise() *model.OracleCard {
 	})
 }
 
+func ancientTomb() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:   "Ancient Tomb",
+		Types:  model.NewTypeSet(model.CardTypeLand),
+		Oracle: "{T}: Add {C}{C}. This land deals 2 damage to you.",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2}, Damage: 2},
+		},
+	})
+}
+
 func hopeCharm() *model.OracleCard {
 	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 	return model.Instant(model.CopiableValues{
@@ -1030,6 +1043,18 @@ func exsanguinate() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.GainLife(ctx.LoseLife(ctx.X(), ctx.Opponents()...), ctx.You())
 			})},
+		},
+	})
+}
+
+func arcaneSignet() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Arcane Signet",
+		ManaCost: model.ManaCost{Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "{T}: Add one mana of any color in your commander's color identity.",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity},
 		},
 	})
 }

@@ -199,7 +199,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 		if act.Kind == engine.ActionKindActivate {
 			key.ability = act.Ability
 		}
-		return act.Kind == engine.ActionKindPass || act.Kind == engine.ActionKindPlayLand || !act.Payable || a.failed[key] || a.activated[key]
+		return act.Kind == engine.ActionKindPass || act.Kind == engine.ActionKindPlayLand || act.Kind == engine.ActionKindMana || !act.Payable || a.failed[key] || a.activated[key]
 	})
 	responding := len(g.Stack()) > 0
 	for _, i := range a.rng.Perm(len(actions)) {

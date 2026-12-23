@@ -23,6 +23,7 @@ const (
 	ActionKindPlayLand                       // play a land, a special action (116.2a, 305.1)
 	ActionKindCast                           // cast a spell (601.2)
 	ActionKindActivate                       // activate an activated ability that isn't a mana ability (602.2)
+	ActionKindMana                           // activate a mana ability, which doesn't use the stack (605.3a-b)
 )
 
 // CastWay is one way a card can be cast now: from the zone it is in, for its mana cost (0) or the alternative cost of that kind (601.2a-b, 118.9),
@@ -57,7 +58,7 @@ type Action struct {
 	Object model.ObjectID // the card to play or cast, or the permanent or card whose ability to activate
 	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
-	Ability int // for ActionKindActivate, the index of the ability among the object's abilities, static ones included, as they are now
+	Ability int // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -72,12 +73,15 @@ type Action struct {
 	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.
 	// It doesn't look at whether there is a legal target either, nor at mana abilities with a cost of their own.
 	Payable bool
+	// AutoActivated is, for ActionKindMana, whether the game activates the ability itself as the player pays a cost with priority (601.2g);
+	// false for one it can't undo, which deals damage or sacrifices its permanent, and which only performing this action or [Game.TapForMana] activates then.
+	AutoActivated bool
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// and activate the abilities of their permanents and of the cards in their hand that function there (113.6). A card that can be cast in several ways is listed once for each.
+// activate the abilities of their permanents and of the cards in their hand that function there (113.6), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
+// A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
-// Mana abilities, which the player may activate too (117.1d, 605.3a), aren't listed: [Game.TapForMana] activates one. TODO(#425): decide whether they are.
 func (g *Game) Actions(p model.PlayerID) []Action {
 	if !g.turn.HasPriority((*turnPort)(g), p) {
 		return nil
@@ -125,6 +129,9 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 			cost := activations.cost(activating, id, a, 0)
 			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.payable(cost), 0)})
 		}
+	}
+	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {
+		actions = append(actions, Action{Kind: ActionKindMana, Object: m.Object, Ability: m.Ability, Cost: m.Cost, Payable: m.Payable, AutoActivated: m.AutoActivated})
 	}
 	return actions
 }

@@ -7,7 +7,7 @@ import (
 
 // Choice is a choice a player makes while the game does something, as opposed to the decisions the game waits on them for, which they make through the methods of [Game]
 // (what they do with priority, the declarations of attackers and blockers): as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
-// as it is put on the stack (603.3c-d), of what a spell or ability takes as it is cast or activated with [Game.Perform] (601.2b-c, 602.2b), of the order of triggered abilities (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
+// as it is put on the stack (603.3c-d), of what a spell or ability takes as it is cast or activated with [Game.Perform] (601.2b-c, 602.2b), of the color a mana ability activated with it adds (605.3b), of the order of triggered abilities (603.3b), of the mana that pays a cost (601.2h), of how combat damage is assigned (510.1c),
 // whether a commander goes to the command zone (903.9a), which legendary permanent stays (704.5j), or which damage a shield prevents (615.7).
 // [choosing.Choice] documents its fields.
 type Choice = choosing.Choice

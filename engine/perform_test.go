@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -430,6 +431,155 @@ func TestRule602_2b_TheCreaturesToTapAreThoseThatPayWithTheXAnnounced(t *testing
 	}
 }
 
+// TestRule117_1d_ActionsListsTheManaAbilities checks 117.1d, 605.3a: a player with priority may activate the mana abilities of their permanents, which are listed
+// after their other actions, telling those the game activates itself to pay a cost from those it can't undo, as Ancient Tomb's damage and a Treasure's sacrifice.
+func TestRule117_1d_ActionsListsTheManaAbilities(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Grizzly Bears"}, []string{"Forest", "Ancient Tomb"}, []string{"Island"})
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+
+	want := []string{
+		"Forest payable=true auto=true",
+		"Ancient Tomb payable=true auto=false",
+		"Treasure Token payable=true auto=false",
+	}
+	if got := manaListed(g); !slices.Equal(got, want) {
+		t.Errorf("Actions(0) lists the mana abilities %q, want %q", got, want)
+	}
+	if forest := mustListed(t, g, engine.ActionKindMana, g.Permanents(0)[0]); !forest.Cost.Tap {
+		t.Errorf("the Forest's mana ability is listed with the cost %+v, want {T}", forest.Cost)
+	}
+}
+
+// TestRule605_3b_PerformingAManaAbilityAsksTheColorItAdds checks 106.1a, 605.3b: Birds of Paradise's controller chooses one of the five colors as the ability resolves.
+func TestRule605_3b_PerformingAManaAbilityAsksTheColorItAdds(t *testing.T) {
+	t.Parallel()
+
+	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int { return []int{3} }}
+	g := mustPerformStart(t, mustCatalog(t), chooser, nil, []string{"Birds of Paradise"}, nil)
+	birds := g.Permanents(0)[0]
+
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, birds))
+
+	var want []engine.Option
+	for c := model.ColorWhite; c <= model.ColorGreen; c++ {
+		want = append(want, engine.Option{Kind: engine.OptionKindColor, Color: c})
+	}
+	if got := chooser.about(model.ActionAddMana).Options; !slices.Equal(got, want) {
+		t.Errorf("the color was asked among %+v, want %+v", got, want)
+	}
+	if got := g.ManaInPool(0, model.ColorRed); got != 1 {
+		t.Errorf("ManaInPool(0, red) = %d, want 1", got)
+	}
+}
+
+// TestRule605_3b_TheColorIsChosenAsTheAbilityResolves checks 602.2b, 605.3b: a Treasure is sacrificed, as the cost, before its color is chosen.
+func TestRule605_3b_TheColorIsChosenAsTheAbilityResolves(t *testing.T) {
+	t.Parallel()
+
+	var permanentsWhenAsked []int
+	chooser := &asked{pick: func(g *engine.Game, _ engine.Choice) []int {
+		permanentsWhenAsked = append(permanentsWhenAsked, len(g.Permanents(0)))
+		return []int{0}
+	}}
+	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), chooser, nil, nil, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, treasure))
+
+	if !slices.Equal(permanentsWhenAsked, []int{0}) {
+		t.Errorf("player 0 had %v permanents as the color was chosen, want [0]", permanentsWhenAsked)
+	}
+}
+
+// TestRule903_4f_AManaAbilityWithNoColorToAddAsksNothing checks 903.4f, 605.3b: a land has one mana to add and Arcane Signet, without a commander, none, so neither asks for a color.
+func TestRule903_4f_AManaAbilityWithNoColorToAddAsksNothing(t *testing.T) {
+	t.Parallel()
+
+	chooser := &asked{}
+	g := mustPerformStart(t, mustCatalog(t), chooser, nil, []string{"Forest", "Arcane Signet"}, nil)
+
+	for _, id := range g.Permanents(0) {
+		mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, id))
+	}
+
+	if len(chooser.choices) != 0 {
+		t.Errorf("the chooser was asked %+v, want nothing", chooser.choices)
+	}
+	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
+		t.Errorf("ManaInPool(0, green) = %d, want the Forest's", got)
+	}
+}
+
+// TestRule903_4f_AColorlessCommandersManaAbilityAddsNothing checks 903.4f, 106.5: with Karn, Argent Defender, colorless, as their commander, a player performing
+// Arcane Signet's mana ability is asked nothing and adds no mana, the Signet tapped; [engine.Game.TapForMana], which names a color, refuses one.
+func TestRule903_4f_AColorlessCommandersManaAbilityAddsNothing(t *testing.T) {
+	t.Parallel()
+
+	chooser := &asked{}
+	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Arcane Signet"})
+	for p := range start.Players {
+		start.Players[p].Commanders = []engine.Commander{{Card: "Karn, Argent Defender"}}
+	}
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander, Catalog: mustCatalog(t, karnArgentDefender()), Chooser: chooser}, start)
+	signet := g.Permanents(0)[0]
+	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: model.ColorGreen}); !errors.Is(err, engine.ErrColorNotInIdentity) {
+		t.Errorf("TapForMana(0, Arcane Signet, green) error = %v, want %v", err, engine.ErrColorNotInIdentity)
+	}
+
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, signet))
+
+	if tapped, _ := g.IsTapped(signet); !tapped || len(chooser.choices) != 0 {
+		t.Errorf("Arcane Signet tapped = %t, asked %+v, want it tapped and nothing asked", tapped, chooser.choices)
+	}
+	for c := model.ColorWhite; c <= model.ColorColorless; c++ {
+		if got := g.ManaInPool(0, c); got != 0 {
+			t.Errorf("ManaInPool(0, %v) = %d, want 0", c, got)
+		}
+	}
+}
+
+// TestRule118_3_ATappedPermanentsManaAbilityIsNotPayable checks 107.5, 118.3: it stays listed, as out of reach, and performing it is refused.
+func TestRule118_3_ATappedPermanentsManaAbilityIsNotPayable(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t), nil, nil, []string{"Forest"}, nil)
+	tap := mustListed(t, g, engine.ActionKindMana, g.Permanents(0)[0])
+	mustPerform(t, g, tap)
+
+	if got, want := manaListed(g), []string{"Forest payable=false auto=true"}; !slices.Equal(got, want) {
+		t.Errorf("Actions(0) lists the mana abilities %q, want %q", got, want)
+	}
+	if err := g.Perform(0, tap); !errors.Is(err, engine.ErrTapped) {
+		t.Errorf("Perform of a tapped Forest's mana ability error = %v, want %v", err, engine.ErrTapped)
+	}
+}
+
+// TestRule605_3a_AProhibitedOrUnentitledManaAbilityIsRefusedUnasked checks 602.5, 605.3a: under Linvala the Birds' mana ability isn't listed and is refused,
+// as is one without priority, without a color being asked.
+func TestRule605_3a_AProhibitedOrUnentitledManaAbilityIsRefusedUnasked(t *testing.T) {
+	t.Parallel()
+
+	chooser := &asked{}
+	g := mustPerformStart(t, mustCatalog(t), chooser, nil, []string{"Birds of Paradise"}, []string{"Linvala, Keeper of Silence"})
+	birds := engine.Action{Kind: engine.ActionKindMana, Object: g.Permanents(0)[0]}
+
+	if got := manaListed(g); len(got) != 0 {
+		t.Errorf("Actions(0) lists the mana abilities %q, want none", got)
+	}
+	if err := g.Perform(0, birds); !errors.Is(err, engine.ErrCantActivate) {
+		t.Errorf("Perform of a prohibited mana ability error = %v, want %v", err, engine.ErrCantActivate)
+	}
+	g.PassPriority()
+	if err := g.Perform(0, birds); !errors.Is(err, engine.ErrNoPriority) {
+		t.Errorf("Perform of a mana ability without priority error = %v, want %v", err, engine.ErrNoPriority)
+	}
+	if len(chooser.choices) != 0 {
+		t.Errorf("the chooser was asked %+v, want nothing", chooser.choices)
+	}
+}
+
 // TestRule601_2f_APerformedCastAnnouncesAnXThatItsTargetsMakePayable checks 601.2b, 601.2c, 601.2f: with three Mountains, Shatterskull Smashing's X may be 3
 // though only 0 or 1 is payable before its target is chosen, as Elderwood Scion, targeted, makes it cost {2} less.
 func TestRule601_2f_APerformedCastAnnouncesAnXThatItsTargetsMakePayable(t *testing.T) {
@@ -540,6 +690,15 @@ func xTapper() *model.OracleCard {
 	})
 }
 
+// karnArgentDefender returns Karn, Argent Defender, a legendary creature of no color. Its ability isn't played.
+func karnArgentDefender() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name: "Karn, Argent Defender", ManaCost: model.ManaCost{Generic: 2}, Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Golem"), Power: 1, Toughness: 3,
+		Oracle: "Artifacts and creatures entering the battlefield don't cause abilities to trigger.",
+	}), "keeping what enters from triggering abilities")
+}
+
 // asked is a Chooser that keeps every choice it is asked, and answers as pick says, by default as DefaultChooser does.
 type asked struct {
 	choices []engine.Choice
@@ -606,3 +765,17 @@ func mustPerform(t *testing.T, g *engine.Game, a engine.Action) {
 type later struct{}
 
 func (later) Choose(*engine.Game, engine.Choice) ([]int, bool) { return nil, false }
+
+// manaListed describes the mana abilities player 0 is listed, in the order listed.
+func manaListed(g *engine.Game) []string {
+	var listed []string
+	for _, a := range g.Actions(0) {
+		switch {
+		case a.Kind == engine.ActionKindMana:
+			listed = append(listed, fmt.Sprintf("%s payable=%t auto=%t", g.Name(a.Object), a.Payable, a.AutoActivated))
+		case len(listed) > 0:
+			listed = append(listed, "another kind of action after a mana ability")
+		}
+	}
+	return listed
+}

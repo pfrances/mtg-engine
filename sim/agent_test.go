@@ -257,3 +257,15 @@ func TestAgentNamesTheCardsACostDiscards(t *testing.T) {
 		t.Errorf("activations = %d, refused = %d, want some and none refused, refusing %v", total.Activations, total.RefusedActivations, total.FirstRefusal)
 	}
 }
+
+// TestAgentLeavesManaAbilitiesAlone checks that player 0, whose only actions are to pass and to activate the mana abilities of two Forests, is left with nothing
+// to choose among: the agent activates none, as casting activates what it needs, and draws nothing (#425).
+func TestAgentLeavesManaAbilitiesAlone(t *testing.T) {
+	t.Parallel()
+
+	g := agentGame(t, agentStart(model.StepPrecombatMain, owned(0, "Forest", "Forest")...))
+
+	if acted, drew := sim.PlayOrCastOrActivate(g, 1); acted || drew {
+		t.Errorf("PlayOrCastOrActivate() = %t, %t, want false, false", acted, drew)
+	}
+}
