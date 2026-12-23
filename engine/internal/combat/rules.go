@@ -6,11 +6,34 @@ import (
 )
 
 // combatRules are the rules of combat in force as a declaration is checked, collected once from one walk ([Combat.rulesInForce]).
-// A declaration of blockers reads those about blocking (509.1b); those about attacking (508.1c) are fields of their own to come (#170).
+// A declaration of attackers reads those about attacking (508.1c), a declaration of blockers those about blocking (509.1b).
 type combatRules struct {
 	cantBeBlocked []rules.Rule[model.CantBeBlocked]
 	cantBlock     []rules.Rule[model.CantBlock]
 	minimums      []rules.Rule[model.MinimumBlockers]
+	cantAttack    []rules.Rule[model.CantAttack]
+	requirements  []rules.Rule[model.AttackRequirement]
+}
+
+// obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone (701.15c).
+func (in *combatRules) obeyed(attacker model.Object, attacked model.Recipient) int {
+	n := 0
+	for i := range in.requirements {
+		if r := &in.requirements[i]; r.Covers(attacker) && r.Mod.ObeyedBy(attacked) {
+			n++
+		}
+	}
+	return n
+}
+
+// mayAttack reports whether no restriction in force says the creature can't attack (508.1c).
+func (in *combatRules) mayAttack(attacker model.Object) bool {
+	for i := range in.cantAttack {
+		if in.cantAttack[i].Covers(attacker) {
+			return false
+		}
+	}
+	return true
 }
 
 // mayBlock reports whether the restrictions in force let the blocker block the attacker (509.1b): none says the attacker can't be blocked by it, and none says it can't block the attacker.

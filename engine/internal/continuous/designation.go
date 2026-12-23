@@ -1,13 +1,15 @@
 package continuous
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/model"
+)
 
 // designationKind is which designation a [designation] is.
 type designationKind int
 
 const (
 	// designationGoaded is "goaded" (701.15b).
-	// TODO(#170): have a goaded creature attack, and another player, if able (701.15b, 508.1d).
 	designationGoaded designationKind = iota + 1
 )
 
@@ -21,6 +23,20 @@ type designation struct {
 	by model.PlayerID
 	// until is how long it lasts: until the next turn of who goaded the creature (701.15a), if they have left the game too (800.4m, 800.4k).
 	until duration
+}
+
+// rulesEffect returns the rules of the game the designation has apply to the permanent that has it (613.11).
+func (d *designation) rulesEffect() rules.Effect {
+	holder := model.TheseObjects{d.holder}
+	e := rules.Effect{Ref: rules.Ref{Origin: rules.OriginDesignation, Source: d.holder}, You: d.by}
+	switch d.kind { //nolint:gocritic // a switch of one case, for the exhaustive linter to flag the next kind
+	case designationGoaded: // two requirements to attack (701.15b), one pair for each player who goaded it (701.15c)
+		e.Mods = []model.ScopedRulesMod{
+			{Scope: holder, Mod: model.AttacksIfAble{}},
+			{Scope: holder, Mod: model.AttacksOtherPlayerIfAble{Than: d.by}},
+		}
+	}
+	return e
 }
 
 // fingerprint writes the designation.

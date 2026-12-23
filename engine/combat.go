@@ -11,8 +11,12 @@ import (
 var (
 	// ErrCantDeclareNow is returned when a player declares attackers or blockers while the game doesn't wait on them to (508.1, 509.1).
 	ErrCantDeclareNow = combat.ErrCantDeclareNow
-	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, or that's declared twice (508.1a).
+	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, that's declared twice (508.1a),
+	// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
 	ErrCantAttack = combat.ErrCantAttack
+	// ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction (508.1d),
+	// such as "attacks each combat if able".
+	ErrUnobeyedRequirement = combat.ErrUnobeyedRequirement
 	// ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player (802.2, 800.4a).
 	ErrNotDefending = combat.ErrNotDefending
 	// ErrCantBlock is returned when a declaration of blockers names a permanent that can't block: one that isn't an untapped creature, or that's declared twice,
@@ -44,16 +48,27 @@ type (
 func (g *Game) DamageStep() DamageStep { return g.combat.DamageStep((*combatPort)(g)) }
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
-// An empty declaration attacks with nothing. The active player then receives priority (508.2).
+// An empty declaration attacks with nothing, which is legal only if no creature is required to attack ([Game.MustAttack]). The active player then receives priority (508.2).
 func (g *Game) DeclareAttackers(p model.PlayerID, attacks []Attack) error {
 	attacks = slices.Clone(attacks)
 	return g.act(func(g *Game) error { return g.combat.DeclareAttackers((*combatPort)(g), p, attacks) })
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
-// untapped (508.1a) and not summoning sick (302.6, 702.10b). A creature they gained control of this turn is summoning sick unless it has haste.
+// untapped (508.1a), not summoning sick (302.6, 702.10b) and kept from attacking by no restriction in force (508.1c). A creature they gained control of this turn is summoning sick unless it has haste.
 func (g *Game) CanAttack(id model.ObjectID) bool {
 	return g.combat.CanDeclareAsAttacker((*combatPort)(g), id)
+}
+
+// MustAttack reports whether every declaration of attackers [Game.DeclareAttackers] accepts holds the permanent: a creature the active player can declare ([Game.CanAttack])
+// that a requirement in force has attack, such as "attacks each combat if able" (508.1d).
+func (g *Game) MustAttack(id model.ObjectID) bool { return g.combat.MustAttack((*combatPort)(g), id) }
+
+// AttackOptions returns the attacks player p may declare while the game waits on them to declare attackers (508.1), none at another time: each creature they can declare ([Game.CanAttack])
+// on each player or planeswalker on which it obeys as many requirements to attack as it can (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
+// each followed by their planeswalkers. A declaration is legal if it holds no more than one of them for each creature, and one for each creature that must attack ([Game.MustAttack]).
+func (g *Game) AttackOptions(p model.PlayerID) []Attack {
+	return g.combat.AttackOptions((*combatPort)(g), p)
 }
 
 // BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1), none at another time: each an untapped creature they control

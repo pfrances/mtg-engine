@@ -95,6 +95,8 @@ type ruling interface {
 	CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked]
 	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
+	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
+	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
 }
 
 // fingerprintWriter is what combat writes its state in, for the game's fingerprint.
@@ -110,8 +112,8 @@ type fingerprintWriter interface {
 	Flag(v bool)
 }
 
-// blockChecks is what checking the blocks a player may declare asks.
-type blockChecks interface {
+// declarationChecks is what checking the attacks or blocks a player may declare asks.
+type declarationChecks interface {
 	board
 	ruling
 }
@@ -281,7 +283,7 @@ func (c *Combat) RemoveWhatStoppedBeing(g board) {
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks (508.1); see engine.Game.DeclareAttackers.
 func (c *Combat) DeclareAttackers(g interface {
-	board
+	declarationChecks
 	turnUnderWay
 	priority
 	seats
@@ -318,15 +320,16 @@ func (c *Combat) DeclareAttackers(g interface {
 
 // checkAttacks returns why the declaration of attacks by player p is illegal, if it is.
 func (c *Combat) checkAttacks(g interface {
-	board
+	declarationChecks
 	seats
 }, p model.PlayerID, attacks []Attack) error {
+	in := c.rulesInForce(g)
 	for i, a := range attacks {
 		if !g.Controls(p, a.Attacker) {
 			return fmt.Errorf("attacking with %d: %w", a.Attacker, rules.ErrNoSuchPermanent)
 		}
-		if !c.canAttack(g, a.Attacker) {
-			return fmt.Errorf("attacking with %s: %w", g.Name(a.Attacker), ErrCantAttack) // 506.3, 508.1a
+		if !c.canAttack(g, &in, a.Attacker) {
+			return fmt.Errorf("attacking with %s: %w", g.Name(a.Attacker), ErrCantAttack) // 506.3, 508.1a, 508.1c
 		}
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
 			return fmt.Errorf("attacking twice with %s: %w", g.Name(a.Attacker), ErrCantAttack)
@@ -338,7 +341,7 @@ func (c *Combat) checkAttacks(g interface {
 			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
 		}
 	}
-	return nil
+	return c.checkRequirements(g, &in, p, attacks)
 }
 
 // isPlaneswalkerOf reports whether the object is a planeswalker on the battlefield that player p controls.
@@ -360,29 +363,38 @@ func (c *Combat) attacked(g board, a Attack) (to choosing.Option, ok bool) {
 
 // CanDeclareAsAttacker reports whether the active player can declare the permanent as an attacker; see engine.Game.CanAttack.
 func (c *Combat) CanDeclareAsAttacker(g interface {
-	board
+	declarationChecks
 	turnUnderWay
 }, id model.ObjectID) bool {
-	return g.Controls(g.Active(), id) && c.canAttack(g, id)
+	if !g.Controls(g.Active(), id) {
+		return false // without collecting the rules in force, for the permanent that needs none read
+	}
+	in := c.rulesInForce(g)
+	return c.canAttack(g, &in, id)
 }
 
-// canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), and not summoning sick (302.6, 702.10b).
-func (c *Combat) canAttack(g board, id model.ObjectID) bool {
-	return g.Types(id).Has(model.CardTypeCreature) && !g.Tapped(id) && !g.SummoningSick(id)
+// canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), not summoning sick (302.6, 702.10b)
+// and kept from attacking by no restriction in force (508.1c).
+func (c *Combat) canAttack(g declarationChecks, in *combatRules, id model.ObjectID) bool {
+	return g.Types(id).Has(model.CardTypeCreature) && !g.Tapped(id) && !g.SummoningSick(id) && in.mayAttack(g.Object(id))
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
 func (c *Combat) canDeclareAttackers(g interface {
-	board
+	declarationChecks
 	turnUnderWay
 	seats
 }) bool {
-	return g.InGame(g.Active()) && slices.ContainsFunc(g.ControlledBy(g.Active()), func(id model.ObjectID) bool { return c.canAttack(g, id) })
+	if !g.InGame(g.Active()) {
+		return false
+	}
+	in := c.rulesInForce(g)
+	return slices.ContainsFunc(g.ControlledBy(g.Active()), func(id model.ObjectID) bool { return c.canAttack(g, &in, id) })
 }
 
 // BeginAttackDeclaration has the game wait on the active player to declare attackers, if they have any to declare (508.1).
 func (c *Combat) BeginAttackDeclaration(g interface {
-	board
+	declarationChecks
 	turnUnderWay
 	seats
 }) {
@@ -393,7 +405,7 @@ func (c *Combat) BeginAttackDeclaration(g interface {
 
 // BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1); see engine.Game.BlockOptions.
 func (c *Combat) BlockOptions(g interface {
-	blockChecks
+	declarationChecks
 	turnUnderWay
 	status
 }, p model.PlayerID) []Block {
@@ -432,7 +444,7 @@ func (c *Combat) recordBlocks(g events) {
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks (509.1); see engine.Game.DeclareBlockers.
 func (c *Combat) DeclareBlockers(g interface {
-	blockChecks
+	declarationChecks
 	turnUnderWay
 	priority
 	status
@@ -467,7 +479,7 @@ func (c *Combat) waitsOnBlockers(g interface {
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
-func (c *Combat) checkBlocks(g blockChecks, p model.PlayerID, blocks []Block) error {
+func (c *Combat) checkBlocks(g declarationChecks, p model.PlayerID, blocks []Block) error {
 	in := c.rulesInForce(g)
 	for i, b := range blocks {
 		if err := c.blockError(g, &in, p, b); err != nil {
@@ -501,6 +513,8 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		cantBeBlocked: g.CantBeBlockedRules(effects),
 		cantBlock:     g.CantBlockRules(effects),
 		minimums:      g.MinimumBlockerRules(effects),
+		cantAttack:    g.CantAttackRules(effects),
+		requirements:  g.AttackRequirementRules(effects),
 	}
 }
 
@@ -525,7 +539,7 @@ func (c *Combat) blockError(g board, in *combatRules, p model.PlayerID, b Block)
 // BeginBlockDeclaration has the game wait on each player who has blockers to declare, one after the other (509.1, 802.4).
 // With none, the blocks are recorded at once ([Combat.recordBlocks], 509.3g).
 func (c *Combat) BeginBlockDeclaration(g interface {
-	blockChecks
+	declarationChecks
 	turnUnderWay
 	seats
 	events
@@ -539,7 +553,7 @@ func (c *Combat) BeginBlockDeclaration(g interface {
 // blockingPlayers returns the players attacked this combat who can block one of the creatures attacking them, so have a declaration of blockers to choose,
 // in APNAP order (101.4, 802.4). The rules of combat in force are collected once for all of them.
 func (c *Combat) blockingPlayers(g interface {
-	blockChecks
+	declarationChecks
 	turnUnderWay
 	seats
 }) []model.PlayerID {

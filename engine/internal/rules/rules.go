@@ -34,6 +34,7 @@ const (
 	OriginKeyword                       // a keyword ability of a permanent on the battlefield, one instance of which counts (113.3d, 702.9c); its ref names the permanent only
 	OriginEffect                        // a continuous effect a resolving spell or ability created (611.2)
 	OriginInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)
+	OriginDesignation                   // a designation a permanent has, such as goaded (701.15b)
 )
 
 // Ref names a rule in force, of any kind: who holds it, and which of the rules of that kind its source has it is.

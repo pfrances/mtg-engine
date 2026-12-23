@@ -75,6 +75,9 @@ func All() []*model.OracleCard {
 		rout(),
 		exsanguinate(),
 		arcaneSignet(),
+		wallOfOmens(),
+		bloodrockCyclops(),
+		disruptDecorum(),
 	}
 }
 
@@ -1054,6 +1057,49 @@ func arcaneSignet() *model.OracleCard {
 		Oracle:   "{T}: Add one mana of any color in your commander's color identity.",
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity},
+		},
+	})
+}
+
+func wallOfOmens() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Wall of Omens",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wall"),
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordDefender),
+		Oracle:    "Defender\nWhen this creature enters, draw a card.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+		},
+	})
+}
+
+func bloodrockCyclops() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Bloodrock Cyclops",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Cyclops"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "This creature attacks each combat if able.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.AttacksIfAble{}}}}},
+		},
+	})
+}
+
+func disruptDecorum() *model.OracleCard {
+	notYours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Disrupt Decorum",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Goad(ctx.Permanents(notYours)...) })},
 		},
 	})
 }

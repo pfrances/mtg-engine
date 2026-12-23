@@ -21,6 +21,7 @@ Blighted Agent
 Bloated Contaminator
 Blood Tyrant
 Bloodbraid Elf
+Bloodrock Cyclops
 Boggart Brute
 Bolas's Citadel
 Bonecrusher Giant
@@ -67,6 +68,7 @@ Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
+Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
 Door to Nothingness
@@ -273,6 +275,7 @@ Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting
 Walking Ballista
+Wall of Omens
 Windfall
 Youthful Knight
 Zulaport Cutthroat

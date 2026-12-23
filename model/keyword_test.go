@@ -8,7 +8,7 @@ import (
 )
 
 // lastKeyword is the last keyword of the catalog.
-const lastKeyword = model.KeywordShadow
+const lastKeyword = model.KeywordDefender
 
 // TestKeywordRulesAreAboutTheCreatureThatHasThem checks 113.3d, 604.1: a keyword ability is a static ability, so the rules a keyword changes are each about the object that has it
 // (a Scope of This), a static ability can have them, and a keyword changes none exactly when KeywordsWithRules, the filter of the walk over the keywords in force, leaves it out.

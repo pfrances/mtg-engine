@@ -635,6 +635,8 @@ func (w *writer) scope(s model.Scope) {
 }
 
 // rulesMod writes the modification of the rules but for what its code decides, and a permission's alternative cost as its kind: see [writer.game].
+//
+//nolint:gocyclo // one case for each modification of the rules, a flat list gochecksumtype checks is whole
 func (w *writer) rulesMod(m model.RulesMod) {
 	switch m := m.(type) {
 	case model.CastPermission:
@@ -660,6 +662,16 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantBeBlocked:
 		w.text("cantBeBlocked")
 		w.filter(&m.By)
+	case model.CantAttack:
+		w.text("cantAttack")
+	case model.AttacksIfAble:
+		w.text("attacksIfAble")
+	case model.AttacksOtherPlayerIfAble:
+		w.text("attacksOtherPlayerIfAble")
+		w.num(int(m.Than))
+	case model.AttacksPlayerIfAble:
+		w.text("attacksPlayerIfAble")
+		w.num(int(m.Player))
 	case model.CantBlock:
 		w.text("cantBlock")
 		w.filter(&m.Attackers)

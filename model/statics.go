@@ -87,6 +87,48 @@ type CantBeBlocked struct{ By ObjectFilter }
 
 func (CantBeBlocked) isRulesMod() {}
 
+// CantAttack is "[the creatures of the Scope] can't attack" (508.1c), defender's restriction (702.3b).
+type CantAttack struct{}
+
+func (CantAttack) isRulesMod() {} // 508.1c, 613.11
+
+// AttackRequirement is a requirement of the creatures of its Scope to attack (508.1d), as "... attacks each combat if able" is: a rule that an attack obeys or not,
+// each counted alone. A creature declared as no attacker obeys none.
+type AttackRequirement interface {
+	RulesMod
+	// ObeyedBy reports whether attacking the player or the planeswalker obeys the requirement.
+	ObeyedBy(attacked Recipient) bool
+}
+
+// AttacksIfAble is "[the creatures of the Scope] attack each combat if able" (508.1d): attacking any player or planeswalker obeys it.
+type AttacksIfAble struct{}
+
+func (AttacksIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (AttacksIfAble) ObeyedBy(Recipient) bool { return true }
+
+// AttacksOtherPlayerIfAble is "[the creatures of the Scope] attack a player other than [Than] if able" (701.15b), goad's second requirement: attacking a planeswalker doesn't obey it,
+// as a planeswalker isn't a player. A static ability can't have it, as only the game knows a player.
+type AttacksOtherPlayerIfAble struct{ Than PlayerID }
+
+func (AttacksOtherPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (r AttacksOtherPlayerIfAble) ObeyedBy(attacked Recipient) bool {
+	p, ok := attacked.Player()
+	return ok && p != r.Than
+}
+
+// AttacksPlayerIfAble is "[the creatures of the Scope] attack [Player] each combat if able" (508.1d), Silver Surfer's "attacks that player": attacking one of their planeswalkers
+// doesn't obey it, as a planeswalker isn't a player. A static ability can't have it, as only the game knows a player.
+type AttacksPlayerIfAble struct{ Player PlayerID }
+
+func (AttacksPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
+
+// ObeyedBy implements [AttackRequirement].
+func (r AttacksPlayerIfAble) ObeyedBy(attacked Recipient) bool { return attacked.Is(r.Player) }
+
 // CantBlock is "[the creatures of the Scope] can't block", or "... can't block [creatures matching Attackers]" (509.1b). A zero Attackers is every creature.
 type CantBlock struct{ Attackers ObjectFilter }
 

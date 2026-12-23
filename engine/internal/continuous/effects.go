@@ -274,13 +274,16 @@ func (ce *Effects) ShieldLeft(id cardtext.EffectID) int {
 func (ce *Effects) Count() int                   { return len(ce.effects) }
 func (ce *Effects) Layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
-// RulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
+// RulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created, then what the designations have apply (701.15b).
 func (ce *Effects) RulesEffects() []rules.Effect {
 	var rs []rules.Effect
 	for i := range ce.effects {
 		if e := &ce.effects[i]; len(e.rules) > 0 {
 			rs = append(rs, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
 		}
+	}
+	for i := range ce.designations {
+		rs = append(rs, ce.designations[i].rulesEffect())
 	}
 	return rs
 }

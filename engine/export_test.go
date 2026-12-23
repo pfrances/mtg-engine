@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
@@ -445,6 +446,7 @@ func Create(g *Game, source model.ObjectID, you model.PlayerID, until model.Dura
 
 // EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
+// The rules of designations, which no continuous effect stores, aren't counted.
 func EffectsAbout(g *Game, id model.ObjectID) int {
 	about := map[cardtext.EffectID]bool{}
 	for i := range g.effects.Count() {
@@ -453,6 +455,9 @@ func EffectsAbout(g *Game, id model.ObjectID) int {
 		}
 	}
 	for _, e := range g.effects.RulesEffects() {
+		if e.Ref.Origin == rules.OriginDesignation {
+			continue
+		}
 		for _, r := range e.Mods {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
 				about[e.Ref.Effect] = true

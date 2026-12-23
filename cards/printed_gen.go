@@ -31,6 +31,7 @@ func generatedNames() []string {
 		"Bloated Contaminator",
 		"Blood Tyrant",
 		"Bloodbraid Elf",
+		"Bloodrock Cyclops",
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
@@ -77,6 +78,7 @@ func generatedNames() []string {
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
+		"Disrupt Decorum",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Door to Nothingness",
@@ -283,6 +285,7 @@ func generatedNames() []string {
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
 		"Walking Ballista",
+		"Wall of Omens",
 		"Windfall",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -487,6 +490,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Haste (This creature can attack and {T} as soon as it comes under your control.)\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)"}, true
+	case "Bloodrock Cyclops":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bloodrock Cyclops",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Cyclops"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "This creature attacks each combat if able."}, true
 	case "Boggart Brute":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Boggart Brute",
@@ -823,6 +835,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn."}, true
+	case "Disrupt Decorum":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Disrupt Decorum",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)"}, true
 	case "Dissenter's Deliverance":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dissenter's Deliverance",
@@ -2484,6 +2502,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
 			Subtypes: model.ListOf("Construct"),
 		}, Oracle: "This creature enters with X +1/+1 counters on it.\n{4}: Put a +1/+1 counter on this creature.\nRemove a +1/+1 counter from this creature: It deals 1 damage to any target."}, true
+	case "Wall of Omens":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Wall of Omens",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wall"),
+			Toughness: 4,
+		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
 	case "Windfall":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Windfall",
@@ -2682,6 +2708,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
 			Keywords:      []string{"Haste", "Cascade"},
+		}, true
+	case "Bloodrock Cyclops":
+		return printed{
+			Name: "Bloodrock Cyclops", Layout: "normal",
+			Faces:         []string{"Bloodrock Cyclops"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Boggart Brute":
 		return printed{
@@ -3011,6 +3044,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Dismember"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Disrupt Decorum":
+		return printed{
+			Name: "Disrupt Decorum", Layout: "normal",
+			Faces:         []string{"Disrupt Decorum"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Goad"},
 		}, true
 	case "Dissenter's Deliverance":
 		return printed{
@@ -4523,6 +4564,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Walking Ballista", Layout: "normal",
 			Faces: []string{"Walking Ballista"},
+		}, true
+	case "Wall of Omens":
+		return printed{
+			Name: "Wall of Omens", Layout: "normal",
+			Faces:         []string{"Wall of Omens"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Defender"},
 		}, true
 	case "Windfall":
 		return printed{

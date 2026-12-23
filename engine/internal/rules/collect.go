@@ -10,7 +10,7 @@ import (
 
 // inForceReading is what collecting the effects in force that affect the rules asks of the game.
 type inForceReading interface {
-	ResolutionEffects() []Effect   // those of the effects resolutions created (611.2), in the order they were created
+	StoredEffects() []Effect       // those of the effects resolutions created (611.2), in the order they were created, and of the designations they gave (701.15b)
 	Battlefield() []model.ObjectID // in the order the permanents entered it
 	Emblems() []model.ObjectID     // in the order they were put into the command zone
 	Characteristics(id model.ObjectID) layers.Characteristics
@@ -38,19 +38,19 @@ func AppliesTo[T model.PlayerRule](g asking, p model.PlayerID) bool {
 // InForce returns the rules of the kind T in force, in the order of [EffectsInForce]: for a question about one kind, as one about several lists the effects once for all of them ([Of]).
 func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInForce(g)) }
 
-// EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
+// EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order), those of the designations (701.15b),
 // then, for each permanent in the order it entered the battlefield, and each emblem in the order it was put into the command zone (114.4), those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
 // one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]. An effect without rules isn't one.
 //
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
 // a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's, granted or not: the characteristics keep no grant of a keyword,
-// and no question orders the rules of keywords, which are restrictions on blocking that apply in any order.
+// and no question orders the rules of keywords, which are restrictions on attacking and blocking that apply in any order.
 //
 // It is the one walk over what applies the rules, so that a question about them (casting, activating, blocking, the players) reads them all the same way.
 func EffectsInForce(g inForceReading) []Effect {
 	// Room for the effects of most boards at once: grown from nothing instead, the list has whole games (BenchmarkGame) allocate about 3% more.
 	effects := make([]Effect, 0, 16)
-	effects = append(effects, g.ResolutionEffects()...)
+	effects = append(effects, g.StoredEffects()...)
 	effects = appendEffectsIn(effects, g, g.Battlefield(), model.ZoneBattlefield)
 	return appendEffectsIn(effects, g, g.Emblems(), model.ZoneCommand) // 114.4
 }
