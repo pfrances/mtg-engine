@@ -7,12 +7,12 @@ import "mtg-engine/model"
 func masterBiomancer() *model.OracleCard {
 	return model.PartlyWired(creatureCard(face("Master Biomancer", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Text: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power.",
-				Applies: func(v model.View, m model.ProposedMove) bool {
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
 					return m.To == model.ZoneBattlefield && m.Object != v.Source() && m.Controller == v.You() && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(v model.Replacing, m model.ProposedMove) model.ProposedMove {
+				Modify: func(v model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.Counters = m.Counters.With(model.CounterKindPlusOnePlusOne, m.Counters.Of(model.CounterKindPlusOnePlusOne)+v.Object(v.Source()).Power)
 					return m
 				},

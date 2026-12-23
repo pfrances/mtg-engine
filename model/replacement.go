@@ -1,7 +1,7 @@
 package model
 
 // Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
-// "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedMove]),
+// "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedZoneChange]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
 // Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
@@ -47,7 +47,7 @@ type Replacing interface {
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
 // TODO(#428): creating tokens (614.16), destroying (614.8) and drawing (614.11) aren't events a replacement can watch.
 type Proposed interface {
-	ProposedMove | ProposedCounters | ProposedProliferate | ProposedDamage
+	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -75,9 +75,9 @@ const (
 	ReplacementKindPrevention
 )
 
-// ProposedMove is a zone change that would happen (400.7), as the replacements that apply to it so far have made it (616.1f):
+// ProposedZoneChange is a zone change that would happen (400.7), as the replacements that apply to it so far have made it (616.1f):
 // the object, the zone it is in and the zone it would be put into, and how it would enter there.
-type ProposedMove struct {
+type ProposedZoneChange struct {
 	Object ObjectID
 	From   Zone
 	To     Zone
@@ -95,7 +95,7 @@ type ProposedMove struct {
 }
 
 // Affected returns the object that would move (616.1).
-func (m ProposedMove) Affected() (ObjectID, PlayerID) { return m.Object, 0 }
+func (c ProposedZoneChange) Affected() (ObjectID, PlayerID) { return c.Object, 0 }
 
 // ProposedCounters is the putting of counters on a permanent or a player that would happen (122.6), as the replacements that apply to it so far have made it:
 // "put twice that many of each of those kinds of counters on that permanent or player instead".
@@ -198,11 +198,11 @@ type EntersAsCopy struct {
 // as it applies, before it enters (614.12a), the player it would enter under the control of may choose a permanent on the battlefield that matches of,
 // and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12).
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
-	return itsOwn(0, Replacement[ProposedMove]{
+	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
-		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
-		Modify: func(r Replacing, m ProposedMove) ProposedMove {
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
+		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if id, ok := r.MayChoosePermanent(m.Controller, Purpose{Action: ActionCopy}, of); ok {
 				m.AsCopy = &EntersAsCopy{Of: id, Except: except}
 			}
@@ -214,10 +214,10 @@ func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)
 // ExileInsteadOfGraveyard returns "If [this] would be put into a graveyard from anywhere, exile it instead" (614.1a), the ability of the back face of a card with disturb (702.146):
 // it functions everywhere (113.6b), so it applies however the face that has it is put into a graveyard, from the stack too, while it has the ability (613.1f).
 func ExileInsteadOfGraveyard() Static {
-	return itsOwn(EveryZone, Replacement[ProposedMove]{
+	return itsOwn(EveryZone, Replacement[ProposedZoneChange]{
 		Text:    "If this would be put into a graveyard from anywhere, exile it instead.",
-		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneGraveyard },
-		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneGraveyard },
+		Modify: func(_ Replacing, m ProposedZoneChange) ProposedZoneChange {
 			m.To = ZoneExile
 			return m
 		},
@@ -230,7 +230,7 @@ func EntersTapped() Static { return itsOwn(0, entersTapped("This enters tapped."
 // EntersTappedUnless returns "[This permanent] enters tapped unless you control [something]" (614.1c), a card's own ability:
 // it enters untapped if the player it enters under the control of controls a permanent that matches controls, who isn't always the player the view is for.
 func EntersTappedUnless(text string, controls ObjectFilter) Static {
-	return itsOwn(0, entersTapped(text, func(v View, m ProposedMove) bool {
+	return itsOwn(0, entersTapped(text, func(v View, m ProposedZoneChange) bool {
 		for _, id := range v.Permanents(controls) {
 			if v.Object(id).Controller == m.Controller {
 				return true
@@ -241,13 +241,13 @@ func EntersTappedUnless(text string, controls ObjectFilter) Static {
 }
 
 // entersTapped is the replacement effect of "[This permanent] enters tapped", unless it holds of the move; nil holds of none.
-func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replacement[ProposedMove] {
-	return Replacement[ProposedMove]{
+func entersTapped(text string, unless func(v View, m ProposedZoneChange) bool) Replacement[ProposedZoneChange] {
+	return Replacement[ProposedZoneChange]{
 		Text: text,
-		Applies: func(v View, m ProposedMove) bool {
+		Applies: func(v View, m ProposedZoneChange) bool {
 			return m.To == ZoneBattlefield && !m.Tapped && (unless == nil || !unless(v, m))
 		},
-		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
+		Modify: func(_ Replacing, m ProposedZoneChange) ProposedZoneChange {
 			m.Tapped = true
 			return m
 		},
@@ -255,12 +255,12 @@ func entersTapped(text string, unless func(v View, m ProposedMove) bool) Replace
 }
 
 // EntersWithCounters returns "[This permanent] enters with [n counters of the kind] on it" (614.1c), a card's own ability:
-// they are put on it as it enters ([ProposedMove].Counters), through the replacement effects of counters put (122.6).
+// they are put on it as it enters ([ProposedZoneChange].Counters), through the replacement effects of counters put (122.6).
 func EntersWithCounters(text string, kind CounterKind, n int) Static {
-	return itsOwn(0, Replacement[ProposedMove]{
+	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
-		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield },
-		Modify: func(_ Replacing, m ProposedMove) ProposedMove {
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
+		Modify: func(_ Replacing, m ProposedZoneChange) ProposedZoneChange {
 			m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+n)
 			return m
 		},
@@ -271,10 +271,10 @@ func EntersWithCounters(text string, kind CounterKind, n int) Static {
 // with its text: the player it would enter under the control of chooses as it enters whether to pay, before it enters (614.12a). It applies to one entering tapped anyway too,
 // as Farseek puts a land: the player may still pay.
 func EntersTappedUnlessYouPayLife(text string, n int) Static {
-	return itsOwn(0, Replacement[ProposedMove]{
+	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
-		Applies: func(_ View, m ProposedMove) bool { return m.To == ZoneBattlefield },
-		Modify: func(r Replacing, m ProposedMove) ProposedMove {
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
+		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if !r.MayPayLife(m.Controller, n) {
 				m.Tapped = true
 			}
@@ -285,7 +285,7 @@ func EntersTappedUnlessYouPayLife(text string, n int) Static {
 
 // itsOwn returns the static ability of an object that generates the replacement effect, which watches for that object's zone changes only (113.6b, 113.6h),
 // functioning in the zones, or the usual ones for none (113.6).
-func itsOwn(zones ZoneSet, r Replacement[ProposedMove]) Static {
+func itsOwn(zones ZoneSet, r Replacement[ProposedZoneChange]) Static {
 	r.This = true
 	return Static{Zones: zones, Effect: Continuous{Replacements: []ScopedReplacement{{Effect: r}}}}
 }

@@ -109,10 +109,10 @@ func TestRule712_8a_ADisturbedSpellExiledInsteadOfEnteringIsItsCardAgain(t *test
 	doorward := model.Permanent(model.CopiableValues{
 		Name: "Test Doorward", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Text:    "If a card would be put onto the battlefield, exile it instead.",
-				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneBattlefield },
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneBattlefield },
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.To = model.ZoneExile
 					return m
 				},

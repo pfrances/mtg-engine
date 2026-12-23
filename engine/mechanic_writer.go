@@ -39,8 +39,8 @@ func (w *mechanicWriter) SeenBy(source model.ObjectID, you model.PlayerID) {
 func (w *mechanicWriter) Face(f *cardtext.Face)          { (*writer)(w).face(f) }
 func (w *mechanicWriter) Parts(p *cardtext.Parts)        { (*writer)(w).parts(p) }
 func (w *mechanicWriter) Targets(targets []model.Target) { (*writer)(w).targets(targets) }
-func (w *mechanicWriter) MoveReplacements(rs []replacement.Of[model.ProposedMove]) {
-	(*writer)(w).moveReplacements(rs)
+func (w *mechanicWriter) ZoneChangeReplacements(rs []replacement.Of[model.ProposedZoneChange]) {
+	(*writer)(w).zoneChangeReplacements(rs)
 }
 func (w *mechanicWriter) SpellCast(s *spellCast)         { (*writer)(w).spellCast(s) }
 func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }

@@ -57,7 +57,7 @@ func rulesMod(m model.RulesMod) []model.Ability {
 }
 
 // watchingItself returns the replacement effect as one that watches its own object's zone changes only.
-func watchingItself(r model.Replacement[model.ProposedMove]) model.Replacement[model.ProposedMove] {
+func watchingItself(r model.Replacement[model.ProposedZoneChange]) model.Replacement[model.ProposedZoneChange] {
 	r.This = true
 	return r
 }
@@ -575,10 +575,13 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	t.Parallel()
 
-	ordinary := model.Replacement[model.ProposedMove]{
+	ordinary := model.Replacement[model.ProposedZoneChange]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
-		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-		Modify:  func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+		Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+			m.To = model.ZoneExile
+			return m
+		},
 	}
 	self := ordinary
 	self.Kind = model.ReplacementKindSelf
@@ -586,13 +589,13 @@ func TestRule614_15_CheckRejectsASelfReplacementAsAnAbility(t *testing.T) {
 	untold.Text = ""
 	tests := []struct {
 		name    string
-		r       model.Replacement[model.ProposedMove]
+		r       model.Replacement[model.ProposedZoneChange]
 		wantErr bool
 	}{
 		{name: "ordinary", r: ordinary},
 		{name: "self_replacement", r: self, wantErr: true},
 		{name: "no_text", r: untold, wantErr: true},
-		{name: "no_functions", r: model.Replacement[model.ProposedMove]{Text: "Test text."}, wantErr: true},
+		{name: "no_functions", r: model.Replacement[model.ProposedZoneChange]{Text: "Test text."}, wantErr: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -837,10 +840,13 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
 	haste := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}
 	setPT := []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
-	others := model.Replacement[model.ProposedMove]{
+	others := model.Replacement[model.ProposedZoneChange]{
 		Text:    "If a card would be put into a graveyard, exile it instead.",
-		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-		Modify:  func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { m.To = model.ZoneExile; return m },
+		Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+			m.To = model.ZoneExile
+			return m
+		},
 	}
 	own := others
 	own.Text, own.This = "If this would be put into a graveyard from anywhere, exile it instead.", true

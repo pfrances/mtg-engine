@@ -123,29 +123,29 @@ type ceasing interface {
 	Record(e model.Event) // in the batch (603.2)
 }
 
-// moveProposing is what telling whether an object moves, and what would happen, asks.
-type moveProposing interface {
+// zoneChangeProposing is what telling whether an object moves, and what would happen, asks.
+type zoneChangeProposing interface {
 	objectLocating
 	Exists(id model.ObjectID) bool
 	IsToken(id model.ObjectID) bool // 111.1
 	ControllerIn(id model.ObjectID, z model.Zone, controller model.PlayerID) model.PlayerID
 }
 
-// moveReplacementStarting is how the replacement of a zone change starts (614, 616).
-type moveReplacementStarting interface {
-	NewMoveProcess(e model.ProposedMove, enters layers.ObjectState) replacement.Process[model.ProposedMove]
+// zoneChangeReplacementStarting is how the replacement of a zone change starts (614, 616).
+type zoneChangeReplacementStarting interface {
+	NewZoneChangeProcess(e model.ProposedZoneChange, enters layers.ObjectState) replacement.Process[model.ProposedZoneChange]
 }
 
 // loneReplacing is how the replacement effects of a lone zone change apply.
 type loneReplacing interface {
-	moveReplacementStarting
-	Replace(r replacement.Process[model.ProposedMove]) model.ProposedMove
+	zoneChangeReplacementStarting
+	Replace(r replacement.Process[model.ProposedZoneChange]) model.ProposedZoneChange
 }
 
 // jointReplacing is how the replacement effects of zone changes made at once apply, the choices of players in APNAP order (616.1, 101.4).
 type jointReplacing interface {
-	moveReplacementStarting
-	ReplaceAll(rs []replacement.Process[model.ProposedMove])
+	zoneChangeReplacementStarting
+	ReplaceAll(rs []replacement.Process[model.ProposedZoneChange])
 }
 
 // attachingOnEntry is what attaching what enters the battlefield asks.
@@ -197,7 +197,7 @@ type moveMaking interface {
 
 // zoneMoving is what one zone change asks.
 type zoneMoving interface {
-	moveProposing
+	zoneChangeProposing
 	loneReplacing
 	settling
 	moveMaking
@@ -212,7 +212,7 @@ type makingAll interface {
 
 // zonesMoving is what zone changes made at once ask.
 type zonesMoving interface {
-	moveProposing
+	zoneChangeProposing
 	jointReplacing
 	knowingTogether
 	makingAll
@@ -220,7 +220,7 @@ type zonesMoving interface {
 
 // movingInTurn is what zone changes made at once, their choices made one object after another, ask.
 type movingInTurn interface {
-	moveProposing
+	zoneChangeProposing
 	loneReplacing
 	knowingTogether
 	makingAll
@@ -303,21 +303,21 @@ func CopyCard(g cardCopying, id model.ObjectID) model.ObjectID {
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
 // (attaching.AsItEnters); a move a replacement skips (614.6) will too.
 // A token created enters through it as well, from no zone ([CreateToken], 614.16): it records only the entering.
-// It is the lone-move form of [MoveAll], with its steps: proposed ([proposeMove]), replaced through the one replacement process ([replacement.Replace]), then made
-// ([settle], [performMove]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
+// It is the lone-move form of [MoveAll], with its steps: proposed ([proposeZoneChange]), replaced through the one replacement process ([replacement.Replace]), then made
+// ([settle], [performZoneChange]), in one batch as [MoveAll] makes them; it saves the allocations of a batch of one.
 func Move(g zoneMoving, m objects.ZoneChange) model.LeftZone {
-	p, ok := proposeMove(g, m)
+	p, ok := proposeZoneChange(g, m)
 	if !ok {
 		return model.LeftZone{}
 	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	p.event = g.Replace(g.NewMoveProcess(p.event, m.Enters))
+	p.event = g.Replace(g.NewZoneChangeProcess(p.event, m.Enters))
 	s := settle(g, p)
 	if !s.moves {
 		return s.left
 	}
-	left := performMove(g, s)
+	left := performZoneChange(g, s)
 	if left.To == model.ZoneLibrary {
 		putInLibraries(g, []arrival{{id: left.Became, at: s.event.Position}})
 	}
@@ -339,16 +339,16 @@ func MoveAll(g zonesMoving, ms []objects.ZoneChange) []model.LeftZone {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
 	proposed := proposeAll(g, ms)
-	events := make([]replacement.Process[model.ProposedMove], len(ms))
+	events := make([]replacement.Process[model.ProposedZoneChange], len(ms))
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
-			events[i] = g.NewMoveProcess(proposed[i].event, proposed[i].m.Enters)
+			events[i] = g.NewZoneChangeProcess(proposed[i].event, proposed[i].m.Enters)
 		}
 	}
 	g.ReplaceAll(events)
 	together := movingTogether(proposed)
 	KnowTogether(g, together)
-	settled := make([]settledMove, len(ms))
+	settled := make([]settledZoneChange, len(ms))
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
 			proposed[i].event = events[i].Event
@@ -368,22 +368,22 @@ func MoveInTurn(g movingInTurn, ms []objects.ZoneChange) []model.LeftZone {
 	proposed := proposeAll(g, ms)
 	together := movingTogether(proposed)
 	KnowTogether(g, together)
-	settled := make([]settledMove, len(ms))
+	settled := make([]settledZoneChange, len(ms))
 	for i, p := range proposed {
 		if p.m.ID != 0 {
-			p.event = g.Replace(g.NewMoveProcess(p.event, p.m.Enters))
+			p.event = g.Replace(g.NewZoneChangeProcess(p.event, p.m.Enters))
 			settled[i] = settle(g, p)
 		}
 	}
 	return makeAll(g, ms, settled, together)
 }
 
-// proposeAll returns the zone changes that would happen for the moves ([proposeMove]), in their order, the zero one for an object that doesn't move
+// proposeAll returns the zone changes that would happen for the moves ([proposeZoneChange]), in their order, the zero one for an object that doesn't move
 // or that an earlier move is given for.
-func proposeAll(g moveProposing, ms []objects.ZoneChange) []proposedMove {
-	proposed := make([]proposedMove, len(ms))
+func proposeAll(g zoneChangeProposing, ms []objects.ZoneChange) []proposedZoneChange {
+	proposed := make([]proposedZoneChange, len(ms))
 	for i, m := range ms {
-		if p, ok := proposeMove(g, m); ok && !givenBefore(ms, i) {
+		if p, ok := proposeZoneChange(g, m); ok && !givenBefore(ms, i) {
 			proposed[i] = p
 		}
 	}
@@ -391,13 +391,13 @@ func proposeAll(g moveProposing, ms []objects.ZoneChange) []proposedMove {
 }
 
 // makeAll makes the zone changes of one event as settled, and returns what really happened, in their order.
-func makeAll(g makingAll, ms []objects.ZoneChange, settled []settledMove, together []model.ObjectID) []model.LeftZone {
+func makeAll(g makingAll, ms []objects.ZoneChange, settled []settledZoneChange, together []model.ObjectID) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
 	var arrivals []arrival
 	for i := range settled {
 		switch {
 		case settled[i].moves:
-			left := performMove(g, settled[i])
+			left := performZoneChange(g, settled[i])
 			if left.To == model.ZoneLibrary {
 				arrivals = append(arrivals, arrival{id: left.Became, at: settled[i].event.Position})
 			}
@@ -452,7 +452,7 @@ func givenBefore(ms []objects.ZoneChange, i int) bool {
 
 // movingTogether returns the objects of a batch of zone changes that move, which leave their zones together, so that each is known as it was with all of them still there
 // (608.2h, 603.10a).
-func movingTogether(proposed []proposedMove) []model.ObjectID {
+func movingTogether(proposed []proposedZoneChange) []model.ObjectID {
 	var ids []model.ObjectID
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
@@ -462,31 +462,31 @@ func movingTogether(proposed []proposedMove) []model.ObjectID {
 	return ids
 }
 
-// proposedMove is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
-type proposedMove struct {
+// proposedZoneChange is a zone change that would happen (614.6): the move to make, the zone its object is in, and the event the replacement effects modify.
+type proposedZoneChange struct {
 	m     objects.ZoneChange
 	from  model.Zone
-	event model.ProposedMove
+	event model.ProposedZoneChange
 }
 
-// proposeMove returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
+// proposeZoneChange returns the zone change that would happen for the move, and false for an object that doesn't move: one that has ceased to exist, a phased-out permanent
 // a rule that mentions phased-out permanents doesn't move (702.26b), or a token that has left the battlefield (111.8), which stays where it is until it ceases to exist.
-func proposeMove(g moveProposing, m objects.ZoneChange) (proposedMove, bool) {
+func proposeZoneChange(g zoneChangeProposing, m objects.ZoneChange) (proposedZoneChange, bool) {
 	id := m.ID
 	if !g.Exists(id) || g.Zone(id) == objects.ZonePhasedOut && !m.OfPhasedOut {
-		return proposedMove{}, false
+		return proposedZoneChange{}, false
 	}
 	from := g.Zone(id)
 	if from != objects.ZoneNone && from != model.ZoneBattlefield && g.IsToken(id) {
-		return proposedMove{}, false
+		return proposedZoneChange{}, false
 	}
-	event := model.ProposedMove{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Position: m.Position}
-	return proposedMove{m: m, from: from, event: event}, true
+	event := model.ProposedZoneChange{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Position: m.Position}
+	return proposedZoneChange{m: m, from: from, event: event}, true
 }
 
-// settledMove is a zone change with all that says how its object enters settled, on the game as it is before anything of its event has moved (614.12).
-type settledMove struct {
-	proposedMove
+// settledZoneChange is a zone change with all that says how its object enters settled, on the game as it is before anything of its event has moved (614.12).
+type settledZoneChange struct {
+	proposedZoneChange
 
 	moves    bool           // it is to be made, its replacement effects and what follows from them settled
 	left     model.LeftZone // what happened to an object that doesn't enter as it would (303.4g)
@@ -495,7 +495,7 @@ type settledMove struct {
 
 // settle settles the zone change as the replacement effects have modified it: what an Aura entering enchants (303.4f-g), what a permanent entering as a copy
 // acquires (707.5) and the counters it enters with, through their own replacement effects (614.12, 122.6).
-func settle(g settling, pm proposedMove) settledMove {
+func settle(g settling, pm proposedZoneChange) settledZoneChange {
 	m, p := pm.m, pm.event
 	id, to := m.ID, p.To
 	m.Enters.Zone, m.Enters.Controller = to, p.Controller
@@ -504,7 +504,7 @@ func settle(g settling, pm proposedMove) settledMove {
 	}
 	attachTo, left, enters := g.AttachingAsItEnters(m)
 	if !enters {
-		return settledMove{left: left}
+		return settledZoneChange{left: left}
 	}
 	m.AttachTo = attachTo
 	var counters model.Counters
@@ -515,12 +515,12 @@ func settle(g settling, pm proposedMove) settledMove {
 		counters = g.CountersItEntersWith(id, m.Enters, m.Cast.LifeSymbols, p.Counters)
 	}
 	pm.m = m
-	return settledMove{proposedMove: pm, moves: true, counters: counters}
+	return settledZoneChange{proposedZoneChange: pm, moves: true, counters: counters}
 }
 
-// performMove makes the settled zone change, and returns what really happened ([Move]).
+// performZoneChange makes the settled zone change, and returns what really happened ([Move]).
 // The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
-func performMove(g moveMaking, s settledMove) model.LeftZone {
+func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	m, from, p := s.m, s.from, s.event
 	id, seen, to := m.ID, objects.SeenZone(from), p.To
 	if to == model.ZoneBattlefield && g.IsCopy(id) {

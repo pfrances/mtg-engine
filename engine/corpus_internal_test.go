@@ -786,10 +786,10 @@ func departureWatcherCard() *model.OracleCard {
 // exileToGraveyardCard returns an enchantment that puts a card that would be exiled into its owner's graveyard instead.
 func exileToGraveyardCard() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{Name: "Grave Keeping", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
-		model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+		model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 			Text:    "If a card would be exiled, put it into its owner's graveyard instead.",
-			Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneExile },
-			Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+			Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneExile },
+			Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 				m.To = model.ZoneGraveyard
 				return m
 			},

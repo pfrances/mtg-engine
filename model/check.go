@@ -473,7 +473,7 @@ func checkGrantedStatic(s Static) error {
 // and one of an event that affects a player only, proliferating, can't watch its own object's events.
 func (r Replacement[E]) check() error {
 	var e E
-	_, move := any(e).(ProposedMove)
+	_, zoneChange := any(e).(ProposedZoneChange)
 	_, damage := any(e).(ProposedDamage)
 	_, ofPlayer := any(e).(ProposedProliferate)
 	switch {
@@ -483,7 +483,7 @@ func (r Replacement[E]) check() error {
 		return errors.New("a self-replacement effect as an ability's") // 614.15
 	case r.Kind == ReplacementKindPrevention && !damage:
 		return errors.New("a prevention effect of an event other than damage") // 615.1
-	case !move && r.Kind != ReplacementKindOther && r.Kind != ReplacementKindPrevention:
+	case !zoneChange && r.Kind != ReplacementKindOther && r.Kind != ReplacementKindPrevention:
 		return errors.New("a replacement effect of an event other than a zone change that modifies how an object enters the battlefield") // 616.1b-d
 	case ofPlayer && r.This:
 		return errors.New("a replacement effect of an event that affects a player that watches its own object's events") // 616.1

@@ -382,10 +382,12 @@ func TestRule108_4a_ACardLeavingTheBattlefieldIsProposedAsItsOwners(t *testing.T
 	mourner := model.Permanent(model.CopiableValues{
 		Name: "Test Mourner", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
-				Text:    "If a card of player 1 would be put into a graveyard, exile it instead.",
-				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard && m.Controller == 1 },
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text: "If a card of player 1 would be put into a graveyard, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool {
+					return m.To == model.ZoneGraveyard && m.Controller == 1
+				},
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.To = model.ZoneExile
 					return m
 				},

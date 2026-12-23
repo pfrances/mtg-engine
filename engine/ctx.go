@@ -533,7 +533,7 @@ func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.Obj
 // PutOntoBattlefield puts the cards onto the battlefield, under the control and tapped as how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
 // The effect is created in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
-// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForMove]):
+// The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForZoneChange]):
 // those that read a permanent as it would exist, as Master Biomancer's reads whether it would be a creature, don't see what an effect of a type, Liliana, Death's Majesty's,
 // makes it; all she puts onto the battlefield are creature cards already.
 func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectID) []model.LeftZone {

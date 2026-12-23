@@ -257,10 +257,10 @@ func TestReplacementsOfferTheCommandersBeforeThoseOfStaticAbilities(t *testing.T
 	handExiler := model.Permanent(model.CopiableValues{
 		Name: "Test Hand Exiler", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Text:    "If a card would be put into a hand from anywhere, exile it instead.",
-				Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneHand },
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneHand },
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.To = model.ZoneExile
 					return m
 				},

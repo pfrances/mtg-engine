@@ -422,8 +422,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	}
 }
 
-// moveReplacements writes the replacement effects of zone changes that came with an object, each with its source and its controller, but for its code.
-func (w *writer) moveReplacements(rs []replacement.Of[model.ProposedMove]) {
+// zoneChangeReplacements writes the replacement effects of zone changes that came with an object, each with its source and its controller, but for its code.
+func (w *writer) zoneChangeReplacements(rs []replacement.Of[model.ProposedZoneChange]) {
 	w.open()
 	for i := range rs {
 		writeReplacement(w, &rs[i].Replacement)
@@ -455,7 +455,7 @@ func (w *writer) inForceOne(r *replacement.InForce) {
 // that implements Affected, checks in its place that none is missing from the fingerprint.
 func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	switch r := e.(type) {
-	case model.Replacement[model.ProposedMove]:
+	case model.Replacement[model.ProposedZoneChange]:
 		w.text("move")
 		writeReplacement(w, &r)
 	case model.Replacement[model.ProposedCounters]:
