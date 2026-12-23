@@ -101,4 +101,9 @@ const (
 	// ActionPayHybrid is announcing which half of a hybrid mana symbol of a cost is paid (107.4e, 601.2b, 602.2b), once for each symbol: the options are one mana of each of its
 	// two colors, both always, the one whose mana can be paid first if only one's can, what else the cost names apart. Announcing what can't be paid makes the cast or activation illegal (601.2h).
 	ActionPayHybrid
+	// ActionChooseX is announcing the value of X as a spell is cast or an ability activated (107.3a, 601.2b), for an action engine.Game.Perform does: each option is an engine.OptionKindNumber.
+	ActionChooseX
+	// ActionAddMana is choosing the color of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
+	// each option is an engine.OptionKindColor.
+	ActionAddMana
 )

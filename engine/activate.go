@@ -18,7 +18,7 @@ type Cost = cardtext.Cost
 var ErrNotFunctioning = errors.New("the ability doesn't function in the zone the object is in")
 
 // ErrNoActivatedAbility is returned when a player activates an ability of an object that isn't an activated ability it has (602.1),
-// or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] activates instead (605.3a-b).
+// or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] or [Game.Perform] activates instead (605.3a-b).
 var ErrNoActivatedAbility = errors.New("no such activated ability")
 
 // ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
@@ -43,7 +43,7 @@ func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int,
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
-// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates with this beforehand.
+// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates beforehand, with this or [Game.Perform].
 func (g *Game) TapForMana(p model.PlayerID, id model.ObjectID, choice ManaChoice) error {
 	return g.act(func(g *Game) error { return paying.TapForMana((*payingPort)(g), p, id, choice) })
 }

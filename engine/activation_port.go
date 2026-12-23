@@ -125,3 +125,16 @@ func (g *activationPort) Lazy(id model.ObjectID) rules.LazyObject {
 }
 func (g *activationPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *activationPort) Name(id model.ObjectID) string      { return (*Game)(g).Name(id) }
+func (g *activationPort) Choose(c Choice) []Option           { return (*Game)(g).choose(c) }
+
+func (g *activationPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool) {
+	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
+}
+
+func (g *activationPort) CheckTap(id model.ObjectID) error {
+	return paying.CheckTap((*payingPort)(g), id)
+}
+
+func (g *activationPort) AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
+	return paying.AnnounceNamedToPay((*payingPort)(g), p, id, cost, x)
+}

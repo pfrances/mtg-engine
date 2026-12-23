@@ -148,6 +148,78 @@ func (c *spellCasting) canBegin(g beginning, cc *castCtx) (candidates []candidat
 	return nil, orNoPermission(err)
 }
 
+// performCast casts the card as proposed, with priority ([spellCasting.castSpell]), having the player choose X, the modes and targets and what they name for the additional cost
+// (601.2b-c) if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
+// X is chosen first, as the modes and targets that are legal may depend on it, among every value the rules allow up to the most they could pay ([spellCasting.announceableX]).
+func (c *spellCasting) performCast(g interface {
+	castBeginning
+	proposing
+	costDetermining
+	spellPlacing
+	xListing
+	spellAnnouncing
+	choiceAsking
+	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
+	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
+}, p model.PlayerID, id model.ObjectID, proposal Proposal) error {
+	choices := CastChoices{Proposal: proposal}
+	if g.HasPriority(p) && g.Exists(id) {
+		cc := newCastCtx(p, id)
+		if begun, _, _ := c.matching(g, cc, choices); len(begun) > 0 {
+			choices.X = chooseX(g, p, id, c.announceableX(g, cc, choices), begun[0].xs.Min())
+			c.chooseAnnounced(g, cc, &choices, id)
+		}
+	}
+	return c.castSpell(g, p, id, choices, castMode{})
+}
+
+// payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
+// they can't choose to pay an optional cost they can't pay (608.2d).
+func (c *spellCasting) payableNow(g payableChecking, cc *castCtx, cand candidate) bool {
+	total, _ := c.costToCast(g, cc, cand)
+	return c.canAffordCast(g, cc, cand, total, g.Affording(cc.p))
+}
+
+// costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
+// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
+// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
+// It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
+// It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
+func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate) (Cost, appliedEffects) {
+	id := cand.id
+	casting := c.casting(g, cc, cand)
+	def := g.Copiable(id, cand.Way.Form)
+	_, base := c.ownCost(g, cc, cand, casting)
+	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
+	for _, i := range cand.Optional {
+		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
+	}
+	if tax := cand.permission.Mod.Tax; tax > 0 {
+		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
+	}
+	in := g.Rules(cc)
+	var effects costEffects
+	var fromResolutions appliedEffects
+	for i := range in.costs {
+		if r := &in.costs[i]; r.Mod.Spells(r.View, casting) {
+			effects.add(r.Mod.CostChange)
+			if r.Ref.Origin == rules.OriginEffect {
+				fromResolutions.add(r.Ref.Effect)
+			}
+		}
+	}
+	base.Mana = countingX(base.Mana, cand.x)
+	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
+	base = totalCostEffects(in, casting, base)
+	base.Mana = leavingX(base.Mana, cand.x)
+	total := def.Additional // with its X life, if it has one, which the cost's life adds to
+	total.Mana = base.Mana
+	if base.Life > 0 {
+		total.Life = total.Life.Plus(base.Life) // 601.2f: X life, if it has it, and the life of the cost, 118.9
+	}
+	return total, fromResolutions
+}
+
 // castSpell is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g):
 // the mode says which, and is the only thing that differs. The choices are those the player made, or the Chooser made for them.
 func (c *spellCasting) castSpell(g interface {
@@ -376,8 +448,20 @@ func (c *spellCasting) castOptions(g interface {
 }
 
 // payableX returns the values of X, ascending, with which the player of the context may begin to cast the card in the way of the choices (601.3a)
-// and can pay its total cost (601.2f-h), whatever X the choices have.
+// and can pay its total cost as it stands before the modes and targets are chosen (601.2f-h), whatever X the choices have.
 func (c *spellCasting) payableX(g xListing, cc *castCtx, choices CastChoices) []int {
+	return c.valuesOfX(g, cc, choices, true)
+}
+
+// announceableX returns the values of X, ascending, the player of the context may announce as they cast the card in the way of the choices (601.2b):
+// those they may begin to cast it with (601.3a) up to the most they could pay, payable before the modes and targets are chosen or not,
+// as the total cost is determined after those, which may reduce it (601.2f).
+func (c *spellCasting) announceableX(g xListing, cc *castCtx, choices CastChoices) []int {
+	return c.valuesOfX(g, cc, choices, false)
+}
+
+// valuesOfX returns, ascending, the values of X allowed for the candidates of the choices up to their ceiling ([xCeiling]), only those whose total cost can be paid if payable.
+func (c *spellCasting) valuesOfX(g xListing, cc *castCtx, choices CastChoices, payable bool) []int {
 	choices.X = 0 // whatever X they have: every value is tried, and a way whose X is 0 refuses another (107.3b)
 	begun, _, _ := c.matching(g, cc, choices)
 	var values []int
@@ -393,6 +477,9 @@ func (c *spellCasting) payableX(g xListing, cc *castCtx, choices CastChoices) []
 		}
 		ceiling := xCeiling(total, mana, c.reductions(g, cc, cand), g.PayableLife(cc.p))
 		values = append(values, payableValues(cand.xs, ceiling, func(x int) bool {
+			if !payable {
+				return true
+			}
 			cand.x = x
 			total, _ := c.costToCast(g, cc, cand)
 			return c.canAffordCast(g, cc, cand, total, affords)
@@ -463,11 +550,9 @@ func (c *spellCasting) reductions(g costDetermining, cc *castCtx, cand candidate
 // ok is false if some choice can't be made: no mode with a legal choice of targets. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
 func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
+	spellAnnouncing
 	ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay
-	Choose(c Choice) []Option
-	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options
-	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
-	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost Cost, resolving model.ObjectID) []model.ObjectID
+	choiceAsking
 }, cc *castCtx, begin []candidate, resolving model.ObjectID,
 ) (choices CastChoices, ok bool) {
 	p, id := cc.p, cc.id
@@ -485,65 +570,38 @@ func (c *spellCasting) chooseCasting(g interface {
 			choices.Optional = with
 		}
 	}
+	if !c.chooseAnnounced(g, cc, &choices, resolving) {
+		return CastChoices{}, false
+	}
+	return choices, true
+}
+
+// spellAnnouncing is what having the player choose the modes, the targets and what the additional cost names of a spell asks (601.2b-c).
+type spellAnnouncing interface {
+	CastAs(cc *castCtx, way CastWay) layers.Characteristics
+	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
+	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options
+	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
+	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost Cost, object model.ObjectID) []model.ObjectID
+}
+
+// chooseAnnounced has the player choose the modes and targets of the spell they cast in the way of the choices, with their X, then what they name for its additional cost (601.2b-c),
+// asked about the object: the spell or ability resolving that has them cast it (608.2g), or else the card. ok is false if no mode is chosen, or none can be.
+func (*spellCasting) chooseAnnounced(g spellAnnouncing, cc *castCtx, choices *CastChoices, object model.ObjectID) (ok bool) {
+	p, id := cc.p, cc.id
 	announcement := targetingIn(g.CastAs(cc, choices.Way)).Announcement(nil)
-	options := g.SpellOptions(announcement, id, g.CastState(id, p, choices.Way), p, 0)
+	options := g.SpellOptions(announcement, id, g.CastState(id, p, choices.Way), p, choices.X)
 	modes, targets, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
-		return CastChoices{}, false
+		return false
 	}
 	if announcement.Modal {
 		choices.Modes = modes
 	}
 	choices.Targets = targets
-	choices.Paid = g.AnnounceNamed(p, id, g.Copiable(id, choices.Way.Form).Additional, resolving)
-	return choices, true
-}
-
-// payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
-// they can't choose to pay an optional cost they can't pay (608.2d).
-func (c *spellCasting) payableNow(g payableChecking, cc *castCtx, cand candidate) bool {
-	total, _ := c.costToCast(g, cc, cand)
-	return c.canAffordCast(g, cc, cand, total, g.Affording(cc.p))
-}
-
-// costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
-// or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
-// It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
-// It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
-func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate) (Cost, appliedEffects) {
-	id := cand.id
-	casting := c.casting(g, cc, cand)
-	def := g.Copiable(id, cand.Way.Form)
-	_, base := c.ownCost(g, cc, cand, casting)
-	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
-	for _, i := range cand.Optional {
-		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
-	}
-	if tax := cand.permission.Mod.Tax; tax > 0 {
-		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
-	}
-	in := g.Rules(cc)
-	var effects costEffects
-	var fromResolutions appliedEffects
-	for i := range in.costs {
-		if r := &in.costs[i]; r.Mod.Spells(r.View, casting) {
-			effects.add(r.Mod.CostChange)
-			if r.Ref.Origin == rules.OriginEffect {
-				fromResolutions.add(r.Ref.Effect)
-			}
-		}
-	}
-	base.Mana = countingX(base.Mana, cand.x)
-	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
-	base = totalCostEffects(in, casting, base)
-	base.Mana = leavingX(base.Mana, cand.x)
-	total := def.Additional // with its X life, if it has one, which the cost's life adds to
-	total.Mana = base.Mana
-	if base.Life > 0 {
-		total.Life = total.Life.Plus(base.Life) // 601.2f: X life, if it has it, and the life of the cost, 118.9
-	}
-	return total, fromResolutions
+	choices.Paid = g.AnnounceNamed(p, id, g.Copiable(id, choices.Way.Form).Additional, object)
+	return true
 }
 
 // ownCost returns the mana cost of the candidate, or its alternative cost (118.9), and that cost as the card's own Cast changes it (118.9d).

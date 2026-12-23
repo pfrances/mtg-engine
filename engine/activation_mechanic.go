@@ -114,8 +114,54 @@ type landPermitting interface {
 	LandFaces(cc *castCtx) []model.Form
 }
 
+// activationAnnouncing is what having the player choose the modes and targets of an ability they activate, and what they name for its cost, asks (601.2b-c, 602.2b).
+type activationAnnouncing interface {
+	choiceAsking
+	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options
+	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
+	AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
+	CheckTap(id model.ObjectID) error
+}
+
 // activation is the activation of non-mana activated abilities and the special action of playing a land.
 type activation struct{}
+
+// performActivation activates the ability as [activation.activateAbility] does, having the player choose X, the modes and targets and what they name for its cost
+// (601.2b-c, 602.2b) if they may begin to activate it; one who may not is asked nothing, and the activation says why.
+func (act activation) performActivation(g interface {
+	abilityChecking
+	activationTiming
+	activationRuleFinding
+	activationLazyReading
+	activationPayment
+	abilityStacking
+	activationCostPaying
+	activationXListing
+	activationAnnouncing
+}, p model.PlayerID, id model.ObjectID, ability int) error {
+	a, activations, err := act.mayBegin(g, p, id, ability)
+	if err != nil {
+		return err
+	}
+	if a.Cost.Tap {
+		if err := g.CheckTap(id); err != nil {
+			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 602.5a: it can't begin to be activated
+		}
+	}
+	var choices CastChoices
+	choices.X = chooseX(g, p, id, act.payableX(g, p, id, a, &activations), 0)
+	announcement := a.Announcement(nil)
+	modes, targets, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, choices.X), p)
+	if ok {
+		if announcement.Modal {
+			choices.Modes = modes
+		}
+		choices.Targets = targets
+		cost := activations.payable(activations.cost(g, id, a, choices.X))
+		choices.Paid = g.AnnounceNamedToPay(p, id, cost, choices.X)
+	}
+	return act.activateAbility(g, p, id, ability, choices)
+}
 
 // activateAbility has player p activate the activated ability of the index, among the abilities of an object they control or, it having no controller, own (602.2),
 // in a zone the ability functions in (113.6), with the choices they make for it,
@@ -130,25 +176,9 @@ func (act activation) activateAbility(g interface {
 	abilityStacking
 	activationCostPaying
 }, p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
-	if err := g.CheckInGame(p); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), err)
-	}
-	if !g.HasPriority(p) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoPriority) // 602.2, 117.1b
-	}
-	if !act.isTheirs(g, p, id) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoSuchPermanent)
-	}
-	a := activatedAt(g.Characteristics(id), ability)
-	if a == nil { // 602.1, 605.3b
-		return fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
-	}
-	if !a.Zones.Has(g.Zone(id)) {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
-	}
-	activations := act.activationRules(g, g.RulesEffects(), p) // the one walk of the rules in force the call makes
-	if err := act.mayActivate(g, p, id, a, &activations); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
+	a, activations, err := act.mayBegin(g, p, id, ability)
+	if err != nil {
+		return err
 	}
 	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
@@ -171,6 +201,36 @@ func (act activation) activateAbility(g interface {
 	}
 	act.activate(g, p, id, a, cost, choices)
 	return nil
+}
+
+// mayBegin returns the ability player p would activate and the rules about their activations, or why they may not begin to activate it (602.1-602.5, 113.6, 117.1b).
+func (act activation) mayBegin(g interface {
+	abilityChecking
+	activationTiming
+	activationRuleFinding
+	activationLazyReading
+}, p model.PlayerID, id model.ObjectID, ability int) (*cardtext.ActivatedDef, activationSet, error) {
+	if err := g.CheckInGame(p); err != nil {
+		return nil, activationSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), err)
+	}
+	if !g.HasPriority(p) {
+		return nil, activationSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoPriority) // 602.2, 117.1b
+	}
+	if !act.isTheirs(g, p, id) {
+		return nil, activationSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), ErrNoSuchPermanent)
+	}
+	a := activatedAt(g.Characteristics(id), ability)
+	if a == nil { // 602.1, 605.3b
+		return nil, activationSet{}, fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+	}
+	if !a.Zones.Has(g.Zone(id)) {
+		return nil, activationSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
+	}
+	activations := act.activationRules(g, g.RulesEffects(), p) // one walk, shared by these checks and the cost
+	if err := act.mayActivate(g, p, id, a, &activations); err != nil {
+		return nil, activationSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
+	}
+	return a, activations, nil
 }
 
 // activate puts the ability of the object player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);

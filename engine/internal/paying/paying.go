@@ -306,7 +306,7 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		return err // 118.3, 118.8, 701.21a
 	}
 	if cost.Tap {
-		if err := checkTap(g, id); err != nil {
+		if err := CheckTap(g, id); err != nil {
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
@@ -432,7 +432,23 @@ func checkNamed(g nameableListing, p model.PlayerID, id model.ObjectID, pay paym
 // AnnounceNamed has player p name what the cost of the object has them name besides counters (601.2b), as the object resolving asks them to, and returns it: none if there isn't enough
 // for them to name, which [checkCost] refuses (118.3, 118.8).
 func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost cardtext.Cost, resolving model.ObjectID) []model.ObjectID {
-	n, nameable := toName(cost), Nameable(g, p, id, cost)
+	return announceAmong(g, p, cost, Nameable(g, p, id, cost), resolving)
+}
+
+// namedPaying is what having a player name what they pay an activation with asks (602.2b).
+type namedPaying interface {
+	namedAnnouncing
+	affordabilityChecking
+}
+
+// AnnounceNamedToPay is [AnnounceNamed] for the cost of an activation of the object, among what they may name and then pay it ([NameableToPay], 602.2b).
+func AnnounceNamedToPay(g namedPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
+	return announceAmong(g, p, pay.Cost(), NameableToPay(g, p, id, pay, x), id)
+}
+
+// announceAmong has player p name, among the nameable, as many as the cost has them name, asked about the object; none if there are fewer.
+func announceAmong(g namedAnnouncing, p model.PlayerID, cost cardtext.Cost, nameable []model.ObjectID, about model.ObjectID) []model.ObjectID {
+	n := toName(cost)
 	if n == 0 || len(nameable) < n {
 		return nil
 	}
@@ -444,7 +460,7 @@ func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost 
 		purpose.Action = model.ActionDiscard
 	}
 	var named []model.ObjectID
-	for _, o := range g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
+	for _, o := range g.Choose(choosing.Choice{Player: p, Object: about, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
 		named = append(named, o.Object)
 	}
 	return named
