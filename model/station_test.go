@@ -32,7 +32,7 @@ func TestRule702_184a_StationPutsChargeCountersEqualToTheTappedCreaturesPower(t 
 	ctx := &recordingCtx{paid: []model.ObjectID{2}, objects: map[model.ObjectID]model.Object{
 		2: {ID: 2, Characteristics: model.Characteristics{Power: 3, Toughness: 5}},
 	}}
-	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{})
+	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{}, nil)
 	if want := []string{fmt.Sprintf("put 3 counters of kind %d on [1]", model.CounterKindCharge)}; !slices.Equal(ctx.actions, want) {
 		t.Errorf("Resolve() did %q, want %q", ctx.actions, want)
 	}

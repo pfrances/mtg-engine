@@ -322,7 +322,8 @@ func (a *agent) put(g *engine.Game, p model.PlayerID, act engine.Action, options
 }
 
 // choose chooses among the options of a spell or ability: as many modes as it needs or more, at random, for each target candidates at random, those that aren't the player's where there are any,
-// of those the ones not to avoid where there are any, and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
+// of those the ones not to avoid where there are any, for an instance that divides an amount a number of targets at random, each with 1 and the rest at random,
+// and paid of what its cost names, at random. It reports whether there is a legal choice, and how many of the modes chosen are past the first ones it needs.
 func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options, paid int, avoid map[model.Target]bool, choices *engine.CastChoices) (other int, ok bool) {
 	need := max(options.Least, 1)
 	if len(options.Modes) < need || len(options.Paid) < paid {
@@ -342,6 +343,8 @@ func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options,
 			}
 		}
 	}
+	var division [][]int // what each target of an instance receives, for those that divide an amount
+	divides := false
 	for _, m := range modes {
 		for _, t := range m.Targets {
 			candidates := slices.Clone(t.Candidates)
@@ -356,8 +359,12 @@ func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options,
 				return -1
 			})
 			var targets []model.Target
+			wanted := min(max(t.Least, 1), t.Most)
+			if n := min(t.Most, len(candidates)); t.Divide > 0 && n > 0 { // "up to" may have nothing to target (115.6)
+				wanted = 1 + a.rng.IntN(n)
+			}
 			for _, c := range candidates {
-				if len(targets) < min(max(t.Least, 1), t.Most) && !a.mine(g, p, c) {
+				if len(targets) < wanted && !a.mine(g, p, c) {
 					targets = append(targets, c)
 				}
 			}
@@ -367,12 +374,32 @@ func (a *agent) choose(g *engine.Game, p model.PlayerID, options engine.Options,
 				}
 			}
 			choices.Targets = append(choices.Targets, targets)
+			var shares []int
+			if t.Divide > 0 {
+				shares, divides = a.divide(t.Divide, len(targets)), true
+			}
+			division = append(division, shares)
 		}
+	}
+	if divides {
+		choices.Division = division
 	}
 	for _, i := range a.rng.Perm(len(options.Paid))[:paid] {
 		choices.Paid = append(choices.Paid, options.Paid[i])
 	}
 	return other, true
+}
+
+// divide divides the amount among n targets, 1 to each and the rest at random; no share for no target.
+func (a *agent) divide(amount, n int) []int {
+	if n == 0 {
+		return nil
+	}
+	shares := slices.Repeat([]int{1}, n)
+	for range amount - n {
+		shares[a.rng.IntN(n)]++
+	}
+	return shares
 }
 
 // mine reports whether the target is the player or what they control.

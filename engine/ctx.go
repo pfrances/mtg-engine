@@ -352,15 +352,23 @@ func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
 }
 
 func (r *resolution) Damage(source model.ObjectID, n int, to ...model.Recipient) {
+	shares := make([]model.Share[model.Recipient], len(to))
+	for i, t := range to {
+		shares[i] = model.Share[model.Recipient]{To: t, Amount: n}
+	}
+	r.DealDivided(source, shares...)
+}
+
+func (r *resolution) DealDivided(source model.ObjectID, shares ...model.Share[model.Recipient]) {
 	if r.over {
 		return
 	}
 	var dealt []model.ProposedDamage
-	for _, t := range to {
-		p, toPlayer := t.Player()
-		id, toPermanent := t.Object()
+	for _, s := range shares {
+		p, toPlayer := s.To.Player()
+		id, toPermanent := s.To.Object()
 		if toPlayer && r.g.players.InGame(p) || toPermanent && r.g.objects.Permanent(id) != nil {
-			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: n, To: t})
+			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: s.Amount, To: s.To})
 		}
 	}
 	damage.Deal((*damagePort)(r.g), dealt)

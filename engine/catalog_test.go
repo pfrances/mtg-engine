@@ -3,7 +3,6 @@ package engine_test
 import (
 	"errors"
 	"slices"
-	"strings"
 	"testing"
 
 	"mtg-engine/engine"
@@ -654,9 +653,6 @@ func TestCatalogSaysWhatAPartlyWiredCardMisses(t *testing.T) {
 	catalog := mustCatalog(t, partly)
 	if got := catalog.Missing("Partly Wired Bears"); !slices.Equal(got, []string{"its second ability"}) {
 		t.Errorf("Missing(Partly Wired Bears) = %q, want its second ability", got)
-	}
-	if got := catalog.Missing("Shatterskull Smashing"); len(got) != 1 || !strings.Contains(got[0], "dividing the damage") {
-		t.Errorf("Missing(Shatterskull Smashing) = %q, want its division of the damage", got)
 	}
 	for _, name := range []string{"Grizzly Bears", "Not a Card"} {
 		if got := catalog.Missing(name); got != nil {

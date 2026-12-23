@@ -1,5 +1,5 @@
 // Package choosing is what a player is asked to choose while the game does something, among which options, and which answers the choice itself allows,
-// and what can be chosen as a spell or ability is put on the stack (601.2b-c).
+// and what can be chosen as a spell or ability is put on the stack (601.2b-d).
 // The engine has the choices made, and aliases these types in its public API.
 package choosing
 
@@ -68,6 +68,8 @@ type ModeOption struct {
 type TargetOptions struct {
 	Least, Most int
 	Candidates  []model.Target
+	// Divide is what is divided among the targets chosen, each receiving at least 1 (601.2d); 0 for an instance that divides nothing.
+	Divide int
 }
 
 // Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).

@@ -178,9 +178,13 @@ func Fuse(left, right Effect) Effect {
 	}
 	n := len(left.announcement.Modes[0].Targets)
 	targets := slices.Concat(left.announcement.Modes[0].Targets, right.announcement.Modes[0].Targets)
-	e := newEffect(func(ctx Ctx, legal [][]Target) {
-		left.resolve[0](ctx, legal[:n])
-		right.resolve[0](ctx, legal[n:])
+	e := newEffect(func(ctx Ctx, legal [][]Target, division [][]int) {
+		var shares, others [][]int
+		if division != nil {
+			shares, others = division[:n], division[n:]
+		}
+		left.resolve[0](ctx, legal[:n], shares)
+		right.resolve[0](ctx, legal[n:], others)
 	}, targets...)
 	e.reflexive = slices.Concat(left.reflexive, right.reflexive)
 	return e

@@ -93,8 +93,8 @@ func (g *spellCastingPort) ChooseForm(p model.PlayerID, begin []candidate, resol
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 
-func (g *spellCastingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), id, as, ability, x, modes, targets, p)
+func (g *spellCastingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {
+	return targeting.Announce((*targetingPort)(g), id, as, ability, x, modes, targets, division, p)
 }
 
 func (g *spellCastingPort) SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options {
@@ -107,7 +107,7 @@ func (g *spellCastingPort) Nameable(p model.PlayerID, source model.ObjectID, cos
 	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 
-func (g *spellCastingPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool) {
+func (g *spellCastingPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
 }
 

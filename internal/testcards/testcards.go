@@ -977,16 +977,15 @@ func shatterskullSmashing() *model.OracleCard {
 		Types:    model.NewTypeSet(model.CardTypeSorcery),
 		Oracle:   "Shatterskull Smashing deals X damage divided as you choose among up to two target creatures and/or planeswalkers. If X is 6 or more, Shatterskull Smashing deals twice X damage divided as you choose among them instead.",
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
-				func(ctx model.Ctx, targets []model.ObjectID) {
-					damage := ctx.X()
-					if damage >= 6 {
-						damage *= 2
+			model.SpellAbility{Effect: model.OnDivided(
+				func(v model.View) int {
+					if x := v.X(); x >= 6 {
+						return 2 * x
 					}
-					for _, t := range targets {
-						ctx.Damage(ctx.Source(), damage, model.RecipientObject(t))
-					}
-				})},
+					return v.X()
+				},
+				model.UpTo(2, model.AsRecipient(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}))),
+				func(ctx model.Ctx, shares []model.Share[model.Recipient]) { ctx.DealDivided(ctx.Source(), shares...) })},
 		},
 	})
 	pass := model.Permanent(model.CopiableValues{
@@ -998,7 +997,7 @@ func shatterskullSmashing() *model.OracleCard {
 			model.AddsMana(model.Mana{model.ColorRed: 1}),
 		},
 	})
-	return model.PartlyWired(model.ModalDoubleFaced(smashing, pass), "dividing the damage among up to two targets: it deals all of it to one")
+	return model.ModalDoubleFaced(smashing, pass)
 }
 
 func lumenClassFrigate() *model.OracleCard {

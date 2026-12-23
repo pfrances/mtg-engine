@@ -263,6 +263,10 @@ func (w *writer) announcement(a model.Announcement) {
 			least, most := t.Number(&w.v)
 			w.num(least)
 			w.num(most)
+			if amount, divided := t.Divided(&w.v); divided {
+				w.text("divided")
+				w.num(amount)
+			}
 			w.open()
 			for i := range t.AnyOf {
 				s := &t.AnyOf[i]

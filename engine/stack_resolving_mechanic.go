@@ -131,7 +131,7 @@ func (r *stackResolving) resolve(g instructionsFollowing, id model.ObjectID, abi
 	if t := g.Triggering(id); t != nil && !t.If(g.ViewOf(id)) {
 		return false // 608.2a, 603.4
 	}
-	legal, resolves := r.legalTargets(g, id, ability, v)
+	legal, division, resolves := r.legalTargets(g, id, ability, v)
 	if !resolves {
 		return false
 	}
@@ -142,7 +142,7 @@ func (r *stackResolving) resolve(g instructionsFollowing, id model.ObjectID, abi
 	if effect != nil {
 		res := g.Resolution(id)
 		defer res.end()
-		effect.Resolve(res, g.Cast(id).Modes, legal)
+		effect.Resolve(res, g.Cast(id).Modes, legal, division)
 	}
 	return true
 }
@@ -151,7 +151,7 @@ func (r *stackResolving) resolve(g instructionsFollowing, id model.ObjectID, abi
 // as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
 // but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
 func (r *stackResolving) resolveAura(g auraSpellResolving, id model.ObjectID) {
-	if _, legal := r.legalTargets(g, id, targetingIn(g.Characteristics(id)), g.ViewOf(id)); !legal {
+	if _, _, legal := r.legalTargets(g, id, targetingIn(g.Characteristics(id)), g.ViewOf(id)); !legal {
 		if g.Bestowed(id) {
 			m := r.asPermanent(g, id)
 			m.Enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
@@ -167,22 +167,29 @@ func (r *stackResolving) resolveAura(g auraSpellResolving, id model.ObjectID) {
 }
 
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);
+// and division, what each of those receives of what is divided among them, nil if nothing is: the share of an illegal target goes to no other (608.2b).
 // resolves is false if it has targets and none is.
-func (*stackResolving) legalTargets(g targetsRechecking, id model.ObjectID, ability objects.OnStack, v *view) (legal [][]model.Target, resolves bool) {
+func (*stackResolving) legalTargets(g targetsRechecking, id model.ObjectID, ability objects.OnStack, v *view) (legal [][]model.Target, division [][]int, resolves bool) {
 	cast := g.Cast(id)
 	instances := ability.Announcement(g.Triggering(id)).TargetInstances(cast.Modes)
 	legal = make([][]model.Target, len(cast.Targets))
+	if cast.Division != nil {
+		division = make([][]int, len(cast.Division))
+	}
 	chosen, left := 0, 0
 	for i, targets := range cast.Targets {
-		for _, t := range targets {
+		for j, t := range targets {
 			if g.IsLegalTarget(instances[i], t, v, id) {
 				legal[i] = append(legal[i], t)
+				if division != nil && len(cast.Division[i]) > 0 {
+					division[i] = append(division[i], cast.Division[i][j])
+				}
 			}
 		}
 		chosen += len(targets)
 		left += len(legal[i])
 	}
-	return legal, chosen == 0 || left > 0
+	return legal, division, chosen == 0 || left > 0
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its

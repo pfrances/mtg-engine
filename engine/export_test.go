@@ -306,7 +306,7 @@ func Resolving(g *Game, name string) (again func()) {
 	resolve := func(g *Game) error { //nolint:unparam // an act
 		g.objects.ForgetFrom(n) // the object it was is forgotten, so that the game doesn't grow
 		id := zonechange.PutAbility((*zoneChangesPort)(g), source, ability, 0)
-		g.objects.SetChoices(id, []int{0}, nil)
+		g.objects.SetChoices(id, []int{0}, nil, nil)
 		g.stackResolving.resolveTop((*stackResolvingPort)(g))
 		return nil
 	}

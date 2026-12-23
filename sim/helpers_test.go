@@ -30,8 +30,15 @@ func mustCatalog(tb testing.TB) *engine.Catalog {
 func agentGame(t *testing.T, s engine.Start) *engine.Game {
 	t.Helper()
 
+	return agentGameOf(t, mustCatalog(t), s)
+}
+
+// agentGameOf is [agentGame] with the cards of the catalog.
+func agentGameOf(t *testing.T, catalog *engine.Catalog, s engine.Start) *engine.Game {
+	t.Helper()
+
 	cfg := engine.Config{
-		Format: model.FormatNoCommander, Catalog: mustCatalog(t),
+		Format: model.FormatNoCommander, Catalog: catalog,
 		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: testReport(t)},
 	}
 	g, err := engine.NewGameAt(cfg, s)

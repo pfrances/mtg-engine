@@ -112,6 +112,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		[]model.PlayerID{0, 1},
 		[]model.Recipient{model.RecipientPlayer(1), model.RecipientObject(creature)},
 		[]string{"one", "another"},
+		[]model.Share[model.Recipient]{{To: model.RecipientPlayer(1), Amount: 1}, {To: model.RecipientObject(creature), Amount: 1}},
 	}
 	var args []reflect.Value
 	objects := 0

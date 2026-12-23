@@ -49,7 +49,7 @@ func TestRule702_6a_EquipAttachesToTargetCreatureYouControl(t *testing.T) {
 		}
 	}
 	ctx := &recordingCtx{}
-	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{{model.TargetObject(2)}})
+	got.Effect.Resolve(ctx, []int{0}, [][]model.Target{{model.TargetObject(2)}}, nil)
 	if want := []string{"attach 1 to 2"}; !slices.Equal(ctx.actions, want) {
 		t.Errorf("Resolve() did %q, want %q", ctx.actions, want)
 	}

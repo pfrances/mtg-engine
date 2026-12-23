@@ -106,4 +106,7 @@ const (
 	// ActionAddMana is choosing the color of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
 	// each option is an engine.OptionKindColor.
 	ActionAddMana
+	// ActionDivide is announcing how what a spell or ability divides among its targets is divided (601.2d), after its targets are chosen:
+	// each option is a target, as for [ActionTarget], and each time one is chosen gives it 1; each must be chosen at least once.
+	ActionDivide
 )

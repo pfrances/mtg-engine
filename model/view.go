@@ -125,7 +125,7 @@ type Ctx interface {
 	MayPayMana(p PlayerID, cost ManaCost) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
 	// the mana value of the resulting spell must be among the values, and its X is 0 (107.3b). No timing restriction applies and no player receives priority:
-	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, optional costs and additional cost,
+	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs and additional cost,
 	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
 	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
@@ -185,6 +185,8 @@ type Ctx interface {
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)
+	// DealDivided has the source deal each recipient its share of the damage divided among them (601.2d), all at once (608.2f).
+	DealDivided(source ObjectID, shares ...Share[Recipient])
 	// Tap taps the permanents (701.26a), all at once (608.2f). An object that isn't a permanent, or is tapped already, is left as it is.
 	Tap(ids ...ObjectID)
 	// Untap untaps the permanents (701.26b), all at once (608.2f). An object that isn't a permanent, or is untapped already, is left as it is.

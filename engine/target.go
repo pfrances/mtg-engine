@@ -17,6 +17,8 @@ var (
 	ErrWrongNumberOfTargets = targeting.ErrWrongNumberOfTargets
 	// ErrIllegalTarget is [targeting.ErrIllegalTarget].
 	ErrIllegalTarget = targeting.ErrIllegalTarget
+	// ErrIllegalDivision is [targeting.ErrIllegalDivision].
+	ErrIllegalDivision = targeting.ErrIllegalDivision
 	// ErrIllegalModes is [targeting.ErrIllegalModes].
 	ErrIllegalModes = targeting.ErrIllegalModes
 )

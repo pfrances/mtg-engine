@@ -1,4 +1,4 @@
-// Package targeting has the modes and targets of a spell or ability chosen as it is put on the stack (601.2b-c, 602.2b, 603.3c-d), among those that are legal (115.1),
+// Package targeting has the modes and targets of a spell or ability, and the divisions among those, chosen as it is put on the stack (601.2b-d, 602.2b, 603.3c-d), among those that are legal (115.1),
 // and tells which are (115, 702.11, 702.16b, 702.18). It keeps nothing: the choices are those of the object on the stack.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package targeting
@@ -21,6 +21,10 @@ var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 // ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c),
 // or the same target twice for an instance of the word "target" (115.3).
 var ErrIllegalTarget = errors.New("illegal target")
+
+// ErrIllegalDivision is returned when a player casts a spell or activates an ability announcing a division that can't be: of an amount other than the one divided,
+// one that gives a target less than 1, or of a number of shares other than that of its targets (601.2d).
+var ErrIllegalDivision = errors.New("illegal division")
 
 // ErrIllegalModes is returned when a player casts a spell or activates an ability choosing modes that can't be chosen: too few or too many (700.2), one that isn't a mode,
 // one twice (700.2d), or any for a spell or ability that isn't modal.
@@ -92,7 +96,7 @@ type puttingSighting interface {
 	SightOf(id model.ObjectID) Sight
 }
 
-// announcingAsPut is what having the player choose the modes and targets of what they put on the stack, and giving it those, asks (603.3c-d).
+// announcingAsPut is what having the player choose the modes, targets and divisions of what they put on the stack, and giving it those, asks (603.3c-d).
 type announcingAsPut interface {
 	puttingSighting
 	finding
@@ -100,13 +104,13 @@ type announcingAsPut interface {
 	choicesSetting
 }
 
-// announcing is what checking the choices a player makes for the spell they cast or the ability they activate asks (601.2b-c).
+// announcing is what checking the choices a player makes for the spell they cast or the ability they activate asks (601.2b-d).
 type announcing interface {
 	sighting
 	fitting
 }
 
-// choiceAsking is what having a player choose modes and targets asks.
+// choiceAsking is what having a player choose modes, targets and divisions asks.
 type choiceAsking interface {
 	Choose(c choosing.Choice) []choosing.Option
 }
@@ -135,16 +139,16 @@ type targetedRecording interface {
 	EndSimultaneous()
 }
 
-// choicesSetting is what giving a spell or ability on the stack the modes and targets chosen asks (601.2b-c, 603.3c-d).
+// choicesSetting is what giving a spell or ability on the stack the modes, targets and divisions chosen asks (601.2b-d, 603.3c-d).
 type choicesSetting interface {
 	targetedRecording
-	SetChosen(id model.ObjectID, modes []int, targets [][]model.Target)
+	SetChosen(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int)
 }
 
-// Announce returns the modes of the spell the player casts or the ability they activate, as it keeps them, or why they or the targets chosen aren't legal (601.2b-c),
+// Announce returns the modes of the spell the player casts or the ability they activate, as it keeps them, or why they, the targets chosen or the division aren't legal (601.2b-d),
 // with x the value announced for X. They are the modes given, or the only one of what isn't modal, for which none is given.
 // The source is the card cast, read in the state it is cast in, as, or the source of the ability, and the ability is cardtext.NoAbility for a spell whose card has no spell ability.
-func Announce(g announcing, source model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
+func Announce(g announcing, source model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {
 	v := g.Sight(source, as, p, x)
 	announcement := ability.Announcement(nil)
 	if !announcement.Modal && len(modes) == 0 {
@@ -152,7 +156,11 @@ func Announce(g announcing, source model.ObjectID, as layers.ObjectState, abilit
 	} else if !announcement.Modal || !legalModes(announcement, modes, v.Cards()) {
 		return nil, ErrIllegalModes
 	}
-	if err := checkTargets(g, announcement.TargetInstances(modes), targets, v, 0); err != nil {
+	instances := announcement.TargetInstances(modes)
+	if err := checkTargets(g, instances, targets, v, 0); err != nil {
+		return nil, err
+	}
+	if err := checkDivision(instances, targets, division, v.Cards()); err != nil {
 		return nil, err
 	}
 	return modes, nil
@@ -178,13 +186,55 @@ func checkTargets(g fitting, instances []model.TargetInstance, targets [][]model
 		return ErrWrongNumberOfTargets
 	}
 	for i, instance := range instances {
-		if least, most := instance.Number(v.Cards()); len(targets[i]) < least || len(targets[i]) > most {
+		if least, most := number(instance, v.Cards()); len(targets[i]) < least || len(targets[i]) > most {
 			return ErrWrongNumberOfTargets
 		}
 		for j, t := range targets[i] {
 			if !IsLegalTarget(g, instance, t, v, spell) || slices.Contains(targets[i][:j], t) { // 115.3
 				return ErrIllegalTarget
 			}
+		}
+	}
+	return nil
+}
+
+// number returns at least and at most how many targets are chosen for the instance of the word "target" (601.2c): each target of one that divides an amount
+// receiving at least 1 of it, no more of them than the amount (601.2d).
+func number(instance model.TargetInstance, v model.View) (least, most int) {
+	least, most = instance.Number(v)
+	if amount, divided := instance.Divided(v); divided {
+		most = min(most, amount)
+	}
+	return least, most
+}
+
+// checkDivision returns why the division announced among the targets, legal ones, isn't legal (601.2d), if it isn't, as the source and controller see it:
+// for each instance of the word "target", what each of its targets receives of the amount it divides, at least 1, all of it if it has targets;
+// nothing for an instance that divides nothing. A nil division divides nothing.
+func checkDivision(instances []model.TargetInstance, targets [][]model.Target, division [][]int, v model.View) error {
+	if division != nil && len(division) != len(targets) {
+		return ErrIllegalDivision
+	}
+	for i, instance := range instances {
+		var shares []int
+		if division != nil {
+			shares = division[i]
+		}
+		amount, divided := instance.Divided(v)
+		if !divided || len(targets[i]) == 0 {
+			amount = 0
+		}
+		if amount > 0 && len(shares) != len(targets[i]) {
+			return ErrIllegalDivision
+		}
+		for _, share := range shares {
+			if share < 1 || share > amount {
+				return ErrIllegalDivision
+			}
+			amount -= share
+		}
+		if amount != 0 {
+			return ErrIllegalDivision
 		}
 	}
 	return nil
@@ -246,12 +296,12 @@ func playerCanBeTargetedBy(g playerShielding, p, you model.PlayerID) bool {
 	return !k.Has(model.KeywordShroud) && (p == you || !k.Has(model.KeywordHexproof))
 }
 
-// AnnounceAsPut has player p choose, as they put the ability on the stack, its modes then their targets (603.3c-d, 601.2c-d), and gives it those;
+// AnnounceAsPut has player p choose, as they put the ability on the stack, its modes, their targets and the divisions among them (603.3c-d, 601.2c-d), and gives it those;
 // false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack.
 func AnnounceAsPut(g announcingAsPut, id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
-	modes, targets, ok := ChooseAnnounced(g, id, optionsFor(g, a, g.SightOf(id), id), p)
+	modes, targets, division, ok := ChooseAnnounced(g, id, optionsFor(g, a, g.SightOf(id), id), p)
 	if ok {
-		SetChoices(g, id, modes, targets)
+		SetChoices(g, id, modes, targets, division)
 	}
 	return ok
 }
@@ -272,11 +322,12 @@ modes:
 		option := choosing.ModeOption{Mode: i, Text: m.Text}
 		for _, instance := range m.Targets {
 			candidates := legalTargets(g, instance, v, spell)
-			least, most := instance.Number(v.Cards())
+			least, most := number(instance, v.Cards())
 			if len(candidates) < least {
 				continue modes // 700.2a-b
 			}
-			option.Targets = append(option.Targets, choosing.TargetOptions{Least: least, Most: most, Candidates: candidates})
+			divide, _ := instance.Divided(v.Cards())
+			option.Targets = append(option.Targets, choosing.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide})
 		}
 		o.Modes = append(o.Modes, option)
 	}
@@ -315,11 +366,11 @@ func legalTargets(g finding, instance model.TargetInstance, v Sight, spell model
 	return slices.DeleteFunc(all, func(t model.Target) bool { return !IsLegalTarget(g, instance, t, v, spell) })
 }
 
-// ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack (601.2b-c, 603.3c-d);
-// ok is false if no mode is chosen, or none can be.
-func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool) {
+// ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack, then announce the divisions
+// among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if no mode is chosen, or none can be.
+func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	if len(o.Modes) == 0 || (!o.MoreThanOnce && len(o.Modes) < o.Least) {
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	most := o.Most
 	if !o.MoreThanOnce {
@@ -334,14 +385,54 @@ func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choosing.Options, p mo
 		chosen = g.Choose(c)
 	}
 	slices.SortFunc(chosen, func(a, b choosing.Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
+	var instances []choosing.TargetOptions
+	var texts []string // of the mode of each instance
 	for _, m := range chosen {
 		mode := o.Modes[m.Number]
 		modes = append(modes, mode.Mode)
 		for _, t := range mode.Targets {
 			targets = append(targets, chooseTargets(g, id, t, mode.Text, p))
+			instances, texts = append(instances, t), append(texts, mode.Text)
 		}
 	}
-	return modes, targets, len(modes) > 0
+	// 601.2d: once every target is chosen (601.2c).
+	for i, t := range instances {
+		if t.Divide == 0 || len(targets[i]) == 0 {
+			continue
+		}
+		if division == nil {
+			division = make([][]int, len(targets))
+		}
+		division[i] = chooseDivision(g, id, t.Divide, targets[i], texts[i], p)
+	}
+	return modes, targets, division, len(modes) > 0
+}
+
+// chooseDivision has the player announce how the amount is divided among the targets of an instance of the word "target", each receiving at least 1 (601.2d),
+// in the mode with the text: each time a target is chosen gives it 1. They are asked only if it can be divided in more than one way.
+func chooseDivision(g choiceAsking, id model.ObjectID, amount int, targets []model.Target, text string, p model.PlayerID) []int {
+	if len(targets) == amount {
+		return slices.Repeat([]int{1}, amount)
+	}
+	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionDivide}, Text: text, Least: amount, Most: amount, MoreThanOnce: true}
+	for _, t := range targets {
+		c.Options = append(c.Options, choosing.TargetOption(t))
+	}
+	shares := make([]int, len(targets))
+	for _, o := range g.Choose(c) {
+		shares[slices.Index(targets, choosing.TargetOf(o))]++
+	}
+	return shares
+}
+
+// LegalDivision reports whether the options of the indexes, the targets an amount is divided among, give each at least 1 (601.2d).
+func LegalDivision(c *choosing.Choice, chosen []int) bool {
+	for i := range c.Options {
+		if !slices.Contains(chosen, i) {
+			return false
+		}
+	}
+	return true
 }
 
 // chooseTargets has the player choose the targets for an instance of the word "target" of the spell or ability they put on the stack, in the mode with the text.
@@ -357,10 +448,10 @@ func chooseTargets(g choiceAsking, id model.ObjectID, t choosing.TargetOptions, 
 	return targets
 }
 
-// SetChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c) and makes the objects and players chosen its targets (601.2c, 603.3d),
+// SetChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c), the division announced (601.2d) and makes the objects and players chosen its targets (601.2c, 603.3d),
 // recording each object becoming a target as an event, once for an object chosen for several instances of the word "target".
-func SetChoices(g choicesSetting, id model.ObjectID, modes []int, targets [][]model.Target) {
-	g.SetChosen(id, modes, targets)
+func SetChoices(g choicesSetting, id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
+	g.SetChosen(id, modes, targets, division)
 	RecordTargeted(g, id)
 }
 

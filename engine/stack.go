@@ -17,7 +17,7 @@ var ErrCantCastNow = errors.New("can't cast this spell now")
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
 var ErrCantCastLand = errors.New("a land can't be cast")
 
-// CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-c); its zero value makes none, which is all a spell without modes or targets needs.
+// CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-d); its zero value makes none, which is all a spell without modes or targets needs.
 // [Game.CastOptions] lists what can be chosen.
 type CastChoices struct {
 	// Proposal is the way the player casts the card, the permission and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
@@ -28,6 +28,9 @@ type CastChoices struct {
 	Modes []int
 	// Targets are the targets the player chooses for the spell (601.2c): a list for each instance of the word "target" in the modes chosen, in order.
 	Targets [][]model.Target
+	// Division is how the player divides what the spell divides among its targets (601.2d), as Targets lists them: what each receives, at least 1,
+	// and no share for an instance that divides nothing; nil if nothing is divided.
+	Division [][]int
 	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
 	X int
 	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): the permanent to tap, those to sacrifice (118.3), the cards to discard (701.9a), or the object to choose for a spell's additional cost (118.8).
@@ -43,13 +46,17 @@ func (c CastChoices) clone() CastChoices {
 	for i := range c.Targets {
 		c.Targets[i] = slices.Clone(c.Targets[i])
 	}
+	c.Division = slices.Clone(c.Division)
+	for i := range c.Division {
+		c.Division[i] = slices.Clone(c.Division[i])
+	}
 	return c
 }
 
 // CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
 // A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],
-// [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets or the modes, aren't a [*CastError].
+// [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*CastError].
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {

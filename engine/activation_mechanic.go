@@ -60,7 +60,7 @@ type abilityChecking interface {
 
 // activationPayment is what announcing targets and counters and paying costs with mana abilities for an activation asks (601.2b-h, 602.2b).
 type activationPayment interface {
-	Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) // the modes as kept
+	Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) // the modes as kept
 	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
 	AnnounceCounters(p model.PlayerID, id model.ObjectID, cost payment.Payment) payment.Payment
 	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
@@ -71,7 +71,7 @@ type abilityStacking interface {
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
 	Number() int
 	SetLoyaltyActivatedTurn(id model.ObjectID, turn int)
-	SetChoices(id model.ObjectID, modes []int, targets [][]model.Target)
+	SetChoices(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int)
 	SetX(id model.ObjectID, x int)
 	SetPaid(id model.ObjectID, paid []model.ObjectID)
 }
@@ -114,11 +114,11 @@ type landPermitting interface {
 	LandFaces(cc *castCtx) []model.Form
 }
 
-// activationAnnouncing is what having the player choose the modes and targets of an ability they activate, and what they name for its cost, asks (601.2b-c, 602.2b).
+// activationAnnouncing is what having the player choose the modes, targets and divisions of an ability they activate, and what they name for its cost, asks (601.2b-d, 602.2b).
 type activationAnnouncing interface {
 	choiceAsking
 	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options
-	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
+	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
 	AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 	CheckTap(id model.ObjectID) error
 }
@@ -126,8 +126,8 @@ type activationAnnouncing interface {
 // activation is the activation of non-mana activated abilities and the special action of playing a land.
 type activation struct{}
 
-// performActivation activates the ability as [activation.activateAbility] does, having the player choose X, the modes and targets and what they name for its cost
-// (601.2b-c, 602.2b) if they may begin to activate it; one who may not is asked nothing, and the activation says why.
+// performActivation activates the ability as [activation.activateAbility] does, having the player choose X, the modes, targets and divisions and what they name for its cost
+// (601.2b-d, 602.2b) if they may begin to activate it; one who may not is asked nothing, and the activation says why.
 func (act activation) performActivation(g interface {
 	abilityChecking
 	activationTiming
@@ -151,12 +151,12 @@ func (act activation) performActivation(g interface {
 	var choices CastChoices
 	choices.X = chooseX(g, p, id, act.payableX(g, p, id, a, &activations), 0)
 	announcement := a.Announcement(nil)
-	modes, targets, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, choices.X), p)
+	modes, targets, division, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, choices.X), p)
 	if ok {
 		if announcement.Modal {
 			choices.Modes = modes
 		}
-		choices.Targets = targets
+		choices.Targets, choices.Division = targets, division
 		cost := activations.payable(activations.cost(g, id, a, choices.X))
 		choices.Paid = g.AnnounceNamedToPay(p, id, cost, choices.X)
 	}
@@ -165,7 +165,7 @@ func (act activation) performActivation(g interface {
 
 // activateAbility has player p activate the activated ability of the index, among the abilities of an object they control or, it having no controller, own (602.2),
 // in a zone the ability functions in (113.6), with the choices they make for it,
-// its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
+// its modes, the value of X, its targets and their divisions (601.2b-d, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 func (act activation) activateAbility(g interface {
 	abilityChecking
@@ -183,9 +183,9 @@ func (act activation) activateAbility(g interface {
 	if !cardtext.LegalX(a.Cost, choices.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	modes, err := g.Announce(id, a, choices.X, choices.Modes, choices.Targets, p)
+	modes, err := g.Announce(id, a, choices.X, choices.Modes, choices.Targets, choices.Division, p)
 	if err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-c
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-d
 	}
 	choices.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
@@ -244,7 +244,7 @@ func (activation) activate(g interface {
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
 	}
-	g.SetChoices(id, choices.Modes, choices.Targets)
+	g.SetChoices(id, choices.Modes, choices.Targets, choices.Division)
 	g.SetX(id, choices.X) // 107.3a
 	g.SetPaid(id, choices.Paid)
 	g.PayCost(p, source, cost, choices.X)

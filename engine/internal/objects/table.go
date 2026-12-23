@@ -312,10 +312,10 @@ func (t *Table) SetTriggered(id model.ObjectID, triggering *model.Triggering, x 
 // SetSourceTurnedOver sets the number of transformations the ability on the stack counts its source's from (701.27g).
 func (t *Table) SetSourceTurnedOver(id model.ObjectID, n int) { t.byID[id].sourceTurnedOver = n }
 
-// SetChoices notes the modes chosen for the spell or ability on the stack and their targets (601.2b-c, 603.3c-d).
-func (t *Table) SetChoices(id model.ObjectID, modes []int, targets [][]model.Target) {
+// SetChoices notes the modes chosen for the spell or ability on the stack, their targets and what is divided among those (601.2b-d, 603.3c-d).
+func (t *Table) SetChoices(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
 	o := &t.byID[id]
-	o.cast.Modes, o.cast.Targets = modes, targets
+	o.cast.Modes, o.cast.Targets, o.cast.Division = modes, targets, division
 }
 
 // SetX notes the value announced for the X of the ability on the stack (107.3a).

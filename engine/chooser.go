@@ -14,7 +14,8 @@ type Chooser interface {
 	// Choose returns the options chosen, by index among those of the choice.
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead, and tells of it if the game checks its choices ([Checks.Choices]).
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
-	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e); [DefaultChooser]'s is always accepted.
+	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
+	// and one among targets if it gives a target nothing (601.2d); [DefaultChooser]'s are always accepted.
 	Choose(g *Game, c Choice) (chosen []int, now bool)
 }
 
@@ -24,7 +25,7 @@ type DefaultChooser struct{}
 var _ Chooser = DefaultChooser{}
 
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
-// no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
+// no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // when searching, as many cards as it may; and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
