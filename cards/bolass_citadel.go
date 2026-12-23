@@ -1,0 +1,15 @@
+package cards
+
+import "mtg-engine/model"
+
+// Playing a land from the top of the library is free: the life is for a spell's cost only, and the land counts as the turn's land drop (305.2).
+func bolassCitadel() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(face("Bolas's Citadel", model.CopiableValues{
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+				From: model.ZoneLibrary, Spells: model.AnySpell,
+				Instead: model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} }),
+			}}, {Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
+		},
+	})), "looking at the top card of your library any time", "its activated ability \"{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life\"")
+}

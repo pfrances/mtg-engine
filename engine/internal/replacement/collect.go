@@ -100,7 +100,7 @@ func BeforeEvent(g eventReading) *Before {
 // With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewMoveProcess]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
-// A token created enters through the same move, from no zone (614.16); a replacement that watches for the creation of tokens as such isn't one yet.
+// A token created enters through the same move, from no zone (614.16). TODO(#428): a replacement can't watch for the creation of tokens as such.
 func ForMove(g moveCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedMove] {
 	before := BeforeEvent(g)
 	var rs []Of[model.ProposedMove]

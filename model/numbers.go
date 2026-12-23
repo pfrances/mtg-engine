@@ -15,7 +15,6 @@ const (
 	numbersAtMost
 	numbersEqual
 	numbersEven
-	numbersOdd
 )
 
 // AtLeast is "n or greater".
@@ -30,9 +29,6 @@ func Equal(n int) Numbers { return Numbers{kind: numbersEqual, n: n} }
 // Even is "even" (zero is even).
 func Even() Numbers { return Numbers{kind: numbersEven} }
 
-// Odd is "odd".
-func Odd() Numbers { return Numbers{kind: numbersOdd} }
-
 // Has reports whether n is in the set.
 func (s Numbers) Has(n int) bool {
 	switch s.kind {
@@ -44,8 +40,6 @@ func (s Numbers) Has(n int) bool {
 		return n == s.n
 	case numbersEven:
 		return n%2 == 0
-	case numbersOdd:
-		return n%2 == 1
 	}
 	return false
 }

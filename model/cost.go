@@ -81,17 +81,10 @@ type CounterCost struct {
 	N    int
 }
 
-// PROTOTYPE (explore/cast-func): the engine knows whether a card can be cast and applies what the game does to its cost;
-// the card only says what it does to its own cost, through Cast.
-//
-//   - Whether it can be cast: from the hand by default (601.2a), from another zone if a permission says so (CastRules).
-//   - The cost it starts from: its mana cost, or an alternative cost a permission gives, such as Warp(cost), or the card has (118.9), which the caster picks (601.2b).
-//   - Cast: what the card does to that cost ("This spell costs {2} less to cast if ..."); nil leaves it as it is.
-//   - Then the engine adds the additional cost, the continuous effects of the game (Thalia), and floors the total at {0} (601.2f).
-
 // CastFunc is what a card does to its own cost as it is cast (601.2f): given the casting, which holds what the caster chose (the form and the zone it is cast
 // from, X, the modes, the targets: "This spell costs {3} less to cast if it targets a tapped creature"), and the cost it starts from, its mana cost or an
-// alternative cost, it returns the cost. The generic mana may come out below 0: the engine floors it at {0}, once everything is counted (601.2f).
+// alternative cost, it returns the cost. The engine then adds the additional costs and what the rules in force add and take (601.2f).
+// The generic mana may come out below 0: the engine floors it at {0}, once everything is counted (601.2f).
 type CastFunc func(v View, c Casting, cost Cost) Cost
 
 // CostsLessIf is the [CastFunc] of "This spell costs {n} less to cast if [condition]": the cost less {n} when the condition holds (118.7).

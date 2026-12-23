@@ -1,6 +1,6 @@
 package model
 
-// PROTOTYPE (explore/cast-pipeline): whether a player can cast a spell is a pipeline, one stage for each question, in this order:
+// Whether a player can cast a spell is a pipeline, one stage for each question, in this order:
 //
 //  1. permissions: some rule or effect lets them cast it, from the zone it is in, for some cost (601.3);
 //  2. timing: it is a time they may cast it: as a sorcery, or any time if the spell is an instant or has flash (117.1a, 702.8a),
@@ -94,7 +94,7 @@ type CastPermission struct {
 	// The spell's mana value is checked once X is chosen (601.2e): Lurrus allows X = 0 or 1 for a {X}{W} card. 601.3 gives no "consider any choices"
 	// for a permission, as 601.3a does for a prohibition; but X = 0 gives the least mana value, so for "N or less", the only kind cards print,
 	// "it allows the card with X = 0" and "it allows it with some X" are the same.
-	// PROTOTYPE: the engine solves any set as it does a prohibition's, which for "N or greater" or a parity would go past what 601.3 says.
+	// TODO(#427): the engine solves any set as it does a prohibition's, which for "N or greater" or a parity would go past what 601.3 says.
 	ManaValue ManaValues
 	// Using limits it to the alternative cost of that kind, which the face cast has: "using its warp ability" is [AlternativeCostKindWarp].
 	// It names warp or bestow ([AlternativeCostKind] usable). 0 allows the mana cost and the face's own alternative costs.

@@ -1,11 +1,12 @@
 package engine
 
-// PROTOTYPE (explore/cast-pipeline): whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
+// Whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
 //
 //  1. permissions ([castRules.permits]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose,
 //     with its mana value (601.3);
 //  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
 //     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
+//     TODO(#427): a rule in force is read before the modes and targets are chosen, where 601.3b considers the choices to come;
 //  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
 //  4. cost ([spellCasting.costToCast]): 601.2f in its order, then what applies to the total cost;
 //  5. payment ([spellCasting.payable]): what mana can pay it (609.4b).

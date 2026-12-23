@@ -8,7 +8,7 @@ import (
 	"slices"
 )
 
-// PROTOTYPE (explore/cast-faces): a choice that changes what the spell is, made as it is proposed (601.2b), is a form the card may be cast in.
+// A choice of which of its card's characteristics a spell has, made as it is proposed (709.3, 712.8b, 716.3, 719.3), is a form the card may be cast in.
 // Only the form is evaluated to see whether the card can be cast (601.3e), and the spell, and the permanent it becomes, have it.
 
 // Form is which of its card's sets of characteristics a spell or permanent has (601.3e), identified by its place on the card, never by a printed name.

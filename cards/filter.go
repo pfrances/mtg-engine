@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-// What several cards say of objects.
+// What several cards say of objects and of spells being cast.
 
 func this() model.ObjectFilter { return model.ObjectFilter{This: true} }
 
@@ -145,4 +145,14 @@ func artifact() model.ObjectFilter {
 // youControlThis is "you control [this permanent]", as the source of the ability that asks sees the game.
 func youControlThis(v model.View) bool {
 	return len(v.Permanents(youControl(this()))) > 0
+}
+
+// yourOpponentCasts is "[a spell] your opponents cast".
+func yourOpponentCasts(v model.View, c model.Casting) bool {
+	return model.AnOpponent().Matches(v, c.Player)
+}
+
+// noncreatureSpell is "noncreature spells".
+func noncreatureSpell(_ model.View, c model.Casting) bool {
+	return !c.Spell.Types.Has(model.CardTypeCreature)
 }
