@@ -84,6 +84,8 @@ func All() []*model.OracleCard {
 		disruptDecorum(),
 		tetheredGriffin(),
 		brokersConfluence(),
+		historyOfBenalia(),
+		vorinclexMonstrousRaider(),
 	}
 }
 
@@ -1209,6 +1211,69 @@ func tetheredGriffin() *model.OracleCard {
 			model.Whenever(model.State(noEnchantment), model.Do(func(ctx model.Ctx) {
 				ctx.SacrificeChosen(1, model.ObjectFilter{This: true}, ctx.You())
 			})).Paragraph(2),
+		},
+	})
+}
+
+func historyOfBenalia() *model.OracleCard {
+	knight := model.Do(func(ctx model.Ctx) { ctx.CreateTokens(benaliaKnightToken(), 1) })
+	return model.Permanent(model.CopiableValues{
+		Name:     "History of Benalia",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle:   "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.",
+		Abilities: []model.Ability{
+			model.Chapter(1, knight).Paragraph(2),
+			model.Chapter(2, knight).Paragraph(2),
+			model.Chapter(3, model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Knight"), Controller: model.You()}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+				})
+			})).Paragraph(3),
+		},
+	})
+}
+
+func benaliaKnightToken() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Knight Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Knight"),
+		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordVigilance),
+	})
+}
+
+func vorinclexMonstrousRaider() *model.OracleCard {
+	counterDoubling := func(text string, applies func(v model.View, e model.ProposedCounters) bool, scale func(n int) int) model.Static {
+		return model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedCounters]{
+			Text:    text,
+			Applies: func(v model.View, e model.ProposedCounters) bool { return !e.Counters.IsZero() && applies(v, e) },
+			Modify: func(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters {
+				var scaled model.Counters
+				for kind, n := range e.Counters.All() {
+					scaled = scaled.With(kind, scale(n))
+				}
+				e.Counters = scaled
+				return e
+			},
+		}}}}}
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Vorinclex, Monstrous Raider",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Phyrexian", "Praetor"),
+		Power:      6,
+		Toughness:  6,
+		Keywords:   model.NewKeywordSet(model.KeywordTrample, model.KeywordHaste),
+		Oracle: "Trample, haste\nIf you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.\n" +
+			"If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+		Abilities: []model.Ability{
+			counterDoubling("If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.",
+				func(v model.View, e model.ProposedCounters) bool { return e.Putter == v.You() }, func(n int) int { return n * 2 }),
+			counterDoubling("If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+				func(v model.View, e model.ProposedCounters) bool { return model.AnOpponent().Matches(v, e.Putter) }, func(n int) int { return n / 2 }),
 		},
 	})
 }

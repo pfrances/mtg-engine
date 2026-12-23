@@ -70,6 +70,29 @@ func TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile(t *testing.T) {
 	}
 }
 
+// TestRule603_2c_CountersOfTwoKindsPutAtOnceTriggerOneOrMoreOnce checks 603.2c, 122.6: "whenever one or more counters are put on" a permanent triggers once
+// as counters of two kinds are put on it at once. No card puts two kinds at once, so they are put by hand.
+func TestRule603_2c_CountersOfTwoKindsPutAtOnceTriggerOneOrMoreOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustCorpusGame(t, DefaultChooser{}, 2)
+	onItself := model.OncePer(func(v model.View, e model.CountersPut) (model.ObjectID, bool) {
+		return e.Object, e.Object == v.Source()
+	})
+	id := PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name:      "Counter Watcher",
+		Types:     model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Whenever(onItself, model.Do(func(model.Ctx) {}))},
+	}))
+
+	counters.PutOn((*countersPort)(g), 0, id, model.CountersOf(model.CounterKindPlusOnePlusOne, 1).With(model.CounterKindCharge, 1))
+	g.PassPriority()
+
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d, want 1", got)
+	}
+}
+
 // TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose checks 400.7, 701.15b.
 func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose(t *testing.T) {
 	t.Parallel()

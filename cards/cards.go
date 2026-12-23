@@ -73,6 +73,7 @@ func All() []*model.OracleCard {
 		masterBiomancer(), servantOfTheScale(), mowuLoyalCompanion(), conclaveMentor(), eerieUltimatum(),
 		eerieInterference(), twinflameTyrant(),
 		shieldmatesBlessing(),
+		historyOfBenalia(),
 		plains(),
 		island(),
 		swamp(),

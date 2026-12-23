@@ -239,13 +239,17 @@ func (w *writer) ability(a model.Ability) {
 	}
 }
 
-// triggeredAbility writes the triggered ability as its text, the kinds of events it triggers on, its zones, what is chosen for its effect and the keyword it is, but not its code.
+// triggeredAbility writes the triggered ability as its text, the kinds of events it triggers on, its zones, what is chosen for its effect, the keyword it is and its chapter number, but not its code.
 func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 	w.text(a.String())
 	w.bits(uint64(a.Kinds()))
 	w.bits(uint64(a.Zones()))
 	w.announcement(a.Announcement())
 	w.num(int(a.Keyword()))
+	if n := a.Chapter(); n > 0 {
+		w.text("chapter")
+		w.num(n)
+	}
 }
 
 // announcement writes what is chosen for an effect as it is put on the stack, the numbers as the object being written sees them.
@@ -319,7 +323,7 @@ func (w *writer) list(l model.List[string]) {
 	w.close()
 }
 
-// characteristics writes the characteristics the layers computed, as an object's last known information holds them, but not its abilities: see [writer.game].
+// characteristics writes the characteristics the layers computed, as an object's last known information holds them, but not its abilities, nor whether it lost them all: see [writer.game].
 func (w *writer) characteristics(c *layers.Characteristics) {
 	if absent(w, c) {
 		return
@@ -589,6 +593,12 @@ func (w *writer) event(e model.Event) {
 		w.text("becameUnblocked")
 		w.num(int(e.Attacker))
 		w.num(int(e.Defending))
+	case model.CountersPut:
+		w.text("countersPut")
+		w.num(int(e.Object))
+		w.num(int(e.Kind))
+		w.num(e.Had)
+		w.num(e.Has)
 	case model.TappedForMana:
 		w.text("tappedForMana")
 		w.num(int(e.Permanent))

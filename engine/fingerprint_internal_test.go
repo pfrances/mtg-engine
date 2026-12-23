@@ -77,7 +77,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
-	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
+	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared assignedInFirstStep assigned",
@@ -88,7 +88,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",
-	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed triggerings",
 	"continuous.Effects":                 "effects unstarted designations effectsMade",
 	"continuous.unstarted":               "effect scope",
@@ -123,6 +123,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.PlayerLost":                 "Player",
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
+	"model.CountersPut":                "Object Kind Had Has",
 	"model.BlockerDeclared":            "Blocker Attacker",
 	"model.BecameUnblocked":            "Attacker Defending",
 	"cardtext.CopyOf":                  "Values",
@@ -206,7 +207,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](),
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
-		reflect.TypeFor[model.TappedForMana](),
+		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](),
 		reflect.TypeFor[model.BlockerDeclared](),
 		reflect.TypeFor[model.BecameUnblocked](),
 	},

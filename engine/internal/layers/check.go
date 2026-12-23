@@ -115,5 +115,5 @@ func SameCharacteristics(a, b Characteristics) bool {
 		a.Values == b.Values && a.MV == b.MV &&
 		a.Name == b.Name && a.Cost == b.Cost && a.Supertypes == b.Supertypes && a.Types == b.Types && a.Keywords == b.Keywords &&
 		a.Restrictions == b.Restrictions && a.Power == b.Power && a.Toughness == b.Toughness && a.ColorIndicator == b.ColorIndicator &&
-		a.Enchant == b.Enchant
+		a.Enchant == b.Enchant && a.LostAll == b.LostAll
 }

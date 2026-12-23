@@ -133,6 +133,7 @@ func generatedNames() []string {
 		"Heartless Act",
 		"Heroic Intervention",
 		"Hill Giant",
+		"History of Benalia",
 		"Holy Mantle",
 		"Hope Charm",
 		"Horta",
@@ -1281,6 +1282,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: ""}, true
+	case "History of Benalia":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "History of Benalia",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn."}, true
 	case "Holy Mantle":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Holy Mantle",
@@ -3521,6 +3529,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hill Giant"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "History of Benalia":
+		return printed{
+			Name: "History of Benalia", Layout: "saga",
+			Faces:         []string{"History of Benalia"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Holy Mantle":
 		return printed{

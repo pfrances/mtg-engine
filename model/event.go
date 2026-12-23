@@ -119,8 +119,16 @@ type PlayerLost struct {
 	Player PlayerID
 }
 
+// CountersPut is counters of a kind having been put on an object (122.6), one for each kind put at once, those it entered the battlefield with included.
+type CountersPut struct {
+	Object ObjectID
+	Kind   CounterKind
+	// Had and Has are the numbers of counters of the kind on it before and after.
+	Had, Has int
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
-type EventKinds uint16
+type EventKinds uint32
 
 const (
 	eventKindStepBegan EventKinds = 1 << iota
@@ -138,6 +146,7 @@ const (
 	eventKindPlayerLost
 	eventKindBlockerDeclared
 	eventKindBecameUnblocked
+	eventKindCountersPut
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -158,6 +167,7 @@ func (Surveilled) kind() EventKinds      { return eventKindSurveilled }
 func (PlayerLost) kind() EventKinds      { return eventKindPlayerLost }
 func (BlockerDeclared) kind() EventKinds { return eventKindBlockerDeclared }
 func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
+func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {
