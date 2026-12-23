@@ -93,4 +93,6 @@ const (
 	// the damage has then, and the first option is that damage. What is chosen of each damage that waits for the shield is prevented; one that waits for another effect first
 	// is chosen among again as the shield applies to it.
 	ActionPreventDamage
+	// ActionChoosePlayer is the controller of a resolving spell or ability choosing the player who makes a choice required of one who has left the game (800.4g).
+	ActionChoosePlayer
 )
