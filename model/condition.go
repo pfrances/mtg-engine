@@ -1,6 +1,10 @@
 package model
 
-import "errors"
+import (
+	"cmp"
+	"errors"
+	"slices"
+)
 
 // TriggerCondition is the trigger condition of a triggered ability (603.1), with its intervening "if" clause (603.4), if it has one.
 // T is what an occurrence of its trigger event determines: the event itself, or what the text goes on calling "that player".
@@ -70,6 +74,22 @@ func EachThat[E comparableEvent, T comparable](determine func(View, E) (T, bool)
 				occurrences = append(occurrences, occurrence[T]{first: i, causes: b.Events[i : i+1 : i+1], determined: t})
 			}
 		}
+		return occurrences
+	}}
+}
+
+// either is the trigger condition each occurrence of either of the two is one of, "[something] or [something else]";
+// neither has an "if" clause or zones it triggers from yet. The occurrences are in the order of their first events, as those of one condition are.
+func either[T any](a, b TriggerCondition[T]) TriggerCondition[T] {
+	switch {
+	case a.err != nil:
+		return a
+	case b.err != nil:
+		return b
+	}
+	return TriggerCondition[T]{kinds: a.kinds | b.kinds, occurrences: func(v View, batch Batch) []occurrence[T] {
+		occurrences := append(a.occurrences(v, batch), b.occurrences(v, batch)...)
+		slices.SortStableFunc(occurrences, func(x, y occurrence[T]) int { return cmp.Compare(x.first, y.first) })
 		return occurrences
 	}}
 }

@@ -49,6 +49,13 @@ func All() []*model.OracleCard {
 		celestialConvergence(),
 		platinumAngel(),
 		bloodTyrant(),
+		royalTrooper(),
+		loyalSentry(),
+		somberwaldAlpha(),
+		gloomSower(),
+		serraInquisitors(),
+		swampMosquito(),
+		giantSpider(),
 	}
 }
 
@@ -384,6 +391,23 @@ func krosanDrover() *model.OracleCard {
 	})
 }
 
+func royalTrooper() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Royal Trooper",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Soldier"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Whenever this creature blocks, it gets +2/+2 until end of turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Blocks(model.This()), model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}}})
+			})).Paragraph(1),
+		},
+	})
+}
+
 func walkingBallista() *model.OracleCard {
 	return model.PartlyWired(model.Permanent(model.CopiableValues{
 		Name:     "Walking Ballista",
@@ -583,4 +607,106 @@ func bloodTyrant() *model.OracleCard {
 			})).Paragraph(3),
 		},
 	})
+}
+
+func loyalSentry() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Loyal Sentry",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Soldier"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "When this creature blocks a creature, destroy that creature and this creature.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Blocks(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.Destroy(b.Attacker, ctx.Source())
+			})).Paragraph(1),
+		},
+	})
+}
+
+func somberwaldAlpha() *model.OracleCard {
+	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Somberwald Alpha",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wolf"),
+		Power:     3,
+		Toughness: 2,
+		Oracle:    "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn.\n{1}{G}: Target creature you control gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.BecomesBlocked(model.A(yours)), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+			})).Paragraph(1),
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}}},
+				Effect: model.On(model.TargetPermanent(yours), func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordTrample)}}})
+				}),
+			},
+		},
+	})
+}
+
+func gloomSower() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Gloom Sower",
+		ManaCost:  model.ManaCost{Generic: 5, Symbols: model.Mana{model.ColorBlack: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Horror"),
+		Power:     8,
+		Toughness: 6,
+		Oracle:    "Whenever this creature becomes blocked by a creature, that creature's controller loses 2 life and you gain 2 life.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.BecomesBlocked(model.This(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+				b, _ := blocks.First()
+				ctx.LoseLife(2, ctx.Object(b.Blocker).Controller)
+				ctx.GainLife(2, ctx.You())
+			})).Paragraph(1),
+		},
+	})
+}
+
+func serraInquisitors() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Serra Inquisitors",
+		ManaCost:  model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Cleric"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.OneOrMore(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Colors: model.NewColors(model.ColorBlack)})), model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2}}}})
+			})).Paragraph(1),
+		},
+	})
+}
+
+func swampMosquito() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Swamp Mosquito",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Insect"),
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.AttacksAndIsntBlocked(model.This()), model.DoThat(func(ctx model.Ctx, attacks model.List[model.BecameUnblocked]) {
+				a, _ := attacks.First()
+				ctx.GetCounters(model.CounterKindPoison, 1, a.Defending)
+			})).Paragraph(2),
+		},
+	})
+}
+
+func giantSpider() *model.OracleCard {
+	return creature("Giant Spider", "Spider", model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}}, 2, 4, model.KeywordReach,
+		"Reach (This creature can block creatures with flying.)")
 }

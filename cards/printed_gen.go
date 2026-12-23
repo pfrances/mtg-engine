@@ -113,6 +113,7 @@ func generatedNames() []string {
 		"Gigastorm Titan",
 		"Gladecover Scout",
 		"Glistener Elf",
+		"Gloom Sower",
 		"Glorious Anthem",
 		"Gnat Miser",
 		"Grand Abolisher",
@@ -157,6 +158,7 @@ func generatedNames() []string {
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
+		"Loyal Sentry",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
@@ -202,11 +204,13 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
+		"Royal Trooper",
 		"Rule of Law",
 		"Rune of Flight",
 		"Scorching Dragonfire",
 		"Seat of the Synod",
 		"Serra Angel",
+		"Serra Inquisitors",
 		"Serum Visions",
 		"Servant of the Scale",
 		"Shatterskull Smashing",
@@ -223,6 +227,7 @@ func generatedNames() []string {
 		"Sludge Monster",
 		"Sol Ring",
 		"Soltari Foot Soldier",
+		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
 		"Spectacle Mage",
@@ -233,6 +238,7 @@ func generatedNames() []string {
 		"Suppression Field",
 		"Susan Foreman",
 		"Swamp",
+		"Swamp Mosquito",
 		"Swiftfoot Boots",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
@@ -1107,6 +1113,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)"}, true
+	case "Gloom Sower":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gloom Sower",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Horror"),
+			Power:     8,
+			Toughness: 6,
+		}, Oracle: "Whenever this creature becomes blocked by a creature, that creature's controller loses 2 life and you gain 2 life."}, true
 	case "Glorious Anthem":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Glorious Anthem",
@@ -1474,6 +1489,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Add {G}."}, true
+	case "Loyal Sentry":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Loyal Sentry",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "When this creature blocks a creature, destroy that creature and this creature."}, true
 	case "Lumen-Class Frigate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lumen-Class Frigate",
@@ -1828,6 +1852,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may cast this spell as though it had flash if you pay {2} more to cast it. (You may cast it any time you could cast an instant.)\nDestroy all creatures. They can't be regenerated."}, true
+	case "Royal Trooper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Royal Trooper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Whenever this creature blocks, it gets +2/+2 until end of turn."}, true
 	case "Rule of Law":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rule of Law",
@@ -1861,6 +1894,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nVigilance (Attacking doesn't cause this creature to tap.)"}, true
+	case "Serra Inquisitors":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra Inquisitors",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn."}, true
 	case "Serum Visions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Serum Visions",
@@ -1987,6 +2029,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)"}, true
+	case "Somberwald Alpha":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Somberwald Alpha",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wolf"),
+			Power:     3,
+			Toughness: 2,
+		}, Oracle: "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn.\n{1}{G}: Target creature you control gains trample until end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)"}, true
 	case "Sophina, Spearsage Deserter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Sophina, Spearsage Deserter",
@@ -2072,6 +2123,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Swamp"),
 		}, Oracle: "({T}: Add {B}.)"}, true
+	case "Swamp Mosquito":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Swamp Mosquito",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Insect"),
+			Toughness: 1,
+		}, Oracle: "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)"}, true
 	case "Swiftfoot Boots":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Swiftfoot Boots",
@@ -3154,6 +3213,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Infect"},
 		}, true
+	case "Gloom Sower":
+		return printed{
+			Name: "Gloom Sower", Layout: "normal",
+			Faces:         []string{"Gloom Sower"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Glorious Anthem":
 		return printed{
 			Name: "Glorious Anthem", Layout: "normal",
@@ -3478,6 +3544,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Llanowar Elves"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Loyal Sentry":
+		return printed{
+			Name: "Loyal Sentry", Layout: "normal",
+			Faces:         []string{"Loyal Sentry"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Lumen-Class Frigate":
 		return printed{
@@ -3805,6 +3878,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Royal Trooper":
+		return printed{
+			Name: "Royal Trooper", Layout: "normal",
+			Faces:         []string{"Royal Trooper"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Rule of Law":
 		return printed{
 			Name: "Rule of Law", Layout: "normal",
@@ -3840,6 +3920,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Serra Inquisitors":
+		return printed{
+			Name: "Serra Inquisitors", Layout: "normal",
+			Faces:         []string{"Serra Inquisitors"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Serum Visions":
 		return printed{
@@ -3959,6 +4046,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Shadow"},
 		}, true
+	case "Somberwald Alpha":
+		return printed{
+			Name: "Somberwald Alpha", Layout: "normal",
+			Faces:         []string{"Somberwald Alpha"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Sophina, Spearsage Deserter":
 		return printed{
 			Name: "Sophina, Spearsage Deserter", Layout: "normal",
@@ -4031,6 +4125,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Swamp", Layout: "normal",
 			Faces:         []string{"Swamp"},
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Swamp Mosquito":
+		return printed{
+			Name: "Swamp Mosquito", Layout: "normal",
+			Faces:         []string{"Swamp Mosquito"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Swiftfoot Boots":
 		return printed{

@@ -112,3 +112,38 @@ func passRound(g *engine.Game) {
 		}
 	}
 }
+
+// mustAttackedGame is a game in which player 0's creatures, stated first, have attacked player 1, who has creatures of their own, up to the declare blockers step.
+func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Game, attacking, defending []model.ObjectID) {
+	t.Helper()
+
+	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}}}
+	for _, name := range attackers {
+		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
+	}
+	for _, name := range blockers {
+		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name, Owner: 1, EnteredUnder: 1})
+	}
+	g = mustGameAt(t, s)
+	passRound(g) // precombat main
+	passRound(g) // beginning of combat
+	attacking, defending = g.Permanents(0), g.Permanents(1)
+	attacks := make([]engine.Attack, len(attacking))
+	for i, id := range attacking {
+		attacks[i] = engine.Attack{Attacker: id, Defender: 1}
+	}
+	if err := g.DeclareAttackers(0, attacks); err != nil {
+		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
+	}
+	passRound(g)
+	return g, attacking, defending
+}
+
+// mustDeclareBlockers has player 1 declare the blocks.
+func mustDeclareBlockers(t *testing.T, g *engine.Game, blocks ...engine.Block) {
+	t.Helper()
+
+	if err := g.DeclareBlockers(1, blocks); err != nil {
+		t.Fatalf("DeclareBlockers(1, %+v) returned unexpected error: %v", blocks, err)
+	}
+}

@@ -137,6 +137,10 @@ func All() []*model.OracleCard {
 		jaheiraFriendOfTheForest(), raisedByGiants(), susanForeman(), theNinthDoctor(), silverSurferGalactussHerald(),
 		silhanaLedgewalker(), championOfLambholt(), dauthiHorror(), soltariFootSoldier(),
 		doorToNothingness(), celestialConvergence(), platinumAngel(), bloodTyrant(),
+		royalTrooper(), loyalSentry(),
+		somberwaldAlpha(), gloomSower(),
+		serraInquisitors(),
+		swampMosquito(),
 	}
 	for i, card := range cards {
 		if p, _ := printedCard(card.Front().Name); p.Approximation != "" {

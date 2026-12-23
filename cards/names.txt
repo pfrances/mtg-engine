@@ -103,6 +103,7 @@ Giant Spider
 Gigastorm Titan
 Gladecover Scout
 Glistener Elf
+Gloom Sower
 Glorious Anthem
 Gnat Miser
 Grand Abolisher
@@ -147,6 +148,7 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Loyal Sentry
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
@@ -192,11 +194,13 @@ Reject Imperfection
 Reliquary Tower
 Rograkh, Son of Rohgahh
 Rout
+Royal Trooper
 Rule of Law
 Rune of Flight
 Scorching Dragonfire
 Seat of the Synod
 Serra Angel
+Serra Inquisitors
 Serum Visions
 Servant of the Scale
 Shatterskull Smashing
@@ -213,6 +217,7 @@ Sleight of Hand
 Sludge Monster
 Sol Ring
 Soltari Foot Soldier
+Somberwald Alpha
 Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
@@ -223,6 +228,7 @@ Supernatural Stamina
 Suppression Field
 Susan Foreman
 Swamp
+Swamp Mosquito
 Swiftfoot Boots
 Swords to Plowshares
 Sylvia Brightspear

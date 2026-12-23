@@ -573,6 +573,14 @@ func (w *writer) event(e model.Event) {
 		w.num(int(e.Player))
 		w.recipient(e.Attacked)
 		w.num(int(e.Defending))
+	case model.BlockerDeclared:
+		w.text("blockerDeclared")
+		w.num(int(e.Blocker))
+		w.num(int(e.Attacker))
+	case model.BecameUnblocked:
+		w.text("becameUnblocked")
+		w.num(int(e.Attacker))
+		w.num(int(e.Defending))
 	case model.TappedForMana:
 		w.text("tappedForMana")
 		w.num(int(e.Permanent))

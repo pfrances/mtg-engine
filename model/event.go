@@ -93,6 +93,19 @@ type AttackerDeclared struct {
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
 }
 
+// BlockerDeclared is a creature being declared as a blocker for an attacking creature (509.1a, 509.1g), which happens to all those declared in a combat at once (101.4, 802.4).
+type BlockerDeclared struct {
+	Blocker  ObjectID
+	Attacker ObjectID // the attacking creature it blocks
+}
+
+// BecameUnblocked is an attacking creature becoming an unblocked creature, no creature being declared as a blocker for it (509.1h),
+// which happens as blockers are declared, with [BlockerDeclared].
+type BecameUnblocked struct {
+	Attacker  ObjectID
+	Defending PlayerID // the defending player for it (508.5)
+}
+
 // TappedForMana is a permanent being tapped for mana (106.12a): one of its mana abilities, whose cost taps it, has resolved and produced mana (605.3b), for the player who controlled it and activated it.
 // The permanent may be gone by then, sacrificed for the same cost as a Treasure is.
 type TappedForMana struct {
@@ -123,6 +136,8 @@ const (
 	eventKindScried
 	eventKindSurveilled
 	eventKindPlayerLost
+	eventKindBlockerDeclared
+	eventKindBecameUnblocked
 )
 
 func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
@@ -134,11 +149,13 @@ func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
 func (Proliferated) kind() EventKinds     { return eventKindProliferated }
 func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
 
-func (Transformed) kind() EventKinds   { return eventKindTransformed }
-func (TappedForMana) kind() EventKinds { return eventKindTappedForMana }
-func (Scried) kind() EventKinds        { return eventKindScried }
-func (Surveilled) kind() EventKinds    { return eventKindSurveilled }
-func (PlayerLost) kind() EventKinds    { return eventKindPlayerLost }
+func (Transformed) kind() EventKinds     { return eventKindTransformed }
+func (TappedForMana) kind() EventKinds   { return eventKindTappedForMana }
+func (Scried) kind() EventKinds          { return eventKindScried }
+func (Surveilled) kind() EventKinds      { return eventKindSurveilled }
+func (PlayerLost) kind() EventKinds      { return eventKindPlayerLost }
+func (BlockerDeclared) kind() EventKinds { return eventKindBlockerDeclared }
+func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

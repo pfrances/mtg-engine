@@ -201,6 +201,53 @@ func attacks(who Recipients, named func(View, AttackerDeclared) (Recipient, bool
 // errTooManyRecipients is why an event with more than one "whom" isn't a trigger condition.
 var errTooManyRecipients = errors.New("a trigger event attacking more than one kind of recipient")
 
+// Blocks is "[creatures] block" (509.3a), once for each of them however many creatures it blocks, or "[creatures] block [attackers]" (509.3b),
+// once for each creature blocked if the attackers are "a" creature: attackers is at most one.
+func Blocks(creatures Objects, attackers ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return blockDeclarations(creatures, attackers, func(e BlockerDeclared) (own, other ObjectID) { return e.Blocker, e.Attacker })
+}
+
+// BecomesBlocked is "[creatures] become blocked" (509.3c), once for each of them however many creatures block it,
+// or "[creatures] become blocked by [blockers]" (509.3d), once for each creature that blocks it if the blockers are "a" creature: blockers is at most one.
+func BecomesBlocked(creatures Objects, blockers ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return blockDeclarations(creatures, blockers, func(e BlockerDeclared) (own, other ObjectID) { return e.Attacker, e.Blocker })
+}
+
+// BlocksOrBecomesBlocked is "[creature] blocks or becomes blocked [by others]": [Blocks] and [BecomesBlocked] in one, others being at most one.
+// A creature is one or the other in a combat, so it triggers as either of them does: "by one or more creatures" once (509.3e).
+// It is only of "a" creature or "this" one, as "one or more creatures" that block or become blocked would trigger once for each.
+// With a filter both creatures of a pair match, it triggers once for each of them, and what it determines doesn't say which of the two "it" is.
+func BlocksOrBecomesBlocked(creature AnObject, others ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return either(Blocks(creature, others...), BecomesBlocked(creature, others...))
+}
+
+// AttacksAndIsntBlocked is "[creatures] attack and aren't blocked" (509.3g), checked as blockers are declared.
+func AttacksAndIsntBlocked(creatures Objects) TriggerCondition[List[BecameUnblocked]] {
+	return occurrences(func(v View, e BecameUnblocked) (k key, _ BecameUnblocked, ok bool) {
+		k[0], ok = creatures.object(v, e.Attacker)
+		return k, e, ok
+	}, creatures)
+}
+
+// blockDeclarations is the trigger condition of the declarations of blockers, the function giving the creature of each that the text is about and the other one of the pair.
+func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDeclared) (own, other ObjectID)) TriggerCondition[List[BlockerDeclared]] {
+	if len(others) > 1 {
+		return TriggerCondition[List[BlockerDeclared]]{err: errors.New("a trigger event blocking or blocked by more than one kind of creature")}
+	}
+	parts := []Recipients{creatures}
+	for _, o := range others {
+		parts = append(parts, o)
+	}
+	return occurrences(func(v View, e BlockerDeclared) (k key, _ BlockerDeclared, ok bool) {
+		own, other := sides(e)
+		k[0], ok = creatures.object(v, own)
+		if ok && len(others) == 1 {
+			k[1], ok = others[0].object(v, other)
+		}
+		return k, e, ok
+	}, parts...)
+}
+
 // CombatDamage is combat damage dealt (510.2), with the controller of its source as it dealt it: "that creature's controller", "that opponent".
 type CombatDamage struct {
 	DamageDealt
