@@ -1,4 +1,4 @@
-// Package attaching attaches Auras and Equipment to permanents (301.5, 303.4, 701.3), says which of them are attached illegally (704.5m-n) and has them become unattached (701.3d), a bestowed Aura then ceasing to be bestowed (702.103).
+// Package attaching attaches Auras and Equipment to permanents (301.5, 303.4, 701.3), which protection from them forbids (702.16c-d), says which of them are attached illegally (704.5m-n) and has them become unattached (701.3d), a bestowed Aura then ceasing to be bestowed (702.103).
 // It keeps nothing: what a permanent is attached to is its object's.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package attaching
@@ -20,17 +20,13 @@ type attachedReading interface {
 	AttachedTo(id model.ObjectID) model.ObjectID
 }
 
-// EnchantMatcher is the game as an Aura sees it, which says which objects its enchant ability allows (702.5a).
-type EnchantMatcher interface {
-	AllowsEnchanting(f *model.ObjectFilter, id model.ObjectID) bool
-}
-
 // attachable is what telling whether an object can be attached to a permanent asks (701.3a).
 type attachable interface {
 	IsPermanent(id model.ObjectID) bool
 	CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics
-	Types(id model.ObjectID) model.TypeSet
-	Matcher(source model.ObjectID, you model.PlayerID) EnchantMatcher
+	Characteristics(id model.ObjectID) layers.Characteristics
+	// Matcher is the game as the object sees it for the player who controls it, reading the object in the state (614.12).
+	Matcher(source model.ObjectID, st layers.ObjectState) layers.Matcher
 }
 
 // attachableAsIs is what telling whether an object, as it is, can be attached to a permanent asks.
@@ -109,7 +105,8 @@ func AttachedTo(g attachedReading, id model.ObjectID) model.ObjectID {
 }
 
 // CanBeAttached reports whether the object, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows (702.5a, 303.4j),
-// unless it is also a creature (303.4d); an Equipment to a creature, unless it is also one (301.5, 301.5c); neither to itself (303.4d, 301.5c).
+// unless it is also a creature (303.4d); an Equipment to a creature, unless it is also one (301.5, 301.5c); neither to itself (303.4d, 301.5c),
+// nor to a permanent with protection from it (702.16c-d).
 // Anything else can't be attached (701.3b). It reads the object in whatever zone it is, so that an Aura about to enter the battlefield attached is checked as it is there.
 // "You" in an enchant ability is the controller of the Aura as the layers make it (109.5, 613.1b): a permanent's is that of layer 2, as a control effect changes it.
 // A player as what an Aura enchants (303.4b) and reconfigure (702.151) are not supported: no card of the catalog needs them.
@@ -124,23 +121,30 @@ func canBeAttachedIn(g attachable, id model.ObjectID, st layers.ObjectState, you
 		return false
 	}
 	c := g.CharacteristicsIn(id, st)
-	return CanBeAttachedAs(g.Matcher(id, you), &c, g.Types(to), to)
+	st.Controller = you
+	host := g.Characteristics(to)
+	return CanBeAttachedAs(g.Matcher(id, st), id, &c, &host, to)
 }
 
-// CanBeAttachedAs reports whether the attachment, which is as c and whose view v is, can be attached to the permanent to, which has the types: the one decision (701.3a),
+// CanBeAttachedAs reports whether the attachment id, which is as c and whose view v is, can be attached to the permanent to, which is as host: the one decision (701.3a),
 // whichever the state the attachment and the permanent are read in, the game's or the table of the layers'.
-func CanBeAttachedAs(v EnchantMatcher, c *layers.Characteristics, types model.TypeSet, to model.ObjectID) bool {
+func CanBeAttachedAs(v layers.Matcher, id model.ObjectID, c, host *layers.Characteristics, to model.ObjectID) bool {
 	if c.Types.Has(model.CardTypeCreature) {
 		return false // 303.4d, 301.5c
 	}
 	switch {
 	case layers.IsAura(*c):
-		return v.AllowsEnchanting(c.Enchant, to)
+		if !v.Matches(c.Enchant, to) {
+			return false
+		}
 	case c.Subtypes.Has(model.SubtypeEquipment):
-		return types.Has(model.CardTypeCreature) // 301.5
+		if !host.Types.Has(model.CardTypeCreature) {
+			return false // 301.5
+		}
 	default:
 		return false
 	}
+	return !host.ProtectedFrom(id, v) // 702.16c-d
 }
 
 // IllegalAttachments returns the permanents on the battlefield attached illegally ([CanBeAttached]) or, for an Aura, to nothing:

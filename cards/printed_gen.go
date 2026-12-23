@@ -121,6 +121,7 @@ func generatedNames() []string {
 		"Heartless Act",
 		"Heroic Intervention",
 		"Hill Giant",
+		"Holy Mantle",
 		"Hope Charm",
 		"Hostage Taker",
 		"Hullbreaker Horror",
@@ -1166,6 +1167,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: ""}, true
+	case "Holy Mantle":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Holy Mantle",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nEnchanted creature gets +2/+2 and has protection from creatures."}, true
 	case "Hope Charm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Hope Charm",
@@ -3152,6 +3160,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hill Giant"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Holy Mantle":
+		return printed{
+			Name: "Holy Mantle", Layout: "normal",
+			Faces:         []string{"Holy Mantle"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Enchant"},
 		}, true
 	case "Hope Charm":
 		return printed{

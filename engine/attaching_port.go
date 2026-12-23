@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -36,9 +35,6 @@ func (g *attachingPort) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) {
 func (g *attachingPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
-func (g *attachingPort) Types(id model.ObjectID) model.TypeSet {
-	return (*Game)(g).characteristics(id).Types
-}
 func (g *attachingPort) Characteristics(id model.ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)
 }
@@ -47,8 +43,8 @@ func (g *attachingPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectSta
 	return (*Game)(g).characteristicsIn(id, st)
 }
 
-func (g *attachingPort) Matcher(source model.ObjectID, you model.PlayerID) attaching.EnchantMatcher {
-	return (*attachingView)((*Game)(g).view(source, you))
+func (g *attachingPort) Matcher(source model.ObjectID, st layers.ObjectState) layers.Matcher {
+	return (*attachingView)((*Game)(g).viewAs(source, st, st.Controller, 0))
 }
 
 func (g *attachingPort) BeginSimultaneous() { g.batch.Begin() }
@@ -65,6 +61,6 @@ func (g *attachingPort) Move(m objects.ZoneChange) model.LeftZone {
 // attachingView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.
 type attachingView view
 
-func (v *attachingView) AllowsEnchanting(f *model.ObjectFilter, id model.ObjectID) bool {
+func (v *attachingView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
 	return (*view)(v).matches(f, id)
 }

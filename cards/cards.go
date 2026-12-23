@@ -50,6 +50,7 @@ func All() []*model.OracleCard {
 		thrummingbird(),
 		exploration(), azusaLostButSeeking(),
 		blackKnight(), motherOfRunes(),
+		holyMantle(),
 		explore(),
 		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), exsanguinate(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),
 		veneratedRotpriest(),
