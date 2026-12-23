@@ -9,15 +9,15 @@ import (
 	"mtg-engine/model"
 )
 
-const caster = engine.PlayerID(1) // the player who casts, so that no test passes by acting on player 0
+const caster = model.PlayerID(1) // the player who casts, so that no test passes by acting on player 0
 
 // libraryGame is a two-player game at the precombat main phase of player 1's first turn, where player 1 casts: their library holds the cards named, bottom first,
 // player 0's holds Mountains, and the chooser makes the choices.
 type libraryGame struct {
 	*engine.Game
 
-	opponent []engine.ObjectID // player 0's library as it starts
-	asked    *[]engine.Choice  // every choice the chooser is asked, the forced ones aside
+	opponent []model.ObjectID // player 0's library as it starts
+	asked    *[]engine.Choice // every choice the chooser is asked, the forced ones aside
 }
 
 // pickByAction has the chooser pick, for the actions given, the options its function returns, by index, and everything else as DefaultChooser does.
@@ -41,8 +41,8 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 		return nil
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	for _, p := range []engine.PlayerID{0, 1} {
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	for _, p := range []model.PlayerID{0, 1} {
 		engine.EmptyLibrary(g, p)
 	}
 	engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
@@ -52,7 +52,7 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 }
 
 // cast has player 1 cast the card with the mana and resolve it.
-func (g libraryGame) cast(t *testing.T, name string, mana ...engine.Color) {
+func (g libraryGame) cast(t *testing.T, name string, mana ...model.Color) {
 	t.Helper()
 
 	mustCastWith(t, g.Game, caster, name, engine.CastChoices{}, mana...)
@@ -114,8 +114,8 @@ func picking(cards ...string) func(*engine.Game, engine.Choice) []int {
 	return func(g *engine.Game, c engine.Choice) []int { return byName(g, c, cards...) }
 }
 
-func blue() []engine.Color    { return []engine.Color{engine.ColorBlue} }
-func twoBlue() []engine.Color { return []engine.Color{engine.ColorBlue, engine.ColorBlue} }
+func blue() []model.Color    { return []model.Color{model.ColorBlue} }
+func twoBlue() []model.Color { return []model.Color{model.ColorBlue, model.ColorBlue} }
 
 // scryTop is a library, bottom first, with Forest on top.
 func scryTop() []string { return []string{"Plains", "Swamp", "Mountain", "Forest"} }
@@ -281,7 +281,7 @@ func TestRule701_22a_ScryAndSurveilTriggerForThePlayersTheWordingSays(t *testing
 			who  model.PlayerFilter
 			you  bool
 		}{{"you", model.You(), true}, {"an_opponent", model.AnOpponent(), false}} {
-			for _, controller := range []engine.PlayerID{0, caster} {
+			for _, controller := range []model.PlayerID{0, caster} {
 				t.Run(fmt.Sprintf("%s_%s_watcher_of_player_%d", test.name, scope.name, controller), func(t *testing.T) {
 					t.Parallel()
 
@@ -386,8 +386,8 @@ func TestRule401_4_PonderPutsTheTopThreeBackInTheOrderChosen(t *testing.T) {
 	if c := g.firstAsked(t); len(c.Options) != 3 || !c.Ordered {
 		t.Errorf("the order choice = %+v, want an order of three cards", c)
 	}
-	if got := g.Library(caster); !slices.Equal(got, []engine.ObjectID{before[0], before[2], before[3]}) {
-		t.Errorf("player 1's library = %v, want %v: the cards put back stay the same objects", got, []engine.ObjectID{before[0], before[2], before[3]})
+	if got := g.Library(caster); !slices.Equal(got, []model.ObjectID{before[0], before[2], before[3]}) {
+		t.Errorf("player 1's library = %v, want %v: the cards put back stay the same objects", got, []model.ObjectID{before[0], before[2], before[3]})
 	}
 }
 
@@ -427,7 +427,7 @@ func TestRule701_34a_ExperimentalAuguryPutsOneIntoHandTheRestOnTheBottomInOrderT
 		{model.ActionPutIntoHand, picking("Mountain")},
 		{model.ActionPutOnBottom, picking("Swamp", "Forest")}}, scryTop())
 	bears := engine.PutOntoBattlefield(g.Game, caster, "Grizzly Bears")
-	engine.PutCounters(g.Game, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g.Game, bears, model.CounterKindPlusOnePlusOne, 1)
 
 	g.cast(t, "Experimental Augury", twoBlue()...)
 
@@ -436,7 +436,7 @@ func TestRule701_34a_ExperimentalAuguryPutsOneIntoHandTheRestOnTheBottomInOrderT
 	if c := g.firstAsked(t); len(c.Options) != 3 || c.Least != 1 || c.Most != 1 {
 		t.Errorf("the choice of the card for the hand = %+v, want one of the three cards", c)
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("+1/+1 counters on Grizzly Bears = %d, want 2: proliferated", got)
 	}
 }
@@ -449,7 +449,7 @@ func TestRule401_4_LookAtTheTopAndPutOneIntoHandPutsTheRestOnTheBottom(t *testin
 	library := []string{"Island", "Plains", "Swamp", "Mountain", "Forest"} // Forest on top
 	for _, test := range []struct {
 		name    string
-		mana    []engine.Color
+		mana    []model.Color
 		picks   pickByAction
 		library []string
 		hand    []string
@@ -557,12 +557,12 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 			cfg, decks := testConfig(t)
 			cfg.Chooser = waiter{}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 			engine.EmptyLibrary(g, 1)
 			engine.EmptyLibrary(g, 0)
 			engine.PutOnTopOfLibrary(g, 0, "Mountain", "Mountain", "Mountain")
 			engine.PutOnTopOfLibrary(g, caster, scryTop()...)
-			mustCastWith(t, g, caster, test.card, engine.CastChoices{}, engine.ColorBlue)
+			mustCastWith(t, g, caster, test.card, engine.CastChoices{}, model.ColorBlue)
 			passAll(g)
 
 			c, ok := g.Waiting()
@@ -594,7 +594,7 @@ func TestRule614_1c_CastleVantressEntersTappedUnlessItsPlayerControlsAnIsland(t 
 
 	for _, test := range []struct {
 		name   string
-		island engine.PlayerID
+		island model.PlayerID
 		none   bool
 		tapped bool
 	}{
@@ -632,8 +632,8 @@ func TestRule605_1a_CastleVantressTapsForBlue(t *testing.T) {
 		t.Fatalf("TapForMana(1, Castle Vantress) returned unexpected error: %v", err)
 	}
 
-	if got := g.ManaInPool(caster, engine.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(1, %v) = %d, want 1", engine.ColorBlue, got)
+	if got := g.ManaInPool(caster, model.ColorBlue); got != 1 {
+		t.Errorf("ManaInPool(1, %v) = %d, want 1", model.ColorBlue, got)
 	}
 }
 
@@ -645,7 +645,7 @@ func TestRule701_22a_CastleVantressScriesTwoForItsAbility(t *testing.T) {
 	g := newLibraryGame(t, pickByAction{{model.ActionScry, picking("Forest")}}, scryTop())
 	castle := engine.PutOntoBattlefield(g.Game, caster, "Castle Vantress")
 
-	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlue} {
+	for _, c := range []model.Color{model.ColorColorless, model.ColorColorless, model.ColorBlue, model.ColorBlue} {
 		engine.AddMana(g.Game, caster, c)
 	}
 	if err := g.ActivateAbility(caster, castle, 2, engine.CastChoices{}); err != nil { // index 2: its "enters tapped" and its mana ability come first, as printed (113.2c)
@@ -680,7 +680,7 @@ func TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone(t *testing.T) 
 	}})
 	engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest")
 
-	mustCastWithFloatingMana(t, g, 0, "Nature's Lore", engine.ColorGreen, engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	if len(asked) != 1 || len(asked[0].Options) < 2 || asked[0].Least != 0 || asked[0].Most != 1 {
@@ -700,14 +700,14 @@ func TestRule701_24a_PathToExileShufflesTheLibraryOfThePlayerWhoSearched(t *test
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	casters, searched := g.Library(0), g.Library(1)
 
-	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	passAll(g)
 
 	if got := g.Library(0); !slices.Equal(got, casters) {
 		t.Errorf("Library(0) = %v, want %v: its owner searched nothing", got, casters)
 	}
 	after := g.Library(1)
-	kept := slices.DeleteFunc(slices.Clone(searched), func(id engine.ObjectID) bool { return !slices.Contains(after, id) })
+	kept := slices.DeleteFunc(slices.Clone(searched), func(id model.ObjectID) bool { return !slices.Contains(after, id) })
 	if slices.Equal(after, kept) {
 		t.Errorf("Library(1) = %v, want it shuffled", after)
 	}

@@ -30,7 +30,7 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 			t.Errorf("CastCost(0, Grizzly Bears) = %+v, %v, want it payable", total, err)
 		}
 		mustCastID(t, g, 0, bears, engine.CastChoices{})
-		if got := g.ManaInPool(0, engine.ColorColorless); got != 3 {
+		if got := g.ManaInPool(0, model.ColorColorless); got != 3 {
 			t.Errorf("ManaInPool(0, colorless) = %d, want 3: two of the five paid {1}{G}", got)
 		}
 	})
@@ -40,13 +40,13 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, "Chromatic Orrery")
 		rotpriest := engine.PutOntoBattlefield(g, 0, necrogenRotpriest)
-		for _, c := range []engine.Color{R, R, engine.ColorColorless} {
+		for _, c := range []model.Color{R, R, model.ColorColorless} {
 			engine.AddMana(g, 0, c)
 		}
 		if a := offered(g, 0, rotpriest)[necrogenGivesDeathtouch]; !a.Payable {
 			t.Errorf("Actions(0) to activate Necrogen Rotpriest's ability = %+v, want it payable", a)
 		}
-		if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+		if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 			t.Errorf("ActivateAbility(0, Necrogen Rotpriest) with {R}{R}{C} returned unexpected error: %v", err)
 		}
 	})
@@ -59,8 +59,8 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		contortion := engine.PutInHand(g, 0, "Spatial Contortion")[0]
 		engine.AddMana(g, 0, R)
 		engine.AddMana(g, 0, G)
-		wantOffers(t, g, "Spatial Contortion", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorColorless)})
-		if err := g.CastSpell(0, contortion, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		wantOffers(t, g, "Spatial Contortion", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorColorless)})
+		if err := g.CastSpell(0, contortion, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Errorf("CastSpell(0, Spatial Contortion) with {R}{G} = %v, want %v", err, engine.ErrNotEnoughMana)
 		}
 	})
@@ -71,7 +71,7 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		g := mustNewGameFrom(t, cfg, decks)
 		engine.PutOntoBattlefield(g, 1, "Force of Nature")
 		engine.PutOntoBattlefield(g, 1, "Chromatic Orrery")
-		mustPassUntil(t, g, 2, engine.StepUpkeep)
+		mustPassUntil(t, g, 2, model.StepUpkeep)
 		resolveStack(t, g)
 		if got := g.Life(1); got != 40 {
 			t.Errorf("Life(1) = %d, want 40: Chromatic Orrery's mana paid {G}{G}{G}{G}", got)
@@ -105,7 +105,7 @@ func TestChromaticOrreryDrawsACardForEachColorAmongPermanentsItsControllerContro
 	engine.PutOntoBattlefield(g, 1, "Tekuthal, Inquiry Dominus")
 	engine.PutOnTopOfLibrary(g, 0, "Opt", "Opt", "Opt")
 	for range 5 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 	hand := len(g.Hand(0))
 	if err := g.ActivateAbility(0, orrery, orreryDraws, engine.CastChoices{}); err != nil {
@@ -134,7 +134,7 @@ func TestRule609_4a_ManaOfAnyTypeAndOfAnyColorAtOnceAllowTheBroader(t *testing.T
 	for _, c := range mana(R, R, R) {
 		engine.AddMana(g, 0, c)
 	}
-	wantOffers(t, g, "Matter Reshaper", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(2, engine.ColorColorless), Payable: true})
+	wantOffers(t, g, "Matter Reshaper", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(2, model.ColorColorless), Payable: true})
 	mustCastID(t, g, 0, lastIn(g.Exile()), engine.CastChoices{})
 }
 

@@ -13,7 +13,7 @@ import (
 )
 
 // mustEnchantWithFireWhip puts Grizzly Bears and Fire Whip onto the battlefield under player 0's control, Fire Whip attached to the Bears, and returns both.
-func mustEnchantWithFireWhip(t *testing.T, g *engine.Game) (bears, whip engine.ObjectID) {
+func mustEnchantWithFireWhip(t *testing.T, g *engine.Game) (bears, whip model.ObjectID) {
 	t.Helper()
 
 	bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -25,7 +25,7 @@ func mustEnchantWithFireWhip(t *testing.T, g *engine.Game) (bears, whip engine.O
 }
 
 // activations returns the indexes of the abilities of the permanent that its controller may activate, as [engine.Game.Actions] lists them.
-func activations(g *engine.Game, id engine.ObjectID) []int {
+func activations(g *engine.Game, id model.ObjectID) []int {
 	p, _ := g.Controller(id)
 	var abilities []int
 	for _, a := range g.Actions(p) {
@@ -46,7 +46,7 @@ func TestRule613_1f_FireWhipGivesItsCreatureATapAbility(t *testing.T) {
 	if got, want := activations(g, bears), []int{0}; !slices.Equal(got, want) {
 		t.Fatalf("abilities of Grizzly Bears to activate = %v, want %v", got, want)
 	}
-	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
+	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Grizzly Bears, 0) returned unexpected error: %v", err)
 	}
 	stack := g.Stack()
@@ -76,7 +76,7 @@ func TestRule613_7_DressDownRemovesTheAbilityFireWhipGives(t *testing.T) {
 	if got := activations(g, bears); len(got) != 0 {
 		t.Errorf("abilities of Grizzly Bears to activate = %v, want none", got)
 	}
-	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); !errors.Is(err, engine.ErrNoActivatedAbility) {
+	if err := g.ActivateAbility(0, bears, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); !errors.Is(err, engine.ErrNoActivatedAbility) {
 		t.Errorf("ActivateAbility(0, Grizzly Bears, 0) error = %v, want %v", err, engine.ErrNoActivatedAbility)
 	}
 	if got, want := activations(g, whip), []int{1}; !slices.Equal(got, want) {
@@ -121,7 +121,7 @@ func TestRule113_2c_EachStaticAbilityAnEffectGrantsApplies(t *testing.T) {
 }
 
 // mustAttach attaches the Aura or Equipment to the permanent, as a spell or ability would, which gives it a new timestamp (613.7e).
-func mustAttach(t *testing.T, g *engine.Game, id, to engine.ObjectID) {
+func mustAttach(t *testing.T, g *engine.Game, id, to model.ObjectID) {
 	t.Helper()
 
 	if !engine.Attach(g, id, to) {
@@ -140,11 +140,11 @@ func TestRule613_7a_RuneOfFlightGivesTheHammerAnAbilityWithItsOwnTimestamp(t *te
 	hammer := engine.PutOntoBattlefield(g, 0, "Colossus Hammer")
 	mustAttach(t, g, hammer, avacyn)
 	engine.PutOntoBattlefield(g, 1, "Gravity Sphere")
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn with the Hammer, under Gravity Sphere")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, false, "Archangel Avacyn with the Hammer, under Gravity Sphere")
 	aura := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
 	mustAttach(t, g, aura, hammer)
 
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight, under Gravity Sphere")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight, under Gravity Sphere")
 	wantPT(t, g, avacyn, 14, 14)
 }
 
@@ -159,10 +159,10 @@ func TestRule613_7a_AnAbilityGrantedInLayer6AppliesInItsPlaceAmongTheOthers(t *t
 	mustAttach(t, g, hammer, avacyn)
 	aura := engine.PutOntoBattlefield(g, 0, "Rune of Flight")
 	mustAttach(t, g, aura, hammer)
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, true, "Archangel Avacyn with the Hammer enchanted by Rune of Flight")
 	engine.PutOntoBattlefield(g, 1, "Gravity Sphere")
 
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn once Gravity Sphere, the latest, is there")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, false, "Archangel Avacyn once Gravity Sphere, the latest, is there")
 }
 
 // TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne checks 613.7a, second sentence, 613.7e: Colossus Hammer, enchanted by Rune of Flight,
@@ -181,9 +181,9 @@ func TestRule613_7a_TheHammerAttachedAgainKeepsItsOwnAbilityBeforeTheGrantedOne(
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustAttach(t, g, hammer, bears)
 
-	wantKeyword(t, g, bears, engine.KeywordFlying, true, "Grizzly Bears with the Hammer, attached after the Rune")
+	wantKeyword(t, g, bears, model.KeywordFlying, true, "Grizzly Bears with the Hammer, attached after the Rune")
 	wantPT(t, g, bears, 12, 12)
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn under Gravity Sphere")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, false, "Archangel Avacyn under Gravity Sphere")
 	wantPT(t, g, avacyn, 4, 4)
 }
 
@@ -232,11 +232,11 @@ func TestRule613_7_DressDownRemovesTheAttackTriggerInfinityFormulaGives(t *testi
 
 // mustEquipBearsWithInfinityFormula puts Grizzly Bears onto player 0's battlefield and casts Infinity Formula, which is attached to them as it enters,
 // and returns the Bears.
-func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustEquipBearsWithInfinityFormula(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustCastWithFloatingMana(t, g, 0, "Infinity Formula", engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Infinity Formula", model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 	formula := lastIn(g.Permanents(0))
 	if got := g.AttachedTo(formula); got != bears {
@@ -255,10 +255,10 @@ func TestRule603_10a_ACreatureThatDiesWithSupernaturalStaminasAbilityReturns(t *
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack)
 	mustResolveStack(t, g)
 
-	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(engine.TargetObject(theirs)), Paid: []engine.ObjectID{bears}}, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{bears}}, model.ColorBlack)
 	mustResolveStack(t, g)
 
 	returned, ok := hasCardNamed(g, g.Permanents(0), "Grizzly Bears")
@@ -278,17 +278,17 @@ func TestRule613_1f_EarthbindGainsAnAbilityThatTakesFlyingFromWhatItEnchants(t *
 
 	g := mustNewGameInMainPhase(t)
 	avacyn := engine.PutOntoBattlefield(g, 1, "Archangel Avacyn")
-	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(avacyn))}, engine.ColorRed)
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(model.TargetObject(avacyn))}, model.ColorRed)
 
 	mustResolveStack(t, g)
 
 	if got := g.Damage(avacyn); got != 2 {
 		t.Errorf("Damage(Archangel Avacyn) = %d, want 2", got)
 	}
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind")
 	runeOfFlight := engine.PutOntoBattlefield(g, 1, "Rune of Flight")
 	mustAttach(t, g, runeOfFlight, avacyn)
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, true, "Archangel Avacyn enchanted by Earthbind, then by Rune of Flight")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, true, "Archangel Avacyn enchanted by Earthbind, then by Rune of Flight")
 }
 
 // TestRule611_2a_EarthbindsGrantedAbilityLastsAsLongAsEarthbindIsOnTheBattlefield checks 611.2a, 613.1f: what Earthbind gains is gained for as long as it is on the battlefield, not until end of turn,
@@ -298,12 +298,12 @@ func TestRule611_2a_EarthbindsGrantedAbilityLastsAsLongAsEarthbindIsOnTheBattlef
 
 	g := mustNewGameInMainPhase(t)
 	avacyn := engine.PutOntoBattlefield(g, 1, "Archangel Avacyn")
-	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(avacyn))}, engine.ColorRed)
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(model.TargetObject(avacyn))}, model.ColorRed)
 	mustResolveStack(t, g)
 
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 
-	wantKeyword(t, g, avacyn, engine.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind, two turns later")
+	wantKeyword(t, g, avacyn, model.KeywordFlying, false, "Archangel Avacyn enchanted by Earthbind, two turns later")
 }
 
 // TestRule603_4_EarthbindDealsNoDamageToACreatureWithoutFlying checks 603.4: Earthbind's "if enchanted creature has flying" is checked as it enters and as its ability would resolve,
@@ -313,7 +313,7 @@ func TestRule603_4_EarthbindDealsNoDamageToACreatureWithoutFlying(t *testing.T) 
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorRed)
+	mustCastWith(t, g, 0, "Earthbind", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorRed)
 
 	mustResolveStack(t, g)
 

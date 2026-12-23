@@ -11,10 +11,10 @@ import (
 )
 
 // castTurnToFrog has player 0 cast Turn to Frog on the creature and resolves it.
-func castTurnToFrog(t *testing.T, g *engine.Game, target engine.ObjectID) {
+func castTurnToFrog(t *testing.T, g *engine.Game, target model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}, engine.ColorBlue, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(target))}, model.ColorBlue, model.ColorColorless)
 	resolveStack(t, g)
 }
 
@@ -31,16 +31,16 @@ func TestRule613_6_TurnToFrogOnAnOpponentsCreatureAppliesItsPartsInTheirLayers(t
 	if power, toughness := g.Power(angel), g.Toughness(angel); power != 1 || toughness != 1 {
 		t.Errorf("Serra Angel's power and toughness = %d/%d, want 1/1", power, toughness)
 	}
-	if engine.HasKeyword(g, angel, engine.KeywordFlying) || engine.HasKeyword(g, angel, engine.KeywordVigilance) {
-		t.Errorf("Serra Angel has flying = %t, vigilance = %t, want neither: it lost all abilities", engine.HasKeyword(g, angel, engine.KeywordFlying), engine.HasKeyword(g, angel, engine.KeywordVigilance))
+	if engine.HasKeyword(g, angel, model.KeywordFlying) || engine.HasKeyword(g, angel, model.KeywordVigilance) {
+		t.Errorf("Serra Angel has flying = %t, vigilance = %t, want neither: it lost all abilities", engine.HasKeyword(g, angel, model.KeywordFlying), engine.HasKeyword(g, angel, model.KeywordVigilance))
 	}
-	if !engine.HasSubtype(g, angel, "Frog") || engine.HasSubtype(g, angel, "Angel") || !engine.HasType(g, angel, engine.CardTypeCreature) {
-		t.Errorf("Serra Angel is a Frog = %t, an Angel = %t, a creature = %t, want a Frog creature that is no longer an Angel", engine.HasSubtype(g, angel, "Frog"), engine.HasSubtype(g, angel, "Angel"), engine.HasType(g, angel, engine.CardTypeCreature))
+	if !engine.HasSubtype(g, angel, "Frog") || engine.HasSubtype(g, angel, "Angel") || !engine.HasType(g, angel, model.CardTypeCreature) {
+		t.Errorf("Serra Angel is a Frog = %t, an Angel = %t, a creature = %t, want a Frog creature that is no longer an Angel", engine.HasSubtype(g, angel, "Frog"), engine.HasSubtype(g, angel, "Angel"), engine.HasType(g, angel, model.CardTypeCreature))
 	}
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	if power, toughness := g.Power(angel), g.Toughness(angel); power != 4 || toughness != 4 || !engine.HasKeyword(g, angel, engine.KeywordFlying) || !engine.HasSubtype(g, angel, "Angel") {
-		t.Errorf("Serra Angel after the turn is %d/%d with flying = %t, an Angel = %t, want a 4/4 flying Angel again", power, toughness, engine.HasKeyword(g, angel, engine.KeywordFlying), engine.HasSubtype(g, angel, "Angel"))
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	if power, toughness := g.Power(angel), g.Toughness(angel); power != 4 || toughness != 4 || !engine.HasKeyword(g, angel, model.KeywordFlying) || !engine.HasSubtype(g, angel, "Angel") {
+		t.Errorf("Serra Angel after the turn is %d/%d with flying = %t, an Angel = %t, want a 4/4 flying Angel again", power, toughness, engine.HasKeyword(g, angel, model.KeywordFlying), engine.HasSubtype(g, angel, "Angel"))
 	}
 }
 
@@ -67,11 +67,11 @@ func TestRule613_7_AnEffectAfterTurnToFrogGivesAbilitiesThatStay(t *testing.T) {
 	angel := engine.PutOntoBattlefield(g, 1, "Serra Angel")
 
 	castTurnToFrog(t, g, angel)
-	wantKeyword(t, g, angel, engine.KeywordVigilance, false, "Serra Angel, a Frog")
-	engine.GiveUntilEndOfTurn(g, angel, model.NewKeywordSet(engine.KeywordFlying))
+	wantKeyword(t, g, angel, model.KeywordVigilance, false, "Serra Angel, a Frog")
+	engine.GiveUntilEndOfTurn(g, angel, model.NewKeywordSet(model.KeywordFlying))
 
-	wantKeyword(t, g, angel, engine.KeywordFlying, true, "Serra Angel, a Frog given flying later")
-	wantKeyword(t, g, angel, engine.KeywordVigilance, false, "Serra Angel, a Frog given flying later")
+	wantKeyword(t, g, angel, model.KeywordFlying, true, "Serra Angel, a Frog given flying later")
+	wantKeyword(t, g, angel, model.KeywordVigilance, false, "Serra Angel, a Frog given flying later")
 }
 
 // TestRule205_1a_TurnToFrogReplacesOnlyCreatureTypes checks 205.1a, 205.1b: "becomes a Frog" replaces the creature types of the creature it targets and nothing else of its type line.
@@ -94,9 +94,9 @@ func TestRule205_1a_TurnToFrogReplacesOnlyCreatureTypes(t *testing.T) {
 
 			castTurnToFrog(t, g, target)
 
-			if !engine.HasType(g, target, engine.CardTypeArtifact) || !engine.HasType(g, target, engine.CardTypeCreature) || !engine.HasSubtype(g, target, "Frog") {
+			if !engine.HasType(g, target, model.CardTypeArtifact) || !engine.HasType(g, target, model.CardTypeCreature) || !engine.HasSubtype(g, target, "Frog") {
 				t.Errorf("%s is an artifact = %t, a creature = %t, a Frog = %t, want an artifact creature Frog", tc.card,
-					engine.HasType(g, target, engine.CardTypeArtifact), engine.HasType(g, target, engine.CardTypeCreature), engine.HasSubtype(g, target, "Frog"))
+					engine.HasType(g, target, model.CardTypeArtifact), engine.HasType(g, target, model.CardTypeCreature), engine.HasSubtype(g, target, "Frog"))
 			}
 			for _, subtype := range tc.kept {
 				if !engine.HasSubtype(g, target, subtype) {
@@ -158,7 +158,7 @@ func TestRule613_1f_ThaliaTurnedToAFrogStopsTaxingNoncreatureSpells(t *testing.T
 		t.Fatalf("offers to cast Turn to Frog with Thalia on the battlefield = %v, want one at {2}{U}", offers)
 	}
 
-	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(engine.TargetObject(thalia))}, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(thalia))}, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 
 	if offers := castOffers(g, 0, "Turn to Frog"); len(offers) != 1 || !reflect.DeepEqual(offers[0].Cost, manaCost(1, U)) {

@@ -25,39 +25,39 @@ func TestRule903_3_CheckCommandersNamesTheRuleTheCommandersBreak(t *testing.T) {
 	)
 	tests := []struct {
 		name       string
-		format     engine.Format
+		format     model.Format
 		commanders []string
 		want       *engine.CommanderError // nil if the error has none
 		wantErrs   []error                // each of which the error reaches, besides the one in want
 		wantNotErr error                  // which the error doesn't reach
 	}{
-		{name: "a_commander", format: engine.FormatCommander, commanders: []string{thalia}},
-		{name: "a_pair", format: engine.FormatCommander, commanders: []string{rograkh, ishai}},
-		{name: "a_commander_and_a_background", format: engine.FormatCommander, commanders: []string{jaheira, raisedByGiants}},
-		{name: "a_planeswalker_in_brawl", format: engine.FormatBrawl, commanders: []string{teferi}},
-		{name: "no_commander", format: engine.FormatCommander, want: &engine.CommanderError{Rule: "903.3", Err: wrongCount}},
-		{name: "no_commander_in_brawl", format: engine.FormatBrawl, want: &engine.CommanderError{Rule: "903.12c", Err: wrongCount}},
-		{name: "three_commanders", format: engine.FormatCommander, commanders: []string{elmar, sophina, thalia}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{elmar, sophina, thalia}, Err: wrongCount}},
-		{name: "three_commanders_in_brawl", format: engine.FormatBrawl, commanders: []string{rograkh, ishai, rograkh}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{rograkh, ishai}, Err: wrongCount}},
-		{name: "three_commanders_one_of_them_unknown", format: engine.FormatCommander, commanders: []string{elmar, sophina, unknown}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{elmar, sophina, unknown}, Err: wrongCount}, wantNotErr: unknownCard},
-		{name: "two_cards_that_cant_be_commanders", format: engine.FormatCommander, commanders: []string{"Grizzly Bears", "Sol Ring"}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{"Grizzly Bears", "Sol Ring"}, Err: cantBe}},
-		{name: "a_partner_and_a_card_that_cant_be_a_commander", format: engine.FormatCommander, commanders: []string{rograkh, "Grizzly Bears"}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{"Grizzly Bears"}, Err: cantBe}, wantNotErr: cantPair},
-		{name: "a_planeswalker", format: engine.FormatCommander, commanders: []string{teferi}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{teferi}, Err: cantBe}},
-		{name: "a_nonlegendary_creature_in_brawl", format: engine.FormatBrawl, commanders: []string{"Grizzly Bears"}, want: &engine.CommanderError{Rule: "903.12c", Cards: []string{"Grizzly Bears"}, Err: cantBe}},
-		{name: "a_background_alone", format: engine.FormatCommander, commanders: []string{raisedByGiants}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants}, Err: cantBe}},
-		{name: "a_background_alone_in_brawl", format: engine.FormatBrawl, commanders: []string{raisedByGiants}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants}, Err: cantBe}},
-		{name: "a_background_and_a_card_without_choose_a_background", format: engine.FormatCommander, commanders: []string{raisedByGiants, thalia}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants, thalia}, Err: cantPair}},
-		{name: "two_cards_without_partner", format: engine.FormatCommander, commanders: []string{thalia, karador}, want: &engine.CommanderError{Rule: "702.124a", Cards: []string{thalia, karador}, Err: cantPair}},
-		{name: "partners_that_differ", format: engine.FormatCommander, commanders: []string{rograkh, elmar}, want: &engine.CommanderError{Rule: "702.124f", Cards: []string{rograkh, elmar}, Err: cantPair}},
-		{name: "partner_with_itself", format: engine.FormatCommander, commanders: []string{sylvia, sylvia}, want: &engine.CommanderError{Rule: "702.124j", Cards: []string{sylvia}, Err: cantPair}},
-		{name: "a_commander_in_a_game_without_commanders", format: engine.FormatNoCommander, commanders: []string{thalia}, wantErrs: []error{notAllowed}},
-		{name: "a_pair_in_a_game_without_commanders", format: engine.FormatNoCommander, commanders: []string{rograkh, ishai}, wantErrs: []error{notAllowed}},
-		{name: "no_commander_in_a_game_without_commanders", format: engine.FormatNoCommander},
+		{name: "a_commander", format: model.FormatCommander, commanders: []string{thalia}},
+		{name: "a_pair", format: model.FormatCommander, commanders: []string{rograkh, ishai}},
+		{name: "a_commander_and_a_background", format: model.FormatCommander, commanders: []string{jaheira, raisedByGiants}},
+		{name: "a_planeswalker_in_brawl", format: model.FormatBrawl, commanders: []string{teferi}},
+		{name: "no_commander", format: model.FormatCommander, want: &engine.CommanderError{Rule: "903.3", Err: wrongCount}},
+		{name: "no_commander_in_brawl", format: model.FormatBrawl, want: &engine.CommanderError{Rule: "903.12c", Err: wrongCount}},
+		{name: "three_commanders", format: model.FormatCommander, commanders: []string{elmar, sophina, thalia}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{elmar, sophina, thalia}, Err: wrongCount}},
+		{name: "three_commanders_in_brawl", format: model.FormatBrawl, commanders: []string{rograkh, ishai, rograkh}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{rograkh, ishai}, Err: wrongCount}},
+		{name: "three_commanders_one_of_them_unknown", format: model.FormatCommander, commanders: []string{elmar, sophina, unknown}, want: &engine.CommanderError{Rule: "702.124g", Cards: []string{elmar, sophina, unknown}, Err: wrongCount}, wantNotErr: unknownCard},
+		{name: "two_cards_that_cant_be_commanders", format: model.FormatCommander, commanders: []string{"Grizzly Bears", "Sol Ring"}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{"Grizzly Bears", "Sol Ring"}, Err: cantBe}},
+		{name: "a_partner_and_a_card_that_cant_be_a_commander", format: model.FormatCommander, commanders: []string{rograkh, "Grizzly Bears"}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{"Grizzly Bears"}, Err: cantBe}, wantNotErr: cantPair},
+		{name: "a_planeswalker", format: model.FormatCommander, commanders: []string{teferi}, want: &engine.CommanderError{Rule: "903.3", Cards: []string{teferi}, Err: cantBe}},
+		{name: "a_nonlegendary_creature_in_brawl", format: model.FormatBrawl, commanders: []string{"Grizzly Bears"}, want: &engine.CommanderError{Rule: "903.12c", Cards: []string{"Grizzly Bears"}, Err: cantBe}},
+		{name: "a_background_alone", format: model.FormatCommander, commanders: []string{raisedByGiants}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants}, Err: cantBe}},
+		{name: "a_background_alone_in_brawl", format: model.FormatBrawl, commanders: []string{raisedByGiants}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants}, Err: cantBe}},
+		{name: "a_background_and_a_card_without_choose_a_background", format: model.FormatCommander, commanders: []string{raisedByGiants, thalia}, want: &engine.CommanderError{Rule: "702.124k", Cards: []string{raisedByGiants, thalia}, Err: cantPair}},
+		{name: "two_cards_without_partner", format: model.FormatCommander, commanders: []string{thalia, karador}, want: &engine.CommanderError{Rule: "702.124a", Cards: []string{thalia, karador}, Err: cantPair}},
+		{name: "partners_that_differ", format: model.FormatCommander, commanders: []string{rograkh, elmar}, want: &engine.CommanderError{Rule: "702.124f", Cards: []string{rograkh, elmar}, Err: cantPair}},
+		{name: "partner_with_itself", format: model.FormatCommander, commanders: []string{sylvia, sylvia}, want: &engine.CommanderError{Rule: "702.124j", Cards: []string{sylvia}, Err: cantPair}},
+		{name: "a_commander_in_a_game_without_commanders", format: model.FormatNoCommander, commanders: []string{thalia}, wantErrs: []error{notAllowed}},
+		{name: "a_pair_in_a_game_without_commanders", format: model.FormatNoCommander, commanders: []string{rograkh, ishai}, wantErrs: []error{notAllowed}},
+		{name: "no_commander_in_a_game_without_commanders", format: model.FormatNoCommander},
 		{name: "no_format", format: 0, commanders: []string{thalia}, wantErrs: []error{noFormat}},
-		{name: "an_unknown_card", format: engine.FormatCommander, commanders: []string{rograkh, unknown}, wantErrs: []error{unknownCard}, wantNotErr: cantPair},
-		{name: "a_background_and_an_unknown_card", format: engine.FormatCommander, commanders: []string{raisedByGiants, unknown}, wantErrs: []error{unknownCard}, wantNotErr: cantBe},
+		{name: "an_unknown_card", format: model.FormatCommander, commanders: []string{rograkh, unknown}, wantErrs: []error{unknownCard}, wantNotErr: cantPair},
+		{name: "a_background_and_an_unknown_card", format: model.FormatCommander, commanders: []string{raisedByGiants, unknown}, wantErrs: []error{unknownCard}, wantNotErr: cantBe},
 		{
-			name: "an_unknown_card_beside_a_card_that_cant_be_a_commander", format: engine.FormatCommander, commanders: []string{"Grizzly Bears", unknown},
+			name: "an_unknown_card_beside_a_card_that_cant_be_a_commander", format: model.FormatCommander, commanders: []string{"Grizzly Bears", unknown},
 			want: &engine.CommanderError{Rule: "903.3", Cards: []string{"Grizzly Bears"}, Err: cantBe}, wantErrs: []error{unknownCard},
 		},
 	}
@@ -93,11 +93,11 @@ func TestRule903_3_CheckCommandersSaysAVehicleCommanderIsNotSupportedYet(t *test
 
 	const name = "Shorikai, Genesis Engine"
 	shorikai := model.Permanent(model.CopiableValues{
-		Name: name, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}}, Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: name, ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}}, Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeArtifact),
 		Subtypes: model.ListOf("Vehicle"), Power: 8, Toughness: 8,
 	})
 
-	err := engine.CheckCommanders(engine.FormatCommander, []string{name}, mustCatalog(t, shorikai))
+	err := engine.CheckCommanders(model.FormatCommander, []string{name}, mustCatalog(t, shorikai))
 
 	ce, ok := errors.AsType[*engine.CommanderError](err)
 	if !ok || ce.Rule != "903.3" || !errors.Is(err, engine.ErrCantBeCommander) || !strings.Contains(ce.Error(), "#157") {

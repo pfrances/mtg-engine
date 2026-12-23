@@ -24,7 +24,7 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 	theirs := PutOntoBattlefield(g, 1, "Chromatic Lantern")
 	Create(g, mine, 0, model.Next(model.UntilEndOfGame), model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{mine, theirs}, Mod: model.DoesntUntap{}}}})
 	Create(g, mine, 0, model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlocked{}}}})
-	for g.turn.Number() < 2 || g.turn.Step() != StepUpkeep {
+	for g.turn.Number() < 2 || g.turn.Step() != model.StepUpkeep {
 		g.PassPriority()
 	}
 
@@ -46,7 +46,7 @@ func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
 	id := PutOntoBattlefield(g, 0, "Sol Ring")
 	st := g.objects.Object(id).ObjectState
 	st.CopiedFace = &mustLookupCard(g, "Grizzly Bears").Face
-	Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(KeywordFlying)}}})
+	Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}}})
 	g.effects.Layered(0).Parts = cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})
 	g.layers.Changed()
 
@@ -79,7 +79,7 @@ func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForThe
 	g.effects.Goad(bears, 1)
 	g.batch.Begin()
 	defer g.batch.End((*batchPort)(g))
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: bears, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 
 	if g.IsGoaded(bears) {
 		t.Error("IsGoaded(Grizzly Bears) = true once it is in the graveyard, want false")

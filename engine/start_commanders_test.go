@@ -13,7 +13,7 @@ import (
 // commanderStart returns a start at player 0's precombat main phase of the third turn, between players of 40 life with a library each, whose commanders are Atraxa
 // for player 0 and Jin-Gitaxias for player 1, which the start lists nowhere.
 func commanderStart() engine.Start {
-	return engine.Start{Turn: 3, Active: 0, Step: engine.StepPrecombatMain, Players: []engine.PlayerStart{
+	return engine.Start{Turn: 3, Active: 0, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
 		{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: atraxa}}},
 		{Life: 40, Library: []string{"Island"}, Commanders: []engine.Commander{{Card: "Jin-Gitaxias, Core Augur"}}},
 	}}
@@ -24,12 +24,12 @@ func commanderStart() engine.Start {
 func TestRule903_6_AStartsCommanderListedNowhereIsInTheCommandZone(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Format: engine.FormatCommander}, commanderStart())
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, commanderStart())
 
-	if got := g.CommandZone(0); !cmp.Equal(got, []engine.ObjectID{3}) {
+	if got := g.CommandZone(0); !cmp.Equal(got, []model.ObjectID{3}) {
 		t.Errorf("CommandZone(0) = %v, want [3]", got)
 	}
-	if got := g.CommandZone(1); !cmp.Equal(got, []engine.ObjectID{4}) {
+	if got := g.CommandZone(1); !cmp.Equal(got, []model.ObjectID{4}) {
 		t.Errorf("CommandZone(1) = %v, want [4]", got)
 	}
 	if o, _ := g.Object(3); !o.Commander || o.Name != atraxa {
@@ -43,7 +43,7 @@ func TestRule903_8_AStartsCommanderTax(t *testing.T) {
 
 	start := commanderStart()
 	start.Players[0].Commanders[0].Casts = 2
-	g := mustStartAt(t, engine.Config{Format: engine.FormatCommander}, start)
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, start)
 
 	cost, err := g.CastCost(0, g.CommandZone(0)[0], engine.CastChoices{})
 	if err != nil {
@@ -61,7 +61,7 @@ func TestRule903_3_AStartsCommanderIsTheCardWhereverItIs(t *testing.T) {
 	start := commanderStart()
 	start.Battlefield = []engine.Permanent{{Card: atraxa, Owner: 0, EnteredUnder: 0}}
 	start.Players[1].Hand = []string{"Jin-Gitaxias, Core Augur"}
-	g := mustStartAt(t, engine.Config{Format: engine.FormatCommander}, start)
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, start)
 
 	if o, _ := g.Object(1); !o.Commander {
 		t.Errorf("Object(Atraxa on the battlefield).Commander = false, want true")
@@ -98,7 +98,7 @@ func TestRule903_9a_AStartsCommanderInTheGraveyardStaysThere(t *testing.T) {
 				}
 				return nil
 			}}
-			g := mustStartAt(t, engine.Config{Format: engine.FormatCommander, Chooser: chooser}, start)
+			g := mustStartAt(t, engine.Config{Format: model.FormatCommander, Chooser: chooser}, start)
 
 			if got := g.CommandZone(0); len(got) != 0 {
 				t.Errorf("CommandZone(0) = %v, want none: Atraxa was left where it is, and isn't offered again", names(g, got))
@@ -115,7 +115,7 @@ func TestRule903_3_AStartsCommanderIsACardItsOwnerOwns(t *testing.T) {
 	start := commanderStart()
 	start.Battlefield = []engine.Permanent{{Card: atraxa, Owner: 0, EnteredUnder: 0, Token: true}}
 	start.Players[1].Hand = []string{atraxa}
-	g := mustStartAt(t, engine.Config{Format: engine.FormatCommander}, start)
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, start)
 
 	if got := len(g.CommandZone(0)); got != 1 {
 		t.Errorf("len(CommandZone(0)) = %d, want 1", got)
@@ -135,18 +135,18 @@ func TestRule903_10a_AStartsCommanderDamage(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		format engine.Format
+		format model.Format
 		lost   bool
 	}{
-		{name: "commander", format: engine.FormatCommander, lost: true},
-		{name: "brawl", format: engine.FormatBrawl, lost: false},
+		{name: "commander", format: model.FormatCommander, lost: true},
+		{name: "brawl", format: model.FormatBrawl, lost: false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			start := commanderStart()
-			start.Players[0].Commanders[0].CombatDamage = map[engine.PlayerID]int{1: 21}
+			start.Players[0].Commanders[0].CombatDamage = map[model.PlayerID]int{1: 21}
 			g := mustStartAt(t, engine.Config{Format: tc.format}, start)
 
 			if got := g.CommanderDamage(1, g.Commanders(0)[0]); got != 21 {
@@ -165,9 +165,9 @@ func TestNewGameAtComesToTheSameGameFromNoCommanderDamage(t *testing.T) {
 	t.Parallel()
 
 	start := commanderStart()
-	start.Players[0].Commanders[0].CombatDamage = map[engine.PlayerID]int{1: 0}
+	start.Players[0].Commanders[0].CombatDamage = map[model.PlayerID]int{1: 0}
 
-	a, b := mustStartAt(t, engine.Config{Format: engine.FormatCommander}, start), mustStartAt(t, engine.Config{Format: engine.FormatCommander}, commanderStart())
+	a, b := mustStartAt(t, engine.Config{Format: model.FormatCommander}, start), mustStartAt(t, engine.Config{Format: model.FormatCommander}, commanderStart())
 
 	if a.Fingerprint() != b.Fingerprint() {
 		t.Errorf("Fingerprint() of a start with 0 commander damage =\n%v\nwant that of one with none\n%v", a.Fingerprint(), b.Fingerprint())
@@ -184,8 +184,8 @@ func TestNewGameAtRefusesACommanderThatCantBe(t *testing.T) {
 	}{
 		{name: "listed_twice", mutate: func(s *engine.Start) { s.Players[0].Hand, s.Players[0].Graveyard = []string{atraxa}, []string{atraxa} }},
 		{name: "negative_casts", mutate: func(s *engine.Start) { s.Players[0].Commanders[0].Casts = -1 }},
-		{name: "damage_to_no_player", mutate: func(s *engine.Start) { s.Players[0].Commanders[0].CombatDamage = map[engine.PlayerID]int{2: 1} }},
-		{name: "negative_damage", mutate: func(s *engine.Start) { s.Players[0].Commanders[0].CombatDamage = map[engine.PlayerID]int{1: -1} }},
+		{name: "damage_to_no_player", mutate: func(s *engine.Start) { s.Players[0].Commanders[0].CombatDamage = map[model.PlayerID]int{2: 1} }},
+		{name: "negative_damage", mutate: func(s *engine.Start) { s.Players[0].Commanders[0].CombatDamage = map[model.PlayerID]int{1: -1} }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -193,7 +193,7 @@ func TestNewGameAtRefusesACommanderThatCantBe(t *testing.T) {
 
 			start := commanderStart()
 			tc.mutate(&start)
-			if _, err := engine.NewGameAt(engine.Config{Format: engine.FormatCommander, Catalog: mustCatalog(t)}, start); err == nil {
+			if _, err := engine.NewGameAt(engine.Config{Format: model.FormatCommander, Catalog: mustCatalog(t)}, start); err == nil {
 				t.Errorf("NewGameAt(%+v) error = nil, want a refusal", start)
 			}
 		})
@@ -206,13 +206,13 @@ func TestNewGameAtChecksTheCommanders(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		format  engine.Format
+		format  model.Format
 		mutate  func(*engine.Start)
 		wantErr error
 	}{
-		{name: "commanders_in_a_game_without", format: engine.FormatNoCommander, mutate: func(*engine.Start) {}, wantErr: engine.ErrCommandersNotAllowed},
-		{name: "no_commander", format: engine.FormatCommander, mutate: func(s *engine.Start) { s.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
-		{name: "unknown_commander", format: engine.FormatCommander, mutate: func(s *engine.Start) { s.Players[1].Commanders[0].Card = "Nonesuch" }, wantErr: engine.ErrUnknownCard},
+		{name: "commanders_in_a_game_without", format: model.FormatNoCommander, mutate: func(*engine.Start) {}, wantErr: engine.ErrCommandersNotAllowed},
+		{name: "no_commander", format: model.FormatCommander, mutate: func(s *engine.Start) { s.Players[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount},
+		{name: "unknown_commander", format: model.FormatCommander, mutate: func(s *engine.Start) { s.Players[1].Commanders[0].Card = "Nonesuch" }, wantErr: engine.ErrUnknownCard},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

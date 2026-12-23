@@ -11,7 +11,7 @@ import (
 )
 
 // attackJace puts Grizzly Bears under player 1's control and Jace Beleren, with the loyalty, under player 0's, and has player 1 reach the declare attackers step of their turn.
-func attackJace(t *testing.T, loyalty int) (g *engine.Game, bears, walker engine.ObjectID) {
+func attackJace(t *testing.T, loyalty int) (g *engine.Game, bears, walker model.ObjectID) {
 	t.Helper()
 
 	g = newPlayerGame(t, 1, nil, jaceBeleren(), lightningStrikeCard())
@@ -30,11 +30,11 @@ func TestRule510_1b_AnUnblockedAttackerDamagesThePlaneswalkerItAttacks(t *testin
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: player 0 has no creature
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 3 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 3 {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 3", got)
 	}
 	for p, want := range []int{40, 40, 40, 40} {
-		if got := g.Life(engine.PlayerID(p)); got != want {
+		if got := g.Life(model.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -83,7 +83,7 @@ func TestRule509_1a_OnlyTheControllerOfAPlaneswalkerAttackedBlocksItsAttackers(t
 	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: blocker, Attacker: bears})
 	passAll(g) // combat damage
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 5 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 5 {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 5: its attacker was blocked", got)
 	}
 	if got := g.Damage(blocker); got != 2 {
@@ -98,7 +98,7 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatLeftTheBattlefieldDealsNoCombat
 
 	g, bears, walker := attackJace(t, 3)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
-	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(engine.TargetObject(walker))}, engine.ColorColorless, engine.ColorRed)
+	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(walker))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	if got := permanentNames(g, 0); len(got) != 0 {
 		t.Fatalf("Permanents(0) = %q, want Jace Beleren dead with no loyalty", got)
@@ -106,8 +106,8 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatLeftTheBattlefieldDealsNoCombat
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers
 
-	if got := g.Step(); got != engine.StepCombatDamage {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepCombatDamage)
+	if got := g.Step(); got != model.StepCombatDamage {
+		t.Fatalf("Step() = %v, want %v", got, model.StepCombatDamage)
 	}
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40: the attacker of a planeswalker that left deals no combat damage", got)
@@ -134,7 +134,7 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: blocker, Attacker: dreadmaw})
 	passAll(g) // combat damage
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 2 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2 {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want 2", got)
 	}
 	if got := g.Damage(blocker); got != 2 {
@@ -204,7 +204,7 @@ func cumberStone() *model.OracleCard {
 // mustBlockTramplerWithAttackedJace has player 1 attack player 0 with a Colossal Dreadmaw, a 6/6 with trample, then Jace Beleren, a 3/3 creature with Opalescence and Enchanted Evening,
 // with the named creature, whose power and toughness are then its mana value. The Dreadmaw is given the keywords, and player 0 controls the card too, if it isn't nil. Jace blocks the Dreadmaw,
 // and each of the other creatures of player 0 named in blockers blocks the other attacker. The combat damage step has begun.
-func mustBlockTramplerWithAttackedJace(t *testing.T, chooser engine.Chooser, other string, given engine.KeywordSet, card *model.OracleCard, blockers ...string) (g *engine.Game, walker engine.ObjectID) {
+func mustBlockTramplerWithAttackedJace(t *testing.T, chooser engine.Chooser, other string, given model.KeywordSet, card *model.OracleCard, blockers ...string) (g *engine.Game, walker model.ObjectID) {
 	t.Helper()
 
 	g = newPlayerGame(t, 1, chooser, jaceBeleren())
@@ -235,7 +235,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 
 	for _, tt := range []struct {
 		name, other string
-		dreadmaw    engine.KeywordSet // what the Dreadmaw is given
+		dreadmaw    model.KeywordSet  // what the Dreadmaw is given
 		power       int               // the Dreadmaw's
 		lethal      int               // what is left for it to assign to Jace
 		stone       *model.OracleCard // what player 0 controls beside Jace, if any
@@ -244,7 +244,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 		{name: "less than lethal", other: "Grizzly Bears", power: 6, lethal: 1},
 		{name: "from a source with deathtouch", other: "Typhoid Rats", power: 6},
 		{name: "none from a source with deathtouch and no power", other: "Typhoid Rats", power: 5, lethal: 3, stone: cumberStone()},
-		{name: "lethal before a Dreadmaw with deathtouch", other: "Hill Giant", dreadmaw: engine.NewKeywordSet(engine.KeywordDeathtouch), power: 6},
+		{name: "lethal before a Dreadmaw with deathtouch", other: "Hill Giant", dreadmaw: model.NewKeywordSet(model.KeywordDeathtouch), power: 6},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
@@ -284,9 +284,9 @@ func creatureWalker(name string, toughness int) *model.OracleCard {
 }
 
 // putCreatureWalker puts a creatureWalker onto the battlefield under player 0's control with 20 loyalty counters.
-func putCreatureWalker(g *engine.Game, name string, toughness int) engine.ObjectID {
+func putCreatureWalker(g *engine.Game, name string, toughness int) model.ObjectID {
 	id := engine.PutCardOntoBattlefield(g, 0, creatureWalker(name, toughness))
-	engine.PutCounters(g, id, engine.CounterKindLoyalty, 20-g.Counters(id, engine.CounterKindLoyalty))
+	engine.PutCounters(g, id, model.CounterKindLoyalty, 20-g.Counters(id, model.CounterKindLoyalty))
 	return id
 }
 
@@ -313,7 +313,7 @@ func TestRule510_1e_DamageToABlockerCountsThoughItsAttackersBlockerStoppedBeingA
 			engine.ExilePermanent(g, opalescence)
 			passAll(g) // combat damage
 
-			if got := g.Counters(walker, engine.CounterKindLoyalty); got != 14 {
+			if got := g.Counters(walker, model.CounterKindLoyalty); got != 14 {
 				t.Errorf("loyalty counters on Jace Beleren = %d, want 14: all 6 of the damage", got)
 			}
 		})
@@ -341,7 +341,7 @@ func TestRule510_1e_AnAttackerThatCantDamageWhatItAttacksIsNotCountedOn(t *testi
 			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: first, Attacker: atSecond}, engine.Block{Blocker: second, Attacker: atThird}, engine.Block{Blocker: third, Attacker: giant})
 			passAll(g) // combat damage
 
-			if got := g.Counters(third, engine.CounterKindLoyalty); got != 11 {
+			if got := g.Counters(third, model.CounterKindLoyalty); got != 11 {
 				t.Errorf("loyalty counters on the third planeswalker = %d, want 11: 6 from the Dreadmaw and 3 from the Giant", got)
 			}
 		})
@@ -448,9 +448,9 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombat
 	if !controls(g, 2, walker) {
 		t.Fatalf("Permanents(2) = %q, want Grist, the Plague Swarm stolen", permanentNames(g, 2))
 	}
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 3 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 3 {
 		t.Errorf("loyalty counters on Grist, the Plague Swarm = %d, want 3: it changed controllers, so its attacker deals it no damage", got)
 	}
 	if got := g.Life(0); got != 40 {
@@ -459,9 +459,9 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombat
 }
 
 // putTransformedWalker puts the double-faced card onto the battlefield under the player's control with the loyalty counters, and transforms it into its planeswalker back face.
-func putTransformedWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engine.ObjectID {
+func putTransformedWalker(g *engine.Game, p model.PlayerID, name string, loyalty int) model.ObjectID {
 	id := engine.PutOntoBattlefield(g, p, name)
-	engine.PutCounters(g, id, engine.CounterKindLoyalty, loyalty) // before it becomes a planeswalker with none (704.5i)
+	engine.PutCounters(g, id, model.CounterKindLoyalty, loyalty) // before it becomes a planeswalker with none (704.5i)
 	engine.TransformPermanent(g, id)
 	return id
 }

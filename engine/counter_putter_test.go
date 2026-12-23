@@ -14,7 +14,7 @@ import (
 func mustContagionEngineWeakensPlayer1(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 	passAll(g) // Contagion Engine resolves, and its ability triggers
 	passAll(g) // the ability resolves
 }
@@ -23,7 +23,7 @@ func mustContagionEngineWeakensPlayer1(t *testing.T, g *engine.Game) {
 func mustVraskasFallPoisonsOpponents(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Vraska's Fall", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	passAll(g)
 }
 
@@ -38,7 +38,7 @@ func TestRule614_1a_VorinclexDoublesTheCountersItsControllerPutsOnAnOpponentsPer
 
 	mustContagionEngineWeakensPlayer1(t, g)
 
-	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 2 {
+	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 2 {
 		t.Errorf("Counters(Hill Giant, -1/-1) = %d, want 2", got)
 	}
 }
@@ -76,11 +76,11 @@ func TestRule701_34a_VorinclexDoublesTheCountersProliferateGivesAnOpponentsPerma
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, giant, model.CounterKindPlusOnePlusOne, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	if got := g.Counters(giant, engine.CounterKindPlusOnePlusOne); got != 3 {
+	if got := g.Counters(giant, model.CounterKindPlusOnePlusOne); got != 3 {
 		t.Errorf("Counters(Hill Giant, +1/+1) = %d, want 3", got)
 	}
 }
@@ -94,12 +94,12 @@ func TestRule614_1a_VorinclexScalesEachKindOfCountersOnItsOwn(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	frigate := engine.PutOntoBattlefield(g, 0, "Lumen-Class Frigate")
-	engine.PutCounters(g, frigate, engine.CounterKindCharge, 1)
-	engine.PutCounters(g, frigate, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, frigate, model.CounterKindCharge, 1)
+	engine.PutCounters(g, frigate, model.CounterKindPlusOnePlusOne, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	for _, kind := range []engine.CounterKind{engine.CounterKindCharge, engine.CounterKindPlusOnePlusOne} {
+	for _, kind := range []model.CounterKind{model.CounterKindCharge, model.CounterKindPlusOnePlusOne} {
 		if got := g.Counters(frigate, kind); got != 3 {
 			t.Errorf("Counters(Lumen-Class Frigate, %v) = %d, want 3", kind, got)
 		}
@@ -122,7 +122,7 @@ func TestRule616_1_TheControllerOfAnOpponentsPermanentOrdersTheCounterReplacemen
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var first engine.ObjectID
+			var first model.ObjectID
 			var asked []engine.Choice
 			g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 			own := engine.PutOntoBattlefield(g, 0, vorinclex)
@@ -144,7 +144,7 @@ func TestRule616_1_TheControllerOfAnOpponentsPermanentOrdersTheCounterReplacemen
 			if len(forGiant) != 1 || forGiant[0].Player != 1 {
 				t.Fatalf("replacement choices for Hill Giant = %+v, want one, made by player 1", forGiant)
 			}
-			if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != tc.want {
+			if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != tc.want {
 				t.Errorf("Counters(Hill Giant, -1/-1) = %d, want %d", got, tc.want)
 			}
 		})
@@ -180,9 +180,9 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfAnOpponentsInfect(t *te
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: elf, Attacker: giant})
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
-	if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != 2 {
+	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 2 {
 		t.Errorf("Counters(Hill Giant, -1/-1) = %d, want 2", got)
 	}
 }

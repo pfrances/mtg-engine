@@ -58,7 +58,7 @@ func TestRule305_2_LandDropComesBackEachTurn(t *testing.T) {
 	if _, err := g.PlayLand(0, inHand(t, g, 0, "Island")); err != nil {
 		t.Fatalf("PlayLand(0, Island) returned unexpected error: %v", err)
 	}
-	for g.Turn() < 5 || g.Step() != engine.StepPrecombatMain {
+	for g.Turn() < 5 || g.Step() != model.StepPrecombatMain {
 		passAll(g)
 	}
 
@@ -73,7 +73,7 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		player engine.PlayerID
+		player model.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -91,7 +91,7 @@ func TestRule505_6b_LandsOnlyWithPriorityInYourMainPhase(t *testing.T) {
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}
 	for _, tc := range tests {
@@ -136,7 +136,7 @@ func TestRule400_7_ALandPlayedIsANewObjectAndTheCardInHandIsGone(t *testing.T) {
 	}
 	before := len(g.Permanents(0))
 	for turn := 2; turn == 2 || g.ActivePlayer() != 0; turn++ {
-		mustPassUntil(t, g, turn, engine.StepPrecombatMain)
+		mustPassUntil(t, g, turn, model.StepPrecombatMain)
 	}
 
 	if _, err := g.PlayLand(0, inHandBefore); err == nil {

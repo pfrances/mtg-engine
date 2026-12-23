@@ -37,7 +37,7 @@ func TestSidequestCatchAFishPutsAnArtifactOrCreatureIntoItsControllersHandAndTra
 				return []int{}
 			}})
 			engine.PutOntoBattlefield(g, 0, "Sidequest: Catch a Fish")
-			mustPassUntil(t, g, 1+g.PlayerCount(), engine.StepUpkeep) // player 0's next upkeep, the trigger on the stack
+			mustPassUntil(t, g, 1+g.PlayerCount(), model.StepUpkeep) // player 0's next upkeep, the trigger on the stack
 			engine.PutOnTopOfLibrary(g, 0, tc.top)
 			mustResolveStack(t, g)
 

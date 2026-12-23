@@ -12,11 +12,11 @@ import (
 // turnPort is the game as its turn asks it.
 type turnPort Game
 
-func (g *turnPort) Count() PlayerID                { return g.players.Count() }
-func (g *turnPort) InGame(p PlayerID) bool         { return g.players.InGame(p) }
-func (g *turnPort) InGameCount() int               { return g.players.InGameCount() }
-func (g *turnPort) SeatAfter(p PlayerID) PlayerID  { return g.players.SeatAfter(p) }
-func (g *turnPort) NextInGame(p PlayerID) PlayerID { return g.players.NextInGame(p) }
+func (g *turnPort) Count() model.PlayerID                      { return g.players.Count() }
+func (g *turnPort) InGame(p model.PlayerID) bool               { return g.players.InGame(p) }
+func (g *turnPort) InGameCount() int                           { return g.players.InGameCount() }
+func (g *turnPort) SeatAfter(p model.PlayerID) model.PlayerID  { return g.players.SeatAfter(p) }
+func (g *turnPort) NextInGame(p model.PlayerID) model.PlayerID { return g.players.NextInGame(p) }
 
 func (g *turnPort) Over() bool      { return g.outcome.Over() }
 func (g *turnPort) Waiting() bool   { return g.waiting != nil }
@@ -30,27 +30,29 @@ func (g *turnPort) BeforePriority() (acted, restart bool) {
 	return statebased.BeforePriority((*stateBasedActionsPort)(g))
 }
 
-func (g *turnPort) ResetLandsPlayed(p PlayerID)    { g.players.ResetLandsPlayed(p) }
-func (g *turnPort) TurnBegan(p PlayerID, turn int) { g.players.TurnBegan(p, turn) }
-func (g *turnPort) EmptyPools()                    { g.players.EmptyPools() }
-func (g *turnPort) ResetSpellsCast()               { g.spellCasting.castThisTurn.reset() }
-func (g *turnPort) LayersChanged()                 { g.layers.Changed() }
-func (g *turnPort) StepBegan(s Step, active PlayerID) {
+func (g *turnPort) ResetLandsPlayed(p model.PlayerID)    { g.players.ResetLandsPlayed(p) }
+func (g *turnPort) TurnBegan(p model.PlayerID, turn int) { g.players.TurnBegan(p, turn) }
+func (g *turnPort) EmptyPools()                          { g.players.EmptyPools() }
+func (g *turnPort) ResetSpellsCast()                     { g.spellCasting.castThisTurn.reset() }
+func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
+func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
 	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
 }
 
-func (g *turnPort) TurnWouldHaveBegun(p PlayerID) {
+func (g *turnPort) TurnWouldHaveBegun(p model.PlayerID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.TurnWouldHaveBegun(p))
 }
-func (g *turnPort) TurnBegins(p PlayerID) {
+func (g *turnPort) TurnBegins(p model.PlayerID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.TurnBegins(p))
 }
-func (g *turnPort) Cleanup(active PlayerID, turn int) {
+func (g *turnPort) Cleanup(active model.PlayerID, turn int) {
 	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(active, turn))
 }
 
-func (g *turnPort) PhaseInAfterLeft(left, next PlayerID) { g.objects.PhaseInAfterLeft(left, next) }
-func (g *turnPort) PhaseInUnder(p PlayerID)              { phasing.PhaseInUnder((*phasingPort)(g), p) }
+func (g *turnPort) PhaseInAfterLeft(left, next model.PlayerID) {
+	g.objects.PhaseInAfterLeft(left, next)
+}
+func (g *turnPort) PhaseInUnder(p model.PlayerID) { phasing.PhaseInUnder((*phasingPort)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.batch.Begin() }
 func (g *turnPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
@@ -63,9 +65,9 @@ func (g *turnPort) EndCombat()              { g.combat.End() }
 func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
-func (g *turnPort) Untap(p PlayerID) { g.permanents.Untap((*permanentsPort)(g), p) }
-func (g *turnPort) Draw(p PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
-func (g *turnPort) DiscardToHandSize(p PlayerID) {
+func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap((*permanentsPort)(g), p) }
+func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
+func (g *turnPort) DiscardToHandSize(p model.PlayerID) {
 	discarding.ToMaximumHandSize((*discardingPort)(g), p)
 }
 func (g *turnPort) RemoveDamage() { g.objects.RemoveDamage() }

@@ -13,14 +13,14 @@ import (
 const contagionEngineProliferate = 1
 
 // mustActivate puts the mana in the pool of the permanent's controller, then has them activate its first ability, which has no target.
-func mustActivate(t *testing.T, g *engine.Game, id engine.ObjectID, mana ...engine.Color) {
+func mustActivate(t *testing.T, g *engine.Game, id model.ObjectID, mana ...model.Color) {
 	t.Helper()
 
 	mustActivateAbility(t, g, id, 0, mana...)
 }
 
 // mustActivateAbility puts the mana in the pool of the permanent's controller, then has them activate its ability of the index, which has no target.
-func mustActivateAbility(t *testing.T, g *engine.Game, id engine.ObjectID, ability int, mana ...engine.Color) {
+func mustActivateAbility(t *testing.T, g *engine.Game, id model.ObjectID, ability int, mana ...model.Color) {
 	t.Helper()
 
 	p, _ := g.Controller(id)
@@ -33,8 +33,8 @@ func mustActivateAbility(t *testing.T, g *engine.Game, id engine.ObjectID, abili
 }
 
 // fourColorless returns the mana that pays {4}.
-func fourColorless() []engine.Color {
-	return []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless}
+func fourColorless() []model.Color {
+	return []model.Color{model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless}
 }
 
 // TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves checks 602.2a, 602.2b, 601.2h, 608.2c: activating Contagion Engine's "{4}, {T}: Proliferate twice"
@@ -56,7 +56,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	if tapped, _ := g.IsTapped(contagion); !tapped {
 		t.Errorf("IsTapped(Contagion Engine) = false, want true: {T} is paid")
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, C) = %d, want 0: {4} is paid", got)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
@@ -76,31 +76,31 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func(g *engine.Game) (engine.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
-		mana    int                                         // the colorless mana in player 0's pool
+		setup   func(g *engine.Game) (model.ObjectID, int) // returns the permanent and the index of the ability player 0 activates
+		mana    int                                        // the colorless mana in player 0's pool
 		wantErr error
 	}{
-		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "not_enough_mana", mana: 3, wantErr: engine.ErrNotEnoughMana, setup: func(g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), contagionEngineProliferate
 		}},
-		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "already_tapped", mana: 4, wantErr: engine.ErrTapped, setup: func(g *engine.Game) (model.ObjectID, int) {
 			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 			engine.Tap(g, contagion)
 			return contagion, contagionEngineProliferate
 		}},
-		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "opponents_permanent", mana: 4, wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 1, "Contagion Engine"), contagionEngineProliferate
 		}},
-		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "triggered_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 0
 		}},
-		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "beyond_its_abilities", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Contagion Engine"), 2
 		}},
-		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "mana_ability", mana: 4, wantErr: engine.ErrNoActivatedAbility, setup: func(g *engine.Game) (model.ObjectID, int) {
 			return engine.PutOntoBattlefield(g, 0, "Sol Ring"), 0
 		}},
-		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(g *engine.Game) (engine.ObjectID, int) {
+		{name: "without_priority", mana: 4, wantErr: engine.ErrNoPriority, setup: func(g *engine.Game) (model.ObjectID, int) {
 			contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 			g.PassPriority()
 			return contagion, contagionEngineProliferate
@@ -113,7 +113,7 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			id, ability := tc.setup(g)
 			for range tc.mana {
-				engine.AddMana(g, 0, engine.ColorColorless)
+				engine.AddMana(g, 0, model.ColorColorless)
 			}
 			tappedBefore, _ := g.IsTapped(id)
 
@@ -123,7 +123,7 @@ func TestRule602_2_IllegalActivationIsUndone(t *testing.T) {
 			if got := names(g, g.Stack()); len(got) != 0 {
 				t.Errorf("Stack() = %q, want empty", got)
 			}
-			if got := g.ManaInPool(0, engine.ColorColorless); got != tc.mana {
+			if got := g.ManaInPool(0, model.ColorColorless); got != tc.mana {
 				t.Errorf("ManaInPool(0, C) = %d, want %d", got, tc.mana)
 			}
 			if tapped, _ := g.IsTapped(id); tapped != tappedBefore {
@@ -139,7 +139,7 @@ func healerDef() *model.OracleCard { return healerWith(0) }
 // healerWith is healerDef with the keywords.
 func healerWith(keywords model.KeywordSet) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Test Healer", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
+		Name: "Test Healer", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, Types: model.NewTypeSet(model.CardTypeCreature),
 		Keywords: keywords, Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: gainLife(1)},
@@ -158,7 +158,7 @@ func drawACard() model.Effect {
 }
 
 // mustCastDef has the active player cast a new card of the definition with the mana, and every player pass so that it resolves; it returns the permanent it becomes.
-func mustCastDef(t *testing.T, g *engine.Game, card *model.OracleCard, mana ...engine.Color) engine.ObjectID {
+func mustCastDef(t *testing.T, g *engine.Game, card *model.OracleCard, mana ...model.Color) model.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
@@ -185,8 +185,8 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	healer := mustCastDef(t, g, healerDef(), engine.ColorGreen)
-	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]engine.Color{engine.ColorColorless}, 6)...)
+	healer := mustCastDef(t, g, healerDef(), model.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Contagion Engine", slices.Repeat([]model.Color{model.ColorColorless}, 6)...)
 	passAll(g)
 	contagion := mustFindPermanent(t, g, 0, "Contagion Engine")
 
@@ -195,7 +195,7 @@ func TestRule302_6_SummoningSickCreatureCantActivateItsTapAbility(t *testing.T) 
 	}
 	mustActivateAbility(t, g, contagion, contagionEngineProliferate, fourColorless()...)
 
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
+	mustPassUntil(t, g, 5, model.StepPrecombatMain) // player 0's next turn
 	mustActivate(t, g, healer)
 }
 
@@ -205,16 +205,16 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Totem", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Totem", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
-			model.ActivatedAbility{Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}}, SorcerySpeed: true, Effect: gainLife(1)},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 1}}, SorcerySpeed: true, Effect: gainLife(1)},
 		},
 	})
 	g := mustNewGameInMainPhase(t)
 	totem := mustCastDef(t, g, def)
 
-	mustActivate(t, g, totem, engine.ColorColorless) // in their main phase, with an empty stack
-	engine.AddMana(g, 0, engine.ColorColorless)
+	mustActivate(t, g, totem, model.ColorColorless) // in their main phase, with an empty stack
+	engine.AddMana(g, 0, model.ColorColorless)
 	if err := g.ActivateAbility(0, totem, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility(0, Test Totem) with the stack not empty error = %v, want %v", err, engine.ErrCantActivateNow)
 	}
@@ -228,7 +228,7 @@ func TestRule602_5d_ActivateOnlyAsASorcery(t *testing.T) {
 // artifactWithCost returns the definition of an artifact, outside the catalog, with the activated ability "[cost]: Draw a card".
 func artifactWithCost(c model.Cost) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
-		Name: "Test Relic", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Relic", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: c, Effect: drawACard()},
 		},
@@ -278,7 +278,7 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Wand", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Wand", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: loseLifeOfTargetOpponent()},
 		},
@@ -287,11 +287,11 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	wand := mustCastDef(t, g, def)
 
 	for _, tc := range []struct {
-		targets []engine.Target
+		targets []model.Target
 		wantErr error
 	}{
 		{targets: nil, wantErr: engine.ErrWrongNumberOfTargets},
-		{targets: []engine.Target{engine.TargetPlayer(0)}, wantErr: engine.ErrIllegalTarget},
+		{targets: []model.Target{model.TargetPlayer(0)}, wantErr: engine.ErrIllegalTarget},
 	} {
 		if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(tc.targets...)}); !errors.Is(err, tc.wantErr) {
 			t.Errorf("ActivateAbility(0, Test Wand, targets %v) error = %v, want %v", tc.targets, err, tc.wantErr)
@@ -300,7 +300,7 @@ func TestRule602_2b_ActivatedAbilityTargetsWhatItsControllerChooses(t *testing.T
 	if tapped, _ := g.IsTapped(wand); tapped {
 		t.Fatalf("IsTapped(Test Wand) after refused activations = true, want false")
 	}
-	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}); err != nil {
+	if err := g.ActivateAbility(0, wand, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Wand, targeting player 2) returned unexpected error: %v", err)
 	}
 	passAll(g)
@@ -316,14 +316,14 @@ func TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked(t *testing.T) {
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Rod", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
-			model.ActivatedAbility{Cost: model.Cost{Mana: engine.ManaCost{Generic: 4}, Tap: true}, Effect: loseLifeOfTargetOpponent()},
+			model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{Generic: 4}, Tap: true}, Effect: loseLifeOfTargetOpponent()},
 		},
 	})
 	for _, tc := range []struct {
 		name    string
-		target  engine.PlayerID
+		target  model.PlayerID
 		wantErr error
 	}{
 		{name: "illegal_target", target: 0, wantErr: engine.ErrIllegalTarget},
@@ -334,7 +334,7 @@ func TestRule602_2b_TargetsAreAnnouncedBeforeTheCostIsChecked(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			rod := mustCastDef(t, g, def)
-			err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(tc.target))})
+			err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(model.TargetPlayer(tc.target))})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("ActivateAbility(0, Test Rod, targeting player %d) without mana error = %v, want %v", tc.target, err, tc.wantErr)
 			}
@@ -374,11 +374,11 @@ func TestRule118_3_RemovingCountersAsACost(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(model.Cost{RemoveCounters: model.CounterCost{Kind: engine.CounterKindPlusOnePlusOne, N: 2}}))
-	engine.PutCounters(g, relic, engine.CounterKindPlusOnePlusOne, 3)
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindPlusOnePlusOne, N: 2}}))
+	engine.PutCounters(g, relic, model.CounterKindPlusOnePlusOne, 3)
 
 	mustActivate(t, g, relic)
-	if got := g.Counters(relic, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(relic, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(Test Relic, +1/+1) after the activation = %d, want 1", got)
 	}
 	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughCounters) {
@@ -392,10 +392,10 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Font", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Font", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
-				Cost:   model.Cost{Mana: engine.ManaCost{Generic: 1, X: 1}},
+				Cost:   model.Cost{Mana: model.ManaCost{Generic: 1, X: 1}},
 				Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(ctx.X(), ctx.You()) }),
 			},
 		},
@@ -403,7 +403,7 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	font := mustCastDef(t, g, def)
 	for range 4 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 
 	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: -1}); !errors.Is(err, engine.ErrIllegalX) {
@@ -415,7 +415,7 @@ func TestRule107_3a_ActivatedAbilityWithX(t *testing.T) {
 	if err := g.ActivateAbility(0, font, 0, engine.CastChoices{X: 2}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Font, X=2) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 1 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 1 {
 		t.Errorf("ManaInPool(0, C) after paying {2}{1} = %d, want 1", got)
 	}
 	passAll(g)
@@ -447,9 +447,9 @@ func TestRule605_3b_ManaAbilityIsntActivatedAsOtherAbilities(t *testing.T) {
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Talisman", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Talisman", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
-			model.AddsMana(engine.Mana{engine.ColorGreen: 1}),
+			model.AddsMana(model.Mana{model.ColorGreen: 1}),
 		},
 	})
 	g := mustNewGameInMainPhase(t)
@@ -472,9 +472,9 @@ func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Mana: engine.ManaCost{Generic: 1}}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Mana: model.ManaCost{Generic: 1}}))
 	for range 3 {
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 	}
 
 	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 2}); !errors.Is(err, engine.ErrIllegalX) {
@@ -491,11 +491,11 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Rod", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+		Name: "Test Rod", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
-				Cost: model.Cost{Mana: engine.ManaCost{Generic: 1}, Tap: true},
-				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				Cost: model.Cost{Mana: model.ManaCost{Generic: 1}, Tap: true},
+				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
 					ctx.Destroy(targets...)
 					ctx.GainLife(3, ctx.You())
 				}),
@@ -505,8 +505,8 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 	g := mustNewGameInMainPhase(t)
 	rod := mustCastDef(t, g, def)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.AddMana(g, 0, engine.ColorColorless)
-	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	engine.AddMana(g, 0, model.ColorColorless)
+	if err := g.ActivateAbility(0, rod, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Rod, targeting Grizzly Bears) returned unexpected error: %v", err)
 	}
 
@@ -519,7 +519,7 @@ func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T
 	if got := g.Life(0); got != 40 {
 		t.Errorf("Life(0) = %d, want 40: the ability didn't resolve", got)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, C) = %d, want 0: the mana stays spent", got)
 	}
 	if tapped, _ := g.IsTapped(rod); !tapped {
@@ -534,14 +534,14 @@ func TestRule603_3_SacrificedCreatureDiesTriggerGoesAboveTheAbility(t *testing.T
 	t.Parallel()
 
 	def := model.Permanent(model.CopiableValues{
-		Name: "Test Martyr", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorBlack: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+		Name: "Test Martyr", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: drawACard()},
-			model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature), Controller: model.You()})), gainLife(2)),
+			model.Whenever(model.Dies(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()})), gainLife(2)),
 		},
 	})
 	g := mustNewGameInMainPhase(t)
-	martyr := mustCastDef(t, g, def, engine.ColorBlack)
+	martyr := mustCastDef(t, g, def, model.ColorBlack)
 	hand := len(g.Hand(0))
 
 	mustActivate(t, g, martyr)
@@ -566,11 +566,11 @@ func TestRule602_2_ACardInHandHasNoAbilityToActivate(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	rotpriest := engine.PutInHand(g, 0, necrogenRotpriest)[0]
-	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorBlack, engine.ColorColorless} {
+	for _, c := range []model.Color{model.ColorGreen, model.ColorBlack, model.ColorColorless} {
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrNoSuchPermanent) {
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrNoSuchPermanent) {
 		t.Errorf("ActivateAbility(0, Necrogen Rotpriest in hand) = %v, want %v", err, engine.ErrNoSuchPermanent)
 	}
 }
@@ -583,14 +583,14 @@ func TestRule601_2b_AnActivationAnnouncesNoXForACostWithoutOne(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	rotpriest := engine.PutOntoBattlefield(g, 0, necrogenRotpriest)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	for _, c := range []engine.Color{engine.ColorGreen, engine.ColorBlack, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless} {
+	for _, c := range []model.Color{model.ColorGreen, model.ColorBlack, model.ColorColorless, model.ColorColorless, model.ColorColorless} {
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrIllegalX) {
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(rotpriest))}); !errors.Is(err, engine.ErrIllegalX) {
 		t.Errorf("ActivateAbility(0, Necrogen Rotpriest, X = 2) = %v, want %v", err, engine.ErrIllegalX)
 	}
-	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrIllegalX) {
+	if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrIllegalX) {
 		t.Errorf("ActivateAbility(0, Necrogen Rotpriest, X = 2, Grizzly Bears) = %v, want %v", err, engine.ErrIllegalX)
 	}
 }

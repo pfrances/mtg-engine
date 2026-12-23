@@ -17,7 +17,7 @@ func TestRule306_5b_PlaneswalkerEntersWithLoyaltyCountersEqualToItsPrintedLoyalt
 
 	walker := castTeferi(t, g, 1)
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 4 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 4 {
 		t.Errorf("loyalty counters on Teferi = %d, want 4", got)
 	}
 }
@@ -29,7 +29,7 @@ const (
 )
 
 // activateTeferiMinusThree has player 1 activate the −3 of Teferi, Time Raveler with the choices and lets it resolve.
-func activateTeferiMinusThree(t *testing.T, g *engine.Game, walker engine.ObjectID, choices engine.CastChoices) {
+func activateTeferiMinusThree(t *testing.T, g *engine.Game, walker model.ObjectID, choices engine.CastChoices) {
 	t.Helper()
 
 	if err := g.ActivateAbility(1, walker, teferiMinusThree, choices); err != nil {
@@ -48,9 +48,9 @@ func TestRule606_4_TeferisMinusThreeReturnsATargetPermanentAndDrawsACard(t *test
 	walker := castTeferi(t, g, 1)
 	handBefore, ownerBefore := len(g.Hand(1)), len(g.Hand(0))
 
-	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 1 {
 		t.Errorf("loyalty counters on Teferi = %d, want 1", got)
 	}
 	if got := len(g.Hand(1)); got != handBefore+1 {
@@ -74,7 +74,7 @@ func TestRule606_4_TeferisMinusThreeWithNoTargetStillDrawsACard(t *testing.T) {
 	walker := castTeferi(t, g, 1)
 	handBefore, ownerBefore := len(g.Hand(1)), len(g.Hand(0))
 
-	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: [][]engine.Target{{}}}) // up to one target: none is chosen
+	activateTeferiMinusThree(t, g, walker, engine.CastChoices{Targets: [][]model.Target{{}}}) // up to one target: none is chosen
 
 	if got := len(g.Hand(1)); got != handBefore+1 {
 		t.Errorf("cards in player 1's hand = %d, want %d", got, handBefore+1)
@@ -94,10 +94,10 @@ func TestRule704_5i_PlaneswalkerWithZeroLoyaltyIsPutIntoItsOwnersGraveyard(t *te
 
 	g := newPlayerGame(t, 1, nil, jaceBeleren())
 	walker := engine.PutOntoBattlefieldOwnedBy(g, 0, 1, jace)
-	engine.PutCounters(g, walker, engine.CounterKindLoyalty, 1)
+	engine.PutCounters(g, walker, model.CounterKindLoyalty, 1)
 	handBefore := len(g.Hand(2))
 
-	if err := g.ActivateAbility(1, walker, jaceMinusOne, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}); err != nil {
+	if err := g.ActivateAbility(1, walker, jaceMinusOne, engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}); err != nil {
 		t.Fatalf("ActivateAbility(1, Jace Beleren, -1) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
@@ -139,11 +139,11 @@ func TestRule306_5b_APlaneswalkerThatEntersWithoutBeingCastEntersWithLoyaltyCoun
 	g := newPlayerGame(t, 1, nil, jaceBeleren(), triumphantReckoningCard())
 	engine.PutInGraveyard(g, 1, jace)
 
-	white, generic := engine.ColorWhite, engine.ColorColorless
+	white, generic := model.ColorWhite, model.ColorColorless
 	mustCastWith(t, g, 1, triumphantReckoning, engine.CastChoices{}, white, white, white, generic, generic, generic, generic, generic, generic)
 	resolveStack(t, g)
 
-	var walker engine.ObjectID
+	var walker model.ObjectID
 	for _, id := range g.Permanents(1) {
 		if g.Name(id) == jace {
 			walker = id
@@ -152,7 +152,7 @@ func TestRule306_5b_APlaneswalkerThatEntersWithoutBeingCastEntersWithLoyaltyCoun
 	if walker == 0 {
 		t.Fatalf("Permanents(1) = %q, want Jace Beleren returned from the graveyard", permanentNames(g, 1))
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != jaceLoyalty {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != jaceLoyalty {
 		t.Errorf("loyalty counters on Jace Beleren = %d, want %d", got, jaceLoyalty)
 	}
 }

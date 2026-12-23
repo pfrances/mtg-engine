@@ -7,6 +7,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // sharedCatalog is the catalog of package cards, which every test's games share.
@@ -29,7 +30,7 @@ func agentGame(t *testing.T, s engine.Start) *engine.Game {
 	t.Helper()
 
 	cfg := engine.Config{
-		Format: engine.FormatNoCommander, Catalog: mustCatalog(t),
+		Format: model.FormatNoCommander, Catalog: mustCatalog(t),
 		Checks: engine.Checks{Replay: true, Cards: true, RecomputeEvery: 1, Report: testReport(t)},
 	}
 	g, err := engine.NewGameAt(cfg, s)
@@ -52,7 +53,7 @@ func testReport(tb testing.TB) func(error) {
 
 // agentStart returns the start of a four-player game on turn 5, player 0's, as the step begins, each player at 20 life with Islands to draw and an empty hand,
 // with the permanents on the battlefield: each under its owner's control since their turn began, so none is summoning sick.
-func agentStart(step engine.Step, battlefield ...engine.Permanent) engine.Start {
+func agentStart(step model.Step, battlefield ...engine.Permanent) engine.Start {
 	players := make([]engine.PlayerStart, 4)
 	for p := range players {
 		players[p] = engine.PlayerStart{Life: 20, Library: []string{"Island", "Island", "Island", "Island", "Island"}}
@@ -61,7 +62,7 @@ func agentStart(step engine.Step, battlefield ...engine.Permanent) engine.Start 
 }
 
 // owned returns the permanents of the cards, owned by player p, who controls them.
-func owned(p engine.PlayerID, names ...string) []engine.Permanent {
+func owned(p model.PlayerID, names ...string) []engine.Permanent {
 	permanents := make([]engine.Permanent, len(names))
 	for i, name := range names {
 		permanents[i] = engine.Permanent{Card: name, Owner: p, EnteredUnder: p}

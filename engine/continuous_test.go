@@ -54,11 +54,11 @@ func TestRule514_2_UntilEndOfTurnEffectEndsAsDamageIsRemoved(t *testing.T) {
 	}), bears)
 	passAll(g)
 
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	if got, want := [2]int{g.Power(bears), g.Toughness(bears)}, [2]int{4, 4}; got != want {
 		t.Errorf("Power, Toughness of Grizzly Bears in the end step = %v, want %v", got, want)
 	}
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if !controls(g, 1, bears) {
 		t.Fatalf("Permanents(1) = %q, want Grizzly Bears, which survived the cleanup step", permanentNames(g, 1))
@@ -94,7 +94,7 @@ func TestRule613_4c_CountersAndEffectsAddUp(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 2)
+	engine.PutCounters(g, giant, model.CounterKindPlusOnePlusOne, 2)
 	mustCastTestSpell(t, g, targetGetsMinusOne(4), giant)
 
 	passAll(g)
@@ -116,7 +116,7 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	flickered := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
-		getsUntilEndOfTurn(ctx, -1, -1, ctx.Permanents(model.ObjectFilter{Types: engine.NewTypeSet(engine.CardTypeCreature)})...)
+		getsUntilEndOfTurn(ctx, -1, -1, ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
 	}))
 	passAll(g)
 
@@ -126,7 +126,7 @@ func TestRule611_2c_EffectAffectsOnlyTheObjectsItDeterminedAsItBegan(t *testing.
 
 	creatures := []struct {
 		name string
-		id   engine.ObjectID
+		id   model.ObjectID
 		want [2]int
 	}{
 		{name: "Hill Giant on the battlefield as the spell resolved", id: giant, want: [2]int{2, 2}},
@@ -153,7 +153,7 @@ func TestRule608_2h_CreatureThatLeftKeepsTheCharacteristicsItLastHad(t *testing.
 	}), giant)
 	passAll(g)
 
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
 		t.Errorf("Power, Toughness of the destroyed Hill Giant = %v, want %v", got, want)
@@ -176,7 +176,7 @@ func TestCloneKeepsContinuousEffectsOfItsOwn(t *testing.T) {
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
 		t.Errorf("Power, Toughness of Hill Giant in the original, once the clone gave it -1/-1 = %v, want %v", got, want)
 	}
-	mustPassUntil(t, clone, 2, engine.StepUpkeep)
+	mustPassUntil(t, clone, 2, model.StepUpkeep)
 
 	if got, want := [2]int{g.Power(giant), g.Toughness(giant)}, [2]int{2, 2}; got != want {
 		t.Errorf("Power, Toughness of Hill Giant in the original = %v, want %v", got, want)

@@ -108,7 +108,7 @@ func TestRule702_15b_LifelinkGainsAsMuchLifeAsTheDamageDealt(t *testing.T) {
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
 
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(1); got != 38 {
 		t.Errorf("Life(1) = %d, want 38", got)
@@ -128,7 +128,7 @@ func TestRule702_164c_ToxicGivesPoisonCountersWithCombatDamage(t *testing.T) {
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
 
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) = %d, want 39", got)
@@ -147,7 +147,7 @@ func TestRule702_164c_ToxicGivesNoPoisonCountersWithDamageThatIsntCombatDamage(t
 	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 	mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Fire Whip"), syphoner)
 
-	if err := g.ActivateAbility(0, syphoner, 1, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(1))}); err != nil {
+	if err := g.ActivateAbility(0, syphoner, 1, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Pestilent Syphoner, Fire Whip's ability) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -166,13 +166,13 @@ func TestRule702_10b_HasteLiftsSummoningSickness(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	def := healerWith(engine.NewKeywordSet(engine.KeywordHaste))
-	healer, hasty := mustCastDef(t, g, def, engine.ColorGreen), mustCastDef(t, g, def, engine.ColorGreen)
+	def := healerWith(model.NewKeywordSet(model.KeywordHaste))
+	healer, hasty := mustCastDef(t, g, def, model.ColorGreen), mustCastDef(t, g, def, model.ColorGreen)
 
 	if err := g.ActivateAbility(0, healer, 0, engine.CastChoices{}); err != nil {
 		t.Errorf("ActivateAbility(0, Test Healer with haste) on the turn it entered returned unexpected error: %v", err)
 	}
-	mustPassUntil(t, g, 1, engine.StepDeclareAttackers)
+	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: hasty, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Test Healer with haste attacking 1) on the turn it entered returned unexpected error: %v", err)
 	}
@@ -194,22 +194,22 @@ func TestRule702_7b_FirstStrikeDealsDamageInAnExtraStepFirst(t *testing.T) {
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
 	passAll(g) // declare blockers
 
-	if got := g.Step(); got != engine.StepCombatDamage {
-		t.Fatalf("Step() after the first combat damage step began = %v, want %v", got, engine.StepCombatDamage)
+	if got := g.Step(); got != model.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step began = %v, want %v", got, model.StepCombatDamage)
 	}
 	if got, want := names(g, g.Graveyard(1)), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) after the first combat damage step = %q, want %q", got, want)
 	}
 	passAll(g) // first combat damage step
-	if got := g.Step(); got != engine.StepCombatDamage {
-		t.Fatalf("Step() after the first combat damage step = %v, want a second %v", got, engine.StepCombatDamage)
+	if got := g.Step(); got != model.StepCombatDamage {
+		t.Fatalf("Step() after the first combat damage step = %v, want a second %v", got, model.StepCombatDamage)
 	}
 	if got, ok := damageOn(g, 0, knight); !ok || got != 0 {
 		t.Errorf("damageOn(0, Youthful Knight) as the second combat damage step begins = %d, %t, want 0, true", got, ok)
 	}
 	passAll(g) // second combat damage step
-	if got := g.Step(); got != engine.StepEndOfCombat {
-		t.Errorf("Step() after the second combat damage step = %v, want %v", got, engine.StepEndOfCombat)
+	if got := g.Step(); got != model.StepEndOfCombat {
+		t.Errorf("Step() after the second combat damage step = %v, want %v", got, model.StepEndOfCombat)
 	}
 }
 
@@ -226,7 +226,7 @@ func TestRule510_4_DamageStepTellsTheTwoCombatDamageStepsApart(t *testing.T) {
 		t.Errorf("DamageStep() in the declare attackers step = %v, want %v", got, engine.DamageStepNone)
 	}
 
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 	if got := g.DamageStep(); got != engine.DamageStepFirstStrike {
 		t.Errorf("DamageStep() in the first combat damage step = %v, want %v", got, engine.DamageStepFirstStrike)
 	}
@@ -250,7 +250,7 @@ func TestRule510_4_DamageStepIsRegularWithoutFirstStrike(t *testing.T) {
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 	if got := g.DamageStep(); got != engine.DamageStepRegular {
 		t.Errorf("DamageStep() in the combat damage step = %v, want %v", got, engine.DamageStepRegular)
 	}
@@ -266,7 +266,7 @@ func TestRule702_7b_FirstStrikeDealsNoDamageInTheSecondStep(t *testing.T) {
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
 
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(1); got != 38 {
 		t.Errorf("Life(1) = %d, want 38", got)
@@ -282,12 +282,12 @@ func TestRule702_4b_DoubleStrikeDealsDamageInBothSteps(t *testing.T) {
 	ace, bears := engine.PutOntoBattlefield(g, 0, "Fencing Ace"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: ace, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) after the first combat damage step = %d, want 39", got)
 	}
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 	if got := g.Life(1); got != 36 {
 		t.Errorf("Life(1) after the second combat damage step = %d, want 36", got)
 	}
@@ -345,9 +345,9 @@ func TestRule702_19b_TrampleWithDeathtouchAssignsOneToEachBlocker(t *testing.T) 
 
 	g := mustNewGameInMainPhase(t)
 	trampler := mustCastDef(t, g, model.Permanent(model.CopiableValues{
-		Name: "Test Trampler", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
-		Keywords: engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDeathtouch, engine.KeywordHaste), Power: 3, Toughness: 3,
-	}), engine.ColorGreen)
+		Name: "Test Trampler", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, Types: model.NewTypeSet(model.CardTypeCreature),
+		Keywords: model.NewKeywordSet(model.KeywordTrample, model.KeywordDeathtouch, model.KeywordHaste), Power: 3, Toughness: 3,
+	}), model.ColorGreen)
 	first, second := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: trampler, Defender: 1})
@@ -417,7 +417,7 @@ func TestRule702_111b_MenaceCountsTheBlockersOfEachAttacker(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			first, second := engine.PutOntoBattlefield(g, 0, "Boggart Brute"), engine.PutOntoBattlefield(g, 0, "Boggart Brute")
-			var bears []engine.ObjectID
+			var bears []model.ObjectID
 			for range 4 {
 				bears = append(bears, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 			}
@@ -520,7 +520,7 @@ func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		controller engine.PlayerID
+		controller model.PlayerID
 		wantErr    error
 	}{
 		{name: "opponents_spell", controller: 1, wantErr: engine.ErrIllegalTarget},
@@ -533,9 +533,9 @@ func TestRule702_11b_HexproofCantBeTargetedByOpponents(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			scout := engine.PutOntoBattlefield(g, tc.controller, "Gladecover Scout")
 			id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
-			engine.AddMana(g, 0, engine.ColorWhite)
+			engine.AddMana(g, 0, model.ColorWhite)
 
-			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(scout))}); !errors.Is(err, tc.wantErr) {
+			if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(model.TargetObject(scout))}); !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout of player %d) error = %v, want %v", tc.controller, err, tc.wantErr)
 			}
 		})
@@ -549,9 +549,9 @@ func TestRule702_18a_ShroudCantBeTargeted(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	swallower := engine.PutOntoBattlefield(g, 0, "Simic Sky Swallower")
 	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
-	engine.AddMana(g, 0, engine.ColorWhite)
+	engine.AddMana(g, 0, model.ColorWhite)
 
-	if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(swallower))}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(model.TargetObject(swallower))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(0, Swords to Plowshares, its own Simic Sky Swallower) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
 }
@@ -590,7 +590,7 @@ func TestRule702_12b_IndestructibleIsntDestroyedByAnEffect(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	myr := engine.PutOntoBattlefield(g, 1, "Darksteel Myr")
 
-	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(engine.TargetObject(myr))}, engine.ColorBlack, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(myr))}, model.ColorBlack, model.ColorGreen)
 	passAll(g)
 
 	if got, want := permanentNames(g, 1), []string{"Darksteel Myr", "Island"}; !slices.Equal(got, want) {
@@ -605,16 +605,16 @@ func TestRule510_4_TriggersBetweenTheTwoCombatDamageSteps(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	striker := mustCastDef(t, g, model.Permanent(model.CopiableValues{
-		Name: "Test Striker", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}}, Types: engine.NewTypeSet(engine.CardTypeCreature),
-		Keywords: engine.NewKeywordSet(engine.KeywordFirstStrike, engine.KeywordHaste), Power: 1, Toughness: 1,
+		Name: "Test Striker", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, Types: model.NewTypeSet(model.CardTypeCreature),
+		Keywords: model.NewKeywordSet(model.KeywordFirstStrike, model.KeywordHaste), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{
 			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.LoseLife(1, ctx.Opponents()...) })),
 		},
-	}), engine.ColorGreen)
+	}), model.ColorGreen)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: striker, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got, want := names(g, g.Stack()), []string{"Test Striker"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() in the first combat damage step = %q, want %q", got, want)

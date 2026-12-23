@@ -15,12 +15,12 @@ func TestRule122_1b_AKeywordCounterGivesItsKeyword(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		counter engine.CounterKind
-		keyword engine.Keyword
+		counter model.CounterKind
+		keyword model.Keyword
 	}{
-		{name: "flying", counter: engine.CounterKindFlying, keyword: engine.KeywordFlying},
-		{name: "trample", counter: engine.CounterKindTrample, keyword: engine.KeywordTrample},
-		{name: "indestructible", counter: engine.CounterKindIndestructible, keyword: engine.KeywordIndestructible},
+		{name: "flying", counter: model.CounterKindFlying, keyword: model.KeywordFlying},
+		{name: "trample", counter: model.CounterKindTrample, keyword: model.KeywordTrample},
+		{name: "indestructible", counter: model.CounterKindIndestructible, keyword: model.KeywordIndestructible},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRule122_1b_AKeywordCounterGivesItsKeyword(t *testing.T) {
 
 			engine.PutCounters(g, bears, tc.counter, 1)
 
-			for _, k := range []engine.Keyword{engine.KeywordFlying, engine.KeywordTrample, engine.KeywordIndestructible} {
+			for _, k := range []model.Keyword{model.KeywordFlying, model.KeywordTrample, model.KeywordIndestructible} {
 				if got, want := engine.HasKeyword(g, bears, k), k == tc.keyword; got != want {
 					t.Errorf("Grizzly Bears has %v with a %s counter = %t, want %t", k, tc.name, got, want)
 				}
@@ -50,7 +50,7 @@ func TestRule702_12b_AGrizzlyBearsWithoutACounterIsDestroyed(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorGreen)
 	passAll(g)
 
 	if controls(g, 1, bears) {
@@ -64,9 +64,9 @@ func TestRule702_12b_AnIndestructibleCounterKeepsThePermanentFromBeingDestroyed(
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Assassin's Trophy", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorGreen)
 	passAll(g)
 
 	if !controls(g, 1, bears) {
@@ -82,9 +82,9 @@ func TestRule704_5g_AnIndestructibleCounterKeepsThePermanentFromDyingOfLethalDam
 	g := mustNewGameInMainPhase(t)
 	dreadmaw := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(engine.TargetObject(dreadmaw), engine.TargetObject(bears))}, engine.ColorGreen, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Infectious Bite", engine.CastChoices{Targets: oneEach(model.TargetObject(dreadmaw), model.TargetObject(bears))}, model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	if !controls(g, 1, bears) {
@@ -101,15 +101,15 @@ func TestRule122_1b_RemovingTheKeywordCounterLosesTheKeyword(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorColorless)
+	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
 	passAll(g)
 
-	if got := g.Counters(bears, engine.CounterKindIndestructible); got != 0 {
+	if got := g.Counters(bears, model.CounterKindIndestructible); got != 0 {
 		t.Fatalf("Counters(Grizzly Bears, indestructible) = %d, want 0", got)
 	}
-	if engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears is indestructible after losing its counter")
 	}
 }
@@ -122,9 +122,9 @@ func TestRule613_7c_HumilityThatEnteredBeforeTheCounterDoesntRemoveItsKeyword(t 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, "Humility")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	if !engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears isn't indestructible with Humility before the counter")
 	}
 }
@@ -136,10 +136,10 @@ func TestRule613_7c_HumilityThatEntersAfterTheCounterRemovesItsKeyword(t *testin
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 	engine.PutOntoBattlefield(g, 0, "Humility")
 
-	if engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears is indestructible with Humility after the counter")
 	}
 }
@@ -151,15 +151,15 @@ func TestRule613_7c_ANewCounterOfAKindGivesEveryCounterOfItItsTimestamp(t *testi
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 	engine.PutOntoBattlefield(g, 0, "Humility")
-	if engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Fatalf("Grizzly Bears is indestructible with the counter put before Humility entered")
 	}
 
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	if !engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears isn't indestructible with a counter put after Humility entered")
 	}
 }
@@ -171,25 +171,25 @@ func TestAKeywordCounterPutOnTheGameLeavesItsCloneAsItWas(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 	engine.PutOntoBattlefield(g, 0, "Humility")
 	clone := g.Clone()
 
-	engine.PutCounters(g, bears, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, bears, model.CounterKindIndestructible, 1)
 
-	if !engine.HasKeyword(g, bears, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears isn't indestructible in the game, with a counter put after Humility entered")
 	}
-	if engine.HasKeyword(clone, bears, engine.KeywordIndestructible) {
+	if engine.HasKeyword(clone, bears, model.KeywordIndestructible) {
 		t.Errorf("Grizzly Bears is indestructible in the clone, whose counters were all put before Humility entered")
 	}
-	if got := clone.Counters(bears, engine.CounterKindIndestructible); got != 1 {
+	if got := clone.Counters(bears, model.CounterKindIndestructible); got != 1 {
 		t.Errorf("Counters(Grizzly Bears, indestructible) in the clone = %d, want 1", got)
 	}
 }
 
 // removingCounters returns a chooser that removes n counters of the kind, when counters are to be removed.
-func removingCounters(kind engine.CounterKind, n int) picker {
+func removingCounters(kind model.CounterKind, n int) picker {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionRemoveCounters {
 			return nil
@@ -209,17 +209,17 @@ func removingCounters(kind engine.CounterKind, n int) picker {
 func TestRule122_1b_RemovingSomeOfTheKeywordCountersKeepsTheKeyword(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, removingCounters(engine.CounterKindIndestructible, 3))
+	g := mustNewGameInMainPhaseWith(t, removingCounters(model.CounterKindIndestructible, 3))
 	dominus := engine.PutOntoBattlefield(g, 1, tekuthal)
-	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 4)
+	engine.PutCounters(g, dominus, model.CounterKindIndestructible, 4)
 
-	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(dominus))}, engine.ColorBlack, engine.ColorColorless)
+	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(dominus))}, model.ColorBlack, model.ColorColorless)
 	passAll(g)
 
-	if got := g.Counters(dominus, engine.CounterKindIndestructible); got != 1 {
+	if got := g.Counters(dominus, model.CounterKindIndestructible); got != 1 {
 		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
 	}
-	if !engine.HasKeyword(g, dominus, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, dominus, model.KeywordIndestructible) {
 		t.Errorf("Tekuthal isn't indestructible with an indestructible counter left")
 	}
 }
@@ -229,19 +229,19 @@ func TestRule122_1b_RemovingSomeOfTheKeywordCountersKeepsTheKeyword(t *testing.T
 func TestRule613_7c_RemovingACounterLeavesTheOthersOfItsKindTheirTimestamp(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, removingCounters(engine.CounterKindIndestructible, 1))
+	g := mustNewGameInMainPhaseWith(t, removingCounters(model.CounterKindIndestructible, 1))
 	dominus := engine.PutOntoBattlefield(g, 1, tekuthal)
-	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, dominus, model.CounterKindIndestructible, 1)
 	engine.PutOntoBattlefield(g, 0, "Humility")
-	engine.PutCounters(g, dominus, engine.CounterKindIndestructible, 1)
+	engine.PutCounters(g, dominus, model.CounterKindIndestructible, 1)
 
-	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(dominus))}, engine.ColorBlack, engine.ColorColorless)
+	mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(dominus))}, model.ColorBlack, model.ColorColorless)
 	passAll(g)
 
-	if got := g.Counters(dominus, engine.CounterKindIndestructible); got != 1 {
+	if got := g.Counters(dominus, model.CounterKindIndestructible); got != 1 {
 		t.Fatalf("Counters(Tekuthal, indestructible) = %d, want 1", got)
 	}
-	if !engine.HasKeyword(g, dominus, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g, dominus, model.KeywordIndestructible) {
 		t.Errorf("Tekuthal isn't indestructible with the counter left, whose timestamp is after Humility's")
 	}
 }
@@ -254,11 +254,11 @@ func TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword(t *testing.T) {
 
 	tests := []struct {
 		name          string
-		removed, kept engine.CounterKind // the removed kind's counters are put first
-		lost, has     engine.Keyword
+		removed, kept model.CounterKind // the removed kind's counters are put first
+		lost, has     model.Keyword
 	}{
-		{name: "flying_removed", removed: engine.CounterKindFlying, kept: engine.CounterKindIndestructible, lost: engine.KeywordFlying, has: engine.KeywordIndestructible},
-		{name: "indestructible_removed", removed: engine.CounterKindIndestructible, kept: engine.CounterKindFlying, lost: engine.KeywordIndestructible, has: engine.KeywordFlying},
+		{name: "flying_removed", removed: model.CounterKindFlying, kept: model.CounterKindIndestructible, lost: model.KeywordFlying, has: model.KeywordIndestructible},
+		{name: "indestructible_removed", removed: model.CounterKindIndestructible, kept: model.CounterKindFlying, lost: model.KeywordIndestructible, has: model.KeywordFlying},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -268,14 +268,14 @@ func TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword(t *testing.T) {
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			engine.PutCounters(g, bears, tc.removed, 3)
 			engine.PutCounters(g, bears, tc.kept, 1)
-			for _, k := range []engine.Keyword{tc.lost, tc.has} {
+			for _, k := range []model.Keyword{tc.lost, tc.has} {
 				if !engine.HasKeyword(g, bears, k) {
 					t.Errorf("Grizzly Bears doesn't have %v with flying and indestructible counters", k)
 				}
 			}
 			clone := g.Clone()
 
-			mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorBlack, engine.ColorColorless)
+			mustCastWith(t, g, 0, heartlessAct, engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(bears))}, model.ColorBlack, model.ColorColorless)
 			passAll(g)
 
 			if engine.HasKeyword(g, bears, tc.lost) {
@@ -284,7 +284,7 @@ func TestRule122_1b_EachKindOfKeywordCounterGivesItsKeyword(t *testing.T) {
 			if !engine.HasKeyword(g, bears, tc.has) {
 				t.Errorf("Grizzly Bears doesn't have %v, whose counter is left", tc.has)
 			}
-			for _, k := range []engine.Keyword{tc.lost, tc.has} {
+			for _, k := range []model.Keyword{tc.lost, tc.has} {
 				if !engine.HasKeyword(clone, bears, k) {
 					t.Errorf("Grizzly Bears doesn't have %v in the clone taken before Heartless Act", k)
 				}

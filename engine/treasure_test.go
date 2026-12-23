@@ -18,17 +18,17 @@ func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testi
 
 	cfg, decks := testConfig(t, model.TreasureToken())
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
 	if o := engine.ObjectAsSeen(g, treasure); !o.Token || o.Types != model.NewTypeSet(model.CardTypeArtifact) || !o.Subtypes.Has("Treasure") || o.Colors() != 0 {
 		t.Fatalf("Treasure = %+v, want a colorless artifact Treasure token", o)
 	}
 
-	if err := g.TapForMana(0, treasure, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+	if err := g.TapForMana(0, treasure, engine.ManaChoice{Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(0, Treasure, red) returned unexpected error: %v", err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorRed); got != 1 {
+	if got := g.ManaInPool(0, model.ColorRed); got != 1 {
 		t.Errorf("red mana in player 0's pool = %d, want 1", got)
 	}
 	if got := permanentNames(g, 0); slices.Contains(got, treasureName) {
@@ -43,7 +43,7 @@ func TestTreasureIsNotSacrificedToPayForASpellTheGameCasts(t *testing.T) {
 
 	cfg, decks := testConfig(t, model.TreasureToken())
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
 	ring := engine.PutInHand(g, 0, "Sol Ring")[0]
 

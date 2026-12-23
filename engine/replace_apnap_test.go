@@ -12,7 +12,7 @@ import (
 )
 
 // commanderOnBattlefield is a commander put onto the battlefield: its owner's, under its controller's control.
-type commanderOnBattlefield struct{ owner, controller engine.PlayerID }
+type commanderOnBattlefield struct{ owner, controller model.PlayerID }
 
 // TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder checks 616.1, 101.4, 903.9b: player 1, the active player of a game of three, casts Evacuation,
 // which returns every creature to its owner's hand at once. The owner of each commander chooses whether it goes to the command zone instead, and those choices,
@@ -24,23 +24,23 @@ func TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder(t *testing.T) 
 	for _, tc := range []struct {
 		name       string
 		commanders []commanderOnBattlefield // in the order they enter the battlefield
-		want       []engine.PlayerID
+		want       []model.PlayerID
 	}{
 		{
 			name:       "own_commanders",
 			commanders: []commanderOnBattlefield{{owner: 0, controller: 0}, {owner: 2, controller: 2}, {owner: 1, controller: 1}},
-			want:       []engine.PlayerID{1, 2, 0},
+			want:       []model.PlayerID{1, 2, 0},
 		},
 		{
 			name:       "stolen_commander",
 			commanders: []commanderOnBattlefield{{owner: 0, controller: 0}, {owner: 2, controller: 0}},
-			want:       []engine.PlayerID{2, 0},
+			want:       []model.PlayerID{2, 0},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.PlayerID
+			var asked []model.PlayerID
 			commanders := []string{atraxa, "Kudo, King Among Bears", "Tobias Andrion"} // different names, which the legend rule leaves under one player's control (704.5j)
 			decks := commanderDecks(commanders...)
 			for p := range decks {
@@ -54,12 +54,12 @@ func TestRule616_1_TheOwnersOfBouncedCommandersChooseInAPNAPOrder(t *testing.T) 
 				return []int{0}
 			}}}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 			for _, c := range tc.commanders {
 				engine.PutCommanderOntoBattlefield(g, c.owner, c.controller)
 			}
 
-			mustCastWith(t, g, 1, "Evacuation", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+			mustCastWith(t, g, 1, "Evacuation", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 			passAll(g)
 
 			if !slices.Equal(asked, tc.want) {
@@ -82,8 +82,8 @@ func TestRule616_1_TheControllersOfProliferatedCreaturesOrderTheirReplacementsIn
 	t.Parallel()
 
 	type ask struct {
-		player engine.PlayerID
-		object engine.ObjectID
+		player model.PlayerID
+		object model.ObjectID
 	}
 	var asked []ask
 	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
@@ -101,16 +101,16 @@ func TestRule616_1_TheControllersOfProliferatedCreaturesOrderTheirReplacementsIn
 		return all
 	}}
 	g := mustNewGameInMainPhaseWith(t, chooser)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	theirs := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, theirs, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, theirs, model.CounterKindPlusOnePlusOne, 1)
 	engine.PutOntoBattlefield(g, 0, "Conclave Mentor")
 	ours := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, ours, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, ours, model.CounterKindPlusOnePlusOne, 1)
 	engine.PutOntoBattlefield(g, 1, "Conclave Mentor")
 
-	mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 
 	if want := []ask{{1, ours}, {0, theirs}}; !slices.Equal(asked, want) {
@@ -132,11 +132,11 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 	}{
 		{name: "rout", kill: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			mustCastWith(t, g, 1, "Rout", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, W, W)
+			mustCastWith(t, g, 1, "Rout", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorColorless, W, W)
 		}},
 		{name: "toxic_deluge", kill: func(t *testing.T, g *engine.Game) {
 			t.Helper()
-			mana := slices.Repeat([]engine.Color{engine.ColorColorless}, 9)
+			mana := slices.Repeat([]model.Color{model.ColorColorless}, 9)
 			mustCastWith(t, g, 1, "Toxic Deluge", engine.CastChoices{X: 7}, append(mana, B)...)
 		}},
 	} {
@@ -151,12 +151,12 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 				asked = append(asked, c)
 				return []int{0}
 			}})
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-			giants := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 2, "Hill Giant")}
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
+			giants := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 2, "Hill Giant")}
 			for _, giant := range giants {
-				engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 4)
+				engine.PutCounters(g, giant, model.CounterKindPlusOnePlusOne, 4)
 				for range 2 {
-					mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}, engine.ColorColorless, R)
+					mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}, model.ColorColorless, R)
 					resolveStack(t, g)
 				}
 			}
@@ -164,11 +164,11 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 			tc.kill(t, g)
 			resolveStack(t, g)
 
-			var got []engine.PlayerID
+			var got []model.PlayerID
 			for _, c := range asked {
 				got = append(got, c.Player)
 			}
-			if want := []engine.PlayerID{2, 0}; !slices.Equal(got, want) {
+			if want := []model.PlayerID{2, 0}; !slices.Equal(got, want) {
 				t.Errorf("players who chose the replacement to apply to their Giant = %v, want %v", got, want)
 			}
 			if got := names(g, g.Exile()); !slices.Equal(got, []string{"Hill Giant", "Hill Giant"}) {
@@ -186,7 +186,7 @@ func TestRule616_1_TheControllersOfEnteringPermanentsMakeAllTheirChoicesInAPNAPO
 	t.Parallel()
 
 	type ask struct {
-		player   engine.PlayerID
+		player   model.PlayerID
 		counters bool // a choice among the effects modifying the counters it enters with, not how it enters
 	}
 	var asked []ask
@@ -197,8 +197,8 @@ func TestRule616_1_TheControllersOfEnteringPermanentsMakeAllTheirChoicesInAPNAPO
 		asked = append(asked, ask{c.Player, strings.Contains(c.Options[0].Text, "would put") || strings.Contains(c.Options[0].Text, "would be put")})
 		return []int{0}
 	}})
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	for _, p := range []engine.PlayerID{0, 2} {
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	for _, p := range []model.PlayerID{0, 2} {
 		engine.PutOntoBattlefield(g, p, "Master Biomancer")
 		engine.PutOntoBattlefield(g, p, "Master Biomancer")
 		engine.PutOntoBattlefield(g, p, "Conclave Mentor")
@@ -206,7 +206,7 @@ func TestRule616_1_TheControllersOfEnteringPermanentsMakeAllTheirChoicesInAPNAPO
 		engine.PutInGraveyard(g, p, "Darksteel Myr")
 	}
 
-	mustCastWith(t, g, 1, "Open the Vaults", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, W, W)
+	mustCastWith(t, g, 1, "Open the Vaults", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, W, W)
 	resolveStack(t, g)
 
 	if want := []ask{{2, false}, {2, true}, {2, true}, {0, false}, {0, true}, {0, true}}; !slices.Equal(asked, want) {

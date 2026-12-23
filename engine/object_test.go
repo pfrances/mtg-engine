@@ -15,14 +15,14 @@ func TestUnknownObjectReadsAsZero(t *testing.T) {
 
 	g := newStockedGame(t) // its first card is an Island
 
-	for _, id := range []engine.ObjectID{0, -1, 9999} {
+	for _, id := range []model.ObjectID{0, -1, 9999} {
 		if got := g.Name(id); got != "" {
 			t.Errorf("Name(%d) = %q, want empty", id, got)
 		}
 		if got := g.Damage(id); got != 0 {
 			t.Errorf("Damage(%d) = %d, want 0", id, got)
 		}
-		if got := g.Counters(id, engine.CounterKindMinusOneMinusOne); got != 0 {
+		if got := g.Counters(id, model.CounterKindMinusOneMinusOne); got != 0 {
 			t.Errorf("Counters(%d, -1/-1) = %d, want 0", id, got)
 		}
 		if got := g.Power(id); got != 0 {
@@ -46,7 +46,7 @@ func TestUnknownPlayerReadsAsZero(t *testing.T) {
 
 	g := newStockedGame(t)
 
-	for _, p := range []engine.PlayerID{-1, 4} {
+	for _, p := range []model.PlayerID{-1, 4} {
 		if got := g.LibrarySize(p); got != 0 {
 			t.Errorf("LibrarySize(%d) = %d, want 0", p, got)
 		}
@@ -74,7 +74,7 @@ func TestUnknownPlayerReadsAsZero(t *testing.T) {
 		if got := g.PoisonCounters(p); got != 0 {
 			t.Errorf("PoisonCounters(%d) = %d, want 0", p, got)
 		}
-		if got := g.ManaInPool(p, engine.ColorBlue); got != 0 {
+		if got := g.ManaInPool(p, model.ColorBlue); got != 0 {
 			t.Errorf("ManaInPool(%d, blue) = %d, want 0", p, got)
 		}
 		if got := g.CommanderDamage(p, 0); got != 0 {
@@ -106,7 +106,7 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 	}
 
 	// Floating mana pays for Sol Ring, which goes from hand to the stack, then resolves onto the battlefield.
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	inHandRing := engine.PutInHand(g, 0, "Sol Ring")[0]
 	if err := g.CastSpell(0, inHandRing, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Sol Ring) returned unexpected error: %v", err)
@@ -118,7 +118,7 @@ func TestRule400_7_ObjectThatChangesZonesIsANewObject(t *testing.T) {
 	if onStack == inHandRing || ring == onStack || ring == inHandRing {
 		t.Errorf("Sol Ring IDs in hand, on the stack, on the battlefield = %d, %d, %d, want three different IDs", inHandRing, onStack, ring)
 	}
-	for _, old := range []engine.ObjectID{inHandIsland, inHandRing, onStack} {
+	for _, old := range []model.ObjectID{inHandIsland, inHandRing, onStack} {
 		if zones := slices.Concat(g.Hand(0), g.Stack(), g.Permanents(0), g.Graveyard(0), g.Exile()); slices.Contains(zones, old) {
 			t.Errorf("ID %d is still in a zone, want in none", old)
 		}
@@ -145,7 +145,7 @@ func TestRule115_3_AnObjectGivenTwiceIsExiledOnce(t *testing.T) {
 	}))
 	cfg, decks := testConfig(t, exile)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, bears)
 
 	mustCastWith(t, g, 0, "Exile Twice", engine.CastChoices{})

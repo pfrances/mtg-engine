@@ -39,10 +39,10 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 3, "Opt")
-	engine.AddMana(g, 3, engine.ColorBlue) // floating, so player 3 takes no action before casting
-	g.PassPriority()                       // player 0
-	g.PassPriority()                       // player 1
-	g.PassPriority()                       // player 2
+	engine.AddMana(g, 3, model.ColorBlue) // floating, so player 3 takes no action before casting
+	g.PassPriority()                      // player 0
+	g.PassPriority()                      // player 1
+	g.PassPriority()                      // player 2
 
 	if err := g.CastSpell(3, inHand(t, g, 3, "Opt"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(3, Opt) returned unexpected error: %v", err)
@@ -51,8 +51,8 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	g.PassPriority() // player 0
 	g.PassPriority() // player 1
 
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 2 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 2, true: player 2 hasn't passed since player 3 cast Opt", got, ok)
@@ -68,15 +68,15 @@ func TestRule601_2h_CastingPaysTheManaCost(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Opt")
-	engine.AddMana(g, 0, engine.ColorBlue)
-	engine.AddMana(g, 0, engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Opt"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Opt) returned unexpected error: %v", err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(0, %v) after paying {U} out of two blue = %d, want 1", engine.ColorBlue, got)
+	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
+		t.Errorf("ManaInPool(0, %v) after paying {U} out of two blue = %d, want 1", model.ColorBlue, got)
 	}
 }
 
@@ -88,11 +88,11 @@ func TestRule118_3_CantCastWithoutTheMana(t *testing.T) {
 	tests := []struct {
 		name string
 		card string
-		pool []engine.Color
+		pool []model.Color
 	}{
 		{name: "empty_pool", card: "Opt"},
-		{name: "wrong_color", card: "Opt", pool: []engine.Color{engine.ColorGreen, engine.ColorGreen}},
-		{name: "colored_mana_cant_pay_generic_twice", card: "Impulse", pool: []engine.Color{engine.ColorBlue}},
+		{name: "wrong_color", card: "Opt", pool: []model.Color{model.ColorGreen, model.ColorGreen}},
+		{name: "colored_mana_cant_pay_generic_twice", card: "Impulse", pool: []model.Color{model.ColorBlue}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -129,11 +129,11 @@ func TestRule107_4b_GenericManaIsPaidWithAnyType(t *testing.T) {
 	tests := []struct {
 		name string
 		card string
-		pool []engine.Color
+		pool []model.Color
 	}{
-		{name: "colored_pays_generic", card: "Sol Ring", pool: []engine.Color{engine.ColorBlue}},
-		{name: "colored_symbol_keeps_its_color", card: "Impulse", pool: []engine.Color{engine.ColorGreen, engine.ColorBlue}},
-		{name: "colorless_pays_generic", card: "Impulse", pool: []engine.Color{engine.ColorBlue, engine.ColorColorless}},
+		{name: "colored_pays_generic", card: "Sol Ring", pool: []model.Color{model.ColorBlue}},
+		{name: "colored_symbol_keeps_its_color", card: "Impulse", pool: []model.Color{model.ColorGreen, model.ColorBlue}},
+		{name: "colorless_pays_generic", card: "Impulse", pool: []model.Color{model.ColorBlue, model.ColorColorless}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -165,7 +165,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 	tests := []struct {
 		name   string
 		card   string
-		player engine.PlayerID
+		player model.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "sorcery_in_upkeep", card: "Ponder", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -179,7 +179,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 		}},
 	}
 	for _, tc := range tests {
@@ -189,7 +189,7 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			g := newStockedGame(t)
 			tc.setup(t, g)
 			engine.PutInHand(g, tc.player, tc.card)
-			engine.AddMana(g, tc.player, engine.ColorBlue)
+			engine.AddMana(g, tc.player, model.ColorBlue)
 
 			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, tc.card), engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
 				t.Errorf("CastSpell(%d, %s) error = %v, want %v", tc.player, tc.card, err, engine.ErrCantCastNow)
@@ -197,8 +197,8 @@ func TestRule307_1_SorcerySpeedOnlyInYourMainPhaseWithAnEmptyStack(t *testing.T)
 			if got := names(g, g.Hand(tc.player)); !slices.Contains(got, tc.card) {
 				t.Errorf("Hand(%d) = %v, want it to hold %s", tc.player, got, tc.card)
 			}
-			if got := g.ManaInPool(tc.player, engine.ColorBlue); got != 1 {
-				t.Errorf("ManaInPool(%d, %v) = %d, want 1", tc.player, engine.ColorBlue, got)
+			if got := g.ManaInPool(tc.player, model.ColorBlue); got != 1 {
+				t.Errorf("ManaInPool(%d, %v) = %d, want 1", tc.player, model.ColorBlue, got)
 			}
 		})
 	}
@@ -210,7 +210,7 @@ func TestRule117_1_SpellsNeedPriority(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutInHand(g, 0, "Opt")
-	engine.AddMana(g, 0, engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
 	g.PassPriority() // player 1 has priority
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Opt"), engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
@@ -227,7 +227,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		player engine.PlayerID
+		player model.PlayerID
 		setup  func(t *testing.T, g *engine.Game)
 	}{
 		{name: "in_upkeep", player: 0, setup: func(*testing.T, *engine.Game) {}},
@@ -238,7 +238,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 			t.Helper()
 			passAll(g)
 			passAll(g)
-			mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+			mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
 		}},
 	}
 	for _, tc := range tests {
@@ -248,7 +248,7 @@ func TestRule304_1_InstantsWheneverYouHavePriority(t *testing.T) {
 			g := newStockedGame(t)
 			tc.setup(t, g)
 			engine.PutInHand(g, tc.player, "Opt")
-			engine.AddMana(g, tc.player, engine.ColorBlue)
+			engine.AddMana(g, tc.player, model.ColorBlue)
 
 			if err := g.CastSpell(tc.player, inHand(t, g, tc.player, "Opt"), engine.CastChoices{}); err != nil {
 				t.Errorf("CastSpell(%d, Opt) returned unexpected error: %v", tc.player, err)
@@ -272,7 +272,7 @@ func TestRule305_1_LandsArePlayedNotCast(t *testing.T) {
 }
 
 // countOf counts the mana of color c in pool.
-func countOf(pool []engine.Color, c engine.Color) int {
+func countOf(pool []model.Color, c model.Color) int {
 	n := 0
 	for _, m := range pool {
 		if m == c {
@@ -332,7 +332,7 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 			engine.PutInGraveyard(g, 0, tc.card)
 			wantOffers(t, g, tc.card, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
-			mustPassUntil(t, g, 2, engine.StepUpkeep)
+			mustPassUntil(t, g, 2, model.StepUpkeep)
 			priorityToPlayer0(t, g)
 			wantOffers(t, g, tc.card) // on another player's turn
 		})
@@ -374,7 +374,7 @@ func TestRule601_2a_ProposalFromAnotherZone(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	opt := engine.PutInHand(g, 0, "Opt")[0]
-	engine.AddMana(g, 0, engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
 
 	err := g.CastSpell(0, opt, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard}})
 	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoSuchWay) {

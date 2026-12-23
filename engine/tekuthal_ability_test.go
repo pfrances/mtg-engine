@@ -16,7 +16,7 @@ import (
 type tekuthalGame struct {
 	*engine.Game
 
-	tekuthal engine.ObjectID
+	tekuthal model.ObjectID
 }
 
 // newTekuthalGame starts player 1's turn in a game whose players choose as the chooser does, nil being DefaultChooser, and puts Tekuthal under player 1's control.
@@ -24,7 +24,7 @@ func newTekuthalGame(t *testing.T, chooser engine.Chooser) tekuthalGame {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, chooser)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != 1 {
 		t.Fatalf("ActivePlayer() = %d, want 1", got)
 	}
@@ -32,7 +32,7 @@ func newTekuthalGame(t *testing.T, chooser engine.Chooser) tekuthalGame {
 }
 
 // put puts the permanent under the player's control with the counters.
-func (g tekuthalGame) put(p engine.PlayerID, name string, counters ...counters) engine.ObjectID {
+func (g tekuthalGame) put(p model.PlayerID, name string, counters ...counters) model.ObjectID {
 	id := engine.PutOntoBattlefield(g.Game, p, name)
 	for _, c := range counters {
 		engine.PutCounters(g.Game, id, c.kind, c.n)
@@ -42,13 +42,13 @@ func (g tekuthalGame) put(p engine.PlayerID, name string, counters ...counters) 
 
 // counters is n counters of the kind.
 type counters struct {
-	kind engine.CounterKind
+	kind model.CounterKind
 	n    int
 }
 
 // addMana puts the mana {1}{U}{U} in the pool of player 1.
 func (g tekuthalGame) addMana() {
-	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorBlue, engine.ColorBlue} {
+	for _, c := range []model.Color{model.ColorColorless, model.ColorBlue, model.ColorBlue} {
 		engine.AddMana(g.Game, 1, c)
 	}
 }
@@ -65,7 +65,7 @@ func (g tekuthalGame) activate() error {
 // removal is a counter of the kind on a permanent of the name, which a player chooses to remove.
 type removal struct {
 	name string
-	kind engine.CounterKind
+	kind model.CounterKind
 }
 
 // removing is the chooser that chooses, for the counters to remove, the counters of the removals, one option for each, and records the choices it was asked.
@@ -102,7 +102,7 @@ func counterIndexes(g *engine.Game, c engine.Choice, removals ...removal) []int 
 }
 
 // optionsOn counts the options of the choice that are a counter of the permanent.
-func optionsOn(c engine.Choice, id engine.ObjectID) int {
+func optionsOn(c engine.Choice, id model.ObjectID) int {
 	return len(slices.DeleteFunc(slices.Clone(c.Options), func(o engine.Option) bool { return o.Object != id }))
 }
 
@@ -114,14 +114,14 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 	t.Parallel()
 
 	var asked []engine.Choice
-	g := newTekuthalGame(t, removing(&asked, removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", engine.CounterKindCharge}))
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
-	greaves := g.put(1, "Lightning Greaves", counters{engine.CounterKindCharge, 2})
-	island := g.put(1, "Island", counters{engine.CounterKindCharge, 4})
-	anthem := g.put(1, "Glorious Anthem", counters{engine.CounterKindCharge, 4})
-	engine.PutCounters(g.Game, g.tekuthal, engine.CounterKindPlusOnePlusOne, 4)
-	brute := g.put(0, "Boggart Brute", counters{engine.CounterKindMinusOneMinusOne, 4})
-	otherArtifact := g.put(2, "Lightning Greaves", counters{engine.CounterKindCharge, 4})
+	g := newTekuthalGame(t, removing(&asked, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}))
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
+	greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 2})
+	island := g.put(1, "Island", counters{model.CounterKindCharge, 4})
+	anthem := g.put(1, "Glorious Anthem", counters{model.CounterKindCharge, 4})
+	engine.PutCounters(g.Game, g.tekuthal, model.CounterKindPlusOnePlusOne, 4)
+	brute := g.put(0, "Boggart Brute", counters{model.CounterKindMinusOneMinusOne, 4})
+	otherArtifact := g.put(2, "Lightning Greaves", counters{model.CounterKindCharge, 4})
 
 	if err := g.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
@@ -143,32 +143,32 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 	if got := optionsOn(c, greaves); got != 2 {
 		t.Errorf("options on Lightning Greaves = %d, want 2", got)
 	}
-	var kinds []engine.CounterKind
+	var kinds []model.CounterKind
 	for _, o := range c.Options {
 		kinds = append(kinds, o.Counter)
 	}
-	if want := slices.Concat(slices.Repeat([]engine.CounterKind{engine.CounterKindPlusOnePlusOne}, 3), slices.Repeat([]engine.CounterKind{engine.CounterKindCharge}, 2)); !slices.Equal(kinds, want) {
+	if want := slices.Concat(slices.Repeat([]model.CounterKind{model.CounterKindPlusOnePlusOne}, 3), slices.Repeat([]model.CounterKind{model.CounterKindCharge}, 2)); !slices.Equal(kinds, want) {
 		t.Errorf("kinds of the options = %v, want %v: those of Grizzly Bears, which entered first, then those of Lightning Greaves", kinds, want)
 	}
 	notAmong := []struct {
 		name string
-		id   engine.ObjectID
+		id   model.ObjectID
 	}{{"Tekuthal", g.tekuthal}, {"an Island", island}, {"Glorious Anthem", anthem}, {"player 0's creature", brute}, {"player 2's artifact", otherArtifact}}
 	for _, tc := range notAmong {
 		if got := optionsOn(c, tc.id); got != 0 {
 			t.Errorf("options on %s = %d, want 0: it isn't one of the other artifacts and creatures player 1 controls", tc.name, got)
 		}
 	}
-	if got, want := g.Counters(bears, engine.CounterKindPlusOnePlusOne), 1; got != want {
+	if got, want := g.Counters(bears, model.CounterKindPlusOnePlusOne), 1; got != want {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want %d", got, want)
 	}
-	if got, want := g.Counters(greaves, engine.CounterKindCharge), 1; got != want {
+	if got, want := g.Counters(greaves, model.CounterKindCharge), 1; got != want {
 		t.Errorf("Counters(Lightning Greaves, charge) = %d, want %d", got, want)
 	}
-	if got := g.Counters(g.tekuthal, engine.CounterKindIndestructible); got != 0 {
+	if got := g.Counters(g.tekuthal, model.CounterKindIndestructible); got != 0 {
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 0 until the ability resolves", got)
 	}
-	for _, color := range []engine.Color{engine.ColorColorless, engine.ColorBlue} {
+	for _, color := range []model.Color{model.ColorColorless, model.ColorBlue} {
 		if got := g.ManaInPool(1, color); got != 0 {
 			t.Errorf("ManaInPool(1, %v) = %d, want 0: {1}{U}{U} was paid", color, got)
 		}
@@ -179,21 +179,21 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 
 	passAll(g.Game)
 
-	if got := g.Counters(g.tekuthal, engine.CounterKindIndestructible); got != 1 {
+	if got := g.Counters(g.tekuthal, model.CounterKindIndestructible); got != 1 {
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 1", got)
 	}
-	if got, want := g.Counters(g.tekuthal, engine.CounterKindPlusOnePlusOne), 4; got != want {
+	if got, want := g.Counters(g.tekuthal, model.CounterKindPlusOnePlusOne), 4; got != want {
 		t.Errorf("Counters(Tekuthal, +1/+1) = %d, want %d: its own weren't removed", got, want)
 	}
 	untouched := []struct {
 		name string
-		id   engine.ObjectID
-		kind engine.CounterKind
+		id   model.ObjectID
+		kind model.CounterKind
 	}{
-		{"Island", island, engine.CounterKindCharge},
-		{"Glorious Anthem", anthem, engine.CounterKindCharge},
-		{"Boggart Brute", brute, engine.CounterKindMinusOneMinusOne},
-		{"player 2's Lightning Greaves", otherArtifact, engine.CounterKindCharge},
+		{"Island", island, model.CounterKindCharge},
+		{"Glorious Anthem", anthem, model.CounterKindCharge},
+		{"Boggart Brute", brute, model.CounterKindMinusOneMinusOne},
+		{"player 2's Lightning Greaves", otherArtifact, model.CounterKindCharge},
 	}
 	for _, tc := range untouched {
 		if got := g.Counters(tc.id, tc.kind); got != 4 {
@@ -210,11 +210,11 @@ func TestRule118_3_TekuthalsAbilityCantBeActivatedWithFewerThanThreeCountersToRe
 
 	var asked []engine.Choice
 	g := newTekuthalGame(t, removing(&asked))
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 1})
-	greaves := g.put(1, "Lightning Greaves", counters{engine.CounterKindCharge, 1})
-	engine.PutCounters(g.Game, g.tekuthal, engine.CounterKindPlusOnePlusOne, 3)
-	g.put(1, "Island", counters{engine.CounterKindCharge, 3})
-	g.put(0, "Boggart Brute", counters{engine.CounterKindMinusOneMinusOne, 3})
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 1})
+	greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 1})
+	engine.PutCounters(g.Game, g.tekuthal, model.CounterKindPlusOnePlusOne, 3)
+	g.put(1, "Island", counters{model.CounterKindCharge, 3})
+	g.put(0, "Boggart Brute", counters{model.CounterKindMinusOneMinusOne, 3})
 	g.addMana()
 	payable := func() bool {
 		for _, a := range g.Actions(1) {
@@ -236,17 +236,17 @@ func TestRule118_3_TekuthalsAbilityCantBeActivatedWithFewerThanThreeCountersToRe
 	if got := len(g.Stack()); got != 0 {
 		t.Errorf("len(Stack()) = %d, want 0", got)
 	}
-	if got := g.ManaInPool(1, engine.ColorBlue); got != 2 {
+	if got := g.ManaInPool(1, model.ColorBlue); got != 2 {
 		t.Errorf("ManaInPool(1, U) = %d, want 2: nothing was paid", got)
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne) + g.Counters(greaves, engine.CounterKindCharge); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne) + g.Counters(greaves, model.CounterKindCharge); got != 2 {
 		t.Errorf("counters on Grizzly Bears and Lightning Greaves = %d, want 2: nothing was removed", got)
 	}
 	if len(asked) != 0 {
 		t.Errorf("choices of the counters to remove = %d, want 0: there was nothing to choose", len(asked))
 	}
 
-	engine.PutCounters(g.Game, greaves, engine.CounterKindCharge, 1)
+	engine.PutCounters(g.Game, greaves, model.CounterKindCharge, 1)
 
 	if !payable() {
 		t.Errorf("Actions(1) says Tekuthal's ability can't be paid with 3 counters among the others")
@@ -261,8 +261,8 @@ func TestRule107_4f_TekuthalsPhyrexianManaIsPaidWithLifeAlongsideTheCounters(t *
 	t.Parallel()
 
 	g := newTekuthalGame(t, nil)
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
-	engine.AddMana(g.Game, 1, engine.ColorColorless)
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
+	engine.AddMana(g.Game, 1, model.ColorColorless)
 
 	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) with {1} and 40 life returned unexpected error: %v", err)
@@ -271,7 +271,7 @@ func TestRule107_4f_TekuthalsPhyrexianManaIsPaidWithLifeAlongsideTheCounters(t *
 	if got := g.Life(1); got != 36 {
 		t.Errorf("Life(1) = %d, want 36: two {U/P} were paid with 2 life each", got)
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 0 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 0", got)
 	}
 }
@@ -282,13 +282,13 @@ func TestRule118_3_TekuthalsAbilityCantBePaidWithCountersWithoutTheRestOfItsCost
 	t.Parallel()
 
 	g := newTekuthalGame(t, nil)
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
 
 	if err := g.ActivateAbility(1, g.tekuthal, tekuthalRemovesCounters, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("ActivateAbility(1, Tekuthal) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 3 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 3 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 3: nothing was paid", got)
 	}
 	if got := g.Life(1); got != 40 {
@@ -299,21 +299,21 @@ func TestRule118_3_TekuthalsAbilityCantBePaidWithCountersWithoutTheRestOfItsCost
 // tekuthalSpell is a spell player 0 casts at Tekuthal: its mana, and its targets for Tekuthal and a Colossal Dreadmaw.
 type tekuthalSpell struct {
 	name    string
-	mana    []engine.Color
-	targets func(tekuthal, dreadmaw engine.ObjectID) [][]engine.Target
+	mana    []model.Color
+	targets func(tekuthal, dreadmaw model.ObjectID) [][]model.Target
 }
 
 // assassinsTrophy is Assassin's Trophy, which destroys Tekuthal.
 func assassinsTrophy() tekuthalSpell {
-	return tekuthalSpell{name: "Assassin's Trophy", mana: []engine.Color{engine.ColorBlack, engine.ColorGreen}, targets: func(tekuthal, _ engine.ObjectID) [][]engine.Target {
-		return oneEach(engine.TargetObject(tekuthal))
+	return tekuthalSpell{name: "Assassin's Trophy", mana: []model.Color{model.ColorBlack, model.ColorGreen}, targets: func(tekuthal, _ model.ObjectID) [][]model.Target {
+		return oneEach(model.TargetObject(tekuthal))
 	}}
 }
 
 // infectiousBite is Infectious Bite, which has Colossal Dreadmaw deal 6 damage to Tekuthal.
 func infectiousBite() tekuthalSpell {
-	return tekuthalSpell{name: "Infectious Bite", mana: []engine.Color{engine.ColorGreen, engine.ColorGreen}, targets: func(tekuthal, dreadmaw engine.ObjectID) [][]engine.Target {
-		return oneEach(engine.TargetObject(dreadmaw), engine.TargetObject(tekuthal))
+	return tekuthalSpell{name: "Infectious Bite", mana: []model.Color{model.ColorGreen, model.ColorGreen}, targets: func(tekuthal, dreadmaw model.ObjectID) [][]model.Target {
+		return oneEach(model.TargetObject(dreadmaw), model.TargetObject(tekuthal))
 	}}
 }
 
@@ -322,7 +322,7 @@ func controlsTekuthalAfter(t *testing.T, spell tekuthalSpell, activated bool) bo
 	t.Helper()
 
 	g := newTekuthalGame(t, nil)
-	g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
+	g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
 	dreadmaw := engine.PutOntoBattlefield(g.Game, 0, "Colossal Dreadmaw")
 	if activated {
 		if err := g.activate(); err != nil {
@@ -380,21 +380,21 @@ func TestRule613_7c_TekuthalLosesItsIndestructibleCounterKeywordToLaterHumility(
 	t.Parallel()
 
 	g := newTekuthalGame(t, nil)
-	g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
+	g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
 	if err := g.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
 	passAll(g.Game)
-	if !engine.HasKeyword(g.Game, g.tekuthal, engine.KeywordIndestructible) {
+	if !engine.HasKeyword(g.Game, g.tekuthal, model.KeywordIndestructible) {
 		t.Fatalf("Tekuthal isn't indestructible after its ability resolved")
 	}
 
 	engine.PutOntoBattlefield(g.Game, 0, "Humility")
 
-	if engine.HasKeyword(g.Game, g.tekuthal, engine.KeywordIndestructible) {
+	if engine.HasKeyword(g.Game, g.tekuthal, model.KeywordIndestructible) {
 		t.Errorf("Tekuthal is indestructible with Humility, which entered after the counter was put")
 	}
-	if got := g.Counters(g.tekuthal, engine.CounterKindIndestructible); got != 1 {
+	if got := g.Counters(g.tekuthal, model.CounterKindIndestructible); got != 1 {
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 1: the counter stays", got)
 	}
 	g.addMana()
@@ -409,7 +409,7 @@ func TestRule122_6_RemovingCountersAsACostIsNotPutting(t *testing.T) {
 	t.Parallel()
 
 	g := newTekuthalGame(t, nil)
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 5})
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 5})
 	g.put(1, vorinclex)
 
 	if err := g.activate(); err != nil {
@@ -417,10 +417,10 @@ func TestRule122_6_RemovingCountersAsACostIsNotPutting(t *testing.T) {
 	}
 	passAll(g.Game)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2: three were removed", got)
 	}
-	if got := g.Counters(g.tekuthal, engine.CounterKindIndestructible); got != 2 {
+	if got := g.Counters(g.tekuthal, model.CounterKindIndestructible); got != 2 {
 		t.Errorf("Counters(Tekuthal, indestructible) = %d, want 2: Vorinclex doubled the ones put", got)
 	}
 }
@@ -430,16 +430,16 @@ func TestRule122_6_RemovingCountersAsACostIsNotPutting(t *testing.T) {
 func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
-	setUp := func(t *testing.T, chooser engine.Chooser) (tekuthalGame, engine.ObjectID, engine.ObjectID) {
+	setUp := func(t *testing.T, chooser engine.Chooser) (tekuthalGame, model.ObjectID, model.ObjectID) {
 		t.Helper()
 
 		g := newTekuthalGame(t, chooser)
-		bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 3})
-		greaves := g.put(1, "Lightning Greaves", counters{engine.CounterKindCharge, 2})
+		bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
+		greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 2})
 		return g, bears, greaves
 	}
 	var asked []engine.Choice
-	atOnce, _, _ := setUp(t, removing(&asked, removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", engine.CounterKindCharge}))
+	atOnce, _, _ := setUp(t, removing(&asked, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}))
 	if err := atOnce.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
@@ -461,10 +461,10 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	}
 	choose := func(removals ...removal) []int { return counterIndexes(g.Game, c, removals...) }
 	clone, other := g.Clone(), g.Clone()
-	same := choose(removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", engine.CounterKindCharge})
+	same := choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge})
 	mustAnswer(t, g.Game, same...)
 	mustAnswer(t, clone, same...)
-	mustAnswer(t, other, choose(removal{"Grizzly Bears", engine.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", engine.CounterKindCharge}, removal{"Lightning Greaves", engine.CounterKindCharge})...)
+	mustAnswer(t, other, choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}, removal{"Lightning Greaves", model.CounterKindCharge})...)
 
 	if got, want := g.Game.Fingerprint(), atOnce.Game.Fingerprint(); got != want {
 		t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
@@ -475,10 +475,10 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	if got, notWant := other.Fingerprint(), g.Game.Fingerprint(); got == notWant {
 		t.Errorf("clone given another answer came to the same:\n%s", got)
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 1", got)
 	}
-	if got := g.Counters(greaves, engine.CounterKindCharge); got != 1 {
+	if got := g.Counters(greaves, model.CounterKindCharge); got != 1 {
 		t.Errorf("Counters(Lightning Greaves, charge) = %d, want 1", got)
 	}
 }
@@ -491,9 +491,9 @@ func TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsCo
 
 	var asked []engine.Choice
 	g := newTekuthalGame(t, removing(&asked))
-	bears := g.put(1, "Grizzly Bears", counters{engine.CounterKindPlusOnePlusOne, 1})
-	mine := g.put(1, vraska, counters{engine.CounterKindLoyalty, 3})
-	theirs := g.put(0, vraska, counters{engine.CounterKindLoyalty, 4})
+	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 1})
+	mine := g.put(1, vraska, counters{model.CounterKindLoyalty, 3})
+	theirs := g.put(0, vraska, counters{model.CounterKindLoyalty, 4})
 
 	if err := g.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
@@ -504,17 +504,17 @@ func TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsCo
 	}
 	c := asked[0]
 	for name, want := range map[string]struct {
-		id engine.ObjectID
+		id model.ObjectID
 		n  int
 	}{"Grizzly Bears": {bears, 1}, "the Vraska player 1 controls": {mine, 3}, "the Vraska player 0 controls": {theirs, 0}} {
 		if got := optionsOn(c, want.id); got != want.n {
 			t.Errorf("options on %s = %d, want %d", name, got, want.n)
 		}
 	}
-	if got := g.Counters(mine, engine.CounterKindLoyalty) + g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(mine, model.CounterKindLoyalty) + g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("counters left on player 1's Vraska and Grizzly Bears = %d, want 1: three were removed as the cost", got)
 	}
-	if got := g.Counters(theirs, engine.CounterKindLoyalty); got != 4 {
+	if got := g.Counters(theirs, model.CounterKindLoyalty); got != 4 {
 		t.Errorf("loyalty counters on player 0's Vraska = %d, want 4", got)
 	}
 }
@@ -546,24 +546,24 @@ func TestRule611_2b_CountersRemovedAtOnceEndNoEffectInBetween(t *testing.T) {
 	g, ids := newNamedCostGame(t, []*model.OracleCard{oldManOfTheSea()}, "Old Man of the Sea", tekuthal, "Lightning Greaves")
 	oldMan, greaves := ids[0], ids[2]
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, oldMan, engine.CounterKindPlusOnePlusOne, 1)
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
-	engine.PutCounters(g, greaves, engine.CounterKindCharge, 1)
-	if err := g.ActivateAbility(0, oldMan, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	engine.PutCounters(g, oldMan, model.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, greaves, model.CounterKindCharge, 1)
+	if err := g.ActivateAbility(0, oldMan, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Old Man of the Sea) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
 	if !controls(g, 0, bears) {
 		t.Fatal("player 0 doesn't control Grizzly Bears, want them taken by Old Man of the Sea")
 	}
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 
 	if err := g.ActivateAbility(0, ids[1], tekuthalRemovesCounters, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Tekuthal) returned unexpected error: %v", err)
 	}
 
-	for _, id := range []engine.ObjectID{oldMan, bears} {
-		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 0 {
+	for _, id := range []model.ObjectID{oldMan, bears} {
+		if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 0 {
 			t.Errorf("Counters(%s, +1/+1) = %d, want 0", g.Name(id), got)
 		}
 	}

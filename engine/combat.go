@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/combat"
+	"mtg-engine/model"
 )
 
 // The errors of a declaration of attackers or blockers, as [combat] returns them.
@@ -43,26 +44,28 @@ func (g *Game) DamageStep() DamageStep { return g.combat.DamageStep((*combatPort
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
 // An empty declaration attacks with nothing. The active player then receives priority (508.2).
-func (g *Game) DeclareAttackers(p PlayerID, attacks []Attack) error {
+func (g *Game) DeclareAttackers(p model.PlayerID, attacks []Attack) error {
 	attacks = slices.Clone(attacks)
 	return g.act(func(g *Game) error { return g.combat.DeclareAttackers((*combatPort)(g), p, attacks) })
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
 // untapped (508.1a) and not summoning sick (302.6, 702.10b). A creature they gained control of this turn is summoning sick unless it has haste.
-func (g *Game) CanAttack(id ObjectID) bool {
+func (g *Game) CanAttack(id model.ObjectID) bool {
 	return g.combat.CanDeclareAsAttacker((*combatPort)(g), id)
 }
 
 // BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1), none at another time: each an untapped creature they control
 // on a creature attacking them or a planeswalker they control that the rules in force let it block (509.1a-b), in the order of the attacks, then of the permanents as they entered the battlefield.
 // Each is legal alone; a declaration of several must still block with each creature once and give each attacker as many blockers as it needs (509.1a, 702.111b).
-func (g *Game) BlockOptions(p PlayerID) []Block { return g.combat.BlockOptions((*combatPort)(g), p) }
+func (g *Game) BlockOptions(p model.PlayerID) []Block {
+	return g.combat.BlockOptions((*combatPort)(g), p)
+}
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
-func (g *Game) DeclareBlockers(p PlayerID, blocks []Block) error {
+func (g *Game) DeclareBlockers(p model.PlayerID, blocks []Block) error {
 	blocks = slices.Clone(blocks)
 	return g.act(func(g *Game) error { return g.combat.DeclareBlockers((*combatPort)(g), p, blocks) })
 }

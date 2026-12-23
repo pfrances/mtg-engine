@@ -22,10 +22,10 @@ func proliferatingEverything() engine.Chooser {
 }
 
 // vraskaMana is the mana that pays Vraska, Betrayal's Sting's {4}{B}{B/P}, with the {B/P} paid with {B} if black is true, and with 2 life otherwise.
-func vraskaMana(black bool) []engine.Color {
-	mana := []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorBlack}
+func vraskaMana(black bool) []model.Color {
+	mana := []model.Color{model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlack}
 	if black {
-		mana = append(mana, engine.ColorBlack)
+		mana = append(mana, model.ColorBlack)
 	}
 	return mana
 }
@@ -53,7 +53,7 @@ func TestRule702_150a_VraskaEntersWithTwoFewerLoyaltyCountersIfLifeWasPaidForIts
 
 			walker := castWalker(t, g, 1, vraska, vraskaMana(tc.black)...)
 
-			if got := g.Counters(walker, engine.CounterKindLoyalty); got != tc.wantLoyalty {
+			if got := g.Counters(walker, model.CounterKindLoyalty); got != tc.wantLoyalty {
 				t.Errorf("loyalty counters on Vraska = %d, want %d", got, tc.wantLoyalty)
 			}
 			if got := g.Life(1); got != tc.wantLife {
@@ -76,7 +76,7 @@ func TestRule606_4_VraskasZeroAbilityDrawsLosesLifeAndProliferates(t *testing.T)
 	if err := g.ActivateAbility(1, walker, vraskaZero, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(1, Vraska, 0) returned unexpected error: %v", err)
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != vraskaLoyalty {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != vraskaLoyalty {
 		t.Errorf("loyalty counters on Vraska after activating its 0 = %d, want %d: it costs none", got, vraskaLoyalty)
 	}
 	resolveStack(t, g)
@@ -87,7 +87,7 @@ func TestRule606_4_VraskasZeroAbilityDrawsLosesLifeAndProliferates(t *testing.T)
 	if got := g.Life(1); got != 39 {
 		t.Errorf("Life(1) = %d, want 39", got)
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != vraskaLoyalty+1 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != vraskaLoyalty+1 {
 		t.Errorf("loyalty counters on Vraska after proliferating = %d, want %d", got, vraskaLoyalty+1)
 	}
 	if got := g.PoisonCounters(3); got != 2 {
@@ -117,7 +117,7 @@ func TestRule606_4_VraskasMinusNineGivesTheTargetPlayerPoisonCountersUpToNine(t 
 			walker := putWalker(g, 1, vraska, 10)
 			engine.GivePoisonCounters(g, 2, tc.poison)
 
-			if err := g.ActivateAbility(1, walker, vraskaMinusNine, engine.CastChoices{Targets: oneEach(engine.TargetPlayer(2))}); err != nil {
+			if err := g.ActivateAbility(1, walker, vraskaMinusNine, engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}); err != nil {
 				t.Fatalf("ActivateAbility(1, Vraska, -9) returned unexpected error: %v", err)
 			}
 			resolveStack(t, g)
@@ -125,7 +125,7 @@ func TestRule606_4_VraskasMinusNineGivesTheTargetPlayerPoisonCountersUpToNine(t 
 			if got := g.PoisonCounters(2); got != tc.want {
 				t.Errorf("PoisonCounters(2) with %d to start = %d, want %d", tc.poison, got, tc.want)
 			}
-			if got := g.Counters(walker, engine.CounterKindLoyalty); got != 1 {
+			if got := g.Counters(walker, model.CounterKindLoyalty); got != 1 {
 				t.Errorf("loyalty counters on Vraska = %d, want 1", got)
 			}
 		})
@@ -140,25 +140,25 @@ func TestRule613_1d_VraskasMinusTwoMakesTheCreatureATreasureArtifactThatLostItsO
 	g := newPlayerGame(t, 1, nil)
 	walker, bears := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(1, Vraska, -2) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 
-	if !engine.HasType(g, bears, engine.CardTypeArtifact) || engine.HasType(g, bears, engine.CardTypeCreature) {
-		t.Errorf("Grizzly Bears is a creature = %t, an artifact = %t, want an artifact that isn't a creature", engine.HasType(g, bears, engine.CardTypeCreature), engine.HasType(g, bears, engine.CardTypeArtifact))
+	if !engine.HasType(g, bears, model.CardTypeArtifact) || engine.HasType(g, bears, model.CardTypeCreature) {
+		t.Errorf("Grizzly Bears is a creature = %t, an artifact = %t, want an artifact that isn't a creature", engine.HasType(g, bears, model.CardTypeCreature), engine.HasType(g, bears, model.CardTypeArtifact))
 	}
 	if !engine.HasSubtype(g, bears, "Treasure") || engine.HasSubtype(g, bears, "Bear") {
 		t.Errorf("Grizzly Bears is a Treasure = %t, a Bear = %t, want a Treasure and no longer a Bear", engine.HasSubtype(g, bears, "Treasure"), engine.HasSubtype(g, bears, "Bear"))
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != vraskaLoyalty-2 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != vraskaLoyalty-2 {
 		t.Errorf("loyalty counters on Vraska = %d, want %d", got, vraskaLoyalty-2)
 	}
-	if err := g.TapForMana(0, bears, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+	if err := g.TapForMana(0, bears, engine.ManaChoice{Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(0, Grizzly Bears, red) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, engine.ColorRed); got != 1 {
+	if got := g.ManaInPool(0, model.ColorRed); got != 1 {
 		t.Errorf("red mana in player 0's pool = %d, want 1", got)
 	}
 	if controls(g, 0, bears) {
@@ -174,18 +174,18 @@ func TestRule613_1f_VraskasMinusTwoMakesTheCreatureLoseItsAbilities(t *testing.T
 	g := newPlayerGame(t, 1, nil)
 	walker, dominus := putWalker(g, 1, vraska, vraskaLoyalty), engine.PutOntoBattlefield(g, 0, tekuthal)
 
-	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(engine.TargetObject(dominus))}); err != nil {
+	if err := g.ActivateAbility(1, walker, vraskaMinusTwo, engine.CastChoices{Targets: oneEach(model.TargetObject(dominus))}); err != nil {
 		t.Fatalf("ActivateAbility(1, Vraska, -2) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
 
-	if engine.HasKeyword(g, dominus, engine.KeywordFlying) {
+	if engine.HasKeyword(g, dominus, model.KeywordFlying) {
 		t.Errorf("Tekuthal has flying, want it lost with all its abilities")
 	}
 	if !engine.ObjectAsSeen(g, dominus).Supertypes.Has(model.SupertypeLegendary) {
 		t.Errorf("Tekuthal isn't legendary, want its supertype kept: it loses card types, not supertypes")
 	}
-	if engine.HasType(g, dominus, engine.CardTypeCreature) {
+	if engine.HasType(g, dominus, model.CardTypeCreature) {
 		t.Errorf("Tekuthal is still a creature, want it a Treasure artifact")
 	}
 }

@@ -31,7 +31,7 @@ func cascadeInto(t *testing.T, g *engine.Game, card string) {
 	t.Helper()
 
 	engine.PutOnTopOfLibrary(g, 0, card)
-	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, engine.ColorRed, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, bloodbraid, engine.CastChoices{}, model.ColorRed, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	passAll(g)
 }
 
@@ -107,7 +107,7 @@ func TestRule608_2d_AnOptionalCostOfASpellCastAsAnotherResolvesIsOfferedForTreas
 	g := resolvingCast(t, nil, nil, treasureName, treasureName)
 	engine.PutOnTopOfLibrary(g, 0, "Rout")
 	mustCastWith(t, g, 0, "Trumpeting Carnosaur", engine.CastChoices{},
-		engine.ColorRed, engine.ColorRed, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+		model.ColorRed, model.ColorRed, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	passAll(g) // Trumpeting Carnosaur resolves
 	passAll(g) // its discover trigger resolves
 
@@ -234,7 +234,7 @@ func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasS
 	if got := treasures(g); got != 0 {
 		t.Errorf("player 0 controls %d Treasures, want 0: it stays sacrificed", got)
 	}
-	if got, want := manaInPool(g), (engine.Mana{engine.ColorWhite: 1, engine.ColorGreen: 1}); got != want {
+	if got, want := manaInPool(g), (model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 	tapped := 0
@@ -259,7 +259,7 @@ func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesReversesItsManaAbilities(t *t
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid}) {
 		t.Fatalf("Stack() = %q, want only Bloodbraid Elf", got)
 	}
-	if got := manaInPool(g); got != (engine.Mana{}) {
+	if got := manaInPool(g); got != (model.Mana{}) {
 		t.Errorf("player 0's mana pool = %v, want empty", got)
 	}
 	for _, id := range g.Permanents(0) {

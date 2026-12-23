@@ -83,10 +83,10 @@ func TestRule611_2a_ExiledCardsMayBePlayedUntilTheEndOfYourNextTurn(t *testing.T
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Light Up the Stage")[0], engine.CastChoices{}, R, R, R)
 	mustResolveStack(t, g)
 	wantLandPlays(t, g, "Mountain", model.FormNormal) // this turn
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantLandPlays(t, g, "Mountain", model.FormNormal) // the next turn
 	wantLandPlays(t, g, "Forest", model.FormNormal)
-	mustPassUntil(t, g, 9, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 9, model.StepPrecombatMain)
 	wantLandPlays(t, g, "Mountain") // the turn after: the effect has ended
 	wantLandPlays(t, g, "Forest")
 }
@@ -182,7 +182,7 @@ func TestRule716_3d_TheLandOfAnAdventureIsPlayedFromExile(t *testing.T) {
 		t.Errorf("PlayLand(0, Midgar) after an Island = %v, want %v (305.2)", err, engine.ErrLandAlreadyPlayed)
 	}
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if _, err := g.PlayLand(1, midgar); !errors.Is(err, engine.ErrNoPermissionToPlay) {
 		t.Errorf("PlayLand(1, player 0's Midgar) = %v, want %v", err, engine.ErrNoPermissionToPlay)
 	}
@@ -193,12 +193,12 @@ func TestRule716_3d_TheLandOfAnAdventureIsPlayedFromExile(t *testing.T) {
 	}
 	mustPassToPlayer(t, g, 1) // the rounds of passes below start with the active player
 
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain) // player 0's next turn
+	mustPassUntil(t, g, 5, model.StepPrecombatMain) // player 0's next turn
 	wantLandPlays(t, g, "Midgar, City of Mako", model.FormNormal)
 	wantOffers(t, g, "Midgar, City of Mako") // neither as the Adventure nor, as it is a land, as a spell (305.9)
-	engine.AddMana(g, 0, engine.ColorBlack)
-	engine.AddMana(g, 0, engine.ColorBlack)
-	engine.AddMana(g, 0, engine.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
+	engine.AddMana(g, 0, model.ColorBlack)
 	if err := g.CastSpell(0, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}); !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Reactor Raid from exile) = %v, want %v", err, engine.ErrNoPermission)
 	}
@@ -228,7 +228,7 @@ func TestRule716_3d_ALandExiledAgainIsNoLongerTheOneOfTheAdventure(t *testing.T)
 		t.Fatalf("PlayLand(0, Midgar from exile) returned unexpected error: %v", err)
 	}
 	engine.ExilePermanent(g, land)
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 
 	wantLandPlays(t, g, "Midgar, City of Mako")
 	if _, err := g.PlayLand(0, lastIn(g.Exile())); !errors.Is(err, engine.ErrNoPermissionToPlay) {
@@ -248,15 +248,15 @@ func TestRule716_3d_TheControllerOfAnAdventurePlaysItsLandWhoeverOwnsIt(t *testi
 	if got, want := names(g, g.Exile()), []string{"Midgar, City of Mako"}; !slices.Equal(got, want) {
 		t.Fatalf("Exile() = %q, want %q", got, want)
 	}
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	wantLandPlays(t, g, "Midgar, City of Mako") // Grenzo's permission is to cast it
 	midgar := mustExileAfterReactorRaid(t, g, 0, g.Exile()[0])
 
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if _, err := g.PlayLand(1, midgar); !errors.Is(err, engine.ErrNoPermissionToPlay) {
 		t.Errorf("PlayLand(1, their own Midgar) = %v, want %v", err, engine.ErrNoPermissionToPlay)
 	}
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	wantLandPlays(t, g, "Midgar, City of Mako", model.FormNormal)
 	land, err := g.PlayLand(0, midgar)
 	if err != nil {
@@ -268,10 +268,10 @@ func TestRule716_3d_TheControllerOfAnAdventurePlaysItsLandWhoeverOwnsIt(t *testi
 }
 
 // mustExileAfterReactorRaid has the player cast Midgar, City of Mako from where it is as its Adventure, Reactor Raid, which resolves, and returns the card it is in exile.
-func mustExileAfterReactorRaid(t *testing.T, g *engine.Game, p engine.PlayerID, midgar engine.ObjectID) engine.ObjectID {
+func mustExileAfterReactorRaid(t *testing.T, g *engine.Game, p model.PlayerID, midgar model.ObjectID) model.ObjectID {
 	t.Helper()
 
-	b := engine.ColorBlack
+	b := model.ColorBlack
 	mustCastID(t, g, p, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}, b, b, b)
 	if got := g.Name(lastIn(g.Stack())); got != "Reactor Raid" {
 		t.Fatalf("on the stack: %q, want Reactor Raid", got)

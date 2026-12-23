@@ -21,16 +21,16 @@ func TestRule701_34a_TekuthalMakesItsControllerProliferateTwice(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, tekuthal)
 	engine.PutOntoBattlefield(g, 0, "Ezuri, Stalker of Spheres")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	engine.GivePoisonCounters(g, 1, 1)
-	mustPassUntil(t, g, 1, engine.StepEnd)
+	mustPassUntil(t, g, 1, model.StepEnd)
 	hand := len(g.Hand(0))
 
 	passAll(g) // Atraxa's ability proliferates, twice
 	passAll(g) // Ezuri's first ability
 	passAll(g) // its second
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 3 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 3 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 3", got)
 	}
 	if got := g.PoisonCounters(1); got != 3 {
@@ -46,7 +46,7 @@ func TestRule701_34a_TekuthalMakesItsControllerProliferateTwice(t *testing.T) {
 func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *testing.T) {
 	t.Parallel()
 
-	var original engine.ObjectID
+	var original model.ObjectID
 	var asked []engine.Choice
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		switch c.Purpose.Action { //nolint:exhaustive // the other choices are DefaultChooser's
@@ -61,18 +61,18 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 	engine.PutOntoBattlefield(g, 1, atraxa)
 	original = engine.PutOntoBattlefield(g, 1, tekuthal)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustCastWithFloatingMana(t, g, 1, chameleon, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustCastWithFloatingMana(t, g, 1, chameleon, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepEnd)
+	mustPassUntil(t, g, 2, model.StepEnd)
 
 	passAll(g) // Atraxa's ability proliferates, four times
 
 	if len(asked) != 1 || asked[0].Player != 1 || len(asked[0].Options) != 2 {
 		t.Fatalf("replacement choices = %+v, want one between two, made by player 1", asked)
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 5 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 5 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 5", got)
 	}
 }
@@ -96,14 +96,14 @@ func TestRule701_34a_EachProliferatingMakesItsOwnChoices(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 0, tekuthal)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
 	if len(offered) != 2 {
 		t.Fatalf("proliferate choices = %d, want 2", len(offered))
 	}
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
 	}
 }
@@ -116,11 +116,11 @@ func TestRule614_1a_AnOpponentsTekuthalDoesNotChangeProliferating(t *testing.T) 
 	engine.PutOntoBattlefield(g, 0, atraxa)
 	engine.PutOntoBattlefield(g, 1, tekuthal)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
 	}
 }
@@ -134,12 +134,12 @@ func TestRule701_34a_TekuthalAndVorinclexTogether(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, tekuthal)
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	engine.GivePoisonCounters(g, 1, 1)
 
 	mustProliferateWithAtraxa(t, g)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 5 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 5 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 5", got)
 	}
 	if got := g.PoisonCounters(1); got != 5 {

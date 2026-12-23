@@ -15,17 +15,17 @@ func TestRule103_4_StartingLifeDependsOnTheFormat(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		format  engine.Format
+		format  model.Format
 		players int
 		want    int
 	}{
-		{format: engine.FormatNoCommander, players: 2, want: 20},
-		{format: engine.FormatNoCommander, players: 4, want: 20},
-		{format: engine.FormatCommander, players: 2, want: 40},
-		{format: engine.FormatCommander, players: 4, want: 40},
-		{format: engine.FormatBrawl, players: 2, want: 25},
-		{format: engine.FormatBrawl, players: 3, want: 30},
-		{format: engine.FormatBrawl, players: 4, want: 30},
+		{format: model.FormatNoCommander, players: 2, want: 20},
+		{format: model.FormatNoCommander, players: 4, want: 20},
+		{format: model.FormatCommander, players: 2, want: 40},
+		{format: model.FormatCommander, players: 4, want: 40},
+		{format: model.FormatBrawl, players: 2, want: 25},
+		{format: model.FormatBrawl, players: 3, want: 30},
+		{format: model.FormatBrawl, players: 4, want: 30},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("format_%d_players_%d", tc.format, tc.players), func(t *testing.T) {
@@ -34,7 +34,7 @@ func TestRule103_4_StartingLifeDependsOnTheFormat(t *testing.T) {
 			cfg, decks := formatConfig(tc.format, tc.players)
 			g := mustNewGameFrom(t, cfg, decks)
 
-			for p := range engine.PlayerID(tc.players) {
+			for p := range model.PlayerID(tc.players) {
 				if got := g.Life(p); got != tc.want {
 					t.Errorf("Life(%d) at the start of a %d-player game of format %d = %d, want %d", p, tc.players, tc.format, got, tc.want)
 				}
@@ -48,11 +48,11 @@ func TestRule704_6c_OnlyACommanderGameHasCommanderDamage(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		format   engine.Format
+		format   model.Format
 		wantLost bool
 	}{
-		{format: engine.FormatCommander, wantLost: true},
-		{format: engine.FormatBrawl, wantLost: false},
+		{format: model.FormatCommander, wantLost: true},
+		{format: model.FormatBrawl, wantLost: false},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("format_%d", tc.format), func(t *testing.T) {
@@ -76,9 +76,9 @@ func TestRule704_6c_ACommanderDamageIsIgnoredInAGameWithoutCommanders(t *testing
 	t.Parallel()
 
 	legendary := model.Permanent(model.CopiableValues{
-		Name: "Legend", Types: engine.NewTypeSet(engine.CardTypeCreature), Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Power: 1, Toughness: 1,
+		Name: "Legend", Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Power: 1, Toughness: 1,
 	})
-	cfg, decks := formatConfig(engine.FormatNoCommander, 2)
+	cfg, decks := formatConfig(model.FormatNoCommander, 2)
 	cfg.Catalog = mustCatalog(t, legendary)
 	g := mustNewGameFrom(t, cfg, decks)
 	engine.PutCommanderInCommandZone(g, 0, legendary)
@@ -96,16 +96,16 @@ func TestRule103_8_TheDrawIsSkippedOnlyInATwoPlayerGame(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		format  engine.Format
+		format  model.Format
 		players int
 		want    int
 	}{
-		{format: engine.FormatNoCommander, players: 2, want: 0},
-		{format: engine.FormatCommander, players: 2, want: 0},
-		{format: engine.FormatBrawl, players: 2, want: 0},
-		{format: engine.FormatNoCommander, players: 3, want: 1},
-		{format: engine.FormatCommander, players: 3, want: 1},
-		{format: engine.FormatBrawl, players: 3, want: 1},
+		{format: model.FormatNoCommander, players: 2, want: 0},
+		{format: model.FormatCommander, players: 2, want: 0},
+		{format: model.FormatBrawl, players: 2, want: 0},
+		{format: model.FormatNoCommander, players: 3, want: 1},
+		{format: model.FormatCommander, players: 3, want: 1},
+		{format: model.FormatBrawl, players: 3, want: 1},
 	}
 	for _, tc := range tests {
 		t.Run(fmt.Sprintf("format_%d_players_%d", tc.format, tc.players), func(t *testing.T) {
@@ -118,7 +118,7 @@ func TestRule103_8_TheDrawIsSkippedOnlyInATwoPlayerGame(t *testing.T) {
 			g := mustNewGameFrom(t, cfg, decks)
 			before := len(g.Hand(0))
 
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 			if got := len(g.Hand(0)) - before; got != tc.want {
 				t.Errorf("cards the starting player drew on turn 1 of a %d-player game of format %d = %d, want %d", tc.players, tc.format, got, tc.want)
@@ -141,7 +141,7 @@ func TestNewGameChecksTheFormat(t *testing.T) {
 	}{
 		{name: "no_format", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = 0 }, wantErr: engine.ErrNoFormat},
 		{name: "unknown_format", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = 99 }, wantErr: engine.ErrNoFormat},
-		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = engine.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
+		{name: "commander_in_a_game_without_commanders", mutate: func(c *engine.Config, _ []engine.Deck) { c.Format = model.FormatNoCommander }, wantErr: engine.ErrCommandersNotAllowed},
 		{name: "commander_game_without_a_commander", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = nil }, wantErr: engine.ErrWrongCommanderCount, wantRule: "903.3"},
 		{name: "a_commander_that_cant_be_one", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = []string{"Sol Ring"} }, wantErr: engine.ErrCantBeCommander, wantRule: "903.3"},
 		{name: "a_pair_that_cant_pair", mutate: func(_ *engine.Config, decks []engine.Deck) { decks[1].Commanders = []string{thalia, karador} }, wantErr: engine.ErrCommandersCantPair, wantRule: "702.124a"},
@@ -150,7 +150,7 @@ func TestNewGameChecksTheFormat(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg, decks := formatConfig(engine.FormatCommander, 2)
+			cfg, decks := formatConfig(model.FormatCommander, 2)
 			cfg.Catalog = mustCatalog(t)
 			tc.mutate(&cfg, decks)
 

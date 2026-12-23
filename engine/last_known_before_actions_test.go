@@ -15,8 +15,8 @@ func TestRule704_8_CountersAreKnownAsBeforeThePairsAreRemoved(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
-	engine.PutCounters(g, bears, engine.CounterKindMinusOneMinusOne, 3)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 3)
 	engine.PerformStateBasedActions(g)
 
 	if plus, minus := counterPair(g, bears); plus != 1 || minus != 3 {
@@ -31,8 +31,8 @@ func TestRule704_8_CountersOfWhatLeavesWithItsOwnerAreKnownAsBeforeThePairsAreRe
 
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	engine.PutCounters(g, giant, engine.CounterKindPlusOnePlusOne, 1)
-	engine.PutCounters(g, giant, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, giant, model.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, giant, model.CounterKindMinusOneMinusOne, 1)
 	engine.SetLife(g, 1, 0)
 	engine.PerformStateBasedActions(g)
 
@@ -48,8 +48,8 @@ func TestRule704_3_WhatIsExiledAsItsControllerLosesHasHadItsCounterPairsRemoved(
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefieldOwnedBy(g, 3, 1, "Grizzly Bears")
-	engine.PutCounters(g, bears, engine.CounterKindPlusOnePlusOne, 1)
-	engine.PutCounters(g, bears, engine.CounterKindMinusOneMinusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 1)
 	engine.SetLife(g, 1, 0)
 	engine.PerformStateBasedActions(g)
 
@@ -62,7 +62,7 @@ func TestRule704_3_WhatIsExiledAsItsControllerLosesHasHadItsCounterPairsRemoved(
 }
 
 // counterPair returns the +1/+1 and -1/-1 counters of the object, as it last existed if it has left.
-func counterPair(g *engine.Game, id engine.ObjectID) (plus, minus int) {
+func counterPair(g *engine.Game, id model.ObjectID) (plus, minus int) {
 	o, _ := g.Object(id)
 	return o.Counters.Of(model.CounterKindPlusOnePlusOne), o.Counters.Of(model.CounterKindMinusOneMinusOne)
 }
@@ -111,7 +111,7 @@ func TestRule704_8_WhatLeavesWithItsOwnerIsKnownAsBeforeACreatureDies(t *testing
 	g := mustNewGameInMainPhase(t)
 	kudo := engine.PutOntoBattlefield(g, 1, "Kudo, King Among Bears")
 	giant := engine.PutOntoBattlefield(g, 3, "Hill Giant")
-	engine.PutCounters(g, kudo, engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, kudo, model.CounterKindMinusOneMinusOne, 2)
 	engine.SetLife(g, 2, 0)
 	engine.SetLife(g, 3, 0)
 	engine.PerformStateBasedActions(g)
@@ -125,15 +125,15 @@ func TestRule704_8_WhatLeavesWithItsOwnerIsKnownAsBeforeACreatureDies(t *testing
 func TestRule800_4a_WhatPlayersWhoLoseAtOnceOwnLeavesWithThemBeforeAnyIsExiled(t *testing.T) {
 	t.Parallel()
 
-	for name, taken := range map[string]func(t *testing.T, g *engine.Game) engine.ObjectID{
-		"control_magic": func(t *testing.T, g *engine.Game) engine.ObjectID {
+	for name, taken := range map[string]func(t *testing.T, g *engine.Game) model.ObjectID{
+		"control_magic": func(t *testing.T, g *engine.Game) model.ObjectID {
 			t.Helper()
 
 			bears := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 			mustAttach(t, g, engine.PutOntoBattlefield(g, 1, "Control Magic"), bears)
 			return bears
 		},
-		"entered_under_their_control": func(t *testing.T, g *engine.Game) engine.ObjectID {
+		"entered_under_their_control": func(t *testing.T, g *engine.Game) model.ObjectID {
 			t.Helper()
 
 			return engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
@@ -173,7 +173,7 @@ func TestRule704_8_AnEquipmentUnattachedAsItsHostLeavesSeesItLeave(t *testing.T)
 	t.Parallel()
 
 	for name, test := range map[string]struct {
-		host  engine.PlayerID
+		host  model.PlayerID
 		leave func(g *engine.Game)
 	}{
 		"legend_rule": {host: 0, leave: func(g *engine.Game) { engine.PutOntoBattlefield(g, 0, tobias) }},
@@ -182,7 +182,7 @@ func TestRule704_8_AnEquipmentUnattachedAsItsHostLeavesSeesItLeave(t *testing.T)
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var host engine.ObjectID
+			var host model.ObjectID
 			g := mustNewGameInMainPhaseWith(t, keepingOtherThan(&host))
 			host = engine.PutOntoBattlefield(g, test.host, tobias)
 			watcher := engine.PutCardOntoBattlefield(g, 0, departureWatcher("Departure Watcher"))
@@ -208,7 +208,7 @@ func TestRule704_8_AnEquipmentUnattachedAsItsHostLeavesSeesItLeave(t *testing.T)
 func TestRule704_8_AnEquipmentLeavingAsItBecomesUnattachedIsKnownAttached(t *testing.T) {
 	t.Parallel()
 
-	var gone engine.ObjectID
+	var gone model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepingOtherThan(&gone))
 	host := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	gone = engine.PutCardOntoBattlefield(g, 0, departureWatcher("Departure Watcher"))
@@ -231,7 +231,7 @@ func departureWatcher(name string) *model.OracleCard {
 }
 
 // keepingOtherThan returns a chooser that keeps, under the legend rule, a permanent other than the one of the ID.
-func keepingOtherThan(gone *engine.ObjectID) engine.Chooser {
+func keepingOtherThan(gone *model.ObjectID) engine.Chooser {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionKeepLegendary {
 			return nil
@@ -241,7 +241,7 @@ func keepingOtherThan(gone *engine.ObjectID) engine.Chooser {
 }
 
 // noLongerACreature has the permanent be an artifact alone, which an Equipment can't equip (301.5).
-func noLongerACreature(g *engine.Game, id engine.ObjectID) {
+func noLongerACreature(g *engine.Game, id model.ObjectID) {
 	engine.Create(g, id, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
 }
 
@@ -251,15 +251,15 @@ func TestRule704_5n_AnEquipmentOfAPermanentPhasedOutBecomesUnattached(t *testing
 	t.Parallel()
 
 	const bears, hammer = 1, 2
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Colossus Hammer", Owner: 0, EnteredUnder: 0, AttachedTo: bears, PhasedOut: true},
 	))
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	mustPhaseOut(t, g, bears)
 
-	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	mustPassUntil(t, g, 5, model.StepUpkeep)
 
 	if g.IsPhasedOut(hammer) || !g.IsPhasedOut(bears) {
 		t.Fatalf("IsPhasedOut(Colossus Hammer), IsPhasedOut(Grizzly Bears) = %t, %t, want false, true", g.IsPhasedOut(hammer), g.IsPhasedOut(bears))

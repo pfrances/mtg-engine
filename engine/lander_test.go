@@ -11,7 +11,7 @@ import (
 const galacticWayfarer = "Galactic Wayfarer"
 
 // landerOf returns the Lander token player p controls.
-func landerOf(t *testing.T, g *engine.Game, p engine.PlayerID) engine.ObjectID {
+func landerOf(t *testing.T, g *engine.Game, p model.PlayerID) model.ObjectID {
 	t.Helper()
 
 	for _, id := range g.Permanents(p) {
@@ -28,7 +28,7 @@ func landerOf(t *testing.T, g *engine.Game, p engine.PlayerID) engine.ObjectID {
 func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 	t.Parallel()
 
-	var searches []engine.ObjectID // the objects the choices of the searches are about
+	var searches []model.ObjectID // the objects the choices of the searches are about
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionSearch {
 			searches = append(searches, c.Object)
@@ -36,7 +36,7 @@ func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 		}
 		return nil
 	}})
-	mustCastWith(t, g, 0, galacticWayfarer, engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, galacticWayfarer, engine.CastChoices{}, model.ColorGreen, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g) // the creature, then its enters trigger
 
 	lander := landerOf(t, g, 0)
@@ -44,8 +44,8 @@ func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 		t.Fatalf("Lander token = %+v, want a token artifact Lander", o)
 	}
 	library := g.LibrarySize(0)
-	engine.AddMana(g, 0, engine.ColorColorless)
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	if err := g.ActivateAbility(0, lander, 0, engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Lander, 0) returned unexpected error: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 	ability := lastIn(g.Stack())
 	mustResolveStack(t, g)
 
-	if want := []engine.ObjectID{ability}; !slices.Equal(searches, want) {
+	if want := []model.ObjectID{ability}; !slices.Equal(searches, want) {
 		t.Errorf("objects of the choices of the searches = %v, want %v: the search is asked about the ability that resolves, not about the token", searches, want)
 	}
 	if got := permanentNames(g, 0); slices.Contains(got, "Lander Token") || !slices.Contains(got, "Island") {

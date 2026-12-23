@@ -21,7 +21,7 @@ const (
 )
 
 // mustActivateLiliana has player 0 activate the loyalty ability of Liliana, Death's Majesty with the targets, one for each instance of the word "target", and lets the stack resolve.
-func mustActivateLiliana(t *testing.T, g *engine.Game, walker engine.ObjectID, ability int, targets ...engine.Target) {
+func mustActivateLiliana(t *testing.T, g *engine.Game, walker model.ObjectID, ability int, targets ...model.Target) {
 	t.Helper()
 
 	if err := g.ActivateAbility(0, walker, ability, engine.CastChoices{Targets: oneEach(targets...)}); err != nil {
@@ -32,7 +32,7 @@ func mustActivateLiliana(t *testing.T, g *engine.Game, walker engine.ObjectID, a
 
 // mustReturnBearsWithLiliana starts a game of three players in which player 0, in their precombat main phase of turn 1, has Liliana, Death's Majesty with that much loyalty,
 // returns the Grizzly Bears from their graveyard with its −3, and returns the game, Liliana and the Bears.
-func mustReturnBearsWithLiliana(t *testing.T, loyalty int, before func(g *engine.Game)) (g *engine.Game, walker, bears engine.ObjectID) {
+func mustReturnBearsWithLiliana(t *testing.T, loyalty int, before func(g *engine.Game)) (g *engine.Game, walker, bears model.ObjectID) {
 	t.Helper()
 
 	g = newThreePlayerGame(t, nil)
@@ -42,11 +42,11 @@ func mustReturnBearsWithLiliana(t *testing.T, loyalty int, before func(g *engine
 	if before != nil {
 		before(g)
 	}
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
-	mustActivateLiliana(t, g, walker, deathsMajestyMinusThree, engine.TargetObject(card))
+	mustActivateLiliana(t, g, walker, deathsMajestyMinusThree, model.TargetObject(card))
 
-	i := slices.IndexFunc(g.Permanents(0), func(id engine.ObjectID) bool { return g.Name(id) == "Grizzly Bears" })
+	i := slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return g.Name(id) == "Grizzly Bears" })
 	if i < 0 {
 		t.Fatalf("Permanents(0) = %q, want the Grizzly Bears returned by Liliana's −3", permanentNames(g, 0))
 	}
@@ -58,13 +58,13 @@ func mustReturnBearsWithLiliana(t *testing.T, loyalty int, before func(g *engine
 func TestRule611_2e_LilianaDeathsMajestysCreatureIsAZombieAsItEnters(t *testing.T) {
 	t.Parallel()
 
-	var champion engine.ObjectID
+	var champion model.ObjectID
 	g, _, bears := mustReturnBearsWithLiliana(t, 5, func(g *engine.Game) { champion = engine.PutOntoBattlefield(g, 0, "Champion of the Perished") })
 
 	if !engine.HasSubtype(g, bears, "Zombie") || !engine.HasSubtype(g, bears, "Bear") {
 		t.Errorf("Grizzly Bears returned by Liliana's −3: Zombie %t, Bear %t, want both", engine.HasSubtype(g, bears, "Zombie"), engine.HasSubtype(g, bears, "Bear"))
 	}
-	if got := g.Counters(champion, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(champion, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on Champion of the Perished = %d, want 1: the Bears entered as a Zombie", got)
 	}
 }
@@ -95,11 +95,11 @@ func TestRule701_7a_LilianaDeathsMajestyPlusOneCreatesAZombieToken(t *testing.T)
 
 	g := newThreePlayerGame(t, nil)
 	walker := putWalker(g, 0, "Liliana, Death's Majesty", 5)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	mustActivateLiliana(t, g, walker, deathsMajestyPlusOne)
 
-	i := slices.IndexFunc(g.Permanents(0), func(id engine.ObjectID) bool { return g.Name(id) == "Zombie Token" })
+	i := slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return g.Name(id) == "Zombie Token" })
 	if i < 0 {
 		t.Fatalf("Permanents(0) = %q, want a Zombie token", permanentNames(g, 0))
 	}
@@ -108,7 +108,7 @@ func TestRule701_7a_LilianaDeathsMajestyPlusOneCreatesAZombieToken(t *testing.T)
 	if !engine.HasSubtype(g, token, "Zombie") || engine.Colors(g, token) != model.NewColors(model.ColorBlack) {
 		t.Errorf("Zombie token: Zombie %t, colors %v, want a black Zombie", engine.HasSubtype(g, token, "Zombie"), engine.Colors(g, token))
 	}
-	if got := g.Counters(walker, engine.CounterKindLoyalty); got != 6 {
+	if got := g.Counters(walker, model.CounterKindLoyalty); got != 6 {
 		t.Errorf("loyalty counters on Liliana = %d, want 6", got)
 	}
 }
@@ -119,7 +119,7 @@ func TestRule701_17a_LilianaDeathsMajestyPlusOneMillsTwoCards(t *testing.T) {
 
 	g := newThreePlayerGame(t, nil)
 	walker := putWalker(g, 0, "Liliana, Death's Majesty", 5)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	library, graveyard := g.LibrarySize(0), len(g.Graveyard(0))
 
 	mustActivateLiliana(t, g, walker, deathsMajestyPlusOne)
@@ -137,12 +137,12 @@ func TestRule701_17a_LilianaDeathsMajestyPlusOneMillsTwoCards(t *testing.T) {
 func TestRule701_8a_LilianaDeathsMajestyMinusSevenDestroysAllNonZombieCreatures(t *testing.T) {
 	t.Parallel()
 
-	var champion, giant engine.ObjectID
+	var champion, giant model.ObjectID
 	g, walker, bears := mustReturnBearsWithLiliana(t, 10, func(g *engine.Game) {
 		champion = engine.PutOntoBattlefield(g, 0, "Champion of the Perished")
 		giant = engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	})
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
 	mustActivateLiliana(t, g, walker, deathsMajestyMinusSeven)
 
@@ -162,9 +162,9 @@ func TestRule115_1_LilianaDeathsMajestyCantReturnACreatureCardFromAnotherPlayers
 	g := newThreePlayerGame(t, nil)
 	walker := putWalker(g, 0, "Liliana, Death's Majesty", 5)
 	engine.PutInGraveyard(g, 1, "Grizzly Bears")
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
-	err := g.ActivateAbility(0, walker, deathsMajestyMinusThree, engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Graveyard(1)[0]))})
+	err := g.ActivateAbility(0, walker, deathsMajestyMinusThree, engine.CastChoices{Targets: oneEach(model.TargetObject(g.Graveyard(1)[0]))})
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("ActivateAbility(0, Liliana, −3) on a card of player 1's graveyard = %v, want %v", err, engine.ErrIllegalTarget)
 	}
@@ -180,19 +180,19 @@ func TestRule611_2e_LilianaDeathsMajestyReturningChampionOfThePerishedDoesntCoun
 	first := engine.PutOntoBattlefield(g, 0, "Champion of the Perished")
 	engine.PutInGraveyard(g, 0, "Champion of the Perished")
 	card := g.Graveyard(0)[0]
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
-	mustActivateLiliana(t, g, walker, deathsMajestyMinusThree, engine.TargetObject(card))
+	mustActivateLiliana(t, g, walker, deathsMajestyMinusThree, model.TargetObject(card))
 
-	i := slices.IndexFunc(g.Permanents(0), func(id engine.ObjectID) bool { return g.Name(id) == "Champion of the Perished" && id != first })
+	i := slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return g.Name(id) == "Champion of the Perished" && id != first })
 	if i < 0 {
 		t.Fatalf("Permanents(0) = %q, want a second Champion of the Perished returned by Liliana's −3", permanentNames(g, 0))
 	}
 	returned := g.Permanents(0)[i]
-	if got := g.Counters(first, engine.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.Counters(first, model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on the first Champion of the Perished = %d, want 1: the returned one entered as a Zombie", got)
 	}
-	if got := g.Counters(returned, engine.CounterKindPlusOnePlusOne); got != 0 {
+	if got := g.Counters(returned, model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("+1/+1 counters on the returned Champion of the Perished = %d, want 0: it isn't another Zombie than itself", got)
 	}
 }

@@ -11,11 +11,11 @@ import (
 )
 
 // stealWithCharm has player p cast Archmage's Charm for its third mode, "Gain control of target nonland permanent with mana value 1 or less".
-func stealWithCharm(t *testing.T, g *engine.Game, p engine.PlayerID, target engine.ObjectID) {
+func stealWithCharm(t *testing.T, g *engine.Game, p model.PlayerID, target model.ObjectID) {
 	t.Helper()
 
-	blue := engine.ColorBlue
-	mustCastWith(t, g, p, "Archmage's Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(engine.TargetObject(target))}, blue, blue, blue)
+	blue := model.ColorBlue
+	mustCastWith(t, g, p, "Archmage's Charm", engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(target))}, blue, blue, blue)
 }
 
 // TestRule613_1b_ArchmagesCharmGainsControlOfANonlandPermanentWithManaValueOneOrLess checks 613.1b, 115.1: the mode targets a nonland permanent with mana value 1 or less,
@@ -30,7 +30,7 @@ func TestRule613_1b_ArchmagesCharmGainsControlOfANonlandPermanentWithManaValueOn
 	charm := engine.PutInHand(g, 0, "Archmage's Charm")[0]
 
 	// With nothing on the stack, the first mode, which counters a spell, has no target.
-	if modes := g.CastOptions(0, charm, engine.CastChoices{}).Modes; len(modes) != 2 || modes[1].Mode != 2 || !slices.Equal(modes[1].Targets[0].Candidates, []engine.Target{engine.TargetObject(ring)}) {
+	if modes := g.CastOptions(0, charm, engine.CastChoices{}).Modes; len(modes) != 2 || modes[1].Mode != 2 || !slices.Equal(modes[1].Targets[0].Candidates, []model.Target{model.TargetObject(ring)}) {
 		t.Errorf("modes that can be chosen = %+v, want the third, whose only target is Sol Ring", modes)
 	}
 	stealWithCharm(t, g, 0, ring)
@@ -42,7 +42,7 @@ func TestRule613_1b_ArchmagesCharmGainsControlOfANonlandPermanentWithManaValueOn
 	if got, ok := g.Controller(ring); !ok || got != 0 {
 		t.Errorf("Controller(Sol Ring) = %d, %v, want 0, true", got, ok)
 	}
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if !controls(g, 0, ring) {
 		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs on the next turn: its effect has no duration", permanentNames(g, 0))
 	}
@@ -80,7 +80,7 @@ func TestRule302_6_ACreatureThatChangesControllerCantAttackUntilItsNewController
 	if p, ok := g.DeclaringPlayer(); ok {
 		t.Fatalf("DeclaringPlayer() = %d, true, want none: no creature can attack, the one just gained is summoning sick", p)
 	}
-	mustPassUntil(t, g, 5, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: rats, Defender: 1})
 }
@@ -96,10 +96,10 @@ func TestRule302_6_APermanentThatIsntACreatureTapsForManaAtOnceUnderItsNewContro
 	passAll(g)
 
 	mustTapForMana(t, g, 0, ring)
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
+	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
 		t.Errorf("colorless mana in player 0's pool = %d, want 2", got)
 	}
-	if got := g.ManaInPool(1, engine.ColorColorless); got != 0 {
+	if got := g.ManaInPool(1, model.ColorColorless); got != 0 {
 		t.Errorf("colorless mana in player 1's pool = %d, want 0", got)
 	}
 }
@@ -116,7 +116,7 @@ func TestRule400_3_AStolenPermanentGoesToItsOwnersGraveyard(t *testing.T) {
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
 	}
-	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(rats))}, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
 	passAll(g)
 
 	if got := names(g, g.Graveyard(1)); !slices.Equal(got, []string{"Typhoid Rats"}) {
@@ -142,7 +142,7 @@ func TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat(t *testing
 	if !controls(g, 1, rats) {
 		t.Fatalf("Permanents(1) = %q, want Typhoid Rats stolen", permanentNames(g, 1))
 	}
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(1); got != 40 {
 		t.Errorf("Life(1) = %d, want 40: Typhoid Rats left combat and dealt no combat damage", got)
@@ -166,7 +166,7 @@ func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T
 	if !controls(g, 0, rats) {
 		t.Fatalf("Permanents(0) = %q, want Typhoid Rats stolen", permanentNames(g, 0))
 	}
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if !controls(g, 0, bears) {
 		t.Errorf("Permanents(0) = %q, want Grizzly Bears alive: Typhoid Rats left combat, so its deathtouch damage was never dealt", permanentNames(g, 0))
@@ -212,9 +212,9 @@ func TestRule115_1_ArchmagesCharmCantTargetAPermanentWithManaValueTwoOrAnyLand(t
 			target := engine.PutOntoBattlefield(g, 1, name)
 			charm := engine.PutInHand(g, 0, "Archmage's Charm")[0]
 			for range 3 {
-				engine.AddMana(g, 0, engine.ColorBlue)
+				engine.AddMana(g, 0, model.ColorBlue)
 			}
-			choices := engine.CastChoices{Modes: []int{2}, Targets: oneEach(engine.TargetObject(target))}
+			choices := engine.CastChoices{Modes: []int{2}, Targets: oneEach(model.TargetObject(target))}
 			if err := g.CastSpell(0, charm, choices); err == nil {
 				t.Errorf("CastSpell(0, Archmage's Charm, %+v) = nil, want an error: %s isn't a legal target", choices, name)
 			}
@@ -231,7 +231,7 @@ func TestRule608_2b_ArchmagesCharmDoesNothingOnceItsTargetIsIllegal(t *testing.T
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	stealWithCharm(t, g, 0, rats)
 	g.PassPriority()
-	mustCastWith(t, g, 1, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(rats))}, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(t, g, 1, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
 	passAll(g)
 	passAll(g)
 
@@ -256,7 +256,7 @@ func TestRule603_10a_ACreatureStolenFromItsOwnerDiesUnderItsThief(t *testing.T) 
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	stealWithCharm(t, g, 0, rats)
 	passAll(g)
-	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(rats))}, engine.ColorBlack, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Heartless Act", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(rats))}, model.ColorBlack, model.ColorBlack)
 	passAll(g) // Heartless Act resolves: Typhoid Rats dies, and Zulaport Cutthroat triggers
 	passAll(g)
 
@@ -278,7 +278,7 @@ func TestRule613_1b_AStolenStaticAbilityServesItsNewController(t *testing.T) {
 	stealWithCharm(t, g, 0, sliver)
 	passAll(g)
 
-	if !engine.HasKeyword(g, sliver, engine.KeywordFlying) {
+	if !engine.HasKeyword(g, sliver, model.KeywordFlying) {
 		t.Errorf("Galerider Sliver has flying = false, want true: it's a Sliver its new controller controls")
 	}
 }
@@ -326,8 +326,8 @@ func TestRule613_1b_ControlMagicGivesItsControllerTheCreature(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	blue := engine.ColorBlue
-	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, blue, blue, blue, blue)
+	blue := model.ColorBlue
+	mustCastWith(t, g, 0, "Control Magic", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, blue, blue, blue, blue)
 
 	passAll(g)
 
@@ -348,7 +348,7 @@ func mustNewGameOfThreePlayersInMainPhase(t *testing.T) *engine.Game {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, engine.Config{}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g
 }
 
@@ -394,7 +394,7 @@ func TestRule108_4a_ACardLeavingTheBattlefieldIsProposedAsItsOwners(t *testing.T
 	})
 	cfg, decks := testConfig(t, mourner)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Test Mourner")
 	theirs := engine.PutOntoBattlefield(g, 1, bears)
 	engine.Attach(g, engine.PutOntoBattlefield(g, 0, "Control Magic"), theirs)
@@ -433,7 +433,7 @@ func TestRule608_2h_AurasOnAurasLeavingTogetherAreKnownAsTheyWere(t *testing.T) 
 
 	mustLose(t, g, 0)
 
-	for name, id := range map[string]engine.ObjectID{"A": a, "B": b} {
+	for name, id := range map[string]model.ObjectID{"A": a, "B": b} {
 		if o := mustObject(t, g, id); o.Controller != 1 {
 			t.Errorf("Object(Confiscate %s as it was) controller = %d, want 1", name, o.Controller)
 		}

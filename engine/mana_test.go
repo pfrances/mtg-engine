@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule305_6_BasicLandTapsForItsColor checks 305.6, 605.3b: a basic land has "{T}: Add [its mana symbol]"; activating it taps the land
@@ -22,8 +23,8 @@ func TestRule305_6_BasicLandTapsForItsColor(t *testing.T) {
 	if tapped, ok := g.IsTapped(island); !tapped || !ok {
 		t.Errorf("IsTapped(Island) = %t, %t, want true, true", tapped, ok)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlue, got)
+	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorBlue, got)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true: a mana ability doesn't pass priority", got, ok)
@@ -43,8 +44,8 @@ func TestRule107_5_TappedLandCantTapAgain(t *testing.T) {
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrTapped) {
 		t.Errorf("second TapForMana(0, Island) error = %v, want %v", err, engine.ErrTapped)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlue, got)
+	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorBlue, got)
 	}
 }
 
@@ -60,8 +61,8 @@ func TestRule500_5_ManaPoolEmptiesAtEndOfStep(t *testing.T) {
 
 	passAll(g) // the precombat main phase ends
 
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
-		t.Errorf("ManaInPool(0, %v) after the main phase ended = %d, want 0", engine.ColorBlue, got)
+	if got := g.ManaInPool(0, model.ColorBlue); got != 0 {
+		t.Errorf("ManaInPool(0, %v) after the main phase ended = %d, want 0", model.ColorBlue, got)
 	}
 }
 
@@ -101,8 +102,8 @@ func TestRule605_3a_ManaAbilitiesNeedPriority(t *testing.T) {
 	if err := g.TapForMana(0, island, engine.ManaChoice{}); !errors.Is(err, engine.ErrNoPriority) {
 		t.Errorf("TapForMana(0, Island) without priority error = %v, want %v", err, engine.ErrNoPriority)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlue); got != 0 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 0", engine.ColorBlue, got)
+	if got := g.ManaInPool(0, model.ColorBlue); got != 0 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 0", model.ColorBlue, got)
 	}
 }
 
@@ -122,8 +123,8 @@ func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
 	g.PassPriority() // player 2
 	g.PassPriority() // player 3
 
-	if got := g.Step(); got != engine.StepUpkeep {
-		t.Errorf("Step() = %v, want %v: player 0 hasn't passed since player 1 acted", got, engine.StepUpkeep)
+	if got := g.Step(); got != model.StepUpkeep {
+		t.Errorf("Step() = %v, want %v: player 0 hasn't passed since player 1 acted", got, model.StepUpkeep)
 	}
 	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
@@ -135,7 +136,7 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
 	passAll(g) // Sol Ring resolves
 	solRing := mustFindPermanent(t, g, 0, "Sol Ring")
 
@@ -146,13 +147,13 @@ func TestRule605_1a_ArtifactTapsForMana(t *testing.T) {
 	if tapped, ok := g.IsTapped(solRing); !tapped || !ok {
 		t.Errorf("IsTapped(Sol Ring) = %t, %t, want true, true", tapped, ok)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 2 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 2", engine.ColorColorless, got)
+	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 2", model.ColorColorless, got)
 	}
 }
 
 // mustFindPermanent returns the ID of a permanent with the name that the player controls.
-func mustFindPermanent(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+func mustFindPermanent(t *testing.T, g *engine.Game, p model.PlayerID, name string) model.ObjectID {
 	t.Helper()
 
 	for _, id := range g.Permanents(p) {
@@ -189,12 +190,12 @@ func TestRule106_1a_AnyColorAddsTheChosenColor(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
 
-	if err := g.TapForMana(0, birds, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
-		t.Fatalf("TapForMana(0, Birds of Paradise, {Color: %v}) returned unexpected error: %v", engine.ColorRed, err)
+	if err := g.TapForMana(0, birds, engine.ManaChoice{Color: model.ColorRed}); err != nil {
+		t.Fatalf("TapForMana(0, Birds of Paradise, {Color: %v}) returned unexpected error: %v", model.ColorRed, err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorRed); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorRed, got)
+	if got := g.ManaInPool(0, model.ColorRed); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorRed, got)
 	}
 }
 
@@ -205,10 +206,10 @@ func TestRule106_1a_AnyColorIsOneOfTheFive(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		color   engine.Color
+		color   model.Color
 		wantErr error
 	}{
-		{name: "colorless", color: engine.ColorColorless, wantErr: engine.ErrColorCantBeAdded},
+		{name: "colorless", color: model.ColorColorless, wantErr: engine.ErrColorCantBeAdded},
 		{name: "no_choice", wantErr: engine.ErrNoColorChosen},
 	}
 	for _, tc := range tests {
@@ -234,12 +235,12 @@ func TestRule106_7_ManaOfAColorALandAnOpponentControlsCouldProduce(t *testing.T)
 	stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
 	engine.PutOntoBattlefield(g, 3, "Swamp")
 
-	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
-		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: model.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", model.ColorBlack, err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
+	if got := g.ManaInPool(0, model.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorBlack, got)
 	}
 }
 
@@ -250,10 +251,10 @@ func TestRule106_7_OnlyAColorALandAnOpponentControlsCouldProduce(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		color   engine.Color
+		color   model.Color
 		wantErr error
 	}{
-		{name: "color_of_your_own_land", color: engine.ColorRed, wantErr: engine.ErrColorCantBeAdded},
+		{name: "color_of_your_own_land", color: model.ColorRed, wantErr: engine.ErrColorCantBeAdded},
 		{name: "no_choice", wantErr: engine.ErrNoColorChosen},
 	}
 	for _, tc := range tests {
@@ -281,11 +282,11 @@ func TestRule106_7_NoColorALandAnOpponentControlsCouldProduce(t *testing.T) {
 	stone := engine.PutOntoBattlefield(g, 0, "Fellwar Stone")
 	engine.PutOntoBattlefield(g, 0, "Swamp")
 
-	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
-		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	if err := g.TapForMana(0, stone, engine.ManaChoice{Color: model.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Fellwar Stone, {Color: %v}) returned unexpected error: %v", model.ColorBlack, err)
 	}
 
-	if got := g.ManaInPool(0, engine.ColorBlack); got != 0 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 0", engine.ColorBlack, got)
+	if got := g.ManaInPool(0, model.ColorBlack); got != 0 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 0", model.ColorBlack, got)
 	}
 }

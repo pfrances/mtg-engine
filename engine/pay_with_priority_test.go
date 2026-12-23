@@ -21,7 +21,7 @@ func TestRule601_2g_ASpellCastWithPriorityIsPaidWithManaAbilities(t *testing.T) 
 	plains := engine.PutOntoBattlefield(g, 0, "Plains")
 	swamp := engine.PutOntoBattlefield(g, 0, "Swamp")
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
-	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorWhite, engine.ColorWhite), Payable: true})
+	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite), Payable: true})
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Glorious Anthem"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Glorious Anthem) with a payable cost returned unexpected error: %v", err)
@@ -30,7 +30,7 @@ func TestRule601_2g_ASpellCastWithPriorityIsPaidWithManaAbilities(t *testing.T) 
 	if got, want := names(g, g.Stack()), []string{"Glorious Anthem"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %v, want %v", got, want)
 	}
-	for _, id := range []engine.ObjectID{plains, swamp, lantern} {
+	for _, id := range []model.ObjectID{plains, swamp, lantern} {
 		if tapped, _ := g.IsTapped(id); !tapped {
 			t.Errorf("IsTapped(%s) after paying with it = false, want true", g.Name(id))
 		}
@@ -45,7 +45,7 @@ func TestRule601_2g_ASpellItCantPayForIsRefusedAndUntapsNothing(t *testing.T) {
 	engine.PutInHand(g, 0, "Glorious Anthem")
 	plains := engine.PutOntoBattlefield(g, 0, "Plains")
 	engine.PutOntoBattlefield(g, 0, "Swamp")
-	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorWhite, engine.ColorWhite)})
+	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite)})
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Glorious Anthem"), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("CastSpell(0, Glorious Anthem) with {W}{B} error = %v, want %v", err, engine.ErrNotEnoughMana)
@@ -97,7 +97,7 @@ func TestRule605_1a_ManaAbilitiesActivatedToPayTriggerAbilities(t *testing.T) {
 
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			boots := engine.PutOntoBattlefield(g, 1, "Swiftfoot Boots")
-			return g.ActivateAbility(1, boots, equipAbility, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))})
+			return g.ActivateAbility(1, boots, equipAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 		}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -107,7 +107,7 @@ func TestRule605_1a_ManaAbilitiesActivatedToPayTriggerAbilities(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 			engine.PutInHand(g, 1, "Swiftfoot Boots")
 			ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
 			if err := test.pay(t, g); err != nil {
 				t.Fatalf("paying with Sol Ring returned unexpected error: %v", err)
@@ -122,7 +122,7 @@ func TestRule605_1a_ManaAbilitiesActivatedToPayTriggerAbilities(t *testing.T) {
 }
 
 // castleScry puts that many Islands and Castle Vantress onto player 0's battlefield, and returns the Castle, the Islands, and the action of its Scry ability.
-func castleScry(t *testing.T, g *engine.Game, islands int) (castle engine.ObjectID, lands []engine.ObjectID, scry engine.Action) {
+func castleScry(t *testing.T, g *engine.Game, islands int) (castle model.ObjectID, lands []model.ObjectID, scry engine.Action) {
 	t.Helper()
 
 	lands = append(lands, engine.PutOntoBattlefield(g, 0, "Island")) // the Castle enters untapped for it
@@ -183,7 +183,7 @@ func TestRule734_ARefusedActivationLeavesThePermanentsItWouldHaveTappedUntapped(
 	g := mustNewGameInMainPhase(t)
 	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
 	engine.Tap(g, contagion)
-	var plains []engine.ObjectID
+	var plains []model.ObjectID
 	for range 4 {
 		plains = append(plains, engine.PutOntoBattlefield(g, 0, "Plains"))
 	}
@@ -216,8 +216,8 @@ func TestRule734_ARefusedCastLeavesTheManaPoolAsItWas(t *testing.T) {
 		return []int{0}
 	}})
 	anthem := engine.PutInHand(g, 0, "Glorious Anthem")[0]
-	engine.AddMana(g, 0, engine.ColorBlack)
-	plains := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Plains"), engine.PutOntoBattlefield(g, 0, "Plains")}
+	engine.AddMana(g, 0, model.ColorBlack)
+	plains := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Plains"), engine.PutOntoBattlefield(g, 0, "Plains")}
 
 	if err := g.CastSpell(0, anthem, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("CastSpell(0, Glorious Anthem) with one of two Plains tapped error = %v, want %v", err, engine.ErrNotEnoughMana)
@@ -226,10 +226,10 @@ func TestRule734_ARefusedCastLeavesTheManaPoolAsItWas(t *testing.T) {
 	if activations != 2 {
 		t.Fatalf("mana abilities asked for %d times, want 2: one Plains tapped, then none", activations)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
+	if got := g.ManaInPool(0, model.ColorBlack); got != 1 {
 		t.Errorf("ManaInPool(0, black) after the refused cast = %d, want 1", got)
 	}
-	if got := g.ManaInPool(0, engine.ColorWhite); got != 0 {
+	if got := g.ManaInPool(0, model.ColorWhite); got != 0 {
 		t.Errorf("ManaInPool(0, white) after the refused cast = %d, want 0: the Plains' mana is given back", got)
 	}
 	for _, id := range plains {
@@ -256,7 +256,7 @@ func TestRule734_ARefusedActivationLeavesTheManaPoolAsItWas(t *testing.T) {
 		return []int{0}
 	}})
 	contagion := engine.PutOntoBattlefield(g, 0, "Contagion Engine")
-	plains := []engine.ObjectID{
+	plains := []model.ObjectID{
 		engine.PutOntoBattlefield(g, 0, "Plains"),
 		engine.PutOntoBattlefield(g, 0, "Plains"),
 		engine.PutOntoBattlefield(g, 0, "Plains"),
@@ -270,7 +270,7 @@ func TestRule734_ARefusedActivationLeavesTheManaPoolAsItWas(t *testing.T) {
 	if activations != 2 {
 		t.Fatalf("mana abilities asked for %d times, want 2: one Plains tapped, then none", activations)
 	}
-	if got := g.ManaInPool(0, engine.ColorWhite); got != 0 {
+	if got := g.ManaInPool(0, model.ColorWhite); got != 0 {
 		t.Errorf("ManaInPool(0, white) after the refused activation = %d, want 0: the Plains' mana is given back", got)
 	}
 	for _, id := range plains {
@@ -306,13 +306,13 @@ func TestRule601_2g_XIsPaidWithManaFromSourcesTheGameTaps(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	var islands []engine.ObjectID
+	var islands []model.ObjectID
 	for range 5 {
 		islands = append(islands, engine.PutOntoBattlefield(g, 0, "Island"))
 	}
 	stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
 
-	if err := g.CastSpell(0, stroke, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetPlayer(0))}); err != nil {
+	if err := g.CastSpell(0, stroke, engine.CastChoices{X: 2, Targets: oneEach(model.TargetPlayer(0))}); err != nil {
 		t.Fatalf("CastSpell(0, Stroke of Genius, X = 2) with five Islands returned unexpected error: %v", err)
 	}
 

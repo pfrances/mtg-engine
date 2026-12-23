@@ -440,7 +440,7 @@ func TestRule903_6_BothCommandersOfADrawnPairStartInTheCommandZone(t *testing.T)
 				continue
 			}
 			g := mustNewSimulatedGame(t, seed, gameDecks(decks), false, engine.Checks{})
-			if got := len(g.CommandZone(engine.PlayerID(p))); got != 2 {
+			if got := len(g.CommandZone(model.PlayerID(p))); got != 2 {
 				t.Errorf("seed %d: the command zone of the player of %s has %d cards, want 2", seed, deck.designated(), got)
 			}
 			return

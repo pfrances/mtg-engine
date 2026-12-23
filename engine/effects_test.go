@@ -21,12 +21,12 @@ func TestRule609_4b_ChromaticOrreryLetsThePayerOfAWardCostSpendTheirManaAsThough
 	asked := 0
 	cfg.Chooser = asksToPayMana(true, &asked)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	target := engine.PutOntoBattlefield(g, 0, "Warded")
 	engine.Tap(g, engine.PutOntoBattlefield(g, 1, "Chromatic Orrery")) // its own mana would pay the cost
 	mustPassToPlayer(t, g, 1)
 	mustSwordsAt(t, g, 1, target)
-	engine.AddMana(g, 1, engine.ColorWhite)
+	engine.AddMana(g, 1, model.ColorWhite)
 	resolveStack(t, g)
 
 	if controls(g, 0, target) {
@@ -39,19 +39,19 @@ func TestRule702_185a_TheOwnerOfAWarpedCardCastsItWhicheverSeatTheyHave(t *testi
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustCastWith(t, g, 1, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(engine.ColorWhite, engine.ColorColorless)...)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepEnd)
+	mustPassUntil(t, g, 2, model.StepEnd)
 	mustResolveStack(t, g)
-	i := slices.IndexFunc(g.Exile(), func(id engine.ObjectID) bool { return g.Name(id) == "Knight Luminary" })
+	i := slices.IndexFunc(g.Exile(), func(id model.ObjectID) bool { return g.Name(id) == "Knight Luminary" })
 	if i < 0 {
 		t.Fatalf("Exile() = %v, want Knight Luminary", names(g, g.Exile()))
 	}
 	exiled := g.Exile()[i]
-	mustPassUntil(t, g, 6, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 6, model.StepPrecombatMain)
 
-	mustCastID(t, g, 1, exiled, engine.CastChoices{}, engine.ColorWhite, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	mustCastID(t, g, 1, exiled, engine.CastChoices{}, model.ColorWhite, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 }
 
 // TestRule716_3d_TheControllerOfAnAdventureCastsItsCardFromExileWhicheverSeatTheyHave checks 716.3d: player 1 casts Stomp, and on their turn casts Bonecrusher Giant from exile.
@@ -61,15 +61,15 @@ func TestRule716_3d_TheControllerOfAnAdventureCastsItsCardFromExileWhicheverSeat
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutInHand(g, 1, "Bonecrusher Giant")[0]
 	mustPassToPlayer(t, g, 1)
-	mustCastID(t, g, 1, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(0))}, R, R)
+	mustCastID(t, g, 1, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))}, R, R)
 	mustResolveStack(t, g)
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Bonecrusher Giant"}) {
 		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", got)
 	}
 	exiled := g.Exile()[0]
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 
-	mustCastID(t, g, 1, exiled, engine.CastChoices{}, R, engine.ColorColorless, engine.ColorColorless)
+	mustCastID(t, g, 1, exiled, engine.CastChoices{}, R, model.ColorColorless, model.ColorColorless)
 }
 
 // TestActionsOffersThePermissionsOfResolutionsFirstInTheOrderTheyWereCreated checks #277: the rules in force are listed with the resolutions' first, in their timestamp order,
@@ -99,19 +99,19 @@ func TestActionsOffersThePermissionsOfResolutionsFirstInTheOrderTheyWereCreated(
 func TestReplacementEffectsOfResolutionsAreOfferedInTheOrderTheyWereCreated(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	var offered [][]string
 	g := newThreePlayerGame(t, replacementChoices(&asked, &offered, func([]string) int { return 0 }))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	mustPassToPlayer(t, g, 0)
-	castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := [][]string{{eerieText, shieldText}}; !reflect.DeepEqual(offered, want) {
 		t.Errorf("effects offered = %q, want %q", offered, want)
@@ -145,19 +145,19 @@ func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing
 				chosen, _ := prevent.Choose(g, c)
 				return chosen
 			}})
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 			tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
-			mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 2, model.StepPrecombatMain)
 			mustPassToPlayer(t, g, 0)
-			castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+			castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 			mustPassToPlayer(t, g, 0)
 			mustTapForMana(t, g, 0, tomb)
-			castShieldmatesBlessing(t, g, engine.TargetPlayer(0))
+			castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
-			mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+			mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 			var left []int
 			for _, c := range asked {
@@ -179,12 +179,12 @@ func TestRule800_4m_AnEffectUntilTheEndOfTheNextTurnOfAPlayerWhoLeftEndsWhenThat
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.Create(g, bears, 1, model.UntilEndOfYourNextTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}}})
 	mustLose(t, g, 1)
-	if !engine.HasKeyword(g, bears, engine.KeywordFlying) {
+	if !engine.HasKeyword(g, bears, model.KeywordFlying) {
 		t.Fatal("Grizzly Bears doesn't have flying as player 1 leaves, want it until their turn would have begun")
 	}
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
-	if engine.HasKeyword(g, bears, engine.KeywordFlying) {
+	if engine.HasKeyword(g, bears, model.KeywordFlying) {
 		t.Error("Grizzly Bears has flying on turn 2, want the effect ended as the turn of player 1 would have begun")
 	}
 }
@@ -197,12 +197,12 @@ func TestRule611_2c_HeroicInterventionOfAnotherPlayerCoversThePermanentsTheyCont
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	theirs := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustPassToPlayer(t, g, 1)
-	mustCastWithFloatingMana(t, g, 1, "Heroic Intervention", engine.ColorGreen, engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 1, "Heroic Intervention", model.ColorGreen, model.ColorColorless)
 	resolveStack(t, g)
 
-	if !engine.HasKeyword(g, theirs, engine.KeywordHexproof) || engine.HasKeyword(g, mine, engine.KeywordHexproof) {
+	if !engine.HasKeyword(g, theirs, model.KeywordHexproof) || engine.HasKeyword(g, mine, model.KeywordHexproof) {
 		t.Errorf("hexproof: player 1's creature %t, player 0's %t, want true, false",
-			engine.HasKeyword(g, theirs, engine.KeywordHexproof), engine.HasKeyword(g, mine, engine.KeywordHexproof))
+			engine.HasKeyword(g, theirs, model.KeywordHexproof), engine.HasKeyword(g, mine, model.KeywordHexproof))
 	}
 }
 
@@ -230,7 +230,7 @@ func TestAnEffectModifiesNoCardThatIsNotAPermanent(t *testing.T) {
 	card := g.Graveyard(0)[0]
 	engine.Create(g, card, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{card}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}}})
 
-	if engine.HasKeyword(g, card, engine.KeywordFlying) {
+	if engine.HasKeyword(g, card, model.KeywordFlying) {
 		t.Error("Grizzly Bears in the graveyard has flying, want none")
 	}
 }
@@ -270,9 +270,9 @@ func TestRule502_3_AnEffectThatHoldsPastOneUntapStepIsNotUsedUpByIt(t *testing.T
 	engine.Tap(g, mine)
 	engine.Tap(g, theirs)
 	engine.Create(g, mine, 0, model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{mine, theirs}, Mod: model.DoesntUntap{}}}})
-	mustPassUntil(t, g, 9, engine.StepUpkeep)
+	mustPassUntil(t, g, 9, model.StepUpkeep)
 
-	for _, id := range []engine.ObjectID{mine, theirs} {
+	for _, id := range []model.ObjectID{mine, theirs} {
 		if tapped, _ := g.IsTapped(id); !tapped {
 			t.Errorf("IsTapped(Chromatic Lantern %d) = false after its controller's untap steps, want true", id)
 		}
@@ -298,20 +298,20 @@ func TestRule702_18a_EveryRuleThatGivesAPlayerAKeywordAppliesToThem(t *testing.T
 func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 	t.Parallel()
 
-	var giant, rats engine.ObjectID
+	var giant, rats model.ObjectID
 	goaded := 0
 	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		picked := indexes(c, []engine.ObjectID{giant, rats}[min(goaded, 1)])
+		picked := indexes(c, []model.ObjectID{giant, rats}[min(goaded, 1)])
 		if picked[0] < 0 {
 			return nil
 		}
 		goaded++
 		return picked
 	}})
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	giant, rats = engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
 	mustDealCombatDamage(t, g)
@@ -351,7 +351,7 @@ func TestCreateKeepsItsOwnCopyOfTheObjectsAndPlayersItIsGiven(t *testing.T) {
 	these[0], shield.Replacements[0].Players[0] = 0, 1
 	life := g.Life(0)
 	mustTapForMana(t, g, 0, engine.PutOntoBattlefield(g, 0, "Ancient Tomb"))
-	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	mustPassUntil(t, g, 5, model.StepUpkeep)
 
 	if tapped, _ := g.IsTapped(bears); !tapped {
 		t.Error("IsTapped(Grizzly Bears) = false after its controller's untap step, want true")

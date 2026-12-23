@@ -13,7 +13,7 @@ import (
 // is what is asked about them, and nothing is done to them (800.4).
 
 // mustLose has the player lose the game and leave it.
-func mustLose(t *testing.T, g *engine.Game, p engine.PlayerID) {
+func mustLose(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
 	engine.SetLife(g, p, 0)
@@ -53,7 +53,7 @@ func TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft(t *testing.T) {
 func TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	decks := commanderDecks(atraxa, atraxa, atraxa, atraxa)
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
@@ -65,13 +65,13 @@ func TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft(t *tes
 		asked = append(asked, c.Player)
 		return []int{0}
 	}}}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	commander := engine.PutCommanderOntoBattlefield(g, 3, 3)
 	mustLose(t, g, 1)
 	engine.PutIntoGraveyard(g, commander)
 	engine.PerformStateBasedActions(g)
 
-	if want := []engine.PlayerID{3}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{3}; !slices.Equal(asked, want) {
 		t.Errorf("players asked to return their commander = %v, want %v", asked, want)
 	}
 }
@@ -110,7 +110,7 @@ func TestRule704_5d_ATokenInTheLastSeatsHandCeasesOnceAPlayerBeforeItLeft(t *tes
 func TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.PlayerID
+	var offered []model.PlayerID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionProliferate {
 			for _, o := range c.Options {
@@ -125,7 +125,7 @@ func TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft(t *testing
 	mustCastWith(t, g, 0, "Tezzeret's Gambit", engine.CastChoices{}, U, U, U, U)
 	resolveStack(t, g)
 
-	if want := []engine.PlayerID{3}; !slices.Equal(offered, want) {
+	if want := []model.PlayerID{3}; !slices.Equal(offered, want) {
 		t.Errorf("players offered by proliferate = %v, want %v", offered, want)
 	}
 }
@@ -138,7 +138,7 @@ func TestRule601_2c_TheLastSeatIsATargetOnceAPlayerBeforeItLeft(t *testing.T) {
 
 	got := mustPlayerCandidates(t, g, 0)
 
-	if want := []engine.PlayerID{0, 2, 3}; !slices.Equal(got, want) {
+	if want := []model.PlayerID{0, 2, 3}; !slices.Equal(got, want) {
 		t.Errorf("players that can be targeted = %v, want %v", got, want)
 	}
 }
@@ -150,10 +150,10 @@ func TestRule113_6m_TheLastSeatsAbilityFunctionsInTheGraveyardOnceAPlayerBeforeI
 
 	g := mustNewGameWithoutPlayer1(t)
 	engine.PutInGraveyard(g, 3, "Voidwing Hybrid")
-	for _, p := range []engine.PlayerID{0, 2, 3} {
+	for _, p := range []model.PlayerID{0, 2, 3} {
 		engine.PutOnTopOfLibrary(g, p, "Island", "Island", "Island")
 	}
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	mustCastWith(t, g, 3, "Tezzeret's Gambit", engine.CastChoices{}, U, U, U, U)
 	resolveStack(t, g)
 
@@ -169,19 +169,19 @@ func TestRule800_4a_AResolutionDoesNothingToAPlayerWhoLeft(t *testing.T) {
 
 	tests := []struct {
 		name string
-		do   func(ctx model.Ctx, lifelinker engine.ObjectID)
+		do   func(ctx model.Ctx, lifelinker model.ObjectID)
 		want []int // the life players 0, 1 and 2 lose
 	}{
-		{name: "scry", do: func(ctx model.Ctx, _ engine.ObjectID) { ctx.Scry(1, 1) }, want: []int{0, 0, 0}},
-		{name: "surveil", do: func(ctx model.Ctx, _ engine.ObjectID) { ctx.Surveil(1, 1) }, want: []int{0, 0, 0}},
-		{name: "damage_to_them", do: func(ctx model.Ctx, lifelinker engine.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(1)) }, want: []int{0, 0, 0}},
-		{name: "lifelink", do: func(ctx model.Ctx, lifelinker engine.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(2)) }, want: []int{0, 0, 1}},
+		{name: "scry", do: func(ctx model.Ctx, _ model.ObjectID) { ctx.Scry(1, 1) }, want: []int{0, 0, 0}},
+		{name: "surveil", do: func(ctx model.Ctx, _ model.ObjectID) { ctx.Surveil(1, 1) }, want: []int{0, 0, 0}},
+		{name: "damage_to_them", do: func(ctx model.Ctx, lifelinker model.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(1)) }, want: []int{0, 0, 0}},
+		{name: "lifelink", do: func(ctx model.Ctx, lifelinker model.ObjectID) { ctx.Damage(lifelinker, 1, model.RecipientPlayer(2)) }, want: []int{0, 0, 1}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var lifelinker engine.ObjectID
+			var lifelinker model.ObjectID
 			g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { tc.do(ctx, lifelinker) })
 			lifelinker = engine.PutOntoBattlefield(g, 1, "Linker")
 			mustLose(t, g, 1)
@@ -218,7 +218,7 @@ func TestRule800_4a_AResolutionSeesThatAPlayerWhoLeftIsNotInTheGame(t *testing.T
 func TestRule800_4b_ACardPutOntoTheBattlefieldUnderAPlayerWhoLeftStaysWhereItIs(t *testing.T) {
 	t.Parallel()
 
-	var card engine.ObjectID
+	var card model.ObjectID
 	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, card) })
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	card = g.Graveyard(0)[0]
@@ -265,7 +265,7 @@ func mustNewGameToProbePlayer1(t *testing.T, effect func(ctx model.Ctx)) *engine
 	cfg, decks := testConfig(t, instant("Probe", model.Do(effect)), watcher, linker)
 	decks = append(decks, decks[0], decks[0])
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	return g
 }
@@ -275,10 +275,10 @@ func TestPublicReadsTellWhatAPlayerWhoLeftHad(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameWithoutPlayer1(t)
-	engine.AddMana(g, 1, engine.ColorBlue)
+	engine.AddMana(g, 1, model.ColorBlue)
 	engine.GivePoisonCounters(g, 1, 2)
 
-	if mana, poison := g.ManaInPool(1, engine.ColorBlue), g.PoisonCounters(1); mana != 1 || poison != 2 {
+	if mana, poison := g.ManaInPool(1, model.ColorBlue), g.PoisonCounters(1); mana != 1 || poison != 2 {
 		t.Errorf("ManaInPool(1, blue), PoisonCounters(1) = %d, %d, want 1, 2", mana, poison)
 	}
 }
@@ -303,20 +303,20 @@ func TestRule800_4m_TheSecondOfTwoAdjacentPlayersWhoLeftHasTheirEffectsEndWhenTh
 	t.Parallel()
 
 	g := newStockedGame(t)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	giant := engine.PutOntoBattlefield(g, 3, "Hill Giant")
 	walker := putWalker(g, 2, "Liliana, the Last Hope", 3)
-	if err := g.ActivateAbility(2, walker, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+	if err := g.ActivateAbility(2, walker, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}); err != nil {
 		t.Fatalf("ActivateAbility(2, Liliana, +1) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 	mustLose(t, g, 1)
 	mustLose(t, g, 2)
 
-	mustPassUntil(t, g, 5, engine.StepUpkeep)
+	mustPassUntil(t, g, 5, model.StepUpkeep)
 	wantPower(t, g, giant, 1, 2, "the Hill Giant on turn 5, the turn of player 0")
-	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	mustPassUntil(t, g, 6, model.StepUpkeep)
 	wantPower(t, g, giant, 3, 3, "the Hill Giant on turn 6, past where the turn of player 2 would have begun")
 }
 
@@ -330,18 +330,18 @@ func TestRule603_3b_TheActivePlayerPutsTheirTriggersOnTheStackFirst(t *testing.T
 	cfg, decks := testConfig(t, watcher)
 	decks = append(decks, decks[0], decks[0])
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.PutOntoBattlefield(g, 1, "Watcher")
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
 	passAll(g)
 
-	var controllers []engine.PlayerID
+	var controllers []model.PlayerID
 	for _, id := range g.Stack() {
 		p, _ := g.Controller(id)
 		controllers = append(controllers, p)
 	}
-	if want := []engine.PlayerID{1, 0}; !slices.Equal(controllers, want) {
+	if want := []model.PlayerID{1, 0}; !slices.Equal(controllers, want) {
 		t.Errorf("controllers of the triggers, from the bottom of the stack = %v, want %v", controllers, want)
 	}
 }
@@ -362,11 +362,11 @@ func TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt(t *t
 	engine.PutOntoBattlefield(g, 0, "Platinum Emperion")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	spell := engine.PutInHand(g, 0, "Dismember")[0]
-	for _, c := range []engine.Color{B, B, B} {
+	for _, c := range []model.Color{B, B, B} {
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("CastSpell(0, Dismember) announcing life under Platinum Emperion error = %v, want %v", err, engine.ErrNotEnoughLife)
 	}
 	if want := []engine.OptionKind{engine.OptionKindMana, engine.OptionKindNumber}; !slices.Equal(first, want) {
@@ -385,10 +385,10 @@ func TestRule119_4_APlayerPaysLifeFromTheirOwnTotalInAnothersTurn(t *testing.T) 
 	engine.SetLife(g, 1, 50)
 	mustPassToPlayer(t, g, 1)
 	spell := engine.PutInHand(g, 1, "Dismember")[0]
-	engine.AddMana(g, 1, engine.ColorBlack)
-	engine.AddMana(g, 1, engine.ColorColorless)
+	engine.AddMana(g, 1, model.ColorBlack)
+	engine.AddMana(g, 1, model.ColorColorless)
 
-	if err := g.CastSpell(1, spell, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.CastSpell(1, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("CastSpell(1, Dismember) returned unexpected error: %v", err)
 	}
 
@@ -400,18 +400,18 @@ func TestRule119_4_APlayerPaysLifeFromTheirOwnTotalInAnothersTurn(t *testing.T) 
 // mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves starts a game of three players in which player 0 casts player 1's Grizzly Bears through Hostage Taker, player 2 takes
 // them with Act of Treason in their turn, and player 0, under whom the Bears entered, loses and leaves: player 2 controls them until the turn ends. setUp puts onto the battlefield
 // what else the game needs.
-func mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves(t *testing.T, setUp func(g *engine.Game)) (g *engine.Game, bears engine.ObjectID) {
+func mustHaveActOfTreasonTakeTheBearsOfAPlayerWhoThenLeaves(t *testing.T, setUp func(g *engine.Game)) (g *engine.Game, bears model.ObjectID) {
 	t.Helper()
 
 	g = mustNewGameOfThreePlayersInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	setUp(g)
-	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, engine.ColorBlue, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, model.ColorBlue, model.ColorBlack)
 	resolveStack(t, g)
-	mustCastID(t, g, 0, g.Exile()[0], engine.CastChoices{}, engine.ColorGreen, engine.ColorColorless)
+	mustCastID(t, g, 0, g.Exile()[0], engine.CastChoices{}, model.ColorGreen, model.ColorColorless)
 	resolveStack(t, g)
 	bears = permanentNamed(g, 0, "Grizzly Bears")
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+	mustPassUntil(t, g, 3, model.StepPrecombatMain) // player 2's turn
 	castActOfTreason(t, g, 2, bears)
 	resolveStack(t, g)
 	mustLose(t, g, 0)
@@ -432,7 +432,7 @@ func TestRule800_4c_LuminousPhantomSeesItsControllersCreatureExiledAsTheEffectTh
 	})
 	before := g.Life(2)
 
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Grizzly Bears"}) {
 		t.Fatalf("Exile() = %q, want the Grizzly Bears exiled", got)
@@ -451,7 +451,7 @@ func TestRule800_4b_ACreatureExiledAsAnEffectEndsIsAsItsControllerHadIt(t *testi
 		engine.PutOntoBattlefield(g, 2, "Glorious Anthem")
 	})
 
-	mustPassUntil(t, g, 4, engine.StepUpkeep)
+	mustPassUntil(t, g, 4, model.StepUpkeep)
 
 	if o := mustObject(t, g, bears); o.Controller != 2 || o.Power != 3 {
 		t.Errorf("Object(the Grizzly Bears as they were) = controller %d, power %d, want 2, 3", o.Controller, o.Power)
@@ -474,7 +474,7 @@ func TestRule800_4c_AnAuraAndTheCreatureItGaveAreBothExiledAsTheEffectThatGaveTh
 	confiscate := engine.PutOntoBattlefield(g, 2, "Confiscate")
 	mustAttach(t, g, confiscate, aura)
 	mustLose(t, g, 0)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+	mustPassUntil(t, g, 3, model.StepPrecombatMain) // player 2's turn
 
 	castAuraGraft(t, g, 2, confiscate) // off the Aura
 	mustResolveStack(t, g)

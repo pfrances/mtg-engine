@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand checks 701.23a, 701.24a, 608.2h: Path to Exile exiles its target,
@@ -16,7 +17,7 @@ func TestRule701_23a_PathToExileLetsItsTargetsControllerSearchForABasicLand(t *t
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	before := g.LibrarySize(1)
 
-	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	mustCastWith(t, g, 0, "Path to Exile", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	passAll(g)
 
 	if got, want := names(g, g.Exile()), []string{"Grizzly Bears"}; !slices.Equal(got, want) {
@@ -43,7 +44,7 @@ func mustNewGameOfForestsInMainPhase(t *testing.T) *engine.Game {
 		decks[p].Library = []string{"Forest", "Forest", "Forest", "Forest", "Forest"}
 	}
 	g := mustNewGameFrom(t, engine.Config{}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g
 }
 
@@ -55,7 +56,7 @@ func TestRule701_23a_FarseekFindsOnlyALandOfTheSubtypesNamed(t *testing.T) {
 	g := mustNewGameOfForestsInMainPhase(t)
 	engine.PutOnTopOfLibrary(g, 0, "Swamp", "Forest")
 
-	mustCastWithFloatingMana(t, g, 0, "Farseek", engine.ColorGreen, engine.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Farseek", model.ColorGreen, model.ColorGreen)
 	passAll(g)
 
 	lands := g.Permanents(0)
@@ -79,7 +80,7 @@ func TestNaturesLoreAndThreeVisitsPutAForestOntoTheBattlefieldUntapped(t *testin
 			g := mustNewGameInMainPhase(t) // a library of Islands
 			engine.PutOnTopOfLibrary(g, 0, "Forest", "Island")
 
-			mustCastWithFloatingMana(t, g, 0, card, engine.ColorGreen, engine.ColorGreen)
+			mustCastWithFloatingMana(t, g, 0, card, model.ColorGreen, model.ColorGreen)
 			passAll(g)
 
 			lands := g.Permanents(0)
@@ -106,7 +107,7 @@ func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Island")
 	before := g.LibrarySize(0)
 
-	mustCastWithFloatingMana(t, g, 0, "Demonic Tutor", engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Demonic Tutor", model.ColorBlack, model.ColorBlack)
 	passAll(g)
 
 	if got := names(g, g.Hand(0)); !slices.Contains(got, "Sol Ring") {

@@ -95,7 +95,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 	var told reports
 	library := []string{"Forest", "Island", "Swamp", "Mountain", "Plains", "Forest", "Island", "Swamp"}
 	g, err := NewGame(Config{
-		Format: FormatNoCommander, Catalog: catalog, Chooser: unanswering{},
+		Format: model.FormatNoCommander, Catalog: catalog, Chooser: unanswering{},
 		Checks: Checks{RecomputeEvery: 1000, Report: told.add},
 	}, []Deck{{Library: library}, {Library: library}})
 	if err != nil {
@@ -180,7 +180,7 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 	var told reports
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	teferi := PutOntoBattlefield(g, 0, "Teferi, Mage of Zhalfir")
-	g.layers.FaceUp((*layersPort)(g), teferi).LayeredReach = model.NewZoneSet(zoneBattlefield)
+	g.layers.FaceUp((*layersPort)(g), teferi).LayeredReach = model.NewZoneSet(model.ZoneBattlefield)
 	g.layers.Changed() // the summary is deduced again with the face as it is now
 	bears := PutInHand(g, 0, "Grizzly Bears")[0]
 	told.reset()
@@ -204,9 +204,9 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	forged, _ := g.catalog.Card("Biotransference")
 	forged.Abilities = slices.Clone(forged.Abilities)
 	static := forged.Abilities[0].(model.Static)
-	static.Zones = model.NewZoneSet(zoneBattlefield, zoneGraveyard)
+	static.Zones = model.NewZoneSet(model.ZoneBattlefield, model.ZoneGraveyard)
 	forged.Abilities[0] = static
-	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(cardtext.Compile(model.Permanent(forged)), 1, false), zoneGraveyard, 1) // which [PutCardInHand] would refuse
+	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(cardtext.Compile(model.Permanent(forged)), 1, false), model.ZoneGraveyard, 1) // which [PutCardInHand] would refuse
 	SetLife(g, 1, 0)
 	told.reset()
 

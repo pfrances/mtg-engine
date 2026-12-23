@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
 )
 
 // Cost is a cost (118.1): an activation cost (602.1a), a spell's additional cost (118.8) or total cost (601.2f), or a cost an effect asks for as it resolves (118.12a).
@@ -29,7 +30,7 @@ var ErrCantActivate = rules.ErrCantActivate
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [CastError]
 // of [CastStagePayment], as a spell is (601.2h, 602.2b).
-func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices CastChoices) error {
+func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
 		return g.activation.activateAbility((*activationPort)(g), p, id, ability, choices)
@@ -39,7 +40,7 @@ func (g *Game) ActivateAbility(p PlayerID, id ObjectID, ability int, choices Cas
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
 // activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates with this beforehand.
-func (g *Game) TapForMana(p PlayerID, id ObjectID, choice ManaChoice) error {
+func (g *Game) TapForMana(p model.PlayerID, id model.ObjectID, choice ManaChoice) error {
 	return g.act(func(g *Game) error { return paying.TapForMana((*payingPort)(g), p, id, choice) })
 }
 

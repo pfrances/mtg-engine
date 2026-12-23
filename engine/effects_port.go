@@ -11,16 +11,16 @@ import (
 // effectsPort is the game as its effects ask it.
 type effectsPort Game
 
-func (g *effectsPort) Exists(id ObjectID) bool      { return g.objects.Exists(id) }
-func (g *effectsPort) IsPermanent(id ObjectID) bool { return g.objects.Permanent(id) != nil }
-func (g *effectsPort) IDs() ObjectID                { return g.objects.IDs() }
-func (g *effectsPort) Zone(id ObjectID) model.Zone  { return g.objects.Object(id).Zone }
-func (g *effectsPort) Matcher(source ObjectID, you PlayerID) continuous.ScopeMatcher {
+func (g *effectsPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
+func (g *effectsPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
+func (g *effectsPort) IDs() model.ObjectID                { return g.objects.IDs() }
+func (g *effectsPort) Zone(id model.ObjectID) model.Zone  { return g.objects.Object(id).Zone }
+func (g *effectsPort) Matcher(source model.ObjectID, you model.PlayerID) continuous.ScopeMatcher {
 	return (*effectsView)((*Game)(g).view(source, you))
 }
 
 func (g *effectsPort) Number() int { return g.turn.Number() }
-func (g *effectsPort) CanApply(source ObjectID, r model.ScopedRulesMod) bool {
+func (g *effectsPort) CanApply(source model.ObjectID, r model.ScopedRulesMod) bool {
 	return g.castRules.checkCasting((*castRulesPort)(g), source, r)
 }
 func (g *effectsPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
@@ -33,7 +33,7 @@ func (g *effectsPort) BattlefieldLayers() []layers.Row {
 	return g.layers.BattlefieldLayers((*layersPort)(g))
 }
 
-func (g *effectsPort) ViewOfTable(source ObjectID, you PlayerID, table []layers.Row) model.View {
+func (g *effectsPort) ViewOfTable(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
 	return (*Game)(g).viewOfTable(nil, source, you, table)
 }
 
@@ -52,4 +52,6 @@ func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
 // effectsView is a view as the effects ask it: a type of its own, so that the views cards are given have no such method.
 type effectsView view
 
-func (v *effectsView) Matches(f *ObjectFilter, id ObjectID) bool { return (*view)(v).matches(f, id) }
+func (v *effectsView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
+	return (*view)(v).matches(f, id)
+}

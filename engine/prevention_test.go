@@ -20,7 +20,7 @@ const (
 
 // replacementChoices returns a chooser that records the players asked which replacement or prevention effect applies next, with the texts of the effects offered,
 // and has each choose the one pick returns, by index.
-func replacementChoices(asked *[]engine.PlayerID, offered *[][]string, pick func(texts []string) int) engine.Chooser {
+func replacementChoices(asked *[]model.PlayerID, offered *[][]string, pick func(texts []string) int) engine.Chooser {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
@@ -35,10 +35,10 @@ func replacementChoices(asked *[]engine.PlayerID, offered *[][]string, pick func
 }
 
 // castEerieInterference has player p cast Eerie Interference and lets it resolve.
-func castEerieInterference(t *testing.T, g *engine.Game, p engine.PlayerID) {
+func castEerieInterference(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
-	mustCastWith(t, g, p, "Eerie Interference", engine.CastChoices{}, engine.ColorColorless, engine.ColorColorless, W)
+	mustCastWith(t, g, p, "Eerie Interference", engine.CastChoices{}, model.ColorColorless, model.ColorColorless, W)
 	resolveStack(t, g)
 }
 
@@ -56,7 +56,7 @@ func TestRule615_1_EerieInterferencePreventsTheDamageCreaturesWouldDealToItsCast
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: bears})
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if !controls(g, 0, bears) || g.Damage(bears) != 0 {
 		t.Errorf("Grizzly Bears on the battlefield = %v with %d damage, want there with none: the Giant's damage is prevented", controls(g, 0, bears), g.Damage(bears))
@@ -76,8 +76,8 @@ func TestRule611_2c_EerieInterferenceCoversTheCreaturesItsCasterControlsAsDamage
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
-	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorColorless, engine.ColorColorless, R)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
+	mustCastWith(t, g, 1, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorColorless, R)
 	resolveStack(t, g)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
@@ -85,7 +85,7 @@ func TestRule611_2c_EerieInterferenceCoversTheCreaturesItsCasterControlsAsDamage
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
 	passAll(g)
 	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: giant, Attacker: bears})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Grizzly Bears") {
 		t.Errorf("Graveyard(0) = %q, want the Grizzly Bears, dealt 3 damage under player 1's control", got)
@@ -105,13 +105,13 @@ func TestRule615_6_PreventedDamageHasNoResults(t *testing.T) {
 	nighthawk := engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk")
 	elf := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
 	syphoner := engine.PutOntoBattlefield(g, 1, "Pestilent Syphoner")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	lives := [2]int{g.Life(0), g.Life(1)}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: elf, Defender: 0}, engine.Attack{Attacker: syphoner, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := [2]int{g.Life(0), g.Life(1)}; got != lives {
 		t.Errorf("Life(0), Life(1) = %v, want %v: no damage dealt, no life lost or gained", got, lives)
@@ -130,7 +130,7 @@ func TestRule609_7b_EerieInterferencePreventsOnlyTheDamageOfCreatures(t *testing
 	spider := engine.PutOntoBattlefield(g, 0, "Giant Spider")
 	castEerieInterference(t, g, 0)
 	mustPassToPlayer(t, g, 1)
-	mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(engine.TargetObject(spider))}, engine.ColorColorless, R)
+	mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(model.TargetObject(spider))}, model.ColorColorless, R)
 	resolveStack(t, g)
 
 	if got := g.Damage(spider); got != 3 {
@@ -159,7 +159,7 @@ func TestRule614_2_TwinflameTyrantDoublesOnlyItsControllersDamageToOpponents(t *
 	}
 	scorch(t, g, own)
 	mustPassToPlayer(t, g, 1)
-	mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(engine.TargetObject(twos))}, engine.ColorColorless, R)
+	mustCastWith(t, g, 1, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(model.TargetObject(twos))}, model.ColorColorless, R)
 	resolveStack(t, g)
 	scorch(t, g, ones)
 
@@ -184,7 +184,7 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageAndItsResults(t *testing.T) {
 	lives := [2]int{g.Life(0), g.Life(1)}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1}, engine.Attack{Attacker: elf, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{lives[0] + 4, lives[1] - 4}; got != want {
 		t.Errorf("Life(0), Life(1) = %v, want %v: 4 damage dealt by a source with lifelink", got, want)
@@ -200,20 +200,20 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageAndItsResults(t *testing.T) {
 func TestRule616_1e_TheAffectedPlayerOrdersPreventionWithTheOtherReplacementEffects(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	var offered [][]string
 	g := newThreePlayerGame(t, replacementChoices(&asked, &offered, func([]string) int { return 0 }))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	tyrant := engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
-	if want := []engine.PlayerID{0}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{0}; !slices.Equal(asked, want) {
 		t.Errorf("players asked which effect applies first = %v, want %v", asked, want)
 	}
 	if want := [][]string{{doubleText, eerieText}}; !reflect.DeepEqual(offered, want) {
@@ -230,23 +230,23 @@ func TestRule616_1e_TheAffectedPlayerOrdersPreventionWithTheOtherReplacementEffe
 func TestRule616_1_TheDefendingPlayersOrderTheEffectsOnTheirCombatDamageInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	var offered [][]string
 	g := newThreePlayerGame(t, replacementChoices(&asked, &offered, func([]string) int { return 0 }))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 0, "Twinflame Tyrant")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-	for _, p := range []engine.PlayerID{1, 2} {
+	for _, p := range []model.PlayerID{1, 2} {
 		mustPassToPlayer(t, g, p)
 		castEerieInterference(t, g, p)
 	}
 	lives := [2]int{g.Life(1), g.Life(2)}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2}, engine.Attack{Attacker: giant, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
-	if want := []engine.PlayerID{1, 2}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{1, 2}; !slices.Equal(asked, want) {
 		t.Errorf("players asked which effect applies first = %v, want %v", asked, want)
 	}
 	if got := [2]int{g.Life(1), g.Life(2)}; got != lives {
@@ -259,11 +259,11 @@ func TestRule616_1_TheDefendingPlayersOrderTheEffectsOnTheirCombatDamageInAPNAPO
 func TestRule707_2_ACopyOfTwinflameTyrantDoublesTheDamage(t *testing.T) {
 	t.Parallel()
 
-	var of engine.ObjectID
+	var of model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, "Twinflame Tyrant")
 	mustEnterChameleon(t, g)
-	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(of))}, W)
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(of))}, W)
 	resolveStack(t, g)
 	spider := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 
@@ -280,24 +280,24 @@ func TestRule707_2_ACopyOfTwinflameTyrantDoublesTheDamage(t *testing.T) {
 func TestRule120_8_ZeroDamageIsNoEventToReplace(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	var offered [][]string
 	g := newThreePlayerGame(t, replacementChoices(&asked, &offered, func([]string) int { return 0 }))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	liliana := putWalker(g, 0, "Liliana, the Last Hope", 3)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
-	if err := g.ActivateAbility(0, liliana, 0, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}); err != nil {
+	if err := g.ActivateAbility(0, liliana, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Liliana, 0) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if len(asked) != 0 || g.Life(0) != life {
 		t.Errorf("players asked to order effects = %v, Life(0) = %d, want none asked and %d", asked, g.Life(0), life)
@@ -312,16 +312,16 @@ func TestRule615_12_StompMakesDamageUnpreventableForTheTurn(t *testing.T) {
 
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
-	mustCastWith(t, g, 1, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(engine.TargetPlayer(0))},
-		engine.ColorColorless, R)
+	mustCastWith(t, g, 1, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))},
+		model.ColorColorless, R)
 	resolveStack(t, g)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got, want := g.Life(0), life-4; got != want {
 		t.Errorf("Life(0) = %d, want %d: Stomp's 2 damage and the Bears' 2, which can't be prevented", got, want)
@@ -334,19 +334,19 @@ func TestRule615_12_StompMakesDamageUnpreventableForTheTurn(t *testing.T) {
 func TestRule615_6_NoEffectIsLeftToApplyOnceAllTheDamageIsPrevented(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	var offered [][]string
 	g := newThreePlayerGame(t, replacementChoices(&asked, &offered, func(texts []string) int { return max(slices.Index(texts, eerieText), 0) }))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	tyrant := engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
 	engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
-	mustPassUntil(t, g, 2, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := [][]string{{doubleText, doubleText, eerieText}}; !reflect.DeepEqual(offered, want) {
 		t.Errorf("effects offered to order = %q, want %q: once all the damage is prevented, there is no event left to replace", offered, want)
@@ -384,7 +384,7 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageOfWhatItsControllerControls(t 
 			life := g.Life(1)
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: stolen, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got, want := g.Life(1), life-6; got != want {
 				t.Errorf("Life(1) = %d, want %d: the stolen creature's 3 damage doubled for player 0", got, want)

@@ -202,7 +202,7 @@ func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 }
 
 // replacementChooser chooses the replacement of the source among those to apply, and records each such choice; it chooses everything else as DefaultChooser does.
-func replacementChooser(source *engine.ObjectID, asked *[]engine.Choice) engine.Chooser {
+func replacementChooser(source *model.ObjectID, asked *[]engine.Choice) engine.Chooser {
 	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
@@ -229,7 +229,7 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var source engine.ObjectID
+			var source model.ObjectID
 			var asked []engine.Choice
 			g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 			mustDisturbVeteran(t, g)
@@ -299,7 +299,7 @@ func TestReplacementsOfferTheObjectsOwnFirst(t *testing.T) {
 func TestRule614_5_AReplacementAppliesOnceToAnEvent(t *testing.T) {
 	t.Parallel()
 
-	var source engine.ObjectID
+	var source model.ObjectID
 	var asked []engine.Choice
 	g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 	mustDisturbVeteran(t, g)
@@ -326,7 +326,7 @@ func TestRule614_5_AReplacementAppliesOnceToAnEvent(t *testing.T) {
 func TestRule616_1b_AControlChangingReplacementIsAppliedBeforeAnyOther(t *testing.T) {
 	t.Parallel()
 
-	var source engine.ObjectID
+	var source model.ObjectID
 	var asked []engine.Choice
 	g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 	engine.PutOntoBattlefield(g, 0, testGatekeeper)
@@ -407,7 +407,7 @@ func TestRule614_4_EmbraceOblivionGoesToItsGraveyardOnceDauthiVoidwalkerIsDestro
 	g := mustNewReplacementGame(t, nil)
 	sacrificed := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	voidwalker := engine.PutOntoBattlefield(g, 1, dauthiVoidwalkerName)
-	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(engine.TargetObject(voidwalker)), Paid: []engine.ObjectID{sacrificed}}, engine.ColorBlack)
+	mustCastWith(t, g, 0, "Embrace Oblivion", engine.CastChoices{Targets: oneEach(model.TargetObject(voidwalker)), Paid: []model.ObjectID{sacrificed}}, model.ColorBlack)
 
 	mustResolveStack(t, g)
 

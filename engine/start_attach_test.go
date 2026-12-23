@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule303_4b_AStartsAuraEnchantsItsHost checks that a permanent of a start is attached to the permanent listed before it that it says (303.4b): Control Magic to Grizzly Bears.
@@ -13,7 +14,7 @@ func TestRule303_4b_AStartsAuraEnchantsItsHost(t *testing.T) {
 	t.Parallel()
 
 	const bears, magic = 2, 3
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Forest", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears},
@@ -41,7 +42,7 @@ func TestRule613_1b_AStartsAuraGivesControlOfItsHost(t *testing.T) {
 			t.Parallel()
 
 			const bears = 1
-			g := mustStartAt(t, engine.Config{}, startAt(engine.StepBeginningOfCombat,
+			g := mustStartAt(t, engine.Config{}, startAt(model.StepBeginningOfCombat,
 				engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, SummoningSick: tc.sick},
 				engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears},
 			))
@@ -62,7 +63,7 @@ func TestRule613_8a_AStartsConfiscateOnControlMagicTakesTheCreatureToo(t *testin
 	t.Parallel()
 
 	const bears, magic = 1, 2
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1},
 		engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: bears},
 		engine.Permanent{Card: "Confiscate", Owner: 1, EnteredUnder: 1, AttachedTo: magic},
@@ -79,7 +80,7 @@ func TestRule704_5m_AStartsIllegalAuraGoesBeforeItsStep(t *testing.T) {
 	t.Parallel()
 
 	const forest = 1
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepUntap,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepUntap,
 		engine.Permanent{Card: "Forest", Owner: 0, EnteredUnder: 0, Tapped: true},
 		engine.Permanent{Card: "Stop Cold", Owner: 1, EnteredUnder: 1, AttachedTo: forest},
 	))
@@ -98,7 +99,7 @@ func TestRule704_5n_AStartsIllegalEquipmentBecomesUnattached(t *testing.T) {
 	t.Parallel()
 
 	const forest, boots = 1, 2
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Forest", Owner: 0, EnteredUnder: 0},
 		engine.Permanent{Card: "Swiftfoot Boots", Owner: 0, EnteredUnder: 0, AttachedTo: forest},
 	))
@@ -116,7 +117,7 @@ func TestNewGameAtRefusesAnAttachmentThatCantBe(t *testing.T) {
 	t.Parallel()
 
 	bears := engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}
-	attached := func(id engine.ObjectID) engine.Permanent {
+	attached := func(id model.ObjectID) engine.Permanent {
 		return engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: id}
 	}
 	tests := []struct {
@@ -132,8 +133,8 @@ func TestNewGameAtRefusesAnAttachmentThatCantBe(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			start := startAt(engine.StepPrecombatMain, tc.battlefield...)
-			if _, err := engine.NewGameAt(engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t)}, start); err == nil {
+			start := startAt(model.StepPrecombatMain, tc.battlefield...)
+			if _, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, start); err == nil {
 				t.Errorf("NewGameAt(%+v) error = nil, want a refusal", tc.battlefield)
 			}
 		})

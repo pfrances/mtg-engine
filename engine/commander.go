@@ -16,7 +16,7 @@ var ErrCantBeCommander = errors.New("card can't be a commander")
 // ErrCommanderNotYetSupported is wrapped with [ErrCantBeCommander] for a card the rules let be a commander and the engine doesn't yet: a legendary Vehicle or Spacecraft (#157).
 var ErrCommanderNotYetSupported = errors.New("the engine doesn't support this commander yet, see #157")
 
-// ErrNoFormat is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a [Format] that isn't one of the constants.
+// ErrNoFormat is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a [model.Format] that isn't one of the constants.
 var ErrNoFormat = errors.New("a game needs a format")
 
 // ErrCommandersNotAllowed is returned by [NewGame], [NewGameAt] and [CheckCommanders] for a commander in a game without commanders.
@@ -55,17 +55,17 @@ func (e *CommanderError) Unwrap() error { return e.Err }
 // A format that isn't one of the constants is [ErrNoFormat], which has no player in it.
 // With one commander or two, a card the catalog doesn't hold is [ErrUnknownCard], joined with the [*CommanderError] the known cards break;
 // the pair isn't checked when one is unknown. A count over two is reported as it is, the cards unchecked.
-func CheckCommanders(f Format, commanders []string, catalog *Catalog) error {
+func CheckCommanders(f model.Format, commanders []string, catalog *Catalog) error {
 	switch {
 	case !f.Known():
 		return fmt.Errorf("checking commanders for format %d: %w", f, ErrNoFormat)
-	case f == FormatNoCommander:
+	case f == model.FormatNoCommander:
 		if len(commanders) > 0 {
 			return fmt.Errorf("checking commanders %q: %w", commanders, ErrCommandersNotAllowed)
 		}
 		return nil
 	}
-	brawl := f == FormatBrawl
+	brawl := f == model.FormatBrawl
 	switch {
 	case len(commanders) == 0:
 		return &CommanderError{Rule: model.DesignationRule(brawl), Err: ErrWrongCommanderCount}
@@ -115,7 +115,7 @@ func distinct(names []string) []string {
 }
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
-func (g *Game) CommandZone(p PlayerID) []ObjectID {
+func (g *Game) CommandZone(p model.PlayerID) []model.ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
@@ -123,11 +123,11 @@ func (g *Game) CommandZone(p PlayerID) []ObjectID {
 }
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
-func (g *Game) Commanders(p PlayerID) []CardID {
-	var commanders []CardID
+func (g *Game) Commanders(p model.PlayerID) []model.CardID {
+	var commanders []model.CardID
 	for c, cd := range g.objects.Cards() {
 		if cd.IsCommander() && cd.Owner() == p {
-			commanders = append(commanders, CardID(c))
+			commanders = append(commanders, model.CardID(c))
 		}
 	}
 	return commanders
@@ -141,14 +141,14 @@ const commanderTax = 2
 
 // CastCommander has the player cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [Game.CastSpell] does,
 // paying its mana cost, with the value announced for X, plus the commander tax.
-func (g *Game) CastCommander(p PlayerID, id ObjectID, choices CastChoices) error {
+func (g *Game) CastCommander(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error { return g.castRules.castCommander((*castRulesPort)(g), p, id, choices) })
 }
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
-func (g *Game) CommanderDamage(p PlayerID, commander CardID) int {
+func (g *Game) CommanderDamage(p model.PlayerID, commander model.CardID) int {
 	if !g.players.IsPlayer(p) {
 		return 0
 	}

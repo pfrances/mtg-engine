@@ -72,7 +72,7 @@ func TestRule602_2b_ATargetOfAnActivatedAbilityBecomesItsTarget(t *testing.T) {
 	drana := engine.PutOntoBattlefield(g, 0, dranaBloodchief)
 	engine.SetLife(g, 0, 5)
 	addManaToPlayer0(g, B, B, B)
-	if err := g.ActivateAbility(0, drana, dranasAbility, engine.CastChoices{X: 1, Targets: oneEach(engine.TargetObject(fleshgorger))}); err != nil {
+	if err := g.ActivateAbility(0, drana, dranasAbility, engine.CastChoices{X: 1, Targets: oneEach(model.TargetObject(fleshgorger))}); err != nil {
 		t.Fatalf("ActivateAbility(0, Drana, X=1) returned unexpected error: %v", err)
 	}
 
@@ -133,7 +133,7 @@ func TestRule702_21a_GrovestridersWardCountersASpellWhoseControllerCantPayTheMan
 	}
 	grovestrider := engine.PutOntoBattlefield(g, 0, "Harmonious Grovestrider")
 	wantPower(t, g, grovestrider, 3, 3, "Harmonious Grovestrider with three lands")
-	if !engine.HasKeyword(g, grovestrider, engine.KeywordWard) {
+	if !engine.HasKeyword(g, grovestrider, model.KeywordWard) {
 		t.Error("HasKeyword(Harmonious Grovestrider, KeywordWard) = false, want true")
 	}
 	g.PassPriority()
@@ -156,7 +156,7 @@ func TestRule702_21a_GrovestridersWardIsPaidWithMana(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Forest")
 	grovestrider := engine.PutOntoBattlefield(g, 0, "Harmonious Grovestrider")
-	plains := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
+	plains := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
 	g.PassPriority()
 	mustSwordsAt(t, g, 1, grovestrider)
 	resolveStack(t, g)
@@ -176,7 +176,7 @@ func TestRule702_21a_GrovestridersWardIsPaidWithMana(t *testing.T) {
 func TestRule702_21a_WardCountersAnAbilityThatTargetsItsPermanent(t *testing.T) {
 	t.Parallel()
 
-	var fleshgorger engine.ObjectID
+	var fleshgorger model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1} // "Return target nonland permanent to its owner's hand."
@@ -188,12 +188,12 @@ func TestRule702_21a_WardCountersAnAbilityThatTargetsItsPermanent(t *testing.T) 
 	}})
 	fleshgorger = engine.PutOntoBattlefield(g, 0, "Phyrexian Fleshgorger")
 	horror := engine.PutOntoBattlefield(g, 1, "Hullbreaker Horror")
-	if engine.HasKeyword(g, horror, engine.KeywordWard) {
+	if engine.HasKeyword(g, horror, model.KeywordWard) {
 		t.Error("HasKeyword(Hullbreaker Horror, KeywordWard) = true, want false")
 	}
 	engine.SetLife(g, 1, 5)
 	g.PassPriority()
-	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, engine.ColorBlue)
+	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, model.ColorBlue)
 	if got, want := names(g, g.Stack()), []string{"Opt", "Hullbreaker Horror", "Phyrexian Fleshgorger"}; !slices.Equal(got, want) {
 		t.Fatalf("Stack() = %q, want %q: the ward ability above the Horror's", got, want)
 	}
@@ -217,7 +217,7 @@ func TestRule113_7a_WardOnTheStackCountersAfterItsPermanentLosesWard(t *testing.
 	for range 3 {
 		g.PassPriority() // players 1 to 3 pass, and player 0 receives priority with the ward ability on the stack
 	}
-	mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, engine.ColorBlue, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, model.ColorBlue, model.ColorColorless)
 	resolveStack(t, g)
 
 	if !controls(g, 0, fleshgorger) {
@@ -241,7 +241,7 @@ func TestRule613_1f_FleshgorgerWithoutAbilitiesHasNoWard(t *testing.T) {
 	if got, want := names(g, g.Stack()), []string{"Swords to Plowshares"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
-	if engine.HasKeyword(g, fleshgorger, engine.KeywordWard) {
+	if engine.HasKeyword(g, fleshgorger, model.KeywordWard) {
 		t.Error("HasKeyword(Phyrexian Fleshgorger, KeywordWard) = true, want false: under Dress Down")
 	}
 }
@@ -254,7 +254,7 @@ func TestRule613_1f_AGrantedWardTriggers(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	knight, _ := knightWithVanguards(g, 1)
 	wantPower(t, g, knight, 3, 1, "Youthful Knight with Coppercoat Vanguard")
-	if !engine.HasKeyword(g, knight, engine.KeywordWard) {
+	if !engine.HasKeyword(g, knight, model.KeywordWard) {
 		t.Error("HasKeyword(Youthful Knight, KeywordWard) = false, want true")
 	}
 	g.PassPriority()
@@ -276,7 +276,7 @@ func TestRule613_1f_CoppercoatVanguardHasNoWardItself(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	_, vanguards := knightWithVanguards(g, 1)
-	if engine.HasKeyword(g, vanguards[0], engine.KeywordWard) {
+	if engine.HasKeyword(g, vanguards[0], model.KeywordWard) {
 		t.Error("HasKeyword(Coppercoat Vanguard, KeywordWard) = true, want false")
 	}
 	g.PassPriority()
@@ -342,7 +342,7 @@ func TestRule113_2c_EachInstanceOfWardIsPaid(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	knight, _ := knightWithVanguards(g, 2)
-	plains := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
+	plains := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Plains"), engine.PutOntoBattlefield(g, 1, "Plains")}
 	life := g.Life(0)
 	g.PassPriority()
 	mustSwordsAt(t, g, 1, knight)
@@ -363,9 +363,9 @@ func TestRule113_2c_EachInstanceOfWardIsPaid(t *testing.T) {
 
 // knightWithVanguards puts Youthful Knight and n Coppercoat Vanguards, "Each other Human you control gets +1/+0 and has ward {1}.",
 // onto the battlefield under player 0's control, and returns the Knight and the Vanguards.
-func knightWithVanguards(g *engine.Game, n int) (engine.ObjectID, []engine.ObjectID) {
+func knightWithVanguards(g *engine.Game, n int) (model.ObjectID, []model.ObjectID) {
 	knight := engine.PutOntoBattlefield(g, 0, "Youthful Knight")
-	var vanguards []engine.ObjectID
+	var vanguards []model.ObjectID
 	for range n {
 		vanguards = append(vanguards, engine.PutOntoBattlefield(g, 0, "Coppercoat Vanguard"))
 	}
@@ -373,8 +373,8 @@ func knightWithVanguards(g *engine.Game, n int) (engine.ObjectID, []engine.Objec
 }
 
 // mustSwordsAt has player p, who has priority, cast Swords to Plowshares at the permanent with {W} they add for it.
-func mustSwordsAt(t *testing.T, g *engine.Game, p engine.PlayerID, target engine.ObjectID) {
+func mustSwordsAt(t *testing.T, g *engine.Game, p model.PlayerID, target model.ObjectID) {
 	t.Helper()
 
-	mustCastWith(t, g, p, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(target))}, W)
+	mustCastWith(t, g, p, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(target))}, W)
 }

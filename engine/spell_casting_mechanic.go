@@ -25,23 +25,23 @@ type castingRulesInForce interface {
 // castingReading is what reading a candidate as the rules about casting see it asks (601.3a-b): the spell, with the turn it would be cast in.
 type castingReading interface {
 	CastAs(cc *castCtx, way CastWay) layers.Characteristics
-	CastState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState
-	ObjectIn(id ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object
-	Active() PlayerID
+	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	ObjectIn(id model.ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object
+	Active() model.PlayerID
 	Number() int
-	Step() Step
-	CanActAtSorcerySpeed(p PlayerID) bool
+	Step() model.Step
+	CanActAtSorcerySpeed(p model.PlayerID) bool
 }
 
 // candidateListing is what listing the spells a player could propose by casting a card asks (601.2a-b, 601.3, 712.8a).
 type candidateListing interface {
 	castingRulesInForce
 	copiableReading
-	Zone(id ObjectID) model.Zone
+	Zone(id model.ObjectID) model.Zone
 	SpellForms(cc *castCtx) []model.Form
 	TransformedForms(cc *castCtx) []model.Form
-	AvailableTo(id ObjectID, p PlayerID) bool
-	WaysThrough(id ObjectID, form model.Form, perm model.CastPermission) []costedWay
+	AvailableTo(id model.ObjectID, p model.PlayerID) bool
+	WaysThrough(id model.ObjectID, form model.Form, perm model.CastPermission) []costedWay
 }
 
 // candidateChecking is what checking a candidate through the stages 1 to 3 of 601.3 asks.
@@ -61,7 +61,7 @@ type beginning interface {
 // proposing is what matching the choices a player makes with a spell they may cast, and checking them, asks (601.2a-e).
 type proposing interface {
 	beginning
-	Announce(id ObjectID, ability objects.OnStack, x int, modes []int, targets [][]Target, p PlayerID) ([]int, error) // the modes as kept
+	Announce(id model.ObjectID, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) // the modes as kept
 }
 
 // costDetermining is what determining the total cost of a spell asks (601.2f, 118.9, 903.8).
@@ -69,24 +69,24 @@ type costDetermining interface {
 	castingReading
 	castingRulesInForce
 	copiableReading
-	View(source ObjectID, you PlayerID) model.View
-	CommandZoneCasts(id ObjectID) int
+	View(source model.ObjectID, you model.PlayerID) model.View
+	CommandZoneCasts(id model.ObjectID) int
 }
 
 // payableChecking is what checking whether a player can pay the total cost of a spell, with their mana abilities too, asks (601.2g, 608.2d).
 type payableChecking interface {
 	costDetermining
-	Affording(p PlayerID) func(id ObjectID, pay payment.Payment, x int) bool
+	Affording(p model.PlayerID) func(id model.ObjectID, pay payment.Payment, x int) bool
 }
 
 // spellPlacing is what moving a spell onto the stack, paying its cost and recording it as cast asks (601.2a, 601.2c, 601.2h-i, 611.2f, 903.8).
 type spellPlacing interface {
-	PayCost(p PlayerID, id ObjectID, cost payment.Payment, x int)
-	CountCommandZoneCast(id ObjectID)
-	CastState(id ObjectID, p PlayerID, way CastWay) layers.ObjectState
+	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
+	CountCommandZoneCast(id model.ObjectID)
+	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
 	Move(m objects.ZoneMove) model.LeftZone
-	RecordTargeted(id ObjectID)
-	View(source ObjectID, you PlayerID) model.View
+	RecordTargeted(id model.ObjectID)
+	View(source model.ObjectID, you model.PlayerID) model.View
 	UseUp(effect cardtext.EffectID)
 	Record(e model.Event)
 	RetainPriority()
@@ -94,10 +94,10 @@ type spellPlacing interface {
 
 // castBeginning is what the guards of casting a spell ask (117.1, 800.4).
 type castBeginning interface {
-	CheckInGame(p PlayerID) error
-	HasPriority(p PlayerID) bool
-	Exists(id ObjectID) bool
-	Label(id ObjectID) string
+	CheckInGame(p model.PlayerID) error
+	HasPriority(p model.PlayerID) bool
+	Exists(id model.ObjectID) bool
+	Label(id model.ObjectID) string
 }
 
 // spellCastFingerprinting is what writing the spells cast this turn in the fingerprint asks.
@@ -154,9 +154,9 @@ func (c *spellCasting) castSpell(g interface {
 	proposing
 	costDetermining
 	spellPlacing
-	CheckAffordable(p PlayerID, id ObjectID, cost payment.Payment, x int) error
-	ReadyProposal(p PlayerID, id ObjectID, cost payment.Payment, x int) (payment.Payment, error)
-}, p PlayerID, id ObjectID, choices CastChoices, mode castMode) error {
+	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
+	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
+}, p model.PlayerID, id model.ObjectID, choices CastChoices, mode castMode) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
@@ -200,7 +200,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 	if way.fromWhereItIs() {
 		way.From = g.Zone(cc.id)
 	}
-	if g.CastAs(cc, CastWay{Form: way.Form}).Types.Has(CardTypeLand) {
+	if g.CastAs(cc, CastWay{Form: way.Form}).Types.Has(model.CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(CastStageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	var err error
@@ -342,9 +342,9 @@ func (*spellCasting) checkStages(g candidateChecking, cc *castCtx, cand candidat
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, choices CastChoices, cost payment.Payment, applied appliedEffects) {
+func (c *spellCasting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, choices CastChoices, cost payment.Payment, applied appliedEffects) {
 	id := cand.id
-	if cand.Way.From == zoneCommand {
+	if cand.Way.From == model.ZoneCommand {
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
@@ -364,22 +364,22 @@ func (c *spellCasting) putOnStack(g spellPlacing, p PlayerID, cand candidate, ch
 
 // canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now ([paying.Affording]),
 // says of the cost they would pay (609.4b): the one check of [Action.Payable] and [TotalCost.Payable].
-func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand candidate, total Cost, affords func(id ObjectID, pay payment.Payment, x int) bool) bool {
+func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand candidate, total Cost, affords func(id model.ObjectID, pay payment.Payment, x int) bool) bool {
 	return affords(cand.id, c.payable(g, cc, total, cand), cand.x)
 }
 
 // castListing is what listing what can be chosen for a card a player would cast asks.
 type castListing interface {
-	Exists(id ObjectID) bool
-	IsAbility(id ObjectID) bool
+	Exists(id model.ObjectID) bool
+	IsAbility(id model.ObjectID) bool
 	CastAs(cc *castCtx, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
-	Copiable(id ObjectID, form model.Form) *cardtext.Face
-	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options // the modes and their legal targets
-	Nameable(p PlayerID, source ObjectID, cost Cost) []ObjectID                 // for the additional cost of a spell (118.8)
+	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
+	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options // the modes and their legal targets
+	Nameable(p model.PlayerID, source model.ObjectID, cost Cost) []model.ObjectID           // for the additional cost of a spell (118.8)
 }
 
 // castOptions is [Game.CastOptions].
-func (*spellCasting) castOptions(g castListing, p PlayerID, id ObjectID, choices CastChoices) Options {
+func (*spellCasting) castOptions(g castListing, p model.PlayerID, id model.ObjectID, choices CastChoices) Options {
 	if !g.Exists(id) || g.IsAbility(id) {
 		return Options{}
 	}
@@ -394,12 +394,12 @@ func (*spellCasting) castOptions(g castListing, p PlayerID, id ObjectID, choices
 // ok is false if some choice can't be made: no mode with a legal choice of targets. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
 func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
-	ChooseForm(p PlayerID, begin []candidate, resolving ObjectID) CastWay
+	ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay
 	Choose(c Choice) []Option
-	Options(a model.Announcement, source ObjectID, you PlayerID, x int) Options
-	ChooseAnnounced(id ObjectID, o Options, p PlayerID) (modes []int, targets [][]Target, ok bool)
-	AnnounceNamed(p PlayerID, id ObjectID, cost Cost, resolving ObjectID) []ObjectID
-}, cc *castCtx, begin []candidate, resolving ObjectID,
+	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options
+	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
+	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost Cost, resolving model.ObjectID) []model.ObjectID
+}, cc *castCtx, begin []candidate, resolving model.ObjectID,
 ) (choices CastChoices, ok bool) {
 	p, id := cc.p, cc.id
 	granted := cc.mode.granted.Ref
@@ -502,7 +502,7 @@ func (*spellCasting) payable(g castingRulesInForce, cc *castCtx, cost Cost, cand
 }
 
 // spellsCast returns how many spells player p cast this turn.
-func (c *spellCasting) spellsCast(p PlayerID) int {
+func (c *spellCasting) spellsCast(p model.PlayerID) int {
 	n := 0
 	for _, s := range c.castThisTurn {
 		if s.player == p {

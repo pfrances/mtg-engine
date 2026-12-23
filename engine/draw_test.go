@@ -18,8 +18,8 @@ func TestRule504_1_ActivePlayerDrawsInDrawStep_EvenOnFirstTurn(t *testing.T) {
 
 	passAll(g) // upkeep ends, the draw step begins
 
-	if got := g.Step(); got != engine.StepDraw {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepDraw)
+	if got := g.Step(); got != model.StepDraw {
+		t.Fatalf("Step() = %v, want %v", got, model.StepDraw)
 	}
 	if got, want := names(g, g.Hand(0)), []string{"Island"}; !slices.Equal(got, want) {
 		t.Errorf("Hand(0) = %v, want %v", got, want)
@@ -57,8 +57,8 @@ func TestRule103_8a_TwoPlayerStarterSkipsFirstDraw(t *testing.T) {
 
 	passAll(g) // upkeep ends
 
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() after the starting player's first upkeep = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() after the starting player's first upkeep = %v, want %v", got, model.StepPrecombatMain)
 	}
 	if got := names(g, g.Hand(0)); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty: the starting player skips the first draw", got)
@@ -77,7 +77,7 @@ func TestRule121_2c_TheActivePlayerDrawsFirst(t *testing.T) {
 	mustCastWith(t, g, 1, "Test Windfall", engine.CastChoices{})
 	resolveStack(t, g)
 
-	drawn := func(p engine.PlayerID) engine.ObjectID { return g.Hand(p)[len(g.Hand(p))-1] }
+	drawn := func(p model.PlayerID) model.ObjectID { return g.Hand(p)[len(g.Hand(p))-1] }
 	if active, other := drawn(1), drawn(0); active >= other {
 		t.Errorf("player 1 drew object %d and player 0 object %d, want the active player 1's the older", active, other)
 	}

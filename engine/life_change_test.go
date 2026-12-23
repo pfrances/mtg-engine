@@ -19,7 +19,7 @@ func TestRule119_8_PlatinumEmperionsControllerLosesNoLifeToCombatDamageNorGainsA
 
 	tests := []struct {
 		name               string
-		emperion           engine.PlayerID
+		emperion           model.PlayerID
 		attacker, defender int // the life totals after combat damage
 	}{
 		{name: "of_the_player_dealt_damage", emperion: 1, attacker: 42, defender: 40},
@@ -35,7 +35,7 @@ func TestRule119_8_PlatinumEmperionsControllerLosesNoLifeToCombatDamageNorGainsA
 			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.Life(0); got != tc.attacker {
 				t.Errorf("Life(0) = %d, want %d", got, tc.attacker)
@@ -74,7 +74,7 @@ func TestRule119_7_APlayerWhoCantGainLifeLosesItAndOneWhoCantLoseItGainsIt(t *te
 			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.Life(0); got != tc.attacker {
 				t.Errorf("Life(0) = %d, want %d", got, tc.attacker)
@@ -93,7 +93,7 @@ func TestRule119_8_ExsanguinateGainsTheLifeItsOpponentsLost(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		emperion engine.PlayerID
+		emperion model.PlayerID
 		want     []int // the life totals of players 0 to 3 once it resolves
 	}{
 		{name: "an_opponent_controls_Platinum_Emperion", emperion: 2, want: []int{46, 37, 40, 37}},
@@ -106,11 +106,11 @@ func TestRule119_8_ExsanguinateGainsTheLifeItsOpponentsLost(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, tc.emperion, "Platinum Emperion")
-			mustCastWith(t, g, 0, "Exsanguinate", engine.CastChoices{X: 3}, engine.ColorBlack, engine.ColorBlack, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+			mustCastWith(t, g, 0, "Exsanguinate", engine.CastChoices{X: 3}, model.ColorBlack, model.ColorBlack, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 			passAll(g)
 
 			var got []int
-			for p := range engine.PlayerID(4) {
+			for p := range model.PlayerID(4) {
 				got = append(got, g.Life(p))
 			}
 			if !slices.Equal(got, tc.want) {
@@ -127,12 +127,12 @@ func TestRule119_8_PlatinumEmperionsControllerCantPayLife(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Platinum Emperion")
-	spell := gambitSpell(g, 40, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	spell := gambitSpell(g, 40, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Fatalf("CastSpell(0, %s) with {3} and 40 life under Platinum Emperion returned %v, want %v", tezzeretsGambit, err, engine.ErrNotEnoughLife)
 	}
-	engine.AddMana(g, 0, engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorBlue)
 	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) with {3}{U} returned unexpected error: %v", tezzeretsGambit, err)
 	}

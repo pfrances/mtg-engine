@@ -22,6 +22,7 @@ import (
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/turn"
+	"mtg-engine/model"
 )
 
 // ErrTooFewPlayers is returned by [NewGame] and [NewGameAt] for a game with fewer than two players.
@@ -43,7 +44,7 @@ var ErrNoPriority = rules.ErrNoPriority
 var ErrNoSuchPermanent = rules.ErrNoSuchPermanent
 
 type Game struct {
-	format  Format
+	format  model.Format
 	players players.Players
 	turn    turn.Turn
 	// outcome is whether the game is over and who won it.
@@ -84,7 +85,7 @@ type Game struct {
 type Config struct {
 	// Format is the kind of game, which decides the starting life total of a game [NewGame] starts, whether commanders are allowed and whether commander damage makes a player lose;
 	// the zero value is none, which both constructors refuse.
-	Format Format
+	Format model.Format
 	// Seed seeds the game's random source, so that the same configuration plays out the same game from the same decks or start.
 	Seed uint64
 	// Catalog holds the cards the players' decks can name; nil holds none, so a game can't be started with a card from it.
@@ -114,7 +115,7 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	return g, g.act(func(g *Game) error {
 		opening.DrawHands((*openingPort)(g)) // 103.5
-		g.turn.BeginStep((*turnPort)(g), StepUntap)
+		g.turn.BeginStep((*turnPort)(g), model.StepUntap)
 		return nil
 	})
 }
@@ -212,35 +213,35 @@ func (g *Game) copyTo(c *Game) {
 // refill returns a copy of the slice, in the one given if it is large enough.
 func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 
-func (g *Game) PlayerCount() int       { return int(g.players.Count()) }
-func (g *Game) ActivePlayer() PlayerID { return g.turn.Active() }
-func (g *Game) Step() Step             { return g.turn.Step() }
-func (g *Game) Turn() int              { return g.turn.Number() }
+func (g *Game) PlayerCount() int             { return int(g.players.Count()) }
+func (g *Game) ActivePlayer() model.PlayerID { return g.turn.Active() }
+func (g *Game) Step() model.Step             { return g.turn.Step() }
+func (g *Game) Turn() int                    { return g.turn.Number() }
 
 // PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers, or on a choice ([Game.Waiting]).
-func (g *Game) PriorityPlayer() (p PlayerID, ok bool) {
+func (g *Game) PriorityPlayer() (p model.PlayerID, ok bool) {
 	return g.turn.PriorityPlayer((*turnPort)(g))
 }
 
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
-func (g *Game) DeclaringPlayer() (p PlayerID, ok bool) {
+func (g *Game) DeclaringPlayer() (p model.PlayerID, ok bool) {
 	return g.combat.DeclaringPlayer((*combatPort)(g))
 }
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
-func (g *Game) LibrarySize(p PlayerID) int {
+func (g *Game) LibrarySize(p model.PlayerID) int {
 	return libraries.Size((*librariesPort)(g), p)
 }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
-func (g *Game) Library(p PlayerID) []ObjectID {
+func (g *Game) Library(p model.PlayerID) []model.ObjectID {
 	return libraries.Cards((*librariesPort)(g), p)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
-func (g *Game) Hand(p PlayerID) []ObjectID {
+func (g *Game) Hand(p model.PlayerID) []model.ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
@@ -248,7 +249,7 @@ func (g *Game) Hand(p PlayerID) []ObjectID {
 }
 
 // Graveyard returns the objects in the player's graveyard, from the bottom up: the last one is on top (404.1); nil for an ID no player has.
-func (g *Game) Graveyard(p PlayerID) []ObjectID {
+func (g *Game) Graveyard(p model.PlayerID) []model.ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil
 	}
@@ -256,10 +257,10 @@ func (g *Game) Graveyard(p PlayerID) []ObjectID {
 }
 
 // Exile returns the objects in exile, in the order they were exiled.
-func (g *Game) Exile() []ObjectID { return slices.Clone(g.objects.Exiled()) }
+func (g *Game) Exile() []model.ObjectID { return slices.Clone(g.objects.Exiled()) }
 
 // Life returns the player's life total; 0 for an ID no player has.
-func (g *Game) Life(p PlayerID) int {
+func (g *Game) Life(p model.PlayerID) int {
 	if !g.players.IsPlayer(p) {
 		return 0
 	}
@@ -267,13 +268,13 @@ func (g *Game) Life(p PlayerID) int {
 }
 
 // HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
-func (g *Game) HasLost(p PlayerID) bool { return g.players.HasLeft(p) }
+func (g *Game) HasLost(p model.PlayerID) bool { return g.players.HasLeft(p) }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
-func (g *Game) Winner() (p PlayerID, ok bool) { return g.outcome.Winner() }
+func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
-func (g *Game) ManaInPool(p PlayerID, c Color) int {
+func (g *Game) ManaInPool(p model.PlayerID, c model.Color) int {
 	if !g.players.IsPlayer(p) {
 		return 0
 	}
@@ -291,7 +292,7 @@ func (g *Game) PassPriority() {
 }
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).
-func (g *Game) checkInGame(p PlayerID) error {
+func (g *Game) checkInGame(p model.PlayerID) error {
 	if !g.players.IsPlayer(p) {
 		return ErrUnknownPlayer
 	}

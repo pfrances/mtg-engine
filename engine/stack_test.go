@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestRule608_3a_PermanentSpellResolvesOntoTheBattlefield checks 117.4, 608.1, 608.3a: when all players pass in succession, the spell on top of the stack resolves instead of the step ending,
@@ -13,7 +14,7 @@ func TestRule608_3a_PermanentSpellResolvesOntoTheBattlefield(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
 
 	passAll(g)
 
@@ -23,8 +24,8 @@ func TestRule608_3a_PermanentSpellResolvesOntoTheBattlefield(t *testing.T) {
 	if got, want := permanentNames(g, 0), []string{"Sol Ring"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) names = %v, want %v", got, want)
 	}
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() = %v, want %v: the spell resolved instead", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() = %v, want %v: the spell resolved instead", got, model.StepPrecombatMain)
 	}
 }
 
@@ -35,7 +36,7 @@ func TestRule117_3b_ActivePlayerReceivesPriorityAfterResolution(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	g.PassPriority() // player 0
 	g.PassPriority() // player 1
-	mustCastWithFloatingMana(t, g, 2, "Opt", engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 2, "Opt", model.ColorBlue)
 
 	passAll(g) // players 2, 3, 0 and 1
 
@@ -52,8 +53,8 @@ func TestRule405_5_LastInFirstOut(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
-	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 
 	passAll(g)
 
@@ -81,7 +82,7 @@ func TestRule608_2n_InstantsAndSorceriesGoToTheGraveyard(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			mustCastWithFloatingMana(t, g, 0, tc.card, engine.ColorBlue)
+			mustCastWithFloatingMana(t, g, 0, tc.card, model.ColorBlue)
 
 			passAll(g)
 
@@ -101,16 +102,16 @@ func TestRule500_5_ManaStaysInThePoolThroughAResolution(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	engine.AddMana(g, 0, engine.ColorGreen)
-	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+	engine.AddMana(g, 0, model.ColorGreen)
+	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 
 	passAll(g) // Opt resolves
 
 	if got, want := names(g, g.Graveyard(0)), []string{"Opt"}; !slices.Equal(got, want) {
 		t.Fatalf("Graveyard(0) = %v, want %v", got, want)
 	}
-	if got := g.ManaInPool(0, engine.ColorGreen); got != 1 {
-		t.Errorf("ManaInPool(0, %v) after Opt resolved = %d, want 1", engine.ColorGreen, got)
+	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
+		t.Errorf("ManaInPool(0, %v) after Opt resolved = %d, want 1", model.ColorGreen, got)
 	}
 }
 
@@ -120,8 +121,8 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWithFloatingMana(t, g, 0, "Sol Ring", engine.ColorColorless)
-	mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+	mustCastWithFloatingMana(t, g, 0, "Sol Ring", model.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 	passAll(g) // Opt resolves
 
 	g.PassPriority() // player 0
@@ -140,7 +141,7 @@ func TestRule117_4_PassesStartOverAfterAResolution(t *testing.T) {
 	if got := names(g, g.Stack()); len(got) != 0 {
 		t.Errorf("Stack() after four passes = %v, want empty", got)
 	}
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Errorf("Step() = %v, want %v: the stack wasn't empty, so the passes resolved Sol Ring instead", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Errorf("Step() = %v, want %v: the stack wasn't empty, so the passes resolved Sol Ring instead", got, model.StepPrecombatMain)
 	}
 }

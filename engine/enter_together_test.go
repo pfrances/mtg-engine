@@ -53,7 +53,7 @@ func TestRule614_12_WhatEntersTogetherDoesntTakeAwayAnEnterWithCounters(t *testi
 			mustCastEerieUltimatum(t, g)
 
 			servant := permanentNamed(g, 0, "Servant of the Scale")
-			if got := g.Counters(servant, engine.CounterKindPlusOnePlusOne); got != 1 {
+			if got := g.Counters(servant, model.CounterKindPlusOnePlusOne); got != 1 {
 				t.Errorf("Counters(Servant of the Scale) = %d, want 1", got)
 			}
 		})
@@ -98,7 +98,7 @@ func TestRule303_4f_AnAuraEntersAttachedToWhatItsPlayerChoseWhateverEntersWithIt
 
 			g, _ := newTimestampGame(t, order, animateAuras())
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-			mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 3, model.StepPrecombatMain)
 			for _, name := range order {
 				engine.PutInGraveyard(g, 1, name)
 			}
@@ -121,8 +121,8 @@ func TestRule303_4f_AnAuraEntersAttachedToWhatItsPlayerChoseWhateverEntersWithIt
 func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCounters(t *testing.T) {
 	t.Parallel()
 
-	var servant engine.ObjectID
-	var asked []engine.PlayerID
+	var servant model.ObjectID
+	var asked []model.PlayerID
 	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, servant) })))
 	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
@@ -132,7 +132,7 @@ func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCount
 		return nil
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Conclave Mentor")
 	engine.PutOntoBattlefield(g, 1, vorinclex)
 	engine.PutInGraveyard(g, 0, "Servant of the Scale")
@@ -145,7 +145,7 @@ func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCount
 		t.Errorf("players who chose the replacement to apply = %v, want player 1", asked)
 	}
 	// Conclave Mentor's one more, chosen first, then Vorinclex's doubling of what player 1 puts.
-	if got := g.Counters(permanentNamed(g, 1, "Servant of the Scale"), engine.CounterKindPlusOnePlusOne); got != 4 {
+	if got := g.Counters(permanentNamed(g, 1, "Servant of the Scale"), model.CounterKindPlusOnePlusOne); got != 4 {
 		t.Errorf("Counters(Servant of the Scale) = %d, want 4", got)
 	}
 }
@@ -155,10 +155,10 @@ func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCount
 func TestRule614_17d_ARuleKeepsCountersOffAPermanentAsItWouldExist(t *testing.T) {
 	t.Parallel()
 
-	var card engine.ObjectID
+	var card model.ObjectID
 	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefieldUnder(1, false, card) })), chainbreaker())
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Melira, Sylvok Outcast")
 	engine.PutInGraveyard(g, 0, "Chainbreaker")
 	card = g.Graveyard(0)[0]
@@ -166,7 +166,7 @@ func TestRule614_17d_ARuleKeepsCountersOffAPermanentAsItWouldExist(t *testing.T)
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	mustResolveStack(t, g)
 
-	if got := g.Counters(permanentNamed(g, 1, "Chainbreaker"), engine.CounterKindMinusOneMinusOne); got != 0 {
+	if got := g.Counters(permanentNamed(g, 1, "Chainbreaker"), model.CounterKindMinusOneMinusOne); got != 0 {
 		t.Errorf("Counters(Chainbreaker) = %d, want 0", got)
 	}
 }
@@ -192,10 +192,10 @@ func TestRule614_17d_APermanentsOwnRuleKeepsCountersOffItAsItEnters(t *testing.T
 	g := mustNewTestGameInMainPhase(t, tatterkite())
 	engine.PutOntoBattlefield(g, 0, "Master Biomancer")
 
-	mustCastWithFloatingMana(t, g, 0, "Tatterkite", engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Tatterkite", model.ColorColorless, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 
-	if got := g.Counters(permanentNamed(g, 0, "Tatterkite"), engine.CounterKindPlusOnePlusOne); got != 0 {
+	if got := g.Counters(permanentNamed(g, 0, "Tatterkite"), model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("Counters(Tatterkite) = %d, want 0", got)
 	}
 }
@@ -229,14 +229,14 @@ func TestRule614_12a_ACopiedPlaneswalkerEntersWithItsLoyalty(t *testing.T) {
 		return nil
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	liliana := engine.PutOntoBattlefield(g, 1, "Liliana, Death's Majesty")
-	engine.PutCounters(g, liliana, engine.CounterKindLoyalty, 2)
+	engine.PutCounters(g, liliana, model.CounterKindLoyalty, 2)
 
-	mustCastWithFloatingMana(t, g, 0, "Clever Impersonator", engine.ColorBlue, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless)
+	mustCastWithFloatingMana(t, g, 0, "Clever Impersonator", model.ColorBlue, model.ColorBlue, model.ColorColorless, model.ColorColorless)
 	mustResolveStack(t, g)
 
-	if got := g.Counters(permanentNamed(g, 0, "Liliana, Death's Majesty"), engine.CounterKindLoyalty); got != 5 {
+	if got := g.Counters(permanentNamed(g, 0, "Liliana, Death's Majesty"), model.CounterKindLoyalty); got != 5 {
 		t.Errorf("Counters(the copy) = %d, want 5", got)
 	}
 }
@@ -262,11 +262,11 @@ func TestRule614_12_MasterBiomancerSeesAPermanentAsItWouldExist(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Opalescence")
 	engine.PutOntoBattlefield(g, 0, "Master Biomancer")
 
-	mustCastWithFloatingMana(t, g, 0, "Phyrexian Arena", engine.ColorBlack, engine.ColorBlack, engine.ColorBlack)
+	mustCastWithFloatingMana(t, g, 0, "Phyrexian Arena", model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	mustResolveStack(t, g)
 
 	arena := permanentNamed(g, 0, "Phyrexian Arena")
-	if got := g.Counters(arena, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(arena, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Phyrexian Arena) = %d, want 2", got)
 	}
 }
@@ -289,7 +289,7 @@ func TestRule614_12_WhatEntersTogetherDoesntMakeAPermanentACreatureForMasterBiom
 			mustCastOpenTheVaults(t, g)
 
 			arena := permanentNamed(g, 0, "Phyrexian Arena")
-			if got := g.Counters(arena, engine.CounterKindPlusOnePlusOne); got != 0 {
+			if got := g.Counters(arena, model.CounterKindPlusOnePlusOne); got != 0 {
 				t.Errorf("Counters(Phyrexian Arena) = %d, want 0", got)
 			}
 		})

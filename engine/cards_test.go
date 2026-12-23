@@ -12,7 +12,7 @@ import (
 func TestTestCardsAreChecked(t *testing.T) {
 	t.Parallel()
 
-	put := map[string]func(*engine.Game, engine.PlayerID, *model.OracleCard) engine.ObjectID{
+	put := map[string]func(*engine.Game, model.PlayerID, *model.OracleCard) model.ObjectID{
 		"hand":         engine.PutCardInHand,
 		"battlefield":  engine.PutCardOntoBattlefield,
 		"command_zone": engine.PutCommanderInCommandZone,

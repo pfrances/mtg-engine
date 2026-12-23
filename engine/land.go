@@ -21,13 +21,13 @@ var ErrLandAlreadyPlayed = errors.New("already played a land this turn")
 
 // PlayLand has the player play a land card, which the rules let them play from the zone it is in, as the card itself (305.1, 116.2a)
 // and returns the permanent it becomes. It is [Game.PlayLandAs] with the front face.
-func (g *Game) PlayLand(p PlayerID, id ObjectID) (ObjectID, error) {
+func (g *Game) PlayLand(p model.PlayerID, id model.ObjectID) (model.ObjectID, error) {
 	return g.PlayLandAs(p, id, model.FormNormal)
 }
 
 // PlayLandAs is [Game.PlayLand] for the face of the card the player chooses to play (712.9), as the form it has it in ([model.FormNormal] for the front face): the card enters the battlefield with that face up.
 // A card that is a land and another type is played as a land only (305.9).
-func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, error) {
+func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) (model.ObjectID, error) {
 	perm := g.objects.IDs() // the first object that the act makes
 	if err := g.act(func(g *Game) error { return g.activation.playLand((*activationPort)(g), p, id, face) }); err != nil {
 		return 0, err
@@ -36,19 +36,19 @@ func (g *Game) PlayLandAs(p PlayerID, id ObjectID, face model.Form) (ObjectID, e
 }
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.
-func (g *Game) Permanents(p PlayerID) []ObjectID {
+func (g *Game) Permanents(p model.PlayerID) []model.ObjectID {
 	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
 
 // IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
 // whose status [Game.Object] reads.
-func (g *Game) IsTapped(id ObjectID) (tapped, ok bool) {
+func (g *Game) IsTapped(id model.ObjectID) (tapped, ok bool) {
 	return g.permanents.IsTapped((*permanentsPort)(g), id)
 }
 
 // Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.
 // It returns 0 for an ID no object has had.
-func (g *Game) Damage(id ObjectID) int {
+func (g *Game) Damage(id model.ObjectID) int {
 	if !g.objects.Known(id) {
 		return 0
 	}

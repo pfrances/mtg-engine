@@ -18,10 +18,10 @@ func TestRule613_1f_ChromaticLanternGivesLandsAManaAbility(t *testing.T) {
 	tests := []struct {
 		name   string
 		choice engine.ManaChoice
-		want   engine.Color
+		want   model.Color
 	}{
-		{name: "granted_ability_adds_any_color", choice: engine.ManaChoice{Ability: 1, Color: engine.ColorBlack}, want: engine.ColorBlack},
-		{name: "own_ability_stays", choice: engine.ManaChoice{Ability: 0}, want: engine.ColorGreen},
+		{name: "granted_ability_adds_any_color", choice: engine.ManaChoice{Ability: 1, Color: model.ColorBlack}, want: model.ColorBlack},
+		{name: "own_ability_stays", choice: engine.ManaChoice{Ability: 0}, want: model.ColorGreen},
 	}
 
 	for _, tc := range tests {
@@ -66,7 +66,7 @@ func TestRule118_3_ChromaticLanternMakesEachLandAnyColorSourceForPayment(t *test
 			engine.PutOntoBattlefield(g, 0, "Forest")
 			engine.PutOntoBattlefield(g, 0, tc.third)
 
-			wantOffers(t, g, "Vampire Nighthawk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, engine.ColorBlack, engine.ColorBlack), Payable: tc.payable})
+			wantOffers(t, g, "Vampire Nighthawk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorBlack, model.ColorBlack), Payable: tc.payable})
 		})
 	}
 }
@@ -80,7 +80,7 @@ func TestRule611_3_ChromaticLanternsGrantEndsWhenItLeavesTheBattlefield(t *testi
 	forest := engine.PutOntoBattlefield(g, 0, "Forest")
 	engine.ExilePermanent(g, lantern)
 
-	err := g.TapForMana(0, forest, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack})
+	err := g.TapForMana(0, forest, engine.ManaChoice{Ability: 1, Color: model.ColorBlack})
 	if !errors.Is(err, engine.ErrNoManaAbility) {
 		t.Errorf("TapForMana(0, Forest, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
 	}
@@ -116,11 +116,11 @@ func TestRule613_7_ChromaticLanternsGrantIsKeptWhenItIsNewerThanDressDown(t *tes
 	if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 1}); !errors.Is(err, engine.ErrNoManaAbility) {
 		t.Errorf("TapForMana(0, Dryad Arbor, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
 	}
-	if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 0, Color: engine.ColorBlack}); err != nil {
+	if err := g.TapForMana(0, arbor, engine.ManaChoice{Ability: 0, Color: model.ColorBlack}); err != nil {
 		t.Fatalf("TapForMana(0, Dryad Arbor, {Ability: 0}) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1 from the ability the Lantern gives", engine.ColorBlack, got)
+	if got := g.ManaInPool(0, model.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1 from the ability the Lantern gives", model.ColorBlack, got)
 	}
 }
 
@@ -133,7 +133,7 @@ func TestRule613_1f_ChromaticLanternGivesNothingToALandAnOpponentControls(t *tes
 	forest := engine.PutOntoBattlefield(g, 1, "Forest")
 	g.PassPriority() // the opponent receives priority, so it may tap for mana
 
-	err := g.TapForMana(1, forest, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack})
+	err := g.TapForMana(1, forest, engine.ManaChoice{Ability: 1, Color: model.ColorBlack})
 	if !errors.Is(err, engine.ErrNoManaAbility) {
 		t.Errorf("TapForMana(1, Forest, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
 	}
@@ -147,7 +147,7 @@ func TestRule613_1f_ChromaticLanternGivesNothingToANonlandPermanentItsController
 	engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
 	solRing := engine.PutOntoBattlefield(g, 0, "Sol Ring")
 
-	err := g.TapForMana(0, solRing, engine.ManaChoice{Ability: 1, Color: engine.ColorBlack})
+	err := g.TapForMana(0, solRing, engine.ManaChoice{Ability: 1, Color: model.ColorBlack})
 	if !errors.Is(err, engine.ErrNoManaAbility) {
 		t.Errorf("TapForMana(0, Sol Ring, {Ability: 1}) error = %v, want %v", err, engine.ErrNoManaAbility)
 	}

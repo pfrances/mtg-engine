@@ -104,7 +104,7 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	engine.KeepEvery(g, every)
-	for p := range engine.PlayerID(3) {
+	for p := range model.PlayerID(3) {
 		for _, name := range []string{"Mourner", "Bell", "Venerated Rotpriest", "Zulaport Cutthroat", "Contaminant Grafter", "Hullbreaker Horror", "Grenzo, Havoc Raiser", "Sludge Monster"} {
 			engine.PutOntoBattlefield(g, p, name)
 		}
@@ -119,11 +119,11 @@ func actArbitrarily(g *engine.Game, r *rand.Rand) {
 	if p, ok := g.DeclaringPlayer(); ok {
 		var attacks []engine.Attack
 		for _, id := range g.Permanents(p) {
-			if d := engine.PlayerID(r.IntN(3)); r.IntN(2) == 0 && d != p && !g.HasLost(d) {
+			if d := model.PlayerID(r.IntN(3)); r.IntN(2) == 0 && d != p && !g.HasLost(d) {
 				attacks = append(attacks, engine.Attack{Attacker: id, Defender: d})
 			}
 		}
-		if g.Step() != engine.StepDeclareAttackers {
+		if g.Step() != model.StepDeclareAttackers {
 			_ = g.DeclareBlockers(p, nil)
 			return
 		}

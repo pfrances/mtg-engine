@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/model"
 )
@@ -14,28 +15,28 @@ import (
 // what casting it recorded (the value announced for X, its alternative cost; its targets and modes are [Game.Targets] and [Game.Modes]);
 // and the designations it holds ([Game.IsGoaded]).
 type Object struct {
-	ID   ObjectID
+	ID   model.ObjectID
 	Kind model.ObjectKind
 	// Zone is the zone it is in, or last was in. A phased-out permanent is on the battlefield, with PhasedOut.
 	Zone model.Zone
 	// Owner is the player who owns it (108.3); an ability on the stack has none, and is its controller's.
-	Owner PlayerID
+	Owner model.PlayerID
 	// Controller is the player who controls it (108.4), as the layers make it (613.1b); a card that is neither a permanent nor a spell is its owner's (108.4a),
 	// and a phased-out permanent the player it phases in under's (702.26d): the one an effect still in force gives it to, or else the one it entered the battlefield under.
-	Controller PlayerID
+	Controller model.PlayerID
 	// Token reports whether it is a token (111.1).
 	Token bool
 	// Commander reports whether it is a commander (903.3), whatever zone it is in.
 	Commander bool
 
 	Name       string
-	ManaCost   ManaCost
+	ManaCost   model.ManaCost
 	ManaValue  int // its mana value (202.3): X is 0 but on the stack, and a transformed permanent's is its front face's (202.3b)
 	Colors     model.Colors
-	Supertypes SupertypeSet
-	Types      TypeSet
+	Supertypes model.SupertypeSet
+	Types      model.TypeSet
 	Subtypes   model.List[string]
-	Keywords   KeywordSet
+	Keywords   model.KeywordSet
 	// Power and Toughness are its power and toughness (208.1), counters included (122.1a).
 	Power, Toughness int
 	// Transformed reports whether it is a nonmodal double-faced permanent or spell with its back face up (712.6b); a modal one with its back face up is so by its form, which Object leaves out.
@@ -48,11 +49,11 @@ type Object struct {
 	// Damage is the damage marked on it (120.6).
 	Damage int
 	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none.
-	AttachedTo ObjectID
+	AttachedTo model.ObjectID
 }
 
 // Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
-func (g *Game) Object(id ObjectID) (o Object, ok bool) {
+func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	if !g.objects.Known(id) {
 		return Object{}, false
 	}
@@ -64,7 +65,7 @@ func (g *Game) Object(id ObjectID) (o Object, ok bool) {
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 	}
-	if obj.Zone == zonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
+	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
 		if !obj.Gone { // one that has ceased to exist keeps the controller it last had (608.2h), which seen has
 			o.Controller = g.layers.PhasedOutController((*layersPort)(g), id)

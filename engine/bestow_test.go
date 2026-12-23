@@ -10,18 +10,18 @@ import (
 )
 
 // bestowed is the choice to cast a card bestowed (702.103a), at the target.
-func bestowed(target engine.ObjectID) engine.CastChoices {
-	return engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: oneEach(engine.TargetObject(target))}
+func bestowed(target model.ObjectID) engine.CastChoices {
+	return engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: oneEach(model.TargetObject(target))}
 }
 
 // wantBestowedForm checks that the object is an enchantment, and either a Satyr creature or, bestowed, an Aura (702.103b), as the layers make it.
-func wantBestowedForm(t *testing.T, g *engine.Game, id engine.ObjectID, creature bool) {
+func wantBestowedForm(t *testing.T, g *engine.Game, id model.ObjectID, creature bool) {
 	t.Helper()
 
-	if got := engine.HasType(g, id, engine.CardTypeCreature); got != creature {
+	if got := engine.HasType(g, id, model.CardTypeCreature); got != creature {
 		t.Errorf("HasType(%s, creature) = %t, want %t", g.Name(id), got, creature)
 	}
-	if got := engine.HasType(g, id, engine.CardTypeEnchantment); !got {
+	if got := engine.HasType(g, id, model.CardTypeEnchantment); !got {
 		t.Errorf("HasType(%s, enchantment) = false, want true", g.Name(id))
 	}
 	if got := engine.HasSubtype(g, id, model.SubtypeAura); got == creature {
@@ -158,14 +158,14 @@ func TestRule702_103b_TheTargetsOfTheBestowedWayAreListed(t *testing.T) {
 	}
 	way := engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}
 	modes := g.CastOptions(0, card, engine.CastChoices{Way: way}).Modes
-	if len(modes) != 1 || len(modes[0].Targets) != 1 || !slices.Equal(modes[0].Targets[0].Candidates, []engine.Target{engine.TargetObject(bears)}) {
+	if len(modes) != 1 || len(modes[0].Targets) != 1 || !slices.Equal(modes[0].Targets[0].Candidates, []model.Target{model.TargetObject(bears)}) {
 		t.Fatalf("CastOptions(0, Nyxborn Rollicker, bestowed).Modes = %+v, want one target among the creatures only", modes)
 	}
-	choices := engine.CastChoices{Way: way, Targets: [][]engine.Target{modes[0].Targets[0].Candidates[:1]}}
+	choices := engine.CastChoices{Way: way, Targets: [][]model.Target{modes[0].Targets[0].Candidates[:1]}}
 	if err := g.CastSpell(0, card, choices); err != nil {
 		t.Fatalf("CastSpell(0, Nyxborn Rollicker bestowed) at the target listed returned unexpected error: %v", err)
 	}
-	if got := g.Targets(g.Stack()[0]); !slices.Equal(got, []engine.Target{engine.TargetObject(bears)}) {
+	if got := g.Targets(g.Stack()[0]); !slices.Equal(got, []model.Target{model.TargetObject(bears)}) {
 		t.Errorf("Targets(Nyxborn Rollicker) = %v, want Grizzly Bears", got)
 	}
 }

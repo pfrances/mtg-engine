@@ -15,7 +15,7 @@ func (g *batchPort) Unwinding() bool { return g.driver.stopping }
 func (g *batchPort) CollectTriggered(events []model.Event) {
 	g.triggers.CollectTriggered((*triggersPort)(g), events)
 }
-func (g *batchPort) UnattachFrom(hosts []ObjectID) {
+func (g *batchPort) UnattachFrom(hosts []model.ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)
 }
 func (g *batchPort) Changes() int { return g.layers.Changes() }
@@ -25,8 +25,8 @@ func (g *batchPort) NoteControlChanges() []objects.Controlled {
 	return g.permanents.NoteControlChanges((*permanentsPort)(g))
 }
 
-func (g *batchPort) RemoveFromCombat(id ObjectID) { g.combat.RemoveFromCombat(id) }
-func (g *batchPort) RemoveWhatStoppedBeing()      { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
+func (g *batchPort) RemoveFromCombat(id model.ObjectID) { g.combat.RemoveFromCombat(id) }
+func (g *batchPort) RemoveWhatStoppedBeing()            { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
 
 func (g *batchPort) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
 	leaving.ExileWhatLeftPlayersControl((*leavingPort)(g), changed)

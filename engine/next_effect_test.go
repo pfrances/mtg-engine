@@ -16,25 +16,25 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 
 	tests := []struct {
 		name string
-		c    func(target engine.ObjectID) model.Continuous
+		c    func(target model.ObjectID) model.Continuous
 	}{
-		{"modifications", func(target engine.ObjectID) model.Continuous {
+		{"modifications", func(target model.ObjectID) model.Continuous {
 			return model.Continuous{Objects: model.TheseObjects{target}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}
 		}},
-		{"no rules", func(engine.ObjectID) model.Continuous { return model.Continuous{} }},
-		{"a replacement effect beside a cost effect", func(engine.ObjectID) model.Continuous {
+		{"no rules", func(model.ObjectID) model.Continuous { return model.Continuous{} }},
+		{"a replacement effect beside a cost effect", func(model.ObjectID) model.Continuous {
 			return model.Continuous{
 				Rules:        []model.ScopedRulesMod{{Mod: model.CostLess(1, func(model.View, model.Casting) bool { return true })}},
 				Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{Text: "A replacement.", Applies: func(model.View, model.ProposedMove) bool { return true }, Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove { return m }}}},
 			}
 		}},
-		{"a rule nothing uses up", func(target engine.ObjectID) model.Continuous {
+		{"a rule nothing uses up", func(target model.ObjectID) model.Continuous {
 			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{target}, Mod: model.CantBeBlocked{}}}}
 		}},
-		{"doesn't untap, of the objects a filter matches", func(engine.ObjectID) model.Continuous {
+		{"doesn't untap, of the objects a filter matches", func(model.ObjectID) model.Continuous {
 			return model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{Controller: model.AnOpponent()}}, Mod: model.DoesntUntap{}}}}
 		}},
-		{"doesn't untap, of every object", func(engine.ObjectID) model.Continuous {
+		{"doesn't untap, of every object", func(model.ObjectID) model.Continuous {
 			return model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.DoesntUntap{}}}}
 		}},
 	}

@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // attackThenCastBetweenDamageSteps has the attackers attack player 1 and plays on to the first combat damage step, where the players have priority once its damage is dealt;
 // it then has player 0 cast the spell there, resolves it and plays on to the second.
-func attackThenCastBetweenDamageSteps(t *testing.T, g *engine.Game, cast func(), attackers ...engine.ObjectID) {
+func attackThenCastBetweenDamageSteps(t *testing.T, g *engine.Game, cast func(), attackers ...model.ObjectID) {
 	t.Helper()
 
 	mustReachDeclareAttackers(t, g)
@@ -19,7 +20,7 @@ func attackThenCastBetweenDamageSteps(t *testing.T, g *engine.Game, cast func(),
 		attacks[i] = engine.Attack{Attacker: id, Defender: 1}
 	}
 	mustDeclareAttackers(t, g, attacks...)
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 	if got := g.DamageStep(); got != engine.DamageStepFirstStrike {
 		t.Fatalf("DamageStep() = %v, want %v", got, engine.DamageStepFirstStrike)
 	}
@@ -48,10 +49,10 @@ func TestRule702_7c_CreatureThatGainsFirstStrikeAfterTheFirstStepStillDealsDamag
 		if got := g.Life(1); got != 38 {
 			t.Fatalf("Life(1) after the first combat damage step = %d, want 38: only Youthful Knight dealt damage", got)
 		}
-		mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{0}, Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+		mustCastWith(t, g, 0, "Hope Charm", engine.CastChoices{Modes: []int{0}, Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	}, knight, bears)
 
-	if !engine.HasKeyword(g, bears, engine.KeywordFirstStrike) {
+	if !engine.HasKeyword(g, bears, model.KeywordFirstStrike) {
 		t.Errorf("Grizzly Bears has no first strike after Hope Charm resolved, want it")
 	}
 	if got := g.Life(1); got != 36 {
@@ -69,10 +70,10 @@ func TestRule702_7c_CreatureThatLosesFirstStrikeAfterDealingDamageInTheFirstStep
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	attackThenCastBetweenDamageSteps(t, g, func() {
-		mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, engine.ColorBlue, engine.ColorColorless)
+		mustCastWith(t, g, 0, "Dress Down", engine.CastChoices{}, model.ColorBlue, model.ColorColorless)
 	}, knight, bears)
 
-	if engine.HasKeyword(g, knight, engine.KeywordFirstStrike) {
+	if engine.HasKeyword(g, knight, model.KeywordFirstStrike) {
 		t.Errorf("Youthful Knight has first strike under Dress Down, want none")
 	}
 	if got := g.Life(1); got != 36 {

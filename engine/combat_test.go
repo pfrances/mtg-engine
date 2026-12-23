@@ -59,23 +59,23 @@ func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		setup   func(g *engine.Game, bears engine.ObjectID) engine.ObjectID // returns the creature that may not attack
+		setup   func(g *engine.Game, bears model.ObjectID) model.ObjectID // returns the creature that may not attack
 		wantErr error
 		// canAttack is what CanAttack reports of it: whether it may attack, if not along with the Bears.
 		canAttack bool
 	}{
-		{name: "tapped_creature", wantErr: engine.ErrCantAttack, setup: func(g *engine.Game, _ engine.ObjectID) engine.ObjectID {
+		{name: "tapped_creature", wantErr: engine.ErrCantAttack, setup: func(g *engine.Game, _ model.ObjectID) model.ObjectID {
 			tapped := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.Tap(g, tapped)
 			return tapped
 		}},
-		{name: "noncreature", wantErr: engine.ErrCantAttack, setup: func(g *engine.Game, _ engine.ObjectID) engine.ObjectID {
+		{name: "noncreature", wantErr: engine.ErrCantAttack, setup: func(g *engine.Game, _ model.ObjectID) model.ObjectID {
 			return engine.PutOntoBattlefield(g, 0, "Island")
 		}},
-		{name: "opponents_creature", wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game, _ engine.ObjectID) engine.ObjectID {
+		{name: "opponents_creature", wantErr: engine.ErrNoSuchPermanent, setup: func(g *engine.Game, _ model.ObjectID) model.ObjectID {
 			return engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 		}},
-		{name: "same_creature_twice", wantErr: engine.ErrCantAttack, canAttack: true, setup: func(_ *engine.Game, bears engine.ObjectID) engine.ObjectID {
+		{name: "same_creature_twice", wantErr: engine.ErrCantAttack, canAttack: true, setup: func(_ *engine.Game, bears model.ObjectID) model.ObjectID {
 			return bears
 		}},
 	}
@@ -115,7 +115,7 @@ func TestRule802_2_EachAttackerAttacksAnOpponent(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		defender engine.PlayerID
+		defender model.PlayerID
 	}{
 		{name: "itself", defender: 0},
 		{name: "player_who_left", defender: 3},
@@ -150,7 +150,7 @@ func TestRule509_1_BlockersAreNotDeclaredInTheDeclareAttackersStep(t *testing.T)
 	if err := g.DeclareBlockers(0, nil); !errors.Is(err, engine.ErrCantDeclareNow) {
 		t.Errorf("DeclareBlockers(0, nil) in the declare attackers step error = %v, want %v", err, engine.ErrCantDeclareNow)
 	}
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 || g.Step() != engine.StepDeclareAttackers {
+	if p, ok := g.DeclaringPlayer(); !ok || p != 0 || g.Step() != model.StepDeclareAttackers {
 		t.Errorf("DeclaringPlayer() = %d, %t in step %v, want player 0 still declaring attackers", p, ok, g.Step())
 	}
 }
@@ -161,8 +161,8 @@ func TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	attackers := []engine.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")}
-	for _, p := range []engine.PlayerID{1, 2, 3} {
+	attackers := []model.ObjectID{engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")}
+	for _, p := range []model.PlayerID{1, 2, 3} {
 		engine.PutOntoBattlefield(g, p, "Grizzly Bears")
 	}
 	mustReachDeclareAttackers(t, g)
@@ -197,23 +197,23 @@ func TestRule509_1a_BlockersAreUntappedCreaturesBlockingAttackersOfTheirControll
 		name    string
 		wantErr error
 		// blocks returns the declaration of player 1, who is attacked by one Grizzly Bears while another attacks player 2.
-		blocks func(g *engine.Game, attackingMe, attackingOther engine.ObjectID) []engine.Block
+		blocks func(g *engine.Game, attackingMe, attackingOther model.ObjectID) []engine.Block
 	}{
-		{name: "tapped_creature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+		{name: "tapped_creature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ model.ObjectID) []engine.Block {
 			tapped := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			engine.Tap(g, tapped)
 			return []engine.Block{{Blocker: tapped, Attacker: attackingMe}}
 		}},
-		{name: "noncreature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+		{name: "noncreature", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ model.ObjectID) []engine.Block {
 			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 1, "Island"), Attacker: attackingMe}}
 		}},
-		{name: "another_players_creature", wantErr: engine.ErrNoSuchPermanent, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+		{name: "another_players_creature", wantErr: engine.ErrNoSuchPermanent, blocks: func(g *engine.Game, attackingMe, _ model.ObjectID) []engine.Block {
 			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 2, "Grizzly Bears"), Attacker: attackingMe}}
 		}},
-		{name: "attacker_of_another_player", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, _, attackingOther engine.ObjectID) []engine.Block {
+		{name: "attacker_of_another_player", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, _, attackingOther model.ObjectID) []engine.Block {
 			return []engine.Block{{Blocker: engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: attackingOther}}
 		}},
-		{name: "one_blocker_twice", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ engine.ObjectID) []engine.Block {
+		{name: "one_blocker_twice", wantErr: engine.ErrCantBlock, blocks: func(g *engine.Game, attackingMe, _ model.ObjectID) []engine.Block {
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			return []engine.Block{{Blocker: blocker, Attacker: attackingMe}, {Blocker: blocker, Attacker: attackingMe}}
 		}},
@@ -252,11 +252,11 @@ func TestRule510_1b_UnblockedAttackerDamagesThePlayerItAttacks(t *testing.T) {
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: nobody could block
 
-	if got := g.Step(); got != engine.StepCombatDamage {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepCombatDamage)
+	if got := g.Step(); got != model.StepCombatDamage {
+		t.Fatalf("Step() = %v, want %v", got, model.StepCombatDamage)
 	}
 	for p, want := range []int{40, 38, 40, 37} {
-		if got := g.Life(engine.PlayerID(p)); got != want {
+		if got := g.Life(model.PlayerID(p)); got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
 	}
@@ -430,9 +430,9 @@ func TestRule511_3_CreaturesLeaveCombatAsItEnds(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
-	mustPassUntil(t, g, 5, engine.StepDeclareAttackers) // player 0's next turn
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers) // player 0's next turn
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
-	mustPassUntil(t, g, 5, engine.StepCombatDamage)
+	mustPassUntil(t, g, 5, model.StepCombatDamage)
 
 	if got := g.Life(1); got != 37 {
 		t.Errorf("Life(1) after an unblocked Hill Giant = %d, want 37", got)
@@ -450,8 +450,8 @@ func TestRule508_8_NoAttackersSkipsBlockersAndDamage(t *testing.T) {
 
 	passAll(g)
 
-	if got := g.Step(); got != engine.StepEndOfCombat {
-		t.Errorf("Step() after a declare attackers step with no attackers = %v, want %v", got, engine.StepEndOfCombat)
+	if got := g.Step(); got != model.StepEndOfCombat {
+		t.Errorf("Step() after a declare attackers step with no attackers = %v, want %v", got, model.StepEndOfCombat)
 	}
 }
 
@@ -465,19 +465,19 @@ func TestRule508_8_ADeclaredAttackerThatLeftCombatKeepsTheBlockersAndDamageSteps
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 	g.PassPriority() // player 0, who attacked, passes priority to player 1
-	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, engine.ColorWhite)
+	mustCastWith(t, g, 1, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorWhite)
 	resolveStack(t, g)
-	for _, want := range []engine.Step{engine.StepDeclareBlockers, engine.StepCombatDamage, engine.StepEndOfCombat} {
+	for _, want := range []model.Step{model.StepDeclareBlockers, model.StepCombatDamage, model.StepEndOfCombat} {
 		passAll(g)
 		if got := g.Step(); got != want {
 			t.Fatalf("Step() = %v, want %v", got, want)
 		}
 	}
 
-	mustPassUntil(t, g, 5, engine.StepDeclareAttackers) // player 0's next turn, with no creature left to attack with
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers) // player 0's next turn, with no creature left to attack with
 	passAll(g)
-	if got := g.Step(); got != engine.StepEndOfCombat {
-		t.Errorf("Step() after a combat with no attacker declared = %v, want %v", got, engine.StepEndOfCombat)
+	if got := g.Step(); got != model.StepEndOfCombat {
+		t.Errorf("Step() after a combat with no attacker declared = %v, want %v", got, model.StepEndOfCombat)
 	}
 }
 
@@ -494,7 +494,7 @@ func TestRule800_4e_NoCombatDamageToAPlayerWhoLeft(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 	g.PassPriority() // player 0
 	mustTapForMana(t, g, 1, tomb)
-	mustPassUntil(t, g, 1, engine.StepCombatDamage)
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if !g.HasLost(1) {
 		t.Fatalf("HasLost(1) after tapping Ancient Tomb at 2 life = false, want true")
@@ -527,7 +527,7 @@ func TestRule704_5g_DestroyedCreatureGoesToItsOwnersGraveyard(t *testing.T) {
 }
 
 // damageOn returns the damage marked on the permanent player p controls; ok is false if they control no such permanent.
-func damageOn(g *engine.Game, p engine.PlayerID, id engine.ObjectID) (dmg int, ok bool) {
+func damageOn(g *engine.Game, p model.PlayerID, id model.ObjectID) (dmg int, ok bool) {
 	return g.Damage(id), controls(g, p, id)
 }
 
@@ -600,7 +600,7 @@ func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
 				return tc.assigned
 			}})
 			attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-			blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
+			blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
@@ -629,7 +629,7 @@ func TestRule510_1c_AttackerWithoutTrampleDividesDamageFreelyAmongBlockers(t *te
 		return []int{1, 1, 1}
 	}})
 	attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
+	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
@@ -695,7 +695,7 @@ func TestRule702_19b_TrampleWithDeathtouchNeedsOneDamageOnEachBlockerBeforeAnyTo
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g, blockers := mustAssignDamageToTwoGrizzlyBears(t, "Hill Giant", []engine.Keyword{engine.KeywordTrample, engine.KeywordDeathtouch}, tc.assigned)
+			g, blockers := mustAssignDamageToTwoGrizzlyBears(t, "Hill Giant", []model.Keyword{model.KeywordTrample, model.KeywordDeathtouch}, tc.assigned)
 
 			if got := g.Life(1); got != tc.wantLife {
 				t.Errorf("Life(1) after combat damage = %d, want %d", got, tc.wantLife)
@@ -724,7 +724,7 @@ func TestRule120_6_TrampleLethalDamageAccountsForDamageAlreadyMarked(t *testing.
 		return []int{1, 1, 1} // all 3 to the player
 	}})
 	attacker := engine.PutOntoBattlefield(g, 0, "Hill Giant")
-	engine.GiveUntilEndOfTurn(g, attacker, engine.NewKeywordSet(engine.KeywordTrample, engine.KeywordDoubleStrike))
+	engine.GiveUntilEndOfTurn(g, attacker, model.NewKeywordSet(model.KeywordTrample, model.KeywordDoubleStrike))
 	blocker := engine.PutOntoBattlefield(g, 1, "Giant Spider")
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
@@ -748,7 +748,7 @@ func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t
 
 	g := mustNewGameInMainPhaseWith(t, waiter{})
 	attacker := engine.PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
-	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
@@ -791,7 +791,7 @@ func TestRule702_19b_DamageToAnotherRecipientIsNotCountedAsLethal(t *testing.T) 
 
 // mustAssignDamageToTwoGrizzlyBears has the named creature, given the keywords, attack the next player, be blocked by two Grizzly Bears,
 // and assign the options of the indexes as its combat damage, which is then dealt. The options are the two Grizzly Bears, then the player.
-func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []engine.Keyword, assigned []int) (*engine.Game, []engine.ObjectID) {
+func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []model.Keyword, assigned []int) (*engine.Game, []model.ObjectID) {
 	t.Helper()
 
 	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
@@ -802,9 +802,9 @@ func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []eng
 	}})
 	attacker := engine.PutOntoBattlefield(g, 0, name)
 	if len(keywords) > 0 {
-		engine.GiveUntilEndOfTurn(g, attacker, engine.NewKeywordSet(keywords...))
+		engine.GiveUntilEndOfTurn(g, attacker, model.NewKeywordSet(keywords...))
 	}
-	blockers := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)

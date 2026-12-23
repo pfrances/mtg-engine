@@ -96,7 +96,9 @@ func (w *writer) game() {
 }
 
 // seenBy has the numbers the parts written next have be worked out as the source sees them, for the player.
-func (w *writer) seenBy(source ObjectID, you PlayerID) { w.v = view{g: w.g, source: source, you: you} }
+func (w *writer) seenBy(source model.ObjectID, you model.PlayerID) {
+	w.v = view{g: w.g, source: source, you: you}
+}
 
 // line begins the line of the part; lineOf that of the part's element of the index.
 func (w *writer) line(part string) {
@@ -168,7 +170,7 @@ func (w *writer) counters(c model.Counters) {
 	w.close()
 }
 
-func (w *writer) targets(targets []Target) {
+func (w *writer) targets(targets []model.Target) {
 	w.open()
 	for _, t := range targets {
 		w.num(int(t.Object))

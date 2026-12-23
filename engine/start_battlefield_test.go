@@ -10,7 +10,7 @@ import (
 )
 
 // startAt returns a start at the step of player 0's third turn, with the permanents, between two players of 20 life with a library each.
-func startAt(step engine.Step, battlefield ...engine.Permanent) engine.Start {
+func startAt(step model.Step, battlefield ...engine.Permanent) engine.Start {
 	return engine.Start{Turn: 3, Active: 0, Step: step, Battlefield: battlefield, Players: []engine.PlayerStart{
 		{Life: 20, Library: []string{"Island", "Island"}},
 		{Life: 20, Library: []string{"Island", "Island"}},
@@ -22,7 +22,7 @@ func startAt(step engine.Step, battlefield ...engine.Permanent) engine.Start {
 func TestRule503_1a_AStartAtTheUpkeepTriggersItsAbilities(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepUpkeep, engine.Permanent{Card: "Phyrexian Arena", Owner: 0, EnteredUnder: 0}))
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepUpkeep, engine.Permanent{Card: "Phyrexian Arena", Owner: 0, EnteredUnder: 0}))
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want Phyrexian Arena's trigger", got)
@@ -53,7 +53,7 @@ func TestRule800_4k_TheTurnThatBeginsInPlaceOfAStartsIsTheNextPlayers(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: engine.StepUpkeep,
+			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: model.StepUpkeep,
 				Battlefield: []engine.Permanent{
 					{Card: "Phyrexian Arena", Owner: 1, EnteredUnder: 1, SummoningSick: true},
 					{Card: "Llanowar Elves", Owner: 1, EnteredUnder: 1, SummoningSick: true, Tapped: true},
@@ -65,7 +65,7 @@ func TestRule800_4k_TheTurnThatBeginsInPlaceOfAStartsIsTheNextPlayers(t *testing
 				}})
 			const elves = 2
 
-			if g.ActivePlayer() != 1 || g.Step() != engine.StepUpkeep {
+			if g.ActivePlayer() != 1 || g.Step() != model.StepUpkeep {
 				t.Fatalf("ActivePlayer() = %d in step %v, want player 1's upkeep", g.ActivePlayer(), g.Step())
 			}
 			if got := len(g.Stack()); got != 1 {
@@ -101,7 +101,7 @@ func TestRule302_6_AnotherPlayersPermanentKeepsItsSicknessInTheTurnThatBeginsInP
 			t.Parallel()
 
 			const elves = 1
-			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: engine.StepUpkeep,
+			g := mustStartAt(t, engine.Config{}, engine.Start{Turn: tc.turn, Active: 0, Step: model.StepUpkeep,
 				Battlefield: []engine.Permanent{{Card: "Llanowar Elves", Owner: 2, EnteredUnder: 2, SummoningSick: tc.sick}},
 				Players: []engine.PlayerStart{
 					{Life: 0, Library: []string{"Island"}},
@@ -127,7 +127,7 @@ func TestRule613_7d_TheBattlefieldsOrderIsItsTimestampOrder(t *testing.T) {
 	tests := []struct {
 		name        string
 		battlefield []engine.Permanent
-		humility    engine.ObjectID
+		humility    model.ObjectID
 		want        int
 	}{
 		{name: "opalescence_first", battlefield: []engine.Permanent{opalescence, humility}, humility: 2, want: 1},
@@ -137,7 +137,7 @@ func TestRule613_7d_TheBattlefieldsOrderIsItsTimestampOrder(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain, tc.battlefield...))
+			g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, tc.battlefield...))
 
 			if got := g.Name(tc.humility); got != "Humility" {
 				t.Fatalf("Name(%d) = %q, want Humility", tc.humility, got)
@@ -155,11 +155,11 @@ func TestRule613_7c_AStartsKeywordCountersTakeTheirPermanentsTimestamp(t *testin
 	t.Parallel()
 
 	humility := engine.Permanent{Card: "Humility", Owner: 0, EnteredUnder: 0}
-	bears := engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Counters: model.CountersOf(engine.CounterKindIndestructible, 2)}
+	bears := engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Counters: model.CountersOf(model.CounterKindIndestructible, 2)}
 	tests := []struct {
 		name        string
 		battlefield []engine.Permanent
-		bears       engine.ObjectID
+		bears       model.ObjectID
 		want        bool
 	}{
 		{name: "bears_first", battlefield: []engine.Permanent{bears, humility}, bears: 1, want: false},
@@ -169,13 +169,13 @@ func TestRule613_7c_AStartsKeywordCountersTakeTheirPermanentsTimestamp(t *testin
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain, tc.battlefield...))
+			g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, tc.battlefield...))
 
 			o, _ := g.Object(tc.bears)
-			if got := o.Keywords.Has(engine.KeywordIndestructible); got != tc.want {
+			if got := o.Keywords.Has(model.KeywordIndestructible); got != tc.want {
 				t.Errorf("Object(Grizzly Bears).Keywords has indestructible = %t, want %t", got, tc.want)
 			}
-			if got := o.Counters.Of(engine.CounterKindIndestructible); got != 2 {
+			if got := o.Counters.Of(model.CounterKindIndestructible); got != 2 {
 				t.Errorf("Object(Grizzly Bears).Counters indestructible = %d, want 2", got)
 			}
 		})
@@ -197,7 +197,7 @@ func TestRule302_6_AStartsPermanentsAreSummoningSickAsItSays(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustStartAt(t, engine.Config{}, startAt(engine.StepDeclareAttackers,
+			g := mustStartAt(t, engine.Config{}, startAt(model.StepDeclareAttackers,
 				engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, SummoningSick: tc.sick},
 				engine.Permanent{Card: "Llanowar Elves", Owner: 0, EnteredUnder: 0, SummoningSick: tc.sick},
 				engine.Permanent{Card: "Zulaport Cutthroat", Owner: 0, EnteredUnder: 0}, // one that can attack, so that the game waits on the declaration either way
@@ -219,7 +219,7 @@ func TestRule302_6_AStartsPermanentsAreSummoningSickAsItSays(t *testing.T) {
 func TestRule110_2_AStartsPermanentIsControlledByThePlayerItEnteredUnder(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 0}))
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 0}))
 
 	if o, _ := g.Object(1); o.Owner != 1 || o.Controller != 0 {
 		t.Errorf("Object(Grizzly Bears) owner %d, controller %d, want 1 and 0", o.Owner, o.Controller)
@@ -231,7 +231,7 @@ func TestRule110_2_AStartsPermanentIsControlledByThePlayerItEnteredUnder(t *test
 func TestRule502_3_AStartAtTheUntapStepUntapsTheActivePlayersPermanents(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepUntap,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepUntap,
 		engine.Permanent{Card: "Forest", Owner: 0, EnteredUnder: 0, Tapped: true},
 		engine.Permanent{Card: "Forest", Owner: 1, EnteredUnder: 1, Tapped: true},
 	))
@@ -241,8 +241,8 @@ func TestRule502_3_AStartAtTheUntapStepUntapsTheActivePlayersPermanents(t *testi
 	if ours || !theirs {
 		t.Errorf("IsTapped(player 0's Forest) = %t, IsTapped(player 1's Forest) = %t, want false and true", ours, theirs)
 	}
-	if got := g.Step(); got != engine.StepUpkeep {
-		t.Errorf("Step() = %v, want %v", got, engine.StepUpkeep)
+	if got := g.Step(); got != model.StepUpkeep {
+		t.Errorf("Step() = %v, want %v", got, model.StepUpkeep)
 	}
 }
 
@@ -251,7 +251,7 @@ func TestRule502_3_AStartAtTheUntapStepUntapsTheActivePlayersPermanents(t *testi
 func TestRule704_5g_ALethallyDamagedCreatureOfAStartIsDestroyedBeforeItsStep(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepDeclareAttackers,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepDeclareAttackers,
 		engine.Permanent{Card: "Zulaport Cutthroat", Owner: 0, EnteredUnder: 0},
 		engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 2},
 	))
@@ -281,7 +281,7 @@ func TestRule704_5j_TwoLegendsOfAStartAreOneAsItsStepBegins(t *testing.T) {
 	t.Parallel()
 
 	jin := engine.Permanent{Card: "Jin-Gitaxias, Core Augur", Owner: 0, EnteredUnder: 0}
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepEnd, jin, jin))
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepEnd, jin, jin))
 
 	if got := permanentNames(g, 0); !cmp.Equal(got, []string{"Jin-Gitaxias, Core Augur"}) {
 		t.Errorf("Permanents(0) = %v, want one Jin-Gitaxias", got)
@@ -297,21 +297,21 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 	t.Parallel()
 
 	jin := engine.Permanent{Card: "Jin-Gitaxias, Core Augur", Owner: 0, EnteredUnder: 0}
-	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(engine.StepEnd, jin, jin))
+	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepEnd, jin, jin))
 
 	c, ok := g.Waiting()
 	if !ok || c.Player != 0 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice of the legend to keep", c, ok)
 	}
-	if g.Step() != engine.StepEnd || g.Turn() != 3 || g.ActivePlayer() != 0 {
-		t.Errorf("Step(), Turn(), ActivePlayer() = %v, %d, %d while waiting, want %v, 3, 0", g.Step(), g.Turn(), g.ActivePlayer(), engine.StepEnd)
+	if g.Step() != model.StepEnd || g.Turn() != 3 || g.ActivePlayer() != 0 {
+		t.Errorf("Step(), Turn(), ActivePlayer() = %v, %d, %d while waiting, want %v, 3, 0", g.Step(), g.Turn(), g.ActivePlayer(), model.StepEnd)
 	}
 	mustAnswer(t, g, indexes(c, 2)...)
 	if c, ok := g.Waiting(); ok && c.Purpose.Action == model.ActionKeepLegendary {
 		t.Fatalf("Waiting() = %+v after the answer, want the legend rule's choice made", c)
 	}
 
-	if got := g.Permanents(0); !cmp.Equal(got, []engine.ObjectID{2}) {
+	if got := g.Permanents(0); !cmp.Equal(got, []model.ObjectID{2}) {
 		t.Errorf("Permanents(0) = %v, want [2], the Jin-Gitaxias kept", got)
 	}
 }
@@ -322,9 +322,9 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 func TestRule704_3_AStartsStateBasedActionsAreCheckedAgainUntilNoneApplies(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepDeclareAttackers,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepDeclareAttackers,
 		engine.Permanent{Card: "Myr Galvanizer", Owner: 0, EnteredUnder: 0, Damage: 2},
-		engine.Permanent{Card: "Darksteel Myr", Owner: 0, EnteredUnder: 0, Counters: model.CountersOf(engine.CounterKindMinusOneMinusOne, 1)},
+		engine.Permanent{Card: "Darksteel Myr", Owner: 0, EnteredUnder: 0, Counters: model.CountersOf(model.CounterKindMinusOneMinusOne, 1)},
 	))
 
 	if got := names(g, g.Graveyard(0)); !cmp.Equal(got, []string{"Myr Galvanizer", "Darksteel Myr"}) {
@@ -336,7 +336,7 @@ func TestRule704_3_AStartsStateBasedActionsAreCheckedAgainUntilNoneApplies(t *te
 func TestRule514_2_AStartAtTheCleanupStepRemovesTheDamage(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepCleanup, engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 1}))
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepCleanup, engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 1}))
 
 	if got := g.Damage(1); got != 0 {
 		t.Errorf("Damage(Grizzly Bears) = %d, want 0", got)
@@ -350,11 +350,11 @@ func TestRule514_2_AStartAtTheCleanupStepRemovesTheDamage(t *testing.T) {
 func TestRule511_3_AStartAtTheEndOfCombatGoesOnToTheSecondMainPhase(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepEndOfCombat, engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 1}))
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepEndOfCombat, engine.Permanent{Card: "Grizzly Bears", Owner: 0, EnteredUnder: 0, Damage: 1}))
 
 	passAll(g)
-	if got := g.Step(); got != engine.StepPostcombatMain {
-		t.Errorf("Step() = %v, want %v", got, engine.StepPostcombatMain)
+	if got := g.Step(); got != model.StepPostcombatMain {
+		t.Errorf("Step() = %v, want %v", got, model.StepPostcombatMain)
 	}
 	if got := g.Damage(1); got != 1 {
 		t.Errorf("Damage(Grizzly Bears) = %d, want 1 until the cleanup step", got)
@@ -366,7 +366,7 @@ func TestRule511_3_AStartAtTheEndOfCombatGoesOnToTheSecondMainPhase(t *testing.T
 func TestRule111_2_AStartsTokenCeasesToExistOffTheBattlefield(t *testing.T) {
 	t.Parallel()
 
-	start := startAt(engine.StepPrecombatMain,
+	start := startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, Token: true},
 		engine.Permanent{Card: "Plains", Owner: 0, EnteredUnder: 0},
 	)
@@ -378,7 +378,7 @@ func TestRule111_2_AStartsTokenCeasesToExistOffTheBattlefield(t *testing.T) {
 		t.Fatalf("Object(token) = %+v, want a token player 1 owns", o)
 	}
 	mustTapForMana(t, g, 0, plains)
-	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(engine.TargetObject(token))}); err != nil {
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(token))}); err != nil {
 		t.Fatalf("CastSpell(Swords to Plowshares) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
@@ -396,7 +396,7 @@ func TestRule111_2_AStartsTokenCeasesToExistOffTheBattlefield(t *testing.T) {
 func TestRule712_6_AStartsDoubleFacedPermanentWithItsBackFaceUp(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{}, startAt(engine.StepPrecombatMain,
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain,
 		engine.Permanent{Card: "Archangel Avacyn", Owner: 0, EnteredUnder: 0, BackFaceUp: true},
 		engine.Permanent{Card: "Shatterskull Smashing", Owner: 0, EnteredUnder: 0, BackFaceUp: true},
 	))
@@ -405,7 +405,7 @@ func TestRule712_6_AStartsDoubleFacedPermanentWithItsBackFaceUp(t *testing.T) {
 	if avacyn.Name != "Avacyn, the Purifier" || !avacyn.Transformed {
 		t.Errorf("Object(1) = %q, transformed %t, want Avacyn, the Purifier transformed", avacyn.Name, avacyn.Transformed)
 	}
-	if shatterskull, _ := g.Object(2); shatterskull.Name != "Shatterskull, the Hammer Pass" || !shatterskull.Types.Has(engine.CardTypeLand) {
+	if shatterskull, _ := g.Object(2); shatterskull.Name != "Shatterskull, the Hammer Pass" || !shatterskull.Types.Has(model.CardTypeLand) {
 		t.Errorf("Object(2) = %q of types %v, want the land Shatterskull, the Hammer Pass", shatterskull.Name, shatterskull.Types)
 	}
 }
@@ -424,28 +424,28 @@ func TestNewGameAtRefusesAPermanentThatCantBe(t *testing.T) {
 		name  string
 		start engine.Start
 	}{
-		{name: "owner_unknown", start: startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.Owner = 2 }))},
-		{name: "entered_under_unknown", start: startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.EnteredUnder = -1 }))},
-		{name: "token_entered_under_another", start: startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.Token, p.EnteredUnder = true, 1 }))},
-		{name: "instant", start: startAt(engine.StepPrecombatMain, engine.Permanent{Card: "Brainstorm", Owner: 0, EnteredUnder: 0})},
-		{name: "sorcery_face_up", start: startAt(engine.StepPrecombatMain, engine.Permanent{Card: "Shatterskull Smashing", Owner: 0, EnteredUnder: 0})},
-		{name: "no_back_face", start: startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.BackFaceUp = true }))},
-		{name: "negative_damage", start: startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.Damage = -1 }))},
-		{name: "damage_at_the_untap_step", start: startAt(engine.StepUntap, with(func(p *engine.Permanent) { p.Damage = 1 }))},
-		{name: "damage_at_the_upkeep", start: startAt(engine.StepUpkeep, with(func(p *engine.Permanent) { p.Damage = 1 }))},
-		{name: "sick_at_the_untap_step", start: startAt(engine.StepUntap, with(func(p *engine.Permanent) { p.SummoningSick = true }))},
-		{name: "sick_at_the_upkeep", start: startAt(engine.StepUpkeep, with(func(p *engine.Permanent) { p.SummoningSick = true }))},
+		{name: "owner_unknown", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Owner = 2 }))},
+		{name: "entered_under_unknown", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.EnteredUnder = -1 }))},
+		{name: "token_entered_under_another", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Token, p.EnteredUnder = true, 1 }))},
+		{name: "instant", start: startAt(model.StepPrecombatMain, engine.Permanent{Card: "Brainstorm", Owner: 0, EnteredUnder: 0})},
+		{name: "sorcery_face_up", start: startAt(model.StepPrecombatMain, engine.Permanent{Card: "Shatterskull Smashing", Owner: 0, EnteredUnder: 0})},
+		{name: "no_back_face", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.BackFaceUp = true }))},
+		{name: "negative_damage", start: startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Damage = -1 }))},
+		{name: "damage_at_the_untap_step", start: startAt(model.StepUntap, with(func(p *engine.Permanent) { p.Damage = 1 }))},
+		{name: "damage_at_the_upkeep", start: startAt(model.StepUpkeep, with(func(p *engine.Permanent) { p.Damage = 1 }))},
+		{name: "sick_at_the_untap_step", start: startAt(model.StepUntap, with(func(p *engine.Permanent) { p.SummoningSick = true }))},
+		{name: "sick_at_the_upkeep", start: startAt(model.StepUpkeep, with(func(p *engine.Permanent) { p.SummoningSick = true }))},
 		{name: "not_sick_before_its_controllers_first_turn", start: func() engine.Start {
-			s := startAt(engine.StepPrecombatMain, with(func(p *engine.Permanent) { p.Owner, p.EnteredUnder = 1, 1 }))
+			s := startAt(model.StepPrecombatMain, with(func(p *engine.Permanent) { p.Owner, p.EnteredUnder = 1, 1 }))
 			s.Turn = 1
 			return s
 		}()},
 		{name: "not_sick_given_to_a_player_before_their_first_turn", start: func() engine.Start {
-			s := startAt(engine.StepPrecombatMain, bears, engine.Permanent{Card: "Control Magic", Owner: 1, EnteredUnder: 1, SummoningSick: true, AttachedTo: 1})
+			s := startAt(model.StepPrecombatMain, bears, engine.Permanent{Card: "Control Magic", Owner: 1, EnteredUnder: 1, SummoningSick: true, AttachedTo: 1})
 			s.Turn = 1
 			return s
 		}()},
-		{name: "sick_given_to_the_active_player_at_the_upkeep", start: startAt(engine.StepUpkeep,
+		{name: "sick_given_to_the_active_player_at_the_upkeep", start: startAt(model.StepUpkeep,
 			engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1, SummoningSick: true},
 			engine.Permanent{Card: "Control Magic", Owner: 0, EnteredUnder: 0, AttachedTo: 1},
 		)},
@@ -454,7 +454,7 @@ func TestNewGameAtRefusesAPermanentThatCantBe(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if _, err := engine.NewGameAt(engine.Config{Format: engine.FormatNoCommander, Catalog: mustCatalog(t)}, tc.start); err == nil {
+			if _, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, tc.start); err == nil {
 				t.Errorf("NewGameAt(%+v) error = nil, want a refusal", tc.start)
 			}
 		})

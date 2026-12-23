@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const (
@@ -29,7 +30,7 @@ const (
 )
 
 // activationCost returns the cost the actions of player p list for the activated ability of the permanent, which they list once.
-func activationCost(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID) engine.Cost {
+func activationCost(t *testing.T, g *engine.Game, p model.PlayerID, id model.ObjectID) engine.Cost {
 	t.Helper()
 
 	var costs []engine.Cost
@@ -52,25 +53,25 @@ func TestRule602_2b_TrainingGroundsReducesTheActivationCostsOfCreaturesYouContro
 
 	tests := []struct {
 		name   string
-		player engine.PlayerID // who is asked what they can do
-		setup  func(g *engine.Game) engine.ObjectID
-		want   engine.ManaCost
+		player model.PlayerID // who is asked what they can do
+		setup  func(g *engine.Game) model.ObjectID
+		want   model.ManaCost
 	}{
 		{
-			name: "a_creature_you_control", setup: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 0, necrogenRotpriest) },
-			want: engine.ManaCost{Symbols: engine.Mana{B: 1, G: 1}},
+			name: "a_creature_you_control", setup: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 0, necrogenRotpriest) },
+			want: model.ManaCost{Symbols: model.Mana{B: 1, G: 1}},
 		},
 		{
-			name: "a_creature_an_opponent_controls", player: 1, setup: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 1, necrogenRotpriest) },
-			want: engine.ManaCost{Generic: 1, Symbols: engine.Mana{B: 1, G: 1}},
+			name: "a_creature_an_opponent_controls", player: 1, setup: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 1, necrogenRotpriest) },
+			want: model.ManaCost{Generic: 1, Symbols: model.Mana{B: 1, G: 1}},
 		},
 		{
-			name: "a_land", setup: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 0, castleVantress) },
-			want: engine.ManaCost{Generic: 2, Symbols: engine.Mana{U: 2}},
+			name: "a_land", setup: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 0, castleVantress) },
+			want: model.ManaCost{Generic: 2, Symbols: model.Mana{U: 2}},
 		},
 		{
-			name: "no_generic_mana", setup: func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 0, skrelv) },
-			want: engine.ManaCost{Phyrexian: engine.Mana{W: 1}},
+			name: "no_generic_mana", setup: func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 0, skrelv) },
+			want: model.ManaCost{Phyrexian: model.Mana{W: 1}},
 		},
 	}
 	for _, tc := range tests {
@@ -99,7 +100,7 @@ func TestRule602_2b_TrainingGroundsReducesTheActivationCostsOfCreaturesYouContro
 		engine.AddMana(g, 0, B)
 		engine.AddMana(g, 0, G)
 
-		if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+		if err := g.ActivateAbility(0, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 			t.Fatalf("ActivateAbility(0, Necrogen Rotpriest) with {B}{G} returned unexpected error: %v", err)
 		}
 	})
@@ -114,7 +115,7 @@ func TestRule601_2f_TrainingGroundsLeavesOneMana(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, trainingGrounds)
 	galvanizer := engine.PutOntoBattlefield(g, 0, myrGalvanizer)
 
-	if got, want := activationCost(t, g, 0, galvanizer).Mana, (engine.ManaCost{Generic: 1}); got != want {
+	if got, want := activationCost(t, g, 0, galvanizer).Mana, (model.ManaCost{Generic: 1}); got != want {
 		t.Errorf("the mana of the cost Actions(0) lists for Myr Galvanizer = %+v, want %+v", got, want)
 	}
 	if err := g.ActivateAbility(0, galvanizer, galvanizersAbility, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
@@ -131,11 +132,11 @@ func TestRule601_2f_IncreasesApplyBeforeReductions(t *testing.T) {
 	tests := []struct {
 		name           string
 		grounds        bool
-		galvanizerCost engine.ManaCost
-		rotpriestCost  engine.ManaCost
+		galvanizerCost model.ManaCost
+		rotpriestCost  model.ManaCost
 	}{
-		{name: "suppression_field_alone", galvanizerCost: engine.ManaCost{Generic: 3}, rotpriestCost: engine.ManaCost{Generic: 3, Symbols: engine.Mana{B: 1, G: 1}}},
-		{name: "with_training_grounds", grounds: true, galvanizerCost: engine.ManaCost{Generic: 1}, rotpriestCost: engine.ManaCost{Generic: 1, Symbols: engine.Mana{B: 1, G: 1}}},
+		{name: "suppression_field_alone", galvanizerCost: model.ManaCost{Generic: 3}, rotpriestCost: model.ManaCost{Generic: 3, Symbols: model.Mana{B: 1, G: 1}}},
+		{name: "with_training_grounds", grounds: true, galvanizerCost: model.ManaCost{Generic: 1}, rotpriestCost: model.ManaCost{Generic: 1, Symbols: model.Mana{B: 1, G: 1}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -171,7 +172,7 @@ func TestRule602_2b_SuppressionFieldTaxesActivatedAbilities(t *testing.T) {
 		engine.PutOntoBattlefield(g, 1, suppressionField)
 		vantress := engine.PutOntoBattlefield(g, 0, castleVantress)
 
-		if got, want := activationCost(t, g, 0, vantress).Mana, (engine.ManaCost{Generic: 4, Symbols: engine.Mana{U: 2}}); got != want {
+		if got, want := activationCost(t, g, 0, vantress).Mana, (model.ManaCost{Generic: 4, Symbols: model.Mana{U: 2}}); got != want {
 			t.Errorf("the mana of the cost Actions(0) lists for Castle Vantress's scry = %+v, want %+v", got, want)
 		}
 		if err := g.ActivateAbility(0, vantress, castleVantressScrying, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
@@ -185,13 +186,13 @@ func TestRule602_2b_SuppressionFieldTaxesActivatedAbilities(t *testing.T) {
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 1, suppressionField)
 		walker := putWalker(g, 0, teferi, 4)
-		bounce := engine.CastChoices{Targets: oneEach(engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")))}
+		bounce := engine.CastChoices{Targets: oneEach(model.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")))}
 
 		if err := g.ActivateAbility(0, walker, teferisMinusThree, bounce); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Fatalf("ActivateAbility(0, Teferi, Time Raveler, −3) with no mana error = %v, want %v", err, engine.ErrNotEnoughMana)
 		}
-		engine.AddMana(g, 0, engine.ColorColorless)
-		engine.AddMana(g, 0, engine.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
+		engine.AddMana(g, 0, model.ColorColorless)
 		if err := g.ActivateAbility(0, walker, teferisMinusThree, bounce); err != nil {
 			t.Errorf("ActivateAbility(0, Teferi, Time Raveler, −3) with {2} returned unexpected error: %v", err)
 		}
@@ -207,19 +208,19 @@ func TestRule601_2f_TrainingGroundsReducesTheXOfAnActivationCost(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, trainingGrounds)
 	drana := engine.PutOntoBattlefield(g, 0, dranaBloodchief)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	activation := engine.CastChoices{X: 5, Targets: oneEach(engine.TargetObject(bears))}
-	for _, c := range []engine.Color{engine.ColorColorless, engine.ColorColorless, engine.ColorBlack, engine.ColorBlack} {
+	activation := engine.CastChoices{X: 5, Targets: oneEach(model.TargetObject(bears))}
+	for _, c := range []model.Color{model.ColorColorless, model.ColorColorless, model.ColorBlack, model.ColorBlack} {
 		engine.AddMana(g, 0, c)
 	}
 
 	if err := g.ActivateAbility(0, drana, dranasAbility, activation); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("ActivateAbility(0, Drana, Kalastria Bloodchief) for X = 5 with {2}{B}{B} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	if err := g.ActivateAbility(0, drana, dranasAbility, activation); err != nil {
 		t.Fatalf("ActivateAbility(0, Drana, Kalastria Bloodchief) for X = 5 with {3}{B}{B} returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless) + g.ManaInPool(0, engine.ColorBlack); got != 0 {
+	if got := g.ManaInPool(0, model.ColorColorless) + g.ManaInPool(0, model.ColorBlack); got != 0 {
 		t.Errorf("mana left in the pool after activating for X = 5 with {3}{B}{B} = %d, want 0: {3}{B}{B} is paid", got)
 	}
 }
@@ -233,14 +234,14 @@ func TestRule609_4b_ChromaticOrreryPaysAnActivationInAnotherPlayersTurn(t *testi
 	engine.PutOntoBattlefield(g, 1, "Chromatic Orrery")
 	rotpriest := engine.PutOntoBattlefield(g, 1, necrogenRotpriest)
 	mustPassToPlayer(t, g, 1)
-	for _, c := range []engine.Color{R, R, engine.ColorColorless} {
+	for _, c := range []model.Color{R, R, model.ColorColorless} {
 		engine.AddMana(g, 1, c)
 	}
 
 	if a := offered(g, 1, rotpriest)[necrogenGivesDeathtouch]; !a.Payable {
 		t.Errorf("Actions(1) to activate Necrogen Rotpriest's ability = %+v, want it payable", a)
 	}
-	if err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(engine.TargetObject(rotpriest))}); err != nil {
+	if err := g.ActivateAbility(1, rotpriest, necrogenGivesDeathtouch, engine.CastChoices{Targets: oneEach(model.TargetObject(rotpriest))}); err != nil {
 		t.Errorf("ActivateAbility(1, Necrogen Rotpriest) with {R}{R}{C} on player 0's turn returned unexpected error: %v", err)
 	}
 }

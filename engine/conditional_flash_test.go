@@ -13,7 +13,7 @@ import (
 const merfolkOfThePearlTrident = "Merfolk of the Pearl Trident"
 
 // inHandCost is the offer to cast the card from the hand for its mana cost, which is what the tests of timing look for.
-func inHandCost(generic int, symbols ...engine.Color) castOffer {
+func inHandCost(generic int, symbols ...model.Color) castOffer {
 	return castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(generic, symbols...)}
 }
 
@@ -21,7 +21,7 @@ func inHandCost(generic int, symbols ...engine.Color) castOffer {
 func toBeginningOfCombat(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 }
 
@@ -55,7 +55,7 @@ func TestRule601_3d_TheCardInHandHasNoFlashButTheSpellOnTheStackHasWhileTheCondi
 	tide := engine.PutInHand(g, 0, "Crashing Tide")[0]
 	wantKeyword(t, g, tide, model.KeywordFlash, false, "in the hand")
 	toBeginningOfCombat(t, g)
-	mustCastID(t, g, 0, tide, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears))}, U, U, U)
+	mustCastID(t, g, 0, tide, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, U, U, U)
 	spell := lastIn(g.Stack())
 	wantKeyword(t, g, spell, model.KeywordFlash, true, "on the stack with a Merfolk")
 	engine.PutIntoGraveyard(g, merfolk)
@@ -150,7 +150,7 @@ func TestRule601_3d_TheConditionIsReadAsTheCastingBeginsNotAsTheCostIsPaid(t *te
 	avacyn := engine.PutOntoBattlefield(g, 0, "Archangel Avacyn")
 	destruction := engine.PutInHand(g, 0, "Mutual Destruction")[0]
 	toBeginningOfCombat(t, g)
-	mustCastID(t, g, 0, destruction, engine.CastChoices{Targets: oneEach(engine.TargetObject(bears)), Paid: []engine.ObjectID{avacyn}}, B)
+	mustCastID(t, g, 0, destruction, engine.CastChoices{Targets: oneEach(model.TargetObject(bears)), Paid: []model.ObjectID{avacyn}}, B)
 	wantKeyword(t, g, lastIn(g.Stack()), model.KeywordFlash, false, "on the stack once Archangel Avacyn is sacrificed")
 }
 
@@ -161,7 +161,7 @@ func TestRule601_3d_TeferiTimeRavelerStillProhibitsTheSpellOutsideSorcerySpeed(t
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 0, merfolkOfThePearlTrident)
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), engine.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Teferi, Time Raveler"), model.CounterKindLoyalty, 4) // with no loyalty it would be put into the graveyard (704.5i)
 	engine.PutInHand(g, 0, "Crashing Tide")
 	wantOffers(t, g, "Crashing Tide", inHandCost(2, U)) // it is a time they could cast a sorcery
 	toBeginningOfCombat(t, g)

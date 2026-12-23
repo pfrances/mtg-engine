@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 )
 
 // mustCastEntering has player 0 cast the creature with the mana, lets the stack resolve, and returns the permanent it becomes.
-func mustCastEntering(t *testing.T, g *engine.Game, name string, mana ...engine.Color) engine.ObjectID {
+func mustCastEntering(t *testing.T, g *engine.Game, name string, mana ...model.Color) model.ObjectID {
 	t.Helper()
 
 	mustCastWithFloatingMana(t, g, 0, name, mana...)
@@ -38,9 +39,9 @@ func TestRule614_1c_MasterBiomancerGivesTheOtherCreaturesCountersAsTheyEnter(t *
 	engine.PutOntoBattlefield(g, 0, masterBiomancer)
 	engine.PutOntoBattlefield(g, 1, masterBiomancer)
 
-	bears := mustCastEntering(t, g, "Grizzly Bears", engine.ColorGreen, engine.ColorGreen)
+	bears := mustCastEntering(t, g, "Grizzly Bears", model.ColorGreen, model.ColorGreen)
 
-	if got := g.Counters(bears, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
 	}
 	if got := g.Power(bears); got != 4 {
@@ -54,7 +55,7 @@ func TestRule122_6a_APermanentsControllerNotItsOwnerPutsTheCountersItEntersWith(
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, servant), engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, servant), model.CounterKindPlusOnePlusOne, 1)
 	mustCastID(t, g, 0, engine.PutInHand(g, 0, "Hostage Taker")[0], engine.CastChoices{}, U, B, B, B)
 	mustResolveStack(t, g)
 	exiled, ok := hasCardNamed(g, g.Exile(), servant)
@@ -70,7 +71,7 @@ func TestRule122_6a_APermanentsControllerNotItsOwnerPutsTheCountersItEntersWith(
 	if !ok {
 		t.Fatalf("Permanents(0) = %q, want Servant of the Scale", names(g, g.Permanents(0)))
 	}
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Servant of the Scale, +1/+1) = %d, want 2", got)
 	}
 }
@@ -81,11 +82,11 @@ func TestRule614_1c_EntersWithAppliesOnlyAsItEnters(t *testing.T) {
 	t.Parallel()
 
 	var asked []engine.Choice
-	var none engine.ObjectID
+	var none model.ObjectID
 	g := mustNewReplacementGame(t, replacementChooser(&none, &asked))
 	engine.PutOntoBattlefield(g, 0, leylineOfTheVoidName)
 	id := engine.PutOntoBattlefield(g, 1, servant)
-	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, id, model.CounterKindPlusOnePlusOne, 1)
 
 	engine.PutIntoGraveyard(g, id)
 
@@ -110,9 +111,9 @@ func TestRule614_12_MowuAppliesItsOwnReplacementToTheCountersItEntersWith(t *tes
 		g := mustNewGameInMainPhase(t)
 		engine.PutOntoBattlefield(g, 0, masterBiomancer)
 
-		id := mustCastEntering(t, g, mowu, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+		id := mustCastEntering(t, g, mowu, model.ColorGreen, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
-		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 3 {
+		if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 3 {
 			t.Errorf("Counters(Mowu, +1/+1) = %d, want 3", got)
 		}
 	})
@@ -123,9 +124,9 @@ func TestRule614_12_MowuAppliesItsOwnReplacementToTheCountersItEntersWith(t *tes
 		engine.PutOntoBattlefield(g, 0, masterBiomancer)
 		engine.PutOntoBattlefield(g, 0, conclaveMentor)
 
-		id := mustCastEntering(t, g, mowu, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+		id := mustCastEntering(t, g, mowu, model.ColorGreen, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
-		if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 4 {
+		if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 4 {
 			t.Errorf("Counters(Mowu, +1/+1) = %d, want 4", got)
 		}
 	})
@@ -152,10 +153,10 @@ func TestRule614_12_MowuAppliesItsOwnReplacementToTheCountersItEntersWith(t *tes
 			if !ok || !entered {
 				t.Fatalf("Permanents(0) = %q, want Mowu and Conclave Mentor", names(g, g.Permanents(0)))
 			}
-			if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 3 {
+			if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 3 {
 				t.Errorf("Counters(Mowu, +1/+1) = %d, want 3: its own replacement, not Conclave Mentor's", got)
 			}
-			if got := g.Counters(mentor, engine.CounterKindPlusOnePlusOne); got != 2 {
+			if got := g.Counters(mentor, model.CounterKindPlusOnePlusOne); got != 2 {
 				t.Errorf("Counters(Conclave Mentor, +1/+1) = %d, want 2: neither its own general replacement nor Mowu's", got)
 			}
 		})
@@ -170,9 +171,9 @@ func TestRule614_12_ConclaveMentorDoesNotApplyToTheCountersItEntersWith(t *testi
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, masterBiomancer)
 
-	id := mustCastEntering(t, g, conclaveMentor, engine.ColorGreen, engine.ColorWhite)
+	id := mustCastEntering(t, g, conclaveMentor, model.ColorGreen, model.ColorWhite)
 
-	if got := g.Counters(id, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Conclave Mentor, +1/+1) = %d, want 2", got)
 	}
 }
@@ -189,7 +190,7 @@ func TestRule614_1a_ConclaveMentorAddsOneToTheCountersPutOnACreatureOfItsControl
 
 	mustKillBears(t, g, bears)
 
-	if got := g.Counters(townsfolk, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(townsfolk, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("Counters(Vengeful Townsfolk, +1/+1) = %d, want 2", got)
 	}
 	life := g.Life(0)

@@ -19,7 +19,7 @@ func TestRule603_6a_WhenThisEnters(t *testing.T) {
 		func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(1, ctx.You()) })))
 	cfg, decks := testConfig(t, herald)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 
 	mustCastWith(t, g, 0, "Herald", engine.CastChoices{})
 	passAll(g)
@@ -50,7 +50,7 @@ func TestRule603_6a_NewcomersSeeEachOtherEnter(t *testing.T) {
 	})
 	cfg, decks := testConfig(t, greeter, welcome)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutInHand(g, 0, "Greeter", "Greeter")
 	lands := len(g.Hand(0)) - 2 // what they drew enters too
 
@@ -81,7 +81,7 @@ func TestRule113_6_EachAbilityFunctionsInItsOwnZones(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Amphibian")
 	engine.PutInGraveyard(g, 1, "Amphibian")
 	engine.PutOntoBattlefield(g, 1, "Amphibian")
-	mustPassUntil(t, g, 2, engine.StepUpkeep)
+	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if want := []string{"here", "there", "here"}; !slices.Equal(conditions, want) {
 		t.Errorf("abilities that triggered = %q, want %q", conditions, want)
@@ -97,32 +97,32 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 	watcher := func() *model.OracleCard {
 		return testCreature("Watcher", model.Whenever(model.Each(func(v model.View, e model.LeftZone) bool { return e.Object != v.Source() }), model.Do(func(model.Ctx) {})))
 	}
-	bears := func(g *engine.Game) engine.ObjectID { return engine.PutOntoBattlefield(g, 1, "Grizzly Bears") }
+	bears := func(g *engine.Game) model.ObjectID { return engine.PutOntoBattlefield(g, 1, "Grizzly Bears") }
 	tests := map[string]struct {
-		set func(g *engine.Game) engine.ObjectID // what the event is about
-		do  func(g *engine.Game, id engine.ObjectID)
+		set func(g *engine.Game) model.ObjectID // what the event is about
+		do  func(g *engine.Game, id model.ObjectID)
 		// want are the abilities that trigger, with the source there before and after, or leaving in the event.
 		want map[string]int
 	}{
 		"permanent exiled": {set: bears, do: engine.ExilePermanent, want: map[string]int{here: 1, gone: 1}},
 		"card leaves a graveyard": {
-			set:  func(g *engine.Game) engine.ObjectID { engine.PutInGraveyard(g, 1, "Island"); return g.Graveyard(1)[0] },
+			set:  func(g *engine.Game) model.ObjectID { engine.PutInGraveyard(g, 1, "Island"); return g.Graveyard(1)[0] },
 			do:   engine.ReturnToHand,
 			want: map[string]int{here: 1, gone: 1},
 		},
 		"card put into a hand from exile": {
-			set:  func(g *engine.Game) engine.ObjectID { return exiled(g, 1, "Island") },
+			set:  func(g *engine.Game) model.ObjectID { return exiled(g, 1, "Island") },
 			do:   engine.ReturnToHand,
 			want: map[string]int{here: 1, gone: 1},
 		},
 		"card put onto the battlefield from exile": {
-			set:  func(g *engine.Game) engine.ObjectID { return exiled(g, 1, "Island") },
-			do:   func(g *engine.Game, id engine.ObjectID) { engine.ReturnFromExile(g, id) },
+			set:  func(g *engine.Game) model.ObjectID { return exiled(g, 1, "Island") },
+			do:   func(g *engine.Game, id model.ObjectID) { engine.ReturnFromExile(g, id) },
 			want: map[string]int{here: 1},
 		},
 		"card drawn": {
-			set:  func(*engine.Game) engine.ObjectID { return 0 },
-			do:   func(g *engine.Game, _ engine.ObjectID) { engine.Draw(g, 1) },
+			set:  func(*engine.Game) model.ObjectID { return 0 },
+			do:   func(g *engine.Game, _ model.ObjectID) { engine.Draw(g, 1) },
 			want: map[string]int{here: 1},
 		},
 	}
@@ -133,7 +133,7 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 			for _, source := range []string{here, gone} {
 				cfg, decks := testConfig(t, watcher())
 				g := mustNewGameFrom(t, cfg, decks)
-				mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+				mustPassUntil(t, g, 1, model.StepPrecombatMain)
 				id := tc.set(g)
 				watcherID := engine.PutOntoBattlefield(g, 0, "Watcher")
 				engine.Simultaneously(g, func() {
@@ -155,7 +155,7 @@ func TestRule603_10_WhatASourceSees(t *testing.T) {
 
 		cfg, decks := testConfig(t, watcher())
 		g := mustNewGameFrom(t, cfg, decks)
-		mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+		mustPassUntil(t, g, 1, model.StepPrecombatMain)
 		card, other := exiled(g, 0, "Watcher"), bears(g)
 		engine.Simultaneously(g, func() {
 			entered := engine.ReturnFromExile(g, card)
@@ -191,7 +191,7 @@ func TestRule608_2f_ActionsLeaveOutWhatTheyCannotBeDoneTo(t *testing.T) {
 	})
 	cfg, decks := testConfig(t, misuse)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	ids = append(engine.PutInHand(g, 0, "Counterspell"), bears)
 
@@ -218,7 +218,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 		"dies, destroyed": {
 			ability: model.Whenever(model.Dies(model.A(model.ObjectFilter{})), model.Do(func(model.Ctx) {})),
 			do: func(_ *testing.T, g *engine.Game) {
-				engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+				engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 			},
 			want: 1,
 		},
@@ -239,7 +239,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			ability: model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)})), model.Do(func(model.Ctx) {})),
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
-				mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorGreen, engine.ColorGreen)
+				mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorGreen, model.ColorGreen)
 			},
 			want: 1, // the spell itself
 		},
@@ -248,7 +248,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 			do: func(t *testing.T, g *engine.Game) {
 				t.Helper()
 				g.PassPriority()
-				mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+				mustCastWith(t, g, 1, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 			},
 			want: 1, // the spell itself
 		},
@@ -270,10 +270,10 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 
 			cfg, decks := testConfig(t, testCreature("Watcher", tc.ability))
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			engine.PutOntoBattlefield(g, 0, "Watcher")
 			tc.do(t, g)
-			if g.Step() == engine.StepPrecombatMain && len(g.Stack()) == 0 {
+			if g.Step() == model.StepPrecombatMain && len(g.Stack()) == 0 {
 				g.PassPriority()
 			}
 

@@ -24,7 +24,7 @@ func TestRule712_6a_ADoubleFacedCardOffTheStackAndBattlefieldHasItsFrontFacesMan
 		library := lastIn(g.Library(0))
 		engine.PutInGraveyard(g, 0, c.name)
 		graveyard := lastIn(g.Graveyard(0))
-		for zone, id := range map[string]engine.ObjectID{"hand": hand, "library": library, "graveyard": graveyard} {
+		for zone, id := range map[string]model.ObjectID{"hand": hand, "library": library, "graveyard": graveyard} {
 			if got := engine.ManaValue(g, id); got != c.want {
 				t.Errorf("ManaValue(%s in the %s) = %d, want %d", c.name, zone, got, c.want)
 			}

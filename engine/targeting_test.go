@@ -32,7 +32,7 @@ func atPostcombatMain(t *testing.T, action model.Action, pick []int, effect mode
 	for _, name := range others {
 		engine.PutOntoBattlefield(g, 1, name)
 	}
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	return g, &asked
 }
 
@@ -103,9 +103,9 @@ func TestRule115_1_ACardInExileCanBeTargeted(t *testing.T) {
 	recall := instant("Recall", model.On(model.TargetCardIn(model.ZoneExile, model.ObjectFilter{}),
 		func(ctx model.Ctx, ids []model.ObjectID) { ctx.PutOntoBattlefield(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, recall)
-	giant := engine.TargetObject(exiled(g, 1, "Hill Giant"))
+	giant := model.TargetObject(exiled(g, 1, "Hill Giant"))
 	card := engine.PutInHand(g, 0, "Recall")[0]
-	if got := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []engine.Target{giant}) {
+	if got := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(got) != 1 || !slices.Equal(got[0].Targets[0].Candidates, []model.Target{giant}) {
 		t.Fatalf("CastOptions(Recall).Modes = %+v, want the Hill Giant in exile as the only candidate", got)
 	}
 
@@ -126,11 +126,11 @@ func TestCandidatesAreListedPlayersFirstAndGraveyardsInSeatOrder(t *testing.T) {
 	raise := instant("Raise", model.On(model.TargetCardIn(model.ZoneGraveyard, model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {}))
 	cfg, decks := testConfig(t, bolt, raise)
 	g := mustNewGameFrom(t, cfg, decks[:2])
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 1, "Hill Giant")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
-	candidates := func(name string) []engine.Target {
+	candidates := func(name string) []model.Target {
 		modes := g.CastOptions(0, engine.PutInHand(g, 0, name)[0], engine.CastChoices{}).Modes
 		if len(modes) != 1 {
 			t.Fatalf("CastOptions(%s).Modes = %+v, want one", name, modes)
@@ -138,11 +138,11 @@ func TestCandidatesAreListedPlayersFirstAndGraveyardsInSeatOrder(t *testing.T) {
 		return modes[0].Targets[0].Candidates
 	}
 
-	want := []engine.Target{engine.TargetPlayer(0), engine.TargetPlayer(1), engine.TargetObject(bears)}
+	want := []model.Target{model.TargetPlayer(0), model.TargetPlayer(1), model.TargetObject(bears)}
 	if got := candidates("Bolt"); !slices.Equal(got, want) {
 		t.Errorf("candidates of Bolt = %v, want %v", got, want)
 	}
-	var cards []engine.ObjectID
+	var cards []model.ObjectID
 	for _, c := range candidates("Raise") {
 		cards = append(cards, c.Object)
 	}
@@ -160,9 +160,9 @@ func TestRule702_11b_HexproofIsJudgedByThePermanentsController(t *testing.T) {
 	scout := engine.PutOntoBattlefield(g, 0, "Gladecover Scout")
 	mustAttach(t, g, engine.PutOntoBattlefield(g, 1, "Control Magic"), scout)
 	id := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
-	engine.AddMana(g, 0, engine.ColorWhite)
+	engine.AddMana(g, 0, model.ColorWhite)
 
-	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(engine.TargetObject(scout))})
+	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(model.TargetObject(scout))})
 
 	if !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(0, Swords to Plowshares, Gladecover Scout they own) error = %v, want %v", err, engine.ErrIllegalTarget)
@@ -178,7 +178,7 @@ func TestRule107_3a_WhatAnAbilityCanTargetDependsOnX(t *testing.T) {
 	zapper := model.Permanent(model.CopiableValues{
 		Name: "Zapper", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{Mana: engine.ManaCost{X: 1}},
+			Cost:   model.Cost{Mana: model.ManaCost{X: 1}},
 			Effect: model.On(model.TargetPermanent(small), func(model.Ctx, []model.ObjectID) {}),
 		}},
 	})
@@ -191,11 +191,11 @@ func TestRule107_3a_WhatAnAbilityCanTargetDependsOnX(t *testing.T) {
 			t.Errorf("modes that can be chosen with X = %d: %d, want %d", x, got, want)
 		}
 	}
-	engine.AddMana(g, 0, engine.ColorRed)
-	engine.AddMana(g, 0, engine.ColorRed)
-	engine.AddMana(g, 0, engine.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
+	engine.AddMana(g, 0, model.ColorRed)
 	giant := g.Permanents(1)[0]
-	if err := g.ActivateAbility(0, id, 0, engine.CastChoices{X: 3, Targets: oneEach(engine.TargetObject(giant))}); err != nil {
+	if err := g.ActivateAbility(0, id, 0, engine.CastChoices{X: 3, Targets: oneEach(model.TargetObject(giant))}); err != nil {
 		t.Errorf("ActivateAbility(0, Zapper) with X = 3 targeting Hill Giant returned unexpected error: %v", err)
 	}
 }
@@ -227,12 +227,12 @@ func TestRule107_3m_AnAbilityTriggeredAsItsSourceEntersTargetsByTheXOfTheSpell(t
 	})
 	g := mustNewMainPhaseWith(t, nil, warden)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustCastWith(t, g, 0, "Warden", engine.CastChoices{X: 3}, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+	mustCastWith(t, g, 0, "Warden", engine.CastChoices{X: 3}, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
 	passAll(g)
 
 	stack := g.Stack()
-	if len(stack) != 1 || !slices.Equal(g.Targets(stack[0]), []engine.Target{engine.TargetObject(giant)}) {
+	if len(stack) != 1 || !slices.Equal(g.Targets(stack[0]), []model.Target{model.TargetObject(giant)}) {
 		t.Errorf("Stack() = %q, want the ability of the Warden targeting Hill Giant", names(g, stack))
 	}
 }
@@ -254,12 +254,12 @@ func TestTargetsAndModesAreNoneForWhatHasNone(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, engine.ColorColorless, engine.ColorGreen)
+	bears := mustCastWith(t, g, 0, "Grizzly Bears", engine.CastChoices{}, model.ColorColorless, model.ColorGreen)
 
 	if got := g.Modes(bears); got != nil {
 		t.Errorf("Modes(Grizzly Bears) = %v, want none", got)
 	}
-	const unknown engine.ObjectID = 1 << 20
+	const unknown model.ObjectID = 1 << 20
 	if targets, modes := g.Targets(unknown), g.Modes(unknown); targets != nil || modes != nil {
 		t.Errorf("Targets and Modes of an ID no object has = %v, %v, want none", targets, modes)
 	}
@@ -270,7 +270,7 @@ func TestAnErrorNamesAnUnknownObjectByItsID(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	const unknown engine.ObjectID = 1 << 20
+	const unknown model.ObjectID = 1 << 20
 
 	err := g.CastSpell(0, unknown, engine.CastChoices{})
 

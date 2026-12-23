@@ -33,7 +33,7 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 		}
 		for _, f := range e.Faces() {
 			for i, h := range f.Abilities {
-				if t, ok := h.Def.(*cardtext.TriggeredDef); ok && (t.Zones.Has(zoneLibrary) || t.Zones.Has(zoneHand)) {
+				if t, ok := h.Def.(*cardtext.TriggeredDef); ok && (t.Zones.Has(model.ZoneLibrary) || t.Zones.Has(model.ZoneHand)) {
 					return nil, fmt.Errorf("building a catalog: card %s: face %s: triggered ability %d functions in a hand or library", e.Name, f.Name, i)
 				}
 			}

@@ -16,14 +16,14 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		setup     func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices)
+		setup     func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices)
 		wantStage engine.CastStage
 		wantErr   error
 	}{
 		{
 			// No rule lets a player cast a card from their graveyard (601.3).
 			name: "from_the_graveyard",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				engine.PutInGraveyard(g, 0, "Grizzly Bears")
 				return g.Graveyard(0)[0], engine.CastChoices{}
 			},
@@ -32,7 +32,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// Grizzly Bears has no warp cost, and no permission gives it one (601.2b, 118.9).
 			name: "for_a_cost_it_has_not",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}
 			},
 			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoSuchWay,
@@ -40,9 +40,9 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// A creature spell while Opt is on the stack: not at sorcery speed, and it has no flash (117.1a, 307.1).
 			name: "a_creature_on_a_spell",
-			setup: func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
-				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
 			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
@@ -51,10 +51,10 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			// Lurrus allows a permanent spell from the graveyard with mana value 2 or less, and Bonecrusher Giant's is 3: no permission allows it,
 			// which is the first stage, before the timing that Opt on the stack fails too (601.3, 117.1a).
 			name: "over_the_permission_mana_value_on_a_spell",
-			setup: func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
 				engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
-				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
 				return g.Graveyard(0)[0], engine.CastChoices{}
 			},
@@ -63,7 +63,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// Void Winnower's controller is player 1, and Grizzly Bears's mana value is 2, which is even.
 			name: "an_even_mana_value_against_void_winnower",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				engine.PutOntoBattlefield(g, 1, "Void Winnower")
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
@@ -72,7 +72,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// A land can't be cast: a rule of the game prohibits it (305.9).
 			name: "a_land",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Island")[0], engine.CastChoices{}
 			},
 			wantStage: engine.CastStageProhibition, wantErr: engine.ErrCantCastLand,
@@ -80,7 +80,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// Grizzly Bears's cost {1}{G} has no X, so X is 0 (107.3).
 			name: "x_for_a_cost_without_x",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{X: 2}
 			},
 			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
@@ -89,9 +89,9 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			// A value of X for a cost without X is refused at the first stage the cast fails: here the timing, for a sorcery with X
 			// cast without paying its mana cost, so with X = 0 (107.3b, 117.1a).
 			name: "x_for_a_cost_without_x_on_a_spell",
-			setup: func(t *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				t.Helper()
-				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
 				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
 			},
@@ -100,7 +100,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// Or the permission, for Grizzly Bears from the graveyard (107.3, 601.3).
 			name: "x_for_a_cost_without_x_from_the_graveyard",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				engine.PutInGraveyard(g, 0, "Grizzly Bears")
 				return g.Graveyard(0)[0], engine.CastChoices{X: 2}
 			},
@@ -109,15 +109,15 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 		{
 			// X is a natural number: a cost with X = -1 can't be paid (107.1b, 107.3a).
 			name: "a_negative_x",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Stroke of Genius")[0], engine.CastChoices{X: -1, Targets: oneEach(engine.TargetPlayer(0))}
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
+				return engine.PutInHand(g, 0, "Stroke of Genius")[0], engine.CastChoices{X: -1, Targets: oneEach(model.TargetPlayer(0))}
 			},
 			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
 		},
 		{
 			// Player 0 has no mana in their pool and no land to pay {1}{G} with (601.2g-h).
 			name: "without_the_mana",
-			setup: func(_ *testing.T, g *engine.Game) (engine.ObjectID, engine.CastChoices) {
+			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
 			wantStage: engine.CastStagePayment, wantErr: engine.ErrNotEnoughMana,
@@ -154,7 +154,7 @@ func TestRule601_3_NoPermissionWhateverX(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Stroke of Genius")
 	id := g.Graveyard(0)[0]
 
-	err := g.CastSpell(0, id, engine.CastChoices{X: 3, Targets: oneEach(engine.TargetPlayer(0))})
+	err := g.CastSpell(0, id, engine.CastChoices{X: 3, Targets: oneEach(model.TargetPlayer(0))})
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Stroke of Genius from the graveyard, X=3) = %v, want %v", err, engine.ErrNoPermission)
 	}
@@ -171,7 +171,7 @@ func TestRule601_3_PermissionManaValueBeforeTiming(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 	engine.PutInGraveyard(g, 0, "Bonecrusher Giant") // mana value 3; Stomp, its Adventure, is an instant, which Lurrus doesn't allow
-	mustPassUntil(t, g, 1, engine.StepBeginningOfCombat)
+	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
 
 	err := engine.CanBegin(g, 0, g.Graveyard(0)[0])
@@ -202,7 +202,7 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 	}
 	putTestBan := func(g *engine.Game) {
 		engine.PutCardOntoBattlefield(g, 1, model.Permanent(model.CopiableValues{
-			Name: "Test Ban", Types: engine.NewTypeSet(engine.CardTypeArtifact),
+			Name: "Test Ban", Types: model.NewTypeSet(model.CardTypeArtifact),
 			Abilities: []model.Ability{
 				model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{
 					Spells:    model.AnySpell,
@@ -307,12 +307,12 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			engine.PutOntoBattlefield(g, 0, "Lurrus of the Dream-Den")
 			engine.PutIntoGraveyard(g, engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
-				Name: "X Bear", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: tc.green}, X: 1},
-				Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 2, Toughness: 2,
+				Name: "X Bear", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: tc.green}, X: 1},
+				Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
 				AlternativeCosts: []model.AlternativeCost{model.WithoutPayingManaCost()},
 			})))
 			if tc.onASpell {
-				mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+				mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 			}
 			id := g.Graveyard(0)[0]
 
@@ -353,7 +353,7 @@ func TestTheRefusalToBeginIsTheOneOfTheStageFurthestAlong(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewGameInMainPhase(t)
-			mustCastWithFloatingMana(t, g, 0, "Opt", engine.ColorBlue)
+			mustCastWithFloatingMana(t, g, 0, "Opt", model.ColorBlue)
 			for _, name := range tc.rules {
 				engine.PutOntoBattlefield(g, 1, name)
 			}

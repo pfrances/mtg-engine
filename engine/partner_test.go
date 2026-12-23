@@ -19,12 +19,12 @@ const (
 	jaheira, raisedByGiants       = "Jaheira, Friend of the Forest", "Raised by Giants"
 	susanForeman, theNinthDoctor  = "Susan Foreman", "The Ninth Doctor"
 	thalia, karador               = "Thalia, Guardian of Thraben", "Karador, Ghost Chieftain"
-	pairedPlayer                  = engine.PlayerID(1)
-	opponentOfThePair, otherAtrax = engine.PlayerID(0), engine.PlayerID(2)
+	pairedPlayer                  = model.PlayerID(1)
+	opponentOfThePair, otherAtrax = model.PlayerID(0), model.PlayerID(2)
 )
 
 // pairConfig returns the configuration of a three-player game of the format, and the decks of its players: player 1 has the commanders, and the others have Atraxa.
-func pairConfig(format engine.Format, commanders ...string) (engine.Config, []engine.Deck) {
+func pairConfig(format model.Format, commanders ...string) (engine.Config, []engine.Deck) {
 	cfg, decks := formatConfig(format, 3)
 	decks[pairedPlayer].Commanders = commanders
 	for p := range decks {
@@ -34,11 +34,11 @@ func pairConfig(format engine.Format, commanders ...string) (engine.Config, []en
 }
 
 // commanderNamed returns the object of player 1's command zone that is the named card.
-func commanderNamed(t *testing.T, g *engine.Game, name string) engine.ObjectID {
+func commanderNamed(t *testing.T, g *engine.Game, name string) model.ObjectID {
 	t.Helper()
 
 	for _, id := range g.CommandZone(pairedPlayer) {
-		if names(g, []engine.ObjectID{id})[0] == name {
+		if names(g, []model.ObjectID{id})[0] == name {
 			return id
 		}
 	}
@@ -47,7 +47,7 @@ func commanderNamed(t *testing.T, g *engine.Game, name string) engine.ObjectID {
 }
 
 // cardNamed returns the commander of player 1 that is the named card.
-func cardNamed(t *testing.T, g *engine.Game, name string) engine.CardID {
+func cardNamed(t *testing.T, g *engine.Game, name string) model.CardID {
 	t.Helper()
 
 	for _, c := range g.Commanders(pairedPlayer) {
@@ -68,29 +68,29 @@ func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		format     engine.Format
+		format     model.Format
 		commanders []string
 	}{
-		{name: "partner_commander", format: engine.FormatCommander, commanders: []string{rograkh, ishai}},
-		{name: "partner_commander_reversed", format: engine.FormatCommander, commanders: []string{ishai, rograkh}},
-		{name: "partner_brawl", format: engine.FormatBrawl, commanders: []string{rograkh, ishai}},
-		{name: "partner_brawl_reversed", format: engine.FormatBrawl, commanders: []string{ishai, rograkh}},
-		{name: "partner_with_commander", format: engine.FormatCommander, commanders: []string{sylvia, khorvath}},
-		{name: "partner_with_commander_reversed", format: engine.FormatCommander, commanders: []string{khorvath, sylvia}},
-		{name: "partner_with_brawl", format: engine.FormatBrawl, commanders: []string{sylvia, khorvath}},
-		{name: "partner_with_brawl_reversed", format: engine.FormatBrawl, commanders: []string{khorvath, sylvia}},
-		{name: "friends_forever_commander", format: engine.FormatCommander, commanders: []string{elmar, sophina}},
-		{name: "friends_forever_commander_reversed", format: engine.FormatCommander, commanders: []string{sophina, elmar}},
-		{name: "friends_forever_brawl", format: engine.FormatBrawl, commanders: []string{elmar, sophina}},
-		{name: "friends_forever_brawl_reversed", format: engine.FormatBrawl, commanders: []string{sophina, elmar}},
-		{name: "choose_a_background_commander", format: engine.FormatCommander, commanders: []string{jaheira, raisedByGiants}},
-		{name: "choose_a_background_commander_reversed", format: engine.FormatCommander, commanders: []string{raisedByGiants, jaheira}},
-		{name: "choose_a_background_brawl", format: engine.FormatBrawl, commanders: []string{jaheira, raisedByGiants}},
-		{name: "choose_a_background_brawl_reversed", format: engine.FormatBrawl, commanders: []string{raisedByGiants, jaheira}},
-		{name: "doctors_companion_commander", format: engine.FormatCommander, commanders: []string{susanForeman, theNinthDoctor}},
-		{name: "doctors_companion_commander_reversed", format: engine.FormatCommander, commanders: []string{theNinthDoctor, susanForeman}},
-		{name: "doctors_companion_brawl", format: engine.FormatBrawl, commanders: []string{susanForeman, theNinthDoctor}},
-		{name: "doctors_companion_brawl_reversed", format: engine.FormatBrawl, commanders: []string{theNinthDoctor, susanForeman}},
+		{name: "partner_commander", format: model.FormatCommander, commanders: []string{rograkh, ishai}},
+		{name: "partner_commander_reversed", format: model.FormatCommander, commanders: []string{ishai, rograkh}},
+		{name: "partner_brawl", format: model.FormatBrawl, commanders: []string{rograkh, ishai}},
+		{name: "partner_brawl_reversed", format: model.FormatBrawl, commanders: []string{ishai, rograkh}},
+		{name: "partner_with_commander", format: model.FormatCommander, commanders: []string{sylvia, khorvath}},
+		{name: "partner_with_commander_reversed", format: model.FormatCommander, commanders: []string{khorvath, sylvia}},
+		{name: "partner_with_brawl", format: model.FormatBrawl, commanders: []string{sylvia, khorvath}},
+		{name: "partner_with_brawl_reversed", format: model.FormatBrawl, commanders: []string{khorvath, sylvia}},
+		{name: "friends_forever_commander", format: model.FormatCommander, commanders: []string{elmar, sophina}},
+		{name: "friends_forever_commander_reversed", format: model.FormatCommander, commanders: []string{sophina, elmar}},
+		{name: "friends_forever_brawl", format: model.FormatBrawl, commanders: []string{elmar, sophina}},
+		{name: "friends_forever_brawl_reversed", format: model.FormatBrawl, commanders: []string{sophina, elmar}},
+		{name: "choose_a_background_commander", format: model.FormatCommander, commanders: []string{jaheira, raisedByGiants}},
+		{name: "choose_a_background_commander_reversed", format: model.FormatCommander, commanders: []string{raisedByGiants, jaheira}},
+		{name: "choose_a_background_brawl", format: model.FormatBrawl, commanders: []string{jaheira, raisedByGiants}},
+		{name: "choose_a_background_brawl_reversed", format: model.FormatBrawl, commanders: []string{raisedByGiants, jaheira}},
+		{name: "doctors_companion_commander", format: model.FormatCommander, commanders: []string{susanForeman, theNinthDoctor}},
+		{name: "doctors_companion_commander_reversed", format: model.FormatCommander, commanders: []string{theNinthDoctor, susanForeman}},
+		{name: "doctors_companion_brawl", format: model.FormatBrawl, commanders: []string{susanForeman, theNinthDoctor}},
+		{name: "doctors_companion_brawl_reversed", format: model.FormatBrawl, commanders: []string{theNinthDoctor, susanForeman}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -108,7 +108,7 @@ func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 			if got := len(g.Hand(pairedPlayer)) + g.LibrarySize(pairedPlayer); got != 8 {
 				t.Errorf("cards of player %d in hand and library = %d, want their 8 and no commander", pairedPlayer, got)
 			}
-			for _, p := range []engine.PlayerID{opponentOfThePair, otherAtrax} {
+			for _, p := range []model.PlayerID{opponentOfThePair, otherAtrax} {
 				if got, want := names(g, g.CommandZone(p)), []string{atraxa}; !slices.Equal(got, want) {
 					t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
 				}
@@ -121,9 +121,9 @@ func TestRule702_124a_APairOfCommandersStartsInTheCommandZone(t *testing.T) {
 func startPairedPlayersTurn(t *testing.T, commanders ...string) *engine.Game {
 	t.Helper()
 
-	cfg, decks := pairConfig(engine.FormatCommander, commanders...)
+	cfg, decks := pairConfig(model.FormatCommander, commanders...)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != pairedPlayer {
 		t.Fatalf("ActivePlayer() = %d, want %d", got, pairedPlayer)
 	}
@@ -131,7 +131,7 @@ func startPairedPlayersTurn(t *testing.T, commanders ...string) *engine.Game {
 }
 
 // mustCastFromCommandZone has player 1 cast the named commander with the mana, then has every player pass so it resolves; it returns the permanent it becomes.
-func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...engine.Color) engine.ObjectID {
+func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...model.Color) model.ObjectID {
 	t.Helper()
 
 	for _, c := range mana {
@@ -146,7 +146,7 @@ func mustCastFromCommandZone(t *testing.T, g *engine.Game, name string, mana ...
 }
 
 // mustReturnToCommandZone has the commander, exiled, be put into the command zone by its owner (903.9a).
-func mustReturnToCommandZone(t *testing.T, g *engine.Game, permanent engine.ObjectID, name string) {
+func mustReturnToCommandZone(t *testing.T, g *engine.Game, permanent model.ObjectID, name string) {
 	t.Helper()
 
 	engine.ExilePermanent(g, permanent)
@@ -160,18 +160,18 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 	t.Parallel()
 
 	g := startPairedPlayersTurn(t, rograkh, ishai)
-	ishaiCost := []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorColorless, engine.ColorColorless}
+	ishaiCost := []model.Color{model.ColorWhite, model.ColorBlue, model.ColorColorless, model.ColorColorless}
 	mustReturnToCommandZone(t, g, mustCastFromCommandZone(t, g, ishai, ishaiCost...), ishai)
 
 	// Ishai has been cast once; Rograkh never, so it costs {0}.
 	mustReturnToCommandZone(t, g, mustCastFromCommandZone(t, g, rograkh), rograkh)
 
 	// Rograkh costs {2} now: {1} doesn't pay.
-	engine.AddMana(g, pairedPlayer, engine.ColorColorless)
+	engine.AddMana(g, pairedPlayer, model.ColorColorless)
 	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(%d, Rograkh) the second time with {C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
 	}
-	engine.AddMana(g, pairedPlayer, engine.ColorColorless)
+	engine.AddMana(g, pairedPlayer, model.ColorColorless)
 	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, rograkh), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(%d, Rograkh) the second time with {C}{C} returned unexpected error: %v", pairedPlayer, err)
 	}
@@ -179,13 +179,13 @@ func TestRule702_124d_TheTaxOfEachCommanderOfAPairIsItsOwn(t *testing.T) {
 	mustReturnToCommandZone(t, g, g.Permanents(pairedPlayer)[0], rograkh)
 
 	// Ishai, cast once, costs {2}{W}{U} and {2} more, whatever Rograkh was cast.
-	for _, c := range append(ishaiCost, engine.ColorColorless) {
+	for _, c := range append(ishaiCost, model.ColorColorless) {
 		engine.AddMana(g, pairedPlayer, c)
 	}
 	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(%d, Ishai) the second time with {W}{U}{C}{C}{C} error = %v, want %v", pairedPlayer, err, engine.ErrNotEnoughMana)
 	}
-	engine.AddMana(g, pairedPlayer, engine.ColorColorless)
+	engine.AddMana(g, pairedPlayer, model.ColorColorless)
 	if err := g.CastCommander(pairedPlayer, commanderNamed(t, g, ishai), engine.CastChoices{}); err != nil {
 		t.Errorf("CastCommander(%d, Ishai) the second time with {W}{U}{C}{C}{C}{C} returned unexpected error: %v", pairedPlayer, err)
 	}
@@ -209,7 +209,7 @@ func TestRule702_124d_CommanderDamageOfEachCommanderOfAPairIsCountedSeparately(t
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg, decks := pairConfig(engine.FormatCommander, rograkh, ishai)
+			cfg, decks := pairConfig(model.FormatCommander, rograkh, ishai)
 			g := mustNewGameFrom(t, cfg, decks)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, rograkh), 10)
 			engine.DealCommanderDamage(g, opponentOfThePair, cardNamed(t, g, ishai), 20)
@@ -247,20 +247,20 @@ func TestRule702_124c_TheColorIdentityOfAPairIsTheCombinedOfBoth(t *testing.T) {
 	tests := []struct {
 		name       string
 		commanders []string
-		color      engine.Color
+		color      model.Color
 		wantErr    error
 		wantMana   int
 	}{
-		{name: "white_of_the_first", commanders: []string{sylvia, khorvath}, color: engine.ColorWhite, wantMana: 1},
-		{name: "red_of_the_second", commanders: []string{sylvia, khorvath}, color: engine.ColorRed, wantMana: 1},
-		{name: "blue_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorBlue, wantErr: engine.ErrColorNotInIdentity},
-		{name: "green_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
-		{name: "black_of_neither", commanders: []string{sylvia, khorvath}, color: engine.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
-		{name: "red_of_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorRed, wantMana: 1},
-		{name: "white_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorWhite, wantMana: 1},
-		{name: "blue_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorBlue, wantMana: 1},
-		{name: "green_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
-		{name: "black_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: engine.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
+		{name: "white_of_the_first", commanders: []string{sylvia, khorvath}, color: model.ColorWhite, wantMana: 1},
+		{name: "red_of_the_second", commanders: []string{sylvia, khorvath}, color: model.ColorRed, wantMana: 1},
+		{name: "blue_of_neither", commanders: []string{sylvia, khorvath}, color: model.ColorBlue, wantErr: engine.ErrColorNotInIdentity},
+		{name: "green_of_neither", commanders: []string{sylvia, khorvath}, color: model.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
+		{name: "black_of_neither", commanders: []string{sylvia, khorvath}, color: model.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
+		{name: "red_of_a_color_indicator", commanders: []string{rograkh, ishai}, color: model.ColorRed, wantMana: 1},
+		{name: "white_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: model.ColorWhite, wantMana: 1},
+		{name: "blue_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: model.ColorBlue, wantMana: 1},
+		{name: "green_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: model.ColorGreen, wantErr: engine.ErrColorNotInIdentity},
+		{name: "black_beside_a_color_indicator", commanders: []string{rograkh, ishai}, color: model.ColorBlack, wantErr: engine.ErrColorNotInIdentity},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -289,13 +289,13 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 
 	tests := []struct {
 		name                     string
-		target                   func(commander, bears, othersCommander engine.ObjectID) engine.ObjectID
+		target                   func(commander, bears, othersCommander model.ObjectID) model.ObjectID
 		wantPower, wantToughness int
 		wantGiant                bool
 	}{
-		{name: "own_commander_creature", target: func(commander, _, _ engine.ObjectID) engine.ObjectID { return commander }, wantPower: 10, wantToughness: 10, wantGiant: true},
-		{name: "own_creature_that_is_no_commander", target: func(_, bears, _ engine.ObjectID) engine.ObjectID { return bears }, wantPower: 2, wantToughness: 2},
-		{name: "commander_creature_of_another_player", target: func(_, _, othersCommander engine.ObjectID) engine.ObjectID { return othersCommander }, wantPower: 4, wantToughness: 4},
+		{name: "own_commander_creature", target: func(commander, _, _ model.ObjectID) model.ObjectID { return commander }, wantPower: 10, wantToughness: 10, wantGiant: true},
+		{name: "own_creature_that_is_no_commander", target: func(_, bears, _ model.ObjectID) model.ObjectID { return bears }, wantPower: 2, wantToughness: 2},
+		{name: "commander_creature_of_another_player", target: func(_, _, othersCommander model.ObjectID) model.ObjectID { return othersCommander }, wantPower: 4, wantToughness: 4},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -305,7 +305,7 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 			commander := engine.PutCommanderOntoBattlefield(g, pairedPlayer, pairedPlayer)
 			bears := engine.PutOntoBattlefield(g, pairedPlayer, "Grizzly Bears")
 			othersCommander := engine.PutCommanderOntoBattlefield(g, opponentOfThePair, opponentOfThePair)
-			mustCastFromCommandZone(t, g, raisedByGiants, engine.ColorGreen, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless, engine.ColorColorless)
+			mustCastFromCommandZone(t, g, raisedByGiants, model.ColorGreen, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 			id := tc.target(commander, bears, othersCommander)
 			if power, toughness := g.Power(id), g.Toughness(id); power != tc.wantPower || toughness != tc.wantToughness {
@@ -332,14 +332,14 @@ func TestRule702_124j_PartnerWithSearchesTheLibraryForTheOtherCardWhenItEnters(t
 		}
 		return nil
 	}}
-	cfg, decks := pairConfig(engine.FormatCommander, sylvia)
+	cfg, decks := pairConfig(model.FormatCommander, sylvia)
 	cfg.Chooser = chooser
 	decks[pairedPlayer].Library = append(decks[pairedPlayer].Library, khorvath)
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	handBefore := len(g.Hand(pairedPlayer))
 
-	mustCastFromCommandZone(t, g, sylvia, engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+	mustCastFromCommandZone(t, g, sylvia, model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	passAll(g) // the triggered ability resolves
 
 	hand := names(g, g.Hand(pairedPlayer))

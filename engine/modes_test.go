@@ -17,7 +17,7 @@ func mustNewMainPhaseWith(t *testing.T, chooser engine.Chooser, cards ...*model.
 	cfg, decks := testConfig(t, cards...)
 	cfg.Chooser = chooser
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g
 }
 
@@ -100,7 +100,7 @@ func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
 	}))
 	double := model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate))
 	g := mustNewMainPhaseWith(t, nil, instant("Once", model.Choose(2, 2, put, double)), instant("Again", model.Choose(3, 3, put, double).MoreThanOnce()))
-	bears, giant := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")), engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Hill Giant"))
+	bears, giant := model.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears")), model.TargetObject(engine.PutOntoBattlefield(g, 0, "Hill Giant"))
 
 	if err := castError(g, "Once", engine.CastChoices{Modes: []int{0, 0}, Targets: oneEach(bears, bears)}); !errors.Is(err, engine.ErrIllegalModes) {
 		t.Errorf("CastSpell(Once) with a mode twice: error = %v, want %v", err, engine.ErrIllegalModes)
@@ -113,10 +113,10 @@ func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
 	mustCastWith(t, g, 0, "Again", engine.CastChoices{Modes: []int{0, 0, 0}, Targets: oneEach(bears, giant, giant)})
 	passAll(g)
 
-	if got := g.Counters(bears.Object, engine.CounterKindPlusOnePlusOne); got != 4 {
+	if got := g.Counters(bears.Object, model.CounterKindPlusOnePlusOne); got != 4 {
 		t.Errorf("counters on the Bears = %d, want 4: two put, then one more by proliferating, then one put", got)
 	}
-	if got := g.Counters(giant.Object, engine.CounterKindPlusOnePlusOne); got != 2 {
+	if got := g.Counters(giant.Object, model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("counters on the Giant = %d, want 2", got)
 	}
 }
@@ -164,7 +164,7 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			}
 
-			mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+			mustPassUntil(t, g, 1, model.StepPostcombatMain)
 
 			if !slices.Equal(offered, test.offered) {
 				t.Errorf("modes offered = %q, want %q", offered, test.offered)
@@ -199,16 +199,16 @@ func TestRule115_3_UpToSoManyTargets(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewMainPhaseWith(t, nil, shrink)
-			var permanents []engine.ObjectID
+			var permanents []model.ObjectID
 			for range 3 {
 				permanents = append(permanents, engine.PutOntoBattlefield(g, 1, "Hill Giant"))
 			}
-			var targets []engine.Target
+			var targets []model.Target
 			for _, i := range test.targets {
-				targets = append(targets, engine.TargetObject(permanents[i]))
+				targets = append(targets, model.TargetObject(permanents[i]))
 			}
 
-			err := castError(g, "Shrink", engine.CastChoices{Targets: [][]engine.Target{targets}})
+			err := castError(g, "Shrink", engine.CastChoices{Targets: [][]model.Target{targets}})
 
 			if !errors.Is(err, test.want) {
 				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
@@ -246,9 +246,9 @@ func TestRule608_2b_PartsAboutAnIllegalTargetDontHappen(t *testing.T) {
 	cfg, decks := testConfig(t, drain)
 	decks = append(decks, decks[0])
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
-	leaving, staying := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
-	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Modes: []int{0, 1, 2}, Targets: oneEach(leaving, engine.TargetPlayer(2), leaving, staying)})
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	leaving, staying := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant")), model.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+	mustCastWith(t, g, 0, "Drain", engine.CastChoices{Modes: []int{0, 1, 2}, Targets: oneEach(leaving, model.TargetPlayer(2), leaving, staying)})
 	engine.ExilePermanent(g, leaving.Object)
 	engine.SetLife(g, 2, 0) // they leave the game
 
@@ -280,9 +280,9 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutInGraveyard(g, 1, "Hill Giant")
 	engine.PutInGraveyard(g, 1, "Sol Ring")
-	ring := engine.TargetObject(g.Graveyard(1)[1])
+	ring := model.TargetObject(g.Graveyard(1)[1])
 
-	for target, want := range map[engine.Target]model.Recipient{engine.TargetObject(bears): model.RecipientObject(bears), engine.TargetPlayer(1): model.RecipientPlayer(1)} {
+	for target, want := range map[model.Target]model.Recipient{model.TargetObject(bears): model.RecipientObject(bears), model.TargetPlayer(1): model.RecipientPlayer(1)} {
 		mustCastWith(t, g, 0, "Bolt", engine.CastChoices{Targets: oneEach(target)})
 		passAll(g)
 		if !slices.Equal(hit, []model.Recipient{want}) {
@@ -292,14 +292,14 @@ func TestRule115_1_WhatATargetCanBe(t *testing.T) {
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(ring)}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Raise, Sol Ring) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	if err := castError(g, "Taunt", engine.CastChoices{Targets: oneEach(engine.TargetPlayer(0))}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := castError(g, "Taunt", engine.CastChoices{Targets: oneEach(model.TargetPlayer(0))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Taunt, its caster as the target opponent) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	inExile := engine.TargetObject(exiled(g, 1, "Hill Giant"))
+	inExile := model.TargetObject(exiled(g, 1, "Hill Giant"))
 	if err := castError(g, "Raise", engine.CastChoices{Targets: oneEach(inExile)}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell(Raise, a card in exile) error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	mustCastWith(t, g, 0, "Raise", engine.CastChoices{Targets: oneEach(engine.TargetObject(g.Graveyard(1)[0]))})
+	mustCastWith(t, g, 0, "Raise", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Graveyard(1)[0]))})
 	passAll(g)
 	if got, want := permanentNames(g, 0), []string{"Grizzly Bears", "Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Permanents(0) = %q, want %q", got, want)
@@ -326,17 +326,17 @@ func TestRule107_3a_WhatCanBeTargetedDependsOnX(t *testing.T) {
 	g := mustNewMainPhaseWith(t, nil, zap)
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	for range 5 {
-		engine.AddMana(g, 0, engine.ColorRed)
+		engine.AddMana(g, 0, model.ColorRed)
 	}
 	card := engine.PutInHand(g, 0, "Zap")[0]
 	if got := len(g.CastOptions(0, card, engine.CastChoices{X: 2}).Modes); got != 0 {
 		t.Errorf("modes that can be chosen with X = 2: %d, want 0", got)
 	}
 
-	if err := g.CastSpell(0, card, engine.CastChoices{X: 2, Targets: oneEach(engine.TargetObject(giant))}); !errors.Is(err, engine.ErrIllegalTarget) {
+	if err := g.CastSpell(0, card, engine.CastChoices{X: 2, Targets: oneEach(model.TargetObject(giant))}); !errors.Is(err, engine.ErrIllegalTarget) {
 		t.Errorf("CastSpell() with X = 2: error = %v, want %v", err, engine.ErrIllegalTarget)
 	}
-	mustCastWith(t, g, 0, "Zap", engine.CastChoices{X: 3, Targets: oneEach(engine.TargetObject(giant))})
+	mustCastWith(t, g, 0, "Zap", engine.CastChoices{X: 3, Targets: oneEach(model.TargetObject(giant))})
 	passAll(g)
 
 	if controls(g, 1, giant) {
@@ -479,11 +479,11 @@ func TestRule601_2c_AsManyTargetsAsTheTextSays(t *testing.T) {
 
 	twin := instant("Twin", model.On(model.Exactly(2, anyPermanent()), func(ctx model.Ctx, ids []model.ObjectID) { ctx.Destroy(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, twin, instant("Charm", destroyOrGain()))
-	bears, giant := engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")), engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
+	bears, giant := model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")), model.TargetObject(engine.PutOntoBattlefield(g, 1, "Hill Giant"))
 	if err := castError(g, "Twin", engine.CastChoices{Targets: oneEach(bears)}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
 		t.Errorf("CastSpell(Twin, one target) error = %v, want %v", err, engine.ErrWrongNumberOfTargets)
 	}
-	if err := castError(g, "Twin", engine.CastChoices{Modes: []int{0}, Targets: [][]engine.Target{{bears, giant}}}); !errors.Is(err, engine.ErrIllegalModes) {
+	if err := castError(g, "Twin", engine.CastChoices{Modes: []int{0}, Targets: [][]model.Target{{bears, giant}}}); !errors.Is(err, engine.ErrIllegalModes) {
 		t.Errorf("CastSpell(Twin, a mode) error = %v, want %v", err, engine.ErrIllegalModes)
 	}
 	choices := engine.CastChoices{Modes: []int{0}, Targets: oneEach(bears)}
@@ -533,7 +533,7 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 			if test.creature {
 				engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			}
-			mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+			mustPassUntil(t, g, 1, model.StepPostcombatMain)
 
 			for len(g.Stack()) > 0 {
 				passAll(g)
@@ -554,10 +554,10 @@ func TestRule701_6a_CounteredAbilityGoesNowhere(t *testing.T) {
 	stifle := instant("Stifle", model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, ids []model.ObjectID) { countered = ctx.Counter(ids...) }))
 	g := mustNewMainPhaseWith(t, nil, stifle)
 	engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
-	bears := engine.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
-	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(bears)}, engine.ColorWhite)
+	bears := model.TargetObject(engine.PutOntoBattlefield(g, 0, "Grizzly Bears"))
+	mustCastWith(t, g, 0, "Swords to Plowshares", engine.CastChoices{Targets: oneEach(bears)}, model.ColorWhite)
 	ability := g.Stack()[1]
-	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(engine.TargetObject(ability))})
+	mustCastWith(t, g, 0, "Stifle", engine.CastChoices{Targets: oneEach(model.TargetObject(ability))})
 
 	passAll(g)
 
@@ -599,7 +599,7 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 				return []int{0}
 			}}
 			g := mustNewGameFrom(t, cfg, decks)
-			mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
 			engine.GivePoisonCounters(g, 1, test.poison)
 			mustCastWith(t, g, 0, "Tax", engine.CastChoices{})
 
@@ -621,7 +621,7 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	each := instant("Each", model.Do(func(ctx model.Ctx) {
 		for _, p := range slices.Concat(ctx.Opponents(), ctx.Players()) {
 			ctx.May(p, model.Purpose{})
@@ -634,14 +634,14 @@ func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
 		return []int{0}
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain) // player 2's turn
+	mustPassUntil(t, g, 3, model.StepPrecombatMain) // player 2's turn
 	g.PassPriority()
 	g.PassPriority()
 	mustCastWith(t, g, 0, "Each", engine.CastChoices{})
 
 	passAll(g)
 
-	if want := []engine.PlayerID{2, 3, 1, 2, 3, 0, 1}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{2, 3, 1, 2, 3, 0, 1}; !slices.Equal(asked, want) {
 		t.Errorf("players who choose = %v, want %v", asked, want)
 	}
 }
@@ -666,7 +666,7 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 	engine.PutOntoBattlefield(g, 0, "Watcher")
 	engine.PutOntoBattlefield(g, 1, "Mourner")
 	engine.PutOntoBattlefield(g, 1, "Mourner")
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 
 	g.PassPriority() // it dies
 
@@ -689,7 +689,7 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.PlayerID
+	var asked []model.PlayerID
 	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
@@ -699,15 +699,15 @@ func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 		decks[p].Library = []string{"Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain) // player 1's turn
+	mustPassUntil(t, g, 2, model.StepPrecombatMain) // player 1's turn
 	mustPassToPlayer(t, g, 0)
-	for p := range engine.PlayerID(3) {
+	for p := range model.PlayerID(3) {
 		engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, p, p))
 	}
 
 	engine.PerformStateBasedActions(g)
 
-	if want := []engine.PlayerID{1, 2, 0}; !slices.Equal(asked, want) {
+	if want := []model.PlayerID{1, 2, 0}; !slices.Equal(asked, want) {
 		t.Errorf("players who choose = %v, want %v", asked, want)
 	}
 }
@@ -718,7 +718,7 @@ func TestRule800_4a_AbilityOfAPlayerWhoLeftIsntPutOnTheStack(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Zulaport Cutthroat")
-	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.CounterKindMinusOneMinusOne, 2)
+	engine.PutCounters(g, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 	engine.GivePoisonCounters(g, 1, 10)
 
 	g.PassPriority()
@@ -761,7 +761,7 @@ func TestRule603_12_EachReflexiveAbilityIsItsOwn(t *testing.T) {
 	}}, fling)
 	engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw")
-	bears := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
+	bears := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")}
 	mustCastWith(t, g, 0, "Fling", engine.CastChoices{})
 
 	for range 3 {
@@ -798,19 +798,19 @@ func TestRule601_2c_XTargets(t *testing.T) {
 			t.Parallel()
 
 			g := mustNewMainPhaseWith(t, nil, swine)
-			var targets []engine.Target
+			var targets []model.Target
 			for range 3 {
-				targets = append(targets, engine.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")))
+				targets = append(targets, model.TargetObject(engine.PutOntoBattlefield(g, 1, "Grizzly Bears")))
 			}
 			for range 4 {
-				engine.AddMana(g, 0, engine.ColorBlue)
+				engine.AddMana(g, 0, model.ColorBlue)
 			}
 			card := engine.PutInHand(g, 0, "Swine")[0]
 			if got, want := len(g.CastOptions(0, card, engine.CastChoices{X: test.x}).Modes) > 0, test.x <= 3; got != want {
 				t.Errorf("CastOptions() with X = %d has a mode: %t, want %t", test.x, got, want)
 			}
 
-			err := g.CastSpell(0, card, engine.CastChoices{X: test.x, Targets: [][]engine.Target{targets[:test.targets]}})
+			err := g.CastSpell(0, card, engine.CastChoices{X: test.x, Targets: [][]model.Target{targets[:test.targets]}})
 
 			if !errors.Is(err, test.want) {
 				t.Fatalf("CastSpell() error = %v, want %v", err, test.want)
@@ -837,7 +837,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 		return []int{1, 2}
 	}}, reaper)
 	id := engine.PutOntoBattlefield(g, 0, "Reaper")
-	engine.PutCounters(g, id, engine.CounterKindPlusOnePlusOne, 1)
+	engine.PutCounters(g, id, model.CounterKindPlusOnePlusOne, 1)
 	for range 3 {
 		engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	}
@@ -920,7 +920,7 @@ func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
 
 // attackWithGrenzo has the Grenzo, Havoc Raiser of the active player attack the defender, who doesn't block, and its trigger resolve once the combat damage is dealt: it goads a creature the defender controls,
 // the first the game offers.
-func attackWithGrenzo(t *testing.T, g *engine.Game, grenzo engine.ObjectID, defender engine.PlayerID) {
+func attackWithGrenzo(t *testing.T, g *engine.Game, grenzo model.ObjectID, defender model.PlayerID) {
 	t.Helper()
 
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: defender})
@@ -936,16 +936,16 @@ func TestRule701_15a_GoadedByTwoPlayers(t *testing.T) {
 	g := mustNewGameOfThreePlayersInMainPhase(t)
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	first, second := engine.PutOntoBattlefield(g, 1, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 2, "Grenzo, Havoc Raiser")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	attackWithGrenzo(t, g, first, 0)
-	mustPassUntil(t, g, 3, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	attackWithGrenzo(t, g, second, 0)
 
 	for _, test := range []struct {
 		turn int
 		want bool
 	}{{4, true}, {5, true}, {6, false}} {
-		mustPassUntil(t, g, test.turn, engine.StepUpkeep)
+		mustPassUntil(t, g, test.turn, model.StepUpkeep)
 		if got := g.IsGoaded(giant); got != test.want {
 			t.Errorf("IsGoaded() on turn %d = %t, want %t", test.turn, got, test.want)
 		}

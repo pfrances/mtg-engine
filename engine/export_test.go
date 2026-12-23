@@ -51,7 +51,7 @@ func mustLookupCard(g *Game, name string) *cardtext.Entry {
 }
 
 // EmptyLibrary removes every card from the player's library, as if they had drawn them all earlier in the game.
-func EmptyLibrary(g *Game, p PlayerID) {
+func EmptyLibrary(g *Game, p model.PlayerID) {
 	setUp(g)
 	for _, id := range slices.Clone(g.objects.Library(p)) {
 		zonechange.RemoveObject((*zoneChangesPort)(g), id)
@@ -59,19 +59,19 @@ func EmptyLibrary(g *Game, p PlayerID) {
 }
 
 // PutOnTopOfLibrary puts new cards the player owns on their library one at a time, so the last one given ends up on top.
-func PutOnTopOfLibrary(g *Game, p PlayerID, cards ...string) {
+func PutOnTopOfLibrary(g *Game, p model.PlayerID, cards ...string) {
 	setUp(g)
 	for _, name := range cards {
-		zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneLibrary, p)
+		zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), model.ZoneLibrary, p)
 	}
 }
 
 // PutCardInHand puts a new card of the definition, which the catalog needn't hold, into the player's hand, and returns the object it becomes:
 // a test gives it the abilities the rule it checks needs, which no card of the catalog may have.
 // It panics if the definition is malformed ([model.OracleCard.Check]), as a catalog would reject it.
-func PutCardInHand(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
+func PutCardInHand(g *Game, p model.PlayerID, card *model.OracleCard) model.ObjectID {
 	setUp(g)
-	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneHand, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), model.ZoneHand, p)
 }
 
 // mustCheck returns the entry of a card a test puts into the game without the catalog, and panics if it is malformed ([model.OracleCard.Check]) or has a triggered ability
@@ -85,23 +85,23 @@ func mustCheck(card *model.OracleCard) *cardtext.Entry {
 
 // PutCommanderInCommandZone puts a new card of the definition, which the catalog needn't hold, into the player's command zone as a commander they own (903.6),
 // and returns the object it becomes; see [PutCardInHand].
-func PutCommanderInCommandZone(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
+func PutCommanderInCommandZone(g *Game, p model.PlayerID, card *model.OracleCard) model.ObjectID {
 	setUp(g)
-	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, true), zoneCommand, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, true), model.ZoneCommand, p)
 }
 
 // PutCommanderOnTopOfLibrary puts a new commander the player owns, as the named card, on top of their library (903.3), and returns the object it becomes.
-func PutCommanderOnTopOfLibrary(g *Game, p PlayerID, name string) ObjectID {
+func PutCommanderOnTopOfLibrary(g *Game, p model.PlayerID, name string) model.ObjectID {
 	setUp(g)
-	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, true), zoneLibrary, p)
+	return zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, true), model.ZoneLibrary, p)
 }
 
 // PutInHand puts new cards the player owns into their hand and returns the objects they become.
-func PutInHand(g *Game, p PlayerID, cards ...string) []ObjectID {
+func PutInHand(g *Game, p model.PlayerID, cards ...string) []model.ObjectID {
 	setUp(g)
-	ids := make([]ObjectID, 0, len(cards))
+	ids := make([]model.ObjectID, 0, len(cards))
 	for _, name := range cards {
-		ids = append(ids, zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneHand, p))
+		ids = append(ids, zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), model.ZoneHand, p))
 	}
 	return ids
 }
@@ -114,14 +114,14 @@ func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
 		return nil, err
 	}
 	return g, g.act(func(g *Game) error {
-		g.turn.BeginStep((*turnPort)(g), StepUntap)
+		g.turn.BeginStep((*turnPort)(g), model.StepUntap)
 		return nil
 	})
 }
 
 // SetFormat changes the game's format, and the life total of each player to the one the format starts them with, as if the game had started as that format
 // without the check of its commanders.
-func SetFormat(g *Game, f Format) {
+func SetFormat(g *Game, f model.Format) {
 	setUp(g)
 	g.format = f
 	for p := range g.players.Count() {
@@ -130,51 +130,51 @@ func SetFormat(g *Game, f Format) {
 }
 
 // PutOntoBattlefield puts a new card the player owns onto the battlefield under their control, untapped, and returns the permanent it becomes.
-func PutOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
+func PutOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
 	return PutOntoBattlefieldOwnedBy(g, p, p, name)
 }
 
 // PutOntoBattlefieldOwnedBy puts a new card the owner owns onto the battlefield, untapped, under the controller's control, and returns the permanent it becomes.
 // It is as if the controller had cast the owner's card before the game began, so that no control-changing effect gives it to them (110.2)
 // and they have controlled it continuously since their most recent turn began (302.6).
-func PutOntoBattlefieldOwnedBy(g *Game, owner, controller PlayerID, name string) ObjectID {
+func PutOntoBattlefieldOwnedBy(g *Game, owner, controller model.PlayerID, name string) model.ObjectID {
 	setUp(g)
-	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), zoneBattlefield, controller)
+	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), model.ZoneBattlefield, controller)
 	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id
 }
 
 // PutTokenOntoBattlefield puts a token that is as the named card onto the battlefield under the player's control, as an effect would create it (111.1), and returns the permanent it is.
-func PutTokenOntoBattlefield(g *Game, p PlayerID, name string) ObjectID {
+func PutTokenOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
 	setUp(g)
 	c := g.objects.NewCard(mustLookupCard(g, name), p, false)
 	g.objects.MarkToken(c)
-	id := zonechange.PutCard((*zoneChangesPort)(g), c, zoneBattlefield, p)
-	g.batch.Record((*batchPort)(g), model.EnteredZone{Object: id, To: zoneBattlefield})
+	id := zonechange.PutCard((*zoneChangesPort)(g), c, model.ZoneBattlefield, p)
+	g.batch.Record((*batchPort)(g), model.EnteredZone{Object: id, To: model.ZoneBattlefield})
 	return id
 }
 
 // PutCommanderOntoBattlefield moves the owner's commander from their command zone onto the battlefield, untapped, under the controller's control,
 // and returns the permanent it becomes; see [PutOntoBattlefieldOwnedBy].
-func PutCommanderOntoBattlefield(g *Game, owner, controller PlayerID) ObjectID {
+func PutCommanderOntoBattlefield(g *Game, owner, controller model.PlayerID) model.ObjectID {
 	setUp(g)
 	commander := g.objects.CommandZone(owner)[0]
-	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: controller}}).Became
+	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: commander, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
 	g.objects.SetEnteredTurn(id, 0)
 	return id
 }
 
 // AddMana puts one mana of the color in the player's mana pool, as if they had activated a mana ability earlier in the step.
-func AddMana(g *Game, p PlayerID, c Color) {
+func AddMana(g *Game, p model.PlayerID, c model.Color) {
 	setUp(g)
-	var mana Mana
+	var mana model.Mana
 	mana[c]++
 	g.players.AddMana(p, mana)
 }
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.
-func SetLife(g *Game, p PlayerID, life int) {
+func SetLife(g *Game, p model.PlayerID, life int) {
 	setUp(g)
 	if delta := life - g.players.Life(p); delta >= 0 {
 		g.players.GainLife((*playersPort)(g), p, delta)
@@ -184,57 +184,57 @@ func SetLife(g *Game, p PlayerID, life int) {
 }
 
 // Tap taps the permanent, as if it had been tapped earlier in the turn.
-func Tap(g *Game, id ObjectID) {
+func Tap(g *Game, id model.ObjectID) {
 	setUp(g)
 	g.permanents.SetTapped((*permanentsPort)(g), id, true)
 }
 
 // Untap untaps the permanent, as if an effect had untapped it earlier in the turn.
-func Untap(g *Game, id ObjectID) {
+func Untap(g *Game, id model.ObjectID) {
 	setUp(g)
 	g.permanents.SetTapped((*permanentsPort)(g), id, false)
 }
 
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
-func GivePoisonCounters(g *Game, p PlayerID, n int) {
+func GivePoisonCounters(g *Game, p model.PlayerID, n int) {
 	setUp(g)
-	counters.AddToPlayer((*countersPort)(g), p, CounterKindPoison, n)
+	counters.AddToPlayer((*countersPort)(g), p, model.CounterKindPoison, n)
 }
 
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.
-func GetCounters(g *Game, p PlayerID, kind CounterKind, n int) {
+func GetCounters(g *Game, p model.PlayerID, kind model.CounterKind, n int) {
 	setUp(g)
 	counters.Give((*countersPort)(g), p, p, model.CountersOf(kind, n))
 }
 
 // PlayerCounters returns how many counters of the kind the player has.
-func PlayerCounters(g *Game, p PlayerID, kind CounterKind) int {
+func PlayerCounters(g *Game, p model.PlayerID, kind model.CounterKind) int {
 	return g.players.Counters(p).Of(kind)
 }
 
 // MarkDamage marks n damage on the permanent, as if it had been dealt to it earlier, for the next check of state-based actions to see.
-func MarkDamage(g *Game, id ObjectID, n int) {
+func MarkDamage(g *Game, id model.ObjectID, n int) {
 	setUp(g)
 	g.objects.MarkDamage(id, n)
 }
 
 // DealCommanderDamage records n combat damage dealt to player p by the commander, as if it had dealt it earlier in the game.
 // It changes no life total: only the count toward 21 (903.10a).
-func DealCommanderDamage(g *Game, p PlayerID, commander CardID, n int) {
+func DealCommanderDamage(g *Game, p model.PlayerID, commander model.CardID, n int) {
 	setUp(g)
 	g.players.AddCommanderDamage(p, commander, n)
 }
 
 // PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
-func PutCounters(g *Game, id ObjectID, kind CounterKind, n int) {
+func PutCounters(g *Game, id model.ObjectID, kind model.CounterKind, n int) {
 	setUp(g)
 	counters.Add((*countersPort)(g), id, kind, n)
 }
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.
-func ExilePermanent(g *Game, id ObjectID) {
+func ExilePermanent(g *Game, id model.ObjectID) {
 	setUp(g)
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneExile}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
 }
 
 // PerformStateBasedActions performs state-based actions until none applies or the game is over (704.3, 104.1), as the game does before a player would receive priority.
@@ -246,28 +246,28 @@ func PerformStateBasedActions(g *Game) {
 }
 
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
-func ReturnFromExile(g *Game, id ObjectID) ObjectID {
+func ReturnFromExile(g *Game, id model.ObjectID) model.ObjectID {
 	setUp(g)
-	return zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneBattlefield, Controller: g.objects.Owner(id)}}).Became
+	return zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: g.objects.Owner(id)}}).Became
 }
 
 // PutInGraveyard puts a new card the player owns into their graveyard, as if it had been put there earlier in the game.
-func PutInGraveyard(g *Game, p PlayerID, name string) {
+func PutInGraveyard(g *Game, p model.PlayerID, name string) {
 	setUp(g)
-	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), zoneGraveyard, p)
+	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), p, false), model.ZoneGraveyard, p)
 }
 
 // BeginUpkeep has the abilities that trigger at the beginning of player 0's upkeep trigger, forgetting those that triggered before.
 func BeginUpkeep(g *Game) {
 	setUp(g)
 	g.triggers.ForgetSince(0)
-	g.batch.Record((*batchPort)(g), model.StepBegan{Step: StepUpkeep, Active: 0})
+	g.batch.Record((*batchPort)(g), model.StepBegan{Step: model.StepUpkeep, Active: 0})
 }
 
 // PutIntoGraveyard moves the permanent to its owner's graveyard and returns what has the abilities that trigger on that trigger again, forgetting those that triggered before.
-func PutIntoGraveyard(g *Game, id ObjectID) (again func()) {
+func PutIntoGraveyard(g *Game, id model.ObjectID) (again func()) {
 	setUp(g)
-	left := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneGraveyard}})
+	left := zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	return func() {
 		g.triggers.ForgetSince(0)
 		g.batch.Begin()
@@ -286,15 +286,15 @@ func Simultaneously(g *Game, do func()) {
 }
 
 // Draw has the player draw a card.
-func Draw(g *Game, p PlayerID) {
+func Draw(g *Game, p model.PlayerID) {
 	setUp(g)
 	libraries.Draw((*librariesPort)(g), p)
 }
 
 // ReturnToHand returns the object to its owner's hand, as if a spell or ability had returned it.
-func ReturnToHand(g *Game, id ObjectID) {
+func ReturnToHand(g *Game, id model.ObjectID) {
 	setUp(g)
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: zoneHand}})
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneMove{ID: id, Enters: layers.ObjectState{Zone: model.ZoneHand}})
 }
 
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
@@ -313,7 +313,7 @@ func Resolving(g *Game, name string) (again func()) {
 
 // CastDuring has the controller of the spell or ability resolving cast the card, without paying its mana cost, as it would direct them to (608.2g),
 // with the choices of a spell without modes or targets, and without being asked whether they do.
-func CastDuring(ctx model.Ctx, id ObjectID) {
+func CastDuring(ctx model.Ctx, id model.ObjectID) {
 	r, ok := ctx.(*resolution)
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
@@ -345,69 +345,71 @@ func CostLife(c Cost) int { return c.Life.WithX(0) }
 func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
-func HasKeyword(g *Game, id ObjectID, k Keyword) bool { return read(g, id).Keywords.Has(k) }
+func HasKeyword(g *Game, id model.ObjectID, k model.Keyword) bool { return read(g, id).Keywords.Has(k) }
 
 // PutCardOntoBattlefield puts a new card of the definition, which the catalog needn't hold, onto the battlefield under the player's control,
 // and returns the permanent it becomes; see [PutCardInHand].
-func PutCardOntoBattlefield(g *Game, p PlayerID, card *model.OracleCard) ObjectID {
+func PutCardOntoBattlefield(g *Game, p model.PlayerID, card *model.OracleCard) model.ObjectID {
 	setUp(g)
-	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), zoneBattlefield, p)
+	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), model.ZoneBattlefield, p)
 	g.objects.SetEnteredTurn(id, 0)
 	settled(g)
 	return id
 }
 
 // GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
-func GiveUntilEndOfTurn(g *Game, id ObjectID, keywords KeywordSet) {
+func GiveUntilEndOfTurn(g *Game, id model.ObjectID, keywords model.KeywordSet) {
 	setUp(g)
 	g.effects.Create((*effectsPort)(g), id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
-func ManaValue(g *Game, id ObjectID) int { return read(g, id).ManaValue }
+func ManaValue(g *Game, id model.ObjectID) int { return read(g, id).ManaValue }
 
 // AllowFromGraveyard gives player p, for the turn, "You may cast spells from your graveyard" for the spells the filter covers:
 // a rule a test needs that no card of the catalog has.
-func AllowFromGraveyard(g *Game, p PlayerID, spells model.CastFilter) {
+func AllowFromGraveyard(g *Game, p model.PlayerID, spells model.CastFilter) {
 	setUp(g)
-	g.effects.Create((*effectsPort)(g), 0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: zoneGraveyard, Spells: spells}}}})
+	g.effects.Create((*effectsPort)(g), 0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard, Spells: spells}}}})
 }
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
-func CanBegin(g *Game, p PlayerID, id ObjectID) error {
+func CanBegin(g *Game, p model.PlayerID, id model.ObjectID) error {
 	_, err := g.spellCasting.canBegin((*spellCastingPort)(g), newCastCtx(p, id))
 	return err
 }
 
 // HasType reports whether the object has the card type, as the layers make it.
-func HasType(g *Game, id ObjectID, t CardType) bool { return read(g, id).Types.Has(t) }
+func HasType(g *Game, id model.ObjectID, t model.CardType) bool { return read(g, id).Types.Has(t) }
 
 // Colors returns the object's colors (105.2), as a card sees it.
-func Colors(g *Game, id ObjectID) model.Colors { return read(g, id).Colors }
+func Colors(g *Game, id model.ObjectID) model.Colors { return read(g, id).Colors }
 
 // HasSubtype reports whether the object has the subtype, as the layers make it.
-func HasSubtype(g *Game, id ObjectID, subtype string) bool { return read(g, id).Subtypes.Has(subtype) }
+func HasSubtype(g *Game, id model.ObjectID, subtype string) bool {
+	return read(g, id).Subtypes.Has(subtype)
+}
 
 // read returns the object as [Game.Object] reads it, of which HasKeyword, ManaValue, HasType, Colors and HasSubtype read one attribute each until the tests read it themselves (#248).
-func read(g *Game, id ObjectID) Object {
+func read(g *Game, id model.ObjectID) Object {
 	o, _ := g.Object(id)
 	return o
 }
 
 // ObjectAsSeen returns the object as a card sees it, through its owner's view: what [model.View.Object] returns.
-func ObjectAsSeen(g *Game, id ObjectID) model.Object {
+func ObjectAsSeen(g *Game, id model.ObjectID) model.Object {
 	return g.view(id, g.objects.Owner(id)).Object(id)
 }
 
 // Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
-func Attach(g *Game, id, to ObjectID) bool {
+func Attach(g *Game, id, to model.ObjectID) bool {
 	setUp(g)
 	return attaching.Attach((*attachingPort)(g), id, to)
 }
 
 // ForceAttachedTo has the permanent attached to the object, though it can't be: no game of the catalog has one attached to a phased-out permanent
 // that leaves in the check of state-based actions that finds it.
-func ForceAttachedTo(g *Game, id, to ObjectID) {
+func ForceAttachedTo(g *Game, id, to model.ObjectID) {
 	setUp(g)
 	g.objects.SetAttachedTo(id, to)
 	g.layers.Changed()
@@ -415,13 +417,13 @@ func ForceAttachedTo(g *Game, id, to ObjectID) {
 }
 
 // TransformPermanent transforms the permanent, as if a spell or ability had, and returns the permanents that did.
-func TransformPermanent(g *Game, id ObjectID) []ObjectID {
+func TransformPermanent(g *Game, id model.ObjectID) []model.ObjectID {
 	setUp(g)
-	var transformed []ObjectID
+	var transformed []model.ObjectID
 	_ = g.act(func(g *Game) error {
 		transformed = nil // an act may be done again to be checked (Checks.Replay)
 		if doublefaced.Transform((*doubleFacedPort)(g), id) {
-			transformed = []ObjectID{id}
+			transformed = []model.ObjectID{id}
 		}
 		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack
 		return nil
@@ -430,18 +432,18 @@ func TransformPermanent(g *Game, id ObjectID) []ObjectID {
 }
 
 // CommanderName returns the name of the card.
-func CommanderName(g *Game, c CardID) string { return g.objects.Card(c).Entry().Name }
+func CommanderName(g *Game, c model.CardID) string { return g.objects.Card(c).Entry().Name }
 
 // Create has a spell or ability of the object, whose controller is player you, create the continuous effect, as a resolution would ([model.Ctx.Create]).
 // It is a setup, by no act of a player: see [setUp].
-func Create(g *Game, source ObjectID, you PlayerID, until model.Duration, c model.Continuous) {
+func Create(g *Game, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
 	setUp(g)
 	g.effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
 // EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
-func EffectsAbout(g *Game, id ObjectID) int {
+func EffectsAbout(g *Game, id model.ObjectID) int {
 	about := map[cardtext.EffectID]bool{}
 	for i := range g.effects.Count() {
 		if e := g.effects.Layered(i); slices.Contains(e.Objects, id) {
@@ -465,14 +467,14 @@ func EffectsAbout(g *Game, id ObjectID) int {
 
 // Goads returns the players of the goaded designations the game stores for the object, one for each entry, so that a duplicate shows (701.15d):
 // a second goad by the same player ends at the same moment as the first, so no answer of the game tells the entry from its twin.
-func Goads(g *Game, id ObjectID) []PlayerID {
+func Goads(g *Game, id model.ObjectID) []model.PlayerID {
 	w := newWritten()
 	g.effects.Fingerprint(w)
-	var by []PlayerID
+	var by []model.PlayerID
 	// Each designation is written as six numbers: its kind, goaded being the one there is, its holder, who gave it, and its duration's point, player and turn.
 	for d := range slices.Chunk(w.nums["designations"], 6) {
-		if ObjectID(d[1]) == id {
-			by = append(by, PlayerID(d[2]))
+		if model.ObjectID(d[1]) == id {
+			by = append(by, model.PlayerID(d[2]))
 		}
 	}
 	return by
@@ -490,14 +492,14 @@ func (w *written) Num(n int)                                  { w.nums[w.part] =
 func (w *written) Line(part string)                           { w.part = part }
 func (w *written) LineOf(part string, _ int)                  { w.part = part }
 func (*written) Flag(bool)                                    {}
-func (*written) SeenBy(ObjectID, PlayerID)                    {}
-func (*written) ObjectIDs([]ObjectID)                         {}
+func (*written) SeenBy(model.ObjectID, model.PlayerID)        {}
+func (*written) ObjectIDs([]model.ObjectID)                   {}
 func (*written) Parts(*cardtext.Parts)                        {}
 func (*written) Rules([]model.ScopedRulesMod)                 {}
 func (*written) ScopedReplacements([]model.ScopedReplacement) {}
 
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (cardtext.AbilityKey) they are (113.2c, 607.5).
-func ManaAbilityKeys(g *Game, id ObjectID) (total, distinct int) {
+func ManaAbilityKeys(g *Game, id model.ObjectID) (total, distinct int) {
 	keys := map[cardtext.AbilityKey]bool{}
 	for _, h := range g.characteristics(id).Abilities {
 		if _, ok := h.Def.(*cardtext.ManaDef); ok {

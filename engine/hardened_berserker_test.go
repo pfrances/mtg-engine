@@ -14,18 +14,18 @@ import (
 
 // newBerserkerGame starts a game of three players in which player 0 attacks player 1 on turn 1 with that many Hardened Berserkers, and their triggers have resolved:
 // player 0 has priority in the declare attackers step. It returns the Berserkers.
-func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []engine.ObjectID) {
+func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []model.ObjectID) {
 	t.Helper()
 
 	g := newThreePlayerGame(t, nil)
 	var attacks []engine.Attack
-	var ids []engine.ObjectID
+	var ids []model.ObjectID
 	for range berserkers {
 		id := engine.PutOntoBattlefield(g, 0, "Hardened Berserker")
 		ids = append(ids, id)
 		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
 	}
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, attacks...)
 	for range berserkers {
@@ -35,7 +35,7 @@ func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []engine.Obje
 }
 
 // wantCastCost fails the test unless player 0 would pay the cost to cast the card.
-func wantCastCost(t *testing.T, g *engine.Game, card engine.ObjectID, want engine.Cost) {
+func wantCastCost(t *testing.T, g *engine.Game, card model.ObjectID, want engine.Cost) {
 	t.Helper()
 
 	total, err := g.CastCost(0, card, engine.CastChoices{})
@@ -85,7 +85,7 @@ func TestRule611_2f_AnotherPlayersSpellDoesntUseUpHardenedBerserkersReduction(t 
 	intervention := engine.PutInHand(g, 0, "Heroic Intervention")[0]
 	g.PassPriority() // player 1 has priority
 
-	mustCastWith(t, g, 1, "Heroic Intervention", engine.CastChoices{}, G, engine.ColorColorless)
+	mustCastWith(t, g, 1, "Heroic Intervention", engine.CastChoices{}, G, model.ColorColorless)
 
 	wantCastCost(t, g, intervention, manaCost(0, G))
 }
@@ -97,7 +97,7 @@ func TestRule611_2f_ASpellWithNoGenericManaUsesUpHardenedBerserkersReduction(t *
 
 	g, berserkers := newBerserkerGame(t, 1)
 
-	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(engine.TargetObject(berserkers[0]))}, B)
+	mustCastWith(t, g, 0, "Supernatural Stamina", engine.CastChoices{Targets: oneEach(model.TargetObject(berserkers[0]))}, B)
 
 	intervention := engine.PutInHand(g, 0, "Heroic Intervention")[0]
 	wantCastCost(t, g, intervention, manaCost(1, G))
@@ -109,11 +109,11 @@ func TestRule611_2f_TwoHardenedBerserkersReductionsBothApplyToTheNextSpellAndAre
 	t.Parallel()
 
 	g, _ := newBerserkerGame(t, 2)
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	giant := engine.PutInHand(g, 0, "Hill Giant")[0]
 	wantCastCost(t, g, giant, manaCost(1, R))
 
-	mustCastWith(t, g, 0, "Hill Giant", engine.CastChoices{}, R, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Hill Giant", engine.CastChoices{}, R, model.ColorColorless)
 
 	intervention := engine.PutInHand(g, 0, "Heroic Intervention")[0]
 	wantCastCost(t, g, intervention, manaCost(1, G))
@@ -125,7 +125,7 @@ func TestRule514_2_HardenedBerserkersUnusedReductionEndsInTheCleanupStep(t *test
 	t.Parallel()
 
 	g, _ := newBerserkerGame(t, 1)
-	mustPassUntil(t, g, 4, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 	wantCastCost(t, g, bears, manaCost(1, G))
@@ -155,7 +155,7 @@ func TestRule608_2g_ASpellCastAsAnotherResolvesUsesUpHardenedBerserkersReduction
 	g := mustNewGameInMainPhaseWith(t, nil)
 	engine.PutOntoBattlefield(g, 1, bears) // a creature for Heartless Act to target
 	engine.PutInGraveyard(g, 0, "Heartless Act")
-	mustCastWith(t, g, 0, "Shiko, Paragon of the Way", engine.CastChoices{}, engine.ColorBlue, engine.ColorRed, engine.ColorWhite, engine.ColorColorless, engine.ColorColorless)
+	mustCastWith(t, g, 0, "Shiko, Paragon of the Way", engine.CastChoices{}, model.ColorBlue, model.ColorRed, model.ColorWhite, model.ColorColorless, model.ColorColorless)
 	passAll(g) // Shiko resolves, and its trigger is put on the stack
 	engine.Create(g, g.Permanents(0)[0], 0, model.Next(model.UntilEndOfTurn), model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}})
 	passAll(g) // the trigger resolves, and player 0 casts the copy

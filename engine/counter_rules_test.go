@@ -7,13 +7,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 const melira = "Melira, Sylvok Outcast"
 
 // permanentOf is a permanent of the named card that a test puts onto the battlefield under the player's control.
 type permanentOf struct {
-	player engine.PlayerID
+	player model.PlayerID
 	name   string
 }
 
@@ -46,7 +47,7 @@ func TestRule122_1_MeliraKeepsItsControllerFromGettingPoisonCounters(t *testing.
 			syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 			mustReachDeclareAttackers(t, g)
 			mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
-			mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.PoisonCounters(1); got != tc.want {
 				t.Errorf("PoisonCounters(1) = %d, want %d", got, tc.want)
@@ -79,13 +80,13 @@ func TestRule122_6_MeliraKeepsMinusOneCountersOffTheCreaturesItsControllerContro
 
 			g := mustNewGameInMainPhase(t)
 			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-			engine.PutCounters(g, giant, engine.CounterKindMinusOneMinusOne, 1)
+			engine.PutCounters(g, giant, model.CounterKindMinusOneMinusOne, 1)
 			for _, p := range tc.permanents {
 				engine.PutOntoBattlefield(g, p.player, p.name)
 			}
 			mustContagionEngineWeakensPlayer1(t, g)
 
-			if got := g.Counters(giant, engine.CounterKindMinusOneMinusOne); got != tc.want {
+			if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != tc.want {
 				t.Errorf("Counters(Hill Giant, -1/-1) = %d, want %d", got, tc.want)
 			}
 		})
@@ -101,13 +102,13 @@ func TestRule613_1f_MeliraMakesTheCreaturesItsControllersOpponentsControlLoseInf
 	engine.PutOntoBattlefield(g, 1, melira)
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	own := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
-	if engine.HasKeyword(g, elf, engine.KeywordInfect) || !engine.HasKeyword(g, own, engine.KeywordInfect) {
+	if engine.HasKeyword(g, elf, model.KeywordInfect) || !engine.HasKeyword(g, own, model.KeywordInfect) {
 		t.Fatalf("HasKeyword(infect) = %t for player 0's Glistener Elf and %t for player 1's, want false and true",
-			engine.HasKeyword(g, elf, engine.KeywordInfect), engine.HasKeyword(g, own, engine.KeywordInfect))
+			engine.HasKeyword(g, elf, model.KeywordInfect), engine.HasKeyword(g, own, model.KeywordInfect))
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
-	mustPassUntil(t, g, 1, engine.StepEndOfCombat)
+	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.PoisonCounters(1); got != 0 {
 		t.Errorf("PoisonCounters(1) = %d, want 0", got)
@@ -124,13 +125,13 @@ func TestRule122_1_MeliraKeepsItsControllerFromGettingOnlyPoisonCounters(t *test
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, melira)
-	engine.GetCounters(g, 1, engine.CounterKindPoison, 1)
-	engine.GetCounters(g, 1, engine.CounterKindSlime, 2)
+	engine.GetCounters(g, 1, model.CounterKindPoison, 1)
+	engine.GetCounters(g, 1, model.CounterKindSlime, 2)
 
-	if got := engine.PlayerCounters(g, 1, engine.CounterKindPoison); got != 0 {
+	if got := engine.PlayerCounters(g, 1, model.CounterKindPoison); got != 0 {
 		t.Errorf("PlayerCounters(1, poison) = %d, want 0", got)
 	}
-	if got := engine.PlayerCounters(g, 1, engine.CounterKindSlime); got != 2 {
+	if got := engine.PlayerCounters(g, 1, model.CounterKindSlime); got != 2 {
 		t.Errorf("PlayerCounters(1, slime) = %d, want 2", got)
 	}
 }
@@ -151,7 +152,7 @@ func TestRule614_17b_ACostThatPutsCountersCantBePaidWhenNoneCanBePut(t *testing.
 	if tapped, _ := g.IsTapped(druid); !tapped {
 		t.Error("IsTapped(Devoted Druid) = false after a refused activation, want it still tapped")
 	}
-	if got := g.Counters(druid, engine.CounterKindMinusOneMinusOne); got != 0 {
+	if got := g.Counters(druid, model.CounterKindMinusOneMinusOne); got != 0 {
 		t.Errorf("Counters(Devoted Druid, -1/-1) = %d after a refused activation, want 0", got)
 	}
 }
@@ -187,7 +188,7 @@ func TestRule606_4_DevotedDruidUntapsItselfByPuttingACounterOnItself(t *testing.
 			if tapped, _ := g.IsTapped(druid); tapped {
 				t.Error("IsTapped(Devoted Druid) = true after its ability resolved, want it untapped")
 			}
-			if got := g.Counters(druid, engine.CounterKindMinusOneMinusOne); got != 1 {
+			if got := g.Counters(druid, model.CounterKindMinusOneMinusOne); got != 1 {
 				t.Errorf("Counters(Devoted Druid, -1/-1) = %d, want 1", got)
 			}
 		})

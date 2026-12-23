@@ -20,7 +20,7 @@ func TestRule903_6_CommanderStartsInTheCommandZone(t *testing.T) {
 		t.Errorf("PlayerCount() = %d, want 2", got)
 	}
 	for i, name := range commanders {
-		p := engine.PlayerID(i)
+		p := model.PlayerID(i)
 		if got, want := names(g, g.CommandZone(p)), []string{name}; !slices.Equal(got, want) {
 			t.Errorf("CommandZone(%d) = %q, want %q", p, got, want)
 		}
@@ -48,7 +48,7 @@ func TestRule903_3_CommanderIsALegendaryCreatureCard(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			cfg := engine.Config{Format: engine.FormatCommander, Catalog: mustCatalog(t)}
+			cfg := engine.Config{Format: model.FormatCommander, Catalog: mustCatalog(t)}
 			if _, err := engine.NewGame(cfg, commanderDecks(tc.commanders...)); !errors.Is(err, tc.wantErr) {
 				t.Errorf("NewGame with commanders %q error = %v, want %v", tc.commanders, err, tc.wantErr)
 			}
@@ -117,7 +117,7 @@ func TestRule302_1_ACreatureCommanderIsCastOnlyWhenTheStackIsEmpty(t *testing.T)
 	t.Parallel()
 
 	g := mustNewCommanderGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Opt", engine.CastChoices{}, engine.ColorBlue)
+	mustCastWith(t, g, 0, "Opt", engine.CastChoices{}, model.ColorBlue)
 	addManaToPlayer0(g, atraxaCost()...)
 	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
 		t.Errorf("CastCommander(0, Atraxa) with Opt on the stack error = %v, want %v", err, engine.ErrCantCastNow)
@@ -174,7 +174,7 @@ func TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 
-	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(commander))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 
 	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
@@ -199,10 +199,10 @@ func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 		return []int{}
 	}}}
 	g := mustNewGameFrom(t, cfg, commanderDecks(atraxa, atraxa))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 
-	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(commander))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	passAll(g)
 
 	if len(asked) != 1 || asked[0].Player != 1 {
@@ -243,7 +243,7 @@ func TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone(t *testing.T)
 		ctx.PutOnBottom(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})...)
 	}))
 	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, sink)}, commanderDecks(atraxa, atraxa))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutCommanderOntoBattlefield(g, 1, 1)
 
 	mustCastWith(t, g, 0, "Bottom Them", engine.CastChoices{})
@@ -277,13 +277,13 @@ func TestReplacementsOfferTheCommandersBeforeThoseOfStaticAbilities(t *testing.T
 		return e.To == model.ZoneExile
 	}), model.DoThat(func(ctx model.Ctx, _ model.EnteredZone) { ctx.GainLife(2, ctx.You()) })))
 	g := mustNewGameFrom(t, engine.Config{Catalog: mustCatalog(t, handExiler, watcher)}, commanderDecks(atraxa, atraxa))
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	commander := engine.PutCommanderOntoBattlefield(g, 1, 1)
 	engine.PutOntoBattlefield(g, 0, "Test Hand Exiler")
 	engine.PutOntoBattlefield(g, 0, "Exile Watcher")
 	life := g.Life(0)
 
-	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(engine.TargetObject(commander))}, engine.ColorBlue, engine.ColorBlue, engine.ColorBlue)
+	mustCastWith(t, g, 0, "Sink into Stupor", engine.CastChoices{Targets: oneEach(model.TargetObject(commander))}, model.ColorBlue, model.ColorBlue, model.ColorBlue)
 	mustResolveStack(t, g)
 
 	if got, want := names(g, g.CommandZone(1)), []string{atraxa}; !slices.Equal(got, want) {
@@ -301,22 +301,22 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	addManaToPlayer0(g, atraxaCost()...)
 	mustLoseInCombat(t, g, mustCastCommander(t, g))
-	mustPassUntil(t, g, 5, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 5, model.StepPostcombatMain)
 	addManaToPlayer0(g, atraxaCost()...)
-	addManaToPlayer0(g, engine.ColorColorless)
+	addManaToPlayer0(g, model.ColorColorless)
 
 	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
-	addManaToPlayer0(g, engine.ColorColorless)
+	addManaToPlayer0(g, model.ColorColorless)
 	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
 	}
 	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
 	}
-	if got := g.ManaInPool(0, engine.ColorColorless); got != 0 {
-		t.Errorf("ManaInPool(0, %v) after paying the commander tax = %d, want 0", engine.ColorColorless, got)
+	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, %v) after paying the commander tax = %d, want 0", model.ColorColorless, got)
 	}
 }
 
@@ -381,15 +381,15 @@ func TestRule903_4_ArcaneSignetAddsAColorOfTheCommandersIdentity(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
 
-	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: engine.ColorBlack}); err != nil {
-		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) returned unexpected error: %v", engine.ColorBlack, err)
+	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: model.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) returned unexpected error: %v", model.ColorBlack, err)
 	}
 
 	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
 		t.Errorf("IsTapped(Arcane Signet) = %t, %t, want true, true", tapped, ok)
 	}
-	if got := g.ManaInPool(0, engine.ColorBlack); got != 1 {
-		t.Errorf("ManaInPool(0, %v) = %d, want 1", engine.ColorBlack, got)
+	if got := g.ManaInPool(0, model.ColorBlack); got != 1 {
+		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorBlack, got)
 	}
 }
 
@@ -402,12 +402,12 @@ func TestRule903_4_ColorOutsideTheCommandersIdentityCantBeChosen(t *testing.T) {
 	tests := []struct {
 		name    string
 		card    string
-		color   engine.Color
+		color   model.Color
 		wantErr error
 	}{
-		{name: "color_outside_identity", card: "Arcane Signet", color: engine.ColorRed, wantErr: engine.ErrColorNotInIdentity},
-		{name: "colorless", card: "Arcane Signet", color: engine.ColorColorless, wantErr: engine.ErrColorNotInIdentity},
-		{name: "no_mana_ability", card: "Grizzly Bears", color: engine.ColorGreen, wantErr: engine.ErrNoManaAbility},
+		{name: "color_outside_identity", card: "Arcane Signet", color: model.ColorRed, wantErr: engine.ErrColorNotInIdentity},
+		{name: "colorless", card: "Arcane Signet", color: model.ColorColorless, wantErr: engine.ErrColorNotInIdentity},
+		{name: "no_mana_ability", card: "Grizzly Bears", color: model.ColorGreen, wantErr: engine.ErrNoManaAbility},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -453,8 +453,8 @@ func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	signet := engine.PutOntoBattlefield(g, 0, "Arcane Signet")
 
-	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: engine.ColorBlue}); err != nil {
-		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) without a commander returned unexpected error: %v", engine.ColorBlue, err)
+	if err := g.TapForMana(0, signet, engine.ManaChoice{Color: model.ColorBlue}); err != nil {
+		t.Fatalf("TapForMana(0, Arcane Signet, {Color: %v}) without a commander returned unexpected error: %v", model.ColorBlue, err)
 	}
 
 	if tapped, ok := g.IsTapped(signet); !tapped || !ok {
@@ -469,7 +469,7 @@ func TestRule903_4f_ArcaneSignetAddsNoManaWithoutACommander(t *testing.T) {
 
 // mustCastCommander has the active player cast their commander from the command zone with the mana in their pool, then has every player pass so it resolves;
 // it returns the permanent the commander becomes.
-func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustCastCommander(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
@@ -486,34 +486,34 @@ func mustCastCommander(t *testing.T, g *engine.Game) engine.ObjectID {
 
 // mustLoseInCombat plays on to player 0's next turn, where the creature, which player 0 cast on turn 1, attacks player 1 and dies blocked by two Giant Spiders, whose reach lets them block a flyer;
 // the game then stands in the combat damage step of turn 5.
-func mustLoseInCombat(t *testing.T, g *engine.Game, creature engine.ObjectID) {
+func mustLoseInCombat(t *testing.T, g *engine.Game, creature model.ObjectID) {
 	t.Helper()
 
-	spiders := []engine.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
-	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
+	spiders := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: spiders[0], Attacker: creature}, engine.Block{Blocker: spiders[1], Attacker: creature})
 	passAll(g)
-	if got := g.Step(); got != engine.StepCombatDamage {
-		t.Fatalf("Step() after blocking = %v, want %v", got, engine.StepCombatDamage)
+	if got := g.Step(); got != model.StepCombatDamage {
+		t.Fatalf("Step() after blocking = %v, want %v", got, model.StepCombatDamage)
 	}
 }
 
 // mustHitWithCommander has player 0 cast Atraxa, their commander, on turn 1 with mana put in their pool for it,
 // then plays on to their next turn, where Atraxa attacks the defending player unblocked; the game then stands in the combat damage step of turn 5.
-func mustHitWithCommander(t *testing.T, g *engine.Game, defender engine.PlayerID) {
+func mustHitWithCommander(t *testing.T, g *engine.Game, defender model.PlayerID) {
 	t.Helper()
 
 	addManaToPlayer0(g, atraxaCost()...)
 	commander := mustCastCommander(t, g)
-	mustPassUntil(t, g, 5, engine.StepDeclareAttackers)
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: defender})
-	mustPassUntil(t, g, 5, engine.StepCombatDamage)
+	mustPassUntil(t, g, 5, model.StepCombatDamage)
 }
 
 // commanderOf returns the commander of player p, who has one.
-func commanderOf(g *engine.Game, p engine.PlayerID) engine.CardID { return g.Commanders(p)[0] }
+func commanderOf(g *engine.Game, p model.PlayerID) model.CardID { return g.Commanders(p)[0] }
 
 // TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell checks 903.8, 601.2b-c, 107.3a: a player casting their commander makes the choices they make for any spell:
 // they announce X, which adds to its total cost, here of a test-only commander costing {X}{G}, and choose one target for each of its instances of the word "target", here none.
@@ -528,7 +528,7 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 		{name: "x_paid", choices: engine.CastChoices{X: 2}},
 		{name: "x_too_large", choices: engine.CastChoices{X: 3}, want: engine.ErrNotEnoughMana},
 		{name: "x_negative", choices: engine.CastChoices{X: -1}, want: engine.ErrIllegalX},
-		{name: "a_target", choices: engine.CastChoices{X: 2, Targets: oneEach(engine.TargetPlayer(1))}, want: engine.ErrWrongNumberOfTargets},
+		{name: "a_target", choices: engine.CastChoices{X: 2, Targets: oneEach(model.TargetPlayer(1))}, want: engine.ErrWrongNumberOfTargets},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -536,10 +536,10 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 
 			g := mustNewGameInMainPhase(t)
 			commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
-				Name: "Test Commander", ManaCost: engine.ManaCost{Symbols: engine.Mana{engine.ColorGreen: 1}, X: 1},
-				Supertypes: engine.NewSupertypeSet(engine.SupertypeLegendary), Types: engine.NewTypeSet(engine.CardTypeCreature), Power: 1, Toughness: 1,
+				Name: "Test Commander", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, X: 1},
+				Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 			}))
-			addManaToPlayer0(g, engine.ColorGreen, engine.ColorGreen, engine.ColorGreen)
+			addManaToPlayer0(g, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
 			if err := g.CastCommander(0, commander, tc.choices); !errors.Is(err, tc.want) {
 				t.Errorf("CastCommander(0, Test Commander, %+v) with 3 mana error = %v, want %v", tc.choices, err, tc.want)
@@ -549,7 +549,7 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 }
 
 // addManaToPlayer0 puts the mana in player 0's mana pool.
-func addManaToPlayer0(g *engine.Game, mana ...engine.Color) {
+func addManaToPlayer0(g *engine.Game, mana ...model.Color) {
 	for _, c := range mana {
 		engine.AddMana(g, 0, c)
 	}
@@ -590,11 +590,11 @@ func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
 		decks[p].Library = []string{"Plains", "Plains", "Plains", "Plains", "Plains"}
 	}
 	g := mustNewGameFrom(t, engine.Config{}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	avacyn := g.CommandZone(1)[0]
 	island := engine.PutInHand(g, 1, "Island")[0]
 	for range 5 {
-		engine.AddMana(g, 1, engine.ColorWhite)
+		engine.AddMana(g, 1, model.ColorWhite)
 	}
 
 	if err := g.CastCommander(1, island, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {

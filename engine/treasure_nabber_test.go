@@ -23,14 +23,14 @@ func TestRule611_2a_TreasureNabberGainsControlOfAnArtifactAnOpponentTapsForManaU
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, Permanents(1) = %q, want Sol Ring player 0's", permanentNames(g, 0), permanentNames(g, 1))
 	}
-	if got := g.ManaInPool(1, engine.ColorColorless); got != 2 {
+	if got := g.ManaInPool(1, model.ColorColorless); got != 2 {
 		t.Errorf("colorless mana in player 1's pool = %d, want 2: the mana is theirs", got)
 	}
-	mustPassUntil(t, g, 5, engine.StepEnd)
+	mustPassUntil(t, g, 5, model.StepEnd)
 	if !controls(g, 0, ring) {
 		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs during their next turn", permanentNames(g, 0))
 	}
-	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	mustPassUntil(t, g, 6, model.StepUpkeep)
 	if !controls(g, 1, ring) || controls(g, 0, ring) {
 		t.Errorf("Permanents(1) = %q, Permanents(0) = %q, want Sol Ring back with player 1 once their next turn ended", permanentNames(g, 1), permanentNames(g, 0))
 	}
@@ -63,22 +63,22 @@ func TestRule611_2a_TreasureNabberTriggeredOnAnOpponentsTurnEndsAtTheEndOfItsCon
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	ring := engine.PutOntoBattlefield(g, 1, "Sol Ring")
-	mustPassUntil(t, g, 2, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustTapForMana(t, g, 1, ring)
 	passAll(g)
 
 	if !controls(g, 0, ring) {
 		t.Fatalf("Permanents(0) = %q, want Sol Ring player 0's", permanentNames(g, 0))
 	}
-	mustPassUntil(t, g, 4, engine.StepEnd)
+	mustPassUntil(t, g, 4, model.StepEnd)
 	if !controls(g, 0, ring) {
 		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs at the end of turn 4: their next turn is the fifth", permanentNames(g, 0))
 	}
-	mustPassUntil(t, g, 5, engine.StepEnd)
+	mustPassUntil(t, g, 5, model.StepEnd)
 	if !controls(g, 0, ring) {
 		t.Errorf("Permanents(0) = %q, want Sol Ring still theirs during their next turn", permanentNames(g, 0))
 	}
-	mustPassUntil(t, g, 6, engine.StepUpkeep)
+	mustPassUntil(t, g, 6, model.StepUpkeep)
 	if !controls(g, 1, ring) {
 		t.Errorf("Permanents(1) = %q, want Sol Ring back with player 1 once their next turn ended", permanentNames(g, 1))
 	}
@@ -98,7 +98,7 @@ func TestRule605_1a_TreasureNabberTriggersForAnArtifactLandTappedForMana(t *test
 	if !controls(g, 0, seat) {
 		t.Errorf("Permanents(0) = %q, Permanents(1) = %q, want Seat of the Synod player 0's", permanentNames(g, 0), permanentNames(g, 1))
 	}
-	if got := g.ManaInPool(1, engine.ColorBlue); got != 1 {
+	if got := g.ManaInPool(1, model.ColorBlue); got != 1 {
 		t.Errorf("blue mana in player 1's pool = %d, want 1", got)
 	}
 }
@@ -117,7 +117,7 @@ func TestRule611_2a_TreasureNabberTriggeredRightBeforeItsControllersTurnEndsWith
 		t.Fatalf("Permanents(1) = %q, want Sol Ring player 1's", permanentNames(g, 1))
 	}
 
-	mustPassUntil(t, g, 3, engine.StepUpkeep)
+	mustPassUntil(t, g, 3, model.StepUpkeep)
 
 	if !controls(g, 0, ring) {
 		t.Errorf("Permanents(0) = %q, want Sol Ring back with player 0 once player 1's next turn, the one that followed, ended", permanentNames(g, 0))
@@ -151,7 +151,7 @@ func TestRule106_12a_TreasureNabberTriggersForATreasureSacrificedForItsMana(t *t
 	engine.PutOntoBattlefield(g, 0, "Treasure Nabber")
 	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
 
-	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(1, Treasure, red) returned unexpected error: %v", err)
 	}
 
@@ -198,8 +198,8 @@ func TestRule106_12a_AManaAbilitysCostIsPaidBeforeItsPermanentIsTappedForMana(t 
 	engine.PutOntoBattlefield(g, 0, "Blood Artist")
 	treasure := engine.PutTokenOntoBattlefield(g, 1, treasureName)
 	engine.Attach(g, engine.PutOntoBattlefield(g, 1, "Ensoul Artifact"), treasure)
-	mustPassUntil(t, g, 2+g.PlayerCount(), engine.StepPrecombatMain) // the Treasure is a creature with {T} (302.6)
-	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: engine.ColorRed}); err != nil {
+	mustPassUntil(t, g, 2+g.PlayerCount(), model.StepPrecombatMain) // the Treasure is a creature with {T} (302.6)
+	if err := g.TapForMana(1, treasure, engine.ManaChoice{Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(1, the Treasure) returned unexpected error: %v", err)
 	}
 

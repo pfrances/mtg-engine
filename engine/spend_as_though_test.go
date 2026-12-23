@@ -23,7 +23,7 @@ func grenzoExiles(t *testing.T, name string) *engine.Game {
 	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1})
 	mustDealCombatDamage(t, g)
 	mustResolveStack(t, g)
-	mustPassUntil(t, g, 1, engine.StepPostcombatMain)
+	mustPassUntil(t, g, 1, model.StepPostcombatMain)
 	priorityToPlayer0(t, g)
 	return g
 }
@@ -37,7 +37,7 @@ func TestRule609_4b_GrenzosExiledCardIsCastWithManaOfAnotherColor(t *testing.T) 
 	exiled := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, G)}
 	wantOffers(t, g, "Grizzly Bears", exiled)
 	engine.AddMana(g, 0, R)
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	exiled.Payable = true
 	wantOffers(t, g, "Grizzly Bears", exiled) // {R}{C} pays {1}{G} (609.4b)
 	mustCastID(t, g, 0, lastIn(g.Exile()), engine.CastChoices{})
@@ -54,9 +54,9 @@ func TestRule609_4b_ManaOfAnyColorDoesntPayColorlessMana(t *testing.T) {
 	g := grenzoExiles(t, "Spatial Contortion")
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, G)
-	exiled := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, engine.ColorColorless)}
+	exiled := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, model.ColorColorless)}
 	wantOffers(t, g, "Spatial Contortion", exiled)
-	engine.AddMana(g, 0, engine.ColorColorless)
+	engine.AddMana(g, 0, model.ColorColorless)
 	exiled.Payable = true
 	wantOffers(t, g, "Spatial Contortion", exiled)
 }

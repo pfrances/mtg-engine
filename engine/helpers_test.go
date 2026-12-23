@@ -83,7 +83,7 @@ func mustStartAt(tb testing.TB, cfg engine.Config, s engine.Start) *engine.Game 
 		cfg.Catalog = mustCatalog(tb)
 	}
 	if cfg.Format == 0 {
-		cfg.Format = engine.FormatNoCommander
+		cfg.Format = model.FormatNoCommander
 	}
 	if cfg.Checks.Report == nil {
 		cfg.Checks = testChecks(tb, cfg)
@@ -137,21 +137,21 @@ func startGame(tb testing.TB, cfg engine.Config, decks []engine.Deck, start func
 	commandersByTest := cfg.Format == 0 && !slices.ContainsFunc(decks, func(d engine.Deck) bool { return len(d.Commanders) > 0 })
 	switch {
 	case commandersByTest:
-		cfg.Format = engine.FormatNoCommander
+		cfg.Format = model.FormatNoCommander
 	case cfg.Format == 0:
-		cfg.Format = engine.FormatCommander
+		cfg.Format = model.FormatCommander
 	}
 	g, err := start(cfg, decks)
 	if err == nil && commandersByTest {
-		engine.SetFormat(g, engine.FormatCommander)
+		engine.SetFormat(g, model.FormatCommander)
 	}
 	return g, err
 }
 
 // formatConfig returns the configuration of a game of the format, and the decks of its n players: each has Atraxa as their commander in a format with commanders, and no library.
-func formatConfig(format engine.Format, n int) (engine.Config, []engine.Deck) {
+func formatConfig(format model.Format, n int) (engine.Config, []engine.Deck) {
 	decks := make([]engine.Deck, n)
-	if format != engine.FormatNoCommander {
+	if format != model.FormatNoCommander {
 		for p := range decks {
 			decks[p].Commanders = []string{atraxa}
 		}
@@ -166,7 +166,7 @@ const openingLibrary = 40
 func distinctCards() []string {
 	var names []string
 	for _, c := range cards.All() {
-		if front := c.Front(); !front.Supertypes.Has(engine.SupertypeLegendary) && len(names) < openingLibrary {
+		if front := c.Front(); !front.Supertypes.Has(model.SupertypeLegendary) && len(names) < openingLibrary {
 			names = append(names, front.Name)
 		}
 	}
@@ -191,7 +191,7 @@ func mustNewAtraxaGameInTurn1(t *testing.T, chooser engine.Chooser) *engine.Game
 		decks[p].Library = []string{"Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, engine.Config{Chooser: chooser}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g
 }
 
@@ -210,7 +210,7 @@ func (p picker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool)
 }
 
 // indexes returns the indexes of the objects among the options of the choice, and -1 for one that isn't one.
-func indexes(c engine.Choice, objects ...engine.ObjectID) []int {
+func indexes(c engine.Choice, objects ...model.ObjectID) []int {
 	chosen := []int{}
 	for _, id := range objects {
 		chosen = append(chosen, slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object == id }))
@@ -219,10 +219,10 @@ func indexes(c engine.Choice, objects ...engine.ObjectID) []int {
 }
 
 // oneEach returns the targets, one for each instance of the word "target".
-func oneEach(targets ...engine.Target) [][]engine.Target {
-	each := make([][]engine.Target, len(targets))
+func oneEach(targets ...model.Target) [][]model.Target {
+	each := make([][]model.Target, len(targets))
 	for i, t := range targets {
-		each[i] = []engine.Target{t}
+		each[i] = []model.Target{t}
 	}
 	return each
 }
@@ -256,7 +256,7 @@ func newStockedGameWith(t *testing.T, chooser engine.Chooser) *engine.Game {
 
 // passRound has every player still in the game pass priority once, which ends the current step.
 func passRound(g *engine.Game) {
-	for p := range engine.PlayerID(g.PlayerCount()) {
+	for p := range model.PlayerID(g.PlayerCount()) {
 		if !g.HasLost(p) {
 			g.PassPriority()
 		}
@@ -277,14 +277,14 @@ func mustNewGameInMainPhaseWith(t *testing.T, chooser engine.Chooser) *engine.Ga
 	g := newStockedGameWith(t, chooser)
 	passAll(g) // upkeep
 	passAll(g) // draw
-	if got := g.Step(); got != engine.StepPrecombatMain {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepPrecombatMain)
+	if got := g.Step(); got != model.StepPrecombatMain {
+		t.Fatalf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
 	return g
 }
 
 // mustPlayIsland has the active player play an Island from their hand.
-func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
+func mustPlayIsland(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
@@ -296,14 +296,14 @@ func mustPlayIsland(t *testing.T, g *engine.Game) engine.ObjectID {
 }
 
 // mustCastWithFloatingMana puts the card in the player's hand and the mana in their pool, then has them cast it.
-func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) {
+func mustCastWithFloatingMana(t *testing.T, g *engine.Game, p model.PlayerID, name string, mana ...model.Color) {
 	t.Helper()
 
 	mustCastWith(t, g, p, name, engine.CastChoices{}, mana...)
 }
 
 // mustCastWith puts the card in the player's hand and the mana in their pool, then has them cast it with the choices, and returns the spell it becomes.
-func mustCastWith(tb testing.TB, g *engine.Game, p engine.PlayerID, name string, choices engine.CastChoices, mana ...engine.Color) engine.ObjectID {
+func mustCastWith(tb testing.TB, g *engine.Game, p model.PlayerID, name string, choices engine.CastChoices, mana ...model.Color) model.ObjectID {
 	tb.Helper()
 
 	id := engine.PutInHand(g, p, name)[0]
@@ -318,14 +318,14 @@ func mustCastWith(tb testing.TB, g *engine.Game, p engine.PlayerID, name string,
 }
 
 // mustPassUntil plays on until the step of the turn begins: every player passes priority, and declares no attackers or blockers when the game waits on them.
-func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
+func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 	t.Helper()
 
 	for g.Turn() < turn || g.Step() != s {
 		if g.Turn() > turn {
 			t.Fatalf("Turn() = %d, want %d to reach %v", g.Turn(), turn, s)
 		}
-		if p, ok := g.DeclaringPlayer(); ok && g.Step() == engine.StepDeclareAttackers {
+		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
 			if err := g.DeclareAttackers(p, nil); err != nil {
 				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}
@@ -342,12 +342,12 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s engine.Step) {
 }
 
 // controls reports whether player p controls the permanent.
-func controls(g *engine.Game, p engine.PlayerID, id engine.ObjectID) bool {
+func controls(g *engine.Game, p model.PlayerID, id model.ObjectID) bool {
 	return slices.Contains(g.Permanents(p), id)
 }
 
 // names returns the names of the objects.
-func names(g *engine.Game, ids []engine.ObjectID) []string {
+func names(g *engine.Game, ids []model.ObjectID) []string {
 	var names []string
 	for _, id := range ids {
 		names = append(names, g.Name(id))
@@ -356,7 +356,7 @@ func names(g *engine.Game, ids []engine.ObjectID) []string {
 }
 
 // inHand returns an object with the name in the player's hand.
-func inHand(t *testing.T, g *engine.Game, p engine.PlayerID, name string) engine.ObjectID {
+func inHand(t *testing.T, g *engine.Game, p model.PlayerID, name string) model.ObjectID {
 	t.Helper()
 
 	for _, id := range g.Hand(p) {
@@ -374,8 +374,8 @@ func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 
 	passAll(g) // precombat main
 	passAll(g) // beginning of combat
-	if got := g.Step(); got != engine.StepDeclareAttackers {
-		t.Fatalf("Step() = %v, want %v", got, engine.StepDeclareAttackers)
+	if got := g.Step(); got != model.StepDeclareAttackers {
+		t.Fatalf("Step() = %v, want %v", got, model.StepDeclareAttackers)
 	}
 }
 
@@ -389,7 +389,7 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 }
 
 // mustDeclareBlockers has the defending player declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, p engine.PlayerID, blocks ...engine.Block) {
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p model.PlayerID, blocks ...engine.Block) {
 	t.Helper()
 
 	if err := g.DeclareBlockers(p, blocks); err != nil {
@@ -398,7 +398,7 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, p engine.PlayerID, blocks
 }
 
 // permanentNames returns the names of the permanents the player controls.
-func permanentNames(g *engine.Game, p engine.PlayerID) []string {
+func permanentNames(g *engine.Game, p model.PlayerID) []string {
 	return names(g, g.Permanents(p))
 }
 
@@ -406,8 +406,8 @@ func permanentNames(g *engine.Game, p engine.PlayerID) []string {
 const atraxa = "Atraxa, Praetors' Voice"
 
 // atraxaCost returns the mana that pays Atraxa's mana cost, {G}{W}{U}{B}.
-func atraxaCost() []engine.Color {
-	return []engine.Color{engine.ColorGreen, engine.ColorWhite, engine.ColorBlue, engine.ColorBlack}
+func atraxaCost() []model.Color {
+	return []model.Color{model.ColorGreen, model.ColorWhite, model.ColorBlue, model.ColorBlack}
 }
 
 // mustNewCommanderGameInMainPhase starts a four-player Commander game in which every player has a library to draw from and Atraxa as their commander,
@@ -420,12 +420,12 @@ func mustNewCommanderGameInMainPhase(t *testing.T) *engine.Game {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, engine.Config{}, decks)
-	mustPassUntil(t, g, 1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	return g
 }
 
 // mustTapForMana has the player tap the permanent for mana.
-func mustTapForMana(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.ObjectID) {
+func mustTapForMana(t *testing.T, g *engine.Game, p model.PlayerID, id model.ObjectID) {
 	t.Helper()
 
 	if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {
@@ -434,12 +434,12 @@ func mustTapForMana(t *testing.T, g *engine.Game, p engine.PlayerID, id engine.O
 }
 
 // allColors lists every type of mana (106.1b).
-func allColors() []engine.Color {
-	return []engine.Color{engine.ColorWhite, engine.ColorBlue, engine.ColorBlack, engine.ColorRed, engine.ColorGreen, engine.ColorColorless}
+func allColors() []model.Color {
+	return []model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen, model.ColorColorless}
 }
 
 // fillHand puts cards into the hand of the player until it holds n.
-func fillHand(g *engine.Game, p engine.PlayerID, n int) {
+func fillHand(g *engine.Game, p model.PlayerID, n int) {
 	basics := []string{"Plains", "Island", "Swamp", "Mountain", "Forest"}
 	for i := 0; len(g.Hand(p)) < n; i++ {
 		engine.PutInHand(g, p, basics[i%len(basics)])
@@ -447,7 +447,7 @@ func fillHand(g *engine.Game, p engine.PlayerID, n int) {
 }
 
 // objectOptions returns the options that offer the objects, as the engine offers them to a choice of objects.
-func objectOptions(ids []engine.ObjectID) []engine.Option {
+func objectOptions(ids []model.ObjectID) []engine.Option {
 	options := make([]engine.Option, len(ids))
 	for i, id := range ids {
 		options[i] = engine.Option{Kind: engine.OptionKindObject, Object: id}
@@ -497,7 +497,7 @@ const (
 
 // newPlayerGame starts the turn of the player, in their precombat main phase, in a four-player game whose players choose with the chooser (nil is DefaultChooser) and whose
 // catalog holds the cards of package cards and the test's own: the player a test makes act is not always player 0.
-func newPlayerGame(t *testing.T, player engine.PlayerID, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
+func newPlayerGame(t *testing.T, player model.PlayerID, chooser engine.Chooser, own ...*model.OracleCard) *engine.Game {
 	t.Helper()
 
 	cfg := engine.Config{Chooser: chooser, Catalog: mustCatalog(t, own...)}
@@ -506,7 +506,7 @@ func newPlayerGame(t *testing.T, player engine.PlayerID, chooser engine.Chooser,
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
 	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, int(player)+1, engine.StepPrecombatMain)
+	mustPassUntil(t, g, int(player)+1, model.StepPrecombatMain)
 	if got := g.ActivePlayer(); got != player {
 		t.Fatalf("ActivePlayer() = %d, want %d", got, player)
 	}
@@ -527,7 +527,7 @@ func resolveStack(t *testing.T, g *engine.Game) {
 }
 
 // castWalker has player p cast the planeswalker from their hand with the mana and lets it resolve, and returns it.
-func castWalker(t *testing.T, g *engine.Game, p engine.PlayerID, name string, mana ...engine.Color) engine.ObjectID {
+func castWalker(t *testing.T, g *engine.Game, p model.PlayerID, name string, mana ...model.Color) model.ObjectID {
 	t.Helper()
 
 	mustCastWith(t, g, p, name, engine.CastChoices{}, mana...)
@@ -542,21 +542,21 @@ func castWalker(t *testing.T, g *engine.Game, p engine.PlayerID, name string, ma
 }
 
 // castTeferi has player p cast Teferi, Time Raveler with {1}{W}{U} and lets it resolve, and returns the planeswalker.
-func castTeferi(t *testing.T, g *engine.Game, p engine.PlayerID) engine.ObjectID {
+func castTeferi(t *testing.T, g *engine.Game, p model.PlayerID) model.ObjectID {
 	t.Helper()
 
-	return castWalker(t, g, p, teferi, engine.ColorColorless, engine.ColorWhite, engine.ColorBlue)
+	return castWalker(t, g, p, teferi, model.ColorColorless, model.ColorWhite, model.ColorBlue)
 }
 
 // putWalker puts the planeswalker under player p's control with the loyalty counters it would have entered with, as a test sets up a game in a given state.
-func putWalker(g *engine.Game, p engine.PlayerID, name string, loyalty int) engine.ObjectID {
+func putWalker(g *engine.Game, p model.PlayerID, name string, loyalty int) model.ObjectID {
 	id := engine.PutOntoBattlefield(g, p, name)
-	engine.PutCounters(g, id, engine.CounterKindLoyalty, loyalty)
+	engine.PutCounters(g, id, model.CounterKindLoyalty, loyalty)
 	return id
 }
 
 // offered returns the activations of the permanent that the actions of player p list, by the index of the ability.
-func offered(g *engine.Game, p engine.PlayerID, id engine.ObjectID) map[int]engine.Action {
+func offered(g *engine.Game, p model.PlayerID, id model.ObjectID) map[int]engine.Action {
 	actions := map[int]engine.Action{}
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
