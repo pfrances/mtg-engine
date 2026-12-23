@@ -19,7 +19,7 @@ type Checks struct {
 	// It costs a copy of the game and a few acts done again for each act.
 	Replay bool
 	// Cards has the game tell, as a card's ability creates them, of what a catalog can't check as it depends on the trigger event or the resolution:
-	// the effect of a triggering that doesn't fit it, a delayed triggered ability that isn't one (603.7), a rule about casting that can't be applied (601.3).
+	// the effect of a triggering that doesn't fit it, a delayed triggered ability that isn't one (603.7) or is one the engine can't play, a state trigger (603.8), a rule about casting that can't be applied (601.3).
 	// The last two are left out, checked or not, the rest of what creates them created all the same. It moves to the catalog with #114.
 	Cards bool
 	// Choices has the game tell of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.

@@ -69,6 +69,44 @@ func TestRule603_8_AStateTriggerWithoutItsStateIsRejected(t *testing.T) {
 	}
 }
 
+// TestRule603_8_AStateTriggerWithTargetsOrModesIsRejected checks 603.3c-d, 603.8: a card whose state trigger has a target or modes isn't one the engine plays,
+// as it would trigger again as long as none could be chosen for it.
+func TestRule603_8_AStateTriggerWithTargetsOrModesIsRejected(t *testing.T) {
+	t.Parallel()
+
+	always := model.State(func(model.View) bool { return true })
+	for name, effect := range map[string]model.Effect{
+		"a target": model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {}),
+		"modes":    model.Choose(1, 1, model.NewMode("Draw a card.", model.Do(nothing)), model.NewMode("Draw two cards.", model.Do(nothing))),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Permanent(model.CopiableValues{Name: "Tethered Griffin", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{
+				model.Whenever(always, effect),
+			}})
+
+			if err := card.Check(); err == nil {
+				t.Error("Check() = nil, want an error")
+			}
+		})
+	}
+}
+
+// TestRule603_8_AnAbilityThatTriggersOnAnyEventIsNoStateTrigger checks 603.8: an ability that triggers on an event, whichever it is, may have a target, as a state trigger may not.
+func TestRule603_8_AnAbilityThatTriggersOnAnyEventIsNoStateTrigger(t *testing.T) {
+	t.Parallel()
+
+	anyEvent := model.Each(func(model.View, model.Event) bool { return true })
+	card := model.Permanent(model.CopiableValues{Name: "Tethered Griffin", Types: model.NewTypeSet(model.CardTypeCreature), Abilities: []model.Ability{
+		model.Whenever(anyEvent, model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})),
+	}})
+
+	if err := card.Check(); err != nil {
+		t.Errorf("Check() = %v, want nil", err)
+	}
+}
+
 // TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences checks 603.2c, 510.2, 120.1: of the same combat damage,
 // each quantifier of what deals it and of what is dealt it, a player or a creature, makes its own occurrences: "a" one for each object or player it names,
 // "one or more" one for all of them.

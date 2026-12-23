@@ -3,6 +3,7 @@ package model
 import (
 	"errors"
 	"fmt"
+	"slices"
 )
 
 // Effect is what a spell or ability does as it resolves (608.2c, 609.1): the instructions of a spell ability (113.3a), or the effect of a triggered ability (113.3c),
@@ -38,6 +39,11 @@ func NotModal(targets ...TargetInstance) Announcement {
 
 // Number returns at least and at most how many modes are chosen, as the view sees it as they are; a mode counts each time it is chosen.
 func (a Announcement) Number(v View) (least, most int) { return a.least.in(v), a.most.in(v) }
+
+// choosesAsPut reports whether something is chosen for what is put on the stack: modes, or targets (603.3c-d).
+func (a Announcement) choosesAsPut() bool {
+	return a.Modal || slices.ContainsFunc(a.Modes, func(m AnnouncedMode) bool { return len(m.Targets) > 0 })
+}
 
 // TargetInstances returns the instances of the word "target" in the modes, by index into [Announcement.Modes], a mode chosen several times being as if it appeared as many times (700.2d).
 // Those of a single mode are the announcement's own, which the caller doesn't modify.

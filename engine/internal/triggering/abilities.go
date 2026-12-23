@@ -4,6 +4,7 @@ package triggering
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -235,6 +236,9 @@ func (ta *Abilities) CreateDelayed(g creating, source model.ObjectID, controller
 // checked or not; if the game checks cards (engine's Checks.Cards), it tells why one isn't.
 func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.TriggeredAbility) bool {
 	err := a.Check()
+	if err == nil && a.IsStateTrigger() {
+		err = errors.New("a state trigger, which the engine checks on objects' abilities alone") // 603.8
+	}
 	if err != nil && g.ChecksCards() {
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
 	}
