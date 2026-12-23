@@ -769,6 +769,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Explore": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Exsanguinate": {
 		"commander": "legal",
 		"legacy": "legal",

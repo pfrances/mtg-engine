@@ -126,6 +126,38 @@ func TestRule613_11_TheAdditionalLandIsOfWhoeverControlsAzusa(t *testing.T) {
 	}
 }
 
+// TestRule611_2_ExploreAllowsOneMoreLandUntilTheTurnEnds checks 305.2, 611.2a, 611.2c: each Explore that resolves, "You may play an additional land this turn", adds one land
+// for the turn, after the one already played too, and none of it is left on its controller's next turn.
+func TestRule611_2_ExploreAllowsOneMoreLandUntilTheTurnEnds(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	if err := playLands(g, 0, 1); err != nil {
+		t.Fatalf("playLands(0, 1) returned unexpected error: %v", err)
+	}
+	if offered, err := tryOneMoreLand(g, 0); offered || !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+		t.Errorf("one more Forest for player 0: offered %t, PlayLand error %v, want not offered, %v", offered, err, engine.ErrLandAlreadyPlayed)
+	}
+	for range 2 {
+		mustCastWithManaInPool(t, g, 0, "Explore", model.ColorGreen, model.ColorGreen)
+		passAll(g)
+	}
+
+	if err := playLands(g, 0, 2); err != nil {
+		t.Fatalf("playLands(0, 2) returned unexpected error: %v", err)
+	}
+	if offered, err := tryOneMoreLand(g, 0); offered || !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+		t.Errorf("one more Forest for player 0: offered %t, PlayLand error %v, want not offered, %v", offered, err, engine.ErrLandAlreadyPlayed)
+	}
+	mustPassUntil(t, g, 5, model.StepPrecombatMain)
+	if err := playLands(g, 0, 1); err != nil {
+		t.Fatalf("playLands(0, 1) returned unexpected error: %v", err)
+	}
+	if offered, err := tryOneMoreLand(g, 0); offered || !errors.Is(err, engine.ErrLandAlreadyPlayed) {
+		t.Errorf("one more Forest for player 0: offered %t, PlayLand error %v, want not offered, %v", offered, err, engine.ErrLandAlreadyPlayed)
+	}
+}
+
 // playLands puts n Forests in the player's hand and has them play them, each offered by [engine.Game.Actions] before it is played (116.2a):
 // it returns why the first one that wasn't offered, or was refused, wasn't played.
 func playLands(g *engine.Game, p model.PlayerID, n int) error {

@@ -26,6 +26,7 @@ func All() []*model.OracleCard {
 		supernaturalStamina(),
 		exploration(),
 		azusaLostButSeeking(),
+		explore(),
 	}
 }
 
@@ -220,6 +221,21 @@ func azusaLostButSeeking() *model.OracleCard {
 		Oracle:     "You may play two additional lands on each of your turns.",
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 2}}}}},
+		},
+	})
+}
+
+func explore() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Explore",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "You may play an additional land this turn.\nDraw a card.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}})
+				ctx.Draw(1, ctx.You())
+			})},
 		},
 	})
 }

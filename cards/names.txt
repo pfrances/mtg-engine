@@ -75,6 +75,7 @@ Evacuation
 Evolution Sage
 Experimental Augury
 Exploration
+Explore
 Exsanguinate
 Ezuri, Stalker of Spheres
 Far // Away
