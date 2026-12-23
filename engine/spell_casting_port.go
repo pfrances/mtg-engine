@@ -93,12 +93,12 @@ func (g *spellCastingPort) ChooseForm(p model.PlayerID, begin []candidate, resol
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 
-func (g *spellCastingPort) Announce(id model.ObjectID, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), id, ability, x, modes, targets, p)
+func (g *spellCastingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
+	return targeting.Announce((*targetingPort)(g), id, as, ability, x, modes, targets, p)
 }
 
-func (g *spellCastingPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options {
-	return targeting.Options((*targetingPort)(g), a, source, you, x)
+func (g *spellCastingPort) SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options {
+	return targeting.Options((*targetingPort)(g), a, source, as, you, x)
 }
 
 func (g *spellCastingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }

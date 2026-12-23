@@ -63,12 +63,12 @@ func (g *activationPort) Move(m objects.ZoneChange) model.LeftZone {
 }
 
 func (g *activationPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options {
-	return targeting.Options((*targetingPort)(g), a, source, you, x)
+	return targeting.Options((*targetingPort)(g), a, source, layers.ObjectState{}, you, x)
 }
 
 func (g *activationPort) Label(id model.ObjectID) string { return label((*Game)(g), id) }
 func (g *activationPort) Announce(source model.ObjectID, a *cardtext.ActivatedDef, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
-	return targeting.Announce((*targetingPort)(g), source, a, x, modes, targets, p)
+	return targeting.Announce((*targetingPort)(g), source, layers.ObjectState{}, a, x, modes, targets, p)
 }
 
 func (g *activationPort) CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {

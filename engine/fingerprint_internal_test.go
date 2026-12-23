@@ -50,7 +50,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Static":               "Effect Zones CharacteristicDefining",
 	"model.Continuous":           "Objects Mods Rules -Replacements",
 	"model.SpellAbility":         "Effect",
-	"model.ParameterizedKeyword": "Keyword N From",
+	"model.ParameterizedKeyword": "Keyword N From Quality",
 	"model.Effect":               "announcement -resolve -reflexive -err",
 	"model.Announcement":         "Modal MoreThanOnce Modes least most",
 	"model.count":                "fixed -of", // as Number: see writtenWhen

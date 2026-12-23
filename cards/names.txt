@@ -16,6 +16,7 @@ Bedrock Tortoise
 Berserk
 Biotransference
 Birds of Paradise
+Black Knight
 Blighted Agent
 Bloated Contaminator
 Bloodbraid Elf
@@ -110,6 +111,7 @@ Harmonious Grovestrider
 Heartless Act
 Heroic Intervention
 Hill Giant
+Holy Mantle
 Hope Charm
 Hostage Taker
 Hullbreaker Horror
@@ -152,6 +154,7 @@ Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
 Midgar, City of Mako
+Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutual Destruction

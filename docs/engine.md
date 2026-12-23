@@ -26,9 +26,9 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine` is the public API. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `attaching.EnchantMatcher`), which its one port in `engine` implements.
+`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` aliases the types its public API shows and re-exports the errors. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `targeting.Sight`), which its one port in `engine` implements.
 
-- `attaching` (301.5, 303.4, 701.3, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
+- `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7, 701.15): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
@@ -44,7 +44,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.4a, 119): imports `model` alone.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `choosing`, `layers`, `objects`.
-- `targeting` (115, 601.2b-c, 603.3c-d, 702.11, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
+- `targeting` (115, 601.2b-c, 603.3c-d, 702.11, 702.16b, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `TriggeredAbility`.
 - `turn` (117, 500-514): imports `model` alone.
 - `zonechange` (111, 400.7, 608.2h, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.

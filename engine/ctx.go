@@ -26,9 +26,11 @@ type view struct {
 	paid   []model.ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
 	table []layers.Row
-	// entering is, while the replacement effects apply to an event about a permanent that isn't on the battlefield yet, that permanent as it would exist there (614.12),
-	// which the view reads it as; nil otherwise.
-	entering *layers.Row
+	// asIf is an object as it would exist, which the view reads it as: a permanent that would enter the battlefield, while the replacement effects apply to an event
+	// about it, or an attachment as the attaching reads it (614.12); nil otherwise.
+	// It is also the card a player casts as the spell it would be, as its targets are chosen (601.3e).
+	// Its characteristics, if nil, are those of its state, computed as they are first read.
+	asIf *layers.Row
 }
 
 var _ model.View = (*view)(nil)
@@ -41,6 +43,25 @@ func (g *Game) view(source model.ObjectID, you model.PlayerID) *view {
 // viewValue is [Game.view] as a value, for what holds the view within itself or in a local, so that it needn't go to the heap.
 func (g *Game) viewValue(source model.ObjectID, you model.PlayerID) view {
 	return view{g: g, source: source, you: you}
+}
+
+// viewAs returns the game as the source sees it for the player with the value of X, reading the source in the state st.
+// For the zero state, it reads the source as it is.
+func (g *Game) viewAs(source model.ObjectID, st layers.ObjectState, you model.PlayerID, x int) *view {
+	if st.Zone == 0 { // the source is read as it is
+		v := g.view(source, you)
+		v.x = x
+		return v
+	}
+	v := &struct {
+		view
+
+		row layers.Row // within the view's own allocation
+	}{view: g.viewValue(source, you)}
+	v.x = x
+	v.row = layers.Row{ID: source, State: st}
+	v.asIf = &v.row
+	return &v.view
 }
 
 // viewOfTable returns the game as the source sees it for the player while the layers apply to the table ([view.table]), in the view given, one this returned before,
@@ -102,8 +123,8 @@ func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
 		c := v.g.characteristicsIn(attachment, v.g.layers.OwnState((*layersPort)(v.g), attachment))
 		a = &layers.Row{ID: attachment, State: v.g.layers.OwnState((*layersPort)(v.g), attachment), Characteristics: &c}
 	}
-	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table}
-	return attaching.CanBeAttachedAs((*attachingView)(as), a.Characteristics, on.Characteristics.Types, to)
+	as := &view{g: v.g, source: attachment, you: a.State.Controller, table: v.table, asIf: a}
+	return attaching.CanBeAttachedAs((*attachingView)(as), attachment, a.Characteristics, on.Characteristics, to)
 }
 
 func (v *view) Graveyard(p model.PlayerID, f model.ObjectFilter) []model.ObjectID {
@@ -132,13 +153,27 @@ func (v *view) Object(id model.ObjectID) model.Object {
 	if !v.g.objects.Known(id) {
 		return model.Object{}
 	}
-	if v.entering != nil && v.entering.ID == id {
-		return v.g.objects.ObjectIn(id, v.entering.Characteristics, v.entering.State)
+	if v.asIf != nil && v.asIf.ID == id {
+		if v.asIf.Characteristics == nil {
+			c := v.g.characteristicsIn(id, v.asIf.State)
+			v.asIf.Characteristics = &c
+		}
+		if v.x > 0 { // only the view of a spell being cast reads its source with an X announced
+			return v.spellBeingCast()
+		}
+		return v.g.objects.ObjectIn(id, v.asIf.Characteristics, v.asIf.State)
 	}
 	if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
 		return v.g.objects.ObjectIn(id, v.table[i].Characteristics, v.table[i].State) // the row in the state it is computed in
 	}
 	return v.g.objectOf(id)
+}
+
+// spellBeingCast returns the card a player casts as the spell it would be, with the value of X they announced for it (601.2b), which its mana value counts (202.3e).
+func (v *view) spellBeingCast() model.Object {
+	o := v.g.objects.ObjectIn(v.asIf.ID, v.asIf.Characteristics, v.asIf.State)
+	o.X = v.x
+	return o
 }
 
 // objectOf returns the object as a card sees it, with the characteristics it has.

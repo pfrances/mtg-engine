@@ -49,11 +49,11 @@ func (g *replacementPort) APNAPRank(active, p model.PlayerID) int {
 }
 
 func (g *replacementPort) View(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View {
-	return &view{g: (*Game)(g), source: source, you: you, entering: entering}
+	return &view{g: (*Game)(g), source: source, you: you, asIf: entering}
 }
 
 func (g *replacementPort) Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing {
-	return &applying{g: (*Game)(g), source: source, you: you, entering: entering, affected: affected}
+	return &applying{g: (*Game)(g), source: source, you: you, asIf: entering, affected: affected}
 }
 
 func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }

@@ -1,5 +1,5 @@
 // Package targeting has the modes and targets of a spell or ability chosen as it is put on the stack (601.2b-c, 602.2b, 603.3c-d), among those that are legal (115.1),
-// and tells which are (115, 702.11, 702.18). It keeps nothing: the choices are those of the object on the stack.
+// and tells which are (115, 702.11, 702.16b, 702.18). It keeps nothing: the choices are those of the object on the stack.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package targeting
 
@@ -34,14 +34,14 @@ type Sight interface {
 
 // sighting is what having a source and its controller see the game asks, with the value of X.
 type sighting interface {
-	Sight(source model.ObjectID, you model.PlayerID, x int) Sight
+	// Sight reads the source in the state as, the spell it is cast as (601.2a, 601.3e), or as it is for the zero state.
+	Sight(source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Sight
 }
 
-// permanentShielding is what telling whether a permanent can be the target of a spell or ability asks (702.11b, 702.11d, 702.18a).
+// permanentShielding is what telling whether a permanent can be the target of a spell or ability asks (702.11b, 702.11d, 702.16b, 702.18a).
 type permanentShielding interface {
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
-	Object(id model.ObjectID) model.Object // the spell, or the source of the ability, as cards see it
 }
 
 // playerShielding is what telling whether a player can be the target of a spell or ability asks (702.11c, 702.18a).
@@ -143,9 +143,9 @@ type choicesSetting interface {
 
 // Announce returns the modes of the spell the player casts or the ability they activate, as it keeps them, or why they or the targets chosen aren't legal (601.2b-c),
 // with x the value announced for X. They are the modes given, or the only one of what isn't modal, for which none is given.
-// The source is the card cast, or the source of the ability, and the ability is cardtext.NoAbility for a spell whose card has no spell ability.
-func Announce(g announcing, source model.ObjectID, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
-	v := g.Sight(source, p, x)
+// The source is the card cast, read in the state it is cast in, as, or the source of the ability, and the ability is cardtext.NoAbility for a spell whose card has no spell ability.
+func Announce(g announcing, source model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) {
+	v := g.Sight(source, as, p, x)
 	announcement := ability.Announcement(nil)
 	if !announcement.Modal && len(modes) == 0 {
 		modes = []int{0}
@@ -205,12 +205,12 @@ func IsLegalTarget(g fitting, instance model.TargetInstance, t model.Target, v S
 }
 
 // fits reports whether the target fits the spec of a spell or ability (115.1), as its source and controller see it,
-// and isn't a permanent or a player that can't be its target: one with shroud (702.18a), or with hexproof, a permanent when an opponent of its controller controls the spell or ability (702.11b),
+// and isn't a permanent or a player that can't be its target: one with shroud (702.18a) or protection from the source (702.16b), or with hexproof, a permanent when an opponent of its controller controls the spell or ability (702.11b),
 // or a player when an opponent of theirs does (702.11c).
 func fits(g fitting, spec *model.TargetSpec, t model.Target, v Sight) bool {
 	switch spec.Kind {
 	case model.TargetKindPermanent:
-		return g.IsPermanent(t.Object) && v.Matches(&spec.Filter, t.Object) && canBeTargetedBy(g, t.Object, v.Cards().Source(), v.Cards().You())
+		return g.IsPermanent(t.Object) && v.Matches(&spec.Filter, t.Object) && canBeTargetedBy(g, t.Object, v)
 	case model.TargetKindPlayer:
 		return t.Object == 0 && g.InGame(t.Player) && spec.Player.Matches(v.Cards(), t.Player) && playerCanBeTargetedBy(g, t.Player, v.Cards().You())
 	case model.TargetKindSpell:
@@ -224,17 +224,19 @@ func fits(g fitting, spec *model.TargetSpec, t model.Target, v Sight) bool {
 	}
 }
 
-// canBeTargetedBy reports whether the permanent can be the target of the spell, or the ability of the source, that player you controls:
-// not if it has shroud (702.18a), nor if an opponent of you controls it and it has hexproof (702.11b), or hexproof from a color the spell or source is (702.11d).
-func canBeTargetedBy(g permanentShielding, id, source model.ObjectID, you model.PlayerID) bool {
+// canBeTargetedBy reports whether the permanent can be the target of the spell or ability whose source and controller see the game:
+// not if it has shroud (702.18a) or protection from the source (702.16b), nor if an opponent of the controller controls it and it has hexproof (702.11b),
+// or hexproof from a color the spell or source is (702.11d).
+func canBeTargetedBy(g permanentShielding, id model.ObjectID, v Sight) bool {
 	c := g.Characteristics(id)
+	source, you := v.Cards().Source(), v.Cards().You()
 	switch {
-	case c.Keywords.Has(model.KeywordShroud):
+	case c.Keywords.Has(model.KeywordShroud) || c.ProtectedFrom(source, v):
 		return false
 	case g.Controller(id) == you:
 		return true
 	}
-	return !c.Keywords.Has(model.KeywordHexproof) && !c.HexproofFrom(g.Object(source).Colors()) // 105.2
+	return !c.Keywords.Has(model.KeywordHexproof) && !c.HexproofFrom(v.Cards().Object(source).Colors()) // 105.2
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),
@@ -254,9 +256,10 @@ func AnnounceAsPut(g announcingAsPut, id model.ObjectID, a model.Announcement, p
 	return ok
 }
 
-// Options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source and you, its controller, see it with the value of X (601.2b-c, 602.2b).
-func Options(g offering, a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choosing.Options {
-	return optionsFor(g, a, g.Sight(source, you, x), 0)
+// Options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source, read in the state as ([Announce]), and you, its controller,
+// see it with the value of X (601.2b-c, 602.2b).
+func Options(g offering, a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choosing.Options {
+	return optionsFor(g, a, g.Sight(source, as, you, x), 0)
 }
 
 // optionsFor returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.

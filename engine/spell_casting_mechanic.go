@@ -61,7 +61,8 @@ type beginning interface {
 // proposing is what matching the choices a player makes with a spell they may cast, and checking them, asks (601.2a-e).
 type proposing interface {
 	beginning
-	Announce(id model.ObjectID, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error) // the modes as kept
+	// AnnounceSpell checks the modes and targets of the card as the spell in the state (601.2b-c), and returns the modes as kept.
+	AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, p model.PlayerID) ([]int, error)
 }
 
 // costDetermining is what determining the total cost of a spell asks (601.2f, 118.9, 903.8).
@@ -236,7 +237,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		}
 		return candidate{}, CastChoices{}, orNoPermission(err)
 	}
-	modes, e := g.Announce(cc.id, targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, cc.p)
+	modes, e := g.AnnounceSpell(cc.id, g.CastState(cc.id, cc.p, way), targetingIn(g.CastAs(cc, way)), choices.X, choices.Modes, choices.Targets, cc.p)
 	if e != nil {
 		return candidate{}, CastChoices{}, e
 	}
@@ -374,8 +375,9 @@ type castListing interface {
 	IsAbility(id model.ObjectID) bool
 	CastAs(cc *castCtx, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
 	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
-	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options // the modes and their legal targets
-	Nameable(p model.PlayerID, source model.ObjectID, cost Cost) []model.ObjectID           // for the additional cost of a spell (118.8)
+	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options // the modes and their legal targets
+	Nameable(p model.PlayerID, source model.ObjectID, cost Cost) []model.ObjectID                                       // for the additional cost of a spell (118.8)
 }
 
 // castOptions is [Game.CastOptions].
@@ -384,7 +386,7 @@ func (*spellCasting) castOptions(g castListing, p model.PlayerID, id model.Objec
 		return Options{}
 	}
 	ability := targetingIn(g.CastAs(&castCtx{p: p, id: id}, choices.Way))
-	o := g.Options(ability.Announcement(nil), id, p, choices.X)
+	o := g.SpellOptions(ability.Announcement(nil), id, g.CastState(id, p, choices.Way), p, choices.X)
 	o.Paid = g.Nameable(p, id, g.Copiable(id, choices.Way.Form).Additional)
 	return o
 }
@@ -396,7 +398,7 @@ func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
 	ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay
 	Choose(c Choice) []Option
-	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options
+	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options
 	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, ok bool)
 	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost Cost, resolving model.ObjectID) []model.ObjectID
 }, cc *castCtx, begin []candidate, resolving model.ObjectID,
@@ -417,7 +419,7 @@ func (c *spellCasting) chooseCasting(g interface {
 		}
 	}
 	announcement := targetingIn(g.CastAs(cc, choices.Way)).Announcement(nil)
-	options := g.Options(announcement, id, p, 0)
+	options := g.SpellOptions(announcement, id, g.CastState(id, p, choices.Way), p, 0)
 	modes, targets, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
 		return CastChoices{}, false
