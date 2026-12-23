@@ -87,6 +87,11 @@ type untapAndDraw interface {
 	Draw(p model.PlayerID)                // 504.1
 }
 
+// mainPhaseActs are the turn-based actions of the precombat main phase (703.4).
+type mainPhaseActs interface {
+	AddLoreCounters(p model.PlayerID) // 505.4
+}
+
 // combatActs are the turn-based actions of the combat phase (703.4).
 type combatActs interface {
 	BeginAttackDeclaration() // 508.1
@@ -121,6 +126,7 @@ type stepGame interface {
 	stepEnding
 	turnOpening
 	untapAndDraw
+	mainPhaseActs
 	combatActs
 	cleanupActs
 }
@@ -315,6 +321,7 @@ func (t *Turn) beginTurn(g interface {
 // turnBasedActions performs the turn-based actions of the step as it begins (703.4).
 func (t *Turn) turnBasedActions(g interface {
 	untapAndDraw
+	mainPhaseActs
 	combatActs
 	cleanupActs
 }, s model.Step) {
@@ -325,6 +332,8 @@ func (t *Turn) turnBasedActions(g interface {
 		g.Untap(t.active)               // 502.3
 	case model.StepDraw:
 		g.Draw(t.active) // 504.1
+	case model.StepPrecombatMain:
+		g.AddLoreCounters(t.active) // 505.4
 	case model.StepDeclareAttackers:
 		g.BeginAttackDeclaration() // 508.1
 	case model.StepDeclareBlockers:
@@ -339,7 +348,7 @@ func (t *Turn) turnBasedActions(g interface {
 		g.RemoveDamage()
 		g.Cleanup(t.active, t.number)
 		g.EndSimultaneous()
-	case model.StepUpkeep, model.StepPrecombatMain, model.StepBeginningOfCombat, model.StepEndOfCombat, model.StepPostcombatMain, model.StepEnd:
+	case model.StepUpkeep, model.StepBeginningOfCombat, model.StepEndOfCombat, model.StepPostcombatMain, model.StepEnd:
 		// none the engine performs
 	}
 }

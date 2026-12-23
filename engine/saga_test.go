@@ -13,6 +13,7 @@ import (
 const (
 	benalia = "History of Benalia"
 	knight  = "Knight Token"
+	choco   = "Summon: Choco/Mog"
 )
 
 // TestRule715_3a_ASagaEntersWithALoreCounterAndItsFirstChapterTriggers checks 715.3a, 715.2b, 122.6: History of Benalia enters with one lore counter,
@@ -81,6 +82,55 @@ func TestASagaSetUpByAStartTriggersNothing(t *testing.T) {
 	}
 }
 
+// TestRule715_3c_ThePrecombatMainPhaseAddsALoreCounterToTheActivePlayersSagas checks 715.3c, 505.4: as player 0's precombat main phase begins, History of Benalia
+// that player 0 controls gets a lore counter, which puts chapter II on the stack, and player 1's gets none. No counter is put in the postcombat main phase (505.1a).
+func TestRule715_3c_ThePrecombatMainPhaseAddsALoreCounterToTheActivePlayersSagas(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(benalia, 0, 1), withLore(benalia, 1, 2)))
+
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+
+	if got0, got1 := mustLore(t, g, 0, benalia), mustLore(t, g, 1, benalia); got0 != 2 || got1 != 2 || len(g.Stack()) != 1 {
+		t.Fatalf("lore counters of each player's Saga, len(Stack()) = %d, %d, %d, want 2, 2, 1", got0, got1, len(g.Stack()))
+	}
+	resolveStack(t, g)
+	mustPassUntil(t, g, 3, model.StepPostcombatMain)
+	if got := mustLore(t, g, 0, benalia); got != 2 {
+		t.Errorf("lore counters in the postcombat main phase = %d, want 2", got)
+	}
+}
+
+// TestRule505_4_TheLoreCountersOfTheTurnBasedActionArePutThroughReplacements checks 505.4, 715.2b, 614.1a: with Vorinclex, Monstrous Raider, the turn-based action
+// takes History of Benalia from one lore counter to three, and chapters II and III both trigger.
+func TestRule505_4_TheLoreCountersOfTheTurnBasedActionArePutThroughReplacements(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(benalia, 0, 1), engine.Permanent{Card: vorinclex}))
+
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("len(Stack()) = %d, want 2: chapters II and III", got)
+	}
+}
+
+// TestRule715_3c_ASagaWithoutChapterAbilitiesGetsNoLoreCounter checks 715.3c: Turn to Frog leaves Summon: Choco/Mog a Saga with no abilities, which gets no lore counter.
+func TestRule715_3c_ASagaWithoutChapterAbilitiesGetsNoLoreCounter(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, sagaInUpkeep(withLore(choco, 0, 1)))
+	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(saga))}, model.ColorBlue, model.ColorColorless)
+	passAll(g)
+
+	mustPassUntil(t, g, 3, model.StepPrecombatMain)
+
+	if got := g.Counters(saga, model.CounterKindLore); got != 1 || len(g.Stack()) != 0 {
+		t.Errorf("lore counters, len(Stack()) = %d, %d, want 1, 0", got, len(g.Stack()))
+	}
+}
+
 // sagaStart is a game in player 0's precombat main phase with the permanents on the battlefield, every player having cards to draw.
 func sagaStart(permanents ...engine.Permanent) engine.Start {
 	islands := []string{"Island", "Island", "Island"}
@@ -113,4 +163,27 @@ func mustCastBenalia(t *testing.T, g *engine.Game) model.ObjectID {
 // count returns how many permanents of player 0 have the name.
 func count(g *engine.Game, name string) int {
 	return len(slices.DeleteFunc(permanentNames(g, 0), func(n string) bool { return n != name }))
+}
+
+// mustLore returns how many lore counters the Saga of player p of the name has.
+func mustLore(t *testing.T, g *engine.Game, p model.PlayerID, name string) int {
+	t.Helper()
+
+	id, ok := hasCardNamed(g, g.Permanents(p), name)
+	if !ok {
+		t.Fatalf("Permanents(%d) = %q, want %s", p, permanentNames(g, p), name)
+	}
+	return g.Counters(id, model.CounterKindLore)
+}
+
+// sagaInUpkeep is [sagaStart] in player 0's upkeep, so that their precombat main phase comes next.
+func sagaInUpkeep(permanents ...engine.Permanent) engine.Start {
+	s := sagaStart(permanents...)
+	s.Step = model.StepUpkeep
+	return s
+}
+
+// withLore is the Saga on the battlefield with n lore counters, under player p's control.
+func withLore(name string, p model.PlayerID, n int) engine.Permanent {
+	return engine.Permanent{Card: name, Owner: p, EnteredUnder: p, Counters: model.CountersOf(model.CounterKindLore, n)}
 }

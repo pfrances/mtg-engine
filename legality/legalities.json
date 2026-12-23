@@ -2409,6 +2409,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Summon: Choco/Mog": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Supernatural Stamina": {
 		"commander": "legal",
 		"legacy": "legal",

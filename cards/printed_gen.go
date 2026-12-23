@@ -249,6 +249,7 @@ func generatedNames() []string {
 		"Steady Progress",
 		"Stop Cold",
 		"Stroke of Genius",
+		"Summon: Choco/Mog",
 		"Supernatural Stamina",
 		"Suppression Field",
 		"Susan Foreman",
@@ -2222,6 +2223,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target player draws X cards."}, true
+	case "Summon: Choco/Mog":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Summon: Choco/Mog",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Saga", "Bird", "Moogle"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn."}, true
 	case "Supernatural Stamina":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Supernatural Stamina",
@@ -4379,6 +4389,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Stroke of Genius"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Summon: Choco/Mog":
+		return printed{
+			Name: "Summon: Choco/Mog", Layout: "saga",
+			Faces:         []string{"Summon: Choco/Mog"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Supernatural Stamina":
 		return printed{

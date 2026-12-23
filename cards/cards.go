@@ -74,6 +74,7 @@ func All() []*model.OracleCard {
 		eerieInterference(), twinflameTyrant(),
 		shieldmatesBlessing(),
 		historyOfBenalia(),
+		summonChocoMog(),
 		plains(),
 		island(),
 		swamp(),

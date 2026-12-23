@@ -85,6 +85,7 @@ func All() []*model.OracleCard {
 		tetheredGriffin(),
 		brokersConfluence(),
 		historyOfBenalia(),
+		summonChocoMog(),
 		vorinclexMonstrousRaider(),
 	}
 }
@@ -1274,6 +1275,30 @@ func vorinclexMonstrousRaider() *model.OracleCard {
 				func(v model.View, e model.ProposedCounters) bool { return e.Putter == v.You() }, func(n int) int { return n * 2 }),
 			counterDoubling("If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
 				func(v model.View, e model.ProposedCounters) bool { return model.AnOpponent().Matches(v, e.Putter) }, func(n int) int { return n / 2 }),
+		},
+	})
+}
+
+func summonChocoMog() *model.OracleCard {
+	stampede := model.Do(func(ctx model.Ctx) {
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}},
+		})
+	})
+	return model.Permanent(model.CopiableValues{
+		Name:      "Summon: Choco/Mog",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+		Subtypes:  model.ListOf(model.SubtypeSaga, "Bird", "Moogle"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn.",
+		Abilities: []model.Ability{
+			model.Chapter(1, stampede).Paragraph(2),
+			model.Chapter(2, stampede).Paragraph(2),
+			model.Chapter(3, stampede).Paragraph(2),
+			model.Chapter(4, stampede).Paragraph(2),
 		},
 	})
 }

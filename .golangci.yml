@@ -464,6 +464,16 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/phasing$
+        "sagas mechanic":
+          files:
+            - "${base-path}/engine/internal/sagas/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/sagas$
         "turn mechanic":
           files:
             - "${base-path}/engine/internal/turn/**"

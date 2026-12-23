@@ -26,7 +26,7 @@ func TestReconstructedThopterIsUnearthed(t *testing.T) {
 	if o, _ := g.Object(thopter); g.Name(thopter) != "Reconstructed Thopter" || !o.Keywords.Has(model.KeywordHaste) || !o.Keywords.Has(model.KeywordFlying) {
 		t.Errorf("permanent %q with keywords %v, want the Thopter with flying and haste", g.Name(thopter), o.Keywords)
 	}
-	mustPassToEndStep(t, g, 3)
+	mustPassTo(t, g, 3, model.StepEnd)
 	mustResolveStack(t, g)
 
 	if got := names(g, g.Exile()); len(got) != 1 || got[0] != "Reconstructed Thopter" {
