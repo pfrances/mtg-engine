@@ -65,8 +65,12 @@ func checkEmblemAbility(a Ability) error {
 			return err
 		}
 		return a.checkCasting()
-	case ManaAbility, ActivatedAbility, SpellAbility, ParameterizedKeyword, nil:
-		// TODO(#464): an emblem's activated abilities, as that of Karn, Living Legacy's −7 (113.6p, 114.4).
+	case ActivatedAbility:
+		if a.Loyalty || a.Cost.DiscardSelf || a.Cost.actsOnItsPermanent() {
+			return errors.New("an activated ability whose cost only a permanent or a card can pay, while an emblem is neither") // 114.5
+		}
+		return checkAbility(a, NewZoneSet(ZoneCommand))
+	case ManaAbility, SpellAbility, ParameterizedKeyword, nil:
 	}
 	return fmt.Errorf("an ability of type %T, which the engine plays on no emblem", a)
 }
