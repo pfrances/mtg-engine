@@ -497,9 +497,8 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 }
 
 func (r *resolution) Search(p model.PlayerID, f model.ObjectFilter) (found model.ObjectID, ok bool) {
-	p, ok = r.whoChooses(p)
-	if !ok {
-		return 0, false
+	if !r.g.players.InGame(p) {
+		return 0, false // their library left the game with them (800.4a)
 	}
 	found = libraries.Search((*librariesPort)(r.g), p, f, r.object)
 	return found, found != 0
