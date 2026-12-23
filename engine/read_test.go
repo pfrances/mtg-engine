@@ -375,8 +375,8 @@ func TestObjectReadsACommanderInEveryZone(t *testing.T) {
 	for _, c := range atraxaCost() {
 		engine.AddMana(g, 0, c)
 	}
-	if err := g.CastCommander(0, atraxaID, engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(0, Atraxa) returned unexpected error: %v", err)
+	if err := g.CastSpell(0, atraxaID, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Atraxa) returned unexpected error: %v", err)
 	}
 	if o := mustObject(t, g, lastIn(g.Stack())); !o.Commander || o.Kind != model.ObjectKindSpell {
 		t.Errorf("Object(the Atraxa spell) commander %t, kind %v, want a commander spell", o.Commander, o.Kind)

@@ -133,18 +133,8 @@ func (g *Game) Commanders(p model.PlayerID) []model.CardID {
 	return commanders
 }
 
-// ErrNotInCommandZone is returned when a player casts from the command zone an object that isn't a commander of theirs there (903.8).
-var ErrNotInCommandZone = errors.New("commander not in the command zone")
-
 // commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
 const commanderTax = 2
-
-// CastCommander has the player cast their commander from the command zone (903.8, 601.2) with the choices they make for it, as [Game.CastSpell] does,
-// paying its mana cost, with the value announced for X, plus the commander tax.
-func (g *Game) CastCommander(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
-	choices = choices.clone()
-	return g.act(func(g *Game) error { return g.castRules.castCommander((*castRulesPort)(g), p, id, choices) })
-}
 
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.

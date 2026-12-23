@@ -445,8 +445,8 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	commander := engine.PutCommanderInCommandZone(g, 0, model.Permanent(model.CopiableValues{
 		Name: "Commander", Types: model.NewTypeSet(model.CardTypeCreature), Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Power: 1, Toughness: 1,
 	}))
-	if err := g.CastCommander(0, commander, engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander() returned unexpected error: %v", err)
+	if err := g.CastSpell(0, commander, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
 	mustAnswer(t, g, 1)
 	passAll(g)
@@ -457,8 +457,8 @@ func TestRule903_8_CastWhoseTriggerIsWaitedForCounts(t *testing.T) {
 	passRound(g)
 
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastCommander() without mana for the tax: error = %v, want %v", err, engine.ErrNotEnoughMana)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell() without mana for the tax: error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 }
 

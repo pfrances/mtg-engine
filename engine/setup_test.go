@@ -104,8 +104,8 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	clone := g.Clone()
 	want := clone.Fingerprint()
 
-	if err := g.CastCommander(0, first, engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander() returned unexpected error: %v", err)
+	if err := g.CastSpell(0, first, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell() returned unexpected error: %v", err)
 	}
 	engine.ReturnFromExile(g, g.Exile()[0])
 	engine.ReturnToHand(g, g.Graveyard(0)[0])

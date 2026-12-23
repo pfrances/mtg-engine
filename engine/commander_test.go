@@ -64,8 +64,8 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	g := mustNewCommanderGameInMainPhase(t)
 	addManaToPlayer0(g, atraxaCost()...)
 
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(0) returned unexpected error: %v", err)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0) returned unexpected error: %v", err)
 	}
 
 	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
@@ -85,8 +85,8 @@ func TestRule903_8_CommanderIsCastFromTheCommandZone(t *testing.T) {
 	}
 }
 
-// TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt checks 903.8: a player casts from the command zone only a commander of theirs that is there,
-// so not one already on the stack, nor another player's, and nothing in a game where they have no commander.
+// TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt checks 903.8, 601.3: the rules permit a player to cast from the command zone only a commander they own that is there,
+// so not one already on the stack, nor another player's.
 func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	t.Parallel()
 
@@ -94,20 +94,14 @@ func TestRule903_8_OnlyACommanderInTheCommandZoneIsCastFromIt(t *testing.T) {
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, atraxaCost()...)
 	commander := g.CommandZone(0)[0]
-	if err := g.CastCommander(0, commander, engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(0, Atraxa) returned unexpected error: %v", err)
+	if err := g.CastSpell(0, commander, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Atraxa) returned unexpected error: %v", err)
 	}
-	if err := g.CastCommander(0, commander, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0, Atraxa) with the commander on the stack error = %v, want %v", err, engine.ErrNotInCommandZone)
+	if err := g.CastSpell(0, commander, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(0, Atraxa) with the commander on the stack error = %v, want %v", err, engine.ErrNoPermission)
 	}
-	if err := g.CastCommander(0, g.CommandZone(1)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0, player 1's commander) error = %v, want %v", err, engine.ErrNotInCommandZone)
-	}
-
-	noCommander := mustNewGameInMainPhase(t)
-	island := inHand(t, noCommander, 0, "Island")
-	if err := noCommander.CastCommander(0, island, engine.CastChoices{}); !errors.Is(err, engine.ErrNotInCommandZone) {
-		t.Errorf("CastCommander(0, Island) in a game without commanders error = %v, want %v", err, engine.ErrNotInCommandZone)
+	if err := g.CastSpell(0, g.CommandZone(1)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(0, player 1's commander) error = %v, want %v", err, engine.ErrNoPermission)
 	}
 }
 
@@ -119,8 +113,8 @@ func TestRule302_1_ACreatureCommanderIsCastOnlyWhenTheStackIsEmpty(t *testing.T)
 	g := mustNewCommanderGameInMainPhase(t)
 	mustCastWith(t, g, 0, "Opt", engine.CastChoices{}, model.ColorBlue)
 	addManaToPlayer0(g, atraxaCost()...)
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
-		t.Errorf("CastCommander(0, Atraxa) with Opt on the stack error = %v, want %v", err, engine.ErrCantCastNow)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrCantCastNow) {
+		t.Errorf("CastSpell(0, Atraxa) with Opt on the stack error = %v, want %v", err, engine.ErrCantCastNow)
 	}
 }
 
@@ -305,12 +299,12 @@ func TestRule903_8_CommanderTax(t *testing.T) {
 	addManaToPlayer0(g, atraxaCost()...)
 	addManaToPlayer0(g, model.ColorColorless)
 
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastCommander(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
+		t.Errorf("CastSpell(0) the second time with {G}{W}{U}{B}{C} error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 	addManaToPlayer0(g, model.ColorColorless)
-	if err := g.CastCommander(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0) the second time with {G}{W}{U}{B}{C}{C} returned unexpected error: %v", err)
 	}
 	if got, want := names(g, g.Stack()), []string{atraxa}; !slices.Equal(got, want) {
 		t.Errorf("Stack() = %q, want %q", got, want)
@@ -473,8 +467,8 @@ func mustCastCommander(t *testing.T, g *engine.Game) model.ObjectID {
 	t.Helper()
 
 	p := g.ActivePlayer()
-	if err := g.CastCommander(p, g.CommandZone(p)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastCommander(%d) returned unexpected error: %v", p, err)
+	if err := g.CastSpell(p, g.CommandZone(p)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%d) returned unexpected error: %v", p, err)
 	}
 	passAll(g)
 	permanents := g.Permanents(p)
@@ -541,8 +535,8 @@ func TestRule903_8_CommanderIsCastWithTheChoicesOfAnySpell(t *testing.T) {
 			}))
 			addManaToPlayer0(g, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 
-			if err := g.CastCommander(0, commander, tc.choices); !errors.Is(err, tc.want) {
-				t.Errorf("CastCommander(0, Test Commander, %+v) with 3 mana error = %v, want %v", tc.choices, err, tc.want)
+			if err := g.CastSpell(0, commander, tc.choices); !errors.Is(err, tc.want) {
+				t.Errorf("CastSpell(0, Test Commander, %+v) with 3 mana error = %v, want %v", tc.choices, err, tc.want)
 			}
 		})
 	}
@@ -581,7 +575,7 @@ func TestRule800_4a_CommanderControlledByAPlayerWhoLeftReturnsToTheCommandZone(t
 }
 
 // TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority checks 903.8, 117.1a: player 1 casts Archangel Avacyn, their commander, which has flash, once they have priority
-// in player 0's turn; without priority they are refused for that first, whatever they name.
+// in player 0's turn, and not before.
 func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
 	t.Parallel()
 
@@ -592,17 +586,16 @@ func TestRule903_8_ACommanderIsCastByAPlayerWhoHasPriority(t *testing.T) {
 	g := mustNewGameFrom(t, engine.Config{}, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	avacyn := g.CommandZone(1)[0]
-	island := engine.PutInHand(g, 1, "Island")[0]
 	for range 5 {
 		engine.AddMana(g, 1, model.ColorWhite)
 	}
 
-	if err := g.CastCommander(1, island, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
-		t.Errorf("CastCommander(1, an Island in hand) without priority = %v, want %v", err, engine.ErrNoPriority)
+	if err := g.CastSpell(1, avacyn, engine.CastChoices{}); !errors.Is(err, engine.ErrNoPriority) {
+		t.Errorf("CastSpell(1, Archangel Avacyn) without priority = %v, want %v", err, engine.ErrNoPriority)
 	}
 	g.PassPriority() // player 1 has priority
-	if err := g.CastCommander(1, avacyn, engine.CastChoices{}); err != nil {
-		t.Errorf("CastCommander(1, Archangel Avacyn) with priority in player 0's turn returned unexpected error: %v", err)
+	if err := g.CastSpell(1, avacyn, engine.CastChoices{}); err != nil {
+		t.Errorf("CastSpell(1, Archangel Avacyn) with priority in player 0's turn returned unexpected error: %v", err)
 	}
 }
 

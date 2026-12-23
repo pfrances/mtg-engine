@@ -239,16 +239,12 @@ func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bo
 
 // cast has the player cast the card as the action says, and reports whether it was cast.
 func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
-	cast := g.CastSpell
-	if slices.Contains(g.CommandZone(p), act.Object) {
-		cast = g.CastCommander
-	}
 	options := func(choices engine.CastChoices) engine.Options { return g.CastOptions(p, act.Object, choices) }
 	payable := func(choices engine.CastChoices) bool {
 		total, err := g.CastCost(p, act.Object, choices)
 		return err != nil || total.Payable // a refusal is the cast's to return, and is counted
 	}
-	done, err := a.put(g, p, act, options, payable, func(choices engine.CastChoices) error { return cast(p, act.Object, choices) })
+	done, err := a.put(g, p, act, options, payable, func(choices engine.CastChoices) error { return g.CastSpell(p, act.Object, choices) })
 	if done {
 		a.stats.Casts++
 	}
