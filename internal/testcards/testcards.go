@@ -54,6 +54,8 @@ func All() []*model.OracleCard {
 		somberwaldAlpha(),
 		gloomSower(),
 		serraInquisitors(),
+		swampMosquito(),
+		giantSpider(),
 	}
 }
 
@@ -684,4 +686,27 @@ func serraInquisitors() *model.OracleCard {
 			})).Paragraph(1),
 		},
 	})
+}
+
+func swampMosquito() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Swamp Mosquito",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Insect"),
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.AttacksAndIsntBlocked(model.This()), model.DoThat(func(ctx model.Ctx, attacks model.List[model.BecameUnblocked]) {
+				a, _ := attacks.First()
+				ctx.GetCounters(model.CounterKindPoison, 1, a.Defending)
+			})).Paragraph(2),
+		},
+	})
+}
+
+func giantSpider() *model.OracleCard {
+	return creature("Giant Spider", "Spider", model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}}, 2, 4, model.KeywordReach,
+		"Reach (This creature can block creatures with flying.)")
 }

@@ -2299,6 +2299,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Swamp Mosquito": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Swiftfoot Boots": {
 		"commander": "legal",
 		"legacy": "legal",

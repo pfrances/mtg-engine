@@ -414,11 +414,18 @@ func (c *Combat) BlockOptions(g interface {
 
 // recordBlocks records the blockers declared in this combat, once the last defending player has declared theirs, or the last one waited on has left the game:
 // their declarations are one event (101.4, 802.4), which what triggers on blockers being declared sees whole (509.1i).
+// The event has the attacking creatures left unblocked too (509.1h), and happens as the step begins if no player has a block to declare (509.3g).
 // TODO(#166): only declarations are recorded, where an effect or a creature put onto the battlefield blocking makes the attacker a blocked creature too (509.3c-d).
+// TODO(#166): a creature put onto the battlefield attacking is an unblocked creature, and is to be one of those attacks (508.4d, 509.3g).
 func (c *Combat) recordBlocks(g events) {
 	g.BeginSimultaneous()
 	for _, b := range c.blocks {
 		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker})
+	}
+	for _, a := range c.attacks {
+		if !c.blocked(a) {
+			g.Record(model.BecameUnblocked{Attacker: a.Attacker, Defending: a.Defender})
+		}
 	}
 	g.EndSimultaneous()
 }
@@ -516,12 +523,17 @@ func (c *Combat) blockError(g board, in *combatRules, p model.PlayerID, b Block)
 }
 
 // BeginBlockDeclaration has the game wait on each player who has blockers to declare, one after the other (509.1, 802.4).
+// With none, the blocks are recorded at once ([Combat.recordBlocks], 509.3g).
 func (c *Combat) BeginBlockDeclaration(g interface {
 	blockChecks
 	turnUnderWay
 	seats
+	events
 }) {
 	c.declaring = c.blockingPlayers(g)
+	if len(c.declaring) == 0 {
+		c.recordBlocks(g)
+	}
 }
 
 // blockingPlayers returns the players attacked this combat who can block one of the creatures attacking them, so have a declaration of blockers to choose,

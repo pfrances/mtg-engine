@@ -238,6 +238,7 @@ func generatedNames() []string {
 		"Suppression Field",
 		"Susan Foreman",
 		"Swamp",
+		"Swamp Mosquito",
 		"Swiftfoot Boots",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
@@ -2122,6 +2123,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Swamp"),
 		}, Oracle: "({T}: Add {B}.)"}, true
+	case "Swamp Mosquito":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Swamp Mosquito",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Insect"),
+			Toughness: 1,
+		}, Oracle: "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)"}, true
 	case "Swiftfoot Boots":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Swiftfoot Boots",
@@ -4116,6 +4125,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Swamp", Layout: "normal",
 			Faces:         []string{"Swamp"},
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Swamp Mosquito":
+		return printed{
+			Name: "Swamp Mosquito", Layout: "normal",
+			Faces:         []string{"Swamp Mosquito"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Swiftfoot Boots":
 		return printed{

@@ -122,6 +122,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
 	"model.BlockerDeclared":            "Blocker Attacker",
+	"model.BecameUnblocked":            "Attacker Defending",
 	"cardtext.CopyOf":                  "Values",
 	"cardtext.Control":                 "",
 	"cardtext.SetTypes":                "Types",
@@ -199,6 +200,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](),
 		reflect.TypeFor[model.BlockerDeclared](),
+		reflect.TypeFor[model.BecameUnblocked](),
 	},
 	reflect.TypeFor[cardtext.Mod](): {
 		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.LoseKeywords](),

@@ -4,6 +4,7 @@ package engine_test
 // Somberwald Alpha, a 3/2: "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn." Gloom Sower: "Whenever this creature becomes blocked by a creature,
 // that creature's controller loses 2 life and you gain 2 life."
 // Serra Inquisitors, a 3/3: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn." Typhoid Rats is black.
+// Swamp Mosquito, a 0/1 with flying: "Whenever this creature attacks and isn't blocked, defending player gets a poison counter."
 
 import (
 	"slices"
@@ -19,6 +20,7 @@ const (
 	alpha        = "Somberwald Alpha"
 	gloomSower   = "Gloom Sower"
 	inquisitors  = "Serra Inquisitors"
+	mosquito     = "Swamp Mosquito"
 )
 
 func TestRule509_3a_AnAbilityOfACreatureThatBlocksTriggersAsItIsDeclaredAsABlocker(t *testing.T) {
@@ -155,6 +157,169 @@ func TestRule509_3f_AnAbilityAboutABlockerWithACharacteristicDoesntTriggerForOne
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %q, want none for a green blocker", names(g, got))
+	}
+}
+
+func TestRule509_3g_AnAbilityOfAnAttackingCreatureNobodyCanBlockTriggers(t *testing.T) {
+	t.Parallel()
+
+	g, _, _ := mustAttackedGame(t, []string{mosquito}, []string{"Grizzly Bears"})
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d", got, want)
+	}
+	resolveStack(t, g)
+	if got, want := g.PoisonCounters(1), 1; got != want {
+		t.Errorf("PoisonCounters(1) = %d, want %d", got, want)
+	}
+}
+
+func TestRule509_3g_AnAbilityOfAnAttackingCreatureNoBlockerIsDeclaredForTriggers(t *testing.T) {
+	t.Parallel()
+
+	g, _, _ := mustAttackedGame(t, []string{mosquito}, []string{"Giant Spider"})
+
+	mustDeclareBlockers(t, g, 1)
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d", got, want)
+	}
+	resolveStack(t, g)
+	if got, want := g.PoisonCounters(1), 1; got != want {
+		t.Errorf("PoisonCounters(1) = %d, want %d", got, want)
+	}
+}
+
+func TestRule509_3g_AnAbilityOfAnAttackingCreatureThatIsBlockedDoesntTrigger(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{mosquito}, []string{"Giant Spider"})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want none", names(g, got))
+	}
+}
+
+func TestRule802_4_TheBlockersOfEveryDefendingPlayerAreDeclaredBeforeAnAbilityTriggers(t *testing.T) {
+	t.Parallel()
+
+	s := engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}},
+		Battlefield: []engine.Permanent{
+			{Card: mosquito}, {Card: mosquito}, {Card: alpha},
+			{Card: "Giant Spider", Owner: 1, EnteredUnder: 1}, {Card: "Giant Spider", Owner: 2, EnteredUnder: 2},
+		},
+	}
+	g := mustStartAt(t, engine.Config{}, s)
+	mustReachDeclareAttackers(t, g)
+	mine := g.Permanents(0)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: mine[0], Defender: 1}, engine.Attack{Attacker: mine[1], Defender: 2}, engine.Attack{Attacker: mine[2], Defender: 1})
+	passAll(g)
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: g.Permanents(1)[0], Attacker: mine[2]})
+	if got := g.Stack(); len(got) != 0 {
+		t.Fatalf("Stack() = %q before the last declaration, want none", names(g, got))
+	}
+	mustDeclareBlockers(t, g, 2)
+	resolveStack(t, g)
+
+	if got, want := []int{g.PoisonCounters(1), g.PoisonCounters(2)}, []int{1, 1}; !slices.Equal(got, want) {
+		t.Errorf("poison counters = %v, want %v", got, want)
+	}
+	if o, _ := g.Object(mine[2]); o.Power != 4 {
+		t.Errorf("power of Somberwald Alpha = %d, want 4", o.Power)
+	}
+}
+
+// Coveted Jewel: "Whenever one or more creatures an opponent controls attack you and aren't blocked, that player draws three cards and gains control of this artifact. Untap it."
+// The "if" clause stands in for "attack you", which the wording can't say: AttacksAndIsntBlocked takes no whom, unlike Attacks.
+func TestRule509_3g_AnAbilityAboutOneOrMoreUnblockedCreaturesTriggersOnceHoweverManyThereAre(t *testing.T) {
+	t.Parallel()
+
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	jewel := model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name:     "Coveted Jewel",
+		ManaCost: model.ManaCost{Generic: 6},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.WheneverThat(
+			model.AttacksAndIsntBlocked(model.OneOrMore(creature).ControlledBy(model.AnOpponent())).If(func(v model.View, unblocked model.List[model.BecameUnblocked]) bool {
+				return slices.ContainsFunc(slices.Collect(unblocked.All), func(attack model.BecameUnblocked) bool { return attack.Defending == v.You() })
+			}),
+			model.DoThat(func(ctx model.Ctx, unblocked model.List[model.BecameUnblocked]) {
+				attack, _ := unblocked.First()
+				ctx.Draw(3, ctx.Object(attack.Attacker).Controller)
+			}))},
+	}), "the draw as it enters, its mana ability, and that player's control of it, untapped")
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, jewel)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}, {Life: 20}},
+		Battlefield: []engine.Permanent{
+			{Card: "Grizzly Bears"}, {Card: "Hill Giant"}, {Card: "Coveted Jewel", Owner: 1, EnteredUnder: 1},
+		},
+	})
+	mustReachDeclareAttackers(t, g)
+	attackers := g.Permanents(0)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attackers[0], Defender: 1}, engine.Attack{Attacker: attackers[1], Defender: 1})
+
+	passAll(g)
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d for the two unblocked creatures", got, want)
+	}
+	resolveStack(t, g)
+	if got, want := len(g.Hand(0)), 3; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}
+
+func TestRule800_4a_AnAttackingCreatureThatIsntBlockedTriggersAsTheLastDefendingPlayerAwaitedConcedes(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}},
+		Battlefield: []engine.Permanent{
+			{Card: mosquito}, {Card: "Hill Giant"},
+			{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}, {Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2},
+		},
+	})
+	mustReachDeclareAttackers(t, g)
+	attackers := g.Permanents(0)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attackers[0], Defender: 1}, engine.Attack{Attacker: attackers[1], Defender: 2})
+	passAll(g)
+
+	mustConcede(t, g, 2)
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d, for the Mosquito", got, want)
+	}
+	resolveStack(t, g)
+	if got, want := g.PoisonCounters(1), 1; got != want {
+		t.Errorf("PoisonCounters(1) = %d, want %d", got, want)
+	}
+}
+
+func TestRule802_4_NothingTriggersAsADefendingPlayerConcedesWhileAnotherIsStillToDeclare(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}},
+		Battlefield: []engine.Permanent{
+			{Card: mosquito}, {Card: "Hill Giant"},
+			{Card: "Giant Spider", Owner: 1, EnteredUnder: 1}, {Card: "Grizzly Bears", Owner: 2, EnteredUnder: 2},
+		},
+	})
+	mustReachDeclareAttackers(t, g)
+	attackers := g.Permanents(0)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attackers[0], Defender: 1}, engine.Attack{Attacker: attackers[1], Defender: 2})
+	passAll(g)
+
+	mustConcede(t, g, 2)
+	mustDeclareBlockers(t, g, 1)
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Errorf("len(Stack()) = %d, want %d, the Mosquito's ability once", got, want)
 	}
 }
 

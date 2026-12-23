@@ -140,6 +140,7 @@ func All() []*model.OracleCard {
 		royalTrooper(), loyalSentry(),
 		somberwaldAlpha(), gloomSower(),
 		serraInquisitors(),
+		swampMosquito(),
 	}
 	for i, card := range cards {
 		if p, _ := printedCard(card.Front().Name); p.Approximation != "" {

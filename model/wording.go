@@ -221,6 +221,14 @@ func BlocksOrBecomesBlocked(creature AnObject, others ...Objects) TriggerConditi
 	return either(Blocks(creature, others...), BecomesBlocked(creature, others...))
 }
 
+// AttacksAndIsntBlocked is "[creatures] attack and aren't blocked" (509.3g), checked as blockers are declared.
+func AttacksAndIsntBlocked(creatures Objects) TriggerCondition[List[BecameUnblocked]] {
+	return occurrences(func(v View, e BecameUnblocked) (k key, _ BecameUnblocked, ok bool) {
+		k[0], ok = creatures.object(v, e.Attacker)
+		return k, e, ok
+	}, creatures)
+}
+
 // blockDeclarations is the trigger condition of the declarations of blockers, the function giving the creature of each that the text is about and the other one of the pair.
 func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDeclared) (own, other ObjectID)) TriggerCondition[List[BlockerDeclared]] {
 	if len(others) > 1 {
