@@ -642,6 +642,34 @@ func TestRule601_3a_PayableWithTheLeastX(t *testing.T) {
 	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "odd", Cost: withX(manaCost(0, U, U)), Payable: true})
 }
 
+// TestRule601_3_PermissionOfGreaterManaValuesTakesAnXThatReachesThem checks 601.3, 601.2e, 202.3e: a permission of mana value 4 or greater, as Glarb,
+// Calamity's Augur's, which the catalog doesn't hold, lets the player begin to cast X Sorcery, whose mana value is 2 + X, with X 2 or more.
+func TestRule601_3_PermissionOfGreaterManaValuesTakesAnXThatReachesThem(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Test Augur", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+				From: model.ZoneGraveyard, Spells: model.AnySpell, ManaValue: model.Always(model.AtLeast(4)),
+			}}}}},
+		},
+	}))
+	engine.PutIntoGraveyard(g, engine.PutCardInHand(g, 0, xSorcery()))
+	sorcery := g.Graveyard(0)[0]
+	for _, c := range []model.Color{U, U, U, U} {
+		engine.AddMana(g, 0, c)
+	}
+	way := engine.CastWay{From: model.ZoneGraveyard}
+	wantOffers(t, g, "X Sorcery", castOffer{Way: way, Via: "Test Augur", X: "2+", Cost: withX(manaCost(0, U, U)), Payable: true})
+	err := g.CastSpell(0, sorcery, engine.CastChoices{Way: way, X: 1}) // mana value 3
+	if !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CastSpell(X Sorcery, X 1) error = %v, want %v", err, engine.ErrNoPermission)
+	}
+	mustCastID(t, g, 0, sorcery, engine.CastChoices{Way: way, X: 2})
+}
+
 // TestRule601_2e_RefusalNamesEveryProhibition checks 601.2e, 601.3: Lavinia and Void Winnower: a refusal says every rule that prohibits the spell.
 func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
 	t.Parallel()

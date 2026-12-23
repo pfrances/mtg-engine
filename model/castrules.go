@@ -91,10 +91,8 @@ type CastPermission struct {
 	// Spells is which spells: [AnySpell] for every spell, or, for a card's Own, the card itself.
 	Spells CastFilter
 	// ManaValue is which mana values, with the value chosen for X (202.3e): "with mana value 2 or less" is Always(AtMost(2)); nil is any.
-	// The spell's mana value is checked once X is chosen (601.2e): Lurrus allows X = 0 or 1 for a {X}{W} card. 601.3 gives no "consider any choices"
-	// for a permission, as 601.3a does for a prohibition; but X = 0 gives the least mana value, so for "N or less", the only kind cards print,
-	// "it allows the card with X = 0" and "it allows it with some X" are the same.
-	// TODO(#427): the engine solves any set as it does a prohibition's, which for "N or greater" or a parity would go past what 601.3 says.
+	// The player may begin to cast the spell if some value of X gives it one of them, and the X they choose must give it one (601.3, 601.2e):
+	// Glarb, Calamity's Augur's ruling has them choose a value that reaches its "4 or greater", and Lurrus allows X = 0 or 1 for a {X}{W} card.
 	ManaValue ManaValues
 	// Using limits it to the alternative cost of that kind, which the face cast has: "using its warp ability" is [AlternativeCostKindWarp].
 	// It names warp or bestow ([AlternativeCostKind] usable). 0 allows the mana cost and the face's own alternative costs.
