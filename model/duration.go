@@ -5,7 +5,7 @@ package model
 type Duration struct {
 	Point DurationPoint
 	// Condition is what "for as long as" says (611.2b): the effect applies only while it holds, which is asked as the source and the controller of the ability that resolves see the game,
-	// and ends the moment it doesn't, for good. If it is false as the effect would begin, it does nothing. nil for none.
+	// and ends the moment it doesn't, for good. If it is false as the effect would begin, the effect begins only once it holds, later in the same resolution, and does nothing otherwise. nil for none.
 	Condition func(v View) bool
 	// Next reports whether the effect is for the next occurrence only of what its rules are about, and ends once that occurrence has used it, if its point doesn't end it first:
 	//   - the next spell its cost effect applies to ("the next spell you cast this turn costs {1} less", 611.2f);

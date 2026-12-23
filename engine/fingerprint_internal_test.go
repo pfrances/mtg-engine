@@ -90,7 +90,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed triggerings",
-	"continuous.Effects":                 "effects designations effectsMade",
+	"continuous.Effects":                 "effects unstarted designations effectsMade",
+	"continuous.unstarted":               "effect scope",
 	"continuous.effect":                  "Effect rules replacements shield until",
 	"layers.Effect":                      "ID Timestamp Source You Objects Parts",
 	"continuous.duration":                "point player turn -asLongAs next",

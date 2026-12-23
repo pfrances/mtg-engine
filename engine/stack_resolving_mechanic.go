@@ -84,6 +84,7 @@ func (r *stackResolving) resolveTop(g interface {
 	RemoveObject(id model.ObjectID)
 	CreateDelayed(source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility)
 	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous)
+	DropUnstartedEffects()
 	AfterResolving()
 }) {
 	stack := g.Stack()
@@ -119,7 +120,8 @@ func (r *stackResolving) resolveTop(g interface {
 		}
 	}
 	r.resolving = false
-	g.AfterResolving() // 117.3b
+	g.DropUnstartedEffects() // 611.2b
+	g.AfterResolving()       // 117.3b
 }
 
 // resolve has the spell or ability on the stack, unless the condition of its intervening "if" clause no longer holds (608.2a), follow the instructions of the ability, in order (608.2c), for its controller (109.5).

@@ -99,8 +99,8 @@ func TurnWouldHaveBegun(p model.PlayerID) Moment {
 // LeftGame is player p leaving the game (800.4a).
 func LeftGame(p model.PlayerID) Moment { return Moment{kind: momentLeftGame, player: p} }
 
-// BatchCloses is a batch of events closing, as the game settles (611.2b).
-func BatchCloses() Moment { return Moment{kind: momentBatchCloses} }
+// AsBatchCloses is a batch of events closing, as the game settles (611.2b).
+func AsBatchCloses() Moment { return Moment{kind: momentBatchCloses} }
 
 // UsedUp is the effect e having applied to the occurrence it is for, which uses all of it (611.2f).
 func UsedUp(e cardtext.EffectID) Moment { return Moment{kind: momentUsedUp, effect: e} }

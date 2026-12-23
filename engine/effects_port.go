@@ -19,6 +19,8 @@ func (g *effectsPort) Matcher(source model.ObjectID, you model.PlayerID) continu
 	return (*effectsView)((*Game)(g).view(source, you))
 }
 
+func (g *effectsPort) Resolving() bool { return g.stackResolving.resolving }
+
 func (g *effectsPort) Number() int { return g.turn.Number() }
 func (g *effectsPort) CanApply(source model.ObjectID, r model.ScopedRulesMod) bool {
 	return g.castRules.checkCasting((*castRulesPort)(g), source, r)

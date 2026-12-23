@@ -68,6 +68,11 @@ func (e *effect) restOf(used []model.ObjectID) (rest effect, ok bool) {
 	return effect{Timestamp: e.Timestamp, Source: e.Source, You: e.You, rules: rules, until: e.until}, true
 }
 
+// holds reports whether the condition of the effect's "for as long as" holds, as its source and you see the game, the objects read from the table (611.2b).
+func (e *effect) holds(g conditions, table []layers.Row) bool {
+	return e.until.asLongAs(g.ViewOfTable(e.Source, e.You, table))
+}
+
 // fingerprint writes the effect.
 func (e *effect) fingerprint(w writer) {
 	w.SeenBy(e.Source, e.You)
