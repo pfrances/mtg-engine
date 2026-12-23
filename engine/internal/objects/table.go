@@ -138,8 +138,8 @@ func (t *Table) Add(n Spec) model.ObjectID {
 
 // noteTriggers notes where the triggered abilities of the face function (113.6), and what they can trigger on, for the card that may have it up, or be a copy of it (707.5).
 func (t *Table) noteTriggers(c *Card, f *cardtext.Face) {
-	for _, h := range f.Abilities {
-		a, ok := h.Def.(*cardtext.TriggeredDef)
+	for _, ab := range f.Abilities {
+		a, ok := ab.Def.(*cardtext.TriggeredDef)
 		if !ok {
 			continue
 		}

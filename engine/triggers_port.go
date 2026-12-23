@@ -42,7 +42,7 @@ func (g *triggersPort) Listed(z model.Zone, owner model.PlayerID) []model.Object
 }
 func (g *triggersPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.sources) }
 
-func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Held {
+func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Ability {
 	return (*Game)(g).characteristics(id).Abilities
 }
 func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }

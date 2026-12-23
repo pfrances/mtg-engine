@@ -348,8 +348,8 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 			continue
 		}
 		var options []manaOption
-		for i, h := range g.Characteristics(id).Abilities {
-			a, ok := h.Def.(*cardtext.ManaDef)
+		for i, ab := range g.Characteristics(id).Abilities {
+			a, ok := ab.Def.(*cardtext.ManaDef)
 			if !ok || !resolving && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
@@ -421,8 +421,8 @@ func manaAdded(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, 
 // An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
 func colorsCouldProduce(g manaColorReading, id model.ObjectID) colorSet {
 	var colors colorSet
-	for _, h := range g.Characteristics(id).Abilities {
-		a, ok := h.Def.(*cardtext.ManaDef)
+	for _, ab := range g.Characteristics(id).Abilities {
+		a, ok := ab.Def.(*cardtext.ManaDef)
 		if !ok {
 			continue
 		}

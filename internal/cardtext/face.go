@@ -13,7 +13,7 @@ type Face struct {
 
 	// Abilities are the abilities its values give it (113.1a): those of [model.CopiableValues].Abilities, in the order printed, as the engine plays them.
 	// A basic land's intrinsic mana ability counts (305.6). It shadows the promoted [model.CopiableValues].Abilities, which reads through CopiableValues.
-	Abilities []Held
+	Abilities []Ability
 	// Keywords are the keyword abilities it has an instance of (702.1): those of [model.CopiableValues].Keywords, and those its abilities are ([KeywordsOf]),
 	// which [model.CopiableValues].Keywords never holds ([model.Keyword.Listed]). It shadows the promoted [model.CopiableValues].Keywords, which reads through CopiableValues.
 	Keywords model.KeywordSet
@@ -50,9 +50,9 @@ func (f *Face) build(v model.CopiableValues) {
 	f.Additional = costOf(v.AdditionalCost)
 	f.Keywords = v.Keywords
 	for _, a := range v.Abilities {
-		h := f.add(compileAbility(a, v.UsualZones()))
-		f.Keywords |= KeywordsOf(h.Def)
-		s, ok := h.Def.(*StaticDef)
+		ab := f.add(compileAbility(a, v.UsualZones()))
+		f.Keywords |= KeywordsOf(ab.Def)
+		s, ok := ab.Def.(*StaticDef)
 		if !ok {
 			continue
 		}
@@ -81,10 +81,10 @@ func (f *Face) build(v model.CopiableValues) {
 }
 
 // add adds the ability to those printed on the face, and returns its entry.
-func (f *Face) add(def AbilityDef) Held {
-	h := Held{Def: def, Key: AbilityKey{Face: f, Part: len(f.Abilities)}}
-	f.Abilities = append(f.Abilities, h)
-	return h
+func (f *Face) add(def AbilityDef) Ability {
+	ab := Ability{Def: def, Key: AbilityKey{Face: f, Part: len(f.Abilities)}}
+	f.Abilities = append(f.Abilities, ab)
+	return ab
 }
 
 // Entry is a card of a catalog or of the engine: its front face, the same for every copy of it (109.3), and the forms it may be cast in besides itself.

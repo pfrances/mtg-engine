@@ -72,7 +72,7 @@ type sourceScanning interface {
 type collecting interface {
 	sourceScanning
 	viewing
-	Abilities(id model.ObjectID) []cardtext.Held // as the layers have them (613.1f)
+	Abilities(id model.ObjectID) []cardtext.Ability // as the layers have them (613.1f)
 	Controller(id model.ObjectID) model.PlayerID
 }
 
@@ -267,8 +267,8 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 	var found []foundTrigger
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	for _, s := range ta.possibleSources(g, &b) {
-		for i, h := range g.Abilities(s.id) {
-			a, ok := h.Def.(*cardtext.TriggeredDef)
+		for i, ab := range g.Abilities(s.id) {
+			a, ok := ab.Def.(*cardtext.TriggeredDef)
 			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
@@ -420,8 +420,8 @@ func (ta *Abilities) mayTrigger(g sourceTraits, id model.ObjectID, kinds, grante
 func (ta *Abilities) lastKnownTriggerKinds(g sourceTraits, id model.ObjectID) model.EventKinds {
 	var kinds model.EventKinds
 	if c := g.LastKnown(id); c != nil {
-		for _, h := range c.Abilities {
-			if a, ok := h.Def.(*cardtext.TriggeredDef); ok {
+		for _, ab := range c.Abilities {
+			if a, ok := ab.Def.(*cardtext.TriggeredDef); ok {
 				kinds |= a.Ability.Kinds()
 			}
 		}
@@ -437,8 +437,8 @@ func (ta *Abilities) recomputeSources(g sourceRecomputing, b *batch, sources []p
 		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
 			continue
 		}
-		for _, h := range r.Characteristics.Abilities {
-			if a, ok := h.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(model.ZoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
+		for _, ab := range r.Characteristics.Abilities {
+			if a, ok := ab.Def.(*cardtext.TriggeredDef); ok && a.Zones.Has(model.ZoneBattlefield) && a.Ability.Kinds()&b.kinds != 0 {
 				g.Report(fmt.Errorf("%w: possible sources: object %d (%s) has a triggered ability on the batch's events and isn't one", layers.ErrRecomputed, r.ID, r.Characteristics.Name))
 				return
 			}

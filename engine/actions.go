@@ -113,8 +113,8 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 	}
 	for _, id := range g.permanents.ControlledBy((*permanentsPort)(g), p) {
-		for i, h := range g.characteristics(id).Abilities {
-			a, ok := h.Def.(*cardtext.ActivatedDef)
+		for i, ab := range g.characteristics(id).Abilities {
+			a, ok := ab.Def.(*cardtext.ActivatedDef)
 			if !ok || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
 				continue
 			}

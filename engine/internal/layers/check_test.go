@@ -24,7 +24,7 @@ func TestSameCharacteristicsComparesEveryField(t *testing.T) {
 		"Subtypes":       func(c *layers.Characteristics) { c.Subtypes = model.ListOf("Bear") },
 		"Keywords":       func(c *layers.Characteristics) { c.Keywords = model.NewKeywordSet(model.KeywordFlying) },
 		"Restrictions":   func(c *layers.Characteristics) { c.Restrictions = 1 },
-		"Abilities":      func(c *layers.Characteristics) { c.Abilities = []cardtext.Held{{GrantedAt: 1}} },
+		"Abilities":      func(c *layers.Characteristics) { c.Abilities = []cardtext.Ability{{GrantedAt: 1}} },
 		"Power":          func(c *layers.Characteristics) { c.Power = 2 },
 		"Toughness":      func(c *layers.Characteristics) { c.Toughness = 2 },
 		"ColorIndicator": func(c *layers.Characteristics) { c.ColorIndicator = model.NewColors(model.ColorGreen) },

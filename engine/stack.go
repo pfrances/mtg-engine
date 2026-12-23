@@ -96,8 +96,8 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 	if !c.Types.Has(model.CardTypeInstant) && !c.Types.Has(model.CardTypeSorcery) {
 		return nil
 	}
-	for _, h := range c.Abilities {
-		if a, ok := h.Def.(*cardtext.SpellDef); ok {
+	for _, ab := range c.Abilities {
+		if a, ok := ab.Def.(*cardtext.SpellDef); ok {
 			return a
 		}
 	}

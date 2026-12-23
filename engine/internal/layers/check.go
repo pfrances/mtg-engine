@@ -88,8 +88,8 @@ func listedKeywords() model.KeywordSet {
 // abilitiesKeywords returns the keywords the object's abilities are: those its index of keywords holds a listed keyword for, and only those.
 func abilitiesKeywords(c *Characteristics) model.KeywordSet {
 	var s model.KeywordSet
-	for _, h := range c.Abilities {
-		s |= cardtext.KeywordsOf(h.Def)
+	for _, ab := range c.Abilities {
+		s |= cardtext.KeywordsOf(ab.Def)
 	}
 	return s
 }

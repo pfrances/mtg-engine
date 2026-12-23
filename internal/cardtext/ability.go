@@ -108,11 +108,11 @@ type AbilityKey struct {
 	Mod int
 }
 
-// Timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: the grant of a printed ability ([Held].GrantedAt).
+// Timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: the grant of a printed ability ([Ability].GrantedAt).
 type Timestamp int
 
-// Held is an ability an object has: what it does, and which instance it is. Every reader of an object's abilities iterates a list of them, the characteristics' (113.1a).
-type Held struct {
+// Ability is an ability an object has: what it does, and which instance it is. Every reader of an object's abilities iterates a list of them, the characteristics' (113.1a).
+type Ability struct {
 	Def AbilityDef
 	Key AbilityKey
 	// GrantedAt is the timestamp of the effect that grants it (613.7a); 0 for one printed.

@@ -501,10 +501,10 @@ func (*written) ScopedReplacements([]model.ScopedReplacement) {}
 // ManaAbilityKeys returns how many mana abilities the object has, and how many distinct instances (cardtext.AbilityKey) they are (113.2c, 607.5).
 func ManaAbilityKeys(g *Game, id model.ObjectID) (total, distinct int) {
 	keys := map[cardtext.AbilityKey]bool{}
-	for _, h := range g.characteristics(id).Abilities {
-		if _, ok := h.Def.(*cardtext.ManaDef); ok {
+	for _, ab := range g.characteristics(id).Abilities {
+		if _, ok := ab.Def.(*cardtext.ManaDef); ok {
 			total++
-			keys[h.Key] = true
+			keys[ab.Key] = true
 		}
 	}
 	return total, len(keys)
