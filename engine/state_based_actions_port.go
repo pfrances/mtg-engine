@@ -6,6 +6,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
@@ -26,6 +27,9 @@ func (g *stateBasedActionsPort) Counters(p model.PlayerID) model.Counters {
 
 func (g *stateBasedActionsPort) MostCommanderDamage(p model.PlayerID) int {
 	return g.players.MostCommanderDamage(p)
+}
+func (g *stateBasedActionsPort) CantLoseGame(p model.PlayerID) bool {
+	return rules.AppliesTo[model.CantLoseGame]((*rulesPort)(g), p)
 }
 func (g *stateBasedActionsPort) Format() model.Format { return g.format }
 func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p model.PlayerID) {

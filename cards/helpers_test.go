@@ -103,3 +103,12 @@ func mustCastFromHandAndResolve(t *testing.T, g *engine.Game) {
 	}
 	mustResolveStack(t, g)
 }
+
+// passRound has every player still in the game pass priority once.
+func passRound(g *engine.Game) {
+	for p := range model.PlayerID(g.PlayerCount()) {
+		if !g.HasLost(p) {
+			g.PassPriority()
+		}
+	}
+}

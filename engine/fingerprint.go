@@ -564,6 +564,9 @@ func (w *writer) event(e model.Event) {
 	case model.Surveilled:
 		w.text("surveilled")
 		w.num(int(e.Player))
+	case model.PlayerLost:
+		w.text("playerLost")
+		w.num(int(e.Player))
 	case model.AttackerDeclared:
 		w.text("attackerDeclared")
 		w.num(int(e.Attacker))
@@ -686,6 +689,12 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.num(int(m.Players))
 	case model.CantLoseLife:
 		w.text("cantLoseLife")
+		w.num(int(m.Players))
+	case model.CantLoseGame:
+		w.text("cantLoseGame")
+		w.num(int(m.Players))
+	case model.CantWinGame:
+		w.text("cantWinGame")
 		w.num(int(m.Players))
 	case model.CantGetCounters:
 		w.text("cantGetCounters")

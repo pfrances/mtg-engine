@@ -70,7 +70,7 @@ type batch struct {
 }
 
 // seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
-// or else those that are looked back on if it left (603.10a), or the others if it entered (603.10).
+// or else those that are looked back on if it left (603.10), or the others if it entered (603.10).
 func (b *batch) seenBy(s possibleSource) model.Batch {
 	if !s.entered && !s.left {
 		return model.Batch{Events: b.events}
@@ -78,8 +78,7 @@ func (b *batch) seenBy(s possibleSource) model.Batch {
 	if b.hiddenAhead == nil {
 		b.hiddenAhead, b.hiddenBack = make([]bool, len(b.events)), make([]bool, len(b.events))
 		for i, e := range b.events {
-			left, ok := e.(model.LeftZone)
-			b.hiddenAhead[i] = ok && looksBack(left)
+			b.hiddenAhead[i] = looksBack(e)
 			b.hiddenBack[i] = !b.hiddenAhead[i]
 		}
 	}
@@ -97,9 +96,24 @@ type possibleSource struct {
 	entered, left bool
 }
 
-// looksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,
+// looksBack reports whether the abilities that trigger on the event look back in time (603.10): a player losing the game (603.10f), or an object leaving a zone
+// it is looked back on from ([leftLooksBack]).
+//
+// TODO(#447): only a source that leaves with the player is looked back on; one that stays is read after the effects giving the player control have ended.
+func looksBack(e model.Event) bool {
+	switch e := e.(type) { //nolint:gochecksumtype // the other events are looked back on by no ability
+	case model.LeftZone:
+		return leftLooksBack(e)
+	case model.PlayerLost:
+		return true
+	default:
+		return false
+	}
+}
+
+// leftLooksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,
 // or was put into a hand or library from a zone whose objects all players can see (400.2).
-func looksBack(e model.LeftZone) bool {
+func leftLooksBack(e model.LeftZone) bool {
 	switch e.From {
 	case model.ZoneBattlefield, model.ZoneGraveyard:
 		return true

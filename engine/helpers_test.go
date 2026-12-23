@@ -606,3 +606,42 @@ func offered(g *engine.Game, p model.PlayerID, id model.ObjectID) map[int]engine
 	}
 	return actions
 }
+
+// mustConcede has the player concede.
+func mustConcede(t *testing.T, g *engine.Game, p model.PlayerID) {
+	t.Helper()
+
+	if err := g.Concede(p); err != nil {
+		t.Fatalf("Concede(%d) returned unexpected error: %v", p, err)
+	}
+}
+
+// attackedByBears has player 0 attack players 1 and 2 with a Grizzly Bears each, which have Grizzly Bears to block with, and moves to the declare blockers step.
+func attackedByBears(t *testing.T) *engine.Game {
+	t.Helper()
+
+	g := mustNewGameInMainPhase(t)
+	first := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
+	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1}, engine.Attack{Attacker: second, Defender: 2})
+	passAll(g)
+	return g
+}
+
+// mustOpenDoor has player 0 sacrifice Door to Nothingness, with player target losing the game as the ability resolves.
+func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
+	t.Helper()
+
+	door := engine.PutOntoBattlefield(g, 0, "Door to Nothingness")
+	for _, c := range allColors()[:5] {
+		engine.AddMana(g, 0, c)
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.ActivateAbility(0, door, 1, engine.CastChoices{Targets: oneEach(model.TargetPlayer(target))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Door to Nothingness) returned unexpected error: %v", err)
+	}
+	passRound(g)
+}

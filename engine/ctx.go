@@ -8,6 +8,7 @@ import (
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/doublefaced"
+	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
@@ -596,6 +597,34 @@ func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
 	removed := r.choose(r.you, c)
 	counters.RemoveChosen((*countersPort)(r.g), removed)
 	return len(removed)
+}
+
+func (r *resolution) RemoveCounters(kind model.CounterKind, n int, id model.ObjectID) {
+	if r.over || r.g.objects.Permanent(id) == nil {
+		return
+	}
+	counters.Remove((*countersPort)(r.g), id, kind, max(n, 0)) // 107.1b
+}
+
+func (r *resolution) WinGame(p model.PlayerID) {
+	if r.over {
+		return
+	}
+	ending.Win((*endingPort)(r.g), p)
+}
+
+func (r *resolution) LoseGame(players ...model.PlayerID) {
+	if r.over {
+		return
+	}
+	ending.Lose((*endingPort)(r.g), players...)
+}
+
+func (r *resolution) DrawGame() {
+	if r.over {
+		return
+	}
+	ending.Draw((*endingPort)(r.g))
 }
 
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {

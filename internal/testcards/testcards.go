@@ -45,6 +45,10 @@ func All() []*model.OracleCard {
 		toxicDeluge(),
 		drana(),
 		linvala(),
+		doorToNothingness(),
+		celestialConvergence(),
+		platinumAngel(),
+		bloodTyrant(),
 	}
 }
 
@@ -488,6 +492,95 @@ func linvala() *model.OracleCard {
 				Scope: model.Matching{Filter: theirs},
 				Mod:   model.ActivationProhibition{Text: "Activated abilities of creatures your opponents control can't be activated."},
 			}}}},
+		},
+	})
+}
+
+func doorToNothingness() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Door to Nothingness",
+		ManaCost: model.ManaCost{Generic: 5},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "This artifact enters tapped.\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game.",
+		Abilities: []model.Ability{
+			model.EntersTapped(),
+			model.ActivatedAbility{
+				Cost: model.Cost{
+					Mana: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlue: 2, model.ColorBlack: 2, model.ColorRed: 2, model.ColorGreen: 2}},
+					Tap:  true, SacrificeSelf: true,
+				},
+				Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, targets []model.PlayerID) { ctx.LoseGame(targets...) }),
+			},
+		},
+	})
+}
+
+func celestialConvergence() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Celestial Convergence",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "This enchantment enters with seven omen counters on it.\nAt the beginning of your upkeep, remove an omen counter from this enchantment. If there are no omen counters on this enchantment, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw.",
+		Abilities: []model.Ability{
+			model.EntersWithCounters("This enchantment enters with seven omen counters on it.", model.CounterKindOmen, 7),
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+				ctx.RemoveCounters(model.CounterKindOmen, 1, ctx.Source())
+				if ctx.Object(ctx.Source()).Counters.Of(model.CounterKindOmen) > 0 {
+					return
+				}
+				players := ctx.Players()
+				most := ctx.Life(players[0])
+				for _, p := range players {
+					most = max(most, ctx.Life(p))
+				}
+				leaders := slices.DeleteFunc(players, func(p model.PlayerID) bool { return ctx.Life(p) < most })
+				if len(leaders) > 1 {
+					ctx.DrawGame()
+					return
+				}
+				ctx.WinGame(leaders[0])
+			})).Paragraph(2),
+		},
+	})
+}
+
+func platinumAngel() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Platinum Angel",
+		ManaCost:  model.ManaCost{Generic: 7},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Angel"),
+		Power:     4,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nYou can't lose the game and your opponents can't win the game.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{
+				{Mod: model.CantLoseGame{Players: model.You()}},
+				{Mod: model.CantWinGame{Players: model.AnOpponent()}},
+			}}},
+		},
+	})
+}
+
+func bloodTyrant() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Blood Tyrant",
+		ManaCost:  model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Vampire"),
+		Power:     5,
+		Toughness: 5,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying, model.KeywordTrample),
+		Oracle:    "Flying, trample\nAt the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way.\nWhenever a player loses the game, put five +1/+1 counters on this creature.",
+		Abilities: []model.Ability{
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+				lost := ctx.LoseLife(1, ctx.Players()...)
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, lost, ctx.Source())
+			})).Paragraph(2),
+			model.Whenever(model.LoseTheGame(model.APlayer()), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 5, ctx.Source())
+			})).Paragraph(3),
 		},
 	})
 }

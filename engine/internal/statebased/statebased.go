@@ -27,6 +27,7 @@ type lossReading interface {
 	Counters(p model.PlayerID) model.Counters
 	MostCommanderDamage(p model.PlayerID) int
 	Format() model.Format
+	CantLoseGame(p model.PlayerID) bool   // a rule in force says so (101.2)
 	ForgetDrawFromEmpty(p model.PlayerID) // only a draw since this check counts at the next one (704.5b)
 }
 
@@ -183,16 +184,16 @@ func BeforePriority(g priorityPerforming) (acted, triggered bool) {
 }
 
 // PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3),
-// or until an event leaves one player or none in the game, which ends it at once (104.2a, 104.4a). It reports whether it performed any, and whether the game is over.
+// or until the game is over, which an effect or an event that leaves one player or none in it makes it at once (104.1, 104.2a, 104.4a): none is performed in a game
+// that already is. It reports whether it performed any, and whether the game is over.
 func PerformUntilNone(g performing) (performed, over bool) {
-	for {
-		p := perform(g)
-		performed = performed || p
-		over = g.EndIfDecided()
-		if over || !p {
-			return performed, over
+	for !g.EndIfDecided() {
+		if !perform(g) {
+			return performed, false
 		}
+		performed = true
 	}
+	return performed, true
 }
 
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
@@ -220,8 +221,7 @@ func perform(g performing) bool {
 		if g.HasLeft(p) {
 			continue
 		}
-		// A player loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
-		if g.Life(p) <= 0 || g.DrewFromEmpty(p) || g.Counters(p).Of(model.CounterKindPoison) >= poisonToLose || (g.Format() == model.FormatCommander && g.MostCommanderDamage(p) >= commanderDamageToLose) {
+		if meetsLossCondition(g, p) && !g.CantLoseGame(p) {
 			losing = append(losing, p)
 		}
 		g.ForgetDrawFromEmpty(p)
@@ -256,6 +256,12 @@ func perform(g performing) bool {
 	g.LeaveGame(losing)
 	g.EndSimultaneous()
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
+}
+
+// meetsLossCondition reports whether player p loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
+func meetsLossCondition(g lossReading, p model.PlayerID) bool {
+	return g.Life(p) <= 0 || g.DrewFromEmpty(p) || g.Counters(p).Of(model.CounterKindPoison) >= poisonToLose ||
+		(g.Format() == model.FormatCommander && g.MostCommanderDamage(p) >= commanderDamageToLose)
 }
 
 // playersChoices returns what the players choose for the state-based actions about to be performed: the commanders their owners put into the command zone (903.9a)

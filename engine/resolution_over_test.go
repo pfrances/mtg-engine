@@ -54,11 +54,13 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 	for i := range ctx.Type().NumMethod() {
 		method := ctx.Type().Method(i)
 		for _, id := range ids {
-			args := mustCtxArguments(t, method.Type, id, bears)
-			results := ctx.Method(i).Call(args)
-			for _, result := range results {
-				if !saysNothing(method.Name, result) {
-					t.Errorf("%s(%v) = %v, want nothing", method.Name, args, result)
+			for _, kind := range []model.CounterKind{model.CounterKindPoison, model.CounterKindPlusOnePlusOne} { // a player's kind, and the one on the creature
+				args := mustCtxArguments(t, method.Type, id, bears, kind)
+				results := ctx.Method(i).Call(args)
+				for _, result := range results {
+					if !saysNothing(method.Name, result) {
+						t.Errorf("%s(%v) = %v, want nothing", method.Name, args, result)
+					}
 				}
 			}
 		}
@@ -83,7 +85,7 @@ func saysNothing(method string, result reflect.Value) bool {
 }
 
 // mustCtxArguments returns arguments for a method of Ctx that would have it act in the game: the first object is id, alone in a list of objects, as a lone one needs no ordering, and any other one the creature.
-func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.ObjectID) []reflect.Value {
+func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.ObjectID, kind model.CounterKind) []reflect.Value {
 	t.Helper()
 
 	token := model.Permanent(model.CopiableValues{Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1})
@@ -93,7 +95,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		id,
 		model.Purpose{},
 		model.ObjectFilter{},
-		model.CounterKindPoison,
+		kind,
 		model.UntilEndOfTurn,
 		model.Continuous{Objects: model.TheseObjects{creature}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}},
 		model.ReflexiveTriggering{},

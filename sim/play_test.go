@@ -75,6 +75,27 @@ func TestPlayStopsAfterTheTurnGiven(t *testing.T) {
 	}
 }
 
+// TestPlayEndsAsAnEffectEndsTheGame checks that Play ends once an effect has a player win, with every player still in the game (104.2b).
+func TestPlayEndsAsAnEffectEndsTheGame(t *testing.T) {
+	t.Parallel()
+
+	g, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, engine.Start{
+		Turn: 3, Step: model.StepUpkeep,
+		Players:     []engine.PlayerStart{{Life: 25}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Celestial Convergence", Counters: model.CountersOf(model.CounterKindOmen, 1)}},
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+	}
+
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: 5}, nil); err != nil {
+		t.Fatalf("Play() returned unexpected error: %v", err)
+	}
+	if winner, won := g.Winner(); !won || winner != 0 {
+		t.Errorf("Winner() after Play = %d, %t, want 0, true", winner, won)
+	}
+}
+
 // TestPlayRefusesAGameWithoutATurnToStopAfter checks that a game isn't played at all without a turn to stop after (PlayOptions.StopAfter), as it might never end (104.4b) (#233).
 func TestPlayRefusesAGameWithoutATurnToStopAfter(t *testing.T) {
 	t.Parallel()

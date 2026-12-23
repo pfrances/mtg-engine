@@ -45,6 +45,8 @@ const (
 	CounterKindVigilance
 	// CounterKindLoyalty is a loyalty counter: a planeswalker's loyalty is the number of them on it (122.1e, 306.5c).
 	CounterKindLoyalty
+	// CounterKindOmen is a counter with no rule of its own (122.1): what Celestial Convergence counts down.
+	CounterKindOmen
 	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads. It is the last kind, where the kinds an effect can put end.
 	CounterKindSlime
 )
@@ -76,7 +78,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordTrample, true
 	case CounterKindVigilance:
 		return KeywordVigilance, true
-	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindSlime:
+	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindSlime:
 	}
 	return 0, false
 }

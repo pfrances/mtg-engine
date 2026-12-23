@@ -19,6 +19,7 @@ Birds of Paradise
 Black Knight
 Blighted Agent
 Bloated Contaminator
+Blood Tyrant
 Bloodbraid Elf
 Boggart Brute
 Bolas's Citadel
@@ -29,6 +30,7 @@ Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
 Castle Vantress
+Celestial Convergence
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
@@ -63,6 +65,7 @@ Diplomatic Relations
 Dismember
 Dissenter's Deliverance
 Docent of Perfection
+Door to Nothingness
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -178,6 +181,7 @@ Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Platinum Angel
 Platinum Emperion
 Ponder
 Porcelain Legionnaire

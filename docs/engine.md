@@ -35,6 +35,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `damage` (120, 615): imports `layers`, `replacement`, `rules`.
 - `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
 - `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.
+- `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `leaving` (800.4a, 800.4c): imports `layers`, `objects`.
 - `libraries` (121, 401.4, 701.23-24): imports `choosing`, `layers`, `objects`.
@@ -42,7 +43,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choosing`, `layers`, `payment`, `rules`; `engine` aliases `ManaChoice` and re-exports its errors.
 - `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`.
 - `phasing` (502.1, 702.26): imports `objects`.
-- `players` (102, 104.2a, 104.4a, 119): imports `model` alone.
+- `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `choosing`, `layers`, `objects`.
 - `targeting` (115, 601.2b-c, 603.3c-d, 702.11, 702.16b, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `TriggeredAbility`.
