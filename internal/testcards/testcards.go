@@ -53,6 +53,7 @@ func All() []*model.OracleCard {
 		loyalSentry(),
 		somberwaldAlpha(),
 		gloomSower(),
+		serraInquisitors(),
 	}
 }
 
@@ -663,6 +664,23 @@ func gloomSower() *model.OracleCard {
 				b, _ := blocks.First()
 				ctx.LoseLife(2, ctx.Object(b.Blocker).Controller)
 				ctx.GainLife(2, ctx.You())
+			})).Paragraph(1),
+		},
+	})
+}
+
+func serraInquisitors() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Serra Inquisitors",
+		ManaCost:  model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Cleric"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.OneOrMore(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Colors: model.NewColors(model.ColorBlack)})), model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2}}}})
 			})).Paragraph(1),
 		},
 	})

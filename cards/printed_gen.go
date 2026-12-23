@@ -210,6 +210,7 @@ func generatedNames() []string {
 		"Scorching Dragonfire",
 		"Seat of the Synod",
 		"Serra Angel",
+		"Serra Inquisitors",
 		"Serum Visions",
 		"Servant of the Scale",
 		"Shatterskull Smashing",
@@ -1892,6 +1893,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nVigilance (Attacking doesn't cause this creature to tap.)"}, true
+	case "Serra Inquisitors":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra Inquisitors",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn."}, true
 	case "Serum Visions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Serum Visions",
@@ -3901,6 +3911,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Serra Inquisitors":
+		return printed{
+			Name: "Serra Inquisitors", Layout: "normal",
+			Faces:         []string{"Serra Inquisitors"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Serum Visions":
 		return printed{

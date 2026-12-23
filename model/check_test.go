@@ -156,6 +156,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		},
 		{name: "blocks_two_kinds_of_creature", card: creature(model.Whenever(model.Blocks(model.This(), model.This(), model.This()), model.Do(nothing))), wantErr: true},
 		{name: "blocks_one_or_more_this", card: creature(model.Whenever(model.Blocks(model.This(), model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
+		{name: "blocks_or_becomes_blocked_by_two_kinds", card: creature(model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.This(), model.This()), model.Do(nothing))), wantErr: true},
 		{name: "one_or_more_this", card: creature(model.Whenever(model.Dies(model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
 		{name: "this_and_another", card: creature(model.Whenever(model.Enters(model.A(model.ObjectFilter{This: true, Another: true})), model.Do(nothing))), wantErr: true},
 		{name: "each_of_no_match", card: creature(model.Whenever(model.Each[model.StepBegan](nil), model.Do(nothing))), wantErr: true},

@@ -213,6 +213,14 @@ func BecomesBlocked(creatures Objects, blockers ...Objects) TriggerCondition[Lis
 	return blockDeclarations(creatures, blockers, func(e BlockerDeclared) (own, other ObjectID) { return e.Attacker, e.Blocker })
 }
 
+// BlocksOrBecomesBlocked is "[creature] blocks or becomes blocked [by others]": [Blocks] and [BecomesBlocked] in one, others being at most one.
+// A creature is one or the other in a combat, so it triggers as either of them does: "by one or more creatures" once (509.3e).
+// It is only of "a" creature or "this" one, as "one or more creatures" that block or become blocked would trigger once for each.
+// With a filter both creatures of a pair match, it triggers once for each of them, and what it determines doesn't say which of the two "it" is.
+func BlocksOrBecomesBlocked(creature AnObject, others ...Objects) TriggerCondition[List[BlockerDeclared]] {
+	return either(Blocks(creature, others...), BecomesBlocked(creature, others...))
+}
+
 // blockDeclarations is the trigger condition of the declarations of blockers, the function giving the creature of each that the text is about and the other one of the pair.
 func blockDeclarations(creatures Objects, others []Objects, sides func(BlockerDeclared) (own, other ObjectID)) TriggerCondition[List[BlockerDeclared]] {
 	if len(others) > 1 {

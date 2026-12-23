@@ -169,3 +169,22 @@ func TestRule603_2c_OneOrMoreCreaturesAnOpponentControlsTriggersForEachOpponent(
 		}
 	}
 }
+
+// TestRule603_2c_ACreatureThatBlocksOrBecomesBlockedTriggersInTheOrderOfTheDeclarations checks 603.2c, 509.3: a creature of each side of a pair makes its own occurrence,
+// and the occurrences are in the order of the declarations of blockers that make them.
+func TestRule603_2c_ACreatureThatBlocksOrBecomesBlockedTriggersInTheOrderOfTheDeclarations(t *testing.T) {
+	t.Parallel()
+
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	ability := model.Whenever(model.BlocksOrBecomesBlocked(model.A(creature)), model.Do(nothing))
+	batch := model.Batch{Events: []model.Event{model.BlockerDeclared{Blocker: 10, Attacker: 20}, model.BlockerDeclared{Blocker: 11, Attacker: 21}}}
+
+	var got []int
+	for _, triggering := range ability.Triggers(battlefield{}, batch) {
+		got = append(got, triggering.First())
+	}
+
+	if want := []int{0, 0, 1, 1}; !slices.Equal(got, want) {
+		t.Errorf("first events of the triggerings = %v, want %v", got, want)
+	}
+}

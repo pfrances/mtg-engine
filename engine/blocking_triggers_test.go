@@ -3,6 +3,7 @@ package engine_test
 // Royal Trooper, a 2/2: "Whenever this creature blocks, it gets +2/+2 until end of turn." Loyal Sentry: "When this creature blocks a creature, destroy that creature and this creature."
 // Somberwald Alpha, a 3/2: "Whenever a creature you control becomes blocked, it gets +1/+1 until end of turn." Gloom Sower: "Whenever this creature becomes blocked by a creature,
 // that creature's controller loses 2 life and you gain 2 life."
+// Serra Inquisitors, a 3/3: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn." Typhoid Rats is black.
 
 import (
 	"slices"
@@ -17,6 +18,7 @@ const (
 	loyalSentry  = "Loyal Sentry"
 	alpha        = "Somberwald Alpha"
 	gloomSower   = "Gloom Sower"
+	inquisitors  = "Serra Inquisitors"
 )
 
 func TestRule509_3a_AnAbilityOfACreatureThatBlocksTriggersAsItIsDeclaredAsABlocker(t *testing.T) {
@@ -112,6 +114,47 @@ func TestRule509_3d_AnAbilityOfACreatureThatBecomesBlockedByACreatureTriggersFor
 	resolveStack(t, g)
 	if got, want := []int{g.Life(0), g.Life(1)}, []int{24, 16}; !slices.Equal(got, want) {
 		t.Errorf("life totals = %v, want %v", got, want)
+	}
+}
+
+func TestRule509_3e_AnAbilityAboutOneOrMoreBlockersTriggersOnceHoweverManyThereAre(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{inquisitors}, []string{"Typhoid Rats", "Typhoid Rats"})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]}, engine.Block{Blocker: blockers[1], Attacker: attackers[0]})
+
+	if got, want := len(g.Stack()), 1; got != want {
+		t.Fatalf("len(Stack()) = %d, want %d", got, want)
+	}
+	resolveStack(t, g)
+	if o, _ := g.Object(attackers[0]); o.Power != 5 {
+		t.Errorf("power of Serra Inquisitors = %d, want 5", o.Power)
+	}
+}
+
+func TestRule509_3e_AnAbilityOfACreatureThatBlocksOrBecomesBlockedTriggersAsItBlocks(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{"Typhoid Rats"}, []string{inquisitors})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	resolveStack(t, g)
+
+	if o, _ := g.Object(blockers[0]); o.Power != 5 {
+		t.Errorf("power of Serra Inquisitors = %d, want 5", o.Power)
+	}
+}
+
+func TestRule509_3f_AnAbilityAboutABlockerWithACharacteristicDoesntTriggerForOneWithout(t *testing.T) {
+	t.Parallel()
+
+	g, attackers, blockers := mustAttackedGame(t, []string{inquisitors}, []string{"Grizzly Bears"})
+
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %q, want none for a green blocker", names(g, got))
 	}
 }
 
