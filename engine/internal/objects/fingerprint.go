@@ -29,7 +29,7 @@ type definitionWriter interface {
 	Face(f *cardtext.Face)
 	Parts(p *cardtext.Parts)
 	Targets(targets []model.Target)
-	MoveReplacements(rs []replacement.Of[model.ProposedMove])
+	ZoneChangeReplacements(rs []replacement.Of[model.ProposedZoneChange])
 	Triggering(t *model.Triggering)
 	Counters(c model.Counters)
 	Characteristics(c *layers.Characteristics)
@@ -146,5 +146,5 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	w.Num(int(r.AlternativeCost))
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)
-	w.MoveReplacements(r.Replacements)
+	w.ZoneChangeReplacements(r.Replacements)
 }

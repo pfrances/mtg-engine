@@ -92,10 +92,12 @@ func TestRule614_6_ATokenPutElsewhereInsteadOfEnteringIsCreatedThere(t *testing.
 			turnedAway := model.Permanent(model.CopiableValues{
 				Name: "Test Turned Away", Types: model.NewTypeSet(model.CardTypeEnchantment),
 				Abilities: []model.Ability{
-					model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
-						Text:    "If a token would enter the battlefield, put it elsewhere instead.",
-						Applies: func(_ model.View, m model.ProposedMove) bool { return m.From == 0 && m.To == model.ZoneBattlefield },
-						Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+					model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+						Text: "If a token would enter the battlefield, put it elsewhere instead.",
+						Applies: func(_ model.View, m model.ProposedZoneChange) bool {
+							return m.From == 0 && m.To == model.ZoneBattlefield
+						},
+						Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 							m.To = tc.to
 							return m
 						},
@@ -146,12 +148,12 @@ func TestRule614_16_ATokenEntersThroughTheReplacementsOfItsEntering(t *testing.T
 	field := model.Permanent(model.CopiableValues{
 		Name: slowing, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Text: "Creatures enter tapped.",
-				Applies: func(v model.View, m model.ProposedMove) bool {
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
 					return m.To == model.ZoneBattlefield && !m.Tapped && v.Object(m.Object).Types.Has(model.CardTypeCreature)
 				},
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.Tapped = true
 					return m
 				},

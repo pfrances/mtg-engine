@@ -24,7 +24,7 @@ func (g *replacementPort) State(id model.ObjectID) layers.ObjectState {
 }
 func (g *replacementPort) Owner(id model.ObjectID) model.PlayerID { return g.objects.Owner(id) }
 func (g *replacementPort) IsCommander(id model.ObjectID) bool     { return g.objects.IsCommander(id) }
-func (g *replacementPort) CastReplacements(id model.ObjectID) []replacement.Of[model.ProposedMove] {
+func (g *replacementPort) CastReplacements(id model.ObjectID) []replacement.Of[model.ProposedZoneChange] {
 	return g.objects.Object(id).Cast().Replacements
 }
 

@@ -45,14 +45,14 @@ type movingObject interface {
 	characterizing
 	Zone(id model.ObjectID) model.Zone
 	State(id model.ObjectID) layers.ObjectState
-	WatchesItselfIn(id model.ObjectID, form model.Form) bool     // whether the face it has in the form has a replacement effect that watches its own events
-	CastReplacements(id model.ObjectID) []Of[model.ProposedMove] // those of the permission it was cast through
-	IsCommander(id model.ObjectID) bool                          // 903.3
+	WatchesItselfIn(id model.ObjectID, form model.Form) bool           // whether the face it has in the form has a replacement effect that watches its own events
+	CastReplacements(id model.ObjectID) []Of[model.ProposedZoneChange] // those of the permission it was cast through
+	IsCommander(id model.ObjectID) bool                                // 903.3
 	Owner(id model.ObjectID) model.PlayerID
 }
 
-// moveCollecting is what collecting the replacement effects that may apply to a zone change asks.
-type moveCollecting interface {
+// zoneChangeCollecting is what collecting the replacement effects that may apply to a zone change asks.
+type zoneChangeCollecting interface {
 	eventReading
 	movingObject
 }
@@ -87,7 +87,7 @@ func BeforeEvent(g eventReading) *Before {
 	return b
 }
 
-// ForMove returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
+// ForZoneChange returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
 // is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
 // a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered;
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
@@ -97,13 +97,13 @@ func BeforeEvent(g eventReading) *Before {
 // A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([cardtext.Face].WatchesItself):
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
 // TODO(#154): a resolution's grant of one to an object off the battlefield, through a [model.Matching] with zones, which no card makes.
-// With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewMoveProcess]).
+// With the replacements applied so far (614.12): once it enters as a copy, its own are the copy's, and the effects read the permanent as they have it enter ([NewZoneChangeProcess]).
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone (614.16). TODO(#428): a replacement can't watch for the creation of tokens as such.
-func ForMove(g moveCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedMove] {
+func ForZoneChange(g zoneChangeCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedZoneChange] {
 	before := BeforeEvent(g)
-	var rs []Of[model.ProposedMove]
+	var rs []Of[model.ProposedZoneChange]
 	st := g.State(id)
 	if enters.Zone == model.ZoneBattlefield {
 		st = enters // 614.12: the permanent as it would exist on the battlefield
@@ -116,21 +116,21 @@ func ForMove(g moveCollecting, id model.ObjectID, enters layers.ObjectState) []O
 	}
 	rs = append(rs, g.CastReplacements(id)...)
 	if g.IsCommander(id) {
-		rs = append(rs, Of[model.ProposedMove]{Replacement: commandZone(), Source: id, You: g.Owner(id)}) // 903.9b
+		rs = append(rs, Of[model.ProposedZoneChange]{Replacement: commandZone(), Source: id, You: g.Owner(id)}) // 903.9b
 	}
 	return AppendInForce(rs, before, id, 0)
 }
 
-// NewMoveProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForMove]).
+// NewZoneChangeProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForZoneChange]).
 // The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies.
 // If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy (707.5).
-func NewMoveProcess(g moveCollecting, e model.ProposedMove, enters layers.ObjectState) Process[model.ProposedMove] {
-	r := NewProcess(e, ForMove(g, e.Object, enters))
+func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
+	r := NewProcess(e, ForZoneChange(g, e.Object, enters))
 	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
 		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}
 	entering := enters // a copy of its own, so that only such a move moves it to the heap
-	asEntering := func(now model.ProposedMove) *layers.Row {
+	asEntering := func(now model.ProposedZoneChange) *layers.Row {
 		if now.To != model.ZoneBattlefield {
 			return nil
 		}
@@ -142,12 +142,12 @@ func NewMoveProcess(g moveCollecting, e model.ProposedMove, enters layers.Object
 		return AsItWouldExist(g, now.Object, st)
 	}
 	r.Entering = asEntering
-	if slices.ContainsFunc(r.Effects, func(x Of[model.ProposedMove]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {
-		r.Recollect = func(now model.ProposedMove) ([]Of[model.ProposedMove], bool) {
+	if slices.ContainsFunc(r.Effects, func(x Of[model.ProposedZoneChange]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {
+		r.Recollect = func(now model.ProposedZoneChange) ([]Of[model.ProposedZoneChange], bool) {
 			if now.AsCopy == nil {
 				return nil, false
 			}
-			return AppendOwn[model.ProposedMove](nil, asEntering(now).Characteristics, model.ZoneBattlefield, now.Object, now.Controller), true
+			return AppendOwn[model.ProposedZoneChange](nil, asEntering(now).Characteristics, model.ZoneBattlefield, now.Object, now.Controller), true
 		}
 	}
 	return r
@@ -157,19 +157,19 @@ func NewMoveProcess(g moveCollecting, e model.ProposedMove, enters layers.Object
 // given whether the permission exiles it instead, what has the permission and its controller:
 // Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
 // Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
-func ForPermission(exileInstead bool, source model.ObjectID, you model.PlayerID) []Of[model.ProposedMove] {
+func ForPermission(exileInstead bool, source model.ObjectID, you model.PlayerID) []Of[model.ProposedZoneChange] {
 	if !exileInstead {
 		return nil
 	}
-	exile := model.Replacement[model.ProposedMove]{
+	exile := model.Replacement[model.ProposedZoneChange]{
 		Text:    "If a spell cast this way would be put into a graveyard, exile it instead.",
-		Applies: func(_ model.View, m model.ProposedMove) bool { return m.To == model.ZoneGraveyard },
-		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+		Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 			m.To = model.ZoneExile
 			return m
 		},
 	}
-	return []Of[model.ProposedMove]{{Replacement: exile, Source: source, You: you}}
+	return []Of[model.ProposedZoneChange]{{Replacement: exile, Source: source, You: you}}
 }
 
 // commandZone is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
@@ -177,13 +177,13 @@ func ForPermission(exileInstead bool, source model.ObjectID, you model.PlayerID)
 // It gets one opportunity at an event, as 614.5 has it, where 903.9b lets it apply more than once. That is the same for every card: it would be offered again only once
 // another effect, after its opportunity, had the event put the commander into a hand or library again, and every effect that puts a card there instead replaces its being put
 // into a graveyard or exile (Wheel of Sun and Moon, Progenitus), but The Grand Calcutron's, which no format allows.
-func commandZone() model.Replacement[model.ProposedMove] {
-	return model.Replacement[model.ProposedMove]{
+func commandZone() model.Replacement[model.ProposedZoneChange] {
+	return model.Replacement[model.ProposedZoneChange]{
 		Text: "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
-		Applies: func(_ model.View, m model.ProposedMove) bool {
+		Applies: func(_ model.View, m model.ProposedZoneChange) bool {
 			return m.To == model.ZoneHand || m.To == model.ZoneLibrary
 		},
-		Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 			m.To = model.ZoneCommand
 			return m
 		},

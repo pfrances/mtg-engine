@@ -69,14 +69,14 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "Modes Targets X AlternativeCost Paid LifeSymbols Replacements",
 	"model.Target":            "Object Player",
-	"replacement.Of[mtg-engine/model.ProposedMove]":           "Replacement Source You From",
-	"model.Replacement[mtg-engine/model.ProposedMove]":        "Text Kind -Applies -Modify May This",
+	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
+	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
-	"replacement.InForce":                                     "Effect Source You From",
-	"model.Triggering":                                        "first causes -onlyIf effect -sample",
-	"layers.Characteristics":                                  "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
+	"replacement.InForce":    "Effect Source You From",
+	"model.Triggering":       "first causes -onlyIf effect -sample",
+	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared assignedInFirstStep assigned",
@@ -210,7 +210,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
-		reflect.TypeFor[model.Replacement[model.ProposedMove]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
+		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
 		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
 	},
 	reflect.TypeFor[model.Ability](): {

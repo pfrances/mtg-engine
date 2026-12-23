@@ -87,15 +87,15 @@ func (g *zoneChangesPort) TableIn(id model.ObjectID, st layers.ObjectState) []la
 func (g *zoneChangesPort) Recomputes() bool { return (*Game)(g).recomputes(&g.sampled.together) }
 func (g *zoneChangesPort) Report(err error) { g.checks.Report(err) }
 
-func (g *zoneChangesPort) NewMoveProcess(e model.ProposedMove, enters layers.ObjectState) replacement.Process[model.ProposedMove] {
-	return replacement.NewMoveProcess((*replacementPort)(g), e, enters)
+func (g *zoneChangesPort) NewZoneChangeProcess(e model.ProposedZoneChange, enters layers.ObjectState) replacement.Process[model.ProposedZoneChange] {
+	return replacement.NewZoneChangeProcess((*replacementPort)(g), e, enters)
 }
 
-func (g *zoneChangesPort) Replace(r replacement.Process[model.ProposedMove]) model.ProposedMove {
+func (g *zoneChangesPort) Replace(r replacement.Process[model.ProposedZoneChange]) model.ProposedZoneChange {
 	return replacement.Replace((*replacementPort)(g), r)
 }
 
-func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedMove]) {
+func (g *zoneChangesPort) ReplaceAll(rs []replacement.Process[model.ProposedZoneChange]) {
 	replacement.ReplaceAll((*replacementPort)(g), rs)
 }
 

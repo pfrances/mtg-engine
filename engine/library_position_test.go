@@ -20,12 +20,12 @@ func movesFromTheBottom(name string, to model.LibraryPosition) *model.OracleCard
 	return model.Permanent(model.CopiableValues{
 		Name: "Moves From The Bottom", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedMove]{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
 				Text: "If a card would be put on the bottom of a library, put it elsewhere in it instead.",
-				Applies: func(v model.View, m model.ProposedMove) bool {
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
 					return m.To == model.ZoneLibrary && m.Position == model.LibraryPositionBottom && (name == "" || v.Object(m.Object).Name == name)
 				},
-				Modify: func(_ model.Replacing, m model.ProposedMove) model.ProposedMove {
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.Position = to
 					return m
 				},

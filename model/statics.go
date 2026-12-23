@@ -27,7 +27,7 @@ type Continuous struct {
 
 // ScopedReplacement is a replacement effect, with the objects and players it is about when a resolution names them.
 // Affected is the objects whose events it watches: an event it watches is about one of them as the affected object (616.1),
-// the object moving for a zone change ([ProposedMove].Object), the permanent dealt damage. Players is the players whose events it watches as the affected player,
+// the object moving for a zone change ([ProposedZoneChange].Object), the permanent dealt damage. Players is the players whose events it watches as the affected player,
 // the player dealt damage. With neither, it watches every object and player, which Applies narrows; with either, those alone.
 // A replacement about the source of damage rather than what it affects ("if that creature would deal damage") reads it in Applies ([ProposedDamage].Source);
 // one about a named source would need a field of its own, which no card here needs.

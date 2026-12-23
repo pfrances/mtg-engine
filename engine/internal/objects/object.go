@@ -59,7 +59,7 @@ type CastRecord struct {
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	LifeSymbols int
 	// Replacements are the replacement effects of the permission the spell was cast through, which apply to it while it is that spell (614.1): Kess's.
-	Replacements []replacement.Of[model.ProposedMove]
+	Replacements []replacement.Of[model.ProposedZoneChange]
 }
 
 // OnStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does
