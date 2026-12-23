@@ -48,6 +48,7 @@ type quitting interface {
 	Leave(p model.PlayerID)
 	EndEffectsOfLeaving(p model.PlayerID)
 	LayersChanged()
+	Record(e model.Event) // who left
 }
 
 // bracketing is how what leaves with a player is bracketed, as one event (800.4a).
@@ -141,6 +142,7 @@ func Leave(g playerLeaving, leavers []model.PlayerID) {
 	g.KnowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	for _, p := range leavers {
 		g.Leave(p)
+		g.Record(model.PlayerLost{Player: p}) // 603.9
 		g.EndEffectsOfLeaving(p)
 	}
 	g.LayersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone

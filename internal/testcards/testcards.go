@@ -48,6 +48,7 @@ func All() []*model.OracleCard {
 		doorToNothingness(),
 		celestialConvergence(),
 		platinumAngel(),
+		bloodTyrant(),
 	}
 }
 
@@ -558,6 +559,28 @@ func platinumAngel() *model.OracleCard {
 				{Mod: model.CantLoseGame{Players: model.You()}},
 				{Mod: model.CantWinGame{Players: model.AnOpponent()}},
 			}}},
+		},
+	})
+}
+
+func bloodTyrant() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Blood Tyrant",
+		ManaCost:  model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Vampire"),
+		Power:     5,
+		Toughness: 5,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying, model.KeywordTrample),
+		Oracle:    "Flying, trample\nAt the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way.\nWhenever a player loses the game, put five +1/+1 counters on this creature.",
+		Abilities: []model.Ability{
+			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
+				lost := ctx.LoseLife(1, ctx.Players()...)
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, lost, ctx.Source())
+			})).Paragraph(2),
+			model.Whenever(model.LoseTheGame(model.APlayer()), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 5, ctx.Source())
+			})).Paragraph(3),
 		},
 	})
 }

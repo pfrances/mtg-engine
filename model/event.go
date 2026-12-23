@@ -100,6 +100,12 @@ type TappedForMana struct {
 	Player    PlayerID
 }
 
+// PlayerLost is a player having lost the game, or left it any other way than by a draw, which abilities that trigger on a player losing the game trigger on alike (603.9).
+// It happens as the player leaves, with what leaves with them (800.4a).
+type PlayerLost struct {
+	Player PlayerID
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event; its zero value is the empty set.
 type EventKinds uint16
 
@@ -116,6 +122,7 @@ const (
 	eventKindTappedForMana
 	eventKindScried
 	eventKindSurveilled
+	eventKindPlayerLost
 )
 
 func (StepBegan) kind() EventKinds        { return eventKindStepBegan }
@@ -131,6 +138,7 @@ func (Transformed) kind() EventKinds   { return eventKindTransformed }
 func (TappedForMana) kind() EventKinds { return eventKindTappedForMana }
 func (Scried) kind() EventKinds        { return eventKindScried }
 func (Surveilled) kind() EventKinds    { return eventKindSurveilled }
+func (PlayerLost) kind() EventKinds    { return eventKindPlayerLost }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

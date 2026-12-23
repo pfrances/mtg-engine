@@ -29,6 +29,7 @@ func generatedNames() []string {
 		"Black Knight",
 		"Blighted Agent",
 		"Bloated Contaminator",
+		"Blood Tyrant",
 		"Bloodbraid Elf",
 		"Boggart Brute",
 		"Bolas's Citadel",
@@ -452,6 +453,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Trample\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Blood Tyrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Blood Tyrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Vampire"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying, trample\nAt the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way.\nWhenever a player loses the game, put five +1/+1 counters on this creature."}, true
 	case "Bloodbraid Elf":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bloodbraid Elf",
@@ -2527,6 +2537,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Toxic", "Trample", "Proliferate"},
+		}, true
+	case "Blood Tyrant":
+		return printed{
+			Name: "Blood Tyrant", Layout: "normal",
+			Faces:         []string{"Blood Tyrant"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Flying", "Trample"},
 		}, true
 	case "Bloodbraid Elf":
 		return printed{

@@ -287,6 +287,14 @@ func Surveil(who Players) TriggerCondition[List[Surveilled]] {
 	}, who)
 }
 
+// LoseTheGame is "[players] lose the game" (104.3): they trigger on a player who leaves it any other way than by a draw too (603.9), and look back in time (603.10f).
+func LoseTheGame(who Players) TriggerCondition[List[PlayerLost]] {
+	return occurrences(func(v View, e PlayerLost) (k key, _ PlayerLost, ok bool) {
+		k[0], ok = who.player(v, e.Player)
+		return k, e, ok
+	}, who)
+}
+
 // BeginningOf is "at the beginning of [whose] [step]" (603.2b): "your end step", "each opponent's upkeep", or "the end step" of every turn for [APlayer].
 func BeginningOf(whose PlayerFilter, step Step) TriggerCondition[StepBegan] {
 	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.Matches(v, e.Active) })
