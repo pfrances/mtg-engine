@@ -153,6 +153,35 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 	}
 }
 
+// TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce checks 603.2c, 603.10a: two Grizzly Bears die at once, so Zulaport Cutthroat's ability triggers twice,
+// and each of the two waiting abilities names, as its causes, the death that triggered it.
+func TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	one, two := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	engine.Simultaneously(g, func() {
+		engine.PutIntoGraveyard(g, one)
+		engine.PutIntoGraveyard(g, two)
+	})
+
+	var died []model.ObjectID
+	for _, waiting := range g.Triggered() {
+		for _, e := range waiting.Causes() {
+			left, ok := e.(model.LeftZone)
+			if !ok {
+				t.Fatalf("Causes() holds %+v, want the deaths", e)
+			}
+			died = append(died, left.Object)
+		}
+	}
+	if want := []model.ObjectID{one, two}; !slices.Equal(died, want) {
+		t.Errorf("objects of the causes of Triggered() = %v, want %v", died, want)
+	}
+}
+
 // reversing puts the triggered abilities each player controls on the stack in the reverse of the order it is given them.
 func reversing(_ *engine.Game, c engine.Choice) []int {
 	if c.Purpose.Action != model.ActionOrderTriggers {
