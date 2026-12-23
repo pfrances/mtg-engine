@@ -28,6 +28,10 @@ type Face struct {
 	// LayeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield may affect, the battlefield included,
 	// or every zone if one of them grants a static ability, which may affect any: which the game's summary counts.
 	LayeredReach model.ZoneSet
+	// ActivatedIn are the zones its activated abilities that aren't mana abilities function in (113.6).
+	ActivatedIn model.ZoneSet
+	// GrantsActivations are the zones in which an activated ability its static abilities grant functions ([Parts.GrantsActivations]).
+	GrantsActivations model.ZoneSet
 	// Controls reports whether one of its static abilities changes the controller of a permanent on the battlefield (613.1b), which the game's summary counts.
 	Controls bool
 	// GrantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield grant can trigger on, which the game's summary counts.
@@ -52,6 +56,9 @@ func (f *Face) build(v model.CopiableValues) {
 	for _, a := range v.Abilities {
 		ab := f.add(compileAbility(a, v.UsualZones()))
 		f.Keywords |= KeywordsOf(ab.Def)
+		if activated, ok := ab.Def.(*ActivatedDef); ok {
+			f.ActivatedIn |= activated.Zones
+		}
 		s, ok := ab.Def.(*StaticDef)
 		if !ok {
 			continue
@@ -69,6 +76,7 @@ func (f *Face) build(v model.CopiableValues) {
 		if s.Zones.Has(model.ZoneBattlefield) {
 			f.GrantsTriggers |= s.Effect.Parts.GrantsTriggers
 		}
+		f.GrantsActivations |= s.Effect.Parts.GrantsActivations
 		f.WatchesItself = f.WatchesItself || slices.ContainsFunc(s.Replacements, model.ReplacementEffect.WatchesItself)
 	}
 	f.Becomes = make([]*Parts, len(v.AlternativeCosts))

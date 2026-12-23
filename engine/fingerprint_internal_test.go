@@ -43,7 +43,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.CounterStamp":        "Kind At",
 	"objects.Card":               "entry owner commander token copy triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
-	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -Controls -GrantsTriggers -Becomes",
+	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
 	"model.ManaAbility":          "-Cost Kind Mana Damage",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
@@ -66,7 +66,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"objects.Controlled":      "id by",
-	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers",
+	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "Modes Targets X AlternativeCost Paid LifeSymbols Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedMove]":           "Replacement Source You From",

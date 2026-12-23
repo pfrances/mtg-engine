@@ -58,6 +58,19 @@ func (l *Layers) recomputeAlone(g game, id model.ObjectID, st ObjectState, alone
 	}
 }
 
+// recomputeActivations compares [Layers.MayHaveActivation]'s answer that the object has nothing to activate in its zone with its characteristics:
+// an ability granted that [Summary].Activations doesn't count leaves them different.
+func (l *Layers) recomputeActivations(g game, id model.ObjectID, zone model.Zone) {
+	c := l.Characteristics(g, id)
+	for _, ab := range c.Abilities {
+		if a, ok := ab.Def.(*cardtext.ActivatedDef); ok && a.Zones.Has(zone) {
+			_, report := g.Checks()
+			report(fmt.Errorf("%w: object %d (%s) has an activated ability that functions in zone %v, though it was found to have none", ErrRecomputed, id, c.Name, zone))
+			return
+		}
+	}
+}
+
 // RecomputeControl compares the controller of each permanent, while the summary says no continuous effect changes one ([Summary].Control), with the controller layer 2
 // makes it (613.1b): a static ability that gives control the catalog doesn't count ([cardtext.Face].Controls) leaves them different. [Layers.Controller] reads the former,
 // and the engine doesn't look, as it settles, for what came under another's control (302.6, 506.4); what is said names which of the two is told.

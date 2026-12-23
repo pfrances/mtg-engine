@@ -234,3 +234,56 @@ func TestRule702_26b_APhasedOutPermanentsAbilityCantBeActivated(t *testing.T) {
 		t.Errorf("ActivateAbility(equip) error = %v, want %v", err, engine.ErrNoSuchPermanent)
 	}
 }
+
+// tectonicReformation is Tectonic Reformation: "Each land card in your hand has cycling {R}. / Cycling {2}".
+func tectonicReformation() *model.OracleCard {
+	lands := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Tectonic Reformation",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Each land card in your hand has cycling {R}.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Zones: model.NewZoneSet(model.ZoneHand), Filter: lands},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.Cycling(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}})}},
+			}},
+			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
+	})
+}
+
+// TestRule613_1f_ACardInHandIsActivatedThroughAnAbilityGrantedToIt checks 613.1f, 602.2: under Tectonic Reformation, a Forest in the hand, which prints no such ability,
+// is listed and cycled with cycling {R}.
+func TestRule613_1f_ACardInHandIsActivatedThroughAnAbilityGrantedToIt(t *testing.T) {
+	t.Parallel()
+
+	s := cyclingStart("Forest")
+	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Tectonic Reformation"})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, tectonicReformation())}, s)
+	forest := inHand(t, g, 0, "Forest")
+
+	const cycling = 1 // after the Forest's mana ability
+	offers := offered(g, 0, forest)
+	if a, ok := offers[cycling]; len(offers) != 1 || !ok || a.Cost.Mana != (model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}) {
+		t.Fatalf("Actions(0) offers %+v of the Forest, want its cycling {R} alone", offers)
+	}
+	if err := g.ActivateAbility(0, forest, cycling, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(cycling) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	if got := names(g, g.Hand(0)); len(got) != 1 || got[0] != "Island" {
+		t.Errorf("hand = %v, want the Island drawn", got)
+	}
+}
+
+// TestRule113_6_ALandInHandWithoutAGrantedAbilityHasNothingToActivate checks 113.6: with no Tectonic Reformation, a Forest in the hand has nothing to activate.
+func TestRule113_6_ALandInHandWithoutAGrantedAbilityHasNothingToActivate(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, cyclingStart("Forest"))
+
+	if got := offered(g, 0, inHand(t, g, 0, "Forest")); len(got) != 0 {
+		t.Errorf("Actions(0) offers %+v of the Forest, want nothing", got)
+	}
+}

@@ -114,6 +114,9 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 	}
 	for _, id := range append(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p)...) {
+		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
+			continue
+		}
 		for i, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
 			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
