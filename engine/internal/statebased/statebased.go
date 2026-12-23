@@ -169,37 +169,35 @@ const commanderDamageToLose = 21
 // BeforePriority does what the game does each time a player would receive priority (117.5):
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
 // Once the game is over, it does neither (104.1).
-// It returns whether any state-based action was performed or any ability put on the stack, and whether the passes so far no longer tell
-// whether everyone has passed in succession: a player left the game, or an ability went on the stack.
-func BeforePriority(g priorityPerforming) (acted, restart bool) {
+// It returns whether any state-based action was performed or any ability put on the stack, and whether any ability was.
+func BeforePriority(g priorityPerforming) (acted, triggered bool) {
 	for {
-		performed, playerLeft, over := PerformUntilNone(g)
+		performed, over := PerformUntilNone(g)
 		acted = acted || performed
-		restart = restart || playerLeft
 		if over || !g.PutTriggersOnStack(g.InAPNAPOrder(g.Active())) {
 			break
 		}
-		acted, restart = true, true // 603.3b: the game checks state-based actions again
+		acted, triggered = true, true // 603.3b: the game checks state-based actions again
 	}
-	return acted, restart
+	return acted, triggered
 }
 
 // PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3),
-// or until an event leaves one player or none in the game, which ends it at once (104.2a, 104.4a). It reports whether it performed any, and whether a player left the game, and whether the game is over.
-func PerformUntilNone(g performing) (performed, left, over bool) {
+// or until an event leaves one player or none in the game, which ends it at once (104.2a, 104.4a). It reports whether it performed any, and whether the game is over.
+func PerformUntilNone(g performing) (performed, over bool) {
 	for {
-		p, l := perform(g)
-		performed, left = performed || p, left || l
+		p := perform(g)
+		performed = performed || p
 		over = g.EndIfDecided()
 		if over || !p {
-			return performed, left, over
+			return performed, over
 		}
 	}
 }
 
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
-// It reports whether it performed any, and whether a player left the game.
-func perform(g performing) (performed, left bool) {
+// It reports whether it performed any.
+func perform(g performing) bool {
 	commanders, legendRule := playersChoices(g)
 	var noToughnessOrLoyalty, destroyed, annihilating []model.ObjectID
 	for _, id := range g.Battlefield() {
@@ -257,8 +255,7 @@ func perform(g performing) (performed, left bool) {
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	g.LeaveGame(losing)
 	g.EndSimultaneous()
-	left = len(losing) > 0
-	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || left, left
+	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
 }
 
 // playersChoices returns what the players choose for the state-based actions about to be performed: the commanders their owners put into the command zone (903.9a)
