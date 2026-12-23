@@ -28,7 +28,9 @@ const (
 		"power": "7", "toughness": "5", "colors": [], "cmc": 7.0, "color_identity": ["B"], "keywords": ["Menace", "Prototype"]}`
 	lurrus = `{"name": "Lurrus of the Dream-Den", "layout": "normal", "mana_cost": "{1}{W/B}{W/B}", "type_line": "Legendary Creature — Cat Nightmare", "oracle_text": "Lifelink",
 		"power": "3", "toughness": "2", "colors": ["B", "W"], "cmc": 3.0, "color_identity": ["B", "W"], "keywords": ["Lifelink"]}`
-	ruinationGuide = `{"name": "Ruination Guide", "layout": "normal", "mana_cost": "{2}{U}", "type_line": "Creature — Eldrazi Drone", "oracle_text": "Devoid",
+	beseechTheQueen = `{"name": "Beseech the Queen", "layout": "normal", "mana_cost": "{2/B}{2/B}{2/B}", "type_line": "Sorcery", "colors": ["B"], "cmc": 6.0}`
+	tamiyo          = `{"name": "Tamiyo, Compleated Sage", "layout": "normal", "mana_cost": "{2}{G}{G/U/P}{U}", "type_line": "Legendary Planeswalker — Tamiyo", "loyalty": "5", "colors": ["G", "U"], "cmc": 5.0}`
+	ruinationGuide  = `{"name": "Ruination Guide", "layout": "normal", "mana_cost": "{2}{U}", "type_line": "Creature — Eldrazi Drone", "oracle_text": "Devoid",
 		"power": "3", "toughness": "2", "colors": [], "cmc": 3.0, "color_identity": ["U"], "keywords": ["Devoid"]}`
 )
 
@@ -39,7 +41,6 @@ const (
 	unknownType = `{"name": "Test Card", "layout": "normal", "mana_cost": "{2}", "type_line": "Conspiracy", "colors": [], "cmc": 2.0}`
 	malformed   = `{"name": "Test Card", "layout": "normal", "mana_cost": "{2", "type_line": "Instant", "colors": [], "cmc": 2.0}`
 	fractional  = `{"name": "Test Card", "layout": "normal", "mana_cost": "{2}", "type_line": "Instant", "colors": [], "cmc": 0.5}`
-	changedCost = `{"name": "Lurrus of the Dream-Den", "layout": "normal", "mana_cost": "{1}{W}{B}", "type_line": "Legendary Creature — Cat Nightmare", "power": "3", "toughness": "2", "colors": ["B", "W"], "cmc": 3.0}`
 )
 
 func decode(t *testing.T, object string) scryfallCard {
@@ -54,14 +55,21 @@ func decode(t *testing.T, object string) scryfallCard {
 
 // cost returns the mana cost of the symbols, which a parsed cost holds in maps that are never nil.
 func cost(generic int, symbols, phyrexian map[string]int) manaCost {
-	m := manaCost{symbols: map[string]int{}, phyrexian: map[string]int{}, generic: generic}
+	m := manaCost{symbols: map[string]int{}, phyrexian: map[string]int{}, hybrid: map[string]int{}, generic: generic}
 	maps.Copy(m.symbols, symbols)
 	maps.Copy(m.phyrexian, phyrexian)
 	return m
 }
 
+// hybridCost returns the mana cost of the generic mana and the hybrid symbols.
+func hybridCost(generic int, hybrid map[string]int) manaCost {
+	m := cost(generic, nil, nil)
+	maps.Copy(m.hybrid, hybrid)
+	return m
+}
+
 // TestConvertReadsWhatTheModelHolds checks the printed data of cards that stress the conversion: Phyrexian symbols, a subtype with a space, a "*" power, a Spacecraft's power and toughness box,
-// a back face's color indicator, a prototype, and the hybrid mana of a card that is approximated.
+// a back face's color indicator, a prototype, and hybrid mana.
 func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 	t.Parallel()
 
@@ -135,12 +143,11 @@ func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 			},
 		},
 		{
-			name: "approximated hybrid mana", object: lurrus,
+			name: "hybrid mana", object: lurrus,
 			want: card{
 				name: "Lurrus of the Dream-Den", layout: "normal", manaValue: 3, colorIdentity: []string{"B", "W"}, keywords: []string{"Lifelink"},
-				approximation: approximated["Lurrus of the Dream-Den"].why,
 				faces: []face{{
-					name: "Lurrus of the Dream-Den", manaCost: cost(1, map[string]int{"W": 1, "B": 1}, nil), supertypes: []string{"Legendary"}, types: []string{"Creature"},
+					name: "Lurrus of the Dream-Den", manaCost: hybridCost(1, map[string]int{"W/B": 2}), supertypes: []string{"Legendary"}, types: []string{"Creature"},
 					subtypes: []string{"Cat", "Nightmare"}, power: 3, toughness: 2, oracle: "Lifelink",
 				}},
 			},
@@ -151,7 +158,7 @@ func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 			t.Parallel()
 
 			c := decode(t, tc.object)
-			got, err := convert(c.Name, c)
+			got, err := convert(c)
 			if err != nil {
 				t.Fatalf("convert(%q) returned unexpected error: %v", c.Name, err)
 			}
@@ -162,33 +169,42 @@ func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 	}
 }
 
-// TestConvertRefusesWhatTheModelCannotHold checks that the printed data the model has no field for is an error, and isn't generated as something else: hybrid mana, a devoid card's colors,
-// a defense, a power that isn't a number or "*", a type the model doesn't have, a mana cost it can't read, a mana value that isn't whole,
-// and an approximation whose printed mana cost isn't the one on the card anymore.
+// TestConvertRefusesWhatTheModelCannotHold checks that the printed data the model has no field for is an error, and isn't generated as something else: a monocolored hybrid symbol,
+// a hybrid Phyrexian one, a devoid card's colors, a defense, a power that isn't a number or "*", a type the model doesn't have, a mana cost it can't read, and a mana value that isn't whole.
 func TestConvertRefusesWhatTheModelCannotHold(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name   string
-		card   string // the name of names.txt the card object is converted for
 		object string
 	}{
-		{name: "hybrid mana", card: "Test Card", object: lurrus}, // Lurrus of the Dream-Den alone is approximated
-		{name: "devoid", card: "Ruination Guide", object: ruinationGuide},
-		{name: "defense", card: "Invasion of Zendikar", object: siege},
-		{name: "power that isn't a number", card: "Test Creature", object: oddPower},
-		{name: "unknown type", card: "Test Card", object: unknownType},
-		{name: "malformed mana cost", card: "Test Card", object: malformed},
-		{name: "fractional mana value", card: "Test Card", object: fractional},
-		{name: "approximation of another cost", card: "Lurrus of the Dream-Den", object: changedCost},
+		{name: "monocolored hybrid mana", object: beseechTheQueen},
+		{name: "hybrid Phyrexian mana", object: tamiyo},
+		{name: "devoid", object: ruinationGuide},
+		{name: "defense", object: siege},
+		{name: "power that isn't a number", object: oddPower},
+		{name: "unknown type", object: unknownType},
+		{name: "malformed mana cost", object: malformed},
+		{name: "fractional mana value", object: fractional},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got, err := convert(tc.card, decode(t, tc.object)); err == nil {
-				t.Errorf("convert(%q) = %+v, want an error", tc.card, got)
+			if got, err := convert(decode(t, tc.object)); err == nil {
+				t.Errorf("convert(%s) = %+v, want an error", tc.name, got)
 			}
 		})
+	}
+}
+
+// TestRenderWritesHybridManaSymbols checks that the generated Go names the model's symbol for each hybrid symbol of a cost, with its count (107.4e).
+func TestRenderWritesHybridManaSymbols(t *testing.T) {
+	t.Parallel()
+
+	m := hybridCost(1, map[string]int{"G/U": 1, "W/B": 2})
+	const want = "model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWB: 2, model.HybridSymbolGU: 1}, Generic: 1}"
+	if got := m.goExpr(); got != want {
+		t.Errorf("goExpr() = %s, want %s", got, want)
 	}
 }

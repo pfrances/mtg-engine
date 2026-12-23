@@ -87,8 +87,8 @@ type manaSourceFinding interface {
 	activationChecking
 }
 
-// phyrexianAnnouncing is what announcing how Phyrexian mana symbols are paid asks (107.4f, 601.2b).
-type phyrexianAnnouncing interface {
+// symbolAnnouncing is what announcing how hybrid and Phyrexian mana symbols are paid asks (107.4e-f, 601.2b).
+type symbolAnnouncing interface {
 	playerFunds
 	costChoosing
 }
@@ -128,10 +128,10 @@ type manaAbilitiesActivating interface {
 	stayChecking
 }
 
-// manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
+// manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing hybrid and Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
 type manaAbilitiesPaying interface {
 	manaAbilitiesActivating
-	phyrexianAnnouncing
+	symbolAnnouncing
 	checking
 }
 
@@ -214,7 +214,7 @@ func AffordingWith(g affording, p model.PlayerID, allows func(model.ObjectID) bo
 // ReadyProposal has player p ready the payment of the spell or ability they cast or activate, with the value x announced for X (601.2b, 601.2g-h): it returns the payment
 // as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, as the cast or the activation is then illegal (601.2, 601.2h, 602.2),
 // and reverses the mana abilities they activated for it, if it can (734.1, see [activateManaAbilities]).
-// The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for Phyrexian mana, or what the player chose, can still make it unpayable.
+// The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for hybrid and Phyrexian mana, or what the player chose, can still make it unpayable.
 func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	cost, undo, err := readyPayment(g, p, id, cost, x)
 	if err != nil {
@@ -223,13 +223,39 @@ func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, c
 	return cost, err
 }
 
-// readyPayment has player p announce how they pay the Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
+// readyPayment has player p announce how they pay the hybrid and Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
 // and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal])
 // and of a cost an effect asks for ([MayPayMana]). It returns the payment as announced, what undoes the mana abilities activated, and why they can't pay it, if they can't.
 func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func(), err error) {
-	announced = announcePhyrexian(g, p, id, cost, x, usableSources(manaSources(g, p), id, cost))
+	sources := usableSources(manaSources(g, p), id, cost)
+	announced = announceHybrid(g, p, id, cost, x, sources)
+	announced = announcePhyrexian(g, p, id, announced, x, sources)
 	undo = activateManaAbilities(g, p, id, announced, x)
 	return announced, undo, checkCost(g, p, id, announced, x, nil)
+}
+
+// announceHybrid has player p announce, for each hybrid mana symbol of the cost, which of its halves they intend to pay (601.2b, 602.2b, 107.4e), before the total cost is paid (601.2h),
+// and returns the payment as they announced it, each symbol a colored one. Both halves are offered for every symbol, whatever the player can pay, as announcing what they can't
+// makes the cast or activation illegal (601.2h), which [checkCost] finds; the one that can be paid comes first, so that engine.DefaultChooser announces a legal one if there is one.
+// It doesn't look at what the cost names, which the mana's tapping may disqualify ([namedLimit]): the half put first may then be one that can't be paid.
+// The sources are the mana abilities the player may still activate to pay (601.2g).
+func announceHybrid(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
+	if pay.Cost().Mana.Hybrid == (model.HybridMana{}) {
+		return pay
+	}
+	pool, life := g.Pool(p), g.PayableLife(p)
+	for symbol := model.HybridSymbolWU; symbol <= model.HybridSymbolGU; symbol++ {
+		halves := symbol.Halves()
+		for pay.Cost().Mana.Hybrid[symbol] > 0 {
+			options := []choosing.Option{{Kind: choosing.OptionKindMana, Color: halves[0]}, {Kind: choosing.OptionKindMana, Color: halves[1]}}
+			if !canPayAnyWay(pool, pay.PayingHybrid(symbol, halves[0]), x, life, sources, tapLimit{}) {
+				slices.Reverse(options)
+			}
+			chosen := g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayHybrid}, Options: options, Least: 1, Most: 1})
+			pay = pay.PayingHybrid(symbol, chosen[0].Color)
+		}
+	}
+	return pay
 }
 
 // announcePhyrexian has player p announce, for each Phyrexian mana symbol of the cost, whether they intend to pay 2 life or one mana of its color (601.2b, 602.2b, 107.4f),
@@ -238,7 +264,7 @@ func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, co
 // Mana comes first when the mana pays the cost that way, and life first otherwise, so that engine.DefaultChooser announces the legal way if there is one.
 // It doesn't look at what the cost names, which the mana's tapping may disqualify ([namedLimit]).
 // The sources are the mana abilities the player may still activate to pay (601.2g).
-func announcePhyrexian(g phyrexianAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
+func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
 	if pay.Cost().Mana.Phyrexian == (model.Mana{}) {
 		return pay
 	}
@@ -247,7 +273,7 @@ func announcePhyrexian(g phyrexianAnnouncing, p model.PlayerID, id model.ObjectI
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
 			options := []choosing.Option{{Kind: choosing.OptionKindMana, Color: color}, {Kind: choosing.OptionKindNumber, Number: payment.PhyrexianLife}}
-			if !canPayPhyrexian(pool, withMana, x, life, sources, tapLimit{}) {
+			if !canPayAnyWay(pool, withMana, x, life, sources, tapLimit{}) {
 				slices.Reverse(options)
 			}
 			chosen := g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
@@ -282,7 +308,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		g.RestorePool(p, pool)
 		g.ForgetTriggersSince(pending)
 	}
-	// Its one caller, [readyPayment], has announced the cost's Phyrexian mana symbols ([announcePhyrexian]), so none is left (107.4f): CanPay doesn't look at them.
+	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f): CanPay doesn't look at them.
 	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
 		sources := usableSources(manaSources(g, p), spell, cost)
 		options := offeredMana(g, p, spell, cost, want, sources)

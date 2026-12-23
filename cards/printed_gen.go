@@ -1541,7 +1541,7 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 	case "Lurrus of the Dream-Den":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Lurrus of the Dream-Den",
-			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
+			ManaCost:   model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWB: 2}, Generic: 1},
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeCreature),
 			Subtypes:   model.ListOf("Cat", "Nightmare"),
@@ -3612,7 +3612,6 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Lifelink", "Companion"},
-			Approximation: "the hybrid mana symbols {W/B}{W/B} are paid as {W}{B}: the engine has no hybrid mana symbol (107.4e)",
 		}, true
 	case "Macetail Hystrodon":
 		return printed{

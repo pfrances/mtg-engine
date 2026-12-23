@@ -84,9 +84,6 @@ func TestCardsArePrinted(t *testing.T) {
 				t.Errorf("%s lacks its printed face %s without saying it is partly wired for it", name, absent)
 			}
 		}
-		if p.Approximation != "" && !slices.Contains(card.Missing(), p.Approximation) {
-			t.Errorf("%s doesn't say it misses what its generated data approximates: %s", name, p.Approximation)
-		}
 		var identity model.Colors
 		for _, f := range faces {
 			identity |= f.ColorIdentity()

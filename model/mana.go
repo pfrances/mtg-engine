@@ -42,7 +42,7 @@ func (mp *Mana) Add(mana Mana) {
 	}
 }
 
-// CanPay reports whether the pool holds the mana to pay the cost in full (118.3).
+// CanPay reports whether the pool holds the mana to pay the cost in full (118.3). It doesn't count Phyrexian or hybrid symbols, whose payment is announced first (601.2b).
 func (mp *Mana) CanPay(c ManaCost) bool {
 	left := 0
 	for color, n := range c.Symbols {
@@ -59,14 +59,17 @@ type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
 	// Phyrexian counts the Phyrexian mana symbols by color, {W/P} and the like: each is paid with one mana of its color or with 2 life (107.4f).
 	Phyrexian Mana
-	Generic   int // paid with any type of mana (107.4b)
-	X         int // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
+	// Hybrid counts the hybrid mana symbols, {W/U} and the like: each is paid with one mana of either of its colors (107.4e).
+	Hybrid  HybridMana
+	Generic int // paid with any type of mana (107.4b)
+	X       int // the number of {X} symbols, each generic mana of the value its caster announces (107.3a)
 }
 
 // Plus returns the cost with the other's mana symbols, generic mana and {X} added to it (601.2f).
 func (c ManaCost) Plus(other ManaCost) ManaCost {
 	c.Symbols.Add(other.Symbols)
 	c.Phyrexian.Add(other.Phyrexian)
+	c.Hybrid.Add(other.Hybrid)
 	c.Generic += other.Generic
 	c.X += other.X
 	return c
@@ -84,6 +87,9 @@ func (c ManaCost) ManaValue() int {
 	value := c.Generic
 	for color := range c.Symbols {
 		value += c.Symbols[color] + c.Phyrexian[color] // 107.4f: a Phyrexian mana symbol is one symbol of its color
+	}
+	for _, n := range c.Hybrid {
+		value += int(n) // 202.3f: the largest component of a symbol of two colors is 1
 	}
 	return value
 }
@@ -103,7 +109,7 @@ const (
 
 // AnyManaPays reports whether any mana may pay a mana symbol of the color, spent so (609.4b); [ColorColorless] is {C}.
 // What isn't a color nor a type of mana isn't changed: {S}, which mana from a snow source pays (107.4h), when the model has it, and a restriction on how mana
-// may be spent, which still applies (Mycosynth Lattice's ruling of 2004-12-01). A hybrid symbol, which the model can't hold, would be one of its colors.
+// may be spent, which still applies (Mycosynth Lattice's ruling of 2004-12-01). A hybrid symbol is paid with any mana if either of its halves is (107.4e).
 func (s SpendAsThough) AnyManaPays(symbol Color) bool {
 	switch s {
 	case SpendAsThoughAnyColor:

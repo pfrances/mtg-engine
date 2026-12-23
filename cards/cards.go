@@ -6,9 +6,8 @@ import "mtg-engine/model"
 const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types (205.3m) several cards share
 
 // All returns every card, built anew by each call.
-// A card whose printed data holds something other than what is printed on it, which the model can't hold ([printed].Approximation), is partly wired for it.
 func All() []*model.OracleCard {
-	cards := []*model.OracleCard{
+	return []*model.OracleCard{
 		atraxaPraetorsVoice(),
 		vorinclexMonstrousRaider(),
 		tekuthalInquiryDominus(),
@@ -144,10 +143,4 @@ func All() []*model.OracleCard {
 		serraInquisitors(),
 		swampMosquito(),
 	}
-	for i, card := range cards {
-		if p, _ := printedCard(card.Front().Name); p.Approximation != "" {
-			cards[i] = model.PartlyWired(card, p.Approximation)
-		}
-	}
-	return cards
 }

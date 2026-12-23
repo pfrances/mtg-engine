@@ -306,10 +306,10 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		}
 	}
 	pool := g.Pool(p)
-	if !canPayPhyrexian(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
+	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if pay.PaysLife(x) && !canPayPhyrexian(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
+	if pay.PaysLife(x) && !canPayAnyWay(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := cost.RemoveCounters; rc.N > 0 && g.CountersOn(id).Of(rc.Kind) < rc.N {
@@ -337,8 +337,8 @@ func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 	}
 	pool, life := g.Pool(p), g.PayableLife(p)
 	limit := namedLimit(g, p, id, pay)
-	kept := limit.stays == nil || canPayPhyrexian(pool, pay, x, life, sources, limit)
-	if g.RecomputesTapping() && kept != canPayPhyrexian(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {
+	kept := limit.stays == nil || canPayAnyWay(pool, pay, x, life, sources, limit)
+	if g.RecomputesTapping() && kept != canPayAnyWay(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {
 		g.Report(fmt.Errorf("%w: the mana of object %d's cost is payable with what it names kept is %t, want %t", layers.ErrRecomputed, id, kept, !kept))
 	}
 	if !kept {

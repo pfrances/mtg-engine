@@ -1,7 +1,7 @@
 // Package legality checks a deck against the deck construction rules of a format before a game starts (100.2, 100.4, 903.5, 903.12).
 // It sits outside the engine, which plays any decks it is given: the engine imports nothing of it.
 //
-// A commander that is a Vehicle or a Spacecraft is not handled yet (#157), nor is hybrid mana in a color identity (the model has no hybrid mana in a mana cost),
+// A commander that is a Vehicle or a Spacecraft is not handled yet (#157),
 // nor are the interchangeable names of a card that has them (201.3).
 //
 // The card list of a format with one (banned, restricted, not legal) is not in the Comprehensive Rules: it is the format's own, and comes from a snapshot of Scryfall's card legalities checked in as legalities.json, which `task legality` refreshes (see [Format.Key]).

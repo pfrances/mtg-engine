@@ -98,4 +98,7 @@ const (
 	ActionChoosePlayer
 	// ActionChooseLibraryPosition is choosing where in a library a card is put (608.2d, 401.4): each option is an [OptionKindLibraryPosition].
 	ActionChooseLibraryPosition
+	// ActionPayHybrid is announcing which half of a hybrid mana symbol of a cost is paid (107.4e, 601.2b, 602.2b), once for each symbol: the options are one mana of each of its
+	// two colors, both always, the one whose mana can be paid first if only one's can, what else the cost names apart. Announcing what can't be paid makes the cast or activation illegal (601.2h).
+	ActionPayHybrid
 )

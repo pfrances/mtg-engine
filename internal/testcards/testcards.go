@@ -58,6 +58,7 @@ func All() []*model.OracleCard {
 		serraInquisitors(),
 		swampMosquito(),
 		giantSpider(),
+		chromaticOrrery(),
 	}
 }
 
@@ -751,4 +752,28 @@ func swampMosquito() *model.OracleCard {
 func giantSpider() *model.OracleCard {
 	return creature("Giant Spider", "Spider", model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 1}}, 2, 4, model.KeywordReach,
 		"Reach (This creature can block creatures with flying.)")
+}
+
+func chromaticOrrery() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Chromatic Orrery",
+		ManaCost:   model.ManaCost{Generic: 7},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:     "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpendMana{Players: model.You(), AsThough: model.SpendAsThoughAnyColor}}}}},
+			model.AddsMana(model.Mana{model.ColorColorless: 5}),
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.Generic(5), Tap: true},
+				Effect: model.Do(func(ctx model.Ctx) {
+					var colors model.Colors
+					for _, id := range ctx.Permanents(model.ObjectFilter{Controller: model.You()}) {
+						colors |= ctx.Object(id).Colors()
+					}
+					ctx.Draw(colors.Count(), ctx.You())
+				}),
+			},
+		},
+	})
 }

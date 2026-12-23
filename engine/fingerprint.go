@@ -152,7 +152,7 @@ func absent[T any](w *writer, v *T) bool {
 }
 
 // ints writes the numbers, as a list.
-func ints[T ~int](w *writer, s []T) {
+func ints[T ~int | ~uint8](w *writer, s []T) {
 	w.open()
 	for _, n := range s {
 		w.num(int(n))
@@ -302,6 +302,7 @@ func (w *writer) printed(c *model.Characteristics) {
 func (w *writer) manaCost(c *model.ManaCost) {
 	ints(w, c.Symbols[:])
 	ints(w, c.Phyrexian[:])
+	ints(w, c.Hybrid[:])
 	w.num(c.Generic)
 	w.num(c.X)
 }

@@ -28,12 +28,18 @@ func (o Object) Colors() Colors {
 	return o.ColorIndicator | o.ManaCost.Colors()
 }
 
-// Colors returns the colors of the mana symbols in the cost (202.2), Phyrexian ones included (107.4f); colorless and generic symbols have none (105.2c).
+// Colors returns the colors of the mana symbols in the cost (202.2), Phyrexian and hybrid ones included (107.4f, 202.2d); colorless and generic symbols have none (105.2c).
 func (c ManaCost) Colors() Colors {
 	var s Colors
 	for color := range c.Symbols {
 		if c.Symbols[color] > 0 || c.Phyrexian[color] > 0 {
 			s |= NewColors(Color(color))
+		}
+	}
+	for h, n := range c.Hybrid {
+		if n > 0 {
+			halves := HybridSymbol(h).Halves()
+			s |= NewColors(halves[:]...) // 107.4e: all of its component colors
 		}
 	}
 	return s

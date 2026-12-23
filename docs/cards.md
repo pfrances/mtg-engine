@@ -17,7 +17,7 @@ To add a card:
 3. Write its behavior with `face`, and add it to `cards.All()`.
 4. Run `task legality`, which rewrites `legality/legalities.json` with Scryfall's legalities of every card of the catalog, the new one included.
 
-The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a hybrid mana symbol) is approximated in `cmd/cards-data`, by card name, and `cards.All()` makes that card partly wired for it.
+The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a monocolored hybrid mana symbol) is an error of `task cards-data`.
 
 ## Oracle text
 

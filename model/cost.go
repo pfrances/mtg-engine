@@ -126,6 +126,7 @@ func (c Cost) More(m ManaCost) Cost {
 
 // Less returns the cost reduced by the mana (601.2f, 118.7). Generic mana reduces only generic mana (118.7a). A colored or colorless symbol
 // reduces mana of its type, and what it can't reduces generic mana instead (118.7b-d): "{W}{B} less" on {1}{W} is {0}.
+// TODO(#457): a hybrid symbol of the cost isn't reduced: the reduction takes generic mana, though the half announced first may be of its type (601.2b, 601.2f).
 // Generic mana may go below 0: the engine floors the total at {0} once all the changes are applied (601.2f), so that the order reductions without a floor and increases come in doesn't matter for generic mana.
 func (c Cost) Less(m ManaCost) Cost {
 	c.Mana.Generic -= m.Generic

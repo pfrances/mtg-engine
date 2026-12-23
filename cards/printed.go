@@ -17,8 +17,6 @@ type printed struct {
 	// PTBox is the power and toughness box of its face that isn't a creature's, which has no power or toughness (208.3) until something makes it one:
 	// a Spacecraft's station symbol's (722.2b). nil for a card without one.
 	PTBox *model.PT
-	// Approximation says what of its printed data the model can't hold, and what the generated data holds instead, which [All] makes the card partly wired for; "" for a card whose printed data it holds.
-	Approximation string
 }
 
 // printedPrototype is a prototype card's alternative mana cost, power and toughness (719.2).
