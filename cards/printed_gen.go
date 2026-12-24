@@ -56,6 +56,7 @@ func generatedNames() []string {
 		"Champion of Lambholt",
 		"Champion of the Perished",
 		"Charix, the Raging Isle",
+		"Chief Miles O'Brien",
 		"Choked Estuary",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
@@ -83,6 +84,7 @@ func generatedNames() []string {
 		"Cultivate",
 		"Curiosity Crafter",
 		"Darksteel Myr",
+		"Data, Exploring Humanity",
 		"Dauthi Horror",
 		"Delirium Skeins",
 		"Demonic Tutor",
@@ -778,6 +780,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Leviathan", "Crab"),
 			Toughness:  17,
 		}, Oracle: "Spells your opponents cast that target Charix cost {2} more to cast.\n{3}: Charix gets +X/-X until end of turn, where X is the number of Islands you control."}, true
+	case "Chief Miles O'Brien":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Chief Miles O'Brien",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      2,
+			Toughness:  4,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control."}, true
 	case "Choked Estuary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Choked Estuary",
@@ -973,6 +985,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Myr"),
 			Toughness: 1,
 		}, Oracle: "Indestructible (Damage and effects that say \"destroy\" don't destroy this creature. If its toughness is 0 or less, it still dies.)"}, true
+	case "Data, Exploring Humanity":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Data, Exploring Humanity",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Android", "Scientist"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, discover 4. (Exile cards from the top of your library until you exile a nonland card with mana value 4 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)"}, true
 	case "Dauthi Horror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dauthi Horror",
@@ -3657,6 +3679,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Chief Miles O'Brien":
+		return printed{
+			Name: "Chief Miles O'Brien", Layout: "normal",
+			Faces:         []string{"Chief Miles O'Brien"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Seek", "Seek out", "Double"},
+		}, true
 	case "Choked Estuary":
 		return printed{
 			Name: "Choked Estuary", Layout: "normal",
@@ -3847,6 +3877,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Darksteel Myr"},
 			ManaValue: 3,
 			Keywords:  []string{"Indestructible"},
+		}, true
+	case "Data, Exploring Humanity":
+		return printed{
+			Name: "Data, Exploring Humanity", Layout: "normal",
+			Faces:         []string{"Data, Exploring Humanity"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Seek", "Seek out", "Discover"},
 		}, true
 	case "Dauthi Horror":
 		return printed{

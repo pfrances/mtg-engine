@@ -46,6 +46,7 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Charix, the Raging Isle
+Chief Miles O'Brien
 Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
@@ -73,6 +74,7 @@ Craw Giant
 Cultivate
 Curiosity Crafter
 Darksteel Myr
+Data, Exploring Humanity
 Dauthi Horror
 Delirium Skeins
 Demonic Tutor
