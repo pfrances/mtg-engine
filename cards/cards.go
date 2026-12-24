@@ -167,5 +167,16 @@ func All() []*model.OracleCard {
 		horta(),
 		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),
 		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),
+		mindStone(), commandersSphere(), stonespeakerCrystal(),
+		battlefieldForge(), talismanOfProgress(), talismanOfConviction(), talismanOfHierarchy(),
+		glacialFortress(), clifftopRetreat(), isolatedChapel(),
+		irrigatedFarmland(), glitteringMassif(), umbralExpanse(),
+		prairieStream(), radiantSummit(), eclipsedSteppe(),
+		evolvingWilds(), terramorphicExpanse(), fabledPassage(),
+		commandTower(), exoticOrchard(),
+		roguesPassage(),
+		ambassadorKEhleyr(),
+		theBorgQueen(),
+		commanderSpock(),
 	}
 }

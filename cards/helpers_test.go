@@ -19,12 +19,19 @@ func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
 func mustGameChoosingAt(t *testing.T, chooser engine.Chooser, s engine.Start) *engine.Game {
 	t.Helper()
 
+	return mustGameOfFormatAt(t, model.FormatNoCommander, chooser, s)
+}
+
+// mustGameOfFormatAt is [mustGameChoosingAt] for a game of the format.
+func mustGameOfFormatAt(t *testing.T, format model.Format, chooser engine.Chooser, s engine.Start) *engine.Game {
+	t.Helper()
+
 	catalog, err := engine.NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	g, err := engine.NewGameAt(engine.Config{
-		Format:  model.FormatNoCommander,
+		Format:  format,
 		Catalog: catalog,
 		Chooser: chooser,
 		Checks:  engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
@@ -100,6 +107,18 @@ func mustCastFromHandAndResolve(t *testing.T, g *engine.Game) {
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", g.Name(g.Hand(0)[0]), err)
+	}
+	mustResolveStack(t, g)
+}
+
+// mustAttackWithFirstAndResolve has player 0 attack player 1 with their first permanent this turn, and resolves what that triggers.
+func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	attacker := g.Permanents(0)[0]
+	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", g.Name(attacker), err)
 	}
 	mustResolveStack(t, g)
 }

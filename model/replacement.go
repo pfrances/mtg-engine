@@ -258,16 +258,23 @@ func ExileInsteadOfGraveyard() Static {
 // EntersTapped returns "[This permanent] enters tapped" (614.1c), a card's own ability, which functions as it enters the battlefield (113.6h).
 func EntersTapped() Static { return itsOwn(0, entersTapped("This enters tapped.", nil)) }
 
-// EntersTappedUnless returns "[This permanent] enters tapped unless you control [something]" (614.1c), a card's own ability:
-// it enters untapped if the player it enters under the control of controls a permanent that matches controls, who isn't always the player the view is for.
+// EntersTappedUnless returns "[This permanent] enters tapped unless you control [something]" (614.1c): [EntersTappedUnlessYouControl] of one.
 func EntersTappedUnless(text string, controls ObjectFilter) Static {
+	return EntersTappedUnlessYouControl(text, 1, controls)
+}
+
+// EntersTappedUnlessYouControl returns "[This permanent] enters tapped unless you control [n or more of something]" (614.1c), a card's own ability:
+// it enters untapped if the player it enters under the control of controls n permanents that match controls, who isn't always the player the view is for.
+// The permanent itself isn't one of them, as it isn't on the battlefield yet (614.12).
+func EntersTappedUnlessYouControl(text string, n int, controls ObjectFilter) Static {
 	return itsOwn(0, entersTapped(text, func(v View, m ProposedZoneChange) bool {
+		theirs := 0
 		for _, id := range v.Permanents(controls) {
 			if v.Object(id).Controller == m.Controller {
-				return true
+				theirs++
 			}
 		}
-		return false
+		return theirs >= n
 	}))
 }
 

@@ -2,19 +2,24 @@ package cards
 
 import "mtg-engine/model"
 
-// exileUntilNonland has you exile cards from the top of your library, one at a time, until you exile a nonland card whose mana value is among the values,
+// exileFromTopUntil has player p exile cards from the top of their library, one at a time, until they exile one that is sought,
 // and returns all the cards exiled, in order, and the last one if it is that card (0 if the library ran out first).
-func exileUntilNonland(ctx model.Ctx, values model.Numbers) (exiled []model.ObjectID, found model.ObjectID) {
+func exileFromTopUntil(ctx model.Ctx, p model.PlayerID, sought func(model.Object) bool) (exiled []model.ObjectID, found model.ObjectID) {
 	for {
-		top := model.Became(ctx.ExileTop(1, ctx.You()))
+		top := model.Became(ctx.ExileTop(1, p))
 		if len(top) == 0 {
 			return exiled, 0
 		}
 		exiled = append(exiled, top[0])
-		if o := ctx.Object(top[0]); !o.Types.Has(model.CardTypeLand) && values.Has(o.ManaValue()) {
+		if sought(ctx.Object(top[0])) {
 			return exiled, top[0]
 		}
 	}
+}
+
+// exileUntilNonland is [exileFromTopUntil] for your library and a nonland card whose mana value is among the values.
+func exileUntilNonland(ctx model.Ctx, values model.Numbers) (exiled []model.ObjectID, found model.ObjectID) {
+	return exileFromTopUntil(ctx, ctx.You(), func(o model.Object) bool { return !o.Types.Has(model.CardTypeLand) && values.Has(o.ManaValue()) })
 }
 
 // cascade is the triggered ability of cascade (702.85a):

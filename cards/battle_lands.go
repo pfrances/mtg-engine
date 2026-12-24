@@ -1,0 +1,18 @@
+package cards
+
+import "mtg-engine/model"
+
+// battleLand is a land with two basic land types, so their intrinsic abilities (305.6), that enters tapped unless you control two or more basic lands.
+func battleLand(name string, first, second model.Color) *model.OracleCard {
+	return model.Permanent(face(name, model.CopiableValues{
+		Abilities: []model.Ability{
+			model.AddsMana(one(first)),
+			model.AddsMana(one(second)),
+			model.EntersTappedUnlessYouControl("This land enters tapped unless you control two or more basic lands.", 2, basicLand()),
+		},
+	}))
+}
+
+func radiantSummit() *model.OracleCard { return battleLand("Radiant Summit", red, white) }
+
+func eclipsedSteppe() *model.OracleCard { return battleLand("Eclipsed Steppe", white, black) }

@@ -567,7 +567,7 @@ func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.Obj
 	counters.PutAll((*countersPort)(r.g), proposed)
 }
 
-// PutOntoBattlefield puts the cards onto the battlefield, under the control and tapped as how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
+// PutOntoBattlefield puts the cards onto the battlefield, under the control, tapped and with the counters how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
 // The effect is created in the batch of the permanents entering, once they have, before it closes: what triggers on their entering is looked for as it closes
 // (eventbatch.Batch.close), and sees them with it (611.3c), and the effect is stamped after them (613.7n).
 // The replacement effects that modify how they enter are applied before the effect exists, where 614.12 has them see it (see #216 in [replacement.ForZoneChange]):
@@ -586,17 +586,18 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 	}
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))
-	put := r.putOntoBattlefieldUnderEach(ids, under, how.Tapped)
+	put := r.putOntoBattlefieldUnderEach(ids, under, how)
 	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: how.ThatIs}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
 	return put
 }
 
-// putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it, tapped if asked.
+// putOntoBattlefieldUnderEach puts the cards that can be onto the battlefield at once (608.2f), each under the control of the player under gives for it,
+// tapped and with the counters how says.
 // They receive their timestamps as they enter in APNAP order of their controllers, each controller's in the order they choose (613.7m).
 // One that would be under the control of a player who has left stays where it is (800.4b), APNAP order having no place for it.
 // They enter in that order, in one event: each controller makes all the choices of how theirs enter, the counters they enter with included (614.1c, 122.6, 616.2),
 // before the next controller makes any (101.4), and all of them before any has entered, so that none changes how another does (614.12, [zonechange.MoveInTurn]).
-func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under func(model.ObjectID) model.PlayerID, tapped bool) []model.LeftZone {
+func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under func(model.ObjectID) model.PlayerID, how model.Entering) []model.LeftZone {
 	cannot := func(id model.ObjectID) bool {
 		return !r.g.objects.Exists(id) || r.g.objects.Object(id).Zone == model.ZoneBattlefield || !r.g.characteristics(id).Types.IsPermanent()
 	}
@@ -606,7 +607,7 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 	ordered := r.inPlayersOrder(ids, under, model.ActionOrderTimestamps)
 	ms := make([]objects.ZoneChange, len(ordered))
 	for i, id := range ordered {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: tapped}
+		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters}
 	}
 	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
 }

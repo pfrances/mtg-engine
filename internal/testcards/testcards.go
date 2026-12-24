@@ -53,6 +53,7 @@ func All() []*model.OracleCard {
 		lilianaTheLastHope(),
 		celestialConvergence(),
 		platinumAngel(),
+		exoticOrchard(),
 		humility(),
 		bloodTyrant(),
 		royalTrooper(),
@@ -1775,5 +1776,14 @@ func portTown() *model.OracleCard {
 			model.AddsMana(model.Mana{model.ColorWhite: 1}),
 			model.AddsMana(model.Mana{model.ColorBlue: 1}),
 		},
+	})
+}
+
+func exoticOrchard() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Exotic Orchard",
+		Types:     model.NewTypeSet(model.CardTypeLand),
+		Oracle:    "{T}: Add one mana of any color that a land an opponent controls could produce.",
+		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor}},
 	})
 }

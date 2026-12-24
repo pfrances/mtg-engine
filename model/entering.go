@@ -7,6 +7,9 @@ type Entering struct {
 	Under EnteringControl
 	// Tapped has them enter tapped (110.5b): they are seen so as they enter.
 	Tapped bool
+	// Counters are the counters the permanents enter with, besides those the rules give them (122.6): "put it onto the battlefield with a +1/+1 counter on it".
+	// Their controller puts them (122.6a), through the replacement effects of counters put.
+	Counters Counters
 	// ThatIs are the modifications of the continuous effect that says the permanents put "[are] [characteristic]", "[have] [characteristic]" or don't have one (611.2e):
 	// "That creature is a black Zombie in addition to its other colors and types." The effect applies simultaneously with their entering (611.2e), so what triggers
 	// on their entering sees them with it (611.3c), and the effects of their own static abilities have an earlier timestamp (613.7n). The modifications, with fixed values

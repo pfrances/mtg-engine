@@ -68,7 +68,12 @@ func solRing() *model.OracleCard {
 }
 
 func arcaneSignet() *model.OracleCard {
-	return manaRock("Arcane Signet", model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity})
+	return manaRock("Arcane Signet", addsCommanderIdentityColor())
+}
+
+// addsCommanderIdentityColor is "{T}: Add one mana of any color in your commander's color identity." (903.4).
+func addsCommanderIdentityColor() model.ManaAbility {
+	return model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity}
 }
 
 func chromaticLantern() *model.OracleCard {

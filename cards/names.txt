@@ -1,6 +1,7 @@
 Act of Treason
 Adept Watershaper
 Aggravated Assault
+Ambassador K'Ehleyr
 Ancient Tomb
 Anguished Unmaking
 Anticipate
@@ -14,6 +15,7 @@ Atraxa, Praetors' Voice
 Aura Graft
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Battlefield Forge
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
@@ -47,11 +49,15 @@ Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
+Clifftop Retreat
 Close Encounter
 Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Tower
+Commander Spock
+Commander's Sphere
 Conclave Mentor
 Confiscate
 Consider
@@ -86,6 +92,7 @@ Dress Down
 Drown in Ichor
 Dryad Arbor
 Earthbind
+Eclipsed Steppe
 Eerie Interference
 Eerie Ultimatum
 Elegy Acolyte
@@ -94,11 +101,14 @@ Embrace Oblivion
 Eon Hub
 Evacuation
 Evolution Sage
+Evolving Wilds
+Exotic Orchard
 Experimental Augury
 Exploration
 Explore
 Exsanguinate
 Ezuri, Stalker of Spheres
+Fabled Passage
 Far // Away
 Farseek
 Fell Gravship
@@ -122,8 +132,10 @@ Garruk's Horde
 Ghostly Prison
 Giant Spider
 Gigastorm Titan
+Glacial Fortress
 Gladecover Scout
 Glistener Elf
+Glittering Massif
 Gloom Sower
 Glorious Anthem
 Gnat Miser
@@ -150,8 +162,10 @@ Impulse
 Inexorable Tide
 Infectious Bite
 Infinity Formula
+Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
+Isolated Chapel
 Jade Avenger
 Jaheira, Friend of the Forest
 Jean-Luc Picard, Luminary
@@ -196,6 +210,7 @@ Merfolk of the Pearl Trident
 Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
+Mind Stone
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
@@ -225,8 +240,10 @@ Ponder
 Porcelain Legionnaire
 Port Town
 Praetor's Counsel
+Prairie Stream
 Preordain
 Propaganda
+Radiant Summit
 Raised by Giants
 Reconstructed Thopter
 Reject Imperfection
@@ -235,6 +252,7 @@ Reliquary Tower
 Rest in Peace
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
+Rogue's Passage
 Rout
 Royal Trooper
 Rule of Law
@@ -267,6 +285,7 @@ Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
 Steady Progress
+Stonespeaker Crystal
 Stop Cold
 Stroke of Genius
 Summon: Choco/Mog
@@ -279,13 +298,18 @@ Swamp Mosquito
 Swiftfoot Boots
 Swords to Plowshares
 Sylvia Brightspear
+Talisman of Conviction
+Talisman of Hierarchy
+Talisman of Progress
 Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
+The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
 Thought Vessel
@@ -307,6 +331,7 @@ Turn to Frog
 Twinflame Tyrant
 Twinshot Sniper
 Typhoid Rats
+Umbral Expanse
 Valentin, Dean of the Vein
 Vampire Nighthawk
 Vedalken Orrery
