@@ -42,6 +42,8 @@ type View interface {
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
+	// DiedThisTurn reports whether the card in a graveyard was put there from the battlefield this turn (700.4, 400.7).
+	DiedThisTurn(card ObjectID) bool
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool

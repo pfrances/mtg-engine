@@ -157,6 +157,7 @@ func generatedNames() []string {
 		"Explore",
 		"Exsanguinate",
 		"Extraction Integrant",
+		"Ezri Dax, Newly Joined",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
 		"Far // Away",
@@ -1653,6 +1654,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Artifact creatures you control have menace and \"Whenever a creature blocks this creature, that creature gets -1/-1 until end of turn.\""}, true
+	case "Ezri Dax, Newly Joined":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ezri Dax, Newly Joined",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Trill", "Advisor"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Flash\nYou may have Ezri Dax enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types."}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -5546,6 +5557,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Extraction Integrant"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Ezri Dax, Newly Joined":
+		return printed{
+			Name: "Ezri Dax, Newly Joined", Layout: "normal",
+			Faces:         []string{"Ezri Dax, Newly Joined"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{

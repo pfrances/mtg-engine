@@ -174,3 +174,28 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 	}
 	return args
 }
+
+// TestACtxWhoseResolutionIsOverSeesNoCardThatDied checks 700.4: a Ctx kept past its resolution doesn't say a card died this turn, which it did.
+func TestACtxWhoseResolutionIsOverSeesNoCardThatDied(t *testing.T) {
+	t.Parallel()
+
+	var kept model.Ctx
+	var during bool
+	probe := model.Sorcery(model.CopiableValues{Name: "Probe", Types: model.NewTypeSet(model.CardTypeSorcery),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			kept, during = ctx, ctx.DiedThisTurn(ctx.Graveyard(ctx.You(), model.ObjectFilter{})[0])
+		})}}})
+	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"})
+	start.Players[0].Hand = []string{"Probe"}
+	// Unreplayable, so that the Ctx kept is the game's own.
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe), Unreplayable: true}, start)
+	engine.MarkDamage(g, g.Permanents(0)[0], 2)
+	engine.PerformStateBasedActions(g)
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	card := g.Graveyard(0)[0]
+	resolveStack(t, g)
+
+	if !during || kept.DiedThisTurn(card) {
+		t.Errorf("DiedThisTurn = %v while resolving and %v after, want true and false", during, kept.DiedThisTurn(card))
+	}
+}

@@ -552,6 +552,7 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	}
 	takeOut(g, id)
 	o := objects.Spec{ObjectState: m.Enters, Cast: m.Cast, Card: g.CardOf(id), EnteredTurn: g.Number()}
+	o.Died = seen == model.ZoneBattlefield && to == model.ZoneGraveyard
 	if to == model.ZoneBattlefield {
 		o.Tapped = p.Tapped
 	}

@@ -112,3 +112,48 @@ func massRaise() *model.OracleCard {
 		})}},
 	})
 }
+
+// TestRule700_4_AnEffectMayAskWhichCardsDiedThisTurn checks 700.4, 400.7: of the creature cards in graveyards, the one put there from the battlefield this turn is
+// offered, neither one put there from elsewhere nor, later, any.
+func TestRule700_4_AnEffectMayAskWhichCardsDiedThisTurn(t *testing.T) {
+	t.Parallel()
+
+	var offered []string
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionCopy {
+			chosen, _ := engine.DefaultChooser{}.Choose(g, c) // the cleanup step's discard
+			return chosen
+		}
+		for _, o := range c.Options {
+			offered = append(offered, g.Name(o.Object))
+		}
+		return nil
+	}})
+	engine.PutInGraveyard(g, 0, bearsName)
+	engine.MarkDamage(g, engine.PutOntoBattlefield(g, 0, "Hill Giant"), 3)
+	engine.PerformStateBasedActions(g)
+
+	mustCastFree(t, g, deathMimic())
+	if want := []string{"Hill Giant"}; !slices.Equal(offered, want) {
+		t.Errorf("offered this turn = %q, want %q", offered, want)
+	}
+
+	offered = nil
+	mustPassUntil(t, g, g.Turn()+g.PlayerCount(), model.StepPrecombatMain)
+	mustCastFree(t, g, deathMimic())
+	if len(offered) != 0 {
+		t.Errorf("offered a turn of each player later = %q, want none", offered)
+	}
+}
+
+// deathMimic is a 1/1 creature that may enter as a copy of a creature card in a graveyard that was put there from the battlefield this turn.
+func deathMimic() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Death Mimic", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.MayEnterAsCopyOfCard("You may have Death Mimic enter as a copy of a creature card in a graveyard that died this turn.",
+			model.ObjectFilter{
+				Types: model.NewTypeSet(model.CardTypeCreature),
+				Where: func(v model.View, o model.Object) bool { return v.DiedThisTurn(o.ID) },
+			}, nil)},
+	})
+}

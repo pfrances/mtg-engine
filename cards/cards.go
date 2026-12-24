@@ -249,5 +249,6 @@ func All() []*model.OracleCard {
 		giantSpaceAmoeba(), juratiCordialQueen(), scuteSwarm(),
 		shoreLeavePlanet(),
 		voqTorchbearer(),
+		ezriDaxNewlyJoined(),
 	}
 }

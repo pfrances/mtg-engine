@@ -1489,6 +1489,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ezri Dax, Newly Joined": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ezuri, Stalker of Spheres": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -117,6 +117,8 @@ type Object struct {
 	controlledSinceTurn int
 	// enteredTurn is the turn the object entered its zone, which no change of control resets (400.7); 0 for before the game.
 	enteredTurn int
+	// died reports whether it was put into its graveyard from the battlefield (700.4).
+	died bool
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
 	// or, for a delayed or reflexive triggered ability, when it was created.
 	turnedOver, sourceTurnedOver int
