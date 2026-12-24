@@ -62,6 +62,8 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/payment` is no mechanic: it holds a cost as its controller pays it (601.2h, 602.2b), which casting and activation build, and the paying of costs checks and pays. It imports only `model`, `internal/cardtext` and `choosing`, whose options name the counters to remove.
 
+`engine/internal/pricing` is no mechanic: it holds what casting and activation work out of a cost alike, the cost changes in force and how they apply to it (601.2f, 613.11), and the values of X that may be announced and paid (107.3, 601.2b, 601.3a). It imports only `model` and `internal/cardtext`.
+
 `sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
 
 `internal/testcards` holds the fixture cards of the tests (`docs/testing.md`, Fixtures). It imports only `model`, and only tests import it (depguard).
@@ -80,7 +82,7 @@ The package:
 
 4. One package holds the mechanic's code and roles, with a `// Package <pkg>` comment citing its rules, as combat's does.
 5. Its name resists shadowing by a local (`docs/go-style-guide/naming.md`, Package names); the PR body gives the reason for a name that differs from the mechanic's.
-6. It imports `model`, `internal/cardtext` and the shared packages (`layers`, `rules`, `choosing`, `replacement`, `objects`, `payment`) it needs. The same commit adds its depguard rule to `.golangci.yml` and its line to Packages above.
+6. It imports `model`, `internal/cardtext` and the shared packages (`layers`, `rules`, `choosing`, `replacement`, `objects`, `payment`, `pricing`) it needs. The same commit adds its depguard rule to `.golangci.yml` and its line to Packages above.
 7. A type named in a role, the public API or another mechanic stays in the one package that alone names it, or moves below the mechanics: into a shared package, keeping its fields unexported, built by its one constructor and read through getters (`payment.Payment`, built by `payment.Of`, with `LifeSymbols()`), or into `model` when it is a word of the rules and keeps no state (`model.Format`), where the methods `engine` calls are exported and so join its public API; `engine` aliases a type its public API shows (`engine.Attack`). A helper function or constant another package also uses moves below, or stays in one package and the other reaches it through its port. A sentinel error is declared once and re-exported by `engine` (`var ErrX = pkg.ErrX`), as combat's are.
 8. A mechanic with state is an exported type held in a `Game` field, with `CopyInto` if its state holds memory, writing its fingerprint through an interface it declares. A mechanic without state is the package's exported functions; its `Game` field and the field's comment go.
 9. Each exported identifier has a production caller in `engine`, and each decision the rules name, such as whether a player pays mana as a spell resolves (`MayPayMana`), is one exported function of its mechanic, named without its package's name (`docs/go-style-guide/naming.md`, Don't restate the package name): `opening.DrawHands`.

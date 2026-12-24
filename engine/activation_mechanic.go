@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -304,8 +305,8 @@ func (act activation) payableX(g interface {
 		return nil
 	}
 	affords, mana := g.AffordingUpTo(p)
-	ceiling := xCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
-	return payableValues(xValues{}, ceiling, func(x int) bool {
+	ceiling := pricing.XCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
+	return pricing.PayableValues(pricing.XValues{}, ceiling, func(x int) bool {
 		return affords(source, activations.payable(activations.cost(g, source, a, x)), x)
 	})
 }
@@ -442,21 +443,21 @@ func (r *activationSet) allows(g activationLazyReading, source model.ObjectID) b
 }
 
 // cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
-// cover the source add and take (Suppression Field, Training Grounds), in the order [costEffects] says, X being generic mana while they apply.
+// cover the source add and take (Suppression Field, Training Grounds), in the order [pricing.Changes] says, X being generic mana while they apply.
 // TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for a [cardtext.ActivatedDef] only.
 func (r *activationSet) cost(g activationLazyReading, source model.ObjectID, a *cardtext.ActivatedDef, x int) Cost {
-	var effects costEffects
+	var effects pricing.Changes
 	obj := r.about(g, source)
 	for i := range r.costs {
 		if c := &r.costs[i]; obj.CoveredBy(c.View, c.Scope) {
-			effects.add(c.Mod.CostChange)
+			effects.Add(c.Mod.CostChange)
 		}
 	}
-	if effects.none() {
+	if effects.None() {
 		return a.Cost
 	}
 	cost := a.Cost
-	cost.Mana = leavingX(effects.apply(countingX(cost.Mana, x)), x)
+	cost.Mana = pricing.LeavingX(effects.Apply(pricing.CountingX(cost.Mana, x)), x)
 	return cost
 }
 
@@ -464,7 +465,7 @@ func (r *activationSet) cost(g activationLazyReading, source model.ObjectID, a *
 func (r *activationSet) reductions() int {
 	n := 0
 	for _, c := range r.costs {
-		n += reducedBy(c.Mod.CostChange)
+		n += pricing.ReducedBy(c.Mod.CostChange)
 	}
 	return n
 }

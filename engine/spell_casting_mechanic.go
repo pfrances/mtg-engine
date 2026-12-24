@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -182,7 +183,7 @@ func (c *spellCasting) payableNow(g payableChecking, cc *castCtx, cand candidate
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
+// plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 // It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
 func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate) (Cost, appliedEffects) {
@@ -198,20 +199,20 @@ func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
 	in := g.Rules(cc)
-	var effects costEffects
+	var effects pricing.Changes
 	var fromResolutions appliedEffects
 	for i := range in.costs {
 		if r := &in.costs[i]; r.Mod.Spells(r.View, casting) {
-			effects.add(r.Mod.CostChange)
+			effects.Add(r.Mod.CostChange)
 			if r.Ref.Origin == rules.OriginEffect {
 				fromResolutions.add(r.Ref.Effect)
 			}
 		}
 	}
-	base.Mana = countingX(base.Mana, cand.x)
-	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
+	base.Mana = pricing.CountingX(base.Mana, cand.x)
+	base.Mana = effects.Apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, casting, base)
-	base.Mana = leavingX(base.Mana, cand.x)
+	base.Mana = pricing.LeavingX(base.Mana, cand.x)
 	total := def.Additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
@@ -336,7 +337,7 @@ func (*spellCasting) castCandidates(g candidateListing, cc *castCtx) []candidate
 // checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [CastError], or nil.
 // X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a), and the candidate may begin
 // if there is one. With X 0 by the rules (107.3b), or a cost without X, it is checked as [spellCasting.checkChosen] does.
-func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand candidate) (xValues, error) {
+func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
 	casting := c.casting(g, cc, cand)
 	s := chosenX(cand, casting)
 	s.choosing = casting.Spell.ManaCost.X > 0 && !xIsZero(cand, casting) // 601.3a: X isn't chosen yet
@@ -344,7 +345,7 @@ func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand can
 	if err != nil || !s.choosing {
 		return k.chosen(err)
 	}
-	allowed := func(fs []forbidding) xValues { return s.allowed(k.limit, manaValuesOf(fs)) }
+	allowed := func(fs []forbidding) pricing.XValues { return s.allowed(k.limit, manaValuesOf(fs)) }
 	xs := allowed(k.forbids)
 	if xs.None() {
 		return xs, prohibited(leavingNoX(k.forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
@@ -354,7 +355,7 @@ func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand can
 
 // checkChosen returns why the player can't cast the candidate with the value of X they chose, through stages 1 to 3, as a [CastError], or nil (601.2e);
 // xs is then that value, for a cost with X.
-func (c *spellCasting) checkChosen(g candidateChecking, cc *castCtx, cand candidate) (xValues, error) {
+func (c *spellCasting) checkChosen(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
 	casting := c.casting(g, cc, cand)
 	k, err := c.checkStages(g, cc, cand, casting, chosenX(cand, casting))
 	return k.chosen(err)
@@ -460,7 +461,7 @@ func (c *spellCasting) announceableX(g xListing, cc *castCtx, choices CastChoice
 	return c.valuesOfX(g, cc, choices, false)
 }
 
-// valuesOfX returns, ascending, the values of X allowed for the candidates of the choices up to their ceiling ([xCeiling]), only those whose total cost can be paid if payable.
+// valuesOfX returns, ascending, the values of X allowed for the candidates of the choices up to their ceiling ([pricing.XCeiling]), only those whose total cost can be paid if payable.
 func (c *spellCasting) valuesOfX(g xListing, cc *castCtx, choices CastChoices, payable bool) []int {
 	choices.X = 0 // whatever X they have: every value is tried, and a way whose X is 0 refuses another (107.3b)
 	begun, _, _ := c.matching(g, cc, choices)
@@ -475,8 +476,8 @@ func (c *spellCasting) valuesOfX(g xListing, cc *castCtx, choices CastChoices, p
 		if affords == nil {
 			affords, mana = g.AffordingUpTo(cc.p)
 		}
-		ceiling := xCeiling(total, mana, c.reductions(g, cc, cand), g.PayableLife(cc.p))
-		values = append(values, payableValues(cand.xs, ceiling, func(x int) bool {
+		ceiling := pricing.XCeiling(total, mana, c.reductions(g, cc, cand), g.PayableLife(cc.p))
+		values = append(values, pricing.PayableValues(cand.xs, ceiling, func(x int) bool {
 			if !payable {
 				return true
 			}
@@ -539,7 +540,7 @@ func (*spellCasting) wayOf(g candidateListing, cc *castCtx, choices CastChoices)
 func (c *spellCasting) reductions(g costDetermining, cc *castCtx, cand candidate) int {
 	n := 0
 	for _, r := range g.Rules(cc).costs {
-		n += reducedBy(r.Mod.CostChange)
+		n += pricing.ReducedBy(r.Mod.CostChange)
 	}
 	printed, own := c.ownCost(g, cc, cand, c.casting(g, cc, cand))
 	return n + printed.Mana.Generic - own.Mana.Generic

@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -286,7 +287,7 @@ type candidate struct {
 	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
 	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x          int
-	xs         xValues
+	xs         pricing.XValues
 }
 
 // subsets returns the sets of indices below n, the empty one first.
@@ -385,18 +386,18 @@ type candidateCheck struct {
 }
 
 // chosen returns what [spellCasting.checkChosen] does of the check: the error, or every rule that forbids the value of X chosen (601.2e), or that value.
-func (k candidateCheck) chosen(err error) (xValues, error) {
+func (k candidateCheck) chosen(err error) (pricing.XValues, error) {
 	if err != nil {
-		return xValues{}, err
+		return pricing.XValues{}, err
 	}
 	mv := k.s.manaValue(k.s.x)
 	if fs := slices.DeleteFunc(slices.Clone(k.forbids), func(f forbidding) bool { return !covers(f.mv, mv) }); len(fs) > 0 {
-		return xValues{}, prohibited(fs)
+		return pricing.XValues{}, prohibited(fs)
 	}
 	if !k.withX {
-		return xValues{}, nil
+		return pricing.XValues{}, nil
 	}
-	return onlyX(k.s.x), nil
+	return pricing.OnlyX(k.s.x), nil
 }
 
 // chosenX returns the spell's X as the rules see it once the value is chosen (601.2b): the value chosen, or 0 when it is the only legal one (107.3b).
