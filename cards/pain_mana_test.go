@@ -18,6 +18,9 @@ func TestPainManaDealsDamageForColoredManaAlone(t *testing.T) {
 		{name: "Battlefield Forge", first: model.ColorRed, second: model.ColorWhite},
 		{name: "Talisman of Progress", first: model.ColorWhite, second: model.ColorBlue},
 		{name: "Talisman of Indulgence", first: model.ColorBlack, second: model.ColorRed},
+		{name: "Underground River", first: model.ColorBlue, second: model.ColorBlack},
+		{name: "Talisman of Creativity", first: model.ColorBlue, second: model.ColorRed},
+		{name: "Talisman of Dominance", first: model.ColorBlue, second: model.ColorBlack},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

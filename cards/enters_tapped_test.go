@@ -52,6 +52,21 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "dragonskull_summit_with_a_plains", land: "Dragonskull Summit", controlled: []engine.Permanent{{Card: "Plains"}}, tapped: true},
 		{name: "smoldering_marsh_with_one_basic_land", land: "Smoldering Marsh", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
 		{name: "smoldering_marsh_with_two_basic_lands", land: "Smoldering Marsh", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "arcane_sanctum", land: "Arcane Sanctum", tapped: true},
+		{name: "mystic_monastery", land: "Mystic Monastery", tapped: true},
+		{name: "coastal_peak", land: "Coastal Peak", tapped: true},
+		{name: "fetid_pools", land: "Fetid Pools", tapped: true},
+		{name: "sunken_hollow_with_one_basic_land", land: "Sunken Hollow", controlled: []engine.Permanent{{Card: "Forest"}}, tapped: true},
+		{name: "sunken_hollow_with_two_basic_lands", land: "Sunken Hollow", controlled: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}}},
+		{name: "scorched_geyser_with_one_basic_land", land: "Scorched Geyser", controlled: []engine.Permanent{{Card: "Forest"}}, tapped: true},
+		{name: "scorched_geyser_with_two_basic_lands", land: "Scorched Geyser", controlled: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}}},
+		{name: "drowned_catacomb_with_a_mountain", land: "Drowned Catacomb", controlled: []engine.Permanent{{Card: "Mountain"}}, tapped: true},
+		{name: "drowned_catacomb_with_an_island", land: "Drowned Catacomb", controlled: []engine.Permanent{{Card: "Island"}}},
+		{name: "drowned_catacomb_with_a_swamp", land: "Drowned Catacomb", controlled: []engine.Permanent{{Card: "Swamp"}}},
+		{name: "sulfur_falls_with_a_swamp", land: "Sulfur Falls", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "sulfur_falls_with_an_island", land: "Sulfur Falls", controlled: []engine.Permanent{{Card: "Island"}}},
+		{name: "sulfur_falls_with_a_mountain", land: "Sulfur Falls", controlled: []engine.Permanent{{Card: "Mountain"}}},
+		{name: "underground_river", land: "Underground River"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

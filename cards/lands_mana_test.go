@@ -36,6 +36,18 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 		"Vault of Champions":      {white, black},
 		"Nomad Outpost":           {red, white, black},
 		"Shattered Landscape":     {colorless},
+		"Arcane Sanctum":          {white, blue, black},
+		"Mystic Monastery":        {blue, red, white},
+		"Coastal Peak":            {blue, red},
+		"Fetid Pools":             {blue, black},
+		"Sunken Hollow":           {blue, black},
+		"Scorched Geyser":         {blue, red},
+		"Drowned Catacomb":        {blue, black},
+		"Sulfur Falls":            {blue, red},
+		"Training Center":         {blue, red},
+		"Morphic Pool":            {blue, black},
+		"Perilous Landscape":      {colorless},
+		"Contaminated Landscape":  {colorless},
 	} {
 		t.Run(land, func(t *testing.T) {
 			t.Parallel()

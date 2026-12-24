@@ -13,3 +13,11 @@ func talismanOfHierarchy() *model.OracleCard {
 func talismanOfIndulgence() *model.OracleCard {
 	return painManaSource("Talisman of Indulgence", black, red)
 }
+
+func talismanOfCreativity() *model.OracleCard {
+	return painManaSource("Talisman of Creativity", blue, red)
+}
+
+func talismanOfDominance() *model.OracleCard {
+	return painManaSource("Talisman of Dominance", blue, black)
+}

@@ -32,3 +32,11 @@ func sunpetalGrove() *model.OracleCard {
 func dragonskullSummit() *model.OracleCard {
 	return checkLand("Dragonskull Summit", "This land enters tapped unless you control a Swamp or a Mountain.", "Swamp", "Mountain", black, red)
 }
+
+func drownedCatacomb() *model.OracleCard {
+	return checkLand("Drowned Catacomb", "This land enters tapped unless you control an Island or a Swamp.", "Island", "Swamp", blue, black)
+}
+
+func sulfurFalls() *model.OracleCard {
+	return checkLand("Sulfur Falls", "This land enters tapped unless you control an Island or a Mountain.", "Island", "Mountain", blue, red)
+}

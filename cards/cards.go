@@ -239,5 +239,6 @@ func All() []*model.OracleCard {
 		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
 		malfunctioningHolodeck(),
 		mosswortBridge(),
+		arcaneSanctum(), mysticMonastery(), coastalPeak(), fetidPools(), sunkenHollow(), scorchedGeyser(), drownedCatacomb(), sulfurFalls(), trainingCenter(), morphicPool(), perilousLandscape(), contaminatedLandscape(), undergroundRiver(), talismanOfCreativity(), talismanOfDominance(), hedronArchive(),
 	}
 }

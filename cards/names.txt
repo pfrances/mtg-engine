@@ -7,6 +7,7 @@ Ambulatory Reactor
 Ancient Tomb
 Anguished Unmaking
 Anticipate
+Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
 Archmage's Charm
@@ -68,6 +69,7 @@ Class-4 Tactical Cube
 Clifftop Retreat
 Close Encounter
 Co-Option Adjutant
+Coastal Peak
 Cold-Blooded Crew
 Collective Override
 Collective Unconscious
@@ -84,6 +86,7 @@ Confiscate
 Consider
 Contagion Engine
 Contaminant Grafter
+Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
@@ -117,6 +120,7 @@ Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
 Drown in Ichor
+Drowned Catacomb
 Dryad Arbor
 Duelist's Heritage
 Earth, Sector 001
@@ -146,6 +150,7 @@ Fell Gravship
 Fellwar Stone
 Fencing Ace
 Ferocious Colonist
+Fetid Pools
 Fiery Temper
 Fire Whip
 Flux Channeler
@@ -188,6 +193,7 @@ Harmless Offering
 Harmonious Grovestrider
 Harmonize
 Heartless Act
+Hedron Archive
 Heroic Intervention
 Hill Giant
 Hinterland Harbor
@@ -270,12 +276,14 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Morphic Pool
 Mosswort Bridge
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutual Destruction
 Myr Galvanizer
+Mystic Monastery
 Nature's Lore
 Necrogen Rotpriest
 Night's Whisper
@@ -295,6 +303,7 @@ Optimization Annex
 Own the Day
 Path of Ancestry
 Path to Exile
+Perilous Landscape
 Pest Control
 Pestilent Syphoner
 Phyresis Outbreak
@@ -336,6 +345,7 @@ Rune of Flight
 S.S. Botany Bay
 Satyr Wayfinder
 Scattered Groves
+Scorched Geyser
 Scorching Dragonfire
 Sea of Clouds
 Seaside Citadel
@@ -380,8 +390,10 @@ Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
 Stroke of Genius
+Sulfur Falls
 Summon: Choco/Mog
 Sun Titan
+Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina
 Supplementation Node
@@ -396,6 +408,8 @@ Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
 Talisman of Conviction
+Talisman of Creativity
+Talisman of Dominance
 Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
@@ -432,6 +446,7 @@ Timeline Culler
 Tobias Andrion
 Tom Paris, Risk-Taker
 Toxic Deluge
+Training Center
 Training Grounds
 Tranquil Landscape
 Transwarp Hub
@@ -448,6 +463,7 @@ Type-03 Borg Vessel
 Typhoid Rats
 U.S.S. Stargazer, Here and There
 Umbral Expanse
+Underground River
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
