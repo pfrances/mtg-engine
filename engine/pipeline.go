@@ -15,7 +15,8 @@ package engine
 // and the turn gives no player priority after it ([turn.Turn.GivePriority]); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
 //
 // A [spellcast.Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
-// the spell is evaluated as that form only, 601.3e), the permission, the optional costs, X. The engine chooses none of them.
+// the spell is evaluated as that form only, 601.3e), the permission and the optional costs. What they announce beyond it, X among it,
+// is a [spellcast.Announced] (601.2b-d). The engine chooses none of them.
 // [spellCasting.propose] checks the choices once made (601.2e). [spellCasting.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
 // every way, permission and optional cost there is, as there are few, with the values of X it may be cast with.
 // The rules say the mana values they cover as data ([model.Numbers]) and the rest as filters, which don't read X: the engine solves for X (601.3a).

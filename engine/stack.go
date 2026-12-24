@@ -26,17 +26,8 @@ type CastChoices struct {
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
 	spellcast.Proposal
 
-	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
-	Modes []int
-	// Targets are the targets the player chooses for the spell (601.2c): a list for each instance of the word "target" in the modes chosen, in order.
-	Targets [][]model.Target
-	// Division is how the player divides what the spell divides among its targets (601.2d), as Targets lists them: what each receives, at least 1,
-	// and no share for an instance that divides nothing; nil if nothing is divided.
-	Division [][]int
-	// X is the value the player announces for X in the spell's mana cost or additional cost (107.3a, 601.2b); it must be 0 for a spell without one.
-	X int
-	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): the permanent to tap, those to sacrifice (118.3), the cards to discard (701.9a), or the object to choose for a spell's additional cost (118.8).
-	Paid []model.ObjectID
+	// Announced is what they announce then: the modes, the targets and their division, the value of X and what they name for the cost (601.2b-d, 602.2b).
+	spellcast.Announced
 }
 
 // clone returns choices that share nothing with it.
@@ -62,7 +53,7 @@ func (c CastChoices) clone() CastChoices {
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
-		return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices, castMode{})
+		return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices.Proposal, choices.Announced, castMode{})
 	})
 }
 
@@ -88,7 +79,8 @@ func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices
 		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refused(spellcast.StagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
-	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, choices.clone()) // 601.3, 601.2b-e
+	proposed := choices.clone()
+	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, proposed.Proposal, proposed.Announced) // 601.3, 601.2b-e
 	if err != nil {
 		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
 	}
