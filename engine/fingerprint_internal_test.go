@@ -75,6 +75,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedStep]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
@@ -224,7 +225,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
-		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
+		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](), reflect.TypeFor[model.Replacement[model.ProposedStep]](),
 		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
 	},
 	reflect.TypeFor[model.Ability](): {

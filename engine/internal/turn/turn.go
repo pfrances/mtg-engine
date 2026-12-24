@@ -56,6 +56,7 @@ type passing interface {
 type stepStart interface {
 	AttackersDeclared() bool                       // 508.8
 	StepBegan(s model.Step, active model.PlayerID) // 603.2
+	SkipsStep(s model.Step, p model.PlayerID) bool // 614.10
 }
 
 // stepEnding is what a step ending does (500.5, 511.3).
@@ -287,6 +288,9 @@ func (t *Turn) advance(g stepGame) {
 
 // begin begins the step, performs its turn-based actions (703.4), then gives the active player priority if the step has any (117.3a). A step that doesn't happen is passed over for the next one.
 func (t *Turn) begin(g stepGame, s model.Step) {
+	if s == model.StepUntap {
+		g.TurnBegan(t.active, t.number) // the active player's most recent turn is now this one, whether or not they skip its untap step (302.6)
+	}
 	if t.skips(g, s) {
 		t.advance(g)
 		return
@@ -322,7 +326,7 @@ func (t *Turn) begin(g stepGame, s model.Step) {
 
 // skips reports whether the step doesn't happen.
 func (t *Turn) skips(g stepStart, s model.Step) bool {
-	return (s == model.StepDeclareBlockers || s == model.StepCombatDamage) && !g.AttackersDeclared() // 508.8
+	return (s == model.StepDeclareBlockers || s == model.StepCombatDamage) && !g.AttackersDeclared() || g.SkipsStep(s, t.active) // 508.8, 500.11
 }
 
 // beginTurn begins the next turn, an extra turn if one is waiting (500.7), otherwise that of the next player in turn order still in the game. Its player becomes the active player,
@@ -356,9 +360,8 @@ func (t *Turn) turnBasedActions(g interface {
 }, s model.Step) {
 	switch s {
 	case model.StepUntap:
-		g.TurnBegan(t.active, t.number) // the active player's most recent turn is now this one (302.6)
-		g.PhaseInUnder(t.active)        // 502.1
-		g.Untap(t.active)               // 502.3
+		g.PhaseInUnder(t.active) // 502.1
+		g.Untap(t.active)        // 502.3
 	case model.StepDraw:
 		g.Draw(t.active) // 504.1
 	case model.StepPrecombatMain:

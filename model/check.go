@@ -485,12 +485,13 @@ func checkGrantedStatic(s Static) error {
 // check returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
 // Only a zone change's may be of a kind of 616.1b-d, which modify how an object enters the battlefield, only damage's may be a prevention effect (615.1),
-// and one of an event that affects a player only, proliferating, can't watch its own object's events.
+// and one of an event that affects a player only, proliferating or a step beginning, can't watch its own object's events.
 func (r Replacement[E]) check() error {
 	var e E
 	_, zoneChange := any(e).(ProposedZoneChange)
 	_, damage := any(e).(ProposedDamage)
-	_, ofPlayer := any(e).(ProposedProliferate)
+	_, proliferating := any(e).(ProposedProliferate)
+	_, step := any(e).(ProposedStep)
 	switch {
 	case r.Text == "" || r.Applies == nil || r.Modify == nil:
 		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
@@ -500,7 +501,7 @@ func (r Replacement[E]) check() error {
 		return errors.New("a prevention effect of an event other than damage") // 615.1
 	case !zoneChange && r.Kind != ReplacementKindOther && r.Kind != ReplacementKindPrevention:
 		return errors.New("a replacement effect of an event other than a zone change that modifies how an object enters the battlefield") // 616.1b-d
-	case ofPlayer && r.This:
+	case (proliferating || step) && r.This:
 		return errors.New("a replacement effect of an event that affects a player that watches its own object's events") // 616.1
 	}
 	return nil
