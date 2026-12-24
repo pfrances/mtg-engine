@@ -147,5 +147,8 @@ func All() []*model.OracleCard {
 		tetheredGriffin(),
 		veiledCrocodile(),
 		harmlessOffering(),
+		relentlessDrednok(),
+		reconstructedThopter(),
+		horta(),
 	}
 }

@@ -125,6 +125,7 @@ Heroic Intervention
 Hill Giant
 Holy Mantle
 Hope Charm
+Horta
 Hostage Taker
 Hullbreaker Horror
 Humility
@@ -200,7 +201,9 @@ Porcelain Legionnaire
 Praetor's Counsel
 Preordain
 Raised by Giants
+Reconstructed Thopter
 Reject Imperfection
+Relentless Drednok
 Reliquary Tower
 Rograkh, Son of Rohgahh
 Rout

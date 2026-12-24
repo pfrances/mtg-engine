@@ -78,7 +78,7 @@ type Action struct {
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// activate the abilities of their permanents, of the cards in their hand and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
+// activate the abilities of their permanents, of the cards in their hand and graveyard and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
 // A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p model.PlayerID) []Action {
@@ -116,7 +116,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 			})
 		}
 	}
-	for _, id := range slices.Concat(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p), g.objects.CommandZone(p)) {
+	for _, id := range slices.Concat(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p)) {
 		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
 			continue
 		}

@@ -32,6 +32,9 @@ func All() []*model.OracleCard {
 		azusaLostButSeeking(),
 		explore(),
 		macetailHystrodon(),
+		horta(),
+		relentlessDrednok(),
+		reconstructedThopter(),
 		dissentersDeliverance(),
 		lightningGreaves(),
 		suppressionField(),
@@ -294,6 +297,40 @@ func explore() *model.OracleCard {
 	})
 }
 
+func relentlessDrednok() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Relentless Drednok",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Robot"),
+		Power:     1,
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordLifelink),
+		Oracle:    "Lifelink\n{2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life.",
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}}, ExileFromGraveyard: true},
+			Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Draw(1, ctx.You())
+				ctx.LoseLife(1, ctx.You())
+			}),
+		}},
+	})
+}
+
+func reconstructedThopter() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Reconstructed Thopter",
+		ManaCost:  model.ManaCost{Generic: 3},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Thopter"),
+		Power:     2,
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+		Abilities: []model.Ability{model.Unearth(model.Cost{Mana: model.ManaCost{Generic: 2}})},
+	})
+}
+
 func macetailHystrodon() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name:      "Macetail Hystrodon",
@@ -305,6 +342,21 @@ func macetailHystrodon() *model.OracleCard {
 		Keywords:  model.NewKeywordSet(model.KeywordFirstStrike, model.KeywordHaste),
 		Oracle:    "First strike, haste\nCycling {3} ({3}, Discard this card: Draw a card.)",
 		Abilities: []model.Ability{model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 3}})},
+	})
+}
+
+func horta() *model.OracleCard {
+	basicLand := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Supertypes: model.NewSupertypeSet(model.SupertypeBasic)}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Horta",
+		ManaCost:  model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Elemental"),
+		Power:     7,
+		Toughness: 6,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+		Abilities: []model.Ability{model.Typecycling(model.Cost{Mana: model.ManaCost{Generic: 2}}, basicLand)},
 	})
 }
 

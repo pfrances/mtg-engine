@@ -135,6 +135,7 @@ func generatedNames() []string {
 		"Hill Giant",
 		"Holy Mantle",
 		"Hope Charm",
+		"Horta",
 		"Hostage Taker",
 		"Hullbreaker Horror",
 		"Humility",
@@ -210,7 +211,9 @@ func generatedNames() []string {
 		"Praetor's Counsel",
 		"Preordain",
 		"Raised by Giants",
+		"Reconstructed Thopter",
 		"Reject Imperfection",
+		"Relentless Drednok",
 		"Reliquary Tower",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
@@ -1291,6 +1294,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Target creature gains first strike until end of turn.\n• Target player gains 2 life.\n• Destroy target Aura."}, true
+	case "Horta":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Horta",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elemental"),
+			Power:     7,
+			Toughness: 6,
+		}, Oracle: "Trample\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"}, true
 	case "Hostage Taker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hostage Taker",
@@ -1910,12 +1922,30 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 			Subtypes: model.ListOf("Adventure"),
 		}, Oracle: "You may sacrifice an artifact or creature. If you do, draw two cards. (Then exile this card. You may play the land later from exile.)"}, true
+	case "Reconstructed Thopter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Reconstructed Thopter",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Thopter"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"}, true
 	case "Reject Imperfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reject Imperfection",
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell. If that spell's mana value was 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Relentless Drednok":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Relentless Drednok",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Robot"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Lifelink\n{2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life."}, true
 	case "Reliquary Tower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Reliquary Tower",
@@ -3507,6 +3537,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Horta":
+		return printed{
+			Name: "Horta", Layout: "normal",
+			Faces:         []string{"Horta"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Landcycling", "Trample", "Basic landcycling", "Typecycling", "Cycling"},
+		}, true
 	case "Hostage Taker":
 		return printed{
 			Name: "Hostage Taker", Layout: "normal",
@@ -4058,6 +4096,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Reconstructed Thopter":
+		return printed{
+			Name: "Reconstructed Thopter", Layout: "normal",
+			Faces:     []string{"Reconstructed Thopter"},
+			ManaValue: 3,
+			Keywords:  []string{"Flying", "Unearth"},
+		}, true
 	case "Reject Imperfection":
 		return printed{
 			Name: "Reject Imperfection", Layout: "normal",
@@ -4065,6 +4110,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Relentless Drednok":
+		return printed{
+			Name: "Relentless Drednok", Layout: "normal",
+			Faces:         []string{"Relentless Drednok"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Lifelink"},
 		}, true
 	case "Reliquary Tower":
 		return printed{

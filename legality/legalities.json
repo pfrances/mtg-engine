@@ -1269,6 +1269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Horta": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Hostage Taker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2019,6 +2029,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Reconstructed Thopter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reject Imperfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2027,6 +2047,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Relentless Drednok": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Reliquary Tower": {

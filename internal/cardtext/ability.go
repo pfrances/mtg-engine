@@ -124,22 +124,13 @@ type Ability struct {
 	GrantedAt Timestamp
 }
 
-// activatedZones returns the zones an activated ability with the cost functions in (113.6): the hand for one that discards its card, a cost payable nowhere else (113.6j),
-// and the usual ones of its face for another.
-func activatedZones(c model.Cost, usual model.ZoneSet) model.ZoneSet {
-	if c.DiscardSelf {
-		return model.NewZoneSet(model.ZoneHand)
-	}
-	return usual
-}
-
 // compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
 		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage}
 	case model.ActivatedAbility:
-		return &ActivatedDef{Cost: costOf(a.Cost), Zones: activatedZones(a.Cost, usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
+		return &ActivatedDef{Cost: costOf(a.Cost), Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
 		return &TriggeredDef{Ability: &a, Zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:

@@ -12,7 +12,7 @@ type ActivatedAbility struct {
 	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
 	Loyalty bool
 	Effect  Effect
-	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation]; 0 for none.
+	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation], [KeywordUnearth]; 0 for none.
 	Keyword Keyword
 }
 
@@ -29,10 +29,40 @@ func LoyaltyAbility(change int, effect Effect) ActivatedAbility {
 	return a
 }
 
+// Zones returns the zones it functions in when the abilities of its object usually function elsewhere, and none when it functions where they do.
+// A cost payable in one zone alone has it function there (113.6j, 113.6m).
+// Unearth functions in a graveyard, as its effect moves its card out of it (113.6m, 702.84a).
+func (a ActivatedAbility) Zones() ZoneSet {
+	switch {
+	case a.Cost.DiscardSelf:
+		return NewZoneSet(ZoneHand)
+	case a.Cost.ExileFromGraveyard:
+		return NewZoneSet(ZoneGraveyard)
+	case a.Keyword == KeywordUnearth:
+		return NewZoneSet(ZoneGraveyard)
+	}
+	return 0
+}
+
 // Cycling returns "Cycling [cost]" (702.29a): "[Cost], Discard this card: Draw a card.", which functions only in a hand, as only there is its cost payable (113.6j).
 func Cycling(cost Cost) ActivatedAbility {
+	return cycling(cost, func(ctx Ctx) { ctx.Draw(1, ctx.You()) })
+}
+
+// Typecycling returns "[type]cycling [cost]": "[cost], Discard this card: Search your library for a [type] card, reveal it, and put it into your hand.
+// Then shuffle your library" (702.29e), for the cards of the type. It is a cycling ability (702.29f), and carries [KeywordCycling].
+// Nothing is revealed, as the engine has no hidden information to show.
+func Typecycling(cost Cost, cards ObjectFilter) ActivatedAbility {
+	return cycling(cost, func(ctx Ctx) {
+		ctx.PutIntoHand(ctx.Search(ctx.You(), 1, cards)...)
+		ctx.Shuffle(ctx.You()) // 701.24a: even a search that finds nothing
+	})
+}
+
+// cycling returns the cycling ability that costs the cost and discarding its card, and has the effect.
+func cycling(cost Cost, effect func(Ctx)) ActivatedAbility {
 	cost.DiscardSelf = true
-	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(func(ctx Ctx) { ctx.Draw(1, ctx.You()) })}
+	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(effect)}
 }
 
 // check returns why it isn't an activated ability the engine can play, if it isn't.
@@ -45,6 +75,12 @@ func (a ActivatedAbility) check() error {
 	}
 	if a.Cost.DiscardSelf && a.Cost.actsOnItsPermanent() {
 		return errors.New("an activated ability whose cost discards its card, which only a card in a hand can pay, and acts on its permanent") // 701.9a, 113.6j
+	}
+	if a.Cost.ExileFromGraveyard && (a.Cost.DiscardSelf || a.Cost.actsOnItsPermanent()) {
+		return errors.New("an activated ability whose cost exiles its card from a graveyard, which only a card there can pay, and discards it or acts on its permanent") // 701.13a, 113.6j
+	}
+	if a.Keyword == KeywordUnearth && (a.Cost.DiscardSelf || a.Cost.ExileFromGraveyard || a.Cost.actsOnItsPermanent()) {
+		return errors.New("an unearth ability whose cost discards or exiles its card or acts on its permanent, which a card unearth returns from a graveyard can't pay") // 702.84a
 	}
 	if err := a.Cost.checkNamed(); err != nil {
 		return err
