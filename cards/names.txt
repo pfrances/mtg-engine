@@ -37,6 +37,7 @@ Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
 Burning Inquiry
+Canopy Vista
 Careful Study
 Castle Vantress
 Cavalry Master
@@ -91,6 +92,7 @@ Drannith Magistrate
 Dress Down
 Drown in Ichor
 Dryad Arbor
+Earth, Sector 001
 Earthbind
 Eclipsed Steppe
 Eerie Interference
@@ -153,6 +155,7 @@ Harmonious Grovestrider
 Heartless Act
 Heroic Intervention
 Hill Giant
+Hinterland Harbor
 History of Benalia
 Holy Mantle
 Hope Charm
@@ -251,12 +254,14 @@ Prairie Stream
 Preordain
 Propaganda
 Radiant Summit
+Rain-Slicked Copse
 Raised by Giants
 Reconstructed Thopter
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
+Risa
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
@@ -264,7 +269,9 @@ Rout
 Royal Trooper
 Rule of Law
 Rune of Flight
+Scattered Groves
 Scorching Dragonfire
+Seaside Citadel
 Seat of the Synod
 Seifer, Balamb Rival
 Seismic Assault
@@ -285,6 +292,7 @@ Sink into Stupor
 Skrelv, Defector Mite
 Sleight of Hand
 Sludge Monster
+Sodden Verdure
 Sol Ring
 Soltari Foot Soldier
 Somberwald Alpha
@@ -296,6 +304,7 @@ Stonespeaker Crystal
 Stop Cold
 Stroke of Genius
 Summon: Choco/Mog
+Sunpetal Grove
 Supernatural Stamina
 Suppression Field
 Surly Badgersaur
@@ -312,6 +321,9 @@ Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Temple of Enlightenment
+Temple of Mystery
+Temple of Plenty
 Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
@@ -330,6 +342,7 @@ Tobias Andrion
 Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
+Tranquil Landscape
 Treasure Nabber
 Trinisphere
 True Believer
@@ -352,6 +365,7 @@ Voidwing Hybrid
 Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting
+Vulcan
 Walking Ballista
 Wall of Omens
 Windborn Muse

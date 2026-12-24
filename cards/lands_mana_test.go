@@ -1,0 +1,57 @@
+package cards_test
+
+import (
+	"slices"
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestLandsAddTheirColorsOfMana checks what each land taps for, with its basic land types (305.6) or its "{T}: Add": each of its colors by one of its abilities, and no other.
+func TestLandsAddTheirColorsOfMana(t *testing.T) {
+	t.Parallel()
+
+	const white, blue, black, red, green, colorless = model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen, model.ColorColorless
+	for land, want := range map[string][]model.Color{
+		"Canopy Vista":            {white, green},
+		"Sodden Verdure":          {blue, green},
+		"Rain-Slicked Copse":      {blue, green},
+		"Scattered Groves":        {white, green},
+		"Hinterland Harbor":       {blue, green},
+		"Sunpetal Grove":          {white, green},
+		"Earth, Sector 001":       {blue, green},
+		"Risa":                    {white, green},
+		"Vulcan":                  {white, blue},
+		"Temple of Enlightenment": {white, blue},
+		"Temple of Mystery":       {blue, green},
+		"Temple of Plenty":        {white, green},
+		"Seaside Citadel":         {white, blue, green},
+		"Tranquil Landscape":      {colorless},
+	} {
+		t.Run(land, func(t *testing.T) {
+			t.Parallel()
+
+			start := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}}, Battlefield: []engine.Permanent{{Card: land}}}
+
+			var got []model.Color
+			for ability := range 4 {
+				g := mustGameAt(t, start)
+				if err := g.TapForMana(0, g.Permanents(0)[0], engine.ManaChoice{Ability: ability}); err != nil {
+					continue
+				}
+				for _, c := range []model.Color{white, blue, black, red, green, colorless} {
+					if g.ManaInPool(0, c) == 1 {
+						got = append(got, c)
+					}
+				}
+			}
+
+			slices.Sort(got)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("%s adds %v, want %v", land, got, want)
+			}
+		})
+	}
+}

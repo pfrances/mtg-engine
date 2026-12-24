@@ -17,3 +17,9 @@ func cyclingDualLand(name string, first, second model.Color) *model.OracleCard {
 func glitteringMassif() *model.OracleCard { return cyclingDualLand("Glittering Massif", red, white) }
 
 func umbralExpanse() *model.OracleCard { return cyclingDualLand("Umbral Expanse", white, black) }
+
+func rainSlickedCopse() *model.OracleCard {
+	return cyclingDualLand("Rain-Slicked Copse", green, blue)
+}
+
+func scatteredGroves() *model.OracleCard { return cyclingDualLand("Scattered Groves", green, white) }
