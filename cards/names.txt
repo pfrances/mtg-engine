@@ -46,6 +46,7 @@ Breena, the Demagogue
 Brokers Confluence
 Burning Inquiry
 Canopy Vista
+Canyon Slough
 Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
@@ -107,6 +108,7 @@ Dissenter's Deliverance
 Docent of Perfection
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragonskull Summit
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -264,6 +266,7 @@ Nature's Lore
 Necrogen Rotpriest
 Nightmare
 Niv-Mizzet, the Firemind
+Nomad Outpost
 Norn's Decree
 Nova Hellkite
 Null Profusion
@@ -323,6 +326,7 @@ Serra Inquisitors
 Serum Visions
 Servant of the Scale
 Shared Animosity
+Shattered Landscape
 Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
@@ -339,6 +343,7 @@ Skullclamp
 Skycloud Expanse
 Sleight of Hand
 Sludge Monster
+Smoldering Marsh
 Sodden Verdure
 Sol Ring
 Soltari Foot Soldier
@@ -369,6 +374,7 @@ Sylvia Brightspear
 Syndicate Liquidators
 Talisman of Conviction
 Talisman of Hierarchy
+Talisman of Indulgence
 Talisman of Progress
 Teferi's Protection
 Teferi, Mage of Zhalfir
@@ -376,6 +382,7 @@ Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
 Tempered Steel
 Temple of Enlightenment
+Temple of Malice
 Temple of Mystery
 Temple of Plenty
 Terramorphic Expanse
@@ -414,6 +421,7 @@ Typhoid Rats
 Umbral Expanse
 Valentin, Dean of the Vein
 Vampire Nighthawk
+Vault of Champions
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest

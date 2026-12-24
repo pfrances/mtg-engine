@@ -479,6 +479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Canyon Slough": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Captain Kirk, Boldly Going": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1085,6 +1095,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragonskull Summit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2659,6 +2679,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Nomad Outpost": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Norn's Decree": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3249,6 +3279,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shattered Landscape": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shatterskull Smashing": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3400,6 +3440,16 @@
 		"vintage": "legal"
 	},
 	"Sludge Monster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Smoldering Marsh": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -3709,6 +3759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Talisman of Indulgence": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Talisman of Progress": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3770,6 +3830,16 @@
 		"vintage": "legal"
 	},
 	"Temple of Enlightenment": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Temple of Malice": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4157,6 +4227,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Vault of Champions": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Vedalken Orrery": {

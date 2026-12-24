@@ -44,6 +44,14 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "sunpetal_grove_with_a_plains", land: "Sunpetal Grove", controlled: []engine.Permanent{{Card: "Plains"}}},
 		{name: "sunpetal_grove_with_an_island", land: "Sunpetal Grove", controlled: []engine.Permanent{{Card: "Island"}}, tapped: true},
 		{name: "seaside_citadel", land: "Seaside Citadel", tapped: true},
+		{name: "nomad_outpost", land: "Nomad Outpost", tapped: true},
+		{name: "canyon_slough", land: "Canyon Slough", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Mountain"}}, tapped: true},
+		{name: "dragonskull_summit_with_nothing", land: "Dragonskull Summit", tapped: true},
+		{name: "dragonskull_summit_with_a_swamp", land: "Dragonskull Summit", controlled: []engine.Permanent{{Card: "Swamp"}}},
+		{name: "dragonskull_summit_with_a_mountain", land: "Dragonskull Summit", controlled: []engine.Permanent{{Card: "Mountain"}}},
+		{name: "dragonskull_summit_with_a_plains", land: "Dragonskull Summit", controlled: []engine.Permanent{{Card: "Plains"}}, tapped: true},
+		{name: "smoldering_marsh_with_one_basic_land", land: "Smoldering Marsh", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "smoldering_marsh_with_two_basic_lands", land: "Smoldering Marsh", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
