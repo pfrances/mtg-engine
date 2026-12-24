@@ -59,8 +59,6 @@ type Game struct {
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
-	// activation keeps nothing: what it changes is the objects', the players', the turn's and the zone changes'.
-	activation activation
 	// casting keeps the spells cast this turn.
 	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.

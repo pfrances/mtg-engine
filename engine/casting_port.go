@@ -60,7 +60,7 @@ func (g *castingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, cost ca
 func (g *castingPort) TargetingIn(c layers.Characteristics) objects.OnStack { return targetingIn(c) }
 
 func (g *castingPort) ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int {
-	return chooseX(g, p, id, values, least)
+	return chooseX((*Game)(g).choose, p, id, values, least)
 }
 
 func (g *castingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ability objects.OnStack, x int, modes []int, targets [][]model.Target, division [][]int, p model.PlayerID) ([]int, error) {

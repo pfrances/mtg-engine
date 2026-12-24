@@ -6,6 +6,7 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
@@ -63,12 +64,12 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	effects := rules.EffectsInForce((*rulesPort)(g)) // the one walk of the rules in force the call makes
-	activating := (*activationPort)(g)
-	activations := g.activation.activationRules(activating, effects, p)
-	allows := func(id model.ObjectID) bool { return activations.allows(activating, id) }
+	port := (*activatingPort)(g)
+	activations := activating.RulesFor(port, effects, p)
+	allows := func(id model.ObjectID) bool { return activations.Allows(port, id) }
 	affords := paying.AffordingWith((*payingPort)(g), p, allows) // each offer counts on the same mana to be paid (601.2g)
 	listing := g.casting.List((*castingPort)(g), p, effects)     // the lands each card may be played as and the spells it may be cast as share what they read of it
-	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.activation.hasLandPlayLeft(activating, effects, p) {
+	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && activating.HasLandPlayLeft(port, effects, p) {
 		g.casting.Lands((*castingPort)(g), listing, func(id model.ObjectID, face model.Form) {
 			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
 		})
@@ -82,11 +83,11 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 		for i, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
-			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !g.activation.canActivateNow(activating, p, id, a) || !activations.allows(activating, id) {
+			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !activating.TimingAllows(port, p, id, a) || !activations.Allows(port, id) {
 				continue
 			}
-			cost := activations.cost(activating, id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.payable(cost), 0)})
+			cost := activations.Cost(port, id, a, 0)
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.Payable(cost), 0)})
 		}
 	}
 	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {
