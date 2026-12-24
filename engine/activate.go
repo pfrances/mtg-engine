@@ -28,8 +28,8 @@ var ErrCantActivateNow = errors.New("can't activate this ability now")
 // ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2).
 var ErrCantActivate = rules.ErrCantActivate
 
-// ActivateAbility has player p activate the activated ability of the index, among the abilities of an object (602.2): a permanent they control, or a card they own
-// in a zone the ability functions in (113.6, [ErrNotFunctioning]), as a card with cycling in their hand. They do so with the choices they make for it,
+// ActivateAbility has player p activate the activated ability of the index, among the abilities of an object (602.2): a permanent they control, or a card or an emblem
+// they own in a zone the ability functions in (113.6, [ErrNotFunctioning]), as a card with cycling in their hand or an emblem in the command zone (113.6p). They do so with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [CastError]

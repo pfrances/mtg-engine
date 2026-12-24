@@ -10,9 +10,9 @@ import (
 
 // The planeswalkers below have only the ability that gives their emblem.
 
-// emblemWalker returns the planeswalker with the one loyalty ability, which gives its controller an emblem with the static ability, printed in the Oracle text.
-func emblemWalker(name, oracle string, cost int, static model.Static) *model.OracleCard {
-	emblem := model.NewEmblem(oracle, static)
+// emblemWalker returns the planeswalker with the one loyalty ability, which gives its controller an emblem with the ability, printed in the Oracle text.
+func emblemWalker(name, oracle string, cost int, ability model.Ability) *model.OracleCard {
+	emblem := model.NewEmblem(oracle, ability)
 	return model.Permanent(model.CopiableValues{
 		Name: name, Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypePlaneswalker), Loyalty: 4,
 		Abilities: []model.Ability{model.LoyaltyAbility(-cost, model.Do(func(ctx model.Ctx) { ctx.GetEmblem(ctx.You(), emblem) }))},

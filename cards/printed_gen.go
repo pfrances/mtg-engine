@@ -147,6 +147,7 @@ func generatedNames() []string {
 		"Jaheira, Friend of the Forest",
 		"Jin-Gitaxias, Core Augur",
 		"Karador, Ghost Chieftain",
+		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
 		"Kess, Dissident Mage",
@@ -1388,6 +1389,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "This spell costs {1} less to cast for each creature card in your graveyard.\nOnce during each of your turns, you may cast a creature spell from your graveyard."}, true
+	case "Karn, Living Legacy":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Karn, Living Legacy",
+			ManaCost:   model.ManaCost{Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+			Subtypes:   model.ListOf("Karn"),
+			Loyalty:    4,
+		}, Oracle: "+1: Create a tapped Powerstone token. (It's an artifact with \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n−1: Pay any amount of mana. Look at that many cards from the top of your library, then put one of those cards into your hand and the rest on the bottom of your library in a random order.\n−7: You get an emblem with \"Tap an untapped artifact you control: This emblem deals 1 damage to any target.\""}, true
 	case "Kavaron, Memorial World":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Kavaron, Memorial World",
@@ -3579,6 +3589,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Karador, Ghost Chieftain"},
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorGreen),
+		}, true
+	case "Karn, Living Legacy":
+		return printed{
+			Name: "Karn, Living Legacy", Layout: "normal",
+			Faces:     []string{"Karn, Living Legacy"},
+			ManaValue: 4,
 		}, true
 	case "Kavaron, Memorial World":
 		return printed{

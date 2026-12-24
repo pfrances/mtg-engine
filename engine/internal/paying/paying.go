@@ -495,7 +495,7 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
 // What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
-// The object is what it is the cost of: the permanent or card whose activated ability it is, or the spell.
+// The object is what it is the cost of: the object whose activated ability it is, or the spell.
 func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
 	payMana(g, p, id, cost.Mana.WithX(x))

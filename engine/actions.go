@@ -5,6 +5,7 @@ package engine
 
 import (
 	"errors"
+	"slices"
 
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
@@ -55,7 +56,7 @@ type Action struct {
 	Proposal
 
 	Kind   ActionKind
-	Object model.ObjectID // the card to play or cast, or the permanent or card whose ability to activate
+	Object model.ObjectID // the card to play or cast, or the permanent, card or emblem whose ability to activate
 	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
 	X       XValues
 	Ability int // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
@@ -79,7 +80,7 @@ type Action struct {
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// activate the abilities of their permanents and of the cards in their hand that function there (113.6), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
+// activate the abilities of their permanents, of the cards in their hand and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
 // A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p model.PlayerID) []Action {
@@ -117,7 +118,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 			})
 		}
 	}
-	for _, id := range append(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p)...) {
+	for _, id := range slices.Concat(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p), g.objects.CommandZone(p)) {
 		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
 			continue
 		}

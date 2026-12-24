@@ -137,6 +137,7 @@ Island
 Jaheira, Friend of the Forest
 Jin-Gitaxias, Core Augur
 Karador, Ghost Chieftain
+Karn, Living Legacy
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
 Kess, Dissident Mage
