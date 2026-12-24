@@ -20,3 +20,11 @@ func clifftopRetreat() *model.OracleCard {
 func isolatedChapel() *model.OracleCard {
 	return checkLand("Isolated Chapel", "This land enters tapped unless you control a Plains or a Swamp.", "Plains", "Swamp", white, black)
 }
+
+func hinterlandHarbor() *model.OracleCard {
+	return checkLand("Hinterland Harbor", "This land enters tapped unless you control a Forest or an Island.", "Forest", "Island", green, blue)
+}
+
+func sunpetalGrove() *model.OracleCard {
+	return checkLand("Sunpetal Grove", "This land enters tapped unless you control a Forest or a Plains.", "Forest", "Plains", green, white)
+}

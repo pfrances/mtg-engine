@@ -278,6 +278,20 @@ func EntersTappedUnlessYouControl(text string, n int, controls ObjectFilter) Sta
 	}))
 }
 
+// EntersTappedUnlessOpponents returns "[This permanent] enters tapped unless you have [n] or more opponents" (614.1c), a card's own ability, with its text:
+// it enters untapped if the player it enters under the control of has n of them, every other player still in the game (102.3, 800.4a).
+func EntersTappedUnlessOpponents(text string, n int) Static {
+	return itsOwn(0, entersTapped(text, func(v View, m ProposedZoneChange) bool {
+		opponents := 0
+		for _, p := range v.Players() {
+			if p != m.Controller {
+				opponents++
+			}
+		}
+		return opponents >= n
+	}))
+}
+
 // entersTapped is the replacement effect of "[This permanent] enters tapped", unless it holds of the move; nil holds of none.
 func entersTapped(text string, unless func(v View, m ProposedZoneChange) bool) Replacement[ProposedZoneChange] {
 	return Replacement[ProposedZoneChange]{

@@ -353,10 +353,6 @@ func TestACastIsPaidWithoutTheManaAbilityThatDealsDamage(t *testing.T) {
 func TestRule601_2g_ASourceWhoseManaPaysNothingLeftIsPassedOver(t *testing.T) {
 	t.Parallel()
 
-	growthSpiral := model.PartlyWired(model.Instant(model.CopiableValues{
-		Name: "Growth Spiral", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorBlue: 1}},
-		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
-	}), "what it does as it resolves, which the test doesn't read")
 	for _, tc := range []struct {
 		spell   string
 		sources []string
@@ -367,7 +363,7 @@ func TestRule601_2g_ASourceWhoseManaPaysNothingLeftIsPassedOver(t *testing.T) {
 		t.Run(tc.spell, func(t *testing.T) {
 			t.Parallel()
 
-			g, _ := newNamedCostGame(t, []*model.OracleCard{growthSpiral}, tc.sources...)
+			g, _ := newNamedCostGame(t, nil, tc.sources...)
 			card := engine.PutInHand(g, 0, tc.spell)[0]
 
 			if !mustPayable(t, g, card) {

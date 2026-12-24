@@ -33,6 +33,17 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "battle_land_with_three_basic_lands", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}}},
 		{name: "battle_land_with_a_nonbasic_land_beside_one_basic", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Breeding Pool"}}, tapped: true},
 		{name: "battle_land_with_an_opponents_basic_land_beside_one", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp", Owner: 1, EnteredUnder: 1}}, tapped: true},
+		{name: "canopy_vista_with_one_basic_land", land: "Canopy Vista", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "sodden_verdure_with_two_basic_lands", land: "Sodden Verdure", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "rain_slicked_copse", land: "Rain-Slicked Copse", tapped: true},
+		{name: "scattered_groves", land: "Scattered Groves", tapped: true},
+		{name: "hinterland_harbor_with_nothing", land: "Hinterland Harbor", tapped: true},
+		{name: "hinterland_harbor_with_a_forest", land: "Hinterland Harbor", controlled: []engine.Permanent{{Card: "Forest"}}},
+		{name: "hinterland_harbor_with_an_island", land: "Hinterland Harbor", controlled: []engine.Permanent{{Card: "Island"}}},
+		{name: "sunpetal_grove_with_a_forest", land: "Sunpetal Grove", controlled: []engine.Permanent{{Card: "Forest"}}},
+		{name: "sunpetal_grove_with_a_plains", land: "Sunpetal Grove", controlled: []engine.Permanent{{Card: "Plains"}}},
+		{name: "sunpetal_grove_with_an_island", land: "Sunpetal Grove", controlled: []engine.Permanent{{Card: "Island"}}, tapped: true},
+		{name: "seaside_citadel", land: "Seaside Citadel", tapped: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

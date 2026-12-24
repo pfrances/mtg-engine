@@ -16,3 +16,7 @@ func battleLand(name string, first, second model.Color) *model.OracleCard {
 func radiantSummit() *model.OracleCard { return battleLand("Radiant Summit", red, white) }
 
 func eclipsedSteppe() *model.OracleCard { return battleLand("Eclipsed Steppe", white, black) }
+
+func canopyVista() *model.OracleCard { return battleLand("Canopy Vista", green, white) }
+
+func soddenVerdure() *model.OracleCard { return battleLand("Sodden Verdure", green, blue) }

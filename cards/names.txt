@@ -1,6 +1,7 @@
 Act of Treason
 Adept Watershaper
 Aggravated Assault
+Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ancient Tomb
 Anguished Unmaking
@@ -13,9 +14,11 @@ Arrogant Wurm
 Assassin's Trophy
 Atraxa, Praetors' Voice
 Aura Graft
+Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
 Battlefield Forge
+Beast Within
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
@@ -37,6 +40,8 @@ Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
 Burning Inquiry
+Canopy Vista
+Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
 Cavalry Master
@@ -45,12 +50,14 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Charix, the Raging Isle
+Chief Miles O'Brien
 Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
 Clifftop Retreat
 Close Encounter
+Cold-Blooded Crew
 Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
@@ -72,6 +79,7 @@ Craw Giant
 Cultivate
 Curiosity Crafter
 Darksteel Myr
+Data, Exploring Humanity
 Dauthi Horror
 Delirium Skeins
 Demonic Tutor
@@ -91,6 +99,7 @@ Drannith Magistrate
 Dress Down
 Drown in Ichor
 Dryad Arbor
+Earth, Sector 001
 Earthbind
 Eclipsed Steppe
 Eerie Interference
@@ -147,12 +156,15 @@ Gravity Sphere
 Grenzo, Havoc Raiser
 Grim Monolith
 Grizzly Bears
+Growth Spiral
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
+Harmonize
 Heartless Act
 Heroic Intervention
 Hill Giant
+Hinterland Harbor
 History of Benalia
 Holy Mantle
 Hope Charm
@@ -200,9 +212,11 @@ Llanowar Elves
 Lost in Space
 Love Song of Night and Day
 Loyal Sentry
+Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magnificent End
 Mana Leak
@@ -210,6 +224,7 @@ Marauding Mako
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
+McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
@@ -251,12 +266,15 @@ Prairie Stream
 Preordain
 Propaganda
 Radiant Summit
+Rain-Slicked Copse
 Raised by Giants
+Rampant Growth
 Reconstructed Thopter
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
+Risa
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
@@ -264,7 +282,11 @@ Rout
 Royal Trooper
 Rule of Law
 Rune of Flight
+Satyr Wayfinder
+Scattered Groves
 Scorching Dragonfire
+Sea of Clouds
+Seaside Citadel
 Seat of the Synod
 Seifer, Balamb Rival
 Seismic Assault
@@ -285,17 +307,21 @@ Sink into Stupor
 Skrelv, Defector Mite
 Sleight of Hand
 Sludge Monster
+Sodden Verdure
 Sol Ring
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
+Starship Enterprise
 Steady Progress
 Stonespeaker Crystal
 Stop Cold
 Stroke of Genius
 Summon: Choco/Mog
+Sun Titan
+Sunpetal Grove
 Supernatural Stamina
 Suppression Field
 Surly Badgersaur
@@ -305,6 +331,7 @@ Swamp Mosquito
 Swiftfoot Boots
 Swords to Plowshares
 Sylvia Brightspear
+Syndicate Liquidators
 Talisman of Conviction
 Talisman of Hierarchy
 Talisman of Progress
@@ -312,6 +339,9 @@ Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Temple of Enlightenment
+Temple of Mystery
+Temple of Plenty
 Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
@@ -330,7 +360,9 @@ Tobias Andrion
 Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
+Tranquil Landscape
 Treasure Nabber
+Tribble Cluster
 Trinisphere
 True Believer
 Trumpeting Carnosaur
@@ -352,11 +384,13 @@ Voidwing Hybrid
 Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting
+Vulcan
 Walking Ballista
 Wall of Omens
 Windborn Muse
 Windfall
 Worf, Defiant Commander
 Worf, Son of Mogh
+Wrath of God
 Youthful Knight
 Zulaport Cutthroat

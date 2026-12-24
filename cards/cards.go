@@ -183,5 +183,14 @@ func All() []*model.OracleCard {
 		ambassadorKEhleyr(),
 		theBorgQueen(),
 		commanderSpock(),
+		canopyVista(), soddenVerdure(), rainSlickedCopse(), scatteredGroves(), hinterlandHarbor(), sunpetalGrove(),
+		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),
+		seaOfClouds(),
+		chiefMilesOBrien(), dataExploringHumanity(),
+		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(),
+		beastWithin(),
+		sunTitan(), mRessCrewCoordinator(), syndicateLiquidators(), satyrWayfinder(), mcCoyNotABricklayer(), captainKirkBoldlyGoing(),
+		starshipEnterprise(),
+		amandaGraysonLogicsLink(), tribbleCluster(), coldBloodedCrew(), ltArexEverAdapting(),
 	}
 }

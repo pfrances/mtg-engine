@@ -345,7 +345,11 @@ func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
 }
 
 func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.ObjectID {
-	if r.over {
+	return r.CreateTokensFor(r.you, token, n)
+}
+
+func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, n int) []model.ObjectID {
+	if r.over || !r.g.players.InGame(p) {
 		return nil
 	}
 	if token.Check() != nil {
@@ -355,7 +359,7 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.Object
 	var created []model.ObjectID
 	r.g.batch.Begin()
 	for range max(n, 0) {
-		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, r.you); id != 0 {
+		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, p); id != 0 {
 			created = append(created, id)
 		}
 	}
