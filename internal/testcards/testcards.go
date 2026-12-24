@@ -64,6 +64,7 @@ func All() []*model.OracleCard {
 		cavalryMaster(),
 		crawGiant(),
 		khenraEternal(),
+		seiferBalambRival(),
 		serraInquisitors(),
 		swampMosquito(),
 		giantSpider(),
@@ -881,6 +882,39 @@ func khenraEternal() *model.OracleCard {
 		Toughness: 2,
 		Oracle:    "Afflict 1 (Whenever this creature becomes blocked, defending player loses 1 life.)",
 		Abilities: []model.Ability{model.Afflict(1).Paragraph(1)},
+	})
+}
+
+func seiferBalambRival() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Seifer, Balamb Rival",
+		ManaCost:   model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Mercenary"),
+		Power:      4,
+		Toughness:  3,
+		Keywords:   model.NewKeywordSet(model.KeywordFirstStrike),
+		Oracle: "First strike\nWhenever you attack a player, goad target creature that player controls.\n" +
+			"Whenever a creature attacking one of your opponents becomes blocked by two or more creatures, that attacking creature gains deathtouch until end of turn.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.PlayerAttacks(model.You(), model.APlayer()), func(attacks model.List[model.AttackerDeclared]) model.Effect {
+				a, _ := attacks.First()
+				theirs := creatures
+				theirs.Where = func(_ model.View, o model.Object) bool { return o.Controller == a.Defending }
+				return model.On(model.TargetPermanent(theirs), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })
+			}).Paragraph(2),
+			model.WheneverThat(
+				model.Attacking(model.AnOpponent(), model.BecomesBlockedByAtLeast(model.A(creatures), 2, creatures)),
+				model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+					b, _ := blocks.First()
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{
+						Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordDeathtouch)}},
+					})
+				}),
+			).Paragraph(3),
+		},
 	})
 }
 

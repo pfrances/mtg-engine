@@ -229,6 +229,7 @@ func generatedNames() []string {
 		"Rune of Flight",
 		"Scorching Dragonfire",
 		"Seat of the Synod",
+		"Seifer, Balamb Rival",
 		"Seismic Assault",
 		"Serra Angel",
 		"Serra Inquisitors",
@@ -2068,6 +2069,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Seifer, Balamb Rival":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Seifer, Balamb Rival",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Mercenary"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "First strike\nWhenever you attack a player, goad target creature that player controls.\nWhenever a creature attacking one of your opponents becomes blocked by two or more creatures, that attacking creature gains deathtouch until end of turn."}, true
 	case "Seismic Assault":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Seismic Assault",
@@ -4318,6 +4329,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Seat of the Synod", Layout: "normal",
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Seifer, Balamb Rival":
+		return printed{
+			Name: "Seifer, Balamb Rival", Layout: "normal",
+			Faces:         []string{"Seifer, Balamb Rival"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Goad", "First strike"},
 		}, true
 	case "Seismic Assault":
 		return printed{

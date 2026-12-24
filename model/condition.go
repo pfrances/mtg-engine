@@ -196,6 +196,31 @@ func (c TriggerCondition[T]) TriggeringFrom(zones ...Zone) TriggerCondition[T] {
 	return c
 }
 
+// keeping returns the condition with only the occurrences whose determined value keep reports true for.
+func (c TriggerCondition[T]) keeping(keep func(determined T) bool) TriggerCondition[T] {
+	all := c.occurrences
+	c.occurrences = func(v View, b Batch) []occurrence[T] {
+		return slices.DeleteFunc(all(v, b), func(o occurrence[T]) bool { return !keep(o.determined) })
+	}
+	return c
+}
+
+// seeingOnly returns the condition with only the events the source sees that sees reports true for; a zero condition is returned unchanged.
+func (c TriggerCondition[T]) seeingOnly(sees func(View, Event) bool) TriggerCondition[T] {
+	all := c.occurrences
+	if all == nil {
+		return c
+	}
+	c.occurrences = func(v View, b Batch) []occurrence[T] {
+		hidden := slices.Repeat([]bool{true}, len(b.Events))
+		for i, e := range b.seen {
+			hidden[i] = !sees(v, e)
+		}
+		return all(v, Batch{Events: b.Events, Hidden: hidden})
+	}
+	return c
+}
+
 // failing returns it with why it isn't one, unless a reason is already known.
 func (c TriggerCondition[T]) failing(err error) TriggerCondition[T] {
 	if c.err == nil {

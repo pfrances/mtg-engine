@@ -2209,6 +2209,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Seifer, Balamb Rival": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Seismic Assault": {
 		"commander": "legal",
 		"legacy": "legal",

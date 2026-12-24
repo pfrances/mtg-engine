@@ -5,6 +5,8 @@ package engine_test
 // that creature's controller loses 2 life and you gain 2 life."
 // Serra Inquisitors, a 3/3: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn." Typhoid Rats is black.
 // Swamp Mosquito, a 0/1 with flying: "Whenever this creature attacks and isn't blocked, defending player gets a poison counter."
+// Seifer, Balamb Rival: "Whenever a creature attacking one of your opponents becomes blocked by two or more creatures, that attacking creature gains deathtouch until end
+// of turn" (509.3e, 508.1b). Liliana, the Last Hope is a planeswalker to attack.
 
 import (
 	"slices"
@@ -21,6 +23,8 @@ const (
 	gloomSower   = "Gloom Sower"
 	inquisitors  = "Serra Inquisitors"
 	mosquito     = "Swamp Mosquito"
+	seifer       = "Seifer, Balamb Rival"
+	liliana      = "Liliana, the Last Hope"
 )
 
 func TestRule509_3a_AnAbilityOfACreatureThatBlocksTriggersAsItIsDeclaredAsABlocker(t *testing.T) {
@@ -344,4 +348,95 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 	mustDeclareAttackers(t, g, attacks...)
 	passAll(g)
 	return g, attacking, defending
+}
+
+func TestRule509_3e_ACreatureBlockedByTwoOrMoreTriggersOnceThatManyBlockIt(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		blocks []int // the attacker each blocker blocks
+		want   []bool
+	}{
+		"one blocker":                      {blocks: []int{0}, want: []bool{false, false}},
+		"two blockers":                     {blocks: []int{0, 0}, want: []bool{true, false}},
+		"three blockers":                   {blocks: []int{0, 0, 0}, want: []bool{true, false}},
+		"one blocker for each of two":      {blocks: []int{0, 1}, want: []bool{false, false}},
+		"two blockers for each of the two": {blocks: []int{0, 1, 0, 1}, want: []bool{true, true}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears", seifer}, slices.Repeat([]string{"Hill Giant"}, len(tc.blocks)))
+			passAll(g) // Seifer's goad has resolved, as it attacks a player too
+			blocks := make([]engine.Block, len(blockers))
+			for i, id := range blockers {
+				blocks[i] = engine.Block{Blocker: id, Attacker: attackers[tc.blocks[i]]}
+			}
+
+			mustDeclareBlockers(t, g, 1, blocks...)
+			resolveStack(t, g)
+
+			got := []bool{hasDeathtouch(g, attackers[0]), hasDeathtouch(g, attackers[1])}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("deathtouch of the attackers = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRule508_1b_ACreatureAttackingAnOpponentIsNotOneAttackingTheirPlaneswalkerOrYou(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		defender     model.PlayerID
+		planeswalker bool // whether the attack is on the defender's planeswalker
+		want         bool
+	}{
+		"an opponent":                {defender: 1, want: true},
+		"you":                        {defender: 2},
+		"an opponent's planeswalker": {defender: 1, planeswalker: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}, {Life: 20}}}
+			s.Battlefield = []engine.Permanent{
+				{Card: "Grizzly Bears"},
+				{Card: liliana, Owner: 1, EnteredUnder: 1, Counters: model.CountersOf(model.CounterKindLoyalty, 3)},
+				{Card: "Hill Giant", Owner: tc.defender, EnteredUnder: tc.defender},
+				{Card: "Hill Giant", Owner: tc.defender, EnteredUnder: tc.defender},
+				{Card: seifer, Owner: 2, EnteredUnder: 2},
+			}
+			g := mustStartAt(t, engine.Config{}, s)
+			mustReachDeclareAttackers(t, g)
+			bears := g.Permanents(0)[0]
+			attack := engine.Attack{Attacker: bears, Defender: tc.defender}
+			if tc.planeswalker {
+				attack.Planeswalker = permanentNamed(g, 1, liliana)
+			}
+			mustDeclareAttackers(t, g, attack)
+			passAll(g)
+			var blocks []engine.Block
+			for _, id := range g.Permanents(tc.defender) {
+				if g.Name(id) == "Hill Giant" {
+					blocks = append(blocks, engine.Block{Blocker: id, Attacker: bears})
+				}
+			}
+
+			mustDeclareBlockers(t, g, tc.defender, blocks...)
+			resolveStack(t, g)
+
+			if got := hasDeathtouch(g, bears); got != tc.want {
+				t.Errorf("deathtouch of the attacker = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// hasDeathtouch reports whether the object has deathtouch.
+func hasDeathtouch(g *engine.Game, id model.ObjectID) bool {
+	o, ok := g.Object(id)
+	return ok && o.Keywords.Has(model.KeywordDeathtouch)
 }

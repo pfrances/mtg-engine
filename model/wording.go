@@ -213,6 +213,29 @@ func BecomesBlocked(creatures Objects, blockers ...Objects) TriggerCondition[Lis
 	return blockDeclarations(creatures, blockers, func(e BlockerDeclared) (own, other ObjectID) { return e.Attacker, e.Blocker })
 }
 
+// BecomesBlockedByAtLeast is "[creature] becomes blocked by [n] or more [blockers]" (509.3e), once for each creature that that many or more block; n is at least two,
+// as one or more is [BecomesBlocked]. It determines the declarations of all those blockers.
+// TODO(#166): a creature that only becomes blocked by that many through an effect, or a blocker put onto the battlefield, doesn't trigger it.
+func BecomesBlockedByAtLeast(creature AnObject, n int, blockers ObjectFilter) TriggerCondition[List[BlockerDeclared]] {
+	c := BecomesBlocked(creature, OneOrMore(blockers)).keeping(func(blocks List[BlockerDeclared]) bool { return blocks.Len() >= n })
+	if n < 2 {
+		c = c.failing(errors.New("becoming blocked by n or more creatures with n below two"))
+	}
+	return c
+}
+
+// Attacking is the block declarations of the condition whose attacking creature attacks one of the players: "a creature attacking one of your opponents becomes blocked".
+// A creature attacking a planeswalker or a battle isn't attacking a player (508.1b). Which of the players it attacks doesn't change how many times the condition triggers.
+func Attacking(whom Players, condition TriggerCondition[List[BlockerDeclared]]) TriggerCondition[List[BlockerDeclared]] {
+	return condition.seeingOnly(func(v View, e Event) bool {
+		d, ok := e.(BlockerDeclared)
+		if ok {
+			_, ok = playerRecipient(whom, v, d.Attacked)
+		}
+		return ok
+	})
+}
+
 // BlocksOrBecomesBlocked is "[creature] blocks or becomes blocked [by others]": [Blocks] and [BecomesBlocked] in one, others being at most one.
 // A creature is one or the other in a combat, so it triggers as either of them does: "by one or more creatures" once (509.3e).
 // It is only of "a" creature or "this" one, as "one or more creatures" that block or become blocked would trigger once for each.
