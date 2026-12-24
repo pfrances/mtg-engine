@@ -291,10 +291,15 @@ func (w *writer) announcement(a model.Announcement) {
 	w.close()
 }
 
-// alternativeCost writes the alternative cost as its kind and what it makes the spell become, but not the cost, which is code.
+// alternativeCost writes the alternative cost as its kind, what it makes the spell become and the replacement effects it comes with, but not the cost, which is code.
 func (w *writer) alternativeCost(a *model.AlternativeCost) {
 	w.num(int(a.Kind()))
 	w.modelMods(a.Becomes())
+	w.open()
+	for _, r := range a.Replaces() {
+		writeReplacement(w, &r)
+	}
+	w.close()
 }
 
 // printed writes characteristics as a card or its copiable values have them.
@@ -600,6 +605,14 @@ func (w *writer) event(e model.Event) {
 		w.text("drawn")
 		w.num(int(e.Player))
 		w.num(e.Nth)
+	case model.GainedLife:
+		w.text("gainedLife")
+		w.num(int(e.Player))
+		w.num(e.Amount)
+	case model.Sacrificed:
+		w.text("sacrificed")
+		w.num(int(e.Player))
+		w.num(int(e.Object))
 	case model.PlayerLost:
 		w.text("playerLost")
 		w.num(int(e.Player))

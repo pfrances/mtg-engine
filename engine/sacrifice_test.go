@@ -206,3 +206,160 @@ func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 		t.Errorf("objects of the choices to sacrifice = %v, want %v, the ability of Test Altar, %d", asked, want, altar)
 	}
 }
+
+// TestRule603_10a_AnAbilityThatTriggersOnASacrificeSeesItsOwnSourceSacrificed checks 603.10a and 603.2c: Mayhem Devil, sacrificed at once with another creature,
+// triggers for each of the two.
+func TestRule603_10a_AnAbilityThatTriggersOnASacrificeSeesItsOwnSourceSacrificed(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, mayhemDevil())
+	engine.PutOntoBattlefield(g, 0, "Relentless Drednok")
+	spell := engine.PutCardInHand(g, 0, barterInBlood())
+	for _, c := range []model.Color{model.ColorBlack, model.ColorBlack, model.ColorColorless, model.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("the stack holds %d abilities, want Mayhem Devil's triggered twice", got)
+	}
+}
+
+// TestRule701_21a_APermanentIsSacrificedByItsControllerWhoeverOwnsIt checks 701.21a and 603.10a: of the three creatures sacrificed at once, Juri's controller sacrifices two, itself and
+// one another player owns: Juri triggers for each, and as it dies.
+func TestRule701_21a_APermanentIsSacrificedByItsControllerWhoeverOwnsIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, juriMasterOfTheRevue(), barterInBlood())}, startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Juri, Master of the Revue"}, engine.Permanent{Card: "Relentless Drednok", Owner: 1},
+		engine.Permanent{Card: "Relentless Drednok", Owner: 1, EnteredUnder: 1}))
+	spell := engine.PutInHand(g, 0, "Barter in Blood")[0]
+	for _, c := range []model.Color{model.ColorBlack, model.ColorBlack, model.ColorColorless, model.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got := len(g.Stack()); got != 3 {
+		t.Errorf("the stack holds %d abilities, want one for each creature its controller sacrificed and one as Juri dies", got)
+	}
+}
+
+// TestRule603_10a_AnAbilityThatTriggersOnASacrificeReadsThePermanentAsItWasOnTheBattlefield checks 603.10a: Thraximundar triggers for itself and for Short Sword,
+// a creature under March of the Machines on the battlefield and no longer one in the graveyard.
+func TestRule603_10a_AnAbilityThatTriggersOnASacrificeReadsThePermanentAsItWasOnTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, thraximundar(), marchOfTheMachines(), shortSword(), barterInBlood())}, startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Thraximundar"}, engine.Permanent{Card: "March of the Machines"}, engine.Permanent{Card: "Short Sword"}))
+	spell := engine.PutInHand(g, 0, "Barter in Blood")[0]
+	for _, c := range []model.Color{model.ColorBlack, model.ColorBlack, model.ColorColorless, model.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.CastSpell(0, spell, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Barter in Blood) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got := len(g.Stack()); got != 2 {
+		t.Errorf("the stack holds %d abilities, want Thraximundar's triggered twice", got)
+	}
+}
+
+// TestRule701_21a_DestroyingAPermanentIsNoSacrifice checks 701.21a and 701.8a: Mayhem Devil doesn't trigger on a creature destroyed.
+func TestRule701_21a_DestroyingAPermanentIsNoSacrifice(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutCardOntoBattlefield(g, 0, mayhemDevil())
+	drednok := engine.PutOntoBattlefield(g, 0, "Relentless Drednok")
+	spell := engine.PutCardInHand(g, 0, murder())
+	for _, c := range []model.Color{model.ColorBlack, model.ColorBlack, model.ColorColorless} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(drednok))}); err != nil {
+		t.Fatalf("CastSpell(0, Murder) returned unexpected error: %v", err)
+	}
+	passAll(g)
+
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() = %v after a creature was destroyed, want nothing", got)
+	}
+}
+
+// mayhemDevil is Mayhem Devil: "Whenever a player sacrifices a permanent, Mayhem Devil deals 1 damage to any target.".
+func mayhemDevil() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Mayhem Devil", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}},
+		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Devil"), Power: 3, Toughness: 3,
+		Abilities: []model.Ability{model.Whenever(model.Sacrifices(model.APlayer(), model.A(model.ObjectFilter{})),
+			model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 1, targets...) }))},
+	})
+}
+
+// barterInBlood is Barter in Blood: "Each player sacrifices two creatures of their choice.".
+func barterInBlood() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name: "Barter in Blood", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 2}},
+		Types: model.NewTypeSet(model.CardTypeSorcery),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.SacrificeChosen(2, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, ctx.Players()...)
+		})}},
+	})
+}
+
+// juriMasterOfTheRevue is Juri, Master of the Revue: "Whenever you sacrifice a permanent, put a +1/+1 counter on Juri." and "When Juri dies, it deals damage equal
+// to its power to any target.".
+func juriMasterOfTheRevue() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Juri, Master of the Revue", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Human", "Shaman"),
+		Power: 1, Toughness: 1,
+		Abilities: []model.Ability{
+			model.Whenever(model.Sacrifices(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+			})),
+			model.Whenever(model.Dies(model.This()), model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				ctx.Damage(ctx.Source(), ctx.Object(ctx.Source()).Power, targets...)
+			})),
+		},
+	})
+}
+
+// thraximundar is Thraximundar: "Haste", "Whenever Thraximundar attacks, defending player sacrifices a creature of their choice." and "Whenever a player sacrifices
+// a creature, you may put a +1/+1 counter on Thraximundar.".
+func thraximundar() *model.OracleCard {
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name: "Thraximundar", ManaCost: model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie", "Assassin"),
+		Power: 6, Toughness: 6, Keywords: model.NewKeywordSet(model.KeywordHaste),
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Attacks(model.This()), model.DoThat(func(ctx model.Ctx, attacks model.List[model.AttackerDeclared]) {
+				attack, _ := attacks.First()
+				ctx.SacrificeChosen(1, creature, attack.Defending)
+			})),
+			model.Whenever(model.Sacrifices(model.APlayer(), model.A(creature)), model.Do(func(ctx model.Ctx) {
+				if ctx.May(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}) {
+					ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+				}
+			})),
+		},
+	})
+}
+
+// murder is Murder: "Destroy target creature.".
+func murder() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: "Murder", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 2}},
+		Types: model.NewTypeSet(model.CardTypeInstant),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+			func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })}},
+	})
+}

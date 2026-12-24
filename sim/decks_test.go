@@ -299,7 +299,7 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 // A deck that gets another partly wired card, or a card of a deck that becomes one, is a fault until it is named here.
 // The decks drawn from the catalog hold them too (see drawnPartlyWired).
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte", "Elmar, Ulvenwald Informant",
+	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte",
 	"Garruk's Horde", "Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage",
 	"Turn to Frog",
 }
@@ -309,7 +309,7 @@ var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only f
 // A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
 var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Bedrock Tortoise", "Desert", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
-	"Servant of the Scale", "Sophina, Spearsage Deserter", "Valentin, Dean of the Vein", "Walking Ballista",
+	"Servant of the Scale", "Valentin, Dean of the Vein", "Walking Ballista",
 })
 
 // simulationExcluded are cards no deck of simulatedDecks may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,

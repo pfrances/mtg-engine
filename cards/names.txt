@@ -66,6 +66,7 @@ Chief Kyle, Transporter Tech
 Chief Miles O'Brien
 Chief Montgomery Scott
 Choked Estuary
+Christine Chapel, Combat Medic
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
@@ -130,6 +131,7 @@ Dryad Arbor
 Duelist's Heritage
 Earth, Sector 001
 Earthbind
+Echo of Eons
 Eclipsed Steppe
 Eerie Interference
 Eerie Ultimatum
@@ -150,6 +152,7 @@ Extraction Integrant
 Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
+Faithful Mending
 Far // Away
 Farseek
 Fell Gravship
@@ -350,6 +353,7 @@ Reliquary Tower
 Rest in Peace
 Risa
 Rite of Ascension
+Rite of Oblivion
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
@@ -374,6 +378,7 @@ Serra Angel
 Serra Inquisitors
 Serum Visions
 Servant of the Scale
+Seven of Nine, Tertiary Adjunct
 Shared Animosity
 Shattered Landscape
 Shatterskull Smashing
@@ -441,6 +446,7 @@ Temple of Enlightenment
 Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Temporal Tribulation
 Terminate
 Terramorphic Expanse
 Tethered Griffin
@@ -462,6 +468,7 @@ Thrill of Possibility
 Thrummingbird
 Time Warp
 Timeline Culler
+Tireless Tracker
 Tobias Andrion
 Tom Paris, Risk-Taker
 Toxic Deluge

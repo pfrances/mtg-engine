@@ -63,15 +63,29 @@ func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 }
 
 func elmarUlvenwaldInformant() *model.OracleCard {
-	return model.PartlyWired(creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
+	second := model.ObjectFilter{Where: func(v model.View, spell model.Object) bool { return v.SpellsCast(spell.Controller) == 2 }}
+	return creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
-	})), "its triggered ability, whose Clue token the engine can't create yet (701.16, #91): the spells a player has cast this turn are counted (View.SpellsCast)")
+		Abilities: []model.Ability{
+			model.Whenever(model.Cast(model.You(), model.A(second)), model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Untap(targets...)
+				investigate(ctx)
+			})).Paragraph(2),
+		},
+	}))
 }
 
 func sophinaSpearsageDeserter() *model.OracleCard {
-	return model.PartlyWired(creatureCard(face("Sophina, Spearsage Deserter", model.CopiableValues{
+	return creatureCard(face("Sophina, Spearsage Deserter", model.CopiableValues{
 		Keywords: keywords(model.KeywordMenace),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
-	})), "its triggered ability: the engine has no Clue token (701.16, #91)")
+		Abilities: []model.Ability{
+			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) {
+				for range ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Nontoken: true, Attacking: true}) {
+					investigate(ctx)
+				}
+			})).Paragraph(2),
+		},
+	}))
 }

@@ -95,6 +95,7 @@ type results interface {
 // Deal deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
 // and the replacement and prevention effects of all of them are applied before any is dealt (120.4b, 616.1), the choices players make for them in APNAP order,
 // those of which damage a shield prevents among them (615.7); then each is dealt as they have made it ([dealOne]), from sources of the characteristics and to recipients of the types they have before any of it is ([readAsDealt]),
+// the controllers of its sources with lifelink gain life ([gainFromLifelink]),
 // and planeswalkers lose their loyalty counters once all of it has had its other results ([removeLoyalty]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.
 func Deal(g dealing, dealt []model.ProposedDamage) {
@@ -115,6 +116,7 @@ func Deal(g dealing, dealt []model.ProposedDamage) {
 	for i := range events {
 		dealOne(g, events[i].Event, was[i])
 	}
+	gainFromLifelink(g, events, was)
 	for i := range events {
 		removeLoyalty(g, events[i].Event, was[i].recipient)
 	}
@@ -154,7 +156,7 @@ func isDamageEvent(g departures, d model.ProposedDamage) bool {
 // damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
 // damage to a planeswalker that isn't a creature has no other result than the loyalty counters it loses ([removeLoyalty]): it isn't dealt to its controller;
 // damage to another permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
-// Damage from a source with lifelink makes its controller gain that much life at the same time (120.3f).
+// The life gained from a source with lifelink is that of all its damage at once ([gainFromLifelink]).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
 func dealOne(g results, d model.ProposedDamage, was asDealt) {
@@ -174,9 +176,6 @@ func dealOne(g results, d model.ProposedDamage, was asDealt) {
 	if !toPlayer && was.keywords.Has(model.KeywordDeathtouch) {
 		g.MarkDeathtouched(permanent) // 702.2b
 	}
-	if gainer := g.Controller(d.Source); was.keywords.Has(model.KeywordLifelink) && g.InGame(gainer) {
-		g.GainLife(gainer, d.Amount) // 702.15b, 120.3f
-	}
 	if was.recipient.Has(model.CardTypePlaneswalker) && !was.recipient.Has(model.CardTypeCreature) {
 		return
 	}
@@ -189,6 +188,27 @@ func dealOne(g results, d model.ProposedDamage, was asDealt) {
 		g.PutCountersOn(g.Controller(d.Source), permanent, model.CountersOf(model.CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
 	default:
 		g.MarkDamage(permanent, d.Amount) // 120.3e
+	}
+}
+
+// gainFromLifelink has the controller of each source with lifelink gain as much life as the damage it dealt at once, as part of [Deal] (120.3f, 702.15b):
+// one life gain event for each source, however many it dealt damage to (119.9), and separate ones for separate sources (702.15e).
+func gainFromLifelink(g results, events []replacement.Process[model.ProposedDamage], was []asDealt) {
+	for i := range events {
+		source := events[i].Event.Source
+		fromSource := func(e replacement.Process[model.ProposedDamage]) bool { return e.Event.Source == source }
+		if !was[i].keywords.Has(model.KeywordLifelink) || slices.ContainsFunc(events[:i], fromSource) {
+			continue
+		}
+		total := 0
+		for _, e := range events[i:] {
+			if fromSource(e) && isDealt(e.Event) {
+				total += e.Event.Amount
+			}
+		}
+		if gainer := g.Controller(source); g.InGame(gainer) {
+			g.GainLife(gainer, total) // of none dealt, nothing is gained (119.9)
+		}
 	}
 }
 

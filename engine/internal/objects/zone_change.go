@@ -44,4 +44,6 @@ type ZoneChange struct {
 	OfPhasedOut bool
 	// Discard is what has its owner discard it, as it moves from their hand (701.9a); 0 for a move that is no discard.
 	Discard model.DiscardCause
+	// Sacrifice reports that its controller sacrifices it, as it moves from the battlefield (701.21a).
+	Sacrifice bool
 }

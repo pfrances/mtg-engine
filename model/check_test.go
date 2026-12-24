@@ -296,6 +296,10 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			card: model.NonmodalDoubleFaced(artifact(ownRules(model.Disturb(model.Cost{}), model.CastUsing(model.ZoneExile, model.AlternativeCostKindDisturb))), artifact(model.CopiableValues{})),
 		},
 		{
+			name: "using_flashback", wantErr: true, // engine limit: flashback's ability also asks that the spell is an instant or sorcery (702.34a)
+			card: artifact(ownRules(model.Flashback(model.Cost{}), model.CastUsing(model.ZoneGraveyard, model.AlternativeCostKindFlashback))),
+		},
+		{
 			name: "transformed_using", wantErr: true, // engine limit: 712.8a, 712.8d
 			card: model.NonmodalDoubleFaced(artifact(ownRules(model.Warp(model.Cost{}), model.CastPermission{
 				From: model.ZoneGraveyard, Spells: model.AnySpell, Using: model.AlternativeCostKindWarp, Transformed: true,

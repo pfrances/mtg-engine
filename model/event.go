@@ -154,6 +154,18 @@ type Drawn struct {
 	Nth    int // which of the cards they have drawn this turn it is, from 1
 }
 
+// GainedLife is a player gaining life (119.9): one event for each source that has them gain it, however much it is; gaining 0 is none.
+type GainedLife struct {
+	Player PlayerID
+	Amount int
+}
+
+// Sacrificed is a player sacrificing a permanent (701.21a): one for each, following its move from the battlefield, wherever a replacement effect has it go.
+type Sacrificed struct {
+	Player PlayerID // who controlled it
+	Object ObjectID // the permanent, as it was on the battlefield
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
@@ -177,6 +189,8 @@ const (
 	eventKindDiscarded
 	eventKindUntapped
 	eventKindDrawn
+	eventKindGainedLife
+	eventKindSacrificed
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -201,6 +215,8 @@ func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
 func (Discarded) kind() EventKinds       { return eventKindDiscarded }
 func (Untapped) kind() EventKinds        { return eventKindUntapped }
 func (Drawn) kind() EventKinds           { return eventKindDrawn }
+func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
+func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {
