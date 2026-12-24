@@ -65,6 +65,7 @@ func generatedNames() []string {
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
 		"Command Tower",
+		"Commander Spock",
 		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
@@ -800,6 +801,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Command Tower",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add one mana of any color in your commander's color identity."}, true
+	case "Commander Spock":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Commander Spock",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Vulcan", "Human", "Scientist"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Strange new worlds — Whenever Commander Spock enters or attacks, reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. If it's a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card."}, true
 	case "Commander's Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Commander's Sphere",
@@ -3431,6 +3442,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Command Tower", Layout: "normal",
 			Faces: []string{"Command Tower"},
+		}, true
+	case "Commander Spock":
+		return printed{
+			Name: "Commander Spock", Layout: "normal",
+			Faces:         []string{"Commander Spock"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Strange new worlds"},
 		}, true
 	case "Commander's Sphere":
 		return printed{

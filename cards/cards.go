@@ -172,5 +172,6 @@ func All() []*model.OracleCard {
 		roguesPassage(),
 		ambassadorKEhleyr(),
 		theBorgQueen(),
+		commanderSpock(),
 	}
 }
