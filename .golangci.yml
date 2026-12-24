@@ -502,7 +502,7 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/payment$
-        # What casting and activation work out of a cost alike, under the same terms.
+        # What casting and activation work out of a cost alike, under the same terms: the cost is the compiled card's.
         "pricing":
           files:
             - "${base-path}/engine/internal/pricing/**"
@@ -510,6 +510,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/pricing$
         # What the mechanics share of a rule in force, under the same terms as a mechanic: a rule's filters and keys are the compiled card's.
         "rules in force":

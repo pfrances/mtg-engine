@@ -1,5 +1,5 @@
 // Package pricing is what casting a spell and activating an ability work out of a cost alike: the cost changes in force and how they apply to it
-// (601.2f, 613.11).
+// (601.2f, 613.11), and the values of X that may be announced and paid (107.3, 601.2b, 601.3a).
 package pricing
 
 import (

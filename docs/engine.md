@@ -62,7 +62,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/payment` is no mechanic: it holds a cost as its controller pays it (601.2h, 602.2b), which casting and activation build, and the paying of costs checks and pays. It imports only `model`, `internal/cardtext` and `choosing`, whose options name the counters to remove.
 
-`engine/internal/pricing` is no mechanic: it holds what casting and activation work out of a cost alike, the cost changes in force and how they apply to it (601.2f, 613.11). It imports only `model`.
+`engine/internal/pricing` is no mechanic: it holds what casting and activation work out of a cost alike, the cost changes in force and how they apply to it (601.2f, 613.11), and the values of X that may be announced and paid (107.3, 601.2b, 601.3a). It imports only `model` and `internal/cardtext`.
 
 `sim` plays whole games through `engine`'s public API alone, by a seeded agent: the daily simulation and `BenchmarkGame` are its tests. The engine's tests don't import it (depguard), so they don't depend on a consumer of the engine.
 

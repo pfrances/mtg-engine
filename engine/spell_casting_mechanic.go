@@ -337,7 +337,7 @@ func (*spellCasting) castCandidates(g candidateListing, cc *castCtx) []candidate
 // checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [CastError], or nil.
 // X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a), and the candidate may begin
 // if there is one. With X 0 by the rules (107.3b), or a cost without X, it is checked as [spellCasting.checkChosen] does.
-func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand candidate) (xValues, error) {
+func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
 	casting := c.casting(g, cc, cand)
 	s := chosenX(cand, casting)
 	s.choosing = casting.Spell.ManaCost.X > 0 && !xIsZero(cand, casting) // 601.3a: X isn't chosen yet
@@ -345,7 +345,7 @@ func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand can
 	if err != nil || !s.choosing {
 		return k.chosen(err)
 	}
-	allowed := func(fs []forbidding) xValues { return s.allowed(k.limit, manaValuesOf(fs)) }
+	allowed := func(fs []forbidding) pricing.XValues { return s.allowed(k.limit, manaValuesOf(fs)) }
 	xs := allowed(k.forbids)
 	if xs.None() {
 		return xs, prohibited(leavingNoX(k.forbids, func(fs []forbidding) bool { return allowed(fs).None() }))
@@ -355,7 +355,7 @@ func (c *spellCasting) checkBeginning(g candidateChecking, cc *castCtx, cand can
 
 // checkChosen returns why the player can't cast the candidate with the value of X they chose, through stages 1 to 3, as a [CastError], or nil (601.2e);
 // xs is then that value, for a cost with X.
-func (c *spellCasting) checkChosen(g candidateChecking, cc *castCtx, cand candidate) (xValues, error) {
+func (c *spellCasting) checkChosen(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
 	casting := c.casting(g, cc, cand)
 	k, err := c.checkStages(g, cc, cand, casting, chosenX(cand, casting))
 	return k.chosen(err)
@@ -461,7 +461,7 @@ func (c *spellCasting) announceableX(g xListing, cc *castCtx, choices CastChoice
 	return c.valuesOfX(g, cc, choices, false)
 }
 
-// valuesOfX returns, ascending, the values of X allowed for the candidates of the choices up to their ceiling ([xCeiling]), only those whose total cost can be paid if payable.
+// valuesOfX returns, ascending, the values of X allowed for the candidates of the choices up to their ceiling ([pricing.XCeiling]), only those whose total cost can be paid if payable.
 func (c *spellCasting) valuesOfX(g xListing, cc *castCtx, choices CastChoices, payable bool) []int {
 	choices.X = 0 // whatever X they have: every value is tried, and a way whose X is 0 refuses another (107.3b)
 	begun, _, _ := c.matching(g, cc, choices)
@@ -476,8 +476,8 @@ func (c *spellCasting) valuesOfX(g xListing, cc *castCtx, choices CastChoices, p
 		if affords == nil {
 			affords, mana = g.AffordingUpTo(cc.p)
 		}
-		ceiling := xCeiling(total, mana, c.reductions(g, cc, cand), g.PayableLife(cc.p))
-		values = append(values, payableValues(cand.xs, ceiling, func(x int) bool {
+		ceiling := pricing.XCeiling(total, mana, c.reductions(g, cc, cand), g.PayableLife(cc.p))
+		values = append(values, pricing.PayableValues(cand.xs, ceiling, func(x int) bool {
 			if !payable {
 				return true
 			}

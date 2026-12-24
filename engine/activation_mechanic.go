@@ -305,8 +305,8 @@ func (act activation) payableX(g interface {
 		return nil
 	}
 	affords, mana := g.AffordingUpTo(p)
-	ceiling := xCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
-	return payableValues(xValues{}, ceiling, func(x int) bool {
+	ceiling := pricing.XCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
+	return pricing.PayableValues(pricing.XValues{}, ceiling, func(x int) bool {
 		return affords(source, activations.payable(activations.cost(g, source, a, x)), x)
 	})
 }
