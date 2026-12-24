@@ -31,7 +31,5 @@ func counterUnless(pays func(ctx Ctx, that PlayerID) bool) func(List[BecameTarge
 
 // ward returns the ward ability, "Whenever this permanent becomes the target of a spell or ability an opponent controls" followed by the effect.
 func ward(effect func(List[BecameTarget]) Effect) TriggeredAbility {
-	a := WheneverThat(BecomesTheTargetOfSpellOrAbility(This(), A(ObjectFilter{Controller: AnOpponent()})), effect)
-	a.keyword = KeywordWard
-	return a
+	return keywordTrigger(KeywordWard, WheneverThat(BecomesTheTargetOfSpellOrAbility(This(), A(ObjectFilter{Controller: AnOpponent()})), effect))
 }

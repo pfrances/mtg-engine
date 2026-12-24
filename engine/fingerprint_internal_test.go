@@ -124,7 +124,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.AttackerDeclared":           "Attacker Player Attacked Defending",
 	"model.TappedForMana":              "Permanent Player",
 	"model.CountersPut":                "Object Kind Had Has EnteredThisTurn",
-	"model.BlockerDeclared":            "Blocker Attacker",
+	"model.BlockerDeclared":            "Blocker Attacker Attacked Defending",
 	"model.BecameUnblocked":            "Attacker Defending",
 	"cardtext.CopyOf":                  "Values",
 	"cardtext.Control":                 "",

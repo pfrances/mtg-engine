@@ -70,6 +70,31 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 	}
 }
 
+// TestACtxWhoseResolutionIsOverSeesNoBlockers checks [model.Ctx] on Blockers while there are blockers to see (#415).
+func TestACtxWhoseResolutionIsOverSeesNoBlockers(t *testing.T) {
+	t.Parallel()
+
+	var kept model.Ctx
+	probe := model.Instant(model.CopiableValues{Name: "Probe", Types: model.NewTypeSet(model.CardTypeInstant),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { kept = ctx })}}})
+	s := startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1})
+	s.Players[0].Hand = []string{"Probe"}
+	// Unreplayable, so that the Ctx kept is the game's own.
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe), Unreplayable: true}, s)
+	mustReachDeclareAttackers(t, g)
+	attacker, blocker := g.Permanents(0)[0], g.Permanents(1)[0]
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	passAll(g)
+	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if got := kept.Blockers(attacker); len(got) != 0 {
+		t.Errorf("Blockers(%d) = %v after the resolution, want none", attacker, got)
+	}
+}
+
 // saysNothing reports whether the result of the method says nothing of the game: it is zero, or it is what the method answers of its own resolution or arguments.
 func saysNothing(method string, result reflect.Value) bool {
 	switch method {

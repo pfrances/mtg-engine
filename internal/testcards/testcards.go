@@ -59,6 +59,12 @@ func All() []*model.OracleCard {
 		loyalSentry(),
 		somberwaldAlpha(),
 		gloomSower(),
+		jadeAvenger(),
+		benalishCavalry(),
+		cavalryMaster(),
+		crawGiant(),
+		khenraEternal(),
+		seiferBalambRival(),
 		serraInquisitors(),
 		swampMosquito(),
 		giantSpider(),
@@ -802,6 +808,112 @@ func somberwaldAlpha() *model.OracleCard {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordTrample)}}})
 				}),
 			},
+		},
+	})
+}
+
+func jadeAvenger() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Jade Avenger",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Frog", "Samurai"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)",
+		Abilities: []model.Ability{model.Bushido(2).Paragraph(1)},
+	})
+}
+
+func benalishCavalry() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Benalish Cavalry",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Knight"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)",
+		Abilities: []model.Ability{model.Flanking().Paragraph(1)},
+	})
+}
+
+func cavalryMaster() *model.OracleCard {
+	others := model.ObjectFilter{
+		Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(model.KeywordFlanking), Another: true, Controller: model.You(),
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Cavalry Master",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Knight"),
+		Power:     3,
+		Toughness: 3,
+		Oracle: "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\n" +
+			"Other creatures you control with flanking have flanking. (Each instance of flanking triggers separately.)",
+		Abilities: []model.Ability{
+			model.Flanking().Paragraph(1),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: others}, Mods: []model.Mod{model.GrantAbility{Ability: model.Flanking()}}}},
+		},
+	})
+}
+
+func crawGiant() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Craw Giant",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 4}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Giant"),
+		Power:     6,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)",
+		Abilities: []model.Ability{model.Rampage(2).Paragraph(2)},
+	})
+}
+
+func khenraEternal() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Khenra Eternal",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Zombie", "Jackal", "Warrior"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Afflict 1 (Whenever this creature becomes blocked, defending player loses 1 life.)",
+		Abilities: []model.Ability{model.Afflict(1).Paragraph(1)},
+	})
+}
+
+func seiferBalambRival() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Seifer, Balamb Rival",
+		ManaCost:   model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Mercenary"),
+		Power:      4,
+		Toughness:  3,
+		Keywords:   model.NewKeywordSet(model.KeywordFirstStrike),
+		Oracle: "First strike\nWhenever you attack a player, goad target creature that player controls.\n" +
+			"Whenever a creature attacking one of your opponents becomes blocked by two or more creatures, that attacking creature gains deathtouch until end of turn.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.PlayerAttacks(model.You(), model.APlayer()), func(attacks model.List[model.AttackerDeclared]) model.Effect {
+				a, _ := attacks.First()
+				theirs := creatures
+				theirs.Where = func(_ model.View, o model.Object) bool { return o.Controller == a.Defending }
+				return model.On(model.TargetPermanent(theirs), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })
+			}).Paragraph(2),
+			model.WheneverThat(
+				model.Attacking(model.AnOpponent(), model.BecomesBlockedByAtLeast(model.A(creatures), 2, creatures)),
+				model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
+					b, _ := blocks.First()
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{
+						Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordDeathtouch)}},
+					})
+				}),
+			).Paragraph(3),
 		},
 	})
 }
