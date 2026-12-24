@@ -126,6 +126,7 @@ Gigastorm Titan
 Glacial Fortress
 Gladecover Scout
 Glistener Elf
+Glittering Massif
 Gloom Sower
 Glorious Anthem
 Gnat Miser
@@ -152,6 +153,7 @@ Impulse
 Inexorable Tide
 Infectious Bite
 Infinity Formula
+Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
 Isolated Chapel
@@ -310,6 +312,7 @@ Turn to Frog
 Twinflame Tyrant
 Twinshot Sniper
 Typhoid Rats
+Umbral Expanse
 Valentin, Dean of the Vein
 Vampire Nighthawk
 Vedalken Orrery

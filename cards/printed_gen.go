@@ -136,6 +136,7 @@ func generatedNames() []string {
 		"Glacial Fortress",
 		"Gladecover Scout",
 		"Glistener Elf",
+		"Glittering Massif",
 		"Gloom Sower",
 		"Glorious Anthem",
 		"Gnat Miser",
@@ -162,6 +163,7 @@ func generatedNames() []string {
 		"Inexorable Tide",
 		"Infectious Bite",
 		"Infinity Formula",
+		"Irrigated Farmland",
 		"Ishai, Ojutai Dragonspeaker",
 		"Island",
 		"Isolated Chapel",
@@ -320,6 +322,7 @@ func generatedNames() []string {
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Typhoid Rats",
+		"Umbral Expanse",
 		"Valentin, Dean of the Vein",
 		"Vampire Nighthawk",
 		"Vedalken Orrery",
@@ -1320,6 +1323,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)"}, true
+	case "Glittering Massif":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Glittering Massif",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Mountain", "Plains"),
+		}, Oracle: "({T}: Add {R} or {W}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
 	case "Gloom Sower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Gloom Sower",
@@ -1515,6 +1524,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Irrigated Farmland":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Irrigated Farmland",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Plains", "Island"),
+		}, Oracle: "({T}: Add {W} or {U}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
 	case "Ishai, Ojutai Dragonspeaker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ishai, Ojutai Dragonspeaker",
@@ -2772,6 +2787,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"}, true
+	case "Umbral Expanse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Umbral Expanse",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Plains", "Swamp"),
+		}, Oracle: "({T}: Add {W} or {B}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
 	case "Valentin, Dean of the Vein":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Valentin, Dean of the Vein",
@@ -3849,6 +3870,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Infect"},
 		}, true
+	case "Glittering Massif":
+		return printed{
+			Name: "Glittering Massif", Layout: "normal",
+			Faces:         []string{"Glittering Massif"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Cycling"},
+		}, true
 	case "Gloom Sower":
 		return printed{
 			Name: "Gloom Sower", Layout: "normal",
@@ -4037,6 +4065,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Equip"},
+		}, true
+	case "Irrigated Farmland":
+		return printed{
+			Name: "Irrigated Farmland", Layout: "normal",
+			Faces:         []string{"Irrigated Farmland"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Ishai, Ojutai Dragonspeaker":
 		return printed{
@@ -5187,6 +5222,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "Umbral Expanse":
+		return printed{
+			Name: "Umbral Expanse", Layout: "normal",
+			Faces:         []string{"Umbral Expanse"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Valentin, Dean of the Vein":
 		return printed{

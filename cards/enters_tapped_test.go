@@ -23,6 +23,9 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "check_land_with_an_island", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Island"}}},
 		{name: "check_land_with_a_mountain", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Mountain"}}, tapped: true},
 		{name: "check_land_with_an_opponents_plains", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Plains", Owner: 1, EnteredUnder: 1}}, tapped: true},
+
+		// "This land enters tapped."
+		{name: "cycling_dual_land", land: "Irrigated Farmland", controlled: []engine.Permanent{{Card: "Plains"}, {Card: "Island"}}, tapped: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
