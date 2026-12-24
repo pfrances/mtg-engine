@@ -479,6 +479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Canyon Slough": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Captain Kirk, Boldly Going": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -529,6 +539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cha'DIch Investigator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Chameleon, Master of Disguise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -555,6 +575,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Chancellor Gorkon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -899,6 +929,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Curzon Dax, Bound by Blood": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Darksteel Myr": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1085,6 +1125,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragonskull Summit": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -1549,6 +1599,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Gagh Slinger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Galactic Wayfarer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1680,6 +1740,16 @@
 		"vintage": "legal"
 	},
 	"Glory to the Empire!": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gnarling Targ": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1919,6 +1989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"I.K.S. Negh'Var, Imperial Flagship": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ichor Rats": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1935,6 +2015,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Indelicate Healer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2069,6 +2159,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"K'Vort-Class Raider": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"K't'inga-Class Battle Cruiser": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Karador, Ghost Chieftain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2154,6 +2264,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kor, Cause of Vengeance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -2639,6 +2759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Night's Whisper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Nightmare": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2657,6 +2787,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Nomad Outpost": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Norn's Decree": {
@@ -2789,6 +2929,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Pest Control": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Pestilent Syphoner": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2915,6 +3065,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Professional Face-Breaker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3099,6 +3259,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ruinous Ultimatum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Rule of Law": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3249,6 +3419,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shattered Landscape": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shatterskull Smashing": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3359,6 +3539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sins of the Father": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Skrelv, Defector Mite": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3400,6 +3590,16 @@
 		"vintage": "legal"
 	},
 	"Sludge Monster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Smoldering Marsh": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -3659,6 +3859,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Sword of Light and Shadow": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Swords to Plowshares": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3700,6 +3910,16 @@
 		"vintage": "legal"
 	},
 	"Talisman of Hierarchy": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Talisman of Indulgence": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -3779,6 +3999,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Temple of Malice": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Temple of Mystery": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3797,6 +4027,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Terminate": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Terramorphic Expanse": {
@@ -3870,6 +4110,26 @@
 		"vintage": "legal"
 	},
 	"The Ninth Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Promise of Kahless": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Sword of Kahless": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4149,6 +4409,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Valorous Stance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Vampire Nighthawk": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4157,6 +4427,26 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Vanquish the Horde": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vault of Champions": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Vedalken Orrery": {
@@ -4203,6 +4493,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vindicate": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -4297,6 +4597,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Warleader's Call": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Wayfarer's Bauble": {

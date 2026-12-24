@@ -46,14 +46,17 @@ Breena, the Demagogue
 Brokers Confluence
 Burning Inquiry
 Canopy Vista
+Canyon Slough
 Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
 Cavalry Master
 Celestial Convergence
+Cha'DIch Investigator
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
+Chancellor Gorkon
 Charix, the Raging Isle
 Chief Miles O'Brien
 Choked Estuary
@@ -88,6 +91,7 @@ Crashing Tide
 Craw Giant
 Cultivate
 Curiosity Crafter
+Curzon Dax, Bound by Blood
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
@@ -107,6 +111,7 @@ Dissenter's Deliverance
 Docent of Perfection
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragonskull Summit
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -153,6 +158,7 @@ Frostboil Snarl
 Furycalm Snarl
 Fynn, the Fangbearer
 Gaddock Teeg
+Gagh Slinger
 Galactic Wayfarer
 Galerider Sliver
 Galvanizing Tenor
@@ -167,6 +173,7 @@ Glittering Massif
 Gloom Sower
 Glorious Anthem
 Glory to the Empire!
+Gnarling Targ
 Gnat Miser
 Grand Abolisher
 Gravity Sphere
@@ -190,8 +197,10 @@ Horta
 Hostage Taker
 Hullbreaker Horror
 Humility
+I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
 Impulse
+Indelicate Healer
 Inexorable Tide
 Infectious Bite
 Infinity Formula
@@ -205,6 +214,8 @@ Jean-Luc Picard, Luminary
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
+K'Vort-Class Raider
+K't'inga-Class Battle Cruiser
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -214,6 +225,7 @@ Khenra Eternal
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
+Kor, Cause of Vengeance
 Korok, Liberated Rage
 Krosan Drover
 Kudo, King Among Bears
@@ -262,8 +274,10 @@ Mutual Destruction
 Myr Galvanizer
 Nature's Lore
 Necrogen Rotpriest
+Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
+Nomad Outpost
 Norn's Decree
 Nova Hellkite
 Null Profusion
@@ -277,6 +291,7 @@ Optimization Annex
 Own the Day
 Path of Ancestry
 Path to Exile
+Pest Control
 Pestilent Syphoner
 Phyresis Outbreak
 Phyrexian Arena
@@ -290,6 +305,7 @@ Port Town
 Praetor's Counsel
 Prairie Stream
 Preordain
+Professional Face-Breaker
 Propaganda
 Qo'noS Quartermaster
 Queen's Diamond
@@ -308,6 +324,7 @@ Rograkh, Son of Rohgahh
 Rogue's Passage
 Rout
 Royal Trooper
+Ruinous Ultimatum
 Rule of Law
 Rune of Flight
 Satyr Wayfinder
@@ -323,6 +340,7 @@ Serra Inquisitors
 Serum Visions
 Servant of the Scale
 Shared Animosity
+Shattered Landscape
 Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
@@ -334,11 +352,13 @@ Silhana Ledgewalker
 Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
+Sins of the Father
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
 Sleight of Hand
 Sludge Monster
+Smoldering Marsh
 Sodden Verdure
 Sol Ring
 Soltari Foot Soldier
@@ -364,11 +384,13 @@ Susan Foreman
 Swamp
 Swamp Mosquito
 Swiftfoot Boots
+Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
 Talisman of Conviction
 Talisman of Hierarchy
+Talisman of Indulgence
 Talisman of Progress
 Teferi's Protection
 Teferi, Mage of Zhalfir
@@ -376,8 +398,10 @@ Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
 Tempered Steel
 Temple of Enlightenment
+Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Terminate
 Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
@@ -386,6 +410,8 @@ The Beacon of Kahless
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
+The Promise of Kahless
+The Sword of Kahless
 Thirst for Knowledge
 Thought Vessel
 Thoughtcast
@@ -413,12 +439,16 @@ Type-03 Borg Vessel
 Typhoid Rats
 Umbral Expanse
 Valentin, Dean of the Vein
+Valorous Stance
 Vampire Nighthawk
+Vanquish the Horde
+Vault of Champions
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
 Vic Fontaine, One Night Only
+Vindicate
 Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid
@@ -428,6 +458,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Walking Ballista
 Wall of Omens
+Warleader's Call
 Wayfarer's Bauble
 Windborn Muse
 Windfall

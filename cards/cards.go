@@ -225,5 +225,11 @@ func All() []*model.OracleCard {
 		wayfarersBauble(),
 		darksteelPlate(),
 		skullclamp(),
+		nomadOutpost(), canyonSlough(), dragonskullSummit(), smolderingMarsh(), templeOfMalice(), vaultOfChampions(), shatteredLandscape(), talismanOfIndulgence(),
+		vindicate(), terminate(), nightsWhisper(), ruinousUltimatum(), pestControl(), vanquishTheHorde(), valorousStance(),
+		korCauseOfVengeance(), indelicateHealer(), gaghSlinger(), gnarlingTarg(), chancellorGorkon(), curzonDaxBoundByBlood(), chaDIchInvestigator(),
+		professionalFaceBreaker(),
+		promiseOfKahless(), warleadersCall(),
+		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
 	}
 }

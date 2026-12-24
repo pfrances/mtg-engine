@@ -28,3 +28,7 @@ func hinterlandHarbor() *model.OracleCard {
 func sunpetalGrove() *model.OracleCard {
 	return checkLand("Sunpetal Grove", "This land enters tapped unless you control a Forest or a Plains.", "Forest", "Plains", green, white)
 }
+
+func dragonskullSummit() *model.OracleCard {
+	return checkLand("Dragonskull Summit", "This land enters tapped unless you control a Swamp or a Mountain.", "Swamp", "Mountain", black, red)
+}

@@ -20,3 +20,5 @@ func eclipsedSteppe() *model.OracleCard { return battleLand("Eclipsed Steppe", w
 func canopyVista() *model.OracleCard { return battleLand("Canopy Vista", green, white) }
 
 func soddenVerdure() *model.OracleCard { return battleLand("Sodden Verdure", green, blue) }
+
+func smolderingMarsh() *model.OracleCard { return battleLand("Smoldering Marsh", black, red) }

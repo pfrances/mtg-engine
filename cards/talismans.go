@@ -9,3 +9,7 @@ func talismanOfConviction() *model.OracleCard {
 func talismanOfHierarchy() *model.OracleCard {
 	return painManaSource("Talisman of Hierarchy", white, black)
 }
+
+func talismanOfIndulgence() *model.OracleCard {
+	return painManaSource("Talisman of Indulgence", black, red)
+}

@@ -29,6 +29,13 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 		"Sea of Clouds":           {white, blue},
 		"Seaside Citadel":         {white, blue, green},
 		"Tranquil Landscape":      {colorless},
+		"Canyon Slough":           {black, red},
+		"Dragonskull Summit":      {black, red},
+		"Smoldering Marsh":        {black, red},
+		"Temple of Malice":        {black, red},
+		"Vault of Champions":      {white, black},
+		"Nomad Outpost":           {red, white, black},
+		"Shattered Landscape":     {colorless},
 	} {
 		t.Run(land, func(t *testing.T) {
 			t.Parallel()
