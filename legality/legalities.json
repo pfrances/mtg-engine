@@ -1009,6 +1009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Duelist's Heritage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Earth, Sector 001": {
 		"commander": "legal",
 		"legacy": "legal",

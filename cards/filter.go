@@ -20,6 +20,13 @@ func land() model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
+// attackingCreature is "attacking creature".
+func attackingCreature() model.ObjectFilter {
+	f := creature()
+	f.Attacking = true
+	return f
+}
+
 // youControl is what the filter says, "you control".
 func youControl(f model.ObjectFilter) model.ObjectFilter {
 	f.Controller = model.You()

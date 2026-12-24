@@ -109,6 +109,7 @@ func generatedNames() []string {
 		"Dress Down",
 		"Drown in Ichor",
 		"Dryad Arbor",
+		"Duelist's Heritage",
 		"Earth, Sector 001",
 		"Earthbind",
 		"Eclipsed Steppe",
@@ -1199,6 +1200,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Toughness:      1,
 			ColorIndicator: model.NewColors(model.ColorGreen),
 		}, Oracle: "(This land isn't a spell, it's affected by summoning sickness, and it has \"{T}: Add {G}.\")"}, true
+	case "Duelist's Heritage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Duelist's Heritage",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn."}, true
 	case "Earth, Sector 001":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Earth, Sector 001",
@@ -4214,6 +4221,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Dryad Arbor", Layout: "normal",
 			Faces:         []string{"Dryad Arbor"},
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Duelist's Heritage":
+		return printed{
+			Name: "Duelist's Heritage", Layout: "normal",
+			Faces:         []string{"Duelist's Heritage"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Earth, Sector 001":
 		return printed{

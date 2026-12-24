@@ -115,6 +115,10 @@ func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }
 
+func (v *view) Attacking(creature model.ObjectID) bool {
+	return !v.over && v.g.combat.Attacking(creature)
+}
+
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {

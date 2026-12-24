@@ -133,3 +133,11 @@ func TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou(t *testing.T) {
 		})
 	}
 }
+
+func TestRule508_1k_AFilterOfAttackersIsNotTheZeroValue(t *testing.T) {
+	t.Parallel()
+
+	if (model.ObjectFilter{Attacking: true}).IsZero() {
+		t.Errorf("IsZero() of a filter of attacking objects = true, want false")
+	}
+}

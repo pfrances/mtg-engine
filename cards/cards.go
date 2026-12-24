@@ -192,5 +192,6 @@ func All() []*model.OracleCard {
 		sunTitan(), mRessCrewCoordinator(), syndicateLiquidators(), satyrWayfinder(), mcCoyNotABricklayer(), captainKirkBoldlyGoing(),
 		starshipEnterprise(),
 		amandaGraysonLogicsLink(), tribbleCluster(), coldBloodedCrew(), ltArexEverAdapting(),
+		duelistsHeritage(),
 	}
 }

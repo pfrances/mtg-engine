@@ -26,8 +26,10 @@ func (g *phasingPort) PhaseIn(id model.ObjectID)                   { g.objects.P
 func (g *phasingPort) SetPhased(id model.ObjectID, s objects.PhasedOutStatus) {
 	g.objects.SetPhased(id, s)
 }
-func (g *phasingPort) RemoveFromCombat(id model.ObjectID) { g.combat.RemoveFromCombat(id) }
-func (g *phasingPort) Unattach(id model.ObjectID)         { attaching.Unattach((*attachingPort)(g), id) }
-func (g *phasingPort) BeginSimultaneous()                 { g.batch.Begin() }
-func (g *phasingPort) LayersChanged()                     { g.layers.Changed() }
-func (g *phasingPort) EndSimultaneous()                   { g.batch.End((*batchPort)(g)) }
+func (g *phasingPort) RemoveFromCombat(id model.ObjectID) {
+	g.combat.RemoveFromCombat((*combatPort)(g), id)
+}
+func (g *phasingPort) Unattach(id model.ObjectID) { attaching.Unattach((*attachingPort)(g), id) }
+func (g *phasingPort) BeginSimultaneous()         { g.batch.Begin() }
+func (g *phasingPort) LayersChanged()             { g.layers.Changed() }
+func (g *phasingPort) EndSimultaneous()           { g.batch.End((*batchPort)(g)) }

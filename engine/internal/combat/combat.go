@@ -37,6 +37,12 @@ type permanents interface {
 type board interface {
 	characteristics
 	permanents
+	recompute
+}
+
+// recompute is how combat has the layers computed again once it changed what a view tells.
+type recompute interface {
+	LayersChanged()
 }
 
 // turnUnderWay is what combat asks of the turn under way.
@@ -77,7 +83,7 @@ type events interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 	Record(e model.Event)
-	LayersChanged() // a view tells what was attacked (611.3a)
+	recompute // a view tells what was attacked (611.3a)
 }
 
 // damaging is how combat damage is dealt, all at once (510.2).
@@ -233,13 +239,22 @@ func (c *Combat) End() {
 	*c = Combat{history: c.history}
 }
 
+// Attacking reports whether the creature is attacking (508.1k).
+func (c *Combat) Attacking(id model.ObjectID) bool {
+	return slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
+}
+
 // RemoveFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); DealCombatDamage skips it,
 // and so it does a blocker that is still on the battlefield but was removed ([Combat.removedBlockers]).
-func (c *Combat) RemoveFromCombat(id model.ObjectID) {
+// An attacker removed is no longer attacking (508.1k), which the layers read.
+func (c *Combat) RemoveFromCombat(g recompute, id model.ObjectID) {
 	c.removeBlocker(id)
 	c.removeAttacked(id)
+	if c.Attacking(id) {
+		g.LayersChanged()
+	}
 	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
 	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
 }
@@ -294,7 +309,7 @@ func (c *Combat) DeclaringPlayer(g status) (p model.PlayerID, ok bool) {
 func (c *Combat) RemoveWhatStoppedBeing(g board) {
 	for _, a := range slices.Clone(c.attacks) {
 		if !g.Types(a.Attacker).Has(model.CardTypeCreature) {
-			c.RemoveFromCombat(a.Attacker)
+			c.RemoveFromCombat(g, a.Attacker)
 		}
 		if a.Planeswalker != 0 && g.OnBattlefield(a.Planeswalker) && !g.Types(a.Planeswalker).Has(model.CardTypePlaneswalker) {
 			c.removeAttacked(a.Planeswalker)
