@@ -165,6 +165,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "blocks_one_or_more_this", card: creature(model.Whenever(model.Blocks(model.This(), model.OneOrMore(model.ObjectFilter{This: true})), model.Do(nothing))), wantErr: true},
 		{name: "blocks_or_becomes_blocked_by_two_kinds", card: creature(model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.This(), model.This()), model.Do(nothing))), wantErr: true},
 		{name: "becomes_blocked_by_one_or_more_as_at_least", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 1, model.ObjectFilter{}), model.Do(nothing))), wantErr: true},
+		{name: "draws_no_card_of_the_turn", card: creature(model.Whenever(model.DrawsNthCard(model.You(), 0), model.Do(nothing))), wantErr: true},
+		{name: "draws_the_first_card_of_the_turn", card: creature(model.Whenever(model.DrawsNthCard(model.You(), 1), model.Do(nothing)))},
 		{name: "becomes_blocked_by_two_or_more", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{}), model.Do(nothing)))},
 		{name: "becomes_blocked_by_two_or_more_of_this", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{This: true}), model.Do(nothing))), wantErr: true},
 		{name: "attacking_of_no_condition", card: creature(model.Whenever(model.Attacking(model.AnOpponent(), model.TriggerCondition[model.List[model.BlockerDeclared]]{}), model.Do(nothing))), wantErr: true},

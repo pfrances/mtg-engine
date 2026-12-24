@@ -189,6 +189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Beverly Crusher, Ship's Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Biotransference": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -793,6 +803,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dr. Pulaski, Cynical Clinician": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -1539,10 +1559,30 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Jean-Luc Picard, Luminary": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jin-Gitaxias, Core Augur": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Julian Bashir, Frontier Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -2019,6 +2059,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Niv-Mizzet, the Firemind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Norn's Decree": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2297,6 +2347,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Ro Laren, Double Agent": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Rograkh, Son of Rohgahh": {
@@ -2919,6 +2979,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tom Paris, Risk-Taker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Toxic Deluge": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3079,6 +3149,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Vic Fontaine, One Night Only": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vineglimmer Snarl": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3178,6 +3258,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Worf, Son of Mogh": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Youthful Knight": {
 		"commander": "legal",

@@ -29,6 +29,8 @@ type drawing interface {
 	held
 	NoteDrawFromEmpty(p model.PlayerID) // the player loses as state-based actions are next performed (704.5b)
 	Move(m objects.ZoneChange) model.LeftZone
+	DrewCard(p model.PlayerID) int // returns which of the cards the player has drawn this turn it is (121.2)
+	Record(e model.Event)          // 603.2
 }
 
 // shuffling is what shuffling a library asks (701.24a).
@@ -65,7 +67,7 @@ func Size(g reading, p model.PlayerID) int {
 	return len(g.LibraryOf(p))
 }
 
-// Draw moves the top card of the player's library to their hand (121.1), and returns what happened; ok is false if there is none, which the player is noted to have tried (121.4).
+// Draw moves the top card of the player's library to their hand (121.1), records that they drew it (603.2) and returns what happened; ok is false if there is none, which the player is noted to have tried (121.4).
 func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 	library := g.LibraryOf(p)
 	if len(library) == 0 {
@@ -73,7 +75,11 @@ func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 		return left, false
 	}
 	top := library[len(library)-1]
-	return g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}}), true
+	left = g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}})
+	if left.To == model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
+		g.Record(model.Drawn{Player: p, Nth: g.DrewCard(p)})
+	}
+	return left, true
 }
 
 // Shuffle randomizes the order of player p's library (701.24a).

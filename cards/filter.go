@@ -161,3 +161,8 @@ func noncreatureSpell(_ model.View, c model.Casting) bool {
 func protectionFromColor(c model.Color) model.ParameterizedKeyword {
 	return model.ProtectionFrom(model.ObjectFilter{Colors: model.NewColors(c)})
 }
+
+// historic reports whether the object is historic: an artifact, legendary or a Saga (700.6).
+func historic(o model.Object) bool {
+	return o.Types.Has(model.CardTypeArtifact) || o.Supertypes.Has(model.SupertypeLegendary) || o.Subtypes.Has(model.SubtypeSaga)
+}

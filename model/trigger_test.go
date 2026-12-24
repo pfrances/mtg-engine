@@ -239,3 +239,16 @@ func TestRule603_2c_ACreatureThatBlocksOrBecomesBlockedTriggersInTheOrderOfTheDe
 		t.Errorf("first events of the triggerings = %v, want %v", got, want)
 	}
 }
+
+// TestRule603_2_AnAbilityOnADrawWaitsForNoOtherKindOfEvent checks 603.2: an ability that triggers on a draw and one that triggers on a discard can trigger on
+// events of different kinds.
+func TestRule603_2_AnAbilityOnADrawWaitsForNoOtherKindOfEvent(t *testing.T) {
+	t.Parallel()
+
+	draw := model.Whenever(model.Draws(model.You()), model.Do(nothing))
+	discard := model.Whenever(model.Discards(model.You(), model.OneOrMore(model.ObjectFilter{})), model.Do(nothing))
+
+	if shared := draw.Kinds() & discard.Kinds(); shared != 0 {
+		t.Errorf("an ability on a draw and one on a discard share the event kinds %b", shared)
+	}
+}

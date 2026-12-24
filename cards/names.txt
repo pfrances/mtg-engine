@@ -17,6 +17,7 @@ Azusa, Lost but Seeking
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
+Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
 Black Knight
@@ -78,6 +79,7 @@ Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
 Door to Nothingness
+Dr. Pulaski, Cynical Clinician
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -152,7 +154,9 @@ Ishai, Ojutai Dragonspeaker
 Island
 Jade Avenger
 Jaheira, Friend of the Forest
+Jean-Luc Picard, Luminary
 Jin-Gitaxias, Core Augur
+Julian Bashir, Frontier Doctor
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -200,6 +204,7 @@ Myr Galvanizer
 Nature's Lore
 Necrogen Rotpriest
 Nightmare
+Niv-Mizzet, the Firemind
 Norn's Decree
 Nova Hellkite
 Null Profusion
@@ -228,6 +233,7 @@ Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
+Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rout
 Royal Trooper
@@ -290,6 +296,7 @@ Thrummingbird
 Time Warp
 Timeline Culler
 Tobias Andrion
+Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
 Treasure Nabber
@@ -306,6 +313,7 @@ Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
+Vic Fontaine, One Night Only
 Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid
@@ -316,5 +324,6 @@ Walking Ballista
 Wall of Omens
 Windborn Muse
 Windfall
+Worf, Son of Mogh
 Youthful Knight
 Zulaport Cutthroat

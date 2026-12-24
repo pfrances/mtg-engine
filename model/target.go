@@ -154,6 +154,9 @@ func Exactly[R any, N Number](n N, t Targets[R]) Targets[R] {
 	return several(countOf(n), countOf(n), t)
 }
 
+// OneOrTwo is "one or two target [something]" (601.2c).
+func OneOrTwo[R any](t Targets[R]) Targets[R] { return several(countOf(1), countOf(2), t) }
+
 func several[R any](least, most count, t Targets[R]) Targets[R] {
 	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects

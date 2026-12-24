@@ -383,6 +383,27 @@ func Surveil(who Players) TriggerCondition[List[Surveilled]] {
 	}, who)
 }
 
+// Draws is "[players] draw a card" (121.1): it triggers once for each card drawn (121.2).
+func Draws(who Players) TriggerCondition[Drawn] {
+	c := Each(func(v View, e Drawn) bool {
+		_, ok := who.player(v, e.Player)
+		return ok
+	})
+	if err := who.check(); err != nil {
+		c = c.failing(err)
+	}
+	return c
+}
+
+// DrawsNthCard is "[players] draw their [n]th card each turn" (603.2): "whenever you draw your second card each turn" is DrawsNthCard(You(), 2).
+func DrawsNthCard(who Players, n int) TriggerCondition[Drawn] {
+	c := Draws(who).keeping(func(e Drawn) bool { return e.Nth == n })
+	if n < 1 {
+		c = c.failing(errors.New("drawing the nth card of a turn with n below one"))
+	}
+	return c
+}
+
 // Discards is "[players] discard [cards]" (701.9a): "whenever an opponent discards a card" is Discards(AnOpponent(), A(ObjectFilter{})),
 // and "whenever you discard one or more cards" Discards(You(), OneOrMore(ObjectFilter{})), which triggers once for the cards discarded at once (603.2c).
 // A card discarded into a hidden zone has no characteristics to be told by (701.9c): only a wording that asks nothing of the cards triggers on it.

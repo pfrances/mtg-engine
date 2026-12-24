@@ -30,6 +30,7 @@ type Players []player
 
 type player struct {
 	landsPlayed int // lands played this turn
+	cardsDrawn  int // cards drawn this turn
 	pool        model.Mana
 	life        int
 	counters    model.Counters
@@ -213,6 +214,19 @@ func (ps Players) PlayedLand(p model.PlayerID) { ps[p].landsPlayed++ }
 // ResetLandsPlayed counts the player's lands played anew, as their turn begins (305.2).
 func (ps Players) ResetLandsPlayed(p model.PlayerID) { ps[p].landsPlayed = 0 }
 
+// DrewCard counts a card the player has drawn and returns which of the cards they have drawn this turn it is (121.2).
+func (ps Players) DrewCard(p model.PlayerID) int {
+	ps[p].cardsDrawn++
+	return ps[p].cardsDrawn
+}
+
+// ResetCardsDrawn counts the cards every player has drawn anew, as a turn begins (603.2).
+func (ps Players) ResetCardsDrawn() {
+	for i := range ps {
+		ps[i].cardsDrawn = 0
+	}
+}
+
 // TurnBegan notes that the turn of the number is the player's most recent one (302.6).
 func (ps Players) TurnBegan(p model.PlayerID, turn int) { ps[p].turnBegan = turn }
 
@@ -277,6 +291,7 @@ func (ps Players) CopyInto(into Players) Players {
 func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	pl := &ps[p]
 	w.Num(pl.landsPlayed)
+	w.Num(pl.cardsDrawn)
 	w.Mana(pl.pool)
 	w.Num(pl.life)
 	w.Counters(pl.counters)
