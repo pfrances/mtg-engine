@@ -6,6 +6,11 @@ import "slices"
 // Creature types are far too many to list, so it knows the others.
 func IsCreatureType(subtype string) bool { return !slices.Contains(otherTypes, subtype) }
 
+// ShareCreatureType reports whether two objects with these subtypes share a creature type (205.3m).
+func ShareCreatureType(a, b List[string]) bool {
+	return slices.ContainsFunc(a.elems, func(subtype string) bool { return IsCreatureType(subtype) && b.Has(subtype) })
+}
+
 // otherTypes are the subtypes that aren't creature types (205.3g-205.3k).
 var otherTypes = []string{ //nolint:gochecknoglobals // a read-only table
 	// artifact types (205.3g)

@@ -193,5 +193,6 @@ func All() []*model.OracleCard {
 		starshipEnterprise(),
 		amandaGraysonLogicsLink(), tribbleCluster(), coldBloodedCrew(), ltArexEverAdapting(),
 		duelistsHeritage(),
+		sharedAnimosity(),
 	}
 }

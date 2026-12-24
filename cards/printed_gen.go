@@ -305,6 +305,7 @@ func generatedNames() []string {
 		"Serra Inquisitors",
 		"Serum Visions",
 		"Servant of the Scale",
+		"Shared Animosity",
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
@@ -2701,6 +2702,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Human", "Soldier"),
 		}, Oracle: "This creature enters with a +1/+1 counter on it.\nWhen this creature dies, put X +1/+1 counters on target creature you control, where X is the number of +1/+1 counters on this creature."}, true
+	case "Shared Animosity":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shared Animosity",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."}, true
 	case "Shatterskull Smashing":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shatterskull Smashing",
@@ -5631,6 +5638,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Servant of the Scale"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Shared Animosity":
+		return printed{
+			Name: "Shared Animosity", Layout: "normal",
+			Faces:         []string{"Shared Animosity"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Shatterskull Smashing":
 		return printed{
