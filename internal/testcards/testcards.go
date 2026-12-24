@@ -50,6 +50,7 @@ func All() []*model.OracleCard {
 		lilianaTheLastHope(),
 		celestialConvergence(),
 		platinumAngel(),
+		humility(),
 		bloodTyrant(),
 		royalTrooper(),
 		loyalSentry(),
@@ -641,6 +642,21 @@ func celestialConvergence() *model.OracleCard {
 				}
 				ctx.WinGame(leaders[0])
 			})).Paragraph(2),
+		},
+	})
+}
+
+func humility() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Humility",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "All creatures lose all abilities and have base power and toughness 1/1.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+				Mods:    []model.Mod{model.LoseAll{}, model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
+			}},
 		},
 	})
 }

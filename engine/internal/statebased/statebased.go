@@ -125,8 +125,8 @@ type batch interface {
 
 // playersLeaving is how the players who lose leave the game.
 type playersLeaving interface {
-	KnowWhatLeaves(players []model.PlayerID) // as it is before any of the actions (704.8)
-	LeaveGame(players []model.PlayerID)      // at once (800.4a)
+	LookBack(players []model.PlayerID) // reads what is as it is before any of the actions (603.10f, 704.8)
+	Depart(players []model.PlayerID)   // at once (800.4a)
 }
 
 // staying is what is done to the permanents that don't leave the battlefield.
@@ -228,8 +228,9 @@ func perform(g performing) bool {
 	}
 
 	g.BeginSimultaneous()
-	// 704.8: what leaves the battlefield is known as before any of the actions. MoveAll knows what it moves; what leaves with a player is known here, as LeaveGame comes after the moves.
-	g.KnowWhatLeaves(losing)
+	// 704.8: what leaves the battlefield is known as before any of the actions. MoveAll knows what it moves; what leaves with a player is known here, as Depart comes after the moves,
+	// and here what triggers on their losing is read too (603.10f).
+	g.LookBack(losing)
 	for _, id := range ceasing {
 		g.RemoveObject(id) // 704.5d
 	}
@@ -253,7 +254,7 @@ func perform(g performing) bool {
 		unattachStaying(g, id, hosts[i], losing)
 	}
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
-	g.LeaveGame(losing)
+	g.Depart(losing)
 	g.EndSimultaneous()
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
 }

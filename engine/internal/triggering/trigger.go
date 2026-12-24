@@ -96,19 +96,12 @@ type possibleSource struct {
 	entered, left bool
 }
 
-// looksBack reports whether the abilities that trigger on the event look back in time (603.10): a player losing the game (603.10f), or an object leaving a zone
-// it is looked back on from ([leftLooksBack]).
-//
-// TODO(#447): only a source that leaves with the player is looked back on; one that stays is read after the effects giving the player control have ended.
+// looksBack reports whether the abilities that trigger on the event of a batch look back in time (603.10): an object leaving a zone it is looked back on from
+// ([leftLooksBack]). A player losing the game is looked back on too (603.10f),
+// but is recorded in no batch of the game's events: it is checked before they leave (leaving.LookBack).
 func looksBack(e model.Event) bool {
-	switch e := e.(type) { //nolint:gochecksumtype // the other events are looked back on by no ability
-	case model.LeftZone:
-		return leftLooksBack(e)
-	case model.PlayerLost:
-		return true
-	default:
-		return false
-	}
+	left, ok := e.(model.LeftZone)
+	return ok && leftLooksBack(left)
 }
 
 // leftLooksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,

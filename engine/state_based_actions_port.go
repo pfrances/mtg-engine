@@ -35,12 +35,12 @@ func (g *stateBasedActionsPort) Format() model.Format { return g.format }
 func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p model.PlayerID) {
 	g.players.ForgetDrawFromEmpty(p)
 }
-func (g *stateBasedActionsPort) KnowWhatLeaves(players []model.PlayerID) {
-	leaving.KnowWhatLeaves((*leavingPort)(g), players)
+func (g *stateBasedActionsPort) LookBack(players []model.PlayerID) {
+	leaving.LookBack((*leavingPort)(g), players)
 }
 
-func (g *stateBasedActionsPort) LeaveGame(players []model.PlayerID) {
-	leaving.Leave((*leavingPort)(g), players)
+func (g *stateBasedActionsPort) Depart(players []model.PlayerID) {
+	leaving.Depart((*leavingPort)(g), players)
 }
 
 func (g *stateBasedActionsPort) Active() model.PlayerID { return g.turn.Active() }

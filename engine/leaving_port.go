@@ -54,7 +54,9 @@ func (g *leavingPort) LayersChanged()     { g.layers.Changed() }
 func (g *leavingPort) BeginSimultaneous() { g.batch.Begin() }
 func (g *leavingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 
-func (g *leavingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+func (g *leavingPort) CollectTriggered(events []model.Event) {
+	g.triggers.CollectTriggered((*triggersPort)(g), events)
+}
 
 func (g *leavingPort) KnowTogether(ids []model.ObjectID) {
 	zonechange.KnowTogether((*zoneChangesPort)(g), ids)
