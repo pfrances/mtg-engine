@@ -27,6 +27,7 @@ type inForceReading interface {
 type eventReading interface {
 	keeping
 	inForceReading
+	BattlefieldAndGraveyards() (ids []model.ObjectID, onBattlefield int) // in one slice of its own
 }
 
 // characterizing is what reading an object as it would exist in a state asks (614.12).
@@ -69,7 +70,8 @@ func BeforeEvent(g eventReading) *Before {
 	if b := g.Kept(); b != nil {
 		return b
 	}
-	b := &Before{Battlefield: slices.Clone(g.Battlefield())}
+	ids, n := g.BattlefieldAndGraveyards()
+	b := &Before{Battlefield: ids[:n:n], Graveyards: ids[n:]}
 	for _, holder := range b.Battlefield {
 		b.appendStaticsOf(g, holder, model.ZoneBattlefield)
 	}

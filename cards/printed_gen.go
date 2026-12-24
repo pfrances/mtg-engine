@@ -510,6 +510,7 @@ func generatedNames() []string {
 		"Vineglimmer Snarl",
 		"Void Winnower",
 		"Voidwing Hybrid",
+		"Voq, Torchbearer",
 		"Vorinclex, Monstrous Raider",
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
@@ -4343,6 +4344,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Flying\nToxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nWhen you proliferate, return this card from your graveyard to your hand."}, true
+	case "Voq, Torchbearer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Voq, Torchbearer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Spy"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "Menace\nChoH'a' — You may have Voq enter as a copy of a creature card in a graveyard, except he's a Klingon Spy in addition to his other types and has menace."}, true
 	case "Vorinclex, Monstrous Raider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Vorinclex, Monstrous Raider",
@@ -8085,6 +8096,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Flying", "Toxic", "Proliferate"},
+		}, true
+	case "Voq, Torchbearer":
+		return printed{
+			Name: "Voq, Torchbearer", Layout: "normal",
+			Faces:         []string{"Voq, Torchbearer"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Menace"},
 		}, true
 	case "Vorinclex, Monstrous Raider":
 		return printed{

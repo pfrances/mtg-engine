@@ -93,7 +93,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"combat.Attack":                      "Attacker Defender Planeswalker",
 	"combat.Block":                       "Blocker Attacker",
 	"model.ProposedDamage":               "Source To Amount Combat",
-	"replacement.Before":                 "Statics Own Resolutions Battlefield",
+	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",

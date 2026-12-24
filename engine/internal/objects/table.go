@@ -99,6 +99,19 @@ func (t *Table) Entry(id model.ObjectID) *cardtext.Entry { return t.cards[t.byID
 // only its methods modify it, and the shuffle of a library.
 func (t *Table) Battlefield() []model.ObjectID { return t.battlefield }
 
+// BattlefieldAndGraveyards returns a copy of the battlefield followed by the cards of each player's graveyard, and how many of them are permanents.
+func (t *Table) BattlefieldAndGraveyards() (ids []model.ObjectID, onBattlefield int) {
+	n := len(t.battlefield)
+	for p := range t.byOwner {
+		n += len(t.byOwner[p].graveyard)
+	}
+	ids = append(make([]model.ObjectID, 0, n), t.battlefield...)
+	for p := range t.byOwner {
+		ids = append(ids, t.byOwner[p].graveyard...)
+	}
+	return ids, len(t.battlefield)
+}
+
 // PhasedOut returns the phased-out permanents (702.26b), in the order they phased out.
 func (t *Table) PhasedOut() []model.ObjectID { return t.phasedOut }
 

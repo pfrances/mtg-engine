@@ -55,8 +55,9 @@ type Before struct {
 	// Resolutions are those of the effects a resolution created (611.2), in the order of the effects, which come after the static abilities'. They are the only group that
 	// is filtered by the affected object or player. While one is in force, which lasts for its duration (a turn for Scorching Dragonfire's), each batch of zone changes makes one more allocation, for their slice.
 	Resolutions []Scoped
-	// Battlefield are the permanents that were on the battlefield: what entering permanents may copy, not one entering with them (614.12a).
+	// Battlefield are the permanents that were on the battlefield, and Graveyards the cards that were in graveyards: what entering permanents may copy, not one entering with them (614.12a).
 	Battlefield []model.ObjectID
+	Graveyards  []model.ObjectID
 }
 
 // appendOf appends to rs the replacement effects among those in force that watch for the events of type E, in their order: the one way the replacement effects

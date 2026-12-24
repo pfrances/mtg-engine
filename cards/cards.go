@@ -248,5 +248,6 @@ func All() []*model.OracleCard {
 		fracturedIdentity(), regBarclayFidgetyFantasist(),
 		giantSpaceAmoeba(), juratiCordialQueen(), scuteSwarm(),
 		shoreLeavePlanet(),
+		voqTorchbearer(),
 	}
 }

@@ -313,8 +313,8 @@ func printedColorIdentity(card *ast.CompositeLit) model.Colors {
 	return colors
 }
 
-// drawnSeeds is how many seeds the tests of the drawn decks draw: enough for each commander to come up, whatever is added to the catalog.
-const drawnSeeds = 128
+// drawnSeeds is how many seeds the tests of the drawn decks draw: enough for each commander of the catalog to come up.
+const drawnSeeds = 256
 
 // TestRule903_5_DrawnDecksAreCommanderDecks checks that each deck drawn is a Commander deck: its commander (903.3) or pair (702.124a), its 100 cards (903.5a, 702.124b), no two of a name but basic lands (903.5b),
 // within the commander's color identity (903.5c, 903.5d), and no card the engine plays only in part that drawnPartlyWired doesn't name;

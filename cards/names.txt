@@ -500,6 +500,7 @@ Vindicate
 Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid
+Voq, Torchbearer
 Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting

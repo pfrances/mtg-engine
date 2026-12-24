@@ -649,6 +649,7 @@ func (w *writer) before(b *replacement.Before) {
 	w.inForce(b.Own)
 	w.resolutionReplacements(b.Resolutions)
 	ints(w, b.Battlefield)
+	ints(w, b.Graveyards)
 }
 
 func (w *writer) rules(rs []model.ScopedRulesMod) {
