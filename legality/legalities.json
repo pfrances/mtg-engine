@@ -1269,6 +1269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Horta": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Hostage Taker": {
 		"commander": "legal",
 		"legacy": "legal",

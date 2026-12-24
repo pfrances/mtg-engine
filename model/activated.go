@@ -46,8 +46,23 @@ func (a ActivatedAbility) Zones() ZoneSet {
 
 // Cycling returns "Cycling [cost]" (702.29a): "[Cost], Discard this card: Draw a card.", which functions only in a hand, as only there is its cost payable (113.6j).
 func Cycling(cost Cost) ActivatedAbility {
+	return cycling(cost, func(ctx Ctx) { ctx.Draw(1, ctx.You()) })
+}
+
+// Typecycling returns "[type]cycling [cost]": "[cost], Discard this card: Search your library for a [type] card, reveal it, and put it into your hand.
+// Then shuffle your library" (702.29e), for the cards of the type. It is a cycling ability (702.29f), and carries [KeywordCycling].
+// Nothing is revealed, as the engine has no hidden information to show.
+func Typecycling(cost Cost, cards ObjectFilter) ActivatedAbility {
+	return cycling(cost, func(ctx Ctx) {
+		ctx.PutIntoHand(ctx.Search(ctx.You(), 1, cards)...)
+		ctx.Shuffle(ctx.You()) // 701.24a: even a search that finds nothing
+	})
+}
+
+// cycling returns the cycling ability that costs the cost and discarding its card, and has the effect.
+func cycling(cost Cost, effect func(Ctx)) ActivatedAbility {
 	cost.DiscardSelf = true
-	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(func(ctx Ctx) { ctx.Draw(1, ctx.You()) })}
+	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(effect)}
 }
 
 // check returns why it isn't an activated ability the engine can play, if it isn't.

@@ -149,5 +149,6 @@ func All() []*model.OracleCard {
 		harmlessOffering(),
 		relentlessDrednok(),
 		reconstructedThopter(),
+		horta(),
 	}
 }

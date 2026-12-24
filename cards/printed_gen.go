@@ -135,6 +135,7 @@ func generatedNames() []string {
 		"Hill Giant",
 		"Holy Mantle",
 		"Hope Charm",
+		"Horta",
 		"Hostage Taker",
 		"Hullbreaker Horror",
 		"Humility",
@@ -1293,6 +1294,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Target creature gains first strike until end of turn.\n• Target player gains 2 life.\n• Destroy target Aura."}, true
+	case "Horta":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Horta",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elemental"),
+			Power:     7,
+			Toughness: 6,
+		}, Oracle: "Trample\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"}, true
 	case "Hostage Taker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hostage Taker",
@@ -3526,6 +3536,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hope Charm"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Horta":
+		return printed{
+			Name: "Horta", Layout: "normal",
+			Faces:         []string{"Horta"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Landcycling", "Trample", "Basic landcycling", "Typecycling", "Cycling"},
 		}, true
 	case "Hostage Taker":
 		return printed{
