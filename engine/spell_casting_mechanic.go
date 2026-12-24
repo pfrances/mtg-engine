@@ -26,8 +26,8 @@ type castingRulesInForce interface {
 
 // castingReading is what reading a candidate as the rules about casting see it asks (601.3a-b): the spell, with the turn it would be cast in.
 type castingReading interface {
-	CastAs(cc *castCtx, way CastWay) layers.Characteristics
-	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics
+	CastState(id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState
 	ObjectIn(id model.ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object
 	Active() model.PlayerID
 	Number() int
@@ -86,7 +86,7 @@ type payableChecking interface {
 type spellPlacing interface {
 	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id model.ObjectID)
-	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	CastState(id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState
 	Move(m objects.ZoneChange) model.LeftZone
 	RecordTargeted(id model.ObjectID)
 	View(source model.ObjectID, you model.PlayerID) model.View
@@ -163,7 +163,7 @@ func (c *spellCasting) performCast(g interface {
 	choiceAsking
 	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
 	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
-}, p model.PlayerID, id model.ObjectID, proposal Proposal) error {
+}, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal) error {
 	choices := CastChoices{Proposal: proposal}
 	if g.HasPriority(p) && g.Exists(id) {
 		cc := newCastCtx(p, id)
@@ -243,7 +243,7 @@ func (c *spellCasting) castSpell(g interface {
 	}
 	cc := newCastCtxIn(p, id, mode)
 	if mode.granted != nil {
-		choices.Via = Permission{mode.granted.Ref} // through it and no other (608.2g)
+		choices.Via = spellcast.Through(mode.granted.Ref) // through it and no other (608.2g)
 	}
 	cand, choices, err := c.propose(g, cc, choices) // 601.3, 601.2b-e
 	if err != nil {
@@ -272,7 +272,7 @@ func (c *spellCasting) propose(g proposing, cc *castCtx, choices CastChoices) (c
 		return candidate{}, CastChoices{}, refused(spellcast.StageCost, ErrIllegalX) // 107.1b, 107.3a
 	}
 	way := c.wayOf(g, cc, choices)
-	if g.CastAs(cc, CastWay{Form: way.Form}).Types.Has(model.CardTypeLand) {
+	if g.CastAs(cc, spellcast.Way{Form: way.Form}).Types.Has(model.CardTypeLand) {
 		return candidate{}, CastChoices{}, refused(spellcast.StageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
 	begun, furthest, err := c.matching(g, cc, choices)
@@ -327,7 +327,7 @@ func (*spellCasting) castCandidates(g candidateListing, cc *castCtx) []candidate
 			}
 			for _, way := range g.WaysThrough(id, form, permission.Mod) {
 				for _, opt := range subsets(len(g.Copiable(id, form).OptionalCosts)) {
-					candidates = append(candidates, candidate{Way: way.CastWay, Via: Permission{permission.Ref}, Optional: opt, id: id, permission: permission, alt: way.alt})
+					candidates = append(candidates, candidate{Way: way.Way, Via: spellcast.Through(permission.Ref), Optional: opt, id: id, permission: permission, alt: way.alt})
 				}
 			}
 		}
@@ -417,9 +417,9 @@ func (c *spellCasting) canAffordCast(g castingRulesInForce, cc *castCtx, cand ca
 type castListing interface {
 	Exists(id model.ObjectID) bool
 	IsAbility(id model.ObjectID) bool
-	CastAs(cc *castCtx, way CastWay) layers.Characteristics // the spell the card would be, cast that way (601.3e)
+	CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics // the spell the card would be, cast that way (601.3e)
 	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
-	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	CastState(id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState
 	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options // the modes and their legal targets
 	Nameable(p model.PlayerID, source model.ObjectID, cost Cost) []model.ObjectID                                       // for the additional cost of a spell (118.8)
 }
@@ -498,7 +498,7 @@ func (c *spellCasting) matching(g beginning, cc *castCtx, choices CastChoices) (
 	matched := false
 	candidates := c.castCandidates(g, cc)
 	for _, cand := range candidates {
-		if cand.Way != way || !slices.Equal(cand.Optional, choices.Optional) || (choices.Via != Permission{} && cand.Via != choices.Via) {
+		if cand.Way != way || !slices.Equal(cand.Optional, choices.Optional) || (choices.Via != spellcast.Permission{} && cand.Via != choices.Via) {
 			continue
 		}
 		matched = true
@@ -528,9 +528,9 @@ func (c *spellCasting) matching(g beginning, cc *castCtx, choices CastChoices) (
 }
 
 // wayOf returns the way the choices name, with the zone the card is in if they name none.
-func (*spellCasting) wayOf(g candidateListing, cc *castCtx, choices CastChoices) CastWay {
+func (*spellCasting) wayOf(g candidateListing, cc *castCtx, choices CastChoices) spellcast.Way {
 	way := choices.Way
-	if way.fromWhereItIs() {
+	if way.From == 0 {
 		way.From = g.Zone(cc.id)
 	}
 	return way
@@ -553,7 +553,7 @@ func (c *spellCasting) reductions(g costDetermining, cc *castCtx, cand candidate
 func (c *spellCasting) chooseCasting(g interface {
 	payableChecking
 	spellAnnouncing
-	ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay
+	ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) spellcast.Way
 	choiceAsking
 }, cc *castCtx, begin []candidate, resolving model.ObjectID,
 ) (choices CastChoices, ok bool) {
@@ -580,8 +580,8 @@ func (c *spellCasting) chooseCasting(g interface {
 
 // spellAnnouncing is what having the player choose the modes, the targets, the divisions and what the additional cost names of a spell asks (601.2b-d).
 type spellAnnouncing interface {
-	CastAs(cc *castCtx, way CastWay) layers.Characteristics
-	CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState
+	CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics
+	CastState(id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState
 	Copiable(id model.ObjectID, form model.Form) *cardtext.Face
 	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) Options
 	ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)

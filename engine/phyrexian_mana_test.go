@@ -291,7 +291,7 @@ func TestRule107_4f_ActionShowsThePhyrexianManaSymbolInTheCost(t *testing.T) {
 	gambitSpell(g, 20)
 	want := engine.Cost{Mana: model.ManaCost{Generic: 3, Phyrexian: model.Mana{model.ColorBlue: 1}}}
 
-	wantOffers(t, g, tezzeretsGambit, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: want})
+	wantOffers(t, g, tezzeretsGambit, castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: want})
 }
 
 // TestRule202_3_PhyrexianManaSymbolCountsInTheManaValueOfTheSpell checks 202.3, 107.4f: Tezzeret's Gambit, {3}{U/P}, has mana value 4 in the hand and on the stack.

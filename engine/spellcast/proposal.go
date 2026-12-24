@@ -1,0 +1,35 @@
+package spellcast
+
+import (
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/model"
+)
+
+// Way is one way a card can be cast now: from the zone it is in, for its mana cost (0) or the alternative cost of that kind (601.2a-b, 118.9),
+// in the form that says which of its sets of characteristics the spell has (601.3e): its normal ones, a half of a split card, [model.FormFused], its Adventure, [model.FormPrototyped], the back face of a modal double-faced card (712.8b).
+type Way struct {
+	From            model.Zone
+	AlternativeCost model.AlternativeCostKind
+	Form            model.Form
+}
+
+// Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
+// and the optional costs they pay, by index into the card's: Rout's {2} for flash. engine.Game.Actions lists each a card may be cast with now,
+// and engine.CastChoices hands the one chosen back to engine.Game.CastSpell; the value of X is chosen apart (601.2b).
+type Proposal struct {
+	// Way is the zone the card is cast from, the cost and the form. A zero From in engine.CastChoices is the zone the card is in.
+	Way Way
+	// Via is the permission; the zero Permission in engine.CastChoices is the only one that allows the way and the optional costs.
+	Via      Permission
+	Optional []int
+}
+
+// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
+// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
+type Permission struct{ ref rules.Ref }
+
+// Through returns the Permission that names the rule in force ref is of.
+func Through(ref rules.Ref) Permission { return Permission{ref: ref} }
+
+// Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
+func (p Permission) Source() model.ObjectID { return p.ref.Source }

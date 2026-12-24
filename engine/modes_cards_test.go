@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -363,7 +364,7 @@ func TestReactorRaid(t *testing.T) {
 			}
 			engine.PutOntoBattlefield(g, 1, "Hill Giant") // which player 0 can't sacrifice
 			library := g.LibrarySize(0)
-			mustCastWith(t, g, 0, "Midgar, City of Mako", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
+			mustCastWith(t, g, 0, "Midgar, City of Mako", engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 			mustResolveStack(t, g)
 
 			if asked != tc.wantAsked {

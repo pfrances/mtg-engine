@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -68,7 +69,7 @@ func TestRule601_3_BolasCitadelPermitsOnlyTheTopCardOfTheLibrary(t *testing.T) {
 	if g.Name(bears) != "Grizzly Bears" {
 		t.Fatalf("second card of the library = %s, want Grizzly Bears", g.Name(bears))
 	}
-	err := g.CastSpell(0, bears, engine.CastChoices{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}})
+	err := g.CastSpell(0, bears, engine.CastChoices{Way: spellcast.Way{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}})
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Grizzly Bears under the top card) = %v, want %v", err, engine.ErrNoPermission)
 	}
@@ -199,7 +200,7 @@ func TestRule716_3d_TheLandOfAnAdventureIsPlayedFromExile(t *testing.T) {
 	engine.AddMana(g, 0, model.ColorBlack)
 	engine.AddMana(g, 0, model.ColorBlack)
 	engine.AddMana(g, 0, model.ColorBlack)
-	if err := g.CastSpell(0, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}); !errors.Is(err, engine.ErrNoPermission) {
+	if err := g.CastSpell(0, midgar, engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}}); !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(Reactor Raid from exile) = %v, want %v", err, engine.ErrNoPermission)
 	}
 	if _, err := g.PlayLandAs(0, midgar, model.FormAdventure); !errors.Is(err, engine.ErrNotALand) {
@@ -272,7 +273,7 @@ func mustExileAfterReactorRaid(t *testing.T, g *engine.Game, p model.PlayerID, m
 	t.Helper()
 
 	b := model.ColorBlack
-	mustCastID(t, g, p, midgar, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}}, b, b, b)
+	mustCastID(t, g, p, midgar, engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}}, b, b, b)
 	if got := g.Name(lastIn(g.Stack())); got != "Reactor Raid" {
 		t.Fatalf("on the stack: %q, want Reactor Raid", got)
 	}

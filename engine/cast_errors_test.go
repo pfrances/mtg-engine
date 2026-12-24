@@ -34,7 +34,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			// Grizzly Bears has no warp cost, and no permission gives it one (601.2b, 118.9).
 			name: "for_a_cost_it_has_not",
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}
+				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}
 			},
 			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoSuchWay,
 		},
@@ -94,7 +94,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				t.Helper()
 				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
-				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
+				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
 			},
 			wantStage: spellcast.StageTiming, wantErr: engine.ErrCantCastNow,
 		},
@@ -317,7 +317,7 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 			}
 			id := g.Graveyard(0)[0]
 
-			err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2})
+			err := g.CastSpell(0, id, engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2})
 			ce, ok := errors.AsType[*spellcast.Error](err)
 			if !ok {
 				t.Fatalf("CastSpell(X Bear without paying its mana cost, X=2) = %v, want a *spellcast.Error", err)
@@ -399,7 +399,7 @@ func TestRule601_2b_AnIllegalXIsRefusedBeforeTheTargets(t *testing.T) {
 		choices engine.CastChoices
 	}{
 		{name: "negative", choices: engine.CastChoices{X: -1}},
-		{name: "above_0_without_paying_the_mana_cost", choices: engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}},
+		{name: "above_0_without_paying_the_mana_cost", choices: engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

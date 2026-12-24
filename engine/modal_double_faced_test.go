@@ -92,10 +92,10 @@ func TestRule712_8b_TheCasterChoosesTheFaceAndTheSpellHasOnlyThatFace(t *testing
 	g := mustNewGameInMainPhase(t)
 	id := engine.PutInHand(g, 0, valentin)[0]
 	wantOffers(t, g, valentin,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G, G)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, B)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G, G)},
 	)
-	choice := engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}}
+	choice := engine.CastChoices{Way: spellcast.Way{Form: model.FormBackFace}}
 	mustCastID(t, g, 0, id, choice, G, G, B, B)
 	spell := lastIn(g.Stack())
 	if got, want := g.Name(spell), lisette; got != want {
@@ -127,8 +127,8 @@ func TestRule712_8c_ThaliaTaxesTheFaceCastOnly(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, testSorceryFace)
 	wantOffers(t, g, testSorceryFace,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, R)},                           // {1}{R} and {1} more
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2, R)},                           // {1}{R} and {1} more
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)}, // {2}{G}, a creature spell
 	)
 }
 
@@ -140,13 +140,13 @@ func TestRule712_8c_VoidWinnowerReadsTheManaValueOfTheFaceCast(t *testing.T) {
 	g := mustNewModalDoubleFacedGame(t)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
 	id := engine.PutInHand(g, 0, testSorceryFace)[0]
-	wantOffers(t, g, testSorceryFace, castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)})
+	wantOffers(t, g, testSorceryFace, castOffer{Way: spellcast.Way{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(2, G)})
 	err := g.CastSpell(0, id, engine.CastChoices{})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 
 	v := engine.PutInHand(g, 0, valentin)[0] // 1 and 4
-	wantOffers(t, g, valentin, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, B)})
-	err = g.CastSpell(0, v, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
+	wantOffers(t, g, valentin, castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, B)})
+	err = g.CastSpell(0, v, engine.CastChoices{Way: spellcast.Way{Form: model.FormBackFace}})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 }
 
@@ -157,8 +157,8 @@ func TestRule712_8c_ShatterskullSmashingIsCastForXAndTheLandFaceIsNotACard(t *te
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	id := engine.PutInHand(g, 0, "Shatterskull Smashing")[0]
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, R, R))})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: withX(manaCost(0, R, R))})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: spellcast.Way{Form: model.FormBackFace}})
 	if !errors.Is(err, engine.ErrCantCastLand) {
 		t.Errorf("CastSpell(as the land face) = %v, want %v (305.9)", err, engine.ErrCantCastLand)
 	}
@@ -233,7 +233,7 @@ func TestRule712_9_AModalDoubleFacedCardOnTopOfTheLibraryIsPlayedAsItsLandFace(t
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Shatterskull Smashing")
 	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace)
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 2), Payable: true})
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: spellcast.Way{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 2), Payable: true})
 	wantValuesOfX(t, g, lastIn(g.Library(0))) // no value to choose: X is 0 for a cost without {X} (107.3b)
 	permanent, err := g.PlayLandAs(0, lastIn(g.Library(0)), model.FormBackFace)
 	if err != nil {
@@ -263,7 +263,7 @@ func TestRule116_2a_ResolutionLetsYouPlayTheExiledCardsAsLands(t *testing.T) {
 	if _, err := g.PlayLandAs(0, other, model.FormBackFace); !errors.Is(err, engine.ErrLandAlreadyPlayed) {
 		t.Errorf("PlayLandAs(second land) = %v, want %v", err, engine.ErrLandAlreadyPlayed)
 	}
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: withX(manaCost(0, R, R))}) // "cast" still
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Light Up the Stage", Cost: withX(manaCost(0, R, R))}) // "cast" still
 }
 
 // anthemFace and taxFace are the faces of a card of the test's own whose front has a static ability that gives creatures +1/+1 and whose back has another: Thalia's.
@@ -321,12 +321,12 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 			g := mustNewModalDoubleFacedGame(t, testStaticsCards()...)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			engine.PutInHand(g, 0, "Swords to Plowshares")
-			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: engine.CastWay{Form: tc.face}}, B)
+			mustCastID(t, g, 0, engine.PutInHand(g, 0, anthemFace)[0], engine.CastChoices{Way: spellcast.Way{Form: tc.face}}, B)
 			mustResolveStack(t, g)
 			if got := g.Power(bears); got != tc.wantPower {
 				t.Errorf("Power(Grizzly Bears) = %d, want %d", got, tc.wantPower)
 			}
-			wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: tc.wantSwords})
+			wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: tc.wantSwords})
 		})
 	}
 }
@@ -337,8 +337,8 @@ func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
 
 	g := mustNewModalDoubleFacedGame(t, testStaticsCards()...)
 	id := engine.PutInHand(g, 0, ownFront)[0]
-	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
-	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
+	wantOffers(t, g, ownFront, castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1)})
+	err := g.CastSpell(0, id, engine.CastChoices{Way: spellcast.Way{Form: model.FormBackFace}})
 	if !errors.Is(err, spellcast.ErrProhibited) {
 		t.Errorf("CastSpell(as the back face) = %v, want %v", err, spellcast.ErrProhibited)
 	}
@@ -364,9 +364,9 @@ func TestRule118_9_EachFaceIsCastForItsOwnWarpCost(t *testing.T) {
 	engine.PutInHand(g, 0, front)
 
 	wantOffers(t, g, front,
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, model.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(3, model.ColorGreen)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, model.ColorRed)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: model.FormBackFace}, Via: front, Cost: manaCost(0, model.ColorGreen, model.ColorGreen, model.ColorGreen)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2, model.ColorRed)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, Form: model.FormBackFace}, Cost: manaCost(3, model.ColorGreen)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp}, Via: front, Cost: manaCost(0, model.ColorRed)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWarp, Form: model.FormBackFace}, Via: front, Cost: manaCost(0, model.ColorGreen, model.ColorGreen, model.ColorGreen)},
 	)
 }

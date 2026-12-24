@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -13,7 +14,7 @@ func TestRule603_6a_KnightLuminaryCreatesAWhiteHumanSoldierWhenItEnters(t *testi
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
+	mustCastWith(t, g, 0, "Knight Luminary", engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g) // the spell, then its enters trigger
 
 	mine := g.Permanents(0)

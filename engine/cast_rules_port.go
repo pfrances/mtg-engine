@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -37,7 +38,7 @@ func (g *castRulesPort) CanActAtSorcerySpeed(p model.PlayerID) bool {
 }
 
 func (g *castRulesPort) CastThisTurn() []spellCast { return g.spellCasting.castThisTurn }
-func (g *castRulesPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
+func (g *castRulesPort) CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics {
 	return g.castRules.castAs(g, cc, way)
 }
 

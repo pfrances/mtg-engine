@@ -14,6 +14,7 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/zonechange"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -442,7 +443,7 @@ func layeredStates(t *testing.T) []state {
 	rollicker := PutInHand(bestowed, 0, "Nyxborn Rollicker")[0]
 	AddMana(bestowed, 0, model.ColorRed)
 	AddMana(bestowed, 0, model.ColorRed)
-	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
+	choices := CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
 	if err := bestowed.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}
@@ -694,7 +695,7 @@ func settlingStates(t *testing.T) []state {
 	rollicker := PutInHand(hosts, 0, "Nyxborn Rollicker")[0]
 	AddMana(hosts, 0, model.ColorRed)
 	AddMana(hosts, 0, model.ColorRed)
-	choices := CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
+	choices := CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}, Targets: [][]model.Target{{{Object: host}}}}
 	if err := hosts.CastSpell(0, rollicker, choices); err != nil {
 		t.Fatalf("CastSpell(Nyxborn Rollicker bestowed) returned unexpected error: %v", err)
 	}

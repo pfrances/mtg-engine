@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine/internal/leaving"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -36,7 +37,7 @@ func TestRule603_10a_WhatLeavesWithItsOwnerSeesTheRestLeaveEvenWithNoBracketArou
 	PutInGraveyard(g, 0, "Lunarch Veteran")
 	AddMana(g, 0, model.ColorWhite)
 	AddMana(g, 0, model.ColorWhite)
-	disturb := CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}
+	disturb := spellcast.Way{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindDisturb, Form: model.FormBackFace}
 	if err := g.CastSpell(0, g.Graveyard(0)[0], CastChoices{Way: disturb}); err != nil {
 		t.Fatalf("CastSpell(Lunarch Veteran for its disturb cost) returned unexpected error: %v", err)
 	}

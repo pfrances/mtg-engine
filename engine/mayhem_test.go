@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -28,7 +29,7 @@ func mayhemStart(step model.Step, hand, graveyard []string) engine.Start {
 
 // mayhemCast returns the choices of casting the card for its mayhem cost.
 func mayhemCast() engine.CastChoices {
-	return engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindMayhem}}
+	return engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindMayhem}}
 }
 
 // mustDiscardChameleon has player 0 discard Chameleon to Careful Study in their main phase, and returns it as it is in their graveyard.

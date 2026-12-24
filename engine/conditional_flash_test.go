@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -14,7 +15,7 @@ const merfolkOfThePearlTrident = "Merfolk of the Pearl Trident"
 
 // inHandCost is the offer to cast the card from the hand for its mana cost, which is what the tests of timing look for.
 func inHandCost(generic int, symbols ...model.Color) castOffer {
-	return castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(generic, symbols...)}
+	return castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(generic, symbols...)}
 }
 
 // toBeginningOfCombat goes to the beginning of combat of player 0's first turn, where they could cast an instant but no sorcery, and it has priority.

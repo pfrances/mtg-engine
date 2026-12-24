@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -316,7 +317,7 @@ func TestRule615_12_StompMakesDamageUnpreventableForTheTurn(t *testing.T) {
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
-	mustCastWith(t, g, 1, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))},
+	mustCastWith(t, g, 1, "Bonecrusher Giant", engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))},
 		model.ColorColorless, R)
 	resolveStack(t, g)
 	mustReachDeclareAttackers(t, g)

@@ -523,6 +523,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/spellcast$
         # What casting and activation work out of a cost alike, under the same terms: the cost is the compiled card's.
         "pricing":

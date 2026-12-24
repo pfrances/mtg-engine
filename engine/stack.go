@@ -24,7 +24,7 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 type CastChoices struct {
 	// Proposal is the way the player casts the card, the permission and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
-	Proposal
+	spellcast.Proposal
 
 	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
 	Modes []int

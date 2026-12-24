@@ -118,8 +118,8 @@ func TestRule601_2f_CostIncreaseForTheTargetChosen(t *testing.T) {
 
 	// No target is chosen yet: {W}.
 	wantOffers(t, g, "Swords to Plowshares",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)},
 	)
 
 	// Kopala targeted: {W} + {2} = {2}{W}, three mana; {W}{W} is one short.
@@ -220,7 +220,7 @@ func TestRule601_3a_ProhibitionOnTheTargetsChosen(t *testing.T) {
 	mine := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	engine.AddMana(g, 0, W)
 	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs))})
 	wantStage(t, err, spellcast.StageProhibition, spellcast.ErrProhibited)
@@ -295,8 +295,8 @@ func TestRule601_3a_ProhibitionOnThePlayerTargeted(t *testing.T) {
 	}
 
 	wantOffers(t, g, "Stroke of Genius",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
 	)
 	err := g.CastSpell(0, stroke[0], engine.CastChoices{X: 1, Targets: oneEach(model.TargetPlayer(1))})
 	wantStage(t, err, spellcast.StageProhibition, spellcast.ErrProhibited)
@@ -315,7 +315,7 @@ func TestRule601_3_ActionsCostIgnoresTheTargets(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Elderwood Scion")
 	engine.PutInHand(g, 0, "Heartless Act")
 
-	wantOffers(t, g, "Heartless Act", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, B)})
+	wantOffers(t, g, "Heartless Act", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, B)})
 }
 
 // TestRule601_2f_CastCostIsTheTotalCostForTheChoices checks 601.2b-c, 601.2f: before casting, a client asks the total cost of Swords to Plowshares
@@ -329,7 +329,7 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	swords := engine.PutInHand(g, 0, "Swords to Plowshares")[0]
 
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	for _, tc := range []struct {
 		name   string
 		target model.ObjectID
@@ -373,7 +373,7 @@ func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost(t *testing.T)
 	engine.PutInHand(g, 0, "Diplomatic Relations")
 	relations := inHand(t, g, 0, "Diplomatic Relations")
 
-	wantOffers(t, g, "Diplomatic Relations", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, G), Payable: true})
+	wantOffers(t, g, "Diplomatic Relations", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2, G), Payable: true})
 	for _, tc := range []struct {
 		name string
 		at   model.ObjectID

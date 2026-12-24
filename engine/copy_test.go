@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -351,9 +352,9 @@ func TestRule707_2_ACopyOfThaliaTaxesSpells(t *testing.T) {
 	g := mustNewGameInMainPhaseWith(t, copyChooser(&of))
 	of = engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, "Swords to Plowshares")
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, W)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, W)})
 	mustEnterChameleon(t, g)
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(2, W)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2, W)})
 }
 
 // TestRule707_8_ACopyOfADoubleFacedPermanentCopiesItsFrontFaceWhileItIsUp checks 707.8, 202.3b: the copy of Archangel Avacyn is the creature of its front face.

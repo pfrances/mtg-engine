@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -363,7 +364,7 @@ func TestRule702_16b_ASpellIsTargetedAsWhatItIsCastAs(t *testing.T) {
 	}
 
 	card := engine.PutInHand(g, 0, rollicker)[0]
-	offered := g.CastOptions(0, card, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}}).Modes
+	offered := g.CastOptions(0, card, engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}}).Modes
 	if len(offered) != 1 || !slices.Contains(offered[0].Targets[0].Candidates, model.TargetObject(bears)) {
 		t.Errorf("CastOptions(0, Nyxborn Rollicker bestowed) = %+v, want Grizzly Bears among the targets", offered)
 	}

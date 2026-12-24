@@ -14,7 +14,7 @@ package engine
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
 // and the turn gives no player priority after it ([turn.Turn.GivePriority]); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
 //
-// A [Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
+// A [spellcast.Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
 // the spell is evaluated as that form only, 601.3e), the permission, the optional costs, X. The engine chooses none of them.
 // [spellCasting.propose] checks the choices once made (601.2e). [spellCasting.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
 // every way, permission and optional cost there is, as there are few, with the values of X it may be cast with.
@@ -58,13 +58,6 @@ func prohibitedBy(fs []forbidding) error {
 	}
 	return e
 }
-
-// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
-// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
-type Permission struct{ ref rules.Ref }
-
-// Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
-func (p Permission) Source() model.ObjectID { return p.ref.Source }
 
 // castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), those that change what a spell costs (601.2f),
 // and those about how its caster may spend mana to pay it (609.4b).
@@ -197,10 +190,10 @@ var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rul
 	},
 }
 
-// candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission
+// candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [spellcast.Proposal], with the rule of its permission
 // and the alternative cost its way names, and X, which is set once a candidate matches the choices; xs is, once [spellCasting.canBegin] checked it, the values of X it may be cast with.
 type candidate struct {
-	Proposal
+	spellcast.Proposal
 
 	id         model.ObjectID
 	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
@@ -222,7 +215,7 @@ func subsets(n int) [][]int {
 
 // costedWay is a way to cast a card, with the alternative cost it names: zero for the mana cost (118.9).
 type costedWay struct {
-	CastWay
+	spellcast.Way
 
 	alt model.AlternativeCost
 }
