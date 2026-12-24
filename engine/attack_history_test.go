@@ -46,6 +46,24 @@ func TestRule611_3a_AStaticAbilityReadsTheAttacksDeclared(t *testing.T) {
 	}
 }
 
+// TestRule611_3a_AStaticAbilityForgetsTheCombatThatEnded checks 611.3a as a combat ends (511.3): a static ability reading what was attacked this combat applies anew.
+func TestRule611_3a_AStaticAbilityForgetsTheCombatThatEnded(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 1, nil, chronicler(model.View.PlayersAttackedThisCombat))
+	id := engine.PutOntoBattlefield(g, 1, "Chronicler")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: id, Defender: 2})
+	if got := g.Power(id); got != 1 {
+		t.Errorf("Power() once it attacked = %d, want 1", got)
+	}
+	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
+
+	if got := g.Power(id); got != 0 {
+		t.Errorf("Power() after combat = %d, want 0", got)
+	}
+}
+
 // chronicler is a vigilant creature whose static ability makes its power the count of players its controller attacked, as attacked reads it.
 // It is made up: no printed card has a static ability that reads that count.
 func chronicler(attacked func(model.View, model.PlayerID) int) *model.OracleCard {

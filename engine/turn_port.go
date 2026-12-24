@@ -72,7 +72,10 @@ func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*
 func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }
 func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
 func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
-func (g *turnPort) EndCombat()              { g.combat.End() }
+func (g *turnPort) EndCombat() {
+	g.combat.End()
+	g.layers.Changed()
+}
 func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 

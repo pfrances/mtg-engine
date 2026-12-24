@@ -9,6 +9,8 @@ const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types 
 func All() []*model.OracleCard {
 	return []*model.OracleCard{
 		aggravatedAssault(),
+		ferociousColonist(),
+		gloryToTheEmpire(),
 		kurnSonOfMogh(),
 		eonHub(),
 		atraxaPraetorsVoice(),

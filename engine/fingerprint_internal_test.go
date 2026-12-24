@@ -83,7 +83,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared assignedInFirstStep assigned history",
-	"combat.history":                     "declarations",
+	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by attacker attacked",
 	"combat.Attack":                      "Attacker Defender Planeswalker",
 	"combat.Block":                       "Blocker Attacker",

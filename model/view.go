@@ -34,6 +34,8 @@ type View interface {
 	SpellsCast(p PlayerID) int
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
+	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
+	PlayersAttackedThisCombat(p PlayerID) int
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID

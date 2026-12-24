@@ -114,6 +114,7 @@ Farseek
 Fell Gravship
 Fellwar Stone
 Fencing Ace
+Ferocious Colonist
 Fiery Temper
 Fire Whip
 Flux Channeler
@@ -138,6 +139,7 @@ Glistener Elf
 Glittering Massif
 Gloom Sower
 Glorious Anthem
+Glory to the Empire!
 Gnat Miser
 Grand Abolisher
 Gravity Sphere

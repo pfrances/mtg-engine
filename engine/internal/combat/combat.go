@@ -214,11 +214,17 @@ func (c *Combat) PlayersAttackedThisTurn(p model.PlayerID) int {
 	return c.history.playersAttackedThisTurn(p)
 }
 
+// PlayersAttackedThisCombat returns how many players p has attacked in this combat phase.
+func (c *Combat) PlayersAttackedThisCombat(p model.PlayerID) int {
+	return c.history.playersAttackedThisCombat(p)
+}
+
 // ForgetAttacks forgets the attacks made, as a turn begins.
 func (c *Combat) ForgetAttacks() { c.history.forget() }
 
 // End removes everything from combat, as the end of combat step ends (511.3).
 func (c *Combat) End() {
+	c.history.endCombat()
 	*c = Combat{history: c.history}
 }
 

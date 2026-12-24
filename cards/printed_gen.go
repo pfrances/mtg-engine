@@ -124,6 +124,7 @@ func generatedNames() []string {
 		"Fell Gravship",
 		"Fellwar Stone",
 		"Fencing Ace",
+		"Ferocious Colonist",
 		"Fiery Temper",
 		"Fire Whip",
 		"Flux Channeler",
@@ -148,6 +149,7 @@ func generatedNames() []string {
 		"Glittering Massif",
 		"Gloom Sower",
 		"Glorious Anthem",
+		"Glory to the Empire!",
 		"Gnat Miser",
 		"Grand Abolisher",
 		"Gravity Sphere",
@@ -1245,6 +1247,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Double strike (This creature deals both first-strike and regular combat damage.)"}, true
+	case "Ferocious Colonist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ferocious Colonist",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Citizen"),
+			Toughness: 1,
+		}, Oracle: "Double strike\nMelee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)"}, true
 	case "Fiery Temper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fiery Temper",
@@ -1432,6 +1442,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1."}, true
+	case "Glory to the Empire!":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Glory to the Empire!",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, create a number of 2/1 red Klingon Warrior creature tokens with haste equal to the number of opponents you have.\nCreatures you control have melee. (Whenever a creature with melee attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)"}, true
 	case "Gnat Miser":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Gnat Miser",
@@ -3979,6 +3995,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Double strike"},
 		}, true
+	case "Ferocious Colonist":
+		return printed{
+			Name: "Ferocious Colonist", Layout: "normal",
+			Faces:         []string{"Ferocious Colonist"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Melee", "Double strike"},
+		}, true
 	case "Fiery Temper":
 		return printed{
 			Name: "Fiery Temper", Layout: "normal",
@@ -4148,6 +4172,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Glorious Anthem"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Glory to the Empire!":
+		return printed{
+			Name: "Glory to the Empire!", Layout: "normal",
+			Faces:         []string{"Glory to the Empire!"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Gnat Miser":
 		return printed{
