@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/damage"
+	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -47,7 +48,12 @@ func (g *combatPort) Over() bool                         { return g.outcome.Over
 func (g *combatPort) Waiting() bool                      { return g.waiting != nil }
 func (g *combatPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 
-func (g *combatPort) Tap(id model.ObjectID) { g.permanents.SetTapped((*permanentsPort)(g), id, true) }
+func (g *combatPort) SetTapped(id model.ObjectID, tapped bool) {
+	g.permanents.SetTapped((*permanentsPort)(g), id, tapped)
+}
+func (g *combatPort) PayAttackCost(p model.PlayerID, cost model.ManaCost) error {
+	return paying.PayDeclaration((*payingPort)(g), p, cost)
+}
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
@@ -78,4 +84,8 @@ func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.C
 
 func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers] {
 	return rules.Of[model.MinimumBlockers]((*rulesPort)(g), effects)
+}
+
+func (g *combatPort) CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid] {
+	return rules.Of[model.CantAttackYouUnlessPaid]((*rulesPort)(g), effects)
 }

@@ -450,6 +450,32 @@ func TestAgentCountsTheChoicesTheGameRefuses(t *testing.T) {
 	}
 }
 
+// TestAgentCountsTheAttacksItCantPayForApart checks that the agent counts as unpaid, not as refused, a declaration of attackers whose cost it can't pay (508.1h-j):
+// here two Grizzly Bears on a player whose tax asks {2} for each, with one Forest.
+func TestAgentCountsTheAttacksItCantPayForApart(t *testing.T) {
+	t.Parallel()
+
+	for name, tax := range map[string]string{"propaganda": "Propaganda", "ghostly_prison": "Ghostly Prison", "windborn_muse": "Windborn Muse"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			seeds := agentSeeds()
+			s := agentStart(model.StepBeginningOfCombat, slices.Concat(owned(0, "Grizzly Bears", "Grizzly Bears", "Forest"), owned(1, tax))...)
+			s.Players[1].Life = 10
+			g := agentGame(t, s)
+
+			var total sim.Stats
+			for seed := range uint64(seeds) {
+				total.Add(playTurn(t, g.Clone(), seed))
+			}
+			if total.UnpaidAttacks == 0 || total.RefusedAttacks != 0 || total.FirstRefusal != nil {
+				t.Errorf("over %d seeds: unpaid declarations = %d, refused = %d, first refusal = %v; want some unpaid and none refused",
+					seeds, total.UnpaidAttacks, total.RefusedAttacks, total.FirstRefusal)
+			}
+		})
+	}
+}
+
 // TestAgentLooksOnceAtWhatItGaveUp checks that the agent doesn't look again, in the same step, at a spell it gave up as too dear (#222), nor at abilities with
 // nothing to target (601.2c).
 func TestAgentLooksOnceAtWhatItGaveUp(t *testing.T) {
@@ -653,6 +679,46 @@ func TestRule508_1d_AgentAttacksWithACreatureThatMust(t *testing.T) {
 	}
 	if total.AttackersOnWalkers == 0 || total.AttackersOnWalkers == 2*seeds {
 		t.Errorf("attackers on the planeswalker over %d seeds = %d, want some but not all", seeds, total.AttackersOnWalkers)
+	}
+}
+
+// TestRule508_1d_AgentPaysNothingForARequirement checks 508.1d: player 0, with no mana, declares both of their Bloodrock Cyclops in every game, at players 2 and 3 who ask nothing for it,
+// and never at player 1, whose Propaganda asks {2} for each, so the game refuses no declaration.
+func TestRule508_1d_AgentPaysNothingForARequirement(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	battlefield := slices.Concat(owned(0, times(2, "Bloodrock Cyclops")...), owned(1, "Propaganda"))
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, battlefield...))
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 || total.Attackers != 2*seeds {
+		t.Errorf("over %d seeds: declarations refused = %d, attackers = %d; want none refused and both Cyclops in every game, refusing %v", seeds, total.RefusedAttacks, total.Attackers, total.FirstRefusal)
+	}
+}
+
+// TestRule508_1d_AgentKeepsAFreeAttackAsTheOthersGoUnpaid checks 508.1d, 734.1: player 0, with no mana, attacks with a Bloodrock Cyclops and two Grizzly Bears against three players who each have a Propaganda
+// but player 3, and the Cyclops is declared in every game, whatever becomes of the declaration with the Bears.
+func TestRule508_1d_AgentKeepsAFreeAttackAsTheOthersGoUnpaid(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	battlefield := slices.Concat(owned(0, "Bloodrock Cyclops", "Grizzly Bears", "Grizzly Bears"), owned(1, "Propaganda"), owned(2, "Propaganda"))
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, battlefield...))
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		stats := playTurn(t, g.Clone(), seed)
+		if stats.Attackers == 0 {
+			t.Errorf("seed %d: attackers = 0, want the Cyclops at least", seed)
+		}
+		total.Add(stats)
+	}
+	if total.UnpaidAttacks == 0 {
+		t.Errorf("declarations unpaid over %d seeds = 0, want some: the Grizzly Bears attack a player who asks for mana in some", seeds)
 	}
 }
 

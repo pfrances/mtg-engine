@@ -112,6 +112,7 @@ Gaddock Teeg
 Galactic Wayfarer
 Galerider Sliver
 Garruk's Horde
+Ghostly Prison
 Giant Spider
 Gigastorm Titan
 Gladecover Scout
@@ -214,6 +215,7 @@ Ponder
 Porcelain Legionnaire
 Praetor's Counsel
 Preordain
+Propaganda
 Raised by Giants
 Reconstructed Thopter
 Reject Imperfection
@@ -304,6 +306,7 @@ Vraska's Fall
 Vraska, Betrayal's Sting
 Walking Ballista
 Wall of Omens
+Windborn Muse
 Windfall
 Youthful Knight
 Zulaport Cutthroat

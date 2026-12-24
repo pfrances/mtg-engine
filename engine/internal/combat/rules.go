@@ -13,6 +13,7 @@ type combatRules struct {
 	minimums      []rules.Rule[model.MinimumBlockers]
 	cantAttack    []rules.Rule[model.CantAttack]
 	requirements  []rules.Rule[model.AttackRequirement]
+	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
 }
 
 // obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone (701.15c).

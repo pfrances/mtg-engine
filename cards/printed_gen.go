@@ -122,6 +122,7 @@ func generatedNames() []string {
 		"Galactic Wayfarer",
 		"Galerider Sliver",
 		"Garruk's Horde",
+		"Ghostly Prison",
 		"Giant Spider",
 		"Gigastorm Titan",
 		"Gladecover Scout",
@@ -224,6 +225,7 @@ func generatedNames() []string {
 		"Porcelain Legionnaire",
 		"Praetor's Counsel",
 		"Preordain",
+		"Propaganda",
 		"Raised by Giants",
 		"Reconstructed Thopter",
 		"Reject Imperfection",
@@ -314,6 +316,7 @@ func generatedNames() []string {
 		"Vraska, Betrayal's Sting",
 		"Walking Ballista",
 		"Wall of Omens",
+		"Windborn Muse",
 		"Windfall",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -1211,6 +1214,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     7,
 			Toughness: 7,
 		}, Oracle: "Trample\nPlay with the top card of your library revealed.\nYou may cast creature spells from the top of your library. (Do this only any time you could cast that creature spell. You still pay the spell's costs.)"}, true
+	case "Ghostly Prison":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ghostly Prison",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
 	case "Giant Spider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Giant Spider",
@@ -2034,6 +2043,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Scry 2, then draw a card. (To scry 2, look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)"}, true
+	case "Propaganda":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Propaganda",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
 	case "Raised by Giants":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Raised by Giants",
@@ -2755,6 +2770,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Wall"),
 			Toughness: 4,
 		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
+	case "Windborn Muse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Windborn Muse",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Spirit"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
 	case "Windfall":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Windfall",
@@ -3619,6 +3643,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample"},
 		}, true
+	case "Ghostly Prison":
+		return printed{
+			Name: "Ghostly Prison", Layout: "normal",
+			Faces:         []string{"Ghostly Prison"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Giant Spider":
 		return printed{
 			Name: "Giant Spider", Layout: "normal",
@@ -4368,6 +4399,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
 		}, true
+	case "Propaganda":
+		return printed{
+			Name: "Propaganda", Layout: "normal",
+			Faces:         []string{"Propaganda"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Raised by Giants":
 		return printed{
 			Name: "Raised by Giants", Layout: "normal",
@@ -5024,6 +5062,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Defender"},
+		}, true
+	case "Windborn Muse":
+		return printed{
+			Name: "Windborn Muse", Layout: "normal",
+			Faces:         []string{"Windborn Muse"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Windfall":
 		return printed{

@@ -9,7 +9,8 @@ type Stats struct {
 	Casts              int   // spells cast
 	RefusedCasts       int   // casts the game refused for anything but a total cost the player can't pay the mana of, as [engine.Game.CastCost] says (#134)
 	UnpayableChoices   int   // casts the game refused as the player couldn't pay the mana of what the agent chose (601.2h), which it then chooses again, up to chooseTries times (#222)
-	RefusedAttacks     int   // declarations of attackers the game refused, which the agent then declared again without one of them or with none
+	RefusedAttacks     int   // declarations of attackers the game refused for anything but a cost the player can't pay, which the agent then declared again without one of them or with those that must attack alone
+	UnpaidAttacks      int   // declarations of attackers the game refused as the player couldn't pay what attacking asks (508.1h-j), which the agent then declared again as it does a refused one
 	RefusedBlocks      int   // declarations of blockers the game refused, as one that gives a creature with menace one blocker: the agent then blocks with none
 	Activations        int   // abilities activated
 	RefusedActivations int   // activations the game refused though [engine.Action.Payable] allowed them and the agent chose them
@@ -32,6 +33,7 @@ func (s *Stats) Add(o Stats) {
 	s.RefusedCasts += o.RefusedCasts
 	s.UnpayableChoices += o.UnpayableChoices
 	s.RefusedAttacks += o.RefusedAttacks
+	s.UnpaidAttacks += o.UnpaidAttacks
 	s.RefusedBlocks += o.RefusedBlocks
 	s.Activations += o.Activations
 	s.RefusedActivations += o.RefusedActivations

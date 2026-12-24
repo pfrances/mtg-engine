@@ -1139,6 +1139,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ghostly Prison": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Giant Spider": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2159,6 +2169,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Propaganda": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Raised by Giants": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3050,6 +3070,16 @@
 		"vintage": "legal"
 	},
 	"Wall of Omens": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Windborn Muse": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

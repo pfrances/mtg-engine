@@ -13,7 +13,7 @@ import (
 type Choice struct {
 	Player model.PlayerID // who chooses
 	// Object is the spell or ability resolving, or put on the stack, or what has the cost paid, the card or permanent of an action engine.Game.Perform does, the attacking creature or the commander;
-	// 0 for an order of triggered abilities or for which legendary permanent stays. The engine's Game.Causes tells what caused a triggered ability on the stack to trigger,
+	// 0 for an order of triggered abilities, for which legendary permanent stays or for the mana of a cost to attack (508.1h). The engine's Game.Causes tells what caused a triggered ability on the stack to trigger,
 	// and its Game.Triggered those that wait to be put on it.
 	Object  model.ObjectID
 	Purpose model.Purpose

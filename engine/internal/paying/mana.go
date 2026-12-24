@@ -92,7 +92,7 @@ type manaOption struct {
 }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
-// With priority the game never activates one, and as a spell or ability resolves it does (see [manaSources]).
+// With priority the game never activates one, and for a payment asked while no player has priority it does (see [manaSources]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
 // usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not the permanents that paying it taps, whose ability it is

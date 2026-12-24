@@ -7,9 +7,10 @@ import (
 	"mtg-engine/model"
 )
 
-// The requirements to attack (508.1d). No restriction the engine knows is about the declaration as a whole, nor does one ask for a cost, so what a creature does changes nothing of what another may:
-// the maximum number of requirements that could be obeyed is that of each creature's best attack, and a declaration is checked creature by creature.
-// TODO(#462): restrictions on the whole declaration ("can't attack alone") and costs to attack (508.1g-j), with which that maximum is one of the declaration.
+// The requirements to attack (508.1d). No restriction the engine knows is about the declaration as a whole, so what a creature does changes nothing of what another may:
+// the maximum number of requirements that could be obeyed is that of each creature's best attack that asks for no payment, which no requirement makes a player pay,
+// and a declaration is checked creature by creature.
+// TODO(#462): restrictions on the whole declaration ("can't attack alone"), with which that maximum is one of the declaration.
 
 // attackingChecks is what listing the attacks of the active player and counting what they obey asks.
 type attackingChecks interface {
@@ -17,7 +18,7 @@ type attackingChecks interface {
 	seats
 }
 
-// checkRequirements returns why player p's declaration of attacks, each legal alone, obeys fewer requirements than it could, if it does (508.1d).
+// checkRequirements returns why player p's declaration of attacks, each legal alone, obeys fewer requirements than it could without paying a cost, if it does (508.1d).
 func (c *Combat) checkRequirements(g attackingChecks, in *combatRules, p model.PlayerID, attacks []Attack) error {
 	if len(in.requirements) == 0 {
 		return nil
@@ -58,7 +59,7 @@ func (c *Combat) AttackOptions(g interface {
 		creature := g.Object(id)
 		most := c.mostObeyed(&in, creature, targets)
 		for _, t := range targets {
-			if in.obeyed(creature, t.recipient()) == most {
+			if in.obeyed(creature, t.recipient()) >= most {
 				t.Attacker = id
 				attacks = append(attacks, t)
 			}
@@ -99,11 +100,14 @@ func (c *Combat) attackTargets(g attackingChecks, p model.PlayerID) []Attack {
 	return targets
 }
 
-// mostObeyed returns the greatest number of requirements one of the attacks on the targets obeys for the creature, which is able to attack and no restriction keeps from it.
+// mostObeyed returns the greatest number of requirements one of the attacks on the targets that asks for no payment obeys for the creature (508.1d),
+// which is able to attack and no restriction keeps from it.
 func (c *Combat) mostObeyed(in *combatRules, attacker model.Object, targets []Attack) int {
 	most := 0
 	for _, t := range targets {
-		most = max(most, in.obeyed(attacker, t.recipient()))
+		if n := in.obeyed(attacker, t.recipient()); n > most && in.costOf(attacker, t) == (model.ManaCost{}) {
+			most = n
+		}
 	}
 	return most
 }
