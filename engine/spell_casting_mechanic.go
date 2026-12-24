@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
@@ -182,7 +183,7 @@ func (c *spellCasting) payableNow(g payableChecking, cc *castCtx, cand candidate
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
-// plus and minus what the rules in force add and take (Thalia), in the order [costEffects] says; floored at {0}; then what applies to the total cost (Trinisphere).
+// plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
 // It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
 func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate) (Cost, appliedEffects) {
@@ -198,20 +199,20 @@ func (c *spellCasting) costToCast(g costDetermining, cc *castCtx, cand candidate
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
 	in := g.Rules(cc)
-	var effects costEffects
+	var effects pricing.Changes
 	var fromResolutions appliedEffects
 	for i := range in.costs {
 		if r := &in.costs[i]; r.Mod.Spells(r.View, casting) {
-			effects.add(r.Mod.CostChange)
+			effects.Add(r.Mod.CostChange)
 			if r.Ref.Origin == rules.OriginEffect {
 				fromResolutions.add(r.Ref.Effect)
 			}
 		}
 	}
-	base.Mana = countingX(base.Mana, cand.x)
-	base.Mana = effects.apply(base.Mana) // 601.2f: never below {0}
+	base.Mana = pricing.CountingX(base.Mana, cand.x)
+	base.Mana = effects.Apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, casting, base)
-	base.Mana = leavingX(base.Mana, cand.x)
+	base.Mana = pricing.LeavingX(base.Mana, cand.x)
 	total := def.Additional // with its X life, if it has one, which the cost's life adds to
 	total.Mana = base.Mana
 	if base.Life > 0 {
@@ -539,7 +540,7 @@ func (*spellCasting) wayOf(g candidateListing, cc *castCtx, choices CastChoices)
 func (c *spellCasting) reductions(g costDetermining, cc *castCtx, cand candidate) int {
 	n := 0
 	for _, r := range g.Rules(cc).costs {
-		n += reducedBy(r.Mod.CostChange)
+		n += pricing.ReducedBy(r.Mod.CostChange)
 	}
 	printed, own := c.ownCost(g, cc, cand, c.casting(g, cc, cand))
 	return n + printed.Mana.Generic - own.Mana.Generic
