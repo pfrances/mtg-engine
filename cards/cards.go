@@ -185,5 +185,6 @@ func All() []*model.OracleCard {
 		commanderSpock(),
 		canopyVista(), soddenVerdure(), rainSlickedCopse(), scatteredGroves(), hinterlandHarbor(), sunpetalGrove(),
 		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),
+		seaOfClouds(),
 	}
 }

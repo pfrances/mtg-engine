@@ -281,6 +281,7 @@ func generatedNames() []string {
 		"Rune of Flight",
 		"Scattered Groves",
 		"Scorching Dragonfire",
+		"Sea of Clouds",
 		"Seaside Citadel",
 		"Seat of the Synod",
 		"Seifer, Balamb Rival",
@@ -2497,6 +2498,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."}, true
+	case "Sea of Clouds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Sea of Clouds",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {U}."}, true
 	case "Seaside Citadel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Seaside Citadel",
@@ -5268,6 +5274,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Scorching Dragonfire"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Sea of Clouds":
+		return printed{
+			Name: "Sea of Clouds", Layout: "normal",
+			Faces:         []string{"Sea of Clouds"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Seaside Citadel":
 		return printed{

@@ -26,6 +26,7 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 		"Temple of Enlightenment": {white, blue},
 		"Temple of Mystery":       {blue, green},
 		"Temple of Plenty":        {white, green},
+		"Sea of Clouds":           {white, blue},
 		"Seaside Citadel":         {white, blue, green},
 		"Tranquil Landscape":      {colorless},
 	} {
