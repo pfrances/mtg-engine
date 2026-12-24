@@ -254,6 +254,7 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rest in Peace",
 		"Rograkh, Son of Rohgahh",
+		"Rogue's Passage",
 		"Rout",
 		"Royal Trooper",
 		"Rule of Law",
@@ -2249,6 +2250,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Toughness:      1,
 			ColorIndicator: model.NewColors(model.ColorRed),
 		}, Oracle: "First strike, menace, trample\nPartner (You can have two commanders if both have partner.)"}, true
+	case "Rogue's Passage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Rogue's Passage",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn."}, true
 	case "Rout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rout",
@@ -4764,6 +4770,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rograkh, Son of Rohgahh"},
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"First strike", "Partner", "Trample", "Menace"},
+		}, true
+	case "Rogue's Passage":
+		return printed{
+			Name: "Rogue's Passage", Layout: "normal",
+			Faces: []string{"Rogue's Passage"},
 		}, true
 	case "Rout":
 		return printed{

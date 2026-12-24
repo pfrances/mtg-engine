@@ -2459,6 +2459,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rogue's Passage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Rout": {
 		"commander": "legal",
 		"legacy": "legal",
