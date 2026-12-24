@@ -1,4 +1,4 @@
-// Package leaving has players leave the game (800.4a), and exiles what a player who left would be left controlling (800.4c). It keeps nothing: what leaves is the objects' and the players'.
+// Package leaving has players leave the game (800.4a), looked back on as they do (603.10f), and exiles what a player who left would be left controlling (800.4c). It keeps nothing: what leaves is the objects' and the players'.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package leaving
 
@@ -42,13 +42,17 @@ type controlledReading interface {
 	ControlledBy(p model.PlayerID) []model.ObjectID // the permanents, in the order they entered the battlefield
 }
 
+// triggeringAbilities is how the abilities that trigger on what is about to happen are found.
+type triggeringAbilities interface {
+	CollectTriggered(events []model.Event)
+}
+
 // quitting is how a player leaves their seat and what they gave ends (800.4a).
 type quitting interface {
 	bracketing
 	Leave(p model.PlayerID)
 	EndEffectsOfLeaving(p model.PlayerID)
 	LayersChanged()
-	Record(e model.Event) // who left
 }
 
 // bracketing is how what leaves with a player is bracketed, as one event (800.4a).
@@ -62,10 +66,11 @@ type knowingObjects interface {
 	KnowTogether(ids []model.ObjectID)
 }
 
-// knowingLeavers is what keeping what leaving players own asks.
-type knowingLeavers interface {
+// lookingBack is what reading the game as it is before players leave it asks (603.10f, 608.2h).
+type lookingBack interface {
 	collecting
 	knowingObjects
+	triggeringAbilities
 }
 
 // exilingObjects is how objects are exiled together (800.4a, 800.4c).
@@ -80,12 +85,18 @@ type departingObjects interface {
 	RemoveObject(id model.ObjectID)
 }
 
-// playerLeaving is what a player leaving the game asks (800.4a).
-type playerLeaving interface {
+// departing is what the departure of the players looked back on asks (800.4a).
+type departing interface {
 	collecting
 	controlledReading
 	quitting
 	departingObjects
+}
+
+// playerLeaving is what a player leaving the game asks, what is looked back on included.
+type playerLeaving interface {
+	lookingBack
+	departing
 }
 
 // leftControl is what telling who would be left controlling a permanent asks (800.4c).
@@ -110,14 +121,27 @@ type leftControlExiling interface {
 	exilingObjects
 }
 
-// KnowWhatLeaves keeps the last known information of what the players about to leave the game own, as it is now: what happens at once with their leaving,
-// before [Leave], changes nothing of what is known of it (704.8). The players must then leave in the same event ([Leave]): what is kept isn't taken again, and the controller
-// of a permanent is written down over the one it entered the battlefield under, which only an object about to leave can bear.
-func KnowWhatLeaves(g knowingLeavers, leavers []model.PlayerID) {
+// LookBack reads of the players about to leave the game what is as immediately before they do, even if something else happens at once with their leaving,
+// before [Depart] (704.8): the last known information of what they own (608.2h), and the abilities that trigger on their losing the game, which look back in time (603.10f).
+// So what those are, who controls them (603.3a) and what their trigger conditions read is as it is now, for the permanents that stay as for those that leave.
+// The players must then leave in the same event ([Depart]): what is kept isn't taken again, and the controller of a permanent is written down over the one
+// it entered the battlefield under, which only an object about to leave can bear.
+func LookBack(g lookingBack, leavers []model.PlayerID) {
 	g.KnowTogether(ownedBy(g, leavers))
+	lost := make([]model.Event, len(leavers))
+	for i, p := range leavers {
+		lost[i] = model.PlayerLost{Player: p} // 603.9
+	}
+	g.CollectTriggered(lost)
 }
 
-// Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3). Following 800.4a, for all of them together:
+// Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3): what is looked back on is read ([LookBack]), then they depart ([Depart]).
+func Leave(g playerLeaving, leavers []model.PlayerID) {
+	LookBack(g, leavers)
+	Depart(g, leavers)
+}
+
+// Depart has the players who were looked back on ([LookBack]) leave the game at once (800.4). Following 800.4a, for all of them together:
 //   - at once, every object they own leaves the game with them, wherever it is, even a permanent another player controls, and the effects of resolutions that give them
 //     control of objects end (`EndEffectsOfLeaving`), so a permanent they stole that way goes back to the player it was controlled by before. What leaves is known as it was before
 //     those effects ended (608.2h). A static ability's control effect, as that of a Control Magic they control but don't own, gives nothing once they have left
@@ -129,7 +153,9 @@ func KnowWhatLeaves(g knowingLeavers, leavers []model.PlayerID) {
 // Phased-out permanents they own leave with them (702.26k); what phased out indirectly with one of them, and that another player owns, stays phased out (702.26g).
 //
 // A permanent that leaves the battlefield leaves combat too (506.4).
-func Leave(g playerLeaving, leavers []model.PlayerID) {
+//
+// TODO(#478): a leaves-the-battlefield ability of a permanent that stays is read after what follows, not immediately before the leaving (603.10a).
+func Depart(g departing, leavers []model.PlayerID) {
 	if len(leavers) == 0 {
 		return
 	}
@@ -142,7 +168,6 @@ func Leave(g playerLeaving, leavers []model.PlayerID) {
 	g.KnowTogether(owned) // they leave together, each as it was with the others there and the effects that end with them still in force (608.2h)
 	for _, p := range leavers {
 		g.Leave(p)
-		g.Record(model.PlayerLost{Player: p}) // 603.9
 		g.EndEffectsOfLeaving(p)
 	}
 	g.LayersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
@@ -183,7 +208,7 @@ func ownedBy(g collecting, players []model.PlayerID) []model.ObjectID {
 }
 
 // phasedOutControlledBy returns the phased-out permanents that player p, who is leaving the game, still controls once the effects that gave them control ended and what they own
-// left, which [Leave] exiles (800.4a, 702.26n): those that no effect in force gives to another player, so that they phase in under p, the player they entered the battlefield
+// left, which [Depart] exiles (800.4a, 702.26n): those that no effect in force gives to another player, so that they phase in under p, the player they entered the battlefield
 // under, whoever they phased out under. One that a third player's Control Magic, still in force, gave them and that phased out with it isn't theirs ([layers.Layers.PhasedOutController]).
 func phasedOutControlledBy(g phasedControlReading, p model.PlayerID) []model.ObjectID {
 	var ids []model.ObjectID

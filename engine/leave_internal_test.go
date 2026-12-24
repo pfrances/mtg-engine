@@ -8,8 +8,8 @@ import (
 )
 
 // TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt checks 800.4a, 800.4c: the objects a player owns leave the game with them, then the game settles, so the Grizzly Bears
-// player 0's Control Magic took go back to player 1 and aren't exiled as if a player who left still controlled them. The one caller of [leaving.Leave] is inside the state-based actions' bracket,
-// so no act reaches it with none around it, and only a direct call tells whether it is a batch of its own (#121).
+// player 0's Control Magic took go back to player 1 and aren't exiled as if a player who left still controlled them.
+// [leaving.Leave] is called with no bracket around it, to tell that it is a batch of its own (#121).
 func TestRule800_4a_AllOfLeavingIsOneBatchEvenWithNoBracketAroundIt(t *testing.T) {
 	t.Parallel()
 

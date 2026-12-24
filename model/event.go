@@ -114,7 +114,7 @@ type TappedForMana struct {
 }
 
 // PlayerLost is a player having lost the game, or left it any other way than by a draw, which abilities that trigger on a player losing the game trigger on alike (603.9).
-// It happens as the player leaves, with what leaves with them (800.4a).
+// It is recorded in no batch of the game's events: what triggers on it is checked as the player is about to leave (603.10f).
 type PlayerLost struct {
 	Player PlayerID
 }

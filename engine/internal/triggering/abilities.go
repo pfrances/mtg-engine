@@ -255,15 +255,17 @@ func (ta *Abilities) checkTriggering(g checking, source model.ObjectID, t *model
 	}
 }
 
-// CollectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3).
+// CollectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3), read of the game as it is at this call:
+// after the batch of events, or, for players losing the game, before they leave it (603.10f).
 func (ta *Abilities) CollectTriggered(g collecting, events []model.Event) {
 	ta.pending = append(ta.pending, ta.triggered(g, events)...)
 }
 
-// triggered returns the triggered abilities the batch of events that just happened triggers, in the order the events happened, then by source.
+// triggered returns the triggered abilities the events given trigger, which just happened or, for players losing the game, are about to, in the order the events happened, then by source.
 // The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
-// It runs as the batch closes, so each source's controller and abilities, and the state its trigger condition reads, are those of that moment.
+// It runs as the batch closes, or before players leave the game (603.10f), so each source's controller and abilities, and the state its trigger condition reads,
+// are those of that moment.
 func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrigger {
 	if len(events) == 0 {
 		return nil
