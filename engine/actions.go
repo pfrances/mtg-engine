@@ -4,18 +4,15 @@ package engine
 // Nothing is cached: every option, and its cost, is computed again from the game as it is when asked.
 
 import (
-	"errors"
 	"slices"
 
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// ErrNoSuchWay is returned when a player casts a card in a way it can't be cast now: from the zone it is in, for the cost they name (601.2a-b).
-var ErrNoSuchWay = errors.New("the card can't be cast that way")
 
 // ActionKind is what an option has the player do.
 type ActionKind int
@@ -66,35 +63,19 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	effects := rules.EffectsInForce((*rulesPort)(g)) // the one walk of the rules in force the call makes
-	casting, spells, activating := (*castRulesPort)(g), (*spellCastingPort)(g), (*activationPort)(g)
-	shared := g.castRules.castingRulesIn(casting, effects) // the rules in force, which the cards share
+	activating := (*activationPort)(g)
 	activations := g.activation.activationRules(activating, effects, p)
 	allows := func(id model.ObjectID) bool { return activations.allows(activating, id) }
 	affords := paying.AffordingWith((*payingPort)(g), p, allows) // each offer counts on the same mana to be paid (601.2g)
-	// One context for each card, for the lands it may be played as and the spells it may be cast as, which read its characteristics as a spell once (601.3, 116.2a).
-	ids := g.castRules.castable(casting, p)
-	ctxs := make([]castCtx, len(ids))
-	for i, id := range ids {
-		ctxs[i] = castCtx{p: p, id: id, shared: shared}
-	}
+	listing := g.casting.List((*castingPort)(g), p, effects)     // the lands each card may be played as and the spells it may be cast as share what they read of it
 	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.activation.hasLandPlayLeft(activating, effects, p) {
-		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
-			for _, face := range g.castRules.landFaces(casting, &ctxs[i]) {
-				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
-			}
-		}
+		g.casting.Lands((*castingPort)(g), listing, func(id model.ObjectID, face model.Form) {
+			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
+		})
 	}
-	for i, id := range ids {
-		cc := &ctxs[i]
-		candidates, _ := g.spellCasting.canBegin(spells, cc)
-		for _, cand := range candidates {
-			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
-			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, affords),
-			})
-		}
-	}
+	g.casting.Spells((*castingPort)(g), listing, affords, func(o casting.Offer) {
+		actions = append(actions, Action{Kind: ActionKindCast, Object: o.Object, Proposal: o.Proposal, Cost: o.Cost, Payable: o.Payable})
+	})
 	for _, id := range slices.Concat(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p)) {
 		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
 			continue

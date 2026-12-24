@@ -255,6 +255,24 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/replacement$
+        # Casting compiles nothing: it reads compiled costs, asks what the rules in force let a player cast, and builds the proposal and payment of a spell.
+        "casting mechanic":
+          files:
+            - "${base-path}/engine/internal/casting/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/casting$
+            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/payment$
+            - mtg-engine/engine/internal/pricing$
+            - mtg-engine/engine/internal/replacement$
+            - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/spellcast$
         # Combat reads the rules in force and names the choice it has a player make.
         "combat mechanic":
           files:

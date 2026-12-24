@@ -1,23 +1,30 @@
 package engine
 
 import (
-	"errors"
-	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/paying"
-	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
-var ErrCantCastNow = errors.New("can't cast this spell now")
+var ErrCantCastNow = casting.ErrCantCastNow
 
 // ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
-var ErrCantCastLand = errors.New("a land can't be cast")
+var ErrCantCastLand = casting.ErrCantCastLand
+
+// ErrNoPermission is returned when no rule allows the player to cast the card from the zone it is in, as they cast it (601.3):
+// none covers it, or none allows its mana value.
+var ErrNoPermission = casting.ErrNoPermission
+
+// ErrWhichPermission is returned when a player doesn't say which permission they cast a card through, and several allow the way they cast it.
+var ErrWhichPermission = casting.ErrWhichPermission
+
+// ErrNoSuchWay is returned when a player casts a card in a way it can't be cast now: from the zone it is in, for the cost they name (601.2a-b).
+var ErrNoSuchWay = casting.ErrNoSuchWay
 
 // CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-d); its zero value makes none, which is all a spell without modes or targets needs.
 // [Game.CastOptions] lists what can be chosen.
@@ -53,7 +60,7 @@ func (c CastChoices) clone() CastChoices {
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
-		return g.spellCasting.castSpell((*spellCastingPort)(g), p, id, choices.Proposal, choices.Announced, castMode{})
+		return g.casting.Cast((*castingPort)(g), p, id, nil, choices.Proposal, choices.Announced)
 	})
 }
 
@@ -72,23 +79,12 @@ type TotalCost struct {
 // and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return before payment: up to 601.2e,
 // or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices) (TotalCost, error) {
-	if err := g.checkInGame(p); err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
-	}
-	if !g.objects.Exists(id) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refused(spellcast.StagePermission, ErrNoPermission))
-	}
-	cc := newCastCtx(p, id)
 	proposed := choices.clone()
-	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, proposed.Proposal, proposed.Announced) // 601.3, 601.2b-e
+	cost, payable, err := g.casting.Cost((*castingPort)(g), p, id, proposed.Proposal, proposed.Announced)
 	if err != nil {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
+		return TotalCost{}, err
 	}
-	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
-	if !cardtext.LegalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), payment.Refused(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
-	}
-	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, paying.Affording((*payingPort)(g), p))}, nil
+	return TotalCost{Cost: cost, Payable: payable}, nil
 }
 
 // spellAbilityIn returns the spell ability an instant or sorcery with the characteristics has (113.3a), which it follows as it resolves (608.2);

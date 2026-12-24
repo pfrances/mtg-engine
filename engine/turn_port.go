@@ -37,7 +37,7 @@ func (g *turnPort) ForgetPasses()         { g.players.ForgetPasses() }
 func (g *turnPort) ResetLandsPlayed(p model.PlayerID)    { g.players.ResetLandsPlayed(p) }
 func (g *turnPort) TurnBegan(p model.PlayerID, turn int) { g.players.TurnBegan(p, turn) }
 func (g *turnPort) EmptyPools()                          { g.players.EmptyPools() }
-func (g *turnPort) ResetSpellsCast()                     { g.spellCasting.castThisTurn.reset() }
+func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpellsCast() }
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
 	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})

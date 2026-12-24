@@ -23,7 +23,7 @@ func (g *effectsPort) Resolving() bool { return g.stackResolving.resolving }
 
 func (g *effectsPort) Number() int { return g.turn.Number() }
 func (g *effectsPort) CanApply(source model.ObjectID, r model.ScopedRulesMod) bool {
-	return g.castRules.checkCasting((*castRulesPort)(g), source, r)
+	return g.casting.CheckRule((*castingPort)(g), source, r)
 }
 func (g *effectsPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 

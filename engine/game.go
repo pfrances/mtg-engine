@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/eventbatch"
@@ -58,11 +59,10 @@ type Game struct {
 	combat combat.Combat
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
-	// castRules and activation keep nothing: what they change is the objects', the players', the turn's and the zone changes'.
-	castRules  castRules
+	// activation keeps nothing: what it changes is the objects', the players', the turn's and the zone changes'.
 	activation activation
-	// spellCasting keeps the spells cast this turn.
-	spellCasting spellCasting
+	// casting keeps the spells cast this turn.
+	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving stackResolving
 	// effects are the continuous effects resolutions create and the designations.
@@ -206,7 +206,7 @@ func (g *Game) copyTo(c *Game) {
 	c.batch = g.batch.CopyInto(old.batch)
 	c.effects = g.effects.CopyInto(old.effects)
 	c.triggers = g.triggers.CopyInto(old.triggers)
-	c.spellCasting = g.spellCasting.copyInto(old.spellCasting)
+	c.casting = g.casting.CopyInto(old.casting)
 	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)
 	c.pcg, c.rng = old.pcg, old.rng
@@ -217,9 +217,6 @@ func (g *Game) copyTo(c *Game) {
 	*c.pcg = *g.pcg
 	c.driver, c.waiting = g.driver.forCopy(), nil
 }
-
-// refill returns a copy of the slice, in the one given if it is large enough.
-func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 
 func (g *Game) PlayerCount() int             { return int(g.players.Count()) }
 func (g *Game) ActivePlayer() model.PlayerID { return g.turn.Active() }

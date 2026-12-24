@@ -15,7 +15,7 @@ import (
 // The rules have no one word for these: they are its normal characteristics (716.2, 719.2), a half (709.3), both halves fused (709.4d), the alternative
 // characteristics of an Adventure or a prototype (716.2, 719.2), or the back face (712.6). The zero value is the normal ones, which every object has unless
 // something gives it another.
-// The order of declaration is the order a player is offered forms in (castRules.chooseForm, in engine): reordering it changes seeded games.
+// The order of declaration is the order a player is offered forms in (Casting.chooseForm, in engine/internal/casting): reordering it changes seeded games.
 type Form int
 
 const (

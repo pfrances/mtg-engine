@@ -1,25 +1,4 @@
-package engine
-
-// Whether, how and for what a player can cast a card, as one pipeline (see model/castrules.go):
-//
-//  1. permissions ([castRules.permits]): the permission the player casts it through allows it, from the zone it is in, for the cost they chose,
-//     with its mana value (601.3);
-//  2. timing ([timing]): as a sorcery, or any time for an instant or a spell with flash, read off the spell (117.1a, 702.8a),
-//     or as though it had flash, which a rule in force or the optional cost paid allows (601.3b-c);
-//     TODO(#443): a rule in force is read before the modes, targets and X are chosen, where 601.3b considers the choices to come;
-//  3. prohibitions ([forbiddingRules]): none applies (101.2, 601.3), for the values of X the permission allows too ([spellX], 601.3a);
-//  4. cost ([spellCasting.costToCast]): 601.2f in its order, then what applies to the total cost;
-//  5. payment ([spellCasting.payable]): what mana can pay it (609.4b).
-//
-// The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
-// and the turn gives no player priority after it ([turn.Turn.GivePriority]); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
-//
-// A [spellcast.Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
-// the spell is evaluated as that form only, 601.3e), the permission and the optional costs. What they announce beyond it, X among it,
-// is a [spellcast.Announced] (601.2b-d). The engine chooses none of them.
-// [spellCasting.propose] checks the choices once made (601.2e). [spellCasting.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
-// every way, permission and optional cost there is, as there are few, with the values of X it may be cast with.
-// The rules say the mana values they cover as data ([model.Numbers]) and the rest as filters, which don't read X: the engine solves for X (601.3a).
+package casting
 
 import (
 	"errors"
@@ -39,6 +18,12 @@ var (
 	ErrNoPermission = errors.New("no rule allows casting this card from where it is")
 	// ErrWhichPermission is returned when a player doesn't say which permission they cast a card through, and several allow the way they cast it.
 	ErrWhichPermission = errors.New("several permissions allow casting it that way: say which")
+	// ErrNoSuchWay is returned when a player casts a card in a way it can't be cast now: from the zone it is in, for the cost they name (601.2a-b).
+	ErrNoSuchWay = errors.New("the card can't be cast that way")
+	// ErrCantCastNow is returned when a player casts a noninstant spell outside a main phase of their turn or while the stack isn't empty (117.1a).
+	ErrCantCastNow = errors.New("can't cast this spell now")
+	// ErrCantCastLand is returned when a player tries to cast a land card, which is played instead (305.1, 305.9).
+	ErrCantCastLand = errors.New("a land can't be cast")
 )
 
 // refused returns err as a [spellcast.Error] at that stage.
@@ -62,20 +47,18 @@ func prohibitedBy(fs []forbidding) error {
 
 // castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), those that change what a spell costs (601.2f),
 // and those about how its caster may spend mana to pay it (609.4b).
-// [castRules.castingRulesIn] returns the rules of some effects, whichever card they cover: the one collection a call makes for every card it asks about.
-// [castRules.castingRulesFor] returns those of one card: the game's, its own, and those of the first that cover it.
+// [Casting.castingRulesIn] returns the rules of some effects, whichever card they cover: the one collection a call makes for every card it asks about.
+// [Casting.castingRulesFor] returns those of one card: the game's, its own, and those of the first that cover it.
 type castingRules struct {
 	permissions  []rules.Rule[model.CastPermission]
 	prohibitions []rules.Rule[model.CastProhibition]
 	flash        []rules.Rule[model.AsThoughFlash]  // "you may cast ... as though they had flash" (601.3b)
-	lands        []rules.Rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [castRules.landFaces]
+	lands        []rules.Rule[model.LandPermission] // "you may play lands from ..." (116.2a), read by [Casting.landFaces]
 	costs        []rules.Rule[model.SpellCostEffect]
 	totals       []rules.Rule[model.TotalCostEffect]
-	// spends is the rules about how players spend mana (609.4b), which are about players and cover every card: [spellCasting.payable] reads them for the one who casts.
-	// It holds the rules rather than how the player may spend mana, as the collection ([castRules.castingRulesIn]) is for no player.
+	// spends is the rules about how players spend mana (609.4b), which are about players and cover every card: [Casting.payable] reads them for the one who casts.
+	// It holds the rules rather than how the player may spend mana, as the collection ([Casting.castingRulesIn]) is for no player.
 	spends []rules.Rule[model.SpendMana]
-	// game is the view the game's own rules are read through, in the rules of one card ([castRules.castingRulesFor]). It is held here so that they cost no allocation of their own.
-	game view
 }
 
 // castCtx is what a call that casts a card, or lists how it may be cast, reads of the game once for the card and the player who would cast it,
@@ -89,27 +72,19 @@ type castCtx struct {
 	p  model.PlayerID
 	id model.ObjectID
 	in *castingRules // for the card; nil until read
-	// shared is the rules of the effects in force, whichever card they cover: [Game.Actions] collects them once for every card it asks about; nil until read, for a call that asks about one.
+	// shared is the rules of the effects in force, whichever card they cover: [Casting.List] collects them once for every card it lists; nil until read, for a call that asks about one.
 	shared *castingRules
+	// game is the view p reads the game's own rules through, which is the same for every card: [Casting.List] takes it once for every card it lists; nil until read, for a call that asks about one.
+	game   model.View
 	spells []spellAs
-	// forms are the forms the card may be cast in ([castRules.spellForms]), once formsRead reports they were read.
+	// forms are the forms the card may be cast in ([Casting.spellForms]), once formsRead reports they were read.
 	forms     []model.Form
 	formsRead bool
 	// modes and targets are those the player chose (601.2b-c), which the legality check and the total cost read (601.2e-f);
-	// nil before, as for [Game.Actions], which lists what the player may begin to cast (601.3).
+	// nil before, as for [Casting.Spells], which lists what the player may begin to cast (601.3).
 	modes   []int
 	targets []model.Target
-	mode    castMode
-}
-
-// castMode is where in the game a player casts: the one 601.2 sequence is the same in both, but for the two things only having priority gives (117.1).
-// Its zero value is with priority.
-type castMode struct {
-	// duringResolution reports whether an effect has the player cast the spell as a spell or ability resolves (608.2g): they need no priority,
-	// and no timing restriction applies (117.1a). It is the turn that gives no player priority after it ([turn.Turn.GivePriority]).
-	// Every rule that prohibits it and every cost still applies.
-	duringResolution bool
-	// granted is the permission the instruction gives for the one cast, which the spell is cast through and no other (608.2g): nil with priority.
+	// granted is the permission an instruction gives for the one cast, which the spell is cast through and no other (608.2g): nil with priority.
 	granted *rules.Rule[model.CastPermission]
 }
 
@@ -119,11 +94,16 @@ type spellAs struct {
 	c  layers.Characteristics
 }
 
+// duringResolution reports whether an effect has the player cast the spell as a spell or ability resolves (608.2g). The one 601.2 sequence is the same
+// as with priority but for the two things only having priority gives (117.1): the player needs none and no timing restriction applies (117.1a),
+// and it is the turn that gives no player priority after it (turn.Turn.GivePriority). Every rule that prohibits it and every cost still applies.
+func (cc *castCtx) duringResolution() bool { return cc.granted != nil }
+
 func newCastCtx(p model.PlayerID, id model.ObjectID) *castCtx { return &castCtx{p: p, id: id} }
 
-// newCastCtxIn is [newCastCtx] for a spell cast in the mode.
-func newCastCtxIn(p model.PlayerID, id model.ObjectID, mode castMode) *castCtx {
-	return &castCtx{p: p, id: id, mode: mode}
+// newCastCtxIn is [newCastCtx] for a spell cast through the permission granted as another resolves (608.2g), or with priority if it is nil.
+func newCastCtxIn(p model.PlayerID, id model.ObjectID, granted *rules.Rule[model.CastPermission]) *castCtx {
+	return &castCtx{p: p, id: id, granted: granted}
 }
 
 // addHeldRules appends to the rules about casting the rules the game or a card holds itself, which cover whatever card they are asked about: each field by itself, with the place of each in it.
@@ -180,9 +160,12 @@ func ruleValues[T any](rs []rules.Rule[T]) []T {
 	return values
 }
 
+// commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
+const commanderTax = 2
+
 // gameRules are the permissions the rules of the game give at all times: casting a card from one's hand (601.3), one's commander from the command zone,
 // with the commander tax (903.8). Those that follow a card's resolution, a warped card's (702.185a) or an Adventure's (716.3d), are effects that resolution creates.
-// They are the same in every game, and only read: each card's rules in force start from them ([castRules.castingRulesFor]).
+// They are the same in every game, and only read: each card's rules in force start from them ([Casting.castingRulesFor]).
 var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rules of the game
 	PlayLands: []model.LandPermission{{From: model.ZoneHand, Lands: model.AnyCard}},
 	Permissions: []model.CastPermission{
@@ -192,12 +175,12 @@ var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rul
 }
 
 // candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [spellcast.Proposal], with the rule of its permission
-// and the alternative cost its way names, and X, which is set once a candidate matches the choices; xs is, once [spellCasting.canBegin] checked it, the values of X it may be cast with.
+// and the alternative cost its way names, and X, which is set once a candidate matches the choices; xs is, once [Casting.canBegin] checked it, the values of X it may be cast with.
 type candidate struct {
 	spellcast.Proposal
 
 	id         model.ObjectID
-	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
+	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([Casting.castingRulesFor]), valid for the call that read them
 	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x          int
 	xs         pricing.XValues
@@ -298,7 +281,7 @@ type candidateCheck struct {
 	withX   bool // its cost has X
 }
 
-// chosen returns what [spellCasting.checkChosen] does of the check: the error, or every rule that forbids the value of X chosen (601.2e), or that value.
+// chosen returns what [Casting.checkChosen] does of the check: the error, or every rule that forbids the value of X chosen (601.2e), or that value.
 func (k candidateCheck) chosen(err error) (pricing.XValues, error) {
 	if err != nil {
 		return pricing.XValues{}, err
@@ -336,7 +319,7 @@ func xIsZero(cand candidate, c model.Casting) bool {
 }
 
 // orNoPermission returns the refusal of the stage furthest along, err, or, if no stage refused the spell, that no permission allows it (601.3):
-// built only once the spell is refused, as [Game.Actions] asks about every card and drops why one can't be cast.
+// built only once the spell is refused, as [Casting.Spells] asks about every card and drops why one can't be cast.
 func orNoPermission(err error) error {
 	if err != nil {
 		return err

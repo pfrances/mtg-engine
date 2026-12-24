@@ -18,6 +18,11 @@ import (
 // The mechanic keeps nothing: what it changes is the objects', the players', the turn's and the zone changes'.
 // It asks the game for each thing that is another's, through the interfaces below.
 
+// ruleViews is what collecting the rules in force of one kind asks (613.11).
+type ruleViews interface {
+	View(source model.ObjectID, you model.PlayerID) model.View
+}
+
 // activationLazyReading is what reading an object as a scope sees it, once per object, asks (602.5, 602.2b).
 type activationLazyReading interface {
 	Lazy(id model.ObjectID) rules.LazyObject
@@ -25,7 +30,7 @@ type activationLazyReading interface {
 
 // activationRuleBuilding is what collecting the rules in force about activating abilities from effects asks (602.5, 602.2b, 609.4b).
 type activationRuleBuilding interface {
-	castViews
+	ruleViews
 	Active() model.PlayerID
 }
 
@@ -94,7 +99,7 @@ type landFaceChecking interface {
 
 // landCounting is what comparing the number of lands a player can play this turn with the number they have played asks (305.2a).
 type landCounting interface {
-	castViews
+	ruleViews
 	LandsPlayed(p model.PlayerID) int
 }
 
