@@ -68,7 +68,7 @@ func (l *Layers) applyCounters(g board, table []Row) {
 }
 
 // layeredEffects returns the effects that apply to the table that come from no ability, in timestamp order (613.7): those of resolutions, and each row's own that its state
-// generates, what its cast made it (702.103b), what it copies (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Layers.addStatics]).
+// generates, what its cast made it (702.103b), what it entered as a copy of (707.5), and its keyword counters (613.1f). Those of static abilities are added once layer 1 has applied ([Layers.addStatics]).
 func (l *Layers) layeredEffects(g interface {
 	board
 	resolutions
@@ -93,7 +93,8 @@ func (l *Layers) layeredEffects(g interface {
 		}
 		if r.State.CopiedFace != nil {
 			p := cardtext.NewParts(cardtext.CopyOf{Values: r.State.CopiedFace}) // 613.2a, 707.5
-			effects = append(effects, becoming(&p, o.Timestamp, i, len(table)))
+			// Before any a resolution creates, whatever timestamp the permanent takes as it becomes attached or transforms (613.7e, 613.7g).
+			effects = append(effects, becoming(&p, 0, i, len(table)))
 		}
 		effects = append(effects, keywordCounterEffects(o.KeywordStamps, i, len(table))...)
 	}

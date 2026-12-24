@@ -38,10 +38,11 @@ type Replacing interface {
 	View
 	// MayPayLife has the player pay n life if they choose to, and reports whether they do, as [Ctx.MayPayLife] does: they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
-	// MayChoosePermanent has the player choose one of the permanents that match, or none; ok is false if they choose none, or there is none.
-	// The filter is read for the player who chooses, its "you": "a creature you control" is one of theirs, whoever controls the effect.
-	// They are those on the battlefield before the event: a choice made as a permanent enters is made before it enters (614.12a), so not among those entering with it.
-	MayChoosePermanent(p PlayerID, purpose Purpose, f ObjectFilter) (chosen ObjectID, ok bool)
+	// MayChooseObject has the player choose one of the objects among those the [Matching] is about, or none; ok is false if they choose none, or there is none.
+	// It is about the permanents, the cards in graveyards or both, as its zones say. Its filter is read for the player who chooses, its "you": "a creature you control"
+	// is one of theirs, whoever controls the effect. They are those that were there before the event: a choice made as a permanent enters is made before it enters
+	// (614.12a), so not among those entering with it.
+	MayChooseObject(p PlayerID, purpose Purpose, among Matching) (chosen ObjectID, ok bool)
 	// MayReveal has the player reveal a card of their hand that matches, if they choose to (701.20a), and reports whether they do; they are asked nothing if none matches.
 	MayReveal(p PlayerID, f ObjectFilter) bool
 }
@@ -218,10 +219,10 @@ func preventAll(_ Replacing, d ProposedDamage) ProposedDamage {
 // EntersAsCopy is the copy effect a permanent enters the battlefield with (614.1c, 707.5), as an "enters as a copy" replacement effect has made it:
 // "You may have [this] enter as a copy of a creature you control, except ...".
 type EntersAsCopy struct {
-	// Of is the permanent it copies, chosen among those on the battlefield.
+	// Of is the permanent, or the card in a graveyard, it copies.
 	Of ObjectID
 	// Except is the exception to the copying process (707.9), which modifies the copiable values the copy acquires (707.9b), as a name, or adds an ability to them (707.9a).
-	// It changes the values it is given, a copy of the copied permanent's: it must clone what it adds to. nil for none.
+	// It changes the values it is given, a copy of those of what it copies: it must clone what it adds to. nil for none.
 	Except func(v *CopiableValues)
 }
 
@@ -229,12 +230,23 @@ type EntersAsCopy struct {
 // as it applies, before it enters (614.12a), the player it would enter under the control of may choose a permanent on the battlefield that matches of,
 // and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12).
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
+	return mayEnterAsCopy(text, Matching{Filter: of}, except)
+}
+
+// MayEnterAsCopyOfCard returns "You may have [this permanent] enter as a copy of [a card] in a graveyard, except ..." (614.1c, 707.5):
+// [MayEnterAsCopy] for the cards of every graveyard that match of.
+func MayEnterAsCopyOfCard(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
+	return mayEnterAsCopy(text, Matching{Zones: NewZoneSet(ZoneGraveyard), Filter: of}, except)
+}
+
+// mayEnterAsCopy returns "You may have [this permanent] enter as a copy of [one of among], except ...".
+func mayEnterAsCopy(text string, among Matching, except func(v *CopiableValues)) Static {
 	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
-			if id, ok := r.MayChoosePermanent(m.Controller, Purpose{Action: ActionCopy}, of); ok {
+			if id, ok := r.MayChooseObject(m.Controller, Purpose{Action: ActionCopy}, among); ok {
 				m.AsCopy = &EntersAsCopy{Of: id, Except: except}
 			}
 			return m

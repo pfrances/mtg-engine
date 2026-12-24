@@ -42,6 +42,8 @@ type View interface {
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
+	// DiedThisTurn reports whether the card in a graveyard was put there from the battlefield this turn (700.4, 400.7).
+	DiedThisTurn(card ObjectID) bool
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
@@ -231,6 +233,14 @@ type Ctx interface {
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
+	// CreateTokenCopies has each of the players, or you if none is named, create a token that's a copy of the object (707.2, 111.3), all at once, and returns those
+	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
+	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
+	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
+	// BecomeCopy has the permanent become a copy of the object until the point (707.4, 613.2a), with the copiable values [Ctx.CreateTokenCopies] would give a token
+	// copy of it, fixed now (707.2b). It stays the same permanent: nothing enters or leaves, and what else applies to it still does. One that isn't on the battlefield
+	// becomes nothing.
+	BecomeCopy(until Duration, permanent, of ObjectID, except func(v *CopiableValues))
 	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
 	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
 	ReselectAttack(creature ObjectID)

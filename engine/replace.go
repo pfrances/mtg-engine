@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -31,12 +32,23 @@ func (a *applying) MayPayLife(p model.PlayerID, n int) bool {
 	return paying.MayPayLife((*payingPort)(a.g), p, n, a.affected)
 }
 
-func (a *applying) MayChoosePermanent(p model.PlayerID, purpose model.Purpose, f model.ObjectFilter) (chosen model.ObjectID, ok bool) {
+func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m model.Matching) (chosen model.ObjectID, ok bool) {
 	var among []model.ObjectID
 	chooser := a.g.viewValue(a.source, p)
-	for _, id := range replacement.BeforeEvent((*replacementPort)(a.g)).Battlefield { // 614.12a: what is already there, not what enters with it
-		if a.g.objects.Permanent(id) != nil && chooser.matches(&f, id) {
-			among = append(among, id)
+	before := replacement.BeforeEvent((*replacementPort)(a.g)) // 614.12a: what is already there, not what enters with it
+	zones := cardtext.ZonesOf(m)
+	if zones.Has(model.ZoneBattlefield) {
+		for _, id := range before.Battlefield {
+			if a.g.objects.Permanent(id) != nil && chooser.matches(&m.Filter, id) {
+				among = append(among, id)
+			}
+		}
+	}
+	if zones.Has(model.ZoneGraveyard) {
+		for _, id := range before.Graveyards {
+			if chooser.matches(&m.Filter, id) {
+				among = append(among, id)
+			}
 		}
 	}
 	if len(among) == 0 {

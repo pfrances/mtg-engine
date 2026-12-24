@@ -119,6 +119,14 @@ func Compile(card *model.OracleCard) *Entry {
 	return e
 }
 
+// CompileCopy returns the entry of a token created as a copy, whose copiable values are those given (707.2, 111.3).
+// TODO(#125, 707.8a): a copy of a transforming double-faced permanent or card is a token with both faces; it has the face copied only.
+func CompileCopy(v model.CopiableValues) *Entry {
+	e := &Entry{Layout: model.LayoutNormal}
+	e.Face.build(v, v.UsualZones())
+	return e
+}
+
 // CompileEmblem returns the entry of the emblem, whose abilities function in the command zone (114.4, 113.6p). It doesn't check the emblem: [model.Emblem.Check] does.
 func CompileEmblem(emblem model.Emblem) *Entry {
 	e := &Entry{Layout: model.LayoutNormal}

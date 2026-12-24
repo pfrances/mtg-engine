@@ -257,6 +257,17 @@ func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID,
 	if these, ok := scope.(model.TheseObjects); ok {
 		scope = slices.Clone(these) // the card's slice isn't ours to share
 	}
+	ce.start(g, e, scope)
+}
+
+// Copy creates the copy effect that has the permanents become copies with the values, until the point (707.4, 613.2a): the values are fixed as it is created (707.2b, 611.2d).
+func (ce *Effects) Copy(g creation, source model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face, permanents ...model.ObjectID) {
+	e := effect{Source: source, You: you, Parts: cardtext.NewParts(cardtext.CopyOf{Values: values}), until: durationOf(you, g.Number(), until)}
+	ce.start(g, e, model.TheseObjects(permanents))
+}
+
+// start begins the effect, unless its duration has already ended: one "for as long as" something that isn't so as it is created begins later, if its creation was in a resolution (611.2b, 608.2c).
+func (ce *Effects) start(g creation, e effect, scope model.Scope) {
 	if e.until.asLongAs != nil && !e.holds(g, g.BattlefieldLayers()) {
 		if g.Resolving() {
 			e.Timestamp = g.Tick() // as it is created, not as it begins (613.7b)

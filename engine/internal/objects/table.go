@@ -99,6 +99,19 @@ func (t *Table) Entry(id model.ObjectID) *cardtext.Entry { return t.cards[t.byID
 // only its methods modify it, and the shuffle of a library.
 func (t *Table) Battlefield() []model.ObjectID { return t.battlefield }
 
+// BattlefieldAndGraveyards returns a copy of the battlefield followed by the cards of each player's graveyard, and how many of them are permanents.
+func (t *Table) BattlefieldAndGraveyards() (ids []model.ObjectID, onBattlefield int) {
+	n := len(t.battlefield)
+	for p := range t.byOwner {
+		n += len(t.byOwner[p].graveyard)
+	}
+	ids = append(make([]model.ObjectID, 0, n), t.battlefield...)
+	for p := range t.byOwner {
+		ids = append(ids, t.byOwner[p].graveyard...)
+	}
+	return ids, len(t.battlefield)
+}
+
 // PhasedOut returns the phased-out permanents (702.26b), in the order they phased out.
 func (t *Table) PhasedOut() []model.ObjectID { return t.phasedOut }
 
@@ -144,7 +157,7 @@ func (t *Table) Add(n Spec) model.ObjectID {
 	t.byID = append(t.byID, Object{
 		ObjectState: n.ObjectState, Entry: t.cards[n.Card].entry, IsAbility: n.Ability != nil, Source: n.Source, Timestamp: n.Timestamp,
 		cast: n.Cast, card: n.Card, ability: n.Ability, tapped: n.Tapped, controlledSinceTurn: n.EnteredTurn, sourceTurnedOver: n.SourceTurnedOver,
-		enteredTurn: n.EnteredTurn,
+		enteredTurn: n.EnteredTurn, died: n.Died,
 	})
 	if n.CopiedFace != nil {
 		t.noteTriggers(&t.cards[n.Card], n.CopiedFace)
@@ -157,6 +170,11 @@ func (t *Table) Add(n Spec) model.ObjectID {
 		t.emblems = append(t.emblems, id)
 	}
 	return id
+}
+
+// NoteCopy notes the triggered abilities of the face the permanent is becoming a copy of, which its card has from then on (707.4).
+func (t *Table) NoteCopy(id model.ObjectID, f *cardtext.Face) {
+	t.noteTriggers(&t.cards[t.byID[id].card], f)
 }
 
 // noteTriggers notes where the triggered abilities of the face function (113.6), and what they can trigger on, for the card that may have it up, or be a copy of it (707.5).
@@ -424,6 +442,11 @@ func (t *Table) SetEnteredBeforeTheGame(id model.ObjectID) { t.byID[id].enteredT
 
 // EnteredIn reports whether the object entered its zone during the turn of the number.
 func (t *Table) EnteredIn(id model.ObjectID, turn int) bool { return t.byID[id].enteredTurn == turn }
+
+// DiedIn reports whether the object was put into its graveyard from the battlefield during the turn of the number (700.4).
+func (t *Table) DiedIn(id model.ObjectID, turn int) bool {
+	return t.byID[id].died && t.EnteredIn(id, turn)
+}
 
 // ClearDeathtouched forgets that a source with deathtouch has dealt the permanent damage: only damage since a check of state-based actions counts at the next one (704.5h).
 func (t *Table) ClearDeathtouched(id model.ObjectID) { t.byID[id].deathtouched = false }

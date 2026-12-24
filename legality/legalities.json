@@ -1489,6 +1489,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ezri Dax, Newly Joined": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ezuri, Stalker of Spheres": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1659,6 +1669,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fractured Identity": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Frost Breath": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1773,6 +1793,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Giant Space Amoeba": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -2320,6 +2350,16 @@
 		"vintage": "legal"
 	},
 	"Julian Bashir, Frontier Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Jurati, Cordial Queen": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3409,6 +3449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Reg Barclay, Fidgety Fantasist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reject Imperfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3609,6 +3659,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Scute Swarm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sea of Clouds": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3755,6 +3815,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Shore Leave Planet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4955,6 +5025,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Voq, Torchbearer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

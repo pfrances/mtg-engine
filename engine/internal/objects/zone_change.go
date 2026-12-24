@@ -16,6 +16,7 @@ type Spec struct {
 	Ability OnStack
 	Source  model.ObjectID
 	Tapped  bool // it enters the battlefield tapped (110.5b)
+	Died    bool // it is put into a graveyard from the battlefield (700.4)
 	// EnteredTurn is the turn it comes under its controller's control (302.6), also the one it enters its zone (400.7), and SourceTurnedOver the number of times the source of an ability had transformed then (701.27g),
 	// which [Table.SetSourceTurnedOver] replaces for a delayed or reflexive triggered ability.
 	EnteredTurn, SourceTurnedOver int

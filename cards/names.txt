@@ -147,6 +147,7 @@ Exploration
 Explore
 Exsanguinate
 Extraction Integrant
+Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
 Far // Away
@@ -164,6 +165,7 @@ Foreboding Ruins
 Forest
 Forsaken Monument
 Fortified Village
+Fractured Identity
 Frost Breath
 Frost Titan
 Frostboil Snarl
@@ -176,6 +178,7 @@ Galerider Sliver
 Galvanizing Tenor
 Garruk's Horde
 Ghostly Prison
+Giant Space Amoeba
 Giant Spider
 Gigastorm Titan
 Glacial Fortress
@@ -231,6 +234,7 @@ Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
+Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Karador, Ghost Chieftain
@@ -339,6 +343,7 @@ Rain-Slicked Copse
 Raised by Giants
 Rampant Growth
 Reconstructed Thopter
+Reg Barclay, Fidgety Fantasist
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
@@ -359,6 +364,7 @@ Satyr Wayfinder
 Scattered Groves
 Scorched Geyser
 Scorching Dragonfire
+Scute Swarm
 Sea of Clouds
 Seaside Citadel
 Seat of the Synod
@@ -374,6 +380,7 @@ Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shineshadow Snarl
+Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
 Silence
@@ -494,6 +501,7 @@ Vindicate
 Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid
+Voq, Torchbearer
 Vorinclex, Monstrous Raider
 Vraska's Fall
 Vraska, Betrayal's Sting

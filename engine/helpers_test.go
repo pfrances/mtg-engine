@@ -673,3 +673,13 @@ func proliferatingEverything() engine.Chooser {
 		return all
 	}}
 }
+
+// mustCastFree has player 0 cast a new card of the definition, which costs nothing, and resolves it.
+func mustCastFree(t *testing.T, g *engine.Game, card *model.OracleCard) {
+	t.Helper()
+
+	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, card), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+}

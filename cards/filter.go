@@ -20,10 +20,13 @@ func land() model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
-// artifactCreatureYouControl is "artifact creature you control": a creature that is an artifact too.
-func artifactCreatureYouControl() model.ObjectFilter {
-	return where(creatureYouControl(), func(_ model.View, o model.Object) bool { return o.Types.Has(model.CardTypeArtifact) })
+// artifactCreature is "artifact creature": a creature that is an artifact too.
+func artifactCreature() model.ObjectFilter {
+	return where(creature(), func(_ model.View, o model.Object) bool { return o.Types.Has(model.CardTypeArtifact) })
 }
+
+// artifactCreatureYouControl is "artifact creature you control".
+func artifactCreatureYouControl() model.ObjectFilter { return youControl(artifactCreature()) }
 
 // commanderYouControl is "a commander you control" (903.3).
 func commanderYouControl() model.ObjectFilter {
