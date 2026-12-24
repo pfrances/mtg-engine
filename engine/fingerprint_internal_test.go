@@ -47,7 +47,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.Entry":             "Face -Forms -Layout",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
-	"model.ManaAbility":          "-Cost Kind Mana Damage",
+	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
 	"model.Static":               "Effect Zones CharacteristicDefining",
 	"model.Continuous":           "Objects Mods Rules -Replacements",

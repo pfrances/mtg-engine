@@ -26,9 +26,10 @@ type commanderIdentityReading interface {
 	CardCopiable(c model.CardID) model.CopiableValues
 }
 
-// manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 903.4, 106.7).
+// manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 608.2h, 903.4, 106.7).
 type manaAddedReading interface {
 	commanderIdentityReading
+	View(source model.ObjectID, you model.PlayerID) model.View
 	Battlefield() []model.ObjectID
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
@@ -138,7 +139,7 @@ func TapForMana(g manaTapping, p model.PlayerID, id model.ObjectID, choice ManaC
 	if err != nil {
 		return err
 	}
-	added, err := manaAdded(g, p, ability, choice)
+	added, err := manaAdded(g, p, id, ability, choice)
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, err)
 	}
@@ -154,7 +155,7 @@ func ActivateChoosing(g manaTapping, p model.PlayerID, id model.ObjectID, index 
 	}
 	activateWithPriority(g, p, id, ability, func() model.Mana {
 		// One of the colors offered, or none offered: the ability then adds no mana, and manaAdded's refusal of no color is not one (903.4f, 106.5).
-		added, _ := manaAdded(g, p, ability, ManaChoice{Ability: index, Color: chooseColor(g, p, id, ability)})
+		added, _ := manaAdded(g, p, id, ability, ManaChoice{Ability: index, Color: chooseColor(g, p, id, ability)})
 		return added
 	})
 	return nil
@@ -169,7 +170,7 @@ type colorChoosing interface {
 // chooseColor has player p choose the color the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
 func chooseColor(g colorChoosing, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) model.Color {
 	var options []choosing.Option
-	for _, way := range appendWays(nil, g, p, ability, 0) {
+	for _, way := range appendWays(nil, g, p, id, ability, 0) {
 		if way.mana != (model.Mana{}) { // none without a commander or with a colorless identity (903.4f)
 			options = append(options, choosing.Option{Kind: choosing.OptionKindColor, Color: way.color})
 		}
@@ -398,7 +399,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		}
 		o := chosen[0]
 		ability := manaAt(g.Characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
-		added, _ := manaAdded(g, p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
+		added, _ := manaAdded(g, p, o.Object, ability, ManaChoice{Ability: o.Number, Color: o.Color})
 		activateManaAbility(g, p, o.Object, func() model.Mana { return added }, ability)
 		tapped = append(tapped, o.Object)
 		reversible = reversible && !irreversible(ability)
@@ -475,7 +476,7 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 			if !ok || !withoutPriority && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
-			options = appendWays(options, g, p, a, i)
+			options = appendWays(options, g, p, id, a, i)
 		}
 		if len(options) > 0 {
 			sources = append(sources, manaSource{id: id, options: options})
@@ -486,9 +487,9 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 
 // appendWays appends the ways player p can activate the mana ability of the index: one for each color it lets them choose, with the mana it then adds (605.3b),
 // and one for an ability that makes no choice.
-func appendWays(ways []manaOption, g manaAddedReading, p model.PlayerID, a *cardtext.ManaDef, index int) []manaOption {
+func appendWays(ways []manaOption, g manaAddedReading, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
 	for color := model.Color(0); color <= model.ColorColorless; color++ {
-		added, err := manaAdded(g, p, a, ManaChoice{Ability: index, Color: color})
+		added, err := manaAdded(g, p, id, a, ManaChoice{Ability: index, Color: color})
 		if err != nil {
 			continue
 		}
@@ -515,8 +516,29 @@ func CheckTap(g tapChecking, id model.ObjectID) error {
 	return nil
 }
 
-// manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func manaAdded(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+// manaAdded returns the mana the ability of the permanent adds for player p with the choice they made, or why the choice is illegal.
+func manaAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+	mana, err := manaOfKind(g, p, ability, choice)
+	if err != nil {
+		return model.Mana{}, err
+	}
+	times := timesAdded(g, p, id, ability)
+	for color := range mana {
+		mana[color] *= times
+	}
+	return mana, nil
+}
+
+// timesAdded returns how many times the ability of the permanent player p controls adds what its kind says, as it would resolve now (608.2h).
+func timesAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) int {
+	if ability.Amount == nil {
+		return 1
+	}
+	return max(ability.Amount(g.View(id, p)), 0) // 107.1b
+}
+
+// manaOfKind returns the mana the ability's kind adds once for player p with the choice they made, or why the choice is illegal.
+func manaOfKind(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
 	switch ability.Kind {
 	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
@@ -568,7 +590,7 @@ func colorsOpponentsLandsCouldProduce(g manaAddedReading, p model.PlayerID) colo
 func colorsCouldProduce(g manaAddedReading, id model.ObjectID) (colors colorSet, atOpponents bool) {
 	for _, ab := range g.Characteristics(id).Abilities {
 		a, ok := ab.Def.(*cardtext.ManaDef)
-		if !ok {
+		if !ok || timesAdded(g, g.Controller(id), id, a) == 0 { // 106.7: it would produce no mana
 			continue
 		}
 		switch a.Kind {

@@ -46,3 +46,52 @@ func TestRule106_7_ColorsAnOpponentsLandCouldProduceThroughALandThatLooksBack(t 
 		})
 	}
 }
+
+// TestRule106_7_ALandThatWouldAddNoManaCouldProduceNone checks 106.7, 107.1b: a land that adds mana for each charge counter on it could produce no color while it has none,
+// so an opponent's Exotic Orchard adds no mana.
+func TestRule106_7_ALandThatWouldAddNoManaCouldProduceNone(t *testing.T) {
+	t.Parallel()
+
+	def := model.Permanent(model.CopiableValues{
+		Name: "Test Cistern", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{model.ManaAbility{
+			Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor,
+			Amount: func(v model.View) int { return v.Object(v.Source()).Counters.Of(model.CounterKindCharge) },
+		}},
+	})
+	g := mustNewGameInMainPhase(t)
+	if _, err := g.PlayLand(0, engine.PutCardInHand(g, 0, def)); err != nil {
+		t.Fatalf("PlayLand(0, Test Cistern) returned unexpected error: %v", err)
+	}
+	orchard := engine.PutOntoBattlefield(g, 1, "Exotic Orchard")
+	g.PassPriority()
+
+	if err := g.TapForMana(1, orchard, engine.ManaChoice{Color: model.ColorBlack}); err != nil {
+		t.Fatalf("TapForMana(1, Exotic Orchard, {Color: %v}) returned unexpected error: %v", model.ColorBlack, err)
+	}
+	if got := g.ManaInPool(1, model.ColorBlack); got != 0 {
+		t.Errorf("ManaInPool(1, %v) = %d, want 0", model.ColorBlack, got)
+	}
+}
+
+// TestRule107_1b_AManaAbilityWhoseAmountIsBelowZeroAddsNoMana checks 107.1b: an ability that would add a negative number of mana adds none.
+func TestRule107_1b_AManaAbilityWhoseAmountIsBelowZeroAddsNoMana(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	sink := engine.PutCardOntoBattlefield(g, 0, model.Permanent(model.CopiableValues{
+		Name: "Test Sink", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{model.ManaAbility{
+			Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 1},
+			Amount: func(model.View) int { return -1 },
+		}},
+	}))
+
+	if err := g.TapForMana(0, sink, engine.ManaChoice{}); err != nil {
+		t.Fatalf("TapForMana(0, Test Sink) returned unexpected error: %v", err)
+	}
+
+	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
+		t.Errorf("ManaInPool(0, Colorless) = %d, want 0", got)
+	}
+}

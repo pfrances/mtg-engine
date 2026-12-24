@@ -22,6 +22,7 @@ func generatedNames() []string {
 		"Ardenvale Tactician",
 		"Arrogant Wurm",
 		"Assassin's Trophy",
+		"Astral Cornucopia",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
 		"Austere Command",
@@ -78,6 +79,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Command Chair",
 		"Command Subadjunct",
 		"Command Tower",
 		"Commander Spock",
@@ -382,6 +384,7 @@ func generatedNames() []string {
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
+		"The Beacon of Kahless",
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
@@ -546,6 +549,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle."}, true
+	case "Astral Cornucopia":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Astral Cornucopia",
+			ManaCost: model.ManaCost{X: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters with X charge counters on it.\n{T}: Choose a color. Add one mana of that color for each charge counter on this artifact."}, true
 	case "Atraxa, Praetors' Voice":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Atraxa, Praetors' Voice",
@@ -986,6 +995,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Command Chair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Command Chair",
+			ManaCost: model.ManaCost{Generic: 6},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{T}: Add three mana of any one color.\n{T}: Add X mana of any one color, where X is the greatest mana value among commanders you control."}, true
 	case "Command Subadjunct":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Command Subadjunct",
@@ -3322,6 +3337,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "First strike\nNoncreature spells cost {1} more to cast."}, true
+	case "The Beacon of Kahless":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Beacon of Kahless",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add one mana of any color.\nBattlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn."}, true
 	case "The Borg Queen":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Borg Queen",
@@ -3841,6 +3863,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
 		}, true
+	case "Astral Cornucopia":
+		return printed{
+			Name: "Astral Cornucopia", Layout: "normal",
+			Faces: []string{"Astral Cornucopia"},
+		}, true
 	case "Atraxa, Praetors' Voice":
 		return printed{
 			Name: "Atraxa, Praetors' Voice", Layout: "normal",
@@ -4248,6 +4275,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Colossus Hammer"},
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Command Chair":
+		return printed{
+			Name: "Command Chair", Layout: "normal",
+			Faces:     []string{"Command Chair"},
+			ManaValue: 6,
 		}, true
 	case "Command Subadjunct":
 		return printed{
@@ -6441,6 +6474,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "The Beacon of Kahless":
+		return printed{
+			Name: "The Beacon of Kahless", Layout: "normal",
+			Faces:         []string{"The Beacon of Kahless"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Battlefront"},
 		}, true
 	case "The Borg Queen":
 		return printed{

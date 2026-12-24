@@ -12,6 +12,7 @@ Archmage's Charm
 Ardenvale Tactician
 Arrogant Wurm
 Assassin's Trophy
+Astral Cornucopia
 Atraxa, Praetors' Voice
 Aura Graft
 Austere Command
@@ -68,6 +69,7 @@ Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Chair
 Command Subadjunct
 Command Tower
 Commander Spock
@@ -372,6 +374,7 @@ Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
+The Beacon of Kahless
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor

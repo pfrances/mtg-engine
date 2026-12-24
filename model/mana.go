@@ -153,6 +153,9 @@ type ManaAbility struct {
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
 	Damage int  // the damage it deals to its controller as it adds the mana
+	// Amount returns how many times it adds what its kind says, as it resolves (608.2h): "for each charge counter on [this permanent]", or "X mana of any one color".
+	// Nil is once, and 0 or less adds nothing (107.1b).
+	Amount func(View) int
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.

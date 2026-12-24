@@ -56,7 +56,7 @@ func (g *replacementPort) View(source model.ObjectID, you model.PlayerID, enteri
 }
 
 func (g *replacementPort) Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing {
-	return &applying{g: (*Game)(g), source: source, you: you, asIf: entering, affected: affected}
+	return newApplying((*Game)(g), source, you, affected, entering)
 }
 
 func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }

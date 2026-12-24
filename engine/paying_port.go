@@ -45,6 +45,9 @@ func (g *payingPort) RecomputesTapping() bool                     { return (*Gam
 func (g *payingPort) Controls(p model.PlayerID, id model.ObjectID) bool {
 	return g.permanents.Controls((*permanentsPort)(g), p, id)
 }
+func (g *payingPort) View(source model.ObjectID, you model.PlayerID) model.View {
+	return (*Game)(g).view(source, you)
+}
 func (g *payingPort) Commanders(p model.PlayerID) []model.CardID { return (*Game)(g).Commanders(p) }
 func (g *payingPort) Matcher(source model.ObjectID, you model.PlayerID) func(*model.ObjectFilter, model.ObjectID) bool {
 	return (*Game)(g).view(source, you).matches

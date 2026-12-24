@@ -34,8 +34,8 @@ func TestRule605_1a_AddsManaTapsForTheManaItSays(t *testing.T) {
 	t.Parallel()
 
 	mana := model.Mana{model.ColorColorless: 5} // Chromatic Orrery
-	want := model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: mana}
-	if got := model.AddsMana(mana); got != want {
-		t.Errorf("AddsMana() = %+v, want %+v", got, want)
+	got := model.AddsMana(mana)
+	if got.Cost != (model.Cost{Tap: true}) || got.Kind != model.ManaAbilityKindFixed || got.Mana != mana || got.Amount != nil {
+		t.Errorf("AddsMana() = %+v, want {T}: Add %v, once", got, mana)
 	}
 }
