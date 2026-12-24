@@ -189,6 +189,12 @@ func BecomesUntapped(o Objects) TriggerCondition[List[Untapped]] {
 	}, o)
 }
 
+// DuringStep is the condition as it happens during [step], whoever's turn it is: "enters during the declare attackers step". It reads the step under way, where
+// [During] reads what an untapping records, as it also asks whose turn it was.
+func DuringStep[T any](step Step, condition TriggerCondition[T]) TriggerCondition[T] {
+	return condition.seeingOnly(func(v View, _ Event) bool { return v.Step() == step })
+}
+
 // During is the condition as it happens during [whose] [step]: "becomes untapped during your untap step".
 func During(whose Players, step Step, condition TriggerCondition[List[Untapped]]) TriggerCondition[List[Untapped]] {
 	return condition.seeingOnly(func(v View, e Event) bool {

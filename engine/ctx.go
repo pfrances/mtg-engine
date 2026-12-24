@@ -115,6 +115,13 @@ func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }
 
+func (v *view) Step() model.Step {
+	if v.over {
+		return 0
+	}
+	return v.g.turn.Step()
+}
+
 func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }
@@ -387,6 +394,12 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	r.putAttacking(how, created)
 	r.g.batch.End((*batchPort)(r.g))
 	return created
+}
+
+func (r *resolution) ReselectAttack(creature model.ObjectID) {
+	if !r.over {
+		r.g.combat.Reselect((*combatPort)(r.g), r.you, creature)
+	}
 }
 
 func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {

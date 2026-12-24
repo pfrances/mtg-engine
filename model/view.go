@@ -34,6 +34,8 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
+	// Step returns the step the turn is in (500.1).
+	Step() Step
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
@@ -229,6 +231,9 @@ type Ctx interface {
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
+	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
+	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
+	ReselectAttack(creature ObjectID)
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)

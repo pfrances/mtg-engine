@@ -186,6 +186,7 @@ func All() []*model.OracleCard {
 		romAndLeetaUnlikelyPair(),
 		riteOfAscension(),
 		ussStargazerHereAndThere(),
+		tuvokChiefTacticalOfficer(),
 		ambassadorKEhleyr(),
 		theBorgQueen(),
 		commanderSpock(),

@@ -451,6 +451,7 @@ func generatedNames() []string {
 		"True Believer",
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
+		"Tuvok, Chief Tactical Officer",
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
@@ -3876,6 +3877,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."}, true
+	case "Tuvok, Chief Tactical Officer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tuvok, Chief Tactical Officer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Vulcan", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Flash\nWhen Tuvok enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that creature is attacking. (A creature can't attack its controller.)"}, true
 	case "Twinflame Tyrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Twinflame Tyrant",
@@ -7349,6 +7360,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Turn to Frog"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Tuvok, Chief Tactical Officer":
+		return printed{
+			Name: "Tuvok, Chief Tactical Officer", Layout: "normal",
+			Faces:         []string{"Tuvok, Chief Tactical Officer"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Twinflame Tyrant":
 		return printed{

@@ -184,6 +184,7 @@ func (v sampleView) CanBeAttached(ObjectID, ObjectID) bool       { return v.held
 func (v sampleView) Commanders(PlayerID) []ObjectID              { return v.Hand(0, ObjectFilter{}) }
 func (sampleView) PoisonCounters(PlayerID) int                   { return 0 }
 func (sampleView) X() int                                        { return 0 }
+func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (v sampleView) SpellsCast(PlayerID) int {
 	if v.held {
 		return 1
