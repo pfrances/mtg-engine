@@ -246,5 +246,6 @@ func All() []*model.OracleCard {
 		janiceRandEssentialAide(),
 		fleetCaptainChristopherPike(), jefferiesTube(), guardianProject(), planetKiller(), loranOfTheThirdPath(), negate(), abrade(),
 		fracturedIdentity(), regBarclayFidgetyFantasist(),
+		giantSpaceAmoeba(), juratiCordialQueen(), scuteSwarm(),
 	}
 }

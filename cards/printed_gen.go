@@ -187,6 +187,7 @@ func generatedNames() []string {
 		"Galvanizing Tenor",
 		"Garruk's Horde",
 		"Ghostly Prison",
+		"Giant Space Amoeba",
 		"Giant Spider",
 		"Gigastorm Titan",
 		"Glacial Fortress",
@@ -242,6 +243,7 @@ func generatedNames() []string {
 		"Jin-Gitaxias, Core Augur",
 		"Join the Collective",
 		"Julian Bashir, Frontier Doctor",
+		"Jurati, Cordial Queen",
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Karador, Ghost Chieftain",
@@ -371,6 +373,7 @@ func generatedNames() []string {
 		"Scattered Groves",
 		"Scorched Geyser",
 		"Scorching Dragonfire",
+		"Scute Swarm",
 		"Sea of Clouds",
 		"Seaside Citadel",
 		"Seat of the Synod",
@@ -1876,6 +1879,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Giant Space Amoeba":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Giant Space Amoeba",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Germ"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever this creature attacks, target creature defending player controls gets -3/-0 until end of turn, then create a token that's a copy of this creature."}, true
 	case "Giant Spider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Giant Spider",
@@ -2297,6 +2309,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on Julian Bashir.\nWhenever Julian Bashir attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is Julian Bashir's power."}, true
+	case "Jurati, Cordial Queen":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jurati, Cordial Queen",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg", "Scientist"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever one or more artifact creatures you control deal combat damage to a player, create a token that's a copy of target artifact token you control."}, true
 	case "K'Vort-Class Raider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "K'Vort-Class Raider",
@@ -3309,6 +3331,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."}, true
+	case "Scute Swarm":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Scute Swarm",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Insect"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Landfall — Whenever a land you control enters, create a 1/1 green Insect creature token. If you control six or more lands, create a token that's a copy of this creature instead."}, true
 	case "Sea of Clouds":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Sea of Clouds",
@@ -5712,6 +5743,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Giant Space Amoeba":
+		return printed{
+			Name: "Giant Space Amoeba", Layout: "normal",
+			Faces:         []string{"Giant Space Amoeba"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Giant Spider":
 		return printed{
 			Name: "Giant Spider", Layout: "normal",
@@ -6109,6 +6148,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Jurati, Cordial Queen":
+		return printed{
+			Name: "Jurati, Cordial Queen", Layout: "normal",
+			Faces:         []string{"Jurati, Cordial Queen"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "K'Vort-Class Raider":
 		return printed{
@@ -7045,6 +7091,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Scorching Dragonfire"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Scute Swarm":
+		return printed{
+			Name: "Scute Swarm", Layout: "normal",
+			Faces:         []string{"Scute Swarm"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Landfall"},
 		}, true
 	case "Sea of Clouds":
 		return printed{

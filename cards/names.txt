@@ -177,6 +177,7 @@ Galerider Sliver
 Galvanizing Tenor
 Garruk's Horde
 Ghostly Prison
+Giant Space Amoeba
 Giant Spider
 Gigastorm Titan
 Glacial Fortress
@@ -232,6 +233,7 @@ Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
+Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Karador, Ghost Chieftain
@@ -361,6 +363,7 @@ Satyr Wayfinder
 Scattered Groves
 Scorched Geyser
 Scorching Dragonfire
+Scute Swarm
 Sea of Clouds
 Seaside Citadel
 Seat of the Synod
