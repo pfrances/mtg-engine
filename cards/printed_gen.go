@@ -128,6 +128,7 @@ func generatedNames() []string {
 		"Grim Monolith",
 		"Grizzly Bears",
 		"Hardened Berserker",
+		"Harmless Offering",
 		"Harmonious Grovestrider",
 		"Heartless Act",
 		"Heroic Intervention",
@@ -1243,6 +1244,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Whenever this creature attacks, the next spell you cast this turn costs {1} less to cast."}, true
+	case "Harmless Offering":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Harmless Offering",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target opponent gains control of target permanent you control."}, true
 	case "Harmonious Grovestrider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Harmonious Grovestrider",
@@ -3446,6 +3453,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Hardened Berserker", Layout: "normal",
 			Faces:         []string{"Hardened Berserker"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Harmless Offering":
+		return printed{
+			Name: "Harmless Offering", Layout: "normal",
+			Faces:         []string{"Harmless Offering"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true

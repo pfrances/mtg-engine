@@ -79,6 +79,7 @@ func All() []*model.OracleCard {
 		bloodrockCyclops(),
 		disruptDecorum(),
 		tetheredGriffin(),
+		brokersConfluence(),
 	}
 }
 
@@ -920,6 +921,24 @@ func actOfTreason() *model.OracleCard {
 				ctx.Untap(targets...)
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}})
 			})},
+		},
+	})
+}
+
+func brokersConfluence() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Brokers Confluence",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1, model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Choose three. You may choose the same mode more than once.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\n• Target creature phases out. (Treat it and anything attached to it as though they don't exist until its controller's next turn.)\n• Counter target activated or triggered ability.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Choose(3, 3,
+				model.NewMode("Proliferate.", model.Do(model.Ctx.Proliferate)),
+				model.NewMode("Target creature phases out.",
+					model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.PhaseOut(targets...) })),
+				model.NewMode("Counter target activated or triggered ability.",
+					model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Counter(targets...) })),
+			).MoreThanOnce()},
 		},
 	})
 }

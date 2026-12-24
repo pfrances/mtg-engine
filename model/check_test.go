@@ -78,7 +78,8 @@ func onObjects(model.Ctx, []model.ObjectID) {}
 func onPlayers(model.Ctx, []model.PlayerID) {}
 
 // TestCheckRejectsWhatIsNotACard checks that a card is rejected when the rules know none like it: without a face (the zero value) or a name (201.1),
-// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), or with a negative number (107.1b).
+// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), with a negative number (107.1b),
+// or with a static ability that names a player (611.3a).
 func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 	t.Parallel()
 
@@ -96,6 +97,12 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			card: sorcery(model.CopiableValues{Name: "Test Kindred", Types: model.NewTypeSet(model.CardTypeKindred)}, spell),
 		},
 		{name: "triggered_ability", card: creature(model.Whenever(draw().If(holds), model.Do(nothing)).FunctioningIn(model.ZoneGraveyard))},
+		{
+			name: "static_ability_naming_a_player", wantErr: true,
+			card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{
+				model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.PlayerGainsControl{Player: 1}}}},
+			}}),
+		},
 		{name: "nil", wantErr: true},
 		{name: "no_face", card: &model.OracleCard{}, wantErr: true},
 		{name: "no_name", card: instant(model.CopiableValues{}, spell), wantErr: true},

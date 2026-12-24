@@ -77,4 +77,6 @@ func (g *stackResolvingPort) CreateEffect(source model.ObjectID, you model.Playe
 	g.effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
+func (g *stackResolvingPort) DropUnstartedEffects() { g.effects.DropUnstarted() }
+
 func (g *stackResolvingPort) AfterResolving() { g.turn.AfterResolving((*turnPort)(g)) }

@@ -144,7 +144,7 @@ func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return ni
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
-// A second game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
+// An effect waiting for its duration to start is in a game of its own. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -158,6 +158,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	emblem := mustCloningGame(t, chooser)
 	mustGetAnEmblem(t, emblem)
 	chooser.compare(emblem, "a player has an emblem")
+	unstarted := mustCloningGame(t, chooser)
+	createUnstarted(unstarted)
+	chooser.compare(unstarted, "an effect waits for its duration to start")
 
 	reported := map[string]bool{}
 	for _, c := range chooser.compared {
@@ -183,6 +186,14 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 			t.Errorf("sharedByClones lists %s, which no game the test clones reaches", field)
 		}
 	}
+}
+
+// createUnstarted has the resolution in progress create an effect whose duration hasn't started (611.2b).
+func createUnstarted(g *Game) {
+	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
+	g.stackResolving.resolving = true
+	never := model.ForAsLongAs(func(model.View) bool { return false })
+	Create(g, bears, 0, never, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
 }
 
 // mustDivideDamage has player 0 cast Shatterskull Smashing, its damage divided between two creatures.
@@ -381,6 +392,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"layers.Effect.Parts":                        "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"continuous.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"continuous.effect.replacements":             "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
+	"continuous.unstarted.scope":                 "nothing changes a waiting effect: it begins or is dropped",
 	// What changes replaces.
 	"layers.Object.LastKnown":     "nothing changes it once it is taken ([objects.Object])",
 	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",

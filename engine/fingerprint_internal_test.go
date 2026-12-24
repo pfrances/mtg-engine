@@ -90,7 +90,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed triggerings",
-	"continuous.Effects":                 "effects designations effectsMade",
+	"continuous.Effects":                 "effects unstarted designations effectsMade",
+	"continuous.unstarted":               "effect scope",
 	"continuous.effect":                  "Effect rules replacements shield until",
 	"layers.Effect":                      "ID Timestamp Source You Objects Parts",
 	"continuous.duration":                "point player turn -asLongAs next",
@@ -126,6 +127,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.BecameUnblocked":            "Attacker Defending",
 	"cardtext.CopyOf":                  "Values",
 	"cardtext.Control":                 "",
+	"cardtext.ControlOf":               "Player",
 	"cardtext.SetTypes":                "Types",
 	"model.TypeLine":                   "Types Subtypes",
 	"cardtext.SetCreatureTypes":        "Types",
@@ -149,6 +151,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.AddSubtypes":                "Subtypes",
 	"model.LoseKeywords":               "Keywords",
 	"model.GainControl":                "",
+	"model.PlayerGainsControl":         "Player",
 	"model.LoseAll":                    "",
 	"model.AddKeywords":                "Keywords",
 	"model.AddEnchant":                 "Enchants",
@@ -208,7 +211,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.BecameUnblocked](),
 	},
 	reflect.TypeFor[cardtext.Mod](): {
-		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.LoseKeywords](),
+		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.LoseKeywords](),
 		reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](),
 		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
 	},
@@ -223,7 +226,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.SpellAbility](), reflect.TypeFor[model.ParameterizedKeyword](),
 	},
 	reflect.TypeFor[model.Mod](): {
-		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](),
+		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](), reflect.TypeFor[model.PlayerGainsControl](),
 		reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](),
 		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
 	},

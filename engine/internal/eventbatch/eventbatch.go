@@ -190,14 +190,13 @@ func leftTheBattlefield(events []model.Event) []model.ObjectID {
 }
 
 // settle applies what the rules make of a change to the game at once, as a batch of events closes:
-//   - the effects whose condition no longer holds end (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
+//   - the effects whose condition no longer holds end and those of the resolution in progress whose condition now holds begin (611.2b), and those with nothing left to apply to are dropped (400.7), as are the designations of objects that have ceased to exist;
 //   - what changed controllers is noted (permanents.Permanents.NoteControlChanges, 302.6) and leaves combat (506.4);
 //   - what a player who left the game is left controlling is exiled (leaving.ExileWhatLeftPlayersControl), 800.4c;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4).
 //
-// [Batch.close] calls it again while it ended an effect, which changes the layers again: another effect's condition may depend on that effect,
-// and each pass that ends an effect needs one effect to end, which are finite, so it ends.
-// TODO(#192): a condition is read at every batch close, between the instructions of the resolution that created the effect too, where 611.2b reads it at the end of that resolution.
+// [Batch.close] calls it again while it ended or began an effect, which changes the layers again: another effect's condition may depend on that effect.
+// Each such pass ends or begins one, and an effect does each at most once, so it ends.
 func (b *Batch) settle(g settlement) {
 	b.settledAt = g.Changes() // before anything here makes a change, which is settled in its turn
 	g.BatchCloses()

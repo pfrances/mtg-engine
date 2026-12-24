@@ -2,7 +2,6 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
-	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
@@ -22,7 +21,7 @@ func (g *batchPort) UnattachFrom(hosts []model.ObjectID) {
 	attaching.UnattachFrom((*attachingPort)(g), hosts)
 }
 func (g *batchPort) Changes() int { return g.layers.Changes() }
-func (g *batchPort) BatchCloses() { g.effects.EndAt((*effectsPort)(g), continuous.BatchCloses()) }
+func (g *batchPort) BatchCloses() { g.effects.BatchCloses((*effectsPort)(g)) }
 
 func (g *batchPort) NoteControlChanges() []objects.Controlled {
 	return g.permanents.NoteControlChanges((*permanentsPort)(g))

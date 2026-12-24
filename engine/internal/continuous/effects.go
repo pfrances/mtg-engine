@@ -37,6 +37,11 @@ type conditions interface {
 	ViewOfTable(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View
 }
 
+// resolving is what telling whether an effect's duration may still start asks (611.2b).
+type resolving interface {
+	Resolving() bool // a spell or ability is resolving
+}
+
 // ending is what ending effects asks.
 type ending interface {
 	existing
@@ -59,19 +64,27 @@ type scopes interface {
 	Matcher(source model.ObjectID, you model.PlayerID) ScopeMatcher
 }
 
-// beginning is what a new effect takes of the game: the turn it is created in and its timestamp.
-type beginning interface {
-	Number() int
-	CanApply(source model.ObjectID, r model.ScopedRulesMod) bool // whether a rule about casting can be applied (601.3)
+// starting is what beginning an effect asks.
+type starting interface {
+	scopes
 	Tick() cardtext.Timestamp
+	changes
+	batch
 }
 
 // creation is what creating an effect asks.
 type creation interface {
-	scopes
-	beginning
-	changes
-	batch
+	starting
+	Number() int
+	CanApply(source model.ObjectID, r model.ScopedRulesMod) bool // whether a rule about casting can be applied (601.3)
+	conditions
+	resolving
+}
+
+// batchClosing is what a batch of events closing asks of the effects.
+type batchClosing interface {
+	ending
+	starting
 }
 
 // handSizeRules is what a player's maximum hand size asks: the rules in force about maximum hand sizes (402.2).
@@ -93,20 +106,35 @@ type manaSpendingRules interface {
 type Effects struct {
 	// effects lists the continuous effects created by resolving spells and abilities that haven't ended (611.2), in the order they were created: their timestamp order (613.7b).
 	effects []effect
+	// unstarted lists the effects of the resolution in progress whose duration hasn't started (611.2b), in the order they were created.
+	unstarted []unstarted
 	// designations lists the designations objects have that haven't ended (701.15b), in the order they were given.
 	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
 }
 
+// unstarted is an effect "for as long as" a condition that didn't hold as it was created: all of it but what is determined as it begins, its objects (611.2c),
+// which scope says, and its id.
+type unstarted struct {
+	effect effect
+	scope  model.Scope
+}
+
+// lines is how the fingerprint of the game starts the parts it is made of.
+type lines interface {
+	Line(part string)
+	LineOf(part string, index int)
+}
+
 // writer is how the effects and designations are written in the fingerprint of the game.
 type writer interface {
 	Num(n int)
 	Flag(v bool)
-	Line(part string)
-	LineOf(part string, index int)
+	lines
 	SeenBy(source model.ObjectID, you model.PlayerID) // whose view the numbers of what follows are worked out in
 	ObjectIDs(ids []model.ObjectID)
+	Scope(s model.Scope)
 	Parts(p *cardtext.Parts)
 	Rules(rs []model.ScopedRulesMod)
 	ScopedReplacements(rs []model.ScopedReplacement)
@@ -118,6 +146,8 @@ func (ce *Effects) CopyInto(into Effects) Effects {
 	c := *ce
 	into.effects = append(into.effects[:0], ce.effects...)
 	c.effects = into.effects
+	into.unstarted = append(into.unstarted[:0], ce.unstarted...)
+	c.unstarted = into.unstarted
 	into.designations = append(into.designations[:0], ce.designations...)
 	c.designations = into.designations
 	return c
@@ -131,6 +161,11 @@ func (ce *Effects) Fingerprint(w writer) {
 	for i := range ce.effects {
 		w.LineOf("effects", i)
 		ce.effects[i].fingerprint(w)
+	}
+	for i := range ce.unstarted {
+		w.LineOf("unstarted", i)
+		ce.unstarted[i].effect.fingerprint(w)
+		w.Scope(ce.unstarted[i].scope)
 	}
 	w.Line("designations")
 	sorted := sortedDesignations(ce.designations)
@@ -152,9 +187,10 @@ func sortedDesignations(ds []designation) []designation {
 	return sorted
 }
 
-// Create is where a continuous effect begins, the one place a resolution's effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
-// the continuous effect c, lasting as long as until says. It returns nothing, and makes nothing if nothing is left of the effect ([Effects.noneLeft]):
-//   - the objects of c.Objects that its modifications affect are determined now, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
+// Create is where a resolution's continuous effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
+// the continuous effect c, lasting as long as until says. It begins at once ([Effects.begin]), unless its condition, "for as long as", doesn't hold: it then waits for it to,
+// while the resolution goes on, and does nothing otherwise (611.2b).
+//   - the objects of c.Objects that its modifications affect are determined as it begins, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none; a [model.DamageCantBePrevented] with one is a mistake in the card, which panics, as the engine reads it of all damage;
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
@@ -167,7 +203,6 @@ func sortedDesignations(ds []designation) []designation {
 //     before its point does ([Effects.EndAt], momentUsedUp): any other is a mistake in the card too. A shield is next by create, not by its Duration.
 //
 // A static ability it grants that applies in a layer has its effect generated as the ability is gained (the layers' applyLayer), from then on (613.1f, 604.2).
-// TODO(#193): 800.4b, control that would go to a player who has left the game doesn't: it goes only to the player the effect is for today, who can't have left as their resolution creates it.
 func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
 	if until.Next && !canBeUsedUp(c) {
 		panic("a resolution's effect for its next occurrence only has Mods or Replacements, or no rules, or rules the engine doesn't use up: only cost effects, and DoesntUntap of TheseObjects, are") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
@@ -178,13 +213,6 @@ func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID,
 	p := cardtext.CompileMods(c.Mods)
 	if p.Reads != 0 {
 		panic("a resolution's modification has a Dynamic value: evaluate it at resolution and pass it as Fixed (608.2h, 611.2d)") //nolint:forbidigo // a card that makes this mistake is a bug in the card, found the first time it resolves
-	}
-	var objects []model.ObjectID
-	if len(p.Mods) > 0 {
-		objects = ce.affectedAtStart(g, source, you, c.Objects)
-	}
-	if len(objects) == 0 {
-		p = cardtext.Parts{}
 	}
 	// A rule about casting that can't be applied is left out, and the rest created, as the casting rules tell it; the other broken data of a resolution's effect panics, until #114 has the catalog check it.
 	applied := make([]model.ScopedRulesMod, 0, len(c.Rules))
@@ -217,17 +245,44 @@ func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID,
 		replacements[i] = r
 	}
 	e := effect{
-		Source: source, You: you, Objects: objects, Parts: p, rules: applied, replacements: replacements, shield: shield, until: durationOf(you, g.Number(), until),
+		Source: source, You: you, Parts: p, rules: applied, replacements: replacements, shield: shield, until: durationOf(you, g.Number(), until),
 	}
 	e.until.next = e.until.next || shield > 0
+	scope := c.Objects
+	if these, ok := scope.(model.TheseObjects); ok {
+		scope = slices.Clone(these) // the card's slice isn't ours to share
+	}
+	if e.until.asLongAs != nil && !e.holds(g, g.BattlefieldLayers()) {
+		if g.Resolving() {
+			e.Timestamp = g.Tick() // as it is created, not as it begins (613.7b)
+			ce.unstarted = append(ce.unstarted, unstarted{effect: e, scope: scope})
+		}
+		return
+	}
+	ce.begin(g, e, scope)
+}
+
+// begin begins the effect, whose modifications are about the objects the scope says as it does (611.2c). It makes nothing if nothing is left of the effect ([Effects.noneLeft]).
+func (ce *Effects) begin(g starting, e effect, scope model.Scope) {
+	if len(e.Parts.Mods) > 0 {
+		e.Objects = ce.affectedAtStart(g, e.Source, e.You, scope)
+	}
+	if len(e.Objects) == 0 {
+		e.Parts = cardtext.Parts{}
+	}
 	if ce.noneLeft(g, &e) {
 		return
 	}
 	ce.effectsMade++
-	e.ID, e.Timestamp = cardtext.EffectID(ce.effectsMade), g.Tick()
+	e.ID = cardtext.EffectID(ce.effectsMade)
+	if e.Timestamp == 0 { // one that waited has it from its creation
+		e.Timestamp = g.Tick()
+	}
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	ce.effects = append(ce.effects, e)
+	// One that waited is before those created since (613.7b).
+	at, _ := slices.BinarySearchFunc(ce.effects, e.Timestamp, func(o effect, t cardtext.Timestamp) int { return cmp.Compare(o.Timestamp, t) })
+	ce.effects = slices.Insert(ce.effects, at, e)
 	g.LayersChanged()
 }
 
@@ -317,6 +372,24 @@ func (ce *Effects) IsGoaded(g existing, id model.ObjectID) bool {
 	return g.Exists(id) && slices.ContainsFunc(ce.designations, func(d designation) bool { return d.kind == designationGoaded && d.holder == id })
 }
 
+// BatchCloses is what a batch of events closing does to the effects: those that end then ([Effects.EndAt]), then those waiting for a condition that now holds begin (611.2b).
+func (ce *Effects) BatchCloses(g batchClosing) {
+	ce.EndAt(g, AsBatchCloses())
+	ce.unstarted, _ = compact(ce.unstarted, func(u *unstarted) bool {
+		if !u.effect.holds(g, g.BattlefieldLayers()) {
+			return false
+		}
+		ce.begin(g, u.effect, u.scope)
+		return true
+	})
+}
+
+// DropUnstarted drops the effects whose duration didn't start during the resolution that created them, which do nothing (611.2b).
+func (ce *Effects) DropUnstarted() {
+	clear(ce.unstarted)
+	ce.unstarted = ce.unstarted[:0]
+}
+
 // EndAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
 // by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does,
@@ -373,12 +446,13 @@ func (ce *Effects) EndAt(g ending, m Moment) {
 		case m.kind == momentUsedUp:
 			return e.ID == m.effect && e.until.next // 611.2f, 502.3, 615.3: an effect for the next occurrence, or a shield, only ends once used up
 		case m.kind == momentLeftGame:
-			return e.Parts.In(cardtext.LayerControl) && e.You == m.player // 800.4a
+			to, gives := e.Parts.Gainer(e.You)
+			return gives && to == m.player // 800.4a
 		case m.kind == momentBatchCloses && e.until.asLongAs != nil:
 			if table == nil {
 				table = g.BattlefieldLayers()
 			}
-			return !e.until.asLongAs(g.ViewOfTable(e.Source, e.You, table)) // an effect doesn't begin again once it has ended, even if its condition holds again later
+			return !e.holds(g, table) // an effect doesn't begin again once it has ended, even if its condition holds again later
 		}
 		return false
 	})
@@ -408,7 +482,7 @@ func (ce *Effects) useUpFor(g changes, id cardtext.EffectID, used []model.Object
 
 // noneLeft reports whether nothing is left of the effect: every object has ceased to exist (400.7, 111.7, 800.4a), or none has had the ID, every rule is about objects that have,
 // a [model.TheseObjects] of them, and so is every replacement effect, whose Affected is. A rule that has no scope, or a [model.Matching] one, and a replacement effect with no Affected,
-// are about objects that may come to exist, so something is left. [Effects.Create] asks it of the effect it has built, and [Effects.EndAt] of those it stores, so that the two agree.
+// are about objects that may come to exist, so something is left. [Effects.begin] asks it of the effect it has built, and [Effects.EndAt] of those it stores, so that the two agree.
 func (*Effects) noneLeft(g existing, e *effect) bool {
 	if slices.ContainsFunc(e.Objects, g.Exists) {
 		return false

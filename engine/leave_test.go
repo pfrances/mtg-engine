@@ -964,3 +964,64 @@ func TestRule800_4a_PhasedOutPermanentsOfEachPlayerWhoLosesAtOnceAreExiled(t *te
 		t.Errorf("Exile() = %q, want %q", got, want)
 	}
 }
+
+// TestRule800_4b_ControlDoesntGoToAPlayerWhoHasLeft checks 800.4b: an effect that would give control of a permanent to a player who has left the game does nothing.
+func TestRule800_4b_ControlDoesntGoToAPlayerWhoHasLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, leftPlayerStart())
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	g.Concede(1)
+
+	giveToPlayer1(g, bears)
+
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears still, player 1 having left", permanentNames(g, 0))
+	}
+}
+
+// TestRule800_4b_APermanentPhasesInUnderNoPlayerWhoHasLeft checks 800.4b and 702.26d: that effect doesn't have a permanent phase in under the player who left either.
+func TestRule800_4b_APermanentPhasesInUnderNoPlayerWhoHasLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, leftPlayerStart("Brokers Confluence"))
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	g.Concede(1)
+	giveToPlayer1(g, bears)
+	choices := engine.CastChoices{Modes: []int{0, 0, 1}, Targets: [][]model.Target{{model.TargetObject(bears)}}}
+	if err := g.CastSpell(0, g.Hand(0)[0], choices); err != nil {
+		t.Fatalf("CastSpell(0, Brokers Confluence) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	if o, _ := g.Object(bears); !o.PhasedOut || o.Controller != 0 {
+		t.Errorf("Object(%d) = phased out %t under player %d, want phased out under player 0", bears, o.PhasedOut, o.Controller)
+	}
+
+	for g.Turn() < 5 || g.Step() != model.StepUpkeep {
+		passRound(g)
+	}
+
+	if !controls(g, 0, bears) {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears phased back in", permanentNames(g, 0))
+	}
+}
+
+// leftPlayerStart is a start of player 0's main phase in a game of 3 players, with the card in their hand and the lands to cast Brokers Confluence.
+func leftPlayerStart(hand ...string) engine.Start {
+	return engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: hand, Library: []string{"Island"}},
+			{Life: 20, Library: []string{"Island"}},
+			{Life: 20, Library: []string{"Island"}},
+		},
+		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}, {Card: "Plains"}, {Card: "Island"}},
+	}
+}
+
+// giveToPlayer1 has player 1, who has left the game, gain control of the permanent. Such a player is no legal target, so no card can name them:
+// the effect is made as a resolution would.
+func giveToPlayer1(g *engine.Game, id model.ObjectID) {
+	engine.Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.PlayerGainsControl{Player: 1}}})
+}

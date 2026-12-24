@@ -217,8 +217,9 @@ func (l *Layers) ControllerIn(g board, id model.ObjectID, z model.Zone, controll
 	return controller
 }
 
-// GivenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7):
-// that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f), and the static ability of what phased out with it
+// GivenWhilePhasedOut returns the player the control effects still in force give the phased-out permanent to, as layer 2 would once it phases in (613.1b, 613.7),
+// that of the latest of a resolution's that hasn't ended, which may end while the permanent is phased out (702.26f) and gives nothing to a player
+// who has left the game (800.4b), and the static ability of what phased out with it
 // attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
 // in the permanents' controlledByEffects, under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
 // it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
@@ -226,6 +227,7 @@ func (l *Layers) ControllerIn(g board, id model.ObjectID, z model.Zone, controll
 func (l *Layers) GivenWhilePhasedOut(g interface {
 	board
 	resolutions
+	seats
 }, id model.ObjectID) (by model.PlayerID, ok bool) {
 	var latest Stamp
 	give := func(s Stamp, p model.PlayerID) {
@@ -234,8 +236,9 @@ func (l *Layers) GivenWhilePhasedOut(g interface {
 		}
 	}
 	for i := range g.EffectCount() {
-		if e := g.Effect(i); e.Parts.In(cardtext.LayerControl) && slices.Contains(e.Objects, id) {
-			give(EffectStamp(e.Timestamp), e.You)
+		e := g.Effect(i)
+		if to, gives := e.Parts.Gainer(e.You); gives && g.InGame(to) && slices.Contains(e.Objects, id) { // 800.4b
+			give(EffectStamp(e.Timestamp), to)
 		}
 	}
 	for _, a := range g.PhasedOut() {
@@ -252,6 +255,7 @@ func (l *Layers) GivenWhilePhasedOut(g interface {
 func (l *Layers) PhasedOutController(g interface {
 	board
 	resolutions
+	seats
 }, id model.ObjectID) model.PlayerID {
 	if by, ok := l.GivenWhilePhasedOut(g, id); ok {
 		return by

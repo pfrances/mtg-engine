@@ -30,6 +30,7 @@ func (w *mechanicWriter) TriggeredAbility(a *model.TriggeredAbility) {
 func (w *mechanicWriter) Event(e model.Event)            { (*writer)(w).event(e) }
 func (w *mechanicWriter) Before(b *replacement.Before)   { (*writer)(w).before(b) }
 func (w *mechanicWriter) PlayerIDs(ids []model.PlayerID) { ints((*writer)(w), ids) }
+func (w *mechanicWriter) Scope(s model.Scope)            { (*writer)(w).scope(s) }
 func (w *mechanicWriter) ObjectIDs(ids []model.ObjectID) { ints((*writer)(w), ids) }
 func (w *mechanicWriter) Ints(ns []int)                  { ints((*writer)(w), ns) }
 func (w *mechanicWriter) Text(s string)                  { (*writer)(w).text(s) }

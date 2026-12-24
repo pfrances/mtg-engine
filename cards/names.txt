@@ -118,6 +118,7 @@ Grenzo, Havoc Raiser
 Grim Monolith
 Grizzly Bears
 Hardened Berserker
+Harmless Offering
 Harmonious Grovestrider
 Heartless Act
 Heroic Intervention

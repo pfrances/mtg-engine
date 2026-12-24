@@ -65,6 +65,12 @@ type GainControl struct{}
 
 func (GainControl) isMod() {}
 
+// PlayerGainsControl is "[player] gains control of [objects]" (613.1b): the objects come under that player's control, whom a resolution's effect names,
+// as a static ability, which names no player, can't. A player who has left the game gains control of nothing (800.4b).
+type PlayerGainsControl struct{ Player PlayerID }
+
+func (PlayerGainsControl) isMod() {}
+
 // LoseAll is "loses all abilities" (613.1f): the abilities the object had and the keywords, until the modifications after this one in the layer give it some.
 type LoseAll struct{}
 

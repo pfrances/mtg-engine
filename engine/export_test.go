@@ -501,6 +501,7 @@ func (w *written) LineOf(part string, _ int)                  { w.part = part }
 func (*written) Flag(bool)                                    {}
 func (*written) SeenBy(model.ObjectID, model.PlayerID)        {}
 func (*written) ObjectIDs([]model.ObjectID)                   {}
+func (*written) Scope(model.Scope)                            {}
 func (*written) Parts(*cardtext.Parts)                        {}
 func (*written) Rules([]model.ScopedRulesMod)                 {}
 func (*written) ScopedReplacements([]model.ScopedReplacement) {}
