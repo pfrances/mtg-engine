@@ -2359,6 +2359,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Own the Day": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Path to Exile": {
 		"commander": "legal",
 		"legacy": "legal",

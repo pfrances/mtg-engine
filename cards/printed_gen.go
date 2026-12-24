@@ -244,6 +244,7 @@ func generatedNames() []string {
 		"Opalescence",
 		"Open the Vaults",
 		"Opt",
+		"Own the Day",
 		"Path to Exile",
 		"Pestilent Syphoner",
 		"Phyresis Outbreak",
@@ -2222,6 +2223,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card."}, true
+	case "Own the Day":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Own the Day",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
 	case "Path to Exile":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Path to Exile",
@@ -4914,6 +4921,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Own the Day":
+		return printed{
+			Name: "Own the Day", Layout: "normal",
+			Faces:         []string{"Own the Day"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Battlefront"},
 		}, true
 	case "Path to Exile":
 		return printed{

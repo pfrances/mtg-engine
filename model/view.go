@@ -36,6 +36,8 @@ type View interface {
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
 	PlayersAttackedThisCombat(p PlayerID) int
+	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
+	AttackedThisTurn(creature ObjectID) bool
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID

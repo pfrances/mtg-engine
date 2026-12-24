@@ -219,6 +219,11 @@ func (c *Combat) PlayersAttackedThisCombat(p model.PlayerID) int {
 	return c.history.playersAttackedThisCombat(p)
 }
 
+// AttackedThisTurn reports whether the creature was declared as an attacker this turn.
+func (c *Combat) AttackedThisTurn(creature model.ObjectID) bool {
+	return c.history.attackedThisTurn(creature)
+}
+
 // ForgetAttacks forgets the attacks made, as a turn begins.
 func (c *Combat) ForgetAttacks() { c.history.forget() }
 

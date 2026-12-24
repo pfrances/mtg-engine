@@ -23,6 +23,11 @@ func (h *history) playersAttackedThisCombat(p model.PlayerID) int {
 	return playersAttacked(h.declarations[h.combatStart:], p)
 }
 
+// attackedThisTurn reports whether the creature was declared as an attacker this turn.
+func (h *history) attackedThisTurn(creature model.ObjectID) bool {
+	return slices.ContainsFunc(h.declarations, func(d declaration) bool { return d.attacker == creature })
+}
+
 // forget forgets the attacks made, as a turn begins.
 func (h *history) forget() { *h = history{declarations: h.declarations[:0]} }
 
