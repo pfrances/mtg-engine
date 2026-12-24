@@ -159,7 +159,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.ModifyPT":                "PT",
 	"model.Matching":                   "Zones Filter",
 	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
-	"model.AlternativeCost":            "kind -of becomes",
+	"model.AlternativeCost":            "kind -of becomes replaces",
 	"model.SetTypes":                   "Types",
 	"model.SetCreatureTypes":           "Types",
 	"model.AddTypes":                   "Types",

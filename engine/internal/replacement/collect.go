@@ -48,7 +48,7 @@ type movingObject interface {
 	Zone(id model.ObjectID) model.Zone
 	State(id model.ObjectID) layers.ObjectState
 	WatchesItselfIn(id model.ObjectID, form model.Form) bool           // whether the face it has in the form has a replacement effect that watches its own events
-	CastReplacements(id model.ObjectID) []Of[model.ProposedZoneChange] // those of the permission it was cast through
+	CastReplacements(id model.ObjectID) []Of[model.ProposedZoneChange] // those it has as the spell it was cast as ([ForSpell])
 	IsCommander(id model.ObjectID) bool                                // 903.3
 	Owner(id model.ObjectID) model.PlayerID
 }
@@ -99,7 +99,7 @@ func (b *Before) appendStaticsOf(g inForceReading, holder model.ObjectID, z mode
 }
 
 // ForZoneChange returns the replacement effects that may apply to the zone change of the object, which would enter in the state enters, in the order the one who chooses
-// is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it, as a spell from its permission;
+// is offered them (616.1e): the object's own, which its own abilities generate (113.6b, 113.6h), while it has them (613.1f); those that came with it as a spell was cast ([ForSpell]);
 // a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
@@ -162,25 +162,6 @@ func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, en
 		}
 	}
 	return r
-}
-
-// ForPermission returns the replacement effects that come with the permission a spell is cast through, which apply to the spell for as long as it is that object,
-// given whether the permission exiles it instead, what has the permission and its controller:
-// Kess's "If a spell cast this way would be put into a graveyard, exile it instead" (614.1a), however it leaves the stack, countered too (701.6a).
-// Its source is what has the permission, not the spell, so it doesn't watch its source ([model.Replacement].This): it comes with the spell, as the object's own do.
-func ForPermission(exileInstead bool, source model.ObjectID, you model.PlayerID) []Of[model.ProposedZoneChange] {
-	if !exileInstead {
-		return nil
-	}
-	exile := model.Replacement[model.ProposedZoneChange]{
-		Text:    "If a spell cast this way would be put into a graveyard, exile it instead.",
-		Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
-		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
-			m.To = model.ZoneExile
-			return m
-		},
-	}
-	return []Of[model.ProposedZoneChange]{{Replacement: exile, Source: source, You: you}}
 }
 
 // commandZone is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,

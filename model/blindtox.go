@@ -34,6 +34,8 @@ func (k AlternativeCostKind) sampleTypes() []TypeLine {
 	switch k {
 	case AlternativeCostKindBestow:
 		return []TypeLine{bestowedTypeLine()}
+	case AlternativeCostKindFlashback:
+		return spellTypeLines("") // 702.34a
 	case AlternativeCostKindWarp, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
 	return cardTypeLines()
@@ -86,11 +88,11 @@ func spellTypeLines(subtype string) []TypeLine {
 //   - each situation: by each of two players, on either's turn, from each zone a spell is cast from, at a time a sorcery can be cast or not,
 //     in a game where nothing has happened and in one that holds one of everything ([sampleView]);
 //   - of each base spell, {X}{1} of each card type, cast for its mana cost, and for each alternative cost, which it is sampled for only as the types the rules give it:
-//     a bestowed spell is an Aura enchantment, once ([AlternativeCostKind.sampleTypes]), and a disturbed one is a back face ([AlternativeCostKind.sampleForm]);
+//     a bestowed spell is an Aura enchantment, once, a flashed back one an instant or a sorcery ([AlternativeCostKind.sampleTypes]), and a disturbed one is a back face ([AlternativeCostKind.sampleForm]);
 //   - of each base spell, cast in each form but the normal one, which it is sampled for only as the types the rules give it ([Form.sampleTypes]);
 //   - and of each base spell cast for its mana cost and varied in one way at a time: {X}{X}{1}, {X}{G}, {X}{W}{U}, legendary.
 //
-// That is 2×2×5×3×2 situations of 8×(1+4+4)+1+8+16 spells: 11640 castings, which keeps a catalog's checks to a few milliseconds.
+// That is 2×2×5×3×2 situations of 8×(1+4+6)+1+2+8+16 spells: 13800 castings, which keeps a catalog's checks to a few milliseconds.
 func sampleCastings() iter.Seq2[View, Casting] {
 	type spell struct {
 		Object

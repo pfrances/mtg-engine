@@ -42,6 +42,11 @@ type CastFilter func(v View, c Casting) bool
 // AnySpell is the filter of every casting: "spells", "a spell", or, for a card's own rule, the card itself.
 func AnySpell(View, Casting) bool { return true }
 
+// InstantOrSorcery is the filter of an instant or sorcery spell (304.1, 307.1).
+func InstantOrSorcery(_ View, c Casting) bool {
+	return c.Spell.Types.Has(CardTypeInstant) || c.Spell.Types.Has(CardTypeSorcery)
+}
+
 // ManaValues says which mana values a rule covers, seen from the rule's source: "4 or greater", "greater than the number of lands that player controls".
 // It may read the game, not X.
 type ManaValues func(v View, c Casting) Numbers

@@ -11,11 +11,12 @@ import (
 type AlternativeCostKind int
 
 const (
-	AlternativeCostKindWarp    AlternativeCostKind = iota + 1 // [Warp] (702.185a)
-	AlternativeCostKindBestow                                 // [Bestow] (702.103a)
-	AlternativeCostKindDisturb                                // [Disturb] (702.146a)
-	AlternativeCostKindMayhem                                 // [Mayhem] (702.187b)
-	AlternativeCostKindMadness                                // [Madness] (702.35a)
+	AlternativeCostKindWarp      AlternativeCostKind = iota + 1 // [Warp] (702.185a)
+	AlternativeCostKindBestow                                   // [Bestow] (702.103a)
+	AlternativeCostKindDisturb                                  // [Disturb] (702.146a)
+	AlternativeCostKindMayhem                                   // [Mayhem] (702.187b)
+	AlternativeCostKindMadness                                  // [Madness] (702.35a)
+	AlternativeCostKindFlashback                                // [Flashback] (702.34a)
 	// AlternativeCostKindWithoutPayingManaCost is "cast [it] without paying its mana cost" (118.9): {0}, to which additional costs and increases apply (601.2f).
 	// Omniscience, cascade, discover.
 	AlternativeCostKindWithoutPayingManaCost
@@ -43,6 +44,8 @@ func (k AlternativeCostKind) String() string {
 		return "mayhem"
 	case AlternativeCostKindMadness:
 		return "madness"
+	case AlternativeCostKindFlashback:
+		return "flashback"
 	case AlternativeCostKindWithoutPayingManaCost:
 		return "without paying its mana cost"
 	case AlternativeCostKindFromAnotherEffect:
@@ -54,7 +57,7 @@ func (k AlternativeCostKind) String() string {
 // keyword reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
 func (k AlternativeCostKind) keyword() bool {
 	switch k {
-	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness:
+	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
@@ -64,11 +67,12 @@ func (k AlternativeCostKind) keyword() bool {
 // usable reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
 // Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
 // Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
+// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a).
 func (k AlternativeCostKind) usable() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
-	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
 	return false
 }
@@ -85,13 +89,15 @@ func alternativeCostKinds() iter.Seq[AlternativeCostKind] {
 }
 
 // AlternativeCost is a cost a spell may be cast for rather than its mana cost (118.9): one listed in a card's text, which a face has ([CopiableValues].AlternativeCosts),
-// or the one a permission applies ([CastPermission].Instead). Only the constructor of its mechanic makes one, so its kind, its cost and what the spell becomes go together.
+// or the one a permission applies ([CastPermission].Instead). Only the constructor of its mechanic makes one, so its kind, its cost,
+// what the spell becomes and the replacement effects it comes with go together.
 // The zero AlternativeCost is none: it is the Instead of a permission that applies no cost, and the mana cost among [CopiableValues.CostsThrough]'s,
 // and never an entry of AlternativeCosts.
 type AlternativeCost struct {
-	kind    AlternativeCostKind
-	of      func(spell Object) Cost
-	becomes []Mod
+	kind     AlternativeCostKind
+	of       func(spell Object) Cost
+	becomes  []Mod
+	replaces []Replacement[ProposedZoneChange]
 }
 
 // Kind returns which alternative cost it is; 0 for none.
@@ -108,6 +114,11 @@ func (a AlternativeCost) Cost(spell Object) Cost {
 // Becomes returns what the spell cast for it becomes as it is put on the stack (601.2a, 611.2f, 702.103b): the modifications of an effect the rules apply to it alone,
 // which lasts as long as the rule says, and the permanent the spell becomes keeps (400.7a); nil for none. Each has a [Fixed] value, if it has one.
 func (a AlternativeCost) Becomes() []Mod { return slices.Clone(a.becomes) }
+
+// Replaces returns the replacement effects the spell it is paid for comes with, which apply to it for as long as it is that object (614.1a, 702.34a); nil for none.
+func (a AlternativeCost) Replaces() []Replacement[ProposedZoneChange] {
+	return slices.Clone(a.replaces)
+}
 
 // alternative returns the alternative cost of the kind that is the same cost for every spell: the mechanics' helper.
 func alternative(kind AlternativeCostKind, cost Cost) AlternativeCost {

@@ -140,6 +140,7 @@ func generatedNames() []string {
 		"Duelist's Heritage",
 		"Earth, Sector 001",
 		"Earthbind",
+		"Echo of Eons",
 		"Eclipsed Steppe",
 		"Eerie Interference",
 		"Eerie Ultimatum",
@@ -160,6 +161,7 @@ func generatedNames() []string {
 		"Ezri Dax, Newly Joined",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
+		"Faithful Mending",
 		"Far // Away",
 		"Farseek",
 		"Fell Gravship",
@@ -360,6 +362,7 @@ func generatedNames() []string {
 		"Rest in Peace",
 		"Risa",
 		"Rite of Ascension",
+		"Rite of Oblivion",
 		"Ro Laren, Double Agent",
 		"Rograkh, Son of Rohgahh",
 		"Rogue's Passage",
@@ -451,6 +454,7 @@ func generatedNames() []string {
 		"Temple of Malice",
 		"Temple of Mystery",
 		"Temple of Plenty",
+		"Temporal Tribulation",
 		"Terminate",
 		"Terramorphic Expanse",
 		"Tethered Griffin",
@@ -1541,6 +1545,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature\nWhen this Aura enters, if enchanted creature has flying, this Aura deals 2 damage to that creature and this Aura gains \"Enchanted creature loses flying.\""}, true
+	case "Echo of Eons":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Echo of Eons",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player shuffles their hand and graveyard into their library, then draws seven cards.\nFlashback {2}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Eclipsed Steppe":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eclipsed Steppe",
@@ -1679,6 +1689,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Fabled Passage",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."}, true
+	case "Faithful Mending":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Faithful Mending",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "You gain 2 life, draw two cards, then discard two cards.\nFlashback {1}{W}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Far":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Far",
@@ -3241,6 +3257,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Battlefront — Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste."}, true
+	case "Rite of Oblivion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rite of Oblivion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "As an additional cost to cast this spell, sacrifice a nonland permanent.\nExile target nonland permanent.\nFlashback {2}{W}{B} (You may cast this card from your graveyard for its flashback cost and any additional costs. Then exile it.)"}, true
 	case "Ro Laren, Double Agent":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ro Laren, Double Agent",
@@ -3907,6 +3929,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Temple of Plenty",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {W}."}, true
+	case "Temporal Tribulation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Temporal Tribulation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile two target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.\nFlashback {5}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Terminate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Terminate",
@@ -5441,6 +5469,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Echo of Eons":
+		return printed{
+			Name: "Echo of Eons", Layout: "normal",
+			Faces:         []string{"Echo of Eons"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flashback"},
+		}, true
 	case "Eclipsed Steppe":
 		return printed{
 			Name: "Eclipsed Steppe", Layout: "normal",
@@ -5578,6 +5614,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Fabled Passage", Layout: "normal",
 			Faces: []string{"Fabled Passage"},
+		}, true
+	case "Faithful Mending":
+		return printed{
+			Name: "Faithful Mending", Layout: "normal",
+			Faces:         []string{"Faithful Mending"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Flashback"},
 		}, true
 	case "Far // Away":
 		return printed{
@@ -7030,6 +7074,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Battlefront"},
 		}, true
+	case "Rite of Oblivion":
+		return printed{
+			Name: "Rite of Oblivion", Layout: "normal",
+			Faces:         []string{"Rite of Oblivion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+			Keywords:      []string{"Flashback"},
+		}, true
 	case "Ro Laren, Double Agent":
 		return printed{
 			Name: "Ro Laren, Double Agent", Layout: "normal",
@@ -7675,6 +7727,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Temple of Plenty"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Temporal Tribulation":
+		return printed{
+			Name: "Temporal Tribulation", Layout: "normal",
+			Faces:         []string{"Temporal Tribulation"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flashback"},
 		}, true
 	case "Terminate":
 		return printed{
