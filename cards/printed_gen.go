@@ -323,6 +323,7 @@ func generatedNames() []string {
 		"Veiled Crocodile",
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
+		"Vic Fontaine, One Night Only",
 		"Vineglimmer Snarl",
 		"Void Winnower",
 		"Voidwing Hybrid",
@@ -2833,6 +2834,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Whenever one or more other creatures you control die, put a +1/+1 counter on this creature."}, true
+	case "Vic Fontaine, One Night Only":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Vic Fontaine, One Night Only",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Illusion", "Performer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, one or two target creatures each get +2/+0 and gain lifelink until end of turn."}, true
 	case "Vineglimmer Snarl":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Vineglimmer Snarl",
@@ -5246,6 +5257,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Vengeful Townsfolk"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Vic Fontaine, One Night Only":
+		return printed{
+			Name: "Vic Fontaine, One Night Only", Layout: "normal",
+			Faces:         []string{"Vic Fontaine, One Night Only"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out"},
 		}, true
 	case "Vineglimmer Snarl":
 		return printed{
