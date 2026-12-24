@@ -1,0 +1,46 @@
+package cards_test
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestLandEntersTapped checks when each land played from the hand enters tapped, given what its controller has on the battlefield.
+func TestLandEntersTapped(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name       string
+		land       string
+		controlled []engine.Permanent
+		tapped     bool
+	}{
+		// "This land enters tapped unless you control a Plains or an Island."
+		{name: "check_land_with_nothing", land: "Glacial Fortress", tapped: true},
+		{name: "check_land_with_a_plains", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Plains"}}},
+		{name: "check_land_with_an_island", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Island"}}},
+		{name: "check_land_with_a_mountain", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Mountain"}}, tapped: true},
+		{name: "check_land_with_an_opponents_plains", land: "Glacial Fortress", controlled: []engine.Permanent{{Card: "Plains", Owner: 1, EnteredUnder: 1}}, tapped: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustGameAt(t, engine.Start{
+				Turn: 3, Step: model.StepPrecombatMain,
+				Players:     []engine.PlayerStart{{Life: 20, Hand: []string{tc.land}}, {Life: 20}},
+				Battlefield: tc.controlled,
+			})
+
+			land, err := g.PlayLand(0, g.Hand(0)[0])
+			if err != nil {
+				t.Fatalf("PlayLand(0, %s) returned unexpected error: %v", tc.land, err)
+			}
+
+			if o, _ := g.Object(land); o.Tapped != tc.tapped {
+				t.Errorf("%s entered tapped = %t, want %t", tc.land, o.Tapped, tc.tapped)
+			}
+		})
+	}
+}

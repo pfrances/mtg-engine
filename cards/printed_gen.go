@@ -57,6 +57,7 @@ func generatedNames() []string {
 		"Chromatic Lantern",
 		"Chromatic Orrery",
 		"Chronostutter",
+		"Clifftop Retreat",
 		"Close Encounter",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
@@ -132,6 +133,7 @@ func generatedNames() []string {
 		"Ghostly Prison",
 		"Giant Spider",
 		"Gigastorm Titan",
+		"Glacial Fortress",
 		"Gladecover Scout",
 		"Glistener Elf",
 		"Gloom Sower",
@@ -162,6 +164,7 @@ func generatedNames() []string {
 		"Infinity Formula",
 		"Ishai, Ojutai Dragonspeaker",
 		"Island",
+		"Isolated Chapel",
 		"Jade Avenger",
 		"Jaheira, Friend of the Forest",
 		"Jin-Gitaxias, Core Augur",
@@ -726,6 +729,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Put target creature into its owner's library second from the top."}, true
+	case "Clifftop Retreat":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Clifftop Retreat",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you control a Mountain or a Plains.\n{T}: Add {R} or {W}."}, true
 	case "Close Encounter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Close Encounter",
@@ -1289,6 +1297,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "This spell costs {3} less to cast if you've cast another spell this turn."}, true
+	case "Glacial Fortress":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Glacial Fortress",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you control a Plains or an Island.\n{T}: Add {W} or {U}."}, true
 	case "Gladecover Scout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Gladecover Scout",
@@ -1519,6 +1532,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Island"),
 		}, Oracle: "({T}: Add {U}.)"}, true
+	case "Isolated Chapel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Isolated Chapel",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you control a Plains or a Swamp.\n{T}: Add {W} or {B}."}, true
 	case "Jade Avenger":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Jade Avenger",
@@ -3258,6 +3276,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Clifftop Retreat":
+		return printed{
+			Name: "Clifftop Retreat", Layout: "normal",
+			Faces:         []string{"Clifftop Retreat"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
 	case "Close Encounter":
 		return printed{
 			Name: "Close Encounter", Layout: "normal",
@@ -3803,6 +3827,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Glacial Fortress":
+		return printed{
+			Name: "Glacial Fortress", Layout: "normal",
+			Faces:         []string{"Glacial Fortress"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Gladecover Scout":
 		return printed{
 			Name: "Gladecover Scout", Layout: "normal",
@@ -4021,6 +4051,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Island", Layout: "normal",
 			Faces:         []string{"Island"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Isolated Chapel":
+		return printed{
+			Name: "Isolated Chapel", Layout: "normal",
+			Faces:         []string{"Isolated Chapel"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
 	case "Jade Avenger":
 		return printed{

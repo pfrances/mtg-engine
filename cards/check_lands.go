@@ -1,0 +1,22 @@
+package cards
+
+import "mtg-engine/model"
+
+// checkLand is a land that enters tapped unless you control a land of one of the two basic land types, and taps for either color.
+func checkLand(name, entersTapped, typ, orType string, first, second model.Color) *model.OracleCard {
+	return model.Permanent(face(name, model.CopiableValues{
+		Abilities: []model.Ability{
+			model.EntersTappedUnless(entersTapped, model.ObjectFilter{Subtypes: model.ListOf(typ, orType)}),
+			model.AddsMana(one(first)),
+			model.AddsMana(one(second)),
+		},
+	}))
+}
+
+func clifftopRetreat() *model.OracleCard {
+	return checkLand("Clifftop Retreat", "This land enters tapped unless you control a Mountain or a Plains.", "Mountain", "Plains", red, white)
+}
+
+func isolatedChapel() *model.OracleCard {
+	return checkLand("Isolated Chapel", "This land enters tapped unless you control a Plains or a Swamp.", "Plains", "Swamp", white, black)
+}

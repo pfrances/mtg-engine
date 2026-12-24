@@ -164,5 +164,6 @@ func All() []*model.OracleCard {
 		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),
 		mindStone(), commandersSphere(), stonespeakerCrystal(),
 		battlefieldForge(), talismanOfProgress(), talismanOfConviction(), talismanOfHierarchy(),
+		glacialFortress(), clifftopRetreat(), isolatedChapel(),
 	}
 }

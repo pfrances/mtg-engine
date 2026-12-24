@@ -47,6 +47,7 @@ Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
+Clifftop Retreat
 Close Encounter
 Collective Unconscious
 Colossal Dreadmaw
@@ -122,6 +123,7 @@ Garruk's Horde
 Ghostly Prison
 Giant Spider
 Gigastorm Titan
+Glacial Fortress
 Gladecover Scout
 Glistener Elf
 Gloom Sower
@@ -152,6 +154,7 @@ Infectious Bite
 Infinity Formula
 Ishai, Ojutai Dragonspeaker
 Island
+Isolated Chapel
 Jade Avenger
 Jaheira, Friend of the Forest
 Jin-Gitaxias, Core Augur
