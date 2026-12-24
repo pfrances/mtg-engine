@@ -28,7 +28,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 		"-catalog " +
 		"pcg -rng -driver -checks -sampled waiting",
 	"casting.Casting":            "castThisTurn",
-	"engine.stackResolving":      "resolving",
+	"resolving.Resolving":        "resolving",
 	"players.Outcome":            "over winner",
 	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",

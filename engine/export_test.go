@@ -311,7 +311,7 @@ func Resolving(g *Game, name string) (again func()) {
 		g.objects.ForgetFrom(n) // the object it was is forgotten, so that the game doesn't grow
 		id := zonechange.PutAbility((*zoneChangesPort)(g), source, ability, 0)
 		g.objects.SetChoices(id, []int{0}, nil, nil)
-		g.stackResolving.resolveTop((*stackResolvingPort)(g))
+		g.stackResolving.ResolveTop((*resolvingPort)(g))
 		return nil
 	}
 	return func() { _ = g.act(resolve) }

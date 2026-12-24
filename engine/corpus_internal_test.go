@@ -244,9 +244,9 @@ func mustCorpus(t *testing.T) []state {
 	zonechange.Move((*zoneChangesPort)(batch), objects.ZoneChange{ID: batch.Permanents(0)[0], Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
 	add("a batch open", batch)
 
-	resolving := mustFingerprintedGame(t)
-	resolving.stackResolving.resolving = true
-	add("resolving", resolving)
+	inResolution := mustFingerprintedGame(t)
+	setResolving(inResolution)
+	add("resolving", inResolution)
 
 	pending := mustFingerprintedGame(t)
 	PutOntoBattlefield(pending, 0, "Zulaport Cutthroat")

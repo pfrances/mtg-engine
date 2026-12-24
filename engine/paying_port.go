@@ -55,7 +55,7 @@ func (g *payingPort) SpendAsThough(p model.PlayerID) model.SpendAsThough {
 
 func (g *payingPort) HasPriority(p model.PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
 func (g *payingPort) RetainPriority()                   { g.turn.RetainPriority((*turnPort)(g)) }
-func (g *payingPort) Resolving() bool                   { return g.stackResolving.resolving }
+func (g *payingPort) Resolving() bool                   { return g.stackResolving.InProgress() }
 
 func (g *payingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 
