@@ -17,6 +17,7 @@ Azusa, Lost but Seeking
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
+Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
 Black Knight
@@ -230,6 +231,7 @@ Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
+Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rout
 Royal Trooper
@@ -292,6 +294,7 @@ Thrummingbird
 Time Warp
 Timeline Culler
 Tobias Andrion
+Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
 Treasure Nabber
@@ -318,5 +321,6 @@ Walking Ballista
 Wall of Omens
 Windborn Muse
 Windfall
+Worf, Son of Mogh
 Youthful Knight
 Zulaport Cutthroat

@@ -189,6 +189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Beverly Crusher, Ship's Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Biotransference": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2319,6 +2329,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Ro Laren, Double Agent": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Rograkh, Son of Rohgahh": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2939,6 +2959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tom Paris, Risk-Taker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Toxic Deluge": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3198,6 +3228,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Worf, Son of Mogh": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Youthful Knight": {
 		"commander": "legal",

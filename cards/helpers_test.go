@@ -172,3 +172,47 @@ func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
 	}
 	t.Fatalf("Turn(), Step() = %d, %v, want %d, %v", g.Turn(), g.Step(), turn, step)
 }
+
+// carefulStudyStart is a start of player 0's main phase in which they control the permanents and hold Careful Study, the mana to cast it among them:
+// the second of the two cards it has them draw is their second of the turn.
+func carefulStudyStart(permanents ...string) engine.Start {
+	s := engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Careful Study"}, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Library: []string{"Forest", "Forest", "Forest"}},
+		},
+		Battlefield: []engine.Permanent{{Card: "Island"}},
+	}
+	for _, name := range permanents {
+		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
+	}
+	return s
+}
+
+// mustPermanentNamed returns the permanent of the name the player controls, the first if several.
+func mustPermanentNamed(t *testing.T, g *engine.Game, p model.PlayerID, name string) engine.Object {
+	t.Helper()
+
+	for _, id := range g.Permanents(p) {
+		if o, ok := g.Object(id); ok && o.Name == name {
+			return o
+		}
+	}
+	t.Fatalf("Permanents(%d) = %v, want one named %s", p, names(g, g.Permanents(p)), name)
+	return engine.Object{}
+}
+
+// allTargets chooses as many targets as may be, and as [engine.DefaultChooser] does otherwise.
+type allTargets struct{}
+
+func (allTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+	if c.Purpose.Action != model.ActionTarget {
+		return engine.DefaultChooser{}.Choose(g, c)
+	}
+	chosen := make([]int, c.Most)
+	for i := range chosen {
+		chosen[i] = i
+	}
+	return chosen, true
+}

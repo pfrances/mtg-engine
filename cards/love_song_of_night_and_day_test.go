@@ -57,17 +57,3 @@ func TestLoveSongOfNightAndDaysLastChaptersMakeABirdAndPutCounters(t *testing.T)
 		t.Errorf("creatures with a +1/+1 counter = %q, want Grizzly Bears and the Bird", counted)
 	}
 }
-
-// allTargets chooses as many targets as may be, and as [engine.DefaultChooser] does otherwise.
-type allTargets struct{}
-
-func (allTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
-	if c.Purpose.Action != model.ActionTarget {
-		return engine.DefaultChooser{}.Choose(g, c)
-	}
-	chosen := make([]int, c.Most)
-	for i := range chosen {
-		chosen[i] = i
-	}
-	return chosen, true
-}

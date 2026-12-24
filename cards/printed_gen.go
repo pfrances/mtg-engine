@@ -27,6 +27,7 @@ func generatedNames() []string {
 		"Bedrock Tortoise",
 		"Benalish Cavalry",
 		"Berserk",
+		"Beverly Crusher, Ship's Doctor",
 		"Biotransference",
 		"Birds of Paradise",
 		"Black Knight",
@@ -240,6 +241,7 @@ func generatedNames() []string {
 		"Relentless Drednok",
 		"Reliquary Tower",
 		"Rest in Peace",
+		"Ro Laren, Double Agent",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
 		"Royal Trooper",
@@ -302,6 +304,7 @@ func generatedNames() []string {
 		"Time Warp",
 		"Timeline Culler",
 		"Tobias Andrion",
+		"Tom Paris, Risk-Taker",
 		"Toxic Deluge",
 		"Training Grounds",
 		"Treasure Nabber",
@@ -328,6 +331,7 @@ func generatedNames() []string {
 		"Wall of Omens",
 		"Windborn Muse",
 		"Windfall",
+		"Worf, Son of Mogh",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
 	}
@@ -496,6 +500,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Cast this spell only before the combat damage step.\nTarget creature gains trample and gets +X/+0 until end of turn, where X is its power. At the beginning of the next end step, destroy that creature if it attacked this turn."}, true
+	case "Beverly Crusher, Ship's Doctor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Beverly Crusher, Ship's Doctor",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Doctor"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on each of up to three target creatures."}, true
 	case "Biotransference":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Biotransference",
@@ -2159,6 +2173,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
+	case "Ro Laren, Double Agent":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ro Laren, Double Agent",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Bajoran", "Rogue", "Officer"),
+			Power:      3,
+			Toughness:  2,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, Ro Laren deals 2 damage to each opponent.\n{1}, {T}, Discard a card: Draw a card."}, true
 	case "Rograkh, Son of Rohgahh":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:           "Rograkh, Son of Rohgahh",
@@ -2650,6 +2674,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: ""}, true
+	case "Tom Paris, Risk-Taker":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tom Paris, Risk-Taker",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Pilot"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, creatures you control gain flying, double strike, vigilance, and haste until end of turn."}, true
 	case "Toxic Deluge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Toxic Deluge",
@@ -2855,6 +2889,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Worf, Son of Mogh":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Worf, Son of Mogh",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior", "Officer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Menace\nOther Officers you control get +1/+1.\nSeek out — Whenever you draw your second card each turn, create a 1/1 red Officer creature token."}, true
 	case "Youthful Knight":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Youthful Knight",
@@ -3015,6 +3059,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Berserk"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Beverly Crusher, Ship's Doctor":
+		return printed{
+			Name: "Beverly Crusher, Ship's Doctor", Layout: "normal",
+			Faces:         []string{"Beverly Crusher, Ship's Doctor"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Seek", "Seek out"},
 		}, true
 	case "Biotransference":
 		return printed{
@@ -4570,6 +4622,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Ro Laren, Double Agent":
+		return printed{
+			Name: "Ro Laren, Double Agent", Layout: "normal",
+			Faces:         []string{"Ro Laren, Double Agent"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out"},
+		}, true
 	case "Rograkh, Son of Rohgahh":
 		return printed{
 			Name: "Rograkh, Son of Rohgahh", Layout: "normal",
@@ -5024,6 +5084,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Tom Paris, Risk-Taker":
+		return printed{
+			Name: "Tom Paris, Risk-Taker", Layout: "normal",
+			Faces:         []string{"Tom Paris, Risk-Taker"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out"},
+		}, true
 	case "Toxic Deluge":
 		return printed{
 			Name: "Toxic Deluge", Layout: "normal",
@@ -5211,6 +5279,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Worf, Son of Mogh":
+		return printed{
+			Name: "Worf, Son of Mogh", Layout: "normal",
+			Faces:         []string{"Worf, Son of Mogh"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out", "Menace"},
 		}, true
 	case "Youthful Knight":
 		return printed{
