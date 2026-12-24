@@ -243,5 +243,7 @@ func All() []*model.OracleCard {
 		balanceOfTerror(), chiefKyleTransporterTech(),
 		ussDefiantMirrorMigrant(), ussDefiantToughLittleShip(), ussEnterpriseESovereign(), ussFarragutBoldExplorer(),
 		chiefMontgomeryScott(), colossalCloneMaster(),
+		janiceRandEssentialAide(),
+		fleetCaptainChristopherPike(), jefferiesTube(), guardianProject(), planetKiller(), loranOfTheThirdPath(), negate(), abrade(),
 	}
 }

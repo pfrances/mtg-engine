@@ -1,4 +1,14 @@
 {
+	"Abrade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Act of Treason": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1589,6 +1599,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fleet Captain Christopher Pike": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Flux Channeler": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1939,6 +1959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Guardian Project": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hardened Berserker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2239,7 +2269,27 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Janice Rand, Essential Aide": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jean-Luc Picard, Luminary": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Jefferies Tube": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -2557,6 +2607,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Loran of the Third Path": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Lost in Space": {
@@ -2919,6 +2979,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Negate": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Night's Whisper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3157,6 +3227,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Planet Killer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Platinum Angel": {

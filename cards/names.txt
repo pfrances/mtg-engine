@@ -1,3 +1,4 @@
+Abrade
 Act of Treason
 Adept Watershaper
 Aggravated Assault
@@ -157,6 +158,7 @@ Ferocious Colonist
 Fetid Pools
 Fiery Temper
 Fire Whip
+Fleet Captain Christopher Pike
 Flux Channeler
 Foreboding Ruins
 Forest
@@ -192,6 +194,7 @@ Grilka, Widowed Warrior
 Grim Monolith
 Grizzly Bears
 Growth Spiral
+Guardian Project
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -222,7 +225,9 @@ Island
 Isolated Chapel
 Jade Avenger
 Jaheira, Friend of the Forest
+Janice Rand, Essential Aide
 Jean-Luc Picard, Luminary
+Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
@@ -254,6 +259,7 @@ Linvala, Keeper of Silence
 Llanowar Elves
 Locutus of Borg
 Locutus, the One Who Speaks
+Loran of the Third Path
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
@@ -290,6 +296,7 @@ Myr Galvanizer
 Mystic Monastery
 Nature's Lore
 Necrogen Rotpriest
+Negate
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
@@ -314,6 +321,7 @@ Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Planet Killer
 Platinum Angel
 Platinum Emperion
 Ponder

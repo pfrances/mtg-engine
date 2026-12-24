@@ -8,6 +8,7 @@ import "mtg-engine/model"
 // generatedNames returns the names of names.txt this file was generated from, in its order.
 func generatedNames() []string {
 	return []string{
+		"Abrade",
 		"Act of Treason",
 		"Adept Watershaper",
 		"Aggravated Assault",
@@ -167,6 +168,7 @@ func generatedNames() []string {
 		"Fetid Pools",
 		"Fiery Temper",
 		"Fire Whip",
+		"Fleet Captain Christopher Pike",
 		"Flux Channeler",
 		"Foreboding Ruins",
 		"Forest",
@@ -202,6 +204,7 @@ func generatedNames() []string {
 		"Grim Monolith",
 		"Grizzly Bears",
 		"Growth Spiral",
+		"Guardian Project",
 		"Hardened Berserker",
 		"Harmless Offering",
 		"Harmonious Grovestrider",
@@ -232,7 +235,9 @@ func generatedNames() []string {
 		"Isolated Chapel",
 		"Jade Avenger",
 		"Jaheira, Friend of the Forest",
+		"Janice Rand, Essential Aide",
 		"Jean-Luc Picard, Luminary",
+		"Jefferies Tube",
 		"Jin-Gitaxias, Core Augur",
 		"Join the Collective",
 		"Julian Bashir, Frontier Doctor",
@@ -264,6 +269,7 @@ func generatedNames() []string {
 		"Llanowar Elves",
 		"Locutus of Borg",
 		"Locutus, the One Who Speaks",
+		"Loran of the Third Path",
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
@@ -300,6 +306,7 @@ func generatedNames() []string {
 		"Mystic Monastery",
 		"Nature's Lore",
 		"Necrogen Rotpriest",
+		"Negate",
 		"Night's Whisper",
 		"Nightmare",
 		"Niv-Mizzet, the Firemind",
@@ -324,6 +331,7 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Planet Killer",
 		"Platinum Angel",
 		"Platinum Emperion",
 		"Ponder",
@@ -518,6 +526,12 @@ func generatedNames() []string {
 // ok is false for a name that is no such face.
 func printedFace(name string) (v model.CopiableValues, ok bool) {
 	switch name {
+	case "Abrade":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Abrade",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose one —\n• Abrade deals 3 damage to target creature.\n• Destroy target artifact."}, true
 	case "Act of Treason":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Act of Treason",
@@ -1716,6 +1730,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target."}, true
+	case "Fleet Captain Christopher Pike":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Fleet Captain Christopher Pike",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Toughness:  6,
+		}, Oracle: "Yes — {1}, {T}: Untap two other target creatures.\nNo — {2}, {T}: Tap two other target creatures."}, true
 	case "Flux Channeler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Flux Channeler",
@@ -1988,6 +2011,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw a card. You may put a land card from your hand onto the battlefield."}, true
+	case "Guardian Project":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Guardian Project",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card."}, true
 	case "Hardened Berserker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hardened Berserker",
@@ -2208,6 +2237,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)"}, true
+	case "Janice Rand, Essential Aide":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Janice Rand, Essential Aide",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Advisor"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever a commander you control enters or attacks, put a +1/+1 counter on it, then reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order."}, true
 	case "Jean-Luc Picard, Luminary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Jean-Luc Picard, Luminary",
@@ -2218,6 +2257,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  4,
 		}, Oracle: "Whenever another historic permanent you control with mana value 3 or greater enters, draw a card. (Artifacts, legendaries, and Sagas are historic.)\nSeek out — Whenever you draw your second card each turn, put a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft."}, true
+	case "Jefferies Tube":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Jefferies Tube",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}: Put two charge counters on target artifact.\n{3}, {T}: Target creature you control can't be blocked this turn.\n{4}, {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped."}, true
 	case "Jin-Gitaxias, Core Augur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Jin-Gitaxias, Core Augur",
@@ -2498,6 +2543,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Artifact creatures you control get +1/+1.\n{W}{B}, Discard this card: It deals 2 damage to target creature. You gain 2 life."}, true
+	case "Loran of the Third Path":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Loran of the Third Path",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      2,
+			Toughness:  1,
+		}, Oracle: "Vigilance\nWhen Loran enters, destroy up to one target artifact or enchantment.\n{T}: You and target opponent each draw a card."}, true
 	case "Lost in Space":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lost in Space",
@@ -2784,6 +2839,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 5,
 		}, Oracle: "Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)\nWhenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter.\n{1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn."}, true
+	case "Negate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Negate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Counter target noncreature spell."}, true
 	case "Night's Whisper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Night's Whisper",
@@ -2950,6 +3011,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Planet Killer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Planet Killer",
+			ManaCost:  model.ManaCost{Generic: 8},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Construct"),
+			Power:     9,
+			Toughness: 9,
+		}, Oracle: "Flying, indestructible\nThis creature attacks each combat if able.\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it for each land that player controls."}, true
 	case "Platinum Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Platinum Angel",
@@ -4341,6 +4411,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 // printedCard returns what is printed on the card of names.txt named so, as a whole; ok is false for a name that is no such card.
 func printedCard(name string) (c printed, ok bool) {
 	switch name {
+	case "Abrade":
+		return printed{
+			Name: "Abrade", Layout: "normal",
+			Faces:         []string{"Abrade"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Act of Treason":
 		return printed{
 			Name: "Act of Treason", Layout: "normal",
@@ -5485,6 +5562,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Fleet Captain Christopher Pike":
+		return printed{
+			Name: "Fleet Captain Christopher Pike", Layout: "normal",
+			Faces:         []string{"Fleet Captain Christopher Pike"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Yes", "No"},
+		}, true
 	case "Flux Channeler":
 		return printed{
 			Name: "Flux Channeler", Layout: "normal",
@@ -5732,6 +5817,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
+	case "Guardian Project":
+		return printed{
+			Name: "Guardian Project", Layout: "normal",
+			Faces:         []string{"Guardian Project"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Hardened Berserker":
 		return printed{
 			Name: "Hardened Berserker", Layout: "normal",
@@ -5949,6 +6041,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Choose a background"},
 		}, true
+	case "Janice Rand, Essential Aide":
+		return printed{
+			Name: "Janice Rand, Essential Aide", Layout: "normal",
+			Faces:         []string{"Janice Rand, Essential Aide"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Jean-Luc Picard, Luminary":
 		return printed{
 			Name: "Jean-Luc Picard, Luminary", Layout: "normal",
@@ -5956,6 +6055,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Jefferies Tube":
+		return printed{
+			Name: "Jefferies Tube", Layout: "normal",
+			Faces:     []string{"Jefferies Tube"},
+			ManaValue: 1,
 		}, true
 	case "Jin-Gitaxias, Core Augur":
 		return printed{
@@ -6188,6 +6293,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Locutus, the One Who Speaks"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Loran of the Third Path":
+		return printed{
+			Name: "Loran of the Third Path", Layout: "normal",
+			Faces:         []string{"Loran of the Third Path"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Lost in Space":
 		return printed{
@@ -6450,6 +6563,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
 			Keywords:      []string{"Toxic"},
 		}, true
+	case "Negate":
+		return printed{
+			Name: "Negate", Layout: "normal",
+			Faces:         []string{"Negate"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Night's Whisper":
 		return printed{
 			Name: "Night's Whisper", Layout: "normal",
@@ -6624,6 +6744,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Plains", Layout: "normal",
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Planet Killer":
+		return printed{
+			Name: "Planet Killer", Layout: "normal",
+			Faces:     []string{"Planet Killer"},
+			ManaValue: 8,
+			Keywords:  []string{"Flying", "Indestructible"},
 		}, true
 	case "Platinum Angel":
 		return printed{
