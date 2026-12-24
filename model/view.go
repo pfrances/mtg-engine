@@ -106,6 +106,9 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
+	// Once the source has left, nothing is exiled (610.3a).
+	ExileUntilSourceLeaves(ids ...ObjectID) []LeftZone
 	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
 	Link(ids ...ObjectID)
 	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield.

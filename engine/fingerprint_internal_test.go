@@ -67,9 +67,10 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
-		"stayedOutOfCommandZone controlledSinceTurn enteredTurn turnedOver sourceTurnedOver linkedTo phased",
+		"stayedOutOfCommandZone controlledSinceTurn enteredTurn turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
+	"objects.UntilLeaves":     "Source From",
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",

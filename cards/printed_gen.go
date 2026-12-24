@@ -264,6 +264,7 @@ func generatedNames() []string {
 		"M'Ress, Crew Coordinator",
 		"Macetail Hystrodon",
 		"Magnificent End",
+		"Malfunctioning Holodeck",
 		"Mana Leak",
 		"Marauding Mako",
 		"Martok, Hero of the Empire",
@@ -2489,6 +2490,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "This spell costs {3} less to cast if it targets a tapped creature.\nMagnificent End deals 5 damage to target creature."}, true
+	case "Malfunctioning Holodeck":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Malfunctioning Holodeck",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Ward {2} (Whenever this artifact becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhen this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield."}, true
 	case "Mana Leak":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mana Leak",
@@ -5958,6 +5965,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Magnificent End"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Malfunctioning Holodeck":
+		return printed{
+			Name: "Malfunctioning Holodeck", Layout: "normal",
+			Faces:         []string{"Malfunctioning Holodeck"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Ward"},
 		}, true
 	case "Mana Leak":
 		return printed{

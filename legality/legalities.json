@@ -2559,6 +2559,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Malfunctioning Holodeck": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Mana Leak": {
 		"commander": "legal",
 		"legacy": "legal",
