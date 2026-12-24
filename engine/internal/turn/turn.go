@@ -189,6 +189,13 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 // AddPhases adds the phases, in their order, directly after the current one (500.8).
 func (t *Turn) AddPhases(phases ...model.Phase) { t.rest.addPhases(phases...) }
 
+// AddStep adds the step directly after the current one, "you get an additional [step] step" for player p (500.9): nothing on another player's turn (500.10a).
+func (t *Turn) AddStep(p model.PlayerID, s model.Step) {
+	if p == t.active {
+		t.rest.addStep(s)
+	}
+}
+
 // StartAt has the turn be the one a start states, at its step, as a game begun at a start does; the turn order resumes after its active player (500.7).
 func (t *Turn) StartAt(turn int, active model.PlayerID, s model.Step) {
 	t.number, t.active, t.step = turn, active, s

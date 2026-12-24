@@ -116,6 +116,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.LeftZone":                   "Object Became From To",
 	"model.EnteredZone":                "Object Was From To",
 	"model.Transformed":                "Object",
+	"model.Untapped":                   "Object Step Active",
 	"model.DamageDealt":                "Source Amount To Combat",
 	"model.CombatDamage":               "DamageDealt Controller",
 	"model.Recipient":                  "object player isPlayer",
@@ -210,7 +211,7 @@ var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglob
 // variants lists, for each interface the fingerprint writes, the types that implement it, each written as a value of its own.
 var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a read-only table of the test
 	reflect.TypeFor[model.Event](): {
-		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](),
+		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](), reflect.TypeFor[model.Untapped](),
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.Discarded](),

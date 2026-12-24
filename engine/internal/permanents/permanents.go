@@ -59,6 +59,8 @@ type tapping interface {
 	EndSimultaneous()
 	LayersChanged()
 	SetTapped(id model.ObjectID, tapped bool)
+	Tapped(id model.ObjectID) bool
+	RecordUntapped(id model.ObjectID)
 }
 
 // untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
@@ -140,7 +142,11 @@ func (*Permanents) SetTapped(g tapping, id model.ObjectID, tapped bool) {
 	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
+	untaps := !tapped && g.Tapped(id)
 	g.SetTapped(id, tapped)
+	if untaps {
+		g.RecordUntapped(id) // 603.2e
+	}
 }
 
 // SupposeTapped calls read with the untapped permanents tapped, to tell how the game would be once they are, and leaves them untapped: none becomes tapped (701.26a),

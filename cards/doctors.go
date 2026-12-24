@@ -13,7 +13,13 @@ func susanForeman() *model.OracleCard {
 }
 
 func theNinthDoctor() *model.OracleCard {
-	return model.PartlyWired(creatureCard(face("The Ninth Doctor", model.CopiableValues{
+	return creatureCard(face("The Ninth Doctor", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
-	})), "Into the TARDIS: nothing triggers on a permanent becoming untapped, and the engine adds no step (#458)")
+		Abilities: []model.Ability{
+			// Into the TARDIS
+			model.Whenever(model.During(model.You(), model.StepUntap, model.BecomesUntapped(model.This())), model.Do(func(ctx model.Ctx) {
+				ctx.AddStep(ctx.You(), model.StepUpkeep)
+			})).Paragraph(2),
+		},
+	}))
 }

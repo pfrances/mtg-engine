@@ -181,6 +181,25 @@ func Transforms(o Objects) TriggerCondition[List[Transformed]] {
 	}, o)
 }
 
+// BecomesUntapped is "[permanents] become untapped" (603.2e), each as it does.
+func BecomesUntapped(o Objects) TriggerCondition[List[Untapped]] {
+	return occurrences(func(v View, e Untapped) (k key, _ Untapped, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok
+	}, o)
+}
+
+// During is the condition as it happens during [whose] [step]: "becomes untapped during your untap step".
+func During(whose Players, step Step, condition TriggerCondition[List[Untapped]]) TriggerCondition[List[Untapped]] {
+	return condition.seeingOnly(func(v View, e Event) bool {
+		u, ok := e.(Untapped)
+		if ok {
+			_, ok = whose.player(v, u.Active)
+		}
+		return ok && u.Step == step
+	})
+}
+
 // Attacks is "[creatures] attack [whom]" (508.3a): whom is at most one, what the creatures attack, any player, planeswalker or battle if it isn't said.
 func Attacks(creatures Objects, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
 	return attacks(creatures, func(v View, e AttackerDeclared) (Recipient, bool) { return creatures.object(v, e.Attacker) }, whom)

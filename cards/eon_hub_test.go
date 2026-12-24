@@ -1,6 +1,7 @@
 package cards_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -31,4 +32,43 @@ func TestEonHubHasEveryPlayerSkipTheirUpkeepSteps(t *testing.T) {
 	if got, want := g.Life(1), 20; got != want {
 		t.Errorf("Life(1) after Blood Tyrant's controller skipped their upkeep = %d, want %d", got, want)
 	}
+}
+
+// Two Eon Hubs skip the added upkeep step of a player who has left the game during their turn: the choice between them is made by the next player in turn order (616.1, 800.4h).
+func TestEonHubsSkipAStepOfAPlayerWhoHasLeftTheGame(t *testing.T) {
+	t.Parallel()
+
+	asked := &replacementChoosers{}
+	lib := []string{"Island", "Island"}
+	g := mustGameChoosingAt(t, asked, engine.Start{
+		Turn: 4, Active: 2, Step: model.StepEnd,
+		Players: []engine.PlayerStart{{Life: 20, Library: lib}, {Life: 20, Library: lib}, {Life: 20, Library: lib}},
+		Battlefield: []engine.Permanent{
+			{Card: "The Ninth Doctor", Tapped: true},
+			{Card: "Eon Hub", Owner: 1, EnteredUnder: 1},
+			{Card: "Eon Hub", Owner: 1, EnteredUnder: 1},
+		},
+	})
+	mustPassTo(t, g, 5, model.StepDraw) // the Doctor's ability is waiting to resolve
+	mustResolveStack(t, g)              // its upkeep step is to come after the draw step
+	if err := g.Concede(0); err != nil {
+		t.Fatalf("Concede(0) returned unexpected error: %v", err)
+	}
+	*asked = nil // the turn's own upkeep step was skipped before player 0 left
+
+	passRound(g) // ends the draw step, the added upkeep step coming next
+
+	if got, want := []model.PlayerID(*asked), []model.PlayerID{1}; !slices.Equal(got, want) {
+		t.Errorf("players asked to choose between the Eon Hubs = %v, want %v", got, want)
+	}
+}
+
+// replacementChoosers notes who is asked to choose between replacement effects, and chooses as the default chooser does.
+type replacementChoosers []model.PlayerID
+
+func (c *replacementChoosers) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+	if choice.Purpose.Action == model.ActionApplyReplacement {
+		*c = append(*c, choice.Player)
+	}
+	return engine.DefaultChooser{}.Choose(g, choice)
 }

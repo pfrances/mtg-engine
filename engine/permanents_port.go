@@ -29,8 +29,11 @@ func (g *permanentsPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }
 func (g *permanentsPort) SetTapped(id model.ObjectID, tapped bool) { g.objects.SetTapped(id, tapped) }
-func (g *permanentsPort) LayersChanged()                           { g.layers.Changed() }
-func (g *permanentsPort) Suppose(read func())                      { g.layers.Suppose(read) }
+func (g *permanentsPort) RecordUntapped(id model.ObjectID) {
+	g.batch.Record((*batchPort)(g), model.Untapped{Object: id, Step: g.turn.Step(), Active: g.turn.Active()})
+}
+func (g *permanentsPort) LayersChanged()      { g.layers.Changed() }
+func (g *permanentsPort) Suppose(read func()) { g.layers.Suppose(read) }
 
 func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []model.ObjectID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))
