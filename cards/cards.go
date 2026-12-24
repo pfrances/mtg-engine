@@ -12,6 +12,7 @@ func All() []*model.OracleCard {
 		ferociousColonist(),
 		gloryToTheEmpire(),
 		kurnSonOfMogh(),
+		korokLiberatedRage(), martokHeroOfTheEmpire(), galvanizingTenor(), worfDefiantCommander(),
 		eonHub(),
 		atraxaPraetorsVoice(),
 		vorinclexMonstrousRaider(),

@@ -1309,6 +1309,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Galvanizing Tenor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Garruk's Horde": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1839,6 +1849,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Korok, Liberated Rage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Krosan Drover": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2067,6 +2087,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Martok, Hero of the Empire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Master Biomancer": {
@@ -3538,6 +3568,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Worf, Defiant Commander": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Worf, Son of Mogh": {
 		"commander": "legal",

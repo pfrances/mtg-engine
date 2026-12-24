@@ -129,6 +129,7 @@ Fynn, the Fangbearer
 Gaddock Teeg
 Galactic Wayfarer
 Galerider Sliver
+Galvanizing Tenor
 Garruk's Horde
 Ghostly Prison
 Giant Spider
@@ -182,6 +183,7 @@ Khenra Eternal
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
+Korok, Liberated Rage
 Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
@@ -205,6 +207,7 @@ Macetail Hystrodon
 Magnificent End
 Mana Leak
 Marauding Mako
+Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
 Megrim
@@ -352,6 +355,7 @@ Walking Ballista
 Wall of Omens
 Windborn Muse
 Windfall
+Worf, Defiant Commander
 Worf, Son of Mogh
 Youthful Knight
 Zulaport Cutthroat
