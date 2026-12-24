@@ -94,7 +94,7 @@ func (v *view) SpellsCast(p model.PlayerID) int {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
-	return v.g.spellCasting.spellsCast(p)
+	return v.g.casting.SpellsCast(p)
 }
 
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }

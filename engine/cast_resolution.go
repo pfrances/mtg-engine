@@ -7,7 +7,7 @@ import (
 )
 
 // A spell or ability may instruct a player to cast a card as it resolves (608.2g): cascade, discover, "cast it without paying its mana cost". The player casts it
-// by the one sequence of 601.2 ([spellCasting.castSpell]) in [castMode] duringResolution; what differs from casting with priority is only that they need none,
+// by the one sequence of 601.2 ([casting.Casting.Cast]), through the permission the instruction gives; what differs from casting with priority is only that they need none,
 // and that no timing restriction applies; the turn gives none after it while the resolution lasts ([turn.Turn.GivePriority]).
 // The choices the sequence needs aren't given beforehand, as the player's act gives them:
 // the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734.1), but for the mana abilities it can't reverse.
@@ -22,14 +22,13 @@ func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Number
 	if !r.g.players.InGame(r.you) || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return false
 	}
-	mode := castMode{duringResolution: true, granted: r.freeCast(id, values)}
-	cc := newCastCtxIn(r.you, id, mode)
-	begin, err := r.g.spellCasting.canBegin((*spellCastingPort)(r.g), cc)
+	granted := r.freeCast(id, values)
+	begun, err := r.g.casting.CanBegin((*castingPort)(r.g), r.you, id, granted)
 	if err != nil || !r.May(r.you, model.Purpose{Action: model.ActionCast}) {
 		return false
 	}
-	proposal, announced, ok := r.g.spellCasting.chooseCasting((*spellCastingPort)(r.g), cc, begin, r.object)
-	return ok && r.g.spellCasting.castSpell((*spellCastingPort)(r.g), r.you, id, proposal, announced, mode) == nil
+	proposal, announced, ok := r.g.casting.Choose((*castingPort)(r.g), begun, r.object)
+	return ok && r.g.casting.Cast((*castingPort)(r.g), r.you, id, granted, proposal, announced) == nil
 }
 
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.

@@ -133,9 +133,6 @@ func (g *Game) Commanders(p model.PlayerID) []model.CardID {
 	return commanders
 }
 
-// commanderTax is the additional generic mana a commander costs for each previous time its owner cast it from the command zone (903.8).
-const commanderTax = 2
-
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p model.PlayerID, commander model.CardID) int {

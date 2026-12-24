@@ -44,7 +44,7 @@ type Options = choosing.Options
 // for the spell cast that way, with those optional costs and through that permission, or any if none is named; none if they can't begin to cast it now (601.3).
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, choices CastChoices) Options {
-	return g.spellCasting.castOptions((*spellCastingPort)(g), p, id, choices.Proposal, choices.Announced)
+	return g.casting.Options((*castingPort)(g), p, id, choices.Proposal, choices.Announced)
 }
 
 // ActivationOptions returns what player p can choose as they activate the ability of the index among the object's abilities, the index [Game.ActivateAbility] takes,

@@ -386,7 +386,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.CastRecord.Division":                "announced as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Paid":                    "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Replacements":            "of the permission the spell was cast through, read-only then ([objects.CastRecord])",
-	"engine.spellCast.spell":                     "what the spell was as it became cast",
+	"casting.spellCast.spell":                    "what the spell was as it became cast",
 	"layers.Effect.Objects":                      "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"layers.Effect.Parts":                        "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"continuous.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",

@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -43,7 +44,9 @@ func (w *mechanicWriter) Targets(targets []model.Target) { (*writer)(w).targets(
 func (w *mechanicWriter) ZoneChangeReplacements(rs []replacement.Of[model.ProposedZoneChange]) {
 	(*writer)(w).zoneChangeReplacements(rs)
 }
-func (w *mechanicWriter) SpellCast(s *spellCast)         { (*writer)(w).spellCast(s) }
+func (w *mechanicWriter) SpellCast(p model.PlayerID, spell *model.Object, via rules.Ref) {
+	(*writer)(w).spellCast(p, spell, via)
+}
 func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }
 func (w *mechanicWriter) Characteristics(c *layers.Characteristics) {
 	(*writer)(w).characteristics(c)

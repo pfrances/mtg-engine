@@ -43,7 +43,7 @@ func (g *Game) perform(p model.PlayerID, a Action) error {
 	case ActionKindPlayLand:
 		return g.activation.playLand((*activationPort)(g), p, a.Object, a.Way.Form)
 	case ActionKindCast:
-		return g.spellCasting.performCast((*spellCastingPort)(g), p, a.Object, a.Proposal)
+		return g.casting.Perform((*castingPort)(g), p, a.Object, a.Proposal)
 	case ActionKindActivate:
 		return g.activation.performActivation((*activationPort)(g), p, a.Object, a.Ability)
 	case ActionKindMana:
