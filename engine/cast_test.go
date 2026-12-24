@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -377,8 +378,8 @@ func TestRule601_2a_ProposalFromAnotherZone(t *testing.T) {
 	engine.AddMana(g, 0, model.ColorBlue)
 
 	err := g.CastSpell(0, opt, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard}})
-	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoSuchWay) {
-		t.Errorf("CastSpell(Opt from the graveyard, in hand) = %v, want %v at stage %v", err, engine.ErrNoSuchWay, engine.CastStagePermission)
+	if ce, ok := errors.AsType[*spellcast.Error](err); !ok || ce.Stage != spellcast.StagePermission || !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(Opt from the graveyard, in hand) = %v, want %v at stage %v", err, engine.ErrNoSuchWay, spellcast.StagePermission)
 	}
 	if err := g.CastSpell(0, opt, engine.CastChoices{}); err != nil {
 		t.Errorf("CastSpell(Opt) = %v, want it cast from the hand", err)

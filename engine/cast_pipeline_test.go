@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -988,7 +989,7 @@ func TestRule601_2f_TotalCostOnlyWhileUntapped(t *testing.T) {
 // wantProhibitedBy checks that err says the rules of those cards, with those texts, prohibit casting the spell: by is source, text, source, text...
 func wantProhibitedBy(t *testing.T, g *engine.Game, err error, by ...string) {
 	t.Helper()
-	pe, ok := errors.AsType[*engine.ProhibitedError](err)
+	pe, ok := errors.AsType[*spellcast.ProhibitedError](err)
 	var got []string
 	if ok {
 		for _, r := range pe.By {

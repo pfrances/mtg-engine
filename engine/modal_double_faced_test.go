@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -338,8 +339,8 @@ func TestRule712_8c_OnlyTheFaceCastCountsForItsOwnCastingRules(t *testing.T) {
 	id := engine.PutInHand(g, 0, ownFront)[0]
 	wantOffers(t, g, ownFront, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1)})
 	err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{Form: model.FormBackFace}})
-	if !errors.Is(err, engine.ErrProhibited) {
-		t.Errorf("CastSpell(as the back face) = %v, want %v", err, engine.ErrProhibited)
+	if !errors.Is(err, spellcast.ErrProhibited) {
+		t.Errorf("CastSpell(as the back face) = %v, want %v", err, spellcast.ErrProhibited)
 	}
 }
 

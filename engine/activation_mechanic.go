@@ -146,7 +146,7 @@ func (act activation) performActivation(g interface {
 	}
 	if a.Cost.Tap {
 		if err := g.CheckTap(id); err != nil {
-			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 602.5a: it can't begin to be activated
+			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 602.5a: it can't begin to be activated
 		}
 	}
 	var choices CastChoices
@@ -193,12 +193,12 @@ func (act activation) activateAbility(g interface {
 	// Its hybrid and Phyrexian mana symbols are announced with them (601.2b).
 	cost := activations.payable(activations.cost(g, id, a, choices.X)).Naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
 	if err := g.CheckAffordable(p, id, cost, choices.X); err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 601.2g-h
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
 	cost = g.AnnounceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
 	cost, err = g.ReadyProposal(p, id, cost, choices.X)
 	if err != nil {
-		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), refusedCost(err)) // 601.2g-h
+		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
 	act.activate(g, p, id, a, cost, choices)
 	return nil

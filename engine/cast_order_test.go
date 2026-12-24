@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -97,9 +98,9 @@ func wantPool(t *testing.T, g *engine.Game, c model.Color, n int) {
 }
 
 // wantStage checks that err is a refusal at that stage of casting, for that reason.
-func wantStage(t *testing.T, err error, stage engine.CastStage, reason error) {
+func wantStage(t *testing.T, err error, stage spellcast.Stage, reason error) {
 	t.Helper()
-	ce, ok := errors.AsType[*engine.CastError](err)
+	ce, ok := errors.AsType[*spellcast.Error](err)
 	if !ok || ce.Stage != stage || !errors.Is(err, reason) {
 		t.Errorf("CastSpell() = %v, want a refusal at stage %v: %v", err, stage, reason)
 	}
@@ -125,7 +126,7 @@ func TestRule601_2f_CostIncreaseForTheTargetChosen(t *testing.T) {
 	engine.AddMana(g, 0, W)
 	engine.AddMana(g, 0, W)
 	err := g.CastSpell(0, swords[0], engine.CastChoices{Targets: oneEach(model.TargetObject(merfolk))})
-	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughMana)
 	engine.AddMana(g, 0, W)
 	mustCastID(t, g, 0, swords[0], engine.CastChoices{Targets: oneEach(model.TargetObject(merfolk))})
 	wantPool(t, g, W, 0)
@@ -155,7 +156,7 @@ func TestRule601_2f_CostReductionForTheTargetChosen(t *testing.T) {
 	}
 	choices := engine.CastChoices{Modes: []int{1}, Targets: oneEach(model.TargetObject(theirs))}
 	err := g.CastSpell(0, acts[1], choices)
-	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughMana)
 	mustCastID(t, g, 0, acts[1], choices, B)
 	wantPool(t, g, B, 0)
 }
@@ -199,7 +200,7 @@ func TestRule700_2c_CostOfTheTargetsOfTheModesChosen(t *testing.T) {
 			}
 			if tt.cost > len(fiveMana) {
 				err := g.CastSpell(0, confluence, tt.choices(merfolk))
-				wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+				wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughMana)
 				engine.AddMana(g, 0, U)
 			}
 			mustCastID(t, g, 0, confluence, tt.choices(merfolk))
@@ -222,7 +223,7 @@ func TestRule601_3a_ProhibitionOnTheTargetsChosen(t *testing.T) {
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
 	engine.AddMana(g, 0, W)
 	err := g.CastSpell(0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs))})
-	wantStage(t, err, engine.CastStageProhibition, engine.ErrProhibited)
+	wantStage(t, err, spellcast.StageProhibition, spellcast.ErrProhibited)
 	wantProhibitedBy(t, g, err, "Shield of the Flock", shieldOfTheFlockText)
 	mustCastID(t, g, 0, swords, engine.CastChoices{Targets: oneEach(model.TargetObject(mine))})
 	wantPool(t, g, W, 0)
@@ -258,7 +259,7 @@ func TestRule601_2c_TargetsBeforeTheLegalityCheckAndTheCost(t *testing.T) {
 	}
 	// No permission from the graveyard: the player can't begin to cast it (601.3), whatever its targets.
 	err = g.CastSpell(0, buried, engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))})
-	wantStage(t, err, engine.CastStagePermission, engine.ErrNoPermission)
+	wantStage(t, err, spellcast.StagePermission, engine.ErrNoPermission)
 }
 
 // sanctuaryWard is a test card: no card of the catalog prohibits casting spells for the player they target.
@@ -298,7 +299,7 @@ func TestRule601_3a_ProhibitionOnThePlayerTargeted(t *testing.T) {
 		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true},
 	)
 	err := g.CastSpell(0, stroke[0], engine.CastChoices{X: 1, Targets: oneEach(model.TargetPlayer(1))})
-	wantStage(t, err, engine.CastStageProhibition, engine.ErrProhibited)
+	wantStage(t, err, spellcast.StageProhibition, spellcast.ErrProhibited)
 	wantProhibitedBy(t, g, err, "Sanctuary Ward", sanctuaryWardText)
 	wantPool(t, g, U, 6)
 	mustCastID(t, g, 0, stroke[1], engine.CastChoices{X: 1, Targets: oneEach(model.TargetPlayer(0))})
@@ -391,7 +392,7 @@ func TestRule601_2h_CastCostSaysWhetherThePlayerCanPayTheTotalCost(t *testing.T)
 		}
 	}
 	err := g.CastSpell(0, relations, engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(charix))})
-	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughMana)
 	mustCastID(t, g, 0, relations, engine.CastChoices{Targets: oneEach(model.TargetObject(mine), model.TargetObject(bears))})
 }
 
@@ -432,7 +433,7 @@ func TestRule107_3_CastCostRefusesXForATotalCostWithoutX(t *testing.T) {
 	bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
 
 	total, err := g.CastCost(0, bears, engine.CastChoices{X: 2})
-	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStageCost || !errors.Is(err, engine.ErrIllegalX) {
-		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(total.Cost), err, engine.CastStageCost, engine.ErrIllegalX)
+	if ce, ok := errors.AsType[*spellcast.Error](err); !ok || ce.Stage != spellcast.StageCost || !errors.Is(err, engine.ErrIllegalX) {
+		t.Errorf("CastCost(0, Grizzly Bears, X=2) = %s, %v; want a refusal at stage %v: %v", formatCost(total.Cost), err, spellcast.StageCost, engine.ErrIllegalX)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -38,7 +39,7 @@ func TestRule601_3_BerserkIsCastBeforeTheCombatDamageStep(t *testing.T) {
 		want error
 	}{
 		{step: model.StepDeclareBlockers},
-		{step: model.StepCombatDamage, want: engine.ErrProhibited},
+		{step: model.StepCombatDamage, want: spellcast.ErrProhibited},
 	} {
 		t.Run(step.step.String(), func(t *testing.T) {
 			t.Parallel()
