@@ -23,9 +23,5 @@ type copying interface {
 // CopiedFace returns the copiable values a permanent entering as a copy acquires (707.5), which the player it enters under the control of chose before it entered
 // (614.12a, [model.MayEnterAsCopy]): those of the permanent copied, with the exception the effect makes.
 func CopiedFace(g copying, as *model.EntersAsCopy) *cardtext.Face {
-	values := g.Characteristics(as.Of).Values.CopiableValues // after layer 1 (613.2c), so the copy of a copy has the values copied (707.3)
-	if as.Except != nil {
-		as.Except(&values)
-	}
-	return cardtext.NewFace(values)
+	return cardtext.NewFace(layers.Copied(g.Characteristics(as.Of), as.Except))
 }

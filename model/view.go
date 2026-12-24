@@ -231,6 +231,10 @@ type Ctx interface {
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
+	// CreateTokenCopies has each of the players, or you if none is named, create a token that's a copy of the object (707.2, 111.3), all at once, and returns those
+	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
+	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
+	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
 	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
 	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
 	ReselectAttack(creature ObjectID)

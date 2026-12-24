@@ -174,6 +174,7 @@ func generatedNames() []string {
 		"Forest",
 		"Forsaken Monument",
 		"Fortified Village",
+		"Fractured Identity",
 		"Frost Breath",
 		"Frost Titan",
 		"Frostboil Snarl",
@@ -349,6 +350,7 @@ func generatedNames() []string {
 		"Raised by Giants",
 		"Rampant Growth",
 		"Reconstructed Thopter",
+		"Reg Barclay, Fidgety Fantasist",
 		"Reject Imperfection",
 		"Relentless Drednok",
 		"Reliquary Tower",
@@ -1772,6 +1774,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Fortified Village",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Forest or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {G} or {W}."}, true
+	case "Fractured Identity":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fractured Identity",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it."}, true
 	case "Frost Breath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Frost Breath",
@@ -3150,6 +3158,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"}, true
+	case "Reg Barclay, Fidgety Fantasist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Reg Barclay, Fidgety Fantasist",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      1,
+			Toughness:  5,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, create a token that's a copy of another target creature you control, except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste. Exile that token at the beginning of the next end step."}, true
 	case "Reject Imperfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reject Imperfection",
@@ -5602,6 +5620,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Fortified Village"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Fractured Identity":
+		return printed{
+			Name: "Fractured Identity", Layout: "normal",
+			Faces:         []string{"Fractured Identity"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Frost Breath":
 		return printed{
 			Name: "Frost Breath", Layout: "normal",
@@ -6871,6 +6896,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Reconstructed Thopter"},
 			ManaValue: 3,
 			Keywords:  []string{"Flying", "Unearth"},
+		}, true
+	case "Reg Barclay, Fidgety Fantasist":
+		return printed{
+			Name: "Reg Barclay, Fidgety Fantasist", Layout: "normal",
+			Faces:         []string{"Reg Barclay, Fidgety Fantasist"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out"},
 		}, true
 	case "Reject Imperfection":
 		return printed{

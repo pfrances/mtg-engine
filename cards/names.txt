@@ -164,6 +164,7 @@ Foreboding Ruins
 Forest
 Forsaken Monument
 Fortified Village
+Fractured Identity
 Frost Breath
 Frost Titan
 Frostboil Snarl
@@ -339,6 +340,7 @@ Rain-Slicked Copse
 Raised by Giants
 Rampant Growth
 Reconstructed Thopter
+Reg Barclay, Fidgety Fantasist
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower

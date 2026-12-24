@@ -128,6 +128,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.ManaCost{},
 		model.Mana{model.ColorGreen: 1},
 		model.ManaTerms{},
+		(func(*model.CopiableValues))(nil),
 		model.Entering{},
 		model.Discarding{Hand: true},
 		model.WithoutPayingManaCost(),

@@ -381,10 +381,14 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	if token.Check() != nil {
 		return nil
 	}
-	def := cardtext.Compile(token)
+	return r.createTokens(cardtext.Compile(token), how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
+}
+
+// createTokens creates a token of the definition under the control of each of the players, all at once, which enters as how says (111.2).
+func (r *resolution) createTokens(def *cardtext.Entry, how model.Entering, players []model.PlayerID) []model.ObjectID {
 	var created []model.ObjectID
 	r.g.batch.Begin()
-	for range max(n, 0) {
+	for _, p := range players {
 		enters := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters}
 		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, enters); id != 0 {
 			created = append(created, id)
