@@ -253,5 +253,6 @@ func All() []*model.OracleCard {
 		echoOfEons(), faithfulMending(), riteOfOblivion(), temporalTribulation(),
 		christineChapelCombatMedic(),
 		tirelessTracker(),
+		sevenOfNineTertiaryAdjunct(),
 	}
 }

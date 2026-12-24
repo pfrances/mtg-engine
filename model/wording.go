@@ -442,7 +442,7 @@ func Discards(who Players, cards Objects) TriggerCondition[List[Discarded]] {
 		if k[0], ok = who.player(v, e.Player); !ok {
 			return k, e, false
 		}
-		if e.To.isHidden() && !cards.asksNothing() {
+		if e.To.IsHidden() && !cards.asksNothing() {
 			return k, e, false
 		}
 		k[1], ok = cards.object(v, e.Object)

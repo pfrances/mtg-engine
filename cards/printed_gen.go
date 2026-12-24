@@ -388,6 +388,7 @@ func generatedNames() []string {
 		"Serra Inquisitors",
 		"Serum Visions",
 		"Servant of the Scale",
+		"Seven of Nine, Tertiary Adjunct",
 		"Shared Animosity",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
@@ -3449,6 +3450,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Human", "Soldier"),
 		}, Oracle: "This creature enters with a +1/+1 counter on it.\nWhen this creature dies, put X +1/+1 counters on target creature you control, where X is the number of +1/+1 counters on this creature."}, true
+	case "Seven of Nine, Tertiary Adjunct":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Seven of Nine, Tertiary Adjunct",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      1,
+			Toughness:  4,
+		}, Oracle: "That Is Irrelevant — {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact."}, true
 	case "Shared Animosity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shared Animosity",
@@ -7280,6 +7291,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Servant of the Scale"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Seven of Nine, Tertiary Adjunct":
+		return printed{
+			Name: "Seven of Nine, Tertiary Adjunct", Layout: "normal",
+			Faces:         []string{"Seven of Nine, Tertiary Adjunct"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"That Is Irrelevant"},
 		}, true
 	case "Shared Animosity":
 		return printed{
