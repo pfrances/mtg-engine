@@ -23,6 +23,7 @@ func generatedNames() []string {
 		"Assassin's Trophy",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
+		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
 		"Battlefield Forge",
@@ -161,9 +162,11 @@ func generatedNames() []string {
 		"Grenzo, Havoc Raiser",
 		"Grim Monolith",
 		"Grizzly Bears",
+		"Growth Spiral",
 		"Hardened Berserker",
 		"Harmless Offering",
 		"Harmonious Grovestrider",
+		"Harmonize",
 		"Heartless Act",
 		"Heroic Intervention",
 		"Hill Giant",
@@ -268,6 +271,7 @@ func generatedNames() []string {
 		"Radiant Summit",
 		"Rain-Slicked Copse",
 		"Raised by Giants",
+		"Rampant Growth",
 		"Reconstructed Thopter",
 		"Reject Imperfection",
 		"Relentless Drednok",
@@ -385,6 +389,7 @@ func generatedNames() []string {
 		"Windfall",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
+		"Wrath of God",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
 	}
@@ -504,6 +509,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Gain control of target Aura that's attached to a permanent. Attach it to another permanent it can enchant."}, true
+	case "Austere Command":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Austere Command",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Choose two —\n• Destroy all artifacts.\n• Destroy all enchantments.\n• Destroy all creatures with mana value 3 or less.\n• Destroy all creatures with mana value 4 or greater."}, true
 	case "Avacyn, Angel of Hope":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Avacyn, Angel of Hope",
@@ -1561,6 +1572,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: ""}, true
+	case "Growth Spiral":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Growth Spiral",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw a card. You may put a land card from your hand onto the battlefield."}, true
 	case "Hardened Berserker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hardened Berserker",
@@ -1583,6 +1600,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Beast"),
 		}, Oracle: "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nHarmonious Grovestrider's power and toughness are each equal to the number of lands you control."}, true
+	case "Harmonize":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Harmonize",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw three cards."}, true
 	case "Heartless Act":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Heartless Act",
@@ -2408,6 +2431,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes:   model.ListOf("Background"),
 		}, Oracle: "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types."}, true
+	case "Rampant Growth":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rampant Growth",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
 	case "Reactor Raid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reactor Raid",
@@ -3305,6 +3334,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Menace\nOther Officers you control get +1/+1.\nSeek out — Whenever you draw your second card each turn, create a 1/1 red Officer creature token."}, true
+	case "Wrath of God":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Wrath of God",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy all creatures. They can't be regenerated."}, true
 	case "Youthful Knight":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Youthful Knight",
@@ -3436,6 +3471,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Aura Graft"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Austere Command":
+		return printed{
+			Name: "Austere Command", Layout: "normal",
+			Faces:         []string{"Austere Command"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Avacyn, Angel of Hope":
 		return printed{
@@ -4427,6 +4469,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Growth Spiral":
+		return printed{
+			Name: "Growth Spiral", Layout: "normal",
+			Faces:         []string{"Growth Spiral"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
 	case "Hardened Berserker":
 		return printed{
 			Name: "Hardened Berserker", Layout: "normal",
@@ -4448,6 +4497,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Ward"},
+		}, true
+	case "Harmonize":
+		return printed{
+			Name: "Harmonize", Layout: "normal",
+			Faces:         []string{"Harmonize"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Heartless Act":
 		return printed{
@@ -5207,6 +5263,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Raised by Giants", Layout: "normal",
 			Faces:         []string{"Raised by Giants"},
 			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Rampant Growth":
+		return printed{
+			Name: "Rampant Growth", Layout: "normal",
+			Faces:         []string{"Rampant Growth"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Reconstructed Thopter":
@@ -6048,6 +6111,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out", "Menace"},
+		}, true
+	case "Wrath of God":
+		return printed{
+			Name: "Wrath of God", Layout: "normal",
+			Faces:         []string{"Wrath of God"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Youthful Knight":
 		return printed{

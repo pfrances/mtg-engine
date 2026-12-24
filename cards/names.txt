@@ -13,6 +13,7 @@ Arrogant Wurm
 Assassin's Trophy
 Atraxa, Praetors' Voice
 Aura Graft
+Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
 Battlefield Forge
@@ -151,9 +152,11 @@ Gravity Sphere
 Grenzo, Havoc Raiser
 Grim Monolith
 Grizzly Bears
+Growth Spiral
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
+Harmonize
 Heartless Act
 Heroic Intervention
 Hill Giant
@@ -258,6 +261,7 @@ Propaganda
 Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
+Rampant Growth
 Reconstructed Thopter
 Reject Imperfection
 Relentless Drednok
@@ -375,5 +379,6 @@ Windborn Muse
 Windfall
 Worf, Defiant Commander
 Worf, Son of Mogh
+Wrath of God
 Youthful Knight
 Zulaport Cutthroat
