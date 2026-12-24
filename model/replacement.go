@@ -92,6 +92,8 @@ type ProposedZoneChange struct {
 	Counters Counters
 	// AsCopy is the copy effect it would enter the battlefield with (614.1c, 707.5): what it copies and how, chosen before it enters (614.12a). nil for none.
 	AsCopy *EntersAsCopy
+	// Discard is what has its owner discard it, if moving it from their hand is a discard (701.9a); 0 otherwise.
+	Discard DiscardCause
 }
 
 // Affected returns the object that would move (616.1).

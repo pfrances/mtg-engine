@@ -1589,6 +1589,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Library of Leng": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Light Up the Stage": {
 		"commander": "legal",
 		"legacy": "legal",

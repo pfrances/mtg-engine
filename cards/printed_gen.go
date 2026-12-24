@@ -167,6 +167,7 @@ func generatedNames() []string {
 		"Lashwhip Predator",
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
+		"Library of Leng",
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana, Death's Majesty",
@@ -1579,6 +1580,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "If this card is in your opening hand, you may begin the game with it on the battlefield.\nYou have hexproof. (You can't be the target of spells or abilities your opponents control.)"}, true
+	case "Library of Leng":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Library of Leng",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard."}, true
 	case "Light Up the Stage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Light Up the Stage",
@@ -3905,6 +3912,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Leyline of Sanctity"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Library of Leng":
+		return printed{
+			Name: "Library of Leng", Layout: "normal",
+			Faces:     []string{"Library of Leng"},
+			ManaValue: 1,
 		}, true
 	case "Light Up the Stage":
 		return printed{

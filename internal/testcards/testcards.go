@@ -73,6 +73,8 @@ func All() []*model.OracleCard {
 		mindRot(),
 		megrim(),
 		maraudingMako(),
+		libraryOfLeng(),
+		surlyBadgersaur(),
 		burningInquiry(),
 		deliriumSkeins(),
 		thrillOfPossibility(),
@@ -1058,6 +1060,50 @@ func maraudingMako() *model.OracleCard {
 			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}),
 		},
 	})
+}
+
+func libraryOfLeng() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Library of Leng",
+		ManaCost: model.ManaCost{Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text: "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.",
+				May:  model.ActionPutDiscardOnTop,
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
+					return m.Discard == model.DiscardCauseEffect && m.To == model.ZoneGraveyard && v.Object(m.Object).Owner == v.You()
+				},
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.To, m.Position = model.ZoneLibrary, model.LibraryPositionTop
+					return m
+				},
+			}}}}},
+		},
+	})
+}
+
+// surlyBadgersaur is Surly Badgersaur without its third ability, by which it fights a creature (701.14), which the engine can't do.
+func surlyBadgersaur() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name:      "Surly Badgersaur",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Badger", "Dinosaur"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Whenever you discard a creature card, put a +1/+1 counter on this creature.\nWhenever you discard a land card, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nWhenever you discard a noncreature, nonland card, this creature fights up to one target creature you don't control.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+			})).Paragraph(1),
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)})), model.Do(func(ctx model.Ctx) {
+				ctx.CreateTokens(model.TreasureToken(), 1)
+			})).Paragraph(2),
+		},
+	}), "its third ability, by which it fights a creature: the engine has no fighting (701.14)")
 }
 
 func burningInquiry() *model.OracleCard {

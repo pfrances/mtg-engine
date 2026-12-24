@@ -17,6 +17,9 @@ type Objects interface {
 	object(v View, id ObjectID) (key Recipient, ok bool)
 	// triggeringFrom returns the zones the ability triggers from as it names an object in the zone: the zone, if the object is its source, "this" (113.6k); none otherwise.
 	triggeringFrom(z Zone) []Zone
+	// asksNothing reports whether any card is one of them, whatever its characteristics. It reports false too of a filter that asks only who controls the card,
+	// or that it is another or no token, which a card discarded into a hidden zone could answer: no card of the catalog words a discard so.
+	asksNothing() bool
 }
 
 // Players is players a trigger event names, relative to the controller of the ability, "you" (109.5), with their quantifier:
@@ -62,6 +65,8 @@ func (o AnObject) check() error {
 	return nil
 }
 
+func (o AnObject) asksNothing() bool { return o.filter.IsZero() }
+
 func (o AnObject) recipient(v View, r Recipient) (Recipient, bool) { return objectRecipient(o, v, r) }
 
 // SomeObjects is "one or more [filter]": the ability triggers once for all the objects the event happens to at once (603.2c),
@@ -106,6 +111,8 @@ func (o SomeObjects) check() error {
 	}
 	return nil
 }
+
+func (o SomeObjects) asksNothing() bool { return o.filter.IsZero() }
 
 func (o SomeObjects) recipient(v View, r Recipient) (Recipient, bool) {
 	return objectRecipient(o, v, r)
@@ -359,9 +366,13 @@ func Surveil(who Players) TriggerCondition[List[Surveilled]] {
 
 // Discards is "[players] discard [cards]" (701.9a): "whenever an opponent discards a card" is Discards(AnOpponent(), A(ObjectFilter{})),
 // and "whenever you discard one or more cards" Discards(You(), OneOrMore(ObjectFilter{})), which triggers once for the cards discarded at once (603.2c).
+// A card discarded into a hidden zone has no characteristics to be told by (701.9c): only a wording that asks nothing of the cards triggers on it.
 func Discards(who Players, cards Objects) TriggerCondition[List[Discarded]] {
 	return occurrences(func(v View, e Discarded) (k key, _ Discarded, ok bool) {
 		if k[0], ok = who.player(v, e.Player); !ok {
+			return k, e, false
+		}
+		if e.To.isHidden() && !cards.asksNothing() {
 			return k, e, false
 		}
 		k[1], ok = cards.object(v, e.Object)
