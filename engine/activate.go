@@ -37,7 +37,7 @@ var ErrCantActivate = rules.ErrCantActivate
 func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
-		return g.activation.activateAbility((*activationPort)(g), p, id, ability, choices)
+		return g.activation.activateAbility((*activationPort)(g), p, id, ability, choices.Announced)
 	})
 }
 

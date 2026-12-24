@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -109,10 +110,9 @@ type landPlaying interface {
 	Name(id model.ObjectID) string
 }
 
-// landPermitting is what reading the faces of a card a rule in force lets a player play as a land asks (116.2a, 305.1).
+// landPermitting is what asking whether a rule in force lets a player play a face of a card as a land asks (116.2a, 305.1).
 type landPermitting interface {
-	CastingRulesIn(effects []rules.Effect) *castingRules
-	LandFaces(cc *castCtx) []model.Form
+	MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool
 }
 
 // activationAnnouncing is what having the player choose the modes, targets and divisions of an ability they activate, and what they name for its cost, asks (601.2b-d, 602.2b).
@@ -149,23 +149,23 @@ func (act activation) performActivation(g interface {
 			return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 602.5a: it can't begin to be activated
 		}
 	}
-	var choices CastChoices
-	choices.X = chooseX(g, p, id, act.payableX(g, p, id, a, &activations), 0)
+	var announced spellcast.Announced
+	announced.X = chooseX(g, p, id, act.payableX(g, p, id, a, &activations), 0)
 	announcement := a.Announcement(nil)
-	modes, targets, division, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, choices.X), p)
+	modes, targets, division, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, announced.X), p)
 	if ok {
 		if announcement.Modal {
-			choices.Modes = modes
+			announced.Modes = modes
 		}
-		choices.Targets, choices.Division = targets, division
-		cost := activations.payable(activations.cost(g, id, a, choices.X))
-		choices.Paid = g.AnnounceNamedToPay(p, id, cost, choices.X)
+		announced.Targets, announced.Division = targets, division
+		cost := activations.payable(activations.cost(g, id, a, announced.X))
+		announced.Paid = g.AnnounceNamedToPay(p, id, cost, announced.X)
 	}
-	return act.activateAbility(g, p, id, ability, choices)
+	return act.activateAbility(g, p, id, ability, announced)
 }
 
 // activateAbility has player p activate the activated ability of the index, among the abilities of an object they control or, it having no controller, own (602.2),
-// in a zone the ability functions in (113.6), with the choices they make for it,
+// in a zone the ability functions in (113.6), with what they announce for it,
 // its modes, the value of X, its targets and their divisions (601.2b-d, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 func (act activation) activateAbility(g interface {
@@ -176,31 +176,31 @@ func (act activation) activateAbility(g interface {
 	activationPayment
 	abilityStacking
 	activationCostPaying
-}, p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
+}, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced) error {
 	a, activations, err := act.mayBegin(g, p, id, ability)
 	if err != nil {
 		return err
 	}
-	if !cardtext.LegalX(a.Cost, choices.X) {
+	if !cardtext.LegalX(a.Cost, announced.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
-	modes, err := g.Announce(id, a, choices.X, choices.Modes, choices.Targets, choices.Division, p)
+	modes, err := g.Announce(id, a, announced.X, announced.Modes, announced.Targets, announced.Division, p)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), err) // 602.2b, 601.2b-d
 	}
-	choices.Modes = modes
+	announced.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its hybrid and Phyrexian mana symbols are announced with them (601.2b).
-	cost := activations.payable(activations.cost(g, id, a, choices.X)).Naming(choices.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
-	if err := g.CheckAffordable(p, id, cost, choices.X); err != nil {
+	cost := activations.payable(activations.cost(g, id, a, announced.X)).Naming(announced.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
+	if err := g.CheckAffordable(p, id, cost, announced.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
 	cost = g.AnnounceCounters(p, id, cost) // the counters it removes are named as the ability is activated (602.2b)
-	cost, err = g.ReadyProposal(p, id, cost, choices.X)
+	cost, err = g.ReadyProposal(p, id, cost, announced.X)
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
-	act.activate(g, p, id, a, cost, choices)
+	act.activate(g, p, id, a, cost, announced)
 	return nil
 }
 
@@ -239,16 +239,16 @@ func (act activation) mayBegin(g interface {
 func (activation) activate(g interface {
 	abilityStacking
 	activationCostPaying
-}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, choices CastChoices) {
+}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, announced spellcast.Announced) {
 	// TODO(#434): reveal a card whose ability is activated from a hidden zone (602.2a), once the engine has reveals.
 	id := g.PutAbility(source, a, p)
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
 	}
-	g.SetChoices(id, choices.Modes, choices.Targets, choices.Division)
-	g.SetX(id, choices.X) // 107.3a
-	g.SetPaid(id, choices.Paid)
-	g.PayCost(p, source, cost, choices.X)
+	g.SetChoices(id, announced.Modes, announced.Targets, announced.Division)
+	g.SetX(id, announced.X) // 107.3a
+	g.SetPaid(id, announced.Paid)
+	g.PayCost(p, source, cost, announced.X)
 	g.RetainPriority()
 }
 
@@ -269,7 +269,7 @@ func (act activation) activationOptions(g interface {
 	abilityHolding
 	activationTiming
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
-}, p model.PlayerID, id model.ObjectID, ability int, choices CastChoices,
+}, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced,
 ) Options {
 	if !g.Exists(id) {
 		return Options{}
@@ -278,10 +278,10 @@ func (act activation) activationOptions(g interface {
 	if a == nil || !a.Zones.Has(g.Zone(id)) {
 		return Options{}
 	}
-	o := g.Options(a.Announcement(nil), id, p, choices.X)
+	o := g.Options(a.Announcement(nil), id, p, announced.X)
 	activations := act.activationRules(g, g.RulesEffects(), p)
 	// What they may name to pay, as the rules in force make the total cost with the X announced ([paying.NameableToPay], 602.2b, 601.2f).
-	o.Paid = g.NameableToPay(p, id, activations.payable(activations.cost(g, id, a, choices.X)), choices.X)
+	o.Paid = g.NameableToPay(p, id, activations.payable(activations.cost(g, id, a, announced.X)), announced.X)
 	o.X = act.payableX(g, p, id, a, &activations)
 	return o
 }
@@ -389,9 +389,7 @@ func (act activation) playLand(g interface {
 	if !act.isLandFace(g, id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
-	cc := newCastCtx(p, id)
-	cc.shared = g.CastingRulesIn(effects)
-	if !slices.Contains(g.LandFaces(cc), face) {
+	if !g.MayPlayLand(p, id, face, effects) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)

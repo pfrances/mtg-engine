@@ -126,15 +126,26 @@ func (cr castRules) checkCasting(g interface {
 	return err == nil
 }
 
-// landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
-// when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
-func (cr castRules) landFaces(g interface {
+// landListing is what listing the faces of a card a player may play as a land asks (116.2a, 712.9).
+type landListing interface {
 	castRuleReading
 	spellFormReading
 	zoneAvailability
 	landTiming
 	landObjectReading
-}, cc *castCtx) []model.Form {
+}
+
+// mayPlayLand reports whether a rule in force among the effects lets player p play that face of the card as a land, but for the timing
+// and the land drop (116.2a, 305.1, 712.9).
+func (cr castRules) mayPlayLand(g landListing, p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
+	cc := newCastCtx(p, id)
+	cc.shared = cr.castingRulesIn(g, effects)
+	return slices.Contains(cr.landFaces(g, cc), face)
+}
+
+// landFaces returns the faces of the card that player p may play as a land now but for the timing and the land drop: those that are lands,
+// when a rule lets them play lands from the zone it is in, for the card it is (116.2a, 712.9). A land is a face the engine doesn't cast (305.9).
+func (cr castRules) landFaces(g landListing, cc *castCtx) []model.Form {
 	if g.CeasedToExist(cc.id) {
 		return nil
 	}

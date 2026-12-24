@@ -28,8 +28,8 @@ func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Number
 	if err != nil || !r.May(r.you, model.Purpose{Action: model.ActionCast}) {
 		return false
 	}
-	choices, ok := r.g.spellCasting.chooseCasting((*spellCastingPort)(r.g), cc, begin, r.object)
-	return ok && r.g.spellCasting.castSpell((*spellCastingPort)(r.g), r.you, id, choices, mode) == nil
+	proposal, announced, ok := r.g.spellCasting.chooseCasting((*spellCastingPort)(r.g), cc, begin, r.object)
+	return ok && r.g.spellCasting.castSpell((*spellCastingPort)(r.g), r.you, id, proposal, announced, mode) == nil
 }
 
 // freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.

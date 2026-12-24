@@ -99,13 +99,10 @@ func (g *activationPort) PayCost(p model.PlayerID, id model.ObjectID, cost payme
 	paying.PayCost((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *activationPort) CastingRulesIn(effects []rules.Effect) *castingRules {
-	return g.castRules.castingRulesIn((*castRulesPort)(g), effects)
+func (g *activationPort) MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool {
+	return g.castRules.mayPlayLand((*castRulesPort)(g), p, id, face, effects)
 }
 
-func (g *activationPort) LandFaces(cc *castCtx) []model.Form {
-	return g.castRules.landFaces((*castRulesPort)(g), cc)
-}
 func (g *activationPort) FormsFrom(id model.ObjectID) []model.Form {
 	return g.castRules.formsFrom((*castRulesPort)(g), id)
 }

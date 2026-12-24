@@ -197,6 +197,26 @@ func TestRule107_3b_AnXSpellCastWithoutPayingItsManaCostHasTheValueZero(t *testi
 	}
 }
 
+// TestRule107_3b_AnXSpellPerformedWithoutPayingItsManaCostStillChoosesItsTargets checks 107.3b, 601.2c: a performed cast of Stroke of Genius
+// through Omniscience, whose X can only be 0, is put on the stack with a target.
+func TestRule107_3b_AnXSpellPerformedWithoutPayingItsManaCostStillChoosesItsTargets(t *testing.T) {
+	t.Parallel()
+
+	g := mustXStart(t, mustCatalog(t), []string{"Stroke of Genius"}, []string{"Omniscience"}, nil)
+	stroke := g.Hand(0)[0]
+	i := slices.IndexFunc(g.Actions(0), func(a engine.Action) bool { return a.Object == stroke && a.Way.AlternativeCost != 0 })
+	if i < 0 {
+		t.Fatal("Actions(0) lists no way to cast Stroke of Genius without paying its mana cost, want one")
+	}
+
+	if err := g.Perform(0, g.Actions(0)[i]); err != nil {
+		t.Fatalf("Perform(0, Stroke of Genius without paying its mana cost) returned unexpected error: %v", err)
+	}
+	if got := len(g.Stack()); got != 1 {
+		t.Errorf("len(Stack()) = %d, want 1", got)
+	}
+}
+
 // TestRule601_2b_OnlyACostWithXHasValuesOfX checks 601.2b: a spell without X has none, whatever can be paid.
 func TestRule601_2b_OnlyACostWithXHasValuesOfX(t *testing.T) {
 	t.Parallel()
