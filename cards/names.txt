@@ -87,6 +87,7 @@ Dress Down
 Drown in Ichor
 Dryad Arbor
 Earthbind
+Eclipsed Steppe
 Eerie Interference
 Eerie Ultimatum
 Elegy Acolyte
@@ -228,8 +229,10 @@ Ponder
 Porcelain Legionnaire
 Port Town
 Praetor's Counsel
+Prairie Stream
 Preordain
 Propaganda
+Radiant Summit
 Raised by Giants
 Reconstructed Thopter
 Reject Imperfection

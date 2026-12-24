@@ -166,5 +166,6 @@ func All() []*model.OracleCard {
 		battlefieldForge(), talismanOfProgress(), talismanOfConviction(), talismanOfHierarchy(),
 		glacialFortress(), clifftopRetreat(), isolatedChapel(),
 		irrigatedFarmland(), glitteringMassif(), umbralExpanse(),
+		prairieStream(), radiantSummit(), eclipsedSteppe(),
 	}
 }

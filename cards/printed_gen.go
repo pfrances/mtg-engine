@@ -97,6 +97,7 @@ func generatedNames() []string {
 		"Drown in Ichor",
 		"Dryad Arbor",
 		"Earthbind",
+		"Eclipsed Steppe",
 		"Eerie Interference",
 		"Eerie Ultimatum",
 		"Elegy Acolyte",
@@ -238,8 +239,10 @@ func generatedNames() []string {
 		"Porcelain Legionnaire",
 		"Port Town",
 		"Praetor's Counsel",
+		"Prairie Stream",
 		"Preordain",
 		"Propaganda",
+		"Radiant Summit",
 		"Raised by Giants",
 		"Reconstructed Thopter",
 		"Reject Imperfection",
@@ -1031,6 +1034,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature\nWhen this Aura enters, if enchanted creature has flying, this Aura deals 2 damage to that creature and this Aura gains \"Enchanted creature loses flying.\""}, true
+	case "Eclipsed Steppe":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Eclipsed Steppe",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Plains", "Swamp"),
+		}, Oracle: "({T}: Add {W} or {B}.)\nThis land enters tapped unless you control two or more basic lands."}, true
 	case "Eerie Interference":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eerie Interference",
@@ -2132,6 +2141,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game."}, true
+	case "Prairie Stream":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Prairie Stream",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Plains", "Island"),
+		}, Oracle: "({T}: Add {W} or {U}.)\nThis land enters tapped unless you control two or more basic lands."}, true
 	case "Preordain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Preordain",
@@ -2144,6 +2159,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Radiant Summit":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Radiant Summit",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Mountain", "Plains"),
+		}, Oracle: "({T}: Add {R} or {W}.)\nThis land enters tapped unless you control two or more basic lands."}, true
 	case "Raised by Giants":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Raised by Giants",
@@ -3588,6 +3609,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Eclipsed Steppe":
+		return printed{
+			Name: "Eclipsed Steppe", Layout: "normal",
+			Faces:         []string{"Eclipsed Steppe"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
 	case "Eerie Interference":
 		return printed{
 			Name: "Eerie Interference", Layout: "normal",
@@ -4612,6 +4639,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Prairie Stream":
+		return printed{
+			Name: "Prairie Stream", Layout: "normal",
+			Faces:         []string{"Prairie Stream"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Preordain":
 		return printed{
 			Name: "Preordain", Layout: "normal",
@@ -4626,6 +4659,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Propaganda"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Radiant Summit":
+		return printed{
+			Name: "Radiant Summit", Layout: "normal",
+			Faces:         []string{"Radiant Summit"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Raised by Giants":
 		return printed{

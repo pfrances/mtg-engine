@@ -26,6 +26,13 @@ func TestLandEntersTapped(t *testing.T) {
 
 		// "This land enters tapped."
 		{name: "cycling_dual_land", land: "Irrigated Farmland", controlled: []engine.Permanent{{Card: "Plains"}, {Card: "Island"}}, tapped: true},
+
+		// "This land enters tapped unless you control two or more basic lands."
+		{name: "battle_land_with_one_basic_land", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "battle_land_with_two_basic_lands", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "battle_land_with_three_basic_lands", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "battle_land_with_a_nonbasic_land_beside_one_basic", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Breeding Pool"}}, tapped: true},
+		{name: "battle_land_with_an_opponents_basic_land_beside_one", land: "Prairie Stream", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp", Owner: 1, EnteredUnder: 1}}, tapped: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
