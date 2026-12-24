@@ -207,6 +207,7 @@ func generatedNames() []string {
 		"Hostage Taker",
 		"Hullbreaker Horror",
 		"Humility",
+		"I.K.S. Negh'Var, Imperial Flagship",
 		"Ichor Rats",
 		"Impulse",
 		"Indelicate Healer",
@@ -223,6 +224,8 @@ func generatedNames() []string {
 		"Jin-Gitaxias, Core Augur",
 		"Join the Collective",
 		"Julian Bashir, Frontier Doctor",
+		"K'Vort-Class Raider",
+		"K't'inga-Class Battle Cruiser",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
@@ -359,6 +362,7 @@ func generatedNames() []string {
 		"Silver Surfer, Galactus's Herald",
 		"Simic Sky Swallower",
 		"Sink into Stupor",
+		"Sins of the Father",
 		"Skrelv, Defector Mite",
 		"Skullclamp",
 		"Skycloud Expanse",
@@ -390,6 +394,7 @@ func generatedNames() []string {
 		"Swamp",
 		"Swamp Mosquito",
 		"Swiftfoot Boots",
+		"Sword of Light and Shadow",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
 		"Syndicate Liquidators",
@@ -416,6 +421,7 @@ func generatedNames() []string {
 		"The Eldest Reborn",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
+		"The Sword of Kahless",
 		"Thirst for Knowledge",
 		"Thought Vessel",
 		"Thoughtcast",
@@ -1984,6 +1990,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "All creatures lose all abilities and have base power and toughness 1/1."}, true
+	case "I.K.S. Negh'Var, Imperial Flagship":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "I.K.S. Negh'Var, Imperial Flagship",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Klingons and Warriors you control have vigilance.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 10+.)\n10+ | Flying, vigilance"}, true
 	case "Ichor Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ichor Rats",
@@ -2110,6 +2124,20 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on Julian Bashir.\nWhenever Julian Bashir attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is Julian Bashir's power."}, true
+	case "K'Vort-Class Raider":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "K'Vort-Class Raider",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "During your turn, this Spacecraft and creatures you control have hexproof.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)\n4+ | Flying, menace, haste"}, true
+	case "K't'inga-Class Battle Cruiser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "K't'inga-Class Battle Cruiser",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "Whenever this Spacecraft enters or attacks, one or two target Klingons and/or Warriors you control gain flying until end of turn.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)\n4+ | Flying"}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -3176,6 +3204,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Return target spell or nonland permanent an opponent controls to its owner's hand."}, true
+	case "Sins of the Father":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sins of the Father",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a nontoken creature of their choice.\nII — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.\nIII — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way."}, true
 	case "Skrelv, Defector Mite":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Skrelv, Defector Mite",
@@ -3418,6 +3453,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature has hexproof and haste. (It can't be the target of spells or abilities your opponents control. It can attack and {T} no matter when it came under your control.)\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Sword of Light and Shadow":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sword of Light and Shadow",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +2/+2 and has protection from white and from black.\nWhenever equipped creature deals combat damage to a player, you gain 3 life and you may return up to one target creature card from your graveyard to your hand.\nEquip {2}"}, true
 	case "Swords to Plowshares":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Swords to Plowshares",
@@ -3604,6 +3646,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield."}, true
+	case "The Sword of Kahless":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Sword of Kahless",
+			ManaCost:   model.ManaCost{Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +2/+2 and has \"Whenever this creature attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\"\nEquip {2}"}, true
 	case "Thirst for Knowledge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thirst for Knowledge",
@@ -5451,6 +5501,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "I.K.S. Negh'Var, Imperial Flagship":
+		return printed{
+			Name: "I.K.S. Negh'Var, Imperial Flagship", Layout: "normal",
+			Faces:     []string{"I.K.S. Negh'Var, Imperial Flagship"},
+			ManaValue: 3,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 6, Toughness: 6},
+		}, true
 	case "Ichor Rats":
 		return printed{
 			Name: "Ichor Rats", Layout: "normal",
@@ -5569,6 +5627,22 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "K'Vort-Class Raider":
+		return printed{
+			Name: "K'Vort-Class Raider", Layout: "normal",
+			Faces:     []string{"K'Vort-Class Raider"},
+			ManaValue: 4,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 5, Toughness: 3},
+		}, true
+	case "K't'inga-Class Battle Cruiser":
+		return printed{
+			Name: "K't'inga-Class Battle Cruiser", Layout: "normal",
+			Faces:     []string{"K't'inga-Class Battle Cruiser"},
+			ManaValue: 3,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 5, Toughness: 5},
 		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{
@@ -6555,6 +6629,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Sins of the Father":
+		return printed{
+			Name: "Sins of the Father", Layout: "saga",
+			Faces:         []string{"Sins of the Father"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
 	case "Skrelv, Defector Mite":
 		return printed{
 			Name: "Skrelv, Defector Mite", Layout: "normal",
@@ -6773,6 +6854,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 2,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Sword of Light and Shadow":
+		return printed{
+			Name: "Sword of Light and Shadow", Layout: "normal",
+			Faces:     []string{"Sword of Light and Shadow"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
+		}, true
 	case "Swords to Plowshares":
 		return printed{
 			Name: "Swords to Plowshares", Layout: "normal",
@@ -6962,6 +7050,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"The Promise of Kahless"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "The Sword of Kahless":
+		return printed{
+			Name: "The Sword of Kahless", Layout: "normal",
+			Faces:     []string{"The Sword of Kahless"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Thirst for Knowledge":
 		return printed{

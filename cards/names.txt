@@ -197,6 +197,7 @@ Horta
 Hostage Taker
 Hullbreaker Horror
 Humility
+I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
 Impulse
 Indelicate Healer
@@ -213,6 +214,8 @@ Jean-Luc Picard, Luminary
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
+K'Vort-Class Raider
+K't'inga-Class Battle Cruiser
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -349,6 +352,7 @@ Silhana Ledgewalker
 Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
+Sins of the Father
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
@@ -380,6 +384,7 @@ Susan Foreman
 Swamp
 Swamp Mosquito
 Swiftfoot Boots
+Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
@@ -406,6 +411,7 @@ The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
 The Promise of Kahless
+The Sword of Kahless
 Thirst for Knowledge
 Thought Vessel
 Thoughtcast

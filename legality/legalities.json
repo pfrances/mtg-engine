@@ -1989,6 +1989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"I.K.S. Negh'Var, Imperial Flagship": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ichor Rats": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2140,6 +2150,26 @@
 		"vintage": "legal"
 	},
 	"Julian Bashir, Frontier Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"K'Vort-Class Raider": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"K't'inga-Class Battle Cruiser": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3509,6 +3539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sins of the Father": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Skrelv, Defector Mite": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3819,6 +3859,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Sword of Light and Shadow": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Swords to Plowshares": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4070,6 +4120,16 @@
 		"vintage": "legal"
 	},
 	"The Promise of Kahless": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Sword of Kahless": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
