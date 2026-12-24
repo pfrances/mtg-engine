@@ -97,6 +97,7 @@ Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
+Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
@@ -369,7 +370,9 @@ Thalia, Guardian of Thraben
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
+Thirst for Knowledge
 Thought Vessel
+Thoughtcast
 Thoughtseize
 Three Visits
 Thrill of Possibility

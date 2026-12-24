@@ -107,6 +107,7 @@ func generatedNames() []string {
 		"Diabolic Edict",
 		"Diplomatic Relations",
 		"Dismember",
+		"Dispatch",
 		"Disrupt Decorum",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
@@ -379,7 +380,9 @@ func generatedNames() []string {
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
+		"Thirst for Knowledge",
 		"Thought Vessel",
+		"Thoughtcast",
 		"Thoughtseize",
 		"Three Visits",
 		"Thrill of Possibility",
@@ -1193,6 +1196,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Phyrexian: model.Mana{model.ColorBlack: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({B/P} can be paid with either {B} or 2 life.)\nTarget creature gets -5/-5 until end of turn."}, true
+	case "Dispatch":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dispatch",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Tap target creature.\nMetalcraft — If you control three or more artifacts, exile that creature."}, true
 	case "Disrupt Decorum":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Disrupt Decorum",
@@ -3296,12 +3305,24 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  4,
 		}, Oracle: "Haste\nInto the TARDIS — Whenever The Ninth Doctor becomes untapped during your untap step, you get an additional upkeep step after this step."}, true
+	case "Thirst for Knowledge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thirst for Knowledge",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw three cards. Then discard two cards unless you discard an artifact card."}, true
 	case "Thought Vessel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thought Vessel",
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You have no maximum hand size.\n{T}: Add {C}."}, true
+	case "Thoughtcast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thoughtcast",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nDraw two cards."}, true
 	case "Thoughtseize":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thoughtseize",
@@ -4384,6 +4405,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Dismember"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Dispatch":
+		return printed{
+			Name: "Dispatch", Layout: "normal",
+			Faces:         []string{"Dispatch"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Metalcraft"},
 		}, true
 	case "Disrupt Decorum":
 		return printed{
@@ -6351,11 +6380,26 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Into the TARDIS", "Haste"},
 		}, true
+	case "Thirst for Knowledge":
+		return printed{
+			Name: "Thirst for Knowledge", Layout: "normal",
+			Faces:         []string{"Thirst for Knowledge"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Thought Vessel":
 		return printed{
 			Name: "Thought Vessel", Layout: "normal",
 			Faces:     []string{"Thought Vessel"},
 			ManaValue: 2,
+		}, true
+	case "Thoughtcast":
+		return printed{
+			Name: "Thoughtcast", Layout: "normal",
+			Faces:         []string{"Thoughtcast"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Affinity"},
 		}, true
 	case "Thoughtseize":
 		return printed{

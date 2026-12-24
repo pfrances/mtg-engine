@@ -989,6 +989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dispatch": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Disrupt Decorum": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3709,10 +3719,30 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Thirst for Knowledge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Thought Vessel": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thoughtcast": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",

@@ -214,5 +214,8 @@ func All() []*model.OracleCard {
 		joinTheCollective(),
 		battleOfWolf359(),
 		deliverFromChaos(),
+		dispatch(),
+		thirstForKnowledge(),
+		thoughtcast(),
 	}
 }
