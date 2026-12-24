@@ -42,6 +42,7 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Charix, the Raging Isle
+Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
@@ -104,9 +105,13 @@ Fencing Ace
 Fiery Temper
 Fire Whip
 Flux Channeler
+Foreboding Ruins
 Forest
+Fortified Village
 Frost Breath
 Frost Titan
+Frostboil Snarl
+Furycalm Snarl
 Fynn, the Fangbearer
 Gaddock Teeg
 Galactic Wayfarer
@@ -213,6 +218,7 @@ Platinum Angel
 Platinum Emperion
 Ponder
 Porcelain Legionnaire
+Port Town
 Praetor's Counsel
 Preordain
 Propaganda
@@ -238,6 +244,7 @@ Servant of the Scale
 Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
+Shineshadow Snarl
 Sidequest: Catch a Fish
 Silence
 Silhana Ledgewalker
@@ -299,6 +306,7 @@ Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
+Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid
 Vorinclex, Monstrous Raider

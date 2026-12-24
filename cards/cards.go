@@ -160,5 +160,7 @@ func All() []*model.OracleCard {
 		relentlessDrednok(),
 		reconstructedThopter(),
 		horta(),
+		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),
+		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),
 	}
 }

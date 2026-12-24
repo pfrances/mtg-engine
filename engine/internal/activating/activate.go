@@ -195,7 +195,7 @@ func putOnStack(g interface {
 	abilityStacking
 	costPaying
 }, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, announced spellcast.Announced) {
-	// TODO(#434): reveal a card whose ability is activated from a hidden zone (602.2a), once the engine has reveals.
+	// TODO(#434): reveal a card whose ability is activated from a hidden zone (602.2a), once the engine shows the cards revealed (#113).
 	id := g.PutAbility(source, a, p)
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
