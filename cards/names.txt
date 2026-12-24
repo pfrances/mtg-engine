@@ -1,4 +1,5 @@
 Abrade
+Academy Ruins
 Act of Treason
 Adept Watershaper
 Aggravated Assault
@@ -83,6 +84,7 @@ Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Beacon
 Command Chair
 Command Subadjunct
 Command Tower
@@ -112,6 +114,7 @@ Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
 Desert
+Desolate Lighthouse
 Destiny Spinner
 Devoted Druid
 Diabolic Edict
@@ -454,6 +457,7 @@ Temple of Enlightenment
 Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Temple of the False God
 Temporal Tribulation
 Terminate
 Terramorphic Expanse

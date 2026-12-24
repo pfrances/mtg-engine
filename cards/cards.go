@@ -263,5 +263,9 @@ func All() []*model.OracleCard {
 		chainReaction(),
 		disallow(),
 		crypticCommand(),
+		academyRuins(),
+		desolateLighthouse(),
+		templeOfTheFalseGod(),
+		commandBeacon(),
 	}
 }

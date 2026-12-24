@@ -9,6 +9,7 @@ import "mtg-engine/model"
 func generatedNames() []string {
 	return []string{
 		"Abrade",
+		"Academy Ruins",
 		"Act of Treason",
 		"Adept Watershaper",
 		"Aggravated Assault",
@@ -93,6 +94,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Command Beacon",
 		"Command Chair",
 		"Command Subadjunct",
 		"Command Tower",
@@ -122,6 +124,7 @@ func generatedNames() []string {
 		"Deliver from Chaos",
 		"Demonic Tutor",
 		"Desert",
+		"Desolate Lighthouse",
 		"Destiny Spinner",
 		"Devoted Druid",
 		"Diabolic Edict",
@@ -464,6 +467,7 @@ func generatedNames() []string {
 		"Temple of Malice",
 		"Temple of Mystery",
 		"Temple of Plenty",
+		"Temple of the False God",
 		"Temporal Tribulation",
 		"Terminate",
 		"Terramorphic Expanse",
@@ -556,6 +560,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Abrade deals 3 damage to target creature.\n• Destroy target artifact."}, true
+	case "Academy Ruins":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Academy Ruins",
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{1}{U}, {T}: Put target artifact card from your graveyard on top of your library."}, true
 	case "Act of Treason":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Act of Treason",
@@ -1210,6 +1220,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Command Beacon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Command Beacon",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}, Sacrifice this land: Put your commander into your hand from the command zone."}, true
 	case "Command Chair":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Command Chair",
@@ -1425,6 +1440,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Desert"),
 		}, Oracle: "{T}: Add {C}.\n{T}: This land deals 1 damage to target attacking creature. Activate only during the end of combat step."}, true
+	case "Desolate Lighthouse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Desolate Lighthouse",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{1}{U}{R}, {T}: Draw a card, then discard a card."}, true
 	case "Destiny Spinner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Destiny Spinner",
@@ -4017,6 +4037,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Temple of Plenty",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {W}."}, true
+	case "Temple of the False God":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Temple of the False God",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}{C}. Activate only if you control five or more lands."}, true
 	case "Temporal Tribulation":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Temporal Tribulation",
@@ -4630,6 +4655,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Academy Ruins":
+		return printed{
+			Name: "Academy Ruins", Layout: "normal",
+			Faces:         []string{"Academy Ruins"},
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Act of Treason":
 		return printed{
 			Name: "Act of Treason", Layout: "normal",
@@ -5239,6 +5270,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Command Beacon":
+		return printed{
+			Name: "Command Beacon", Layout: "normal",
+			Faces: []string{"Command Beacon"},
+		}, true
 	case "Command Chair":
 		return printed{
 			Name: "Command Chair", Layout: "normal",
@@ -5444,6 +5480,12 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Desert", Layout: "normal",
 			Faces: []string{"Desert"},
+		}, true
+	case "Desolate Lighthouse":
+		return printed{
+			Name: "Desolate Lighthouse", Layout: "normal",
+			Faces:         []string{"Desolate Lighthouse"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 		}, true
 	case "Destiny Spinner":
 		return printed{
@@ -7906,6 +7948,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Temple of Plenty"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Temple of the False God":
+		return printed{
+			Name: "Temple of the False God", Layout: "normal",
+			Faces: []string{"Temple of the False God"},
 		}, true
 	case "Temporal Tribulation":
 		return printed{
