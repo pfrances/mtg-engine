@@ -1739,6 +1739,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Marauding Mako": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Master Biomancer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1755,6 +1765,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Megrim": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2503,6 +2523,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surly Badgersaur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",

@@ -172,8 +172,10 @@ Lurrus of the Dream-Den
 Macetail Hystrodon
 Magnificent End
 Mana Leak
+Marauding Mako
 Master Biomancer
 Matter Reshaper
+Megrim
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
@@ -249,6 +251,7 @@ Stroke of Genius
 Summon: Choco/Mog
 Supernatural Stamina
 Suppression Field
+Surly Badgersaur
 Susan Foreman
 Swamp
 Swamp Mosquito

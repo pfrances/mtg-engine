@@ -71,6 +71,8 @@ func All() []*model.OracleCard {
 		chromaticOrrery(),
 		carefulStudy(),
 		mindRot(),
+		megrim(),
+		maraudingMako(),
 		burningInquiry(),
 		deliriumSkeins(),
 		thrillOfPossibility(),
@@ -1023,6 +1025,38 @@ func mindRot() *model.OracleCard {
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 			ctx.Discard(model.Discarding{N: 2}, players...)
 		})}},
+	})
+}
+
+func megrim() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Megrim",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Whenever an opponent discards a card, this enchantment deals 2 damage to that player.",
+		Abilities: []model.Ability{model.WheneverThat(model.Discards(model.AnOpponent(), model.A(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, discarded model.List[model.Discarded]) {
+			for d := range discarded.All {
+				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(d.Player))
+			}
+		})).Paragraph(1)},
+	})
+}
+
+func maraudingMako() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Marauding Mako",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Shark", "Pirate"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Discards(model.You(), model.OneOrMore(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, discarded model.List[model.Discarded]) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, discarded.Len(), ctx.Source())
+			})).Paragraph(1),
+			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
 	})
 }
 

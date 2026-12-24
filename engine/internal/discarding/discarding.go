@@ -19,12 +19,12 @@ type cardDiscarding interface {
 	MarkDiscarded(id model.ObjectID, turn int) // of the card the discard made
 }
 
-// Cards has the cards, each in its owner's hand, discarded at once (608.2f): put into their graveyards (701.9a). Each card the discard makes is marked with the turn,
-// which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
-func Cards(g cardDiscarding, ids ...model.ObjectID) []model.LeftZone {
+// Cards has the cards, each in its owner's hand, discarded at once (608.2f) for the cause, each into its owner's graveyard unless a replacement effect
+// has it put elsewhere (701.9a). Each card the discard makes is marked with the turn, which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
+func Cards(g cardDiscarding, cause model.DiscardCause, ids ...model.ObjectID) []model.LeftZone {
 	moves := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
-		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
+		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Discard: cause}
 	}
 	discarded := g.MoveAll(moves)
 	turn := g.Number()
@@ -65,7 +65,7 @@ func Instructed(g instructedDiscarding, instr instruction, players []model.Playe
 	for _, p := range players {
 		ids = append(ids, pick(g, instr, p, how, resolving)...)
 	}
-	return Cards(g, ids...)
+	return Cards(g, model.DiscardCauseEffect, ids...)
 }
 
 // pick returns the cards of the player's hand that how has them discard: all of those that may be if they are no more than it says (609.3).
@@ -116,5 +116,5 @@ func ToMaximumHandSize(g handSizing, p model.PlayerID) {
 	if size.NoMaximum || held <= size.Cards {
 		return
 	}
-	Cards(g, choose(g, p, g.HandOf(p), held-size.Cards, 0)...)
+	Cards(g, model.DiscardCauseHandSize, choose(g, p, g.HandOf(p), held-size.Cards, 0)...)
 }

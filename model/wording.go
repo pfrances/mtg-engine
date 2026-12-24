@@ -357,6 +357,18 @@ func Surveil(who Players) TriggerCondition[List[Surveilled]] {
 	}, who)
 }
 
+// Discards is "[players] discard [cards]" (701.9a): "whenever an opponent discards a card" is Discards(AnOpponent(), A(ObjectFilter{})),
+// and "whenever you discard one or more cards" Discards(You(), OneOrMore(ObjectFilter{})), which triggers once for the cards discarded at once (603.2c).
+func Discards(who Players, cards Objects) TriggerCondition[List[Discarded]] {
+	return occurrences(func(v View, e Discarded) (k key, _ Discarded, ok bool) {
+		if k[0], ok = who.player(v, e.Player); !ok {
+			return k, e, false
+		}
+		k[1], ok = cards.object(v, e.Object)
+		return k, e, ok
+	}, who, cards)
+}
+
 // LoseTheGame is "[players] lose the game" (104.3): they trigger on a player who leaves it any other way than by a draw too (603.9), and look back in time (603.10f).
 func LoseTheGame(who Players) TriggerCondition[List[PlayerLost]] {
 	return occurrences(func(v View, e PlayerLost) (k key, _ PlayerLost, ok bool) {

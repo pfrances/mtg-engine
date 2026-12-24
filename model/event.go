@@ -132,6 +132,13 @@ type CountersPut struct {
 	EnteredThisTurn bool
 }
 
+// Discarded is a player discarding a card, whatever has them do it (701.9a): one for each card. It follows the card's move from their hand.
+type Discarded struct {
+	Player PlayerID
+	Object ObjectID // the card where it went, a new object (400.7)
+	To     Zone     // the graveyard, unless a replacement effect had it put elsewhere
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
@@ -152,6 +159,7 @@ const (
 	eventKindBlockerDeclared
 	eventKindBecameUnblocked
 	eventKindCountersPut
+	eventKindDiscarded
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -173,6 +181,7 @@ func (PlayerLost) kind() EventKinds      { return eventKindPlayerLost }
 func (BlockerDeclared) kind() EventKinds { return eventKindBlockerDeclared }
 func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
 func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
+func (Discarded) kind() EventKinds       { return eventKindDiscarded }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {
