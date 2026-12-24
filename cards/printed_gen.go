@@ -106,11 +106,13 @@ func generatedNames() []string {
 		"Eon Hub",
 		"Evacuation",
 		"Evolution Sage",
+		"Evolving Wilds",
 		"Experimental Augury",
 		"Exploration",
 		"Explore",
 		"Exsanguinate",
 		"Ezuri, Stalker of Spheres",
+		"Fabled Passage",
 		"Far // Away",
 		"Farseek",
 		"Fell Gravship",
@@ -302,6 +304,7 @@ func generatedNames() []string {
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
+		"Terramorphic Expanse",
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
@@ -1098,6 +1101,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Landfall — Whenever a land you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Evolving Wilds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Evolving Wilds",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."}, true
 	case "Experimental Augury":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Experimental Augury",
@@ -1132,6 +1140,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "When Ezuri enters, you may pay {3}. If you do, proliferate twice.\nWhenever you proliferate, draw a card."}, true
+	case "Fabled Passage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Fabled Passage",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."}, true
 	case "Far":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Far",
@@ -2630,6 +2643,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)"}, true
+	case "Terramorphic Expanse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Terramorphic Expanse",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."}, true
 	case "Tethered Griffin":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Tethered Griffin",
@@ -3673,6 +3691,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Proliferate", "Landfall"},
 		}, true
+	case "Evolving Wilds":
+		return printed{
+			Name: "Evolving Wilds", Layout: "normal",
+			Faces: []string{"Evolving Wilds"},
+		}, true
 	case "Experimental Augury":
 		return printed{
 			Name: "Experimental Augury", Layout: "normal",
@@ -3709,6 +3732,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Fabled Passage":
+		return printed{
+			Name: "Fabled Passage", Layout: "normal",
+			Faces: []string{"Fabled Passage"},
 		}, true
 	case "Far // Away":
 		return printed{
@@ -5092,6 +5120,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
+		}, true
+	case "Terramorphic Expanse":
+		return printed{
+			Name: "Terramorphic Expanse", Layout: "normal",
+			Faces: []string{"Terramorphic Expanse"},
 		}, true
 	case "Tethered Griffin":
 		return printed{

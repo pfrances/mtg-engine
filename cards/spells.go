@@ -35,10 +35,11 @@ func counterspell() *model.OracleCard {
 	}))
 }
 
-// searchesForABasicLand has the player search their library for a basic land card, put it onto the battlefield under their control, then shuffle.
-func searchesForABasicLand(ctx model.Ctx, p model.PlayerID, tapped bool) {
-	ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(p), Tapped: tapped}, ctx.Search(p, 1, basicLand())...)
+// searchesForABasicLand has the player search their library for a basic land card, put it onto the battlefield under their control, then shuffle, and returns the permanent put.
+func searchesForABasicLand(ctx model.Ctx, p model.PlayerID, tapped bool) []model.ObjectID {
+	put := ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(p), Tapped: tapped}, ctx.Search(p, 1, basicLand())...)
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
+	return model.Became(put)
 }
 
 func pathToExile() *model.OracleCard {

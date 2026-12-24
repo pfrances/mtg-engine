@@ -167,5 +167,6 @@ func All() []*model.OracleCard {
 		glacialFortress(), clifftopRetreat(), isolatedChapel(),
 		irrigatedFarmland(), glitteringMassif(), umbralExpanse(),
 		prairieStream(), radiantSummit(), eclipsedSteppe(),
+		evolvingWilds(), terramorphicExpanse(), fabledPassage(),
 	}
 }
