@@ -125,6 +125,10 @@ func artifactOrCreature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)}
 }
 
+func artifactOrEnchantment() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment)}
+}
+
 // aCreatureYouControlOrAWarpedCardYouOwn is "a creature you control or a warped creature card you own in exile" (702.185b).
 func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
 	return where(creature(), func(v model.View, o model.Object) bool {

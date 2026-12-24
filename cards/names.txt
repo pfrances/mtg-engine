@@ -21,6 +21,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
 Beast Within
@@ -60,6 +61,7 @@ Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
 Charix, the Raging Isle
+Chief Kyle, Transporter Tech
 Chief Miles O'Brien
 Choked Estuary
 Chromatic Lantern

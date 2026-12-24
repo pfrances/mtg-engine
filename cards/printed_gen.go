@@ -31,6 +31,7 @@ func generatedNames() []string {
 		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
+		"Balance of Terror",
 		"Battle of Wolf 359",
 		"Battlefield Forge",
 		"Beast Within",
@@ -70,6 +71,7 @@ func generatedNames() []string {
 		"Champion of the Perished",
 		"Chancellor Gorkon",
 		"Charix, the Raging Isle",
+		"Chief Kyle, Transporter Tech",
 		"Chief Miles O'Brien",
 		"Choked Estuary",
 		"Chromatic Lantern",
@@ -701,6 +703,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  2,
 		}, Oracle: "You may play two additional lands on each of your turns."}, true
+	case "Balance of Terror":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Balance of Terror",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Destroy up to one other target artifact or enchantment.\nII, III — Exile up to one other target permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
 	case "Battle of Wolf 359":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Battle of Wolf 359",
@@ -1001,6 +1010,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Leviathan", "Crab"),
 			Toughness:  17,
 		}, Oracle: "Spells your opponents cast that target Charix cost {2} more to cast.\n{3}: Charix gets +X/-X until end of turn, where X is the number of Islands you control."}, true
+	case "Chief Kyle, Transporter Tech":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Chief Kyle, Transporter Tech",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      3,
+			Toughness:  2,
+		}, Oracle: "Landfall — Whenever a land you control enters, exile up to one other target creature you control. Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
 	case "Chief Miles O'Brien":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Chief Miles O'Brien",
@@ -4430,6 +4449,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Balance of Terror":
+		return printed{
+			Name: "Balance of Terror", Layout: "saga",
+			Faces:         []string{"Balance of Terror"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Battle of Wolf 359":
 		return printed{
 			Name: "Battle of Wolf 359", Layout: "normal",
@@ -4716,6 +4742,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Charix, the Raging Isle"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Chief Kyle, Transporter Tech":
+		return printed{
+			Name: "Chief Kyle, Transporter Tech", Layout: "normal",
+			Faces:         []string{"Chief Kyle, Transporter Tech"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Landfall"},
 		}, true
 	case "Chief Miles O'Brien":
 		return printed{
