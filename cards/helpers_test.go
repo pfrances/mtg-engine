@@ -258,3 +258,16 @@ func mustHitWith(t *testing.T, chooser engine.Chooser, creatures ...string) *eng
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 	return g
 }
+
+// tappedOf returns whether each permanent of the name player 0 controls is tapped, in the order of their permanents.
+func tappedOf(t *testing.T, g *engine.Game, name string) []bool {
+	t.Helper()
+
+	var tapped []bool
+	for _, id := range g.Permanents(0) {
+		if o, ok := g.Object(id); ok && o.Name == name {
+			tapped = append(tapped, o.Tapped)
+		}
+	}
+	return tapped
+}

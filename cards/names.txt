@@ -179,6 +179,7 @@ Gnat Miser
 Grand Abolisher
 Gravity Sphere
 Grenzo, Havoc Raiser
+Grilka, Widowed Warrior
 Grim Monolith
 Grizzly Bears
 Growth Spiral
@@ -325,6 +326,7 @@ Risa
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
+Rom and Leeta, Unlikely Pair
 Rout
 Royal Trooper
 Ruinous Ultimatum

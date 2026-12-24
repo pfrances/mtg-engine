@@ -274,14 +274,17 @@ func putObject(g objectPutting, o objects.Spec) model.ObjectID {
 	return id
 }
 
-// CreateToken creates a token of the definition under the controller's control, owned by them (111.2), and returns the permanent it becomes; 0 if it doesn't enter:
+// CreateToken creates a token of the definition and has it enter the battlefield as enters says, which names no object: under the control of its controller, who
+// owns it (111.2). It returns the permanent it becomes; 0 if it doesn't enter:
 // an Aura with nothing to enchant isn't created (303.4g), and one a replacement effect puts elsewhere is created there (614.6), where it ceases to exist (111.7). The token enters the battlefield as an object does, through [Move], so that the replacement effects that apply to its entering do (614.16)
 // and what triggers on it entering sees it so (603.6a). Made between BeginSimultaneous and EndSimultaneous, several tokens are created at once.
-func CreateToken(g tokenCreating, def *cardtext.Entry, controller model.PlayerID) model.ObjectID {
+func CreateToken(g tokenCreating, def *cardtext.Entry, enters objects.ZoneChange) model.ObjectID {
+	controller := enters.Enters.Controller
 	c := g.NewCard(def, controller, false)
 	g.MarkToken(c)
 	id := g.Add(objects.Spec{Zone: objects.ZoneNone, Controller: controller, Card: c, EnteredTurn: g.Number(), Timestamp: g.Tick()})
-	left := Move(g, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}})
+	enters.ID = id
+	left := Move(g, enters)
 	if left.To != model.ZoneBattlefield {
 		return 0
 	}

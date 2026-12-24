@@ -1809,6 +1809,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Grilka, Widowed Warrior": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Grim Monolith": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3267,6 +3277,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Rom and Leeta, Unlikely Pair": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Rout": {

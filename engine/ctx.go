@@ -360,6 +360,14 @@ func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.Object
 }
 
 func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, n int) []model.ObjectID {
+	return r.CreateTokensAs(model.Entering{Under: model.ControlOf(p)}, token, n)
+}
+
+func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
+	p := r.you
+	if control, ok := how.Under.(model.ControlOf); ok {
+		p = model.PlayerID(control)
+	}
 	if r.over || !r.g.players.InGame(p) {
 		return nil
 	}
@@ -370,10 +378,12 @@ func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, 
 	var created []model.ObjectID
 	r.g.batch.Begin()
 	for range max(n, 0) {
-		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, p); id != 0 {
+		enters := objects.ZoneChange{Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p}, Tapped: how.Tapped, Counters: how.Counters}
+		if id := zonechange.CreateToken((*zoneChangesPort)(r.g), def, enters); id != 0 {
 			created = append(created, id)
 		}
 	}
+	r.thatAre(created, how.ThatIs)
 	r.g.batch.End((*batchPort)(r.g))
 	return created
 }
@@ -624,7 +634,7 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))
 	put := r.putOntoBattlefieldUnderEach(ids, under, how)
-	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(model.Became(put)), Mods: how.ThatIs}) // 611.2e: those that went elsewhere aren't permanents, which create leaves out
+	r.thatAre(model.Became(put), how.ThatIs)
 	return put
 }
 
@@ -647,6 +657,11 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: under(id)}, Tapped: how.Tapped, Counters: how.Counters}
 	}
 	return zonechange.MoveInTurn((*zoneChangesPort)(r.g), ms)
+}
+
+// thatAre creates the effect of [model.Entering.ThatIs] on the objects that entered; those that went elsewhere aren't permanents, which create leaves out (611.2e).
+func (r *resolution) thatAre(entered []model.ObjectID, mods []model.Mod) {
+	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
 }
 
 func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []model.ObjectID {

@@ -180,14 +180,14 @@ var reminderText = regexp.MustCompile(` ?\([^)]*\)`)
 var stationLine = regexp.MustCompile(`(?m)^\d+\+ \|.*$`)
 
 // keywordLines returns the keywords of a [model.KeywordSet] that paragraphs of the Oracle text are made of, "Flying, vigilance" (702.1), reminder text apart:
-// what the text gives the face itself, where another paragraph may grant a keyword to other objects. A sentence, ending in a period, that doesn't begin with one is none:
+// what the text gives the face itself, where another paragraph may grant a keyword to other objects. A sentence, ending in a period, maybe inside quotes, that doesn't begin with one is none:
 // it may list keywords it has something gain.
 // A paragraph that mixes them with words that aren't one, "Flying, ward {2}", gives the ones it has, which the face must have as well.
 func keywordLines(oracle string) []model.Keyword {
 	var found []model.Keyword
 	for paragraph := range strings.SplitSeq(stationLine.ReplaceAllString(reminderText.ReplaceAllString(oracle, ""), ""), "\n") {
 		words := strings.Split(paragraph, ", ")
-		if _, ok := keywordNamed(words[0]); !ok && strings.HasSuffix(paragraph, ".") {
+		if _, ok := keywordNamed(words[0]); !ok && strings.HasSuffix(strings.TrimSuffix(paragraph, `"`), ".") {
 			continue
 		}
 		for _, word := range words {

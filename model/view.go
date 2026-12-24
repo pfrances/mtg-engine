@@ -225,6 +225,9 @@ type Ctx interface {
 	CreateTokens(token *OracleCard, n int) []ObjectID
 	// CreateTokensFor is [Ctx.CreateTokens] for the player in your place: "its controller creates a token". One who has left the game creates none (800.4b).
 	CreateTokensFor(p PlayerID, token *OracleCard, n int) []ObjectID
+	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
+	// the one [ControlOf] names, you otherwise (111.2).
+	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)

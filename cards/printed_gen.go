@@ -189,6 +189,7 @@ func generatedNames() []string {
 		"Grand Abolisher",
 		"Gravity Sphere",
 		"Grenzo, Havoc Raiser",
+		"Grilka, Widowed Warrior",
 		"Grim Monolith",
 		"Grizzly Bears",
 		"Growth Spiral",
@@ -335,6 +336,7 @@ func generatedNames() []string {
 		"Ro Laren, Double Agent",
 		"Rograkh, Son of Rohgahh",
 		"Rogue's Passage",
+		"Rom and Leeta, Unlikely Pair",
 		"Rout",
 		"Royal Trooper",
 		"Ruinous Ultimatum",
@@ -1867,6 +1869,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Whenever a creature you control deals combat damage to a player, choose one —\n• Goad target creature that player controls.\n• Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell."}, true
+	case "Grilka, Widowed Warrior":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Grilka, Widowed Warrior",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "When Grilka enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and \"Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.\""}, true
 	case "Grim Monolith":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Grim Monolith",
@@ -3015,6 +3027,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Rogue's Passage",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn."}, true
+	case "Rom and Leeta, Unlikely Pair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Rom and Leeta, Unlikely Pair",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Ferengi", "Bajoran"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, create two tapped Treasure tokens."}, true
 	case "Rout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rout",
@@ -5414,6 +5436,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Goad"},
 		}, true
+	case "Grilka, Widowed Warrior":
+		return printed{
+			Name: "Grilka, Widowed Warrior", Layout: "normal",
+			Faces:         []string{"Grilka, Widowed Warrior"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure"},
+		}, true
 	case "Grim Monolith":
 		return printed{
 			Name: "Grim Monolith", Layout: "normal",
@@ -6475,6 +6505,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Rogue's Passage", Layout: "normal",
 			Faces: []string{"Rogue's Passage"},
+		}, true
+	case "Rom and Leeta, Unlikely Pair":
+		return printed{
+			Name: "Rom and Leeta, Unlikely Pair", Layout: "normal",
+			Faces:         []string{"Rom and Leeta, Unlikely Pair"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out", "Treasure"},
 		}, true
 	case "Rout":
 		return printed{
