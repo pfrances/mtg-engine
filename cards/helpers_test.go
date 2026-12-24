@@ -19,12 +19,19 @@ func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
 func mustGameChoosingAt(t *testing.T, chooser engine.Chooser, s engine.Start) *engine.Game {
 	t.Helper()
 
+	return mustGameOfFormatAt(t, model.FormatNoCommander, chooser, s)
+}
+
+// mustGameOfFormatAt is [mustGameChoosingAt] for a game of the format.
+func mustGameOfFormatAt(t *testing.T, format model.Format, chooser engine.Chooser, s engine.Start) *engine.Game {
+	t.Helper()
+
 	catalog, err := engine.NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
 	g, err := engine.NewGameAt(engine.Config{
-		Format:  model.FormatNoCommander,
+		Format:  format,
 		Catalog: catalog,
 		Chooser: chooser,
 		Checks:  engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},

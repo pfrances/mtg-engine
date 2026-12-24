@@ -168,5 +168,6 @@ func All() []*model.OracleCard {
 		irrigatedFarmland(), glitteringMassif(), umbralExpanse(),
 		prairieStream(), radiantSummit(), eclipsedSteppe(),
 		evolvingWilds(), terramorphicExpanse(), fabledPassage(),
+		commandTower(), exoticOrchard(),
 	}
 }

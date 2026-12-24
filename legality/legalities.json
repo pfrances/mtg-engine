@@ -549,6 +549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Command Tower": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Commander's Sphere": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -987,6 +997,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Exotic Orchard": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Experimental Augury": {

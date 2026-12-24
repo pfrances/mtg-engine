@@ -26,17 +26,12 @@ type commanderIdentityReading interface {
 	CardCopiable(c model.CardID) model.CopiableValues
 }
 
-// manaColorReading is what telling which colors of mana a permanent's mana abilities could produce asks (106.7).
-type manaColorReading interface {
-	commanderIdentityReading
-	Characteristics(id model.ObjectID) layers.Characteristics
-	Controller(id model.ObjectID) model.PlayerID
-}
-
 // manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 903.4, 106.7).
 type manaAddedReading interface {
-	manaColorReading
+	commanderIdentityReading
 	Battlefield() []model.ObjectID
+	Characteristics(id model.ObjectID) layers.Characteristics
+	Controller(id model.ObjectID) model.PlayerID
 }
 
 // activationChecking is what checking whether the rules in force allow a player to activate abilities of permanents asks (602.5, 605.3).
@@ -537,12 +532,7 @@ func manaAdded(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, 
 	case model.ManaAbilityKindAnyColor:
 		return oneOf(allFiveColors(), choice.Color)
 	case model.ManaAbilityKindOpponentLandColor:
-		var colors colorSet
-		for _, id := range g.Battlefield() {
-			if g.Controller(id) != p && g.Characteristics(id).Types.Has(model.CardTypeLand) {
-				colors |= colorsCouldProduce(g, id)
-			}
-		}
+		colors := colorsOpponentsLandsCouldProduce(g, p)
 		if colors == 0 {
 			return model.Mana{}, nil // 106.7: no land could produce a color, so the ability adds nothing
 		}
@@ -551,10 +541,31 @@ func manaAdded(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, 
 	return model.Mana{}, nil
 }
 
-// colorsCouldProduce returns the colors of mana the permanent's mana abilities could add, whatever their costs and whether they can be activated now (106.7).
-// An ability that adds mana of a color another land could produce is left out, as no land of the catalog has one.
-func colorsCouldProduce(g manaColorReading, id model.ObjectID) colorSet {
+// colorsOpponentsLandsCouldProduce returns the colors of mana the lands player p's opponents control could produce (106.7).
+// A land that adds what a land of its own controller's opponents could is followed to those lands, each player's being looked at once,
+// so that abilities that only look at one another add no color.
+func colorsOpponentsLandsCouldProduce(g manaAddedReading, p model.PlayerID) colorSet {
 	var colors colorSet
+	lookers := []model.PlayerID{p} // the players whose opponents' lands are looked at
+	for i := 0; i < len(lookers); i++ {
+		for _, id := range g.Battlefield() {
+			controller := g.Controller(id)
+			if controller == lookers[i] || !g.Characteristics(id).Types.Has(model.CardTypeLand) {
+				continue
+			}
+			could, atOpponents := colorsCouldProduce(g, id)
+			colors |= could
+			if atOpponents && !slices.Contains(lookers, controller) {
+				lookers = append(lookers, controller)
+			}
+		}
+	}
+	return colors
+}
+
+// colorsCouldProduce returns the colors of mana the permanent's mana abilities could add of themselves, whatever their costs and whether they can be activated now (106.7),
+// and whether one of them adds what a land an opponent of its controller controls could produce, which is for the caller to follow.
+func colorsCouldProduce(g manaAddedReading, id model.ObjectID) (colors colorSet, atOpponents bool) {
 	for _, ab := range g.Characteristics(id).Abilities {
 		a, ok := ab.Def.(*cardtext.ManaDef)
 		if !ok {
@@ -568,9 +579,10 @@ func colorsCouldProduce(g manaColorReading, id model.ObjectID) colorSet {
 		case model.ManaAbilityKindCommanderIdentity:
 			colors |= commanderIdentityColors(g, g.Controller(id))
 		case model.ManaAbilityKindOpponentLandColor:
+			atOpponents = true
 		}
 	}
-	return colors
+	return colors, atOpponents
 }
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).

@@ -63,6 +63,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Command Tower",
 		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
@@ -107,6 +108,7 @@ func generatedNames() []string {
 		"Evacuation",
 		"Evolution Sage",
 		"Evolving Wilds",
+		"Exotic Orchard",
 		"Experimental Augury",
 		"Exploration",
 		"Explore",
@@ -780,6 +782,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Command Tower":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Command Tower",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add one mana of any color in your commander's color identity."}, true
 	case "Commander's Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Commander's Sphere",
@@ -1106,6 +1113,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Evolving Wilds",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."}, true
+	case "Exotic Orchard":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Exotic Orchard",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add one mana of any color that a land an opponent controls could produce."}, true
 	case "Experimental Augury":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Experimental Augury",
@@ -3379,6 +3391,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Command Tower":
+		return printed{
+			Name: "Command Tower", Layout: "normal",
+			Faces: []string{"Command Tower"},
+		}, true
 	case "Commander's Sphere":
 		return printed{
 			Name: "Commander's Sphere", Layout: "normal",
@@ -3695,6 +3712,11 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Evolving Wilds", Layout: "normal",
 			Faces: []string{"Evolving Wilds"},
+		}, true
+	case "Exotic Orchard":
+		return printed{
+			Name: "Exotic Orchard", Layout: "normal",
+			Faces: []string{"Exotic Orchard"},
 		}, true
 	case "Experimental Augury":
 		return printed{

@@ -53,6 +53,7 @@ Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Tower
 Commander's Sphere
 Conclave Mentor
 Confiscate
@@ -97,6 +98,7 @@ Eon Hub
 Evacuation
 Evolution Sage
 Evolving Wilds
+Exotic Orchard
 Experimental Augury
 Exploration
 Explore
