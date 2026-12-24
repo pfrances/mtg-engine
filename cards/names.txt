@@ -14,6 +14,7 @@ Atraxa, Praetors' Voice
 Aura Graft
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Battlefield Forge
 Bedrock Tortoise
 Benalish Cavalry
 Berserk
@@ -276,6 +277,9 @@ Swamp Mosquito
 Swiftfoot Boots
 Swords to Plowshares
 Sylvia Brightspear
+Talisman of Conviction
+Talisman of Hierarchy
+Talisman of Progress
 Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler

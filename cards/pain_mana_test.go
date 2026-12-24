@@ -1,0 +1,47 @@
+package cards_test
+
+import (
+	"testing"
+
+	"mtg-engine/engine"
+	"mtg-engine/model"
+)
+
+// TestPainManaDealsDamageForColoredManaAlone checks "{T}: Add {C}." and "{T}: Add" either of two colors, "This deals 1 damage to you.", each land or artifact naming its own.
+func TestPainManaDealsDamageForColoredManaAlone(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name          string
+		first, second model.Color
+	}{
+		{name: "Battlefield Forge", first: model.ColorRed, second: model.ColorWhite},
+		{name: "Talisman of Progress", first: model.ColorWhite, second: model.ColorBlue},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			for ability, want := range []struct {
+				color model.Color
+				life  int
+			}{{model.ColorColorless, 20}, {tc.first, 19}, {tc.second, 19}} {
+				g := mustGameAt(t, engine.Start{
+					Turn: 3, Step: model.StepPrecombatMain,
+					Players:     []engine.PlayerStart{{Life: 20}, {Life: 20}},
+					Battlefield: []engine.Permanent{{Card: tc.name}},
+				})
+
+				if err := g.TapForMana(0, g.Permanents(0)[0], engine.ManaChoice{Ability: ability}); err != nil {
+					t.Fatalf("TapForMana(0, %s, %d) returned unexpected error: %v", tc.name, ability, err)
+				}
+
+				if got := g.ManaInPool(0, want.color); got != 1 {
+					t.Errorf("after ability %d, ManaInPool(0, %v) = %d, want 1", ability, want.color, got)
+				}
+				if got := g.Life(0); got != want.life {
+					t.Errorf("after ability %d, Life(0) = %d, want %d", ability, got, want.life)
+				}
+			}
+		})
+	}
+}

@@ -24,6 +24,7 @@ func generatedNames() []string {
 		"Aura Graft",
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
+		"Battlefield Forge",
 		"Bedrock Tortoise",
 		"Benalish Cavalry",
 		"Berserk",
@@ -286,6 +287,9 @@ func generatedNames() []string {
 		"Swiftfoot Boots",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
+		"Talisman of Conviction",
+		"Talisman of Hierarchy",
+		"Talisman of Progress",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
@@ -474,6 +478,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  2,
 		}, Oracle: "You may play two additional lands on each of your turns."}, true
+	case "Battlefield Forge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Battlefield Forge",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you."}, true
 	case "Bedrock Tortoise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bedrock Tortoise",
@@ -2514,6 +2523,24 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)\nDouble strike\nDragons your team controls have double strike."}, true
+	case "Talisman of Conviction":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Talisman of Conviction",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add {R} or {W}. This artifact deals 1 damage to you."}, true
+	case "Talisman of Hierarchy":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Talisman of Hierarchy",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add {W} or {B}. This artifact deals 1 damage to you."}, true
+	case "Talisman of Progress":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Talisman of Progress",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you."}, true
 	case "Teferi's Protection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Teferi's Protection",
@@ -2992,6 +3019,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Azusa, Lost but Seeking"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Battlefield Forge":
+		return printed{
+			Name: "Battlefield Forge", Layout: "normal",
+			Faces:         []string{"Battlefield Forge"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Bedrock Tortoise":
 		return printed{
@@ -4898,6 +4931,27 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Partner with", "Partner", "Double strike"},
+		}, true
+	case "Talisman of Conviction":
+		return printed{
+			Name: "Talisman of Conviction", Layout: "normal",
+			Faces:         []string{"Talisman of Conviction"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
+	case "Talisman of Hierarchy":
+		return printed{
+			Name: "Talisman of Hierarchy", Layout: "normal",
+			Faces:         []string{"Talisman of Hierarchy"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Talisman of Progress":
+		return printed{
+			Name: "Talisman of Progress", Layout: "normal",
+			Faces:         []string{"Talisman of Progress"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Teferi's Protection":
 		return printed{
