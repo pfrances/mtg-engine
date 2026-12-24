@@ -242,5 +242,6 @@ func All() []*model.OracleCard {
 		arcaneSanctum(), mysticMonastery(), coastalPeak(), fetidPools(), sunkenHollow(), scorchedGeyser(), drownedCatacomb(), sulfurFalls(), trainingCenter(), morphicPool(), perilousLandscape(), contaminatedLandscape(), undergroundRiver(), talismanOfCreativity(), talismanOfDominance(), hedronArchive(),
 		balanceOfTerror(), chiefKyleTransporterTech(),
 		ussDefiantMirrorMigrant(), ussDefiantToughLittleShip(), ussEnterpriseESovereign(), ussFarragutBoldExplorer(),
+		chiefMontgomeryScott(), colossalCloneMaster(),
 	}
 }

@@ -63,6 +63,7 @@ Chancellor Gorkon
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
+Chief Montgomery Scott
 Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
@@ -75,6 +76,7 @@ Coastal Peak
 Cold-Blooded Crew
 Collective Override
 Collective Unconscious
+Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer

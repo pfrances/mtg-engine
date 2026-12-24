@@ -73,6 +73,7 @@ func generatedNames() []string {
 		"Charix, the Raging Isle",
 		"Chief Kyle, Transporter Tech",
 		"Chief Miles O'Brien",
+		"Chief Montgomery Scott",
 		"Choked Estuary",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
@@ -85,6 +86,7 @@ func generatedNames() []string {
 		"Cold-Blooded Crew",
 		"Collective Override",
 		"Collective Unconscious",
+		"Colossal Clone Master",
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
@@ -1034,6 +1036,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  4,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, double the number of each kind of counter on target artifact or creature you control."}, true
+	case "Chief Montgomery Scott":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Chief Montgomery Scott",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Strange new worlds — {6}, {T}: You may put a creature or Spacecraft card from your hand onto the battlefield. It enters with X additional +1/+1 counters on it if it's a creature and X additional charge counters on it if it's a Spacecraft, where X is the number of differently named lands you control."}, true
 	case "Choked Estuary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Choked Estuary",
@@ -1112,6 +1124,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw a card for each creature you control."}, true
+	case "Colossal Clone Master":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Colossal Clone Master",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Giant"),
+		}, Oracle: "Strange new worlds — You may have this creature enter as a copy of any creature on the battlefield, except it isn't legendary and it has \"This creature's power and toughness are each equal to the number of differently named lands you control.\""}, true
 	case "Colossal Dreadmaw":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Colossal Dreadmaw",
@@ -4795,6 +4814,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Seek", "Seek out", "Double"},
 		}, true
+	case "Chief Montgomery Scott":
+		return printed{
+			Name: "Chief Montgomery Scott", Layout: "normal",
+			Faces:         []string{"Chief Montgomery Scott"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Strange new worlds"},
+		}, true
 	case "Choked Estuary":
 		return printed{
 			Name: "Choked Estuary", Layout: "normal",
@@ -4876,6 +4903,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Collective Unconscious"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Colossal Clone Master":
+		return printed{
+			Name: "Colossal Clone Master", Layout: "normal",
+			Faces:         []string{"Colossal Clone Master"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Strange new worlds"},
 		}, true
 	case "Colossal Dreadmaw":
 		return printed{
