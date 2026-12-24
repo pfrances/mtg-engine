@@ -111,6 +111,18 @@ func mustCastFromHandAndResolve(t *testing.T, g *engine.Game) {
 	mustResolveStack(t, g)
 }
 
+// mustAttackWithFirstAndResolve has player 0 attack player 1 with their first permanent this turn, and resolves what that triggers.
+func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	attacker := g.Permanents(0)[0]
+	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
+	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", g.Name(attacker), err)
+	}
+	mustResolveStack(t, g)
+}
+
 // passRound has every player still in the game pass priority once.
 func passRound(g *engine.Game) {
 	for p := range model.PlayerID(g.PlayerCount()) {

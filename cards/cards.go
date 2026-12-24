@@ -171,5 +171,6 @@ func All() []*model.OracleCard {
 		commandTower(), exoticOrchard(),
 		roguesPassage(),
 		ambassadorKEhleyr(),
+		theBorgQueen(),
 	}
 }

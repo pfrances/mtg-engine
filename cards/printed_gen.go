@@ -312,6 +312,7 @@ func generatedNames() []string {
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
+		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
 		"Thought Vessel",
@@ -2702,6 +2703,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "First strike\nNoncreature spells cost {1} more to cast."}, true
+	case "The Borg Queen":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Borg Queen",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg", "Noble"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Artifact creatures you control get +2/+2.\nWhenever The Borg Queen enters or attacks, target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random order. (To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
 	case "The Eldest Reborn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "The Eldest Reborn",
@@ -5201,6 +5212,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "The Borg Queen":
+		return printed{
+			Name: "The Borg Queen", Layout: "normal",
+			Faces:         []string{"The Borg Queen"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Assimilate"},
 		}, true
 	case "The Eldest Reborn":
 		return printed{

@@ -35,6 +35,7 @@ type ZoneChange struct {
 	// the costs paid (400.7d). It is dropped in another zone.
 	Cast     CastRecord
 	Tapped   bool           // it enters the battlefield tapped (110.5b), as the instruction says: "put it onto the battlefield tapped"
+	Counters model.Counters // it enters the battlefield with them, as the instruction says (122.6)
 	AttachTo model.ObjectID // it enters the battlefield attached to that permanent, as an Aura spell resolving does (303.4b, 608.3c); 0 for an Aura has its player choose (303.4f)
 	// Position is where in its owner's library it is put (401.4, 401.7).
 	Position model.LibraryPosition
