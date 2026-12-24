@@ -51,6 +51,7 @@ Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Commander's Sphere
 Conclave Mentor
 Confiscate
 Consider
@@ -192,6 +193,7 @@ Merfolk of the Pearl Trident
 Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
+Mind Stone
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
@@ -261,6 +263,7 @@ Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
 Steady Progress
+Stonespeaker Crystal
 Stop Cold
 Stroke of Genius
 Summon: Choco/Mog

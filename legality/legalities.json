@@ -529,6 +529,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Commander's Sphere": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Conclave Mentor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1939,6 +1949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mind Stone": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mother of Runes": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2624,6 +2644,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Stonespeaker Crystal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

@@ -61,6 +61,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
 		"Consider",
@@ -202,6 +203,7 @@ func generatedNames() []string {
 		"Metastatic Evangel",
 		"Midgar, City of Mako",
 		"Mind Rot",
+		"Mind Stone",
 		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
@@ -271,6 +273,7 @@ func generatedNames() []string {
 		"Spatial Contortion",
 		"Spectacle Mage",
 		"Steady Progress",
+		"Stonespeaker Crystal",
 		"Stop Cold",
 		"Stroke of Genius",
 		"Summon: Choco/Mog",
@@ -751,6 +754,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Commander's Sphere":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Commander's Sphere",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card."}, true
 	case "Conclave Mentor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Conclave Mentor",
@@ -1871,6 +1880,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Target player discards two cards."}, true
+	case "Mind Stone":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mind Stone",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card."}, true
 	case "Mother of Runes":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mother of Runes",
@@ -2402,6 +2417,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 			Subtypes: model.ListOf("Adventure"),
 		}, Oracle: "Damage can't be prevented this turn. Stomp deals 2 damage to any target."}, true
+	case "Stonespeaker Crystal":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Stonespeaker Crystal",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Exile any number of target players' graveyards. Draw a card."}, true
 	case "Stop Cold":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Stop Cold",
@@ -3240,6 +3261,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Colossus Hammer"},
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Commander's Sphere":
+		return printed{
+			Name: "Commander's Sphere", Layout: "normal",
+			Faces:     []string{"Commander's Sphere"},
+			ManaValue: 3,
 		}, true
 	case "Conclave Mentor":
 		return printed{
@@ -4274,6 +4301,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Mind Stone":
+		return printed{
+			Name: "Mind Stone", Layout: "normal",
+			Faces:     []string{"Mind Stone"},
+			ManaValue: 2,
+		}, true
 	case "Mother of Runes":
 		return printed{
 			Name: "Mother of Runes", Layout: "normal",
@@ -4771,6 +4804,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Stonespeaker Crystal":
+		return printed{
+			Name: "Stonespeaker Crystal", Layout: "normal",
+			Faces:     []string{"Stonespeaker Crystal"},
+			ManaValue: 4,
 		}, true
 	case "Stop Cold":
 		return printed{

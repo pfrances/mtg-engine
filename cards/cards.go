@@ -162,5 +162,6 @@ func All() []*model.OracleCard {
 		horta(),
 		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),
 		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),
+		mindStone(), commandersSphere(), stonespeakerCrystal(),
 	}
 }
