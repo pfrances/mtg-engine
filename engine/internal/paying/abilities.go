@@ -95,7 +95,7 @@ type symbolAnnouncing interface {
 type manaAbilityPool interface {
 	Pool(p model.PlayerID) model.Mana
 	CanPay(p model.PlayerID, cost model.ManaCost) bool
-	RestorePool(p model.PlayerID, pool model.Mana)
+	SavePool(p model.PlayerID) (restore func())
 }
 
 // triggerRewinding is what noting and forgetting triggers caused by mana abilities that are undone asks (603.2, 734).
@@ -373,7 +373,7 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 // but the catalog has none.
 // A permanent the cost taps isn't offered ([usableSources]).
 func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
-	pool := g.Pool(p)
+	restorePool := g.SavePool(p)
 	pending := g.WaitingTriggers()
 	var tapped []model.ObjectID
 	reversible := true
@@ -384,7 +384,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		for _, id := range tapped {
 			g.SetTapped(id, false)
 		}
-		g.RestorePool(p, pool)
+		restorePool()
 		g.ForgetTriggersSince(pending)
 		return true
 	}

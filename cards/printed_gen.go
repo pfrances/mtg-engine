@@ -239,6 +239,7 @@ func generatedNames() []string {
 		"Locutus of Borg",
 		"Locutus, the One Who Speaks",
 		"Lost in Space",
+		"Lotus Cobra",
 		"Love Song of Night and Day",
 		"Loyal Sentry",
 		"Lt. Arex, Ever-Adapting",
@@ -297,6 +298,7 @@ func generatedNames() []string {
 		"Prairie Stream",
 		"Preordain",
 		"Propaganda",
+		"Qo'noS Quartermaster",
 		"Radiant Summit",
 		"Rain-Slicked Copse",
 		"Raised by Giants",
@@ -2230,6 +2232,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target artifact or creature's owner puts it on their choice of the top or bottom of their library. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"}, true
+	case "Lotus Cobra":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Lotus Cobra",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Snake"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "Landfall — Whenever a land you control enters, add one mana of any color."}, true
 	case "Love Song of Night and Day":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Love Song of Night and Day",
@@ -2681,6 +2692,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Qo'noS Quartermaster":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Qo'noS Quartermaster",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Menace\nWhenever this creature attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end."}, true
 	case "Radiant Summit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Radiant Summit",
@@ -5432,6 +5452,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Surveil"},
 		}, true
+	case "Lotus Cobra":
+		return printed{
+			Name: "Lotus Cobra", Layout: "normal",
+			Faces:         []string{"Lotus Cobra"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Landfall"},
+		}, true
 	case "Love Song of Night and Day":
 		return printed{
 			Name: "Love Song of Night and Day", Layout: "saga",
@@ -5852,6 +5880,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Propaganda"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Qo'noS Quartermaster":
+		return printed{
+			Name: "Qo'noS Quartermaster", Layout: "normal",
+			Faces:         []string{"Qo'noS Quartermaster"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Menace"},
 		}, true
 	case "Radiant Summit":
 		return printed{

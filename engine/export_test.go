@@ -176,7 +176,7 @@ func AddMana(g *Game, p model.PlayerID, c model.Color) {
 	setUp(g)
 	var mana model.Mana
 	mana[c]++
-	g.players.AddMana(p, mana)
+	g.players.AddMana(p, mana, model.ManaTerms{})
 }
 
 // SetLife sets the player's life total, as if they had gained or lost life earlier in the game.

@@ -69,6 +69,9 @@ type Ctx interface {
 	ChoosePlayer(p PlayerID, purpose Purpose, among []PlayerID) (chosen PlayerID, ok bool)
 	// ChooseNumber has the player choose a number, at least and at most those (107.1c).
 	ChooseNumber(p PlayerID, purpose Purpose, least, most int) int
+	// AddMana puts the mana in the player's mana pool (106.3, 106.4), as an effect of a spell or ability that isn't a mana ability does: one that targets, or triggers
+	// (605.5). A player who has left the game adds none (800.4a).
+	AddMana(p PlayerID, m Mana, terms ManaTerms)
 	// ChooseColor has the player choose one of the colors (105.4).
 	ChooseColor(p PlayerID, purpose Purpose) Color
 	// ChooseOption has the player choose one of the options the text lists other than as modes, such as those of a vote (701.38b), and returns its index.

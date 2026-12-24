@@ -123,3 +123,16 @@ func castleVantress() *model.OracleCard {
 		},
 	}))
 }
+
+// addOneManaOfAnyColor adds one mana of a color its controller chooses to their pool, as it resolves.
+func addOneManaOfAnyColor(ctx model.Ctx) { addOneMana(ctx, model.ManaTerms{}) }
+
+// addOneManaOfAnyColorUntilEndOfTurn is addOneManaOfAnyColor for mana that isn't lost as steps and phases end.
+func addOneManaOfAnyColorUntilEndOfTurn(ctx model.Ctx) {
+	addOneMana(ctx, model.ManaTerms{UntilEndOfTurn: true})
+}
+
+func addOneMana(ctx model.Ctx, terms model.ManaTerms) {
+	color := ctx.ChooseColor(ctx.You(), model.Purpose{})
+	ctx.AddMana(ctx.You(), one(color), terms)
+}

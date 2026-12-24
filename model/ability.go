@@ -1,7 +1,8 @@
 package model
 
 // Ability is an ability of an object (113.1a): printed on its face, in [CopiableValues].Abilities, or granted to it by a [GrantAbility] (613.1f).
-// Whether an activated ability is a mana ability is its type (605.1a): only a [ManaAbility] adds mana, as no [Ctx] instruction does.
+// Whether an activated ability is a mana ability is its type (605.1a): one that could add mana as it resolves, without a target and not a loyalty ability, is a [ManaAbility],
+// so no [ActivatedAbility] of that kind calls [Ctx.AddMana].
 //
 //sumtype:decl
 type Ability interface {

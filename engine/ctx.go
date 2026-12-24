@@ -496,6 +496,10 @@ func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 	return gained
 }
 
+func (r *resolution) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
+	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.players.AddMana(p, m, terms) })
+}
+
 func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model.PlayerID) {
 	if r.over {
 		return
