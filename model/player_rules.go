@@ -151,7 +151,6 @@ func (r CantGetCounters) check() error {
 
 // PlayerKeywords is "[Players] have [keywords]" (613.10): Leyline of Sanctity's "You have hexproof" (702.11c), True Believer's "You have shroud" (702.18a).
 // A player has the keyword abilities every such rule about them gives, which only targeting reads: hexproof and shroud are those a player can have here ([checkStaticRule]).
-// TODO(#439): protection from everything (Teferi's Protection) and from a quality.
 type PlayerKeywords struct {
 	Players  PlayerFilter
 	Keywords KeywordSet

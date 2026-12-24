@@ -53,7 +53,7 @@ func All() []*model.OracleCard {
 		blackKnight(), motherOfRunes(),
 		holyMantle(),
 		explore(),
-		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), exsanguinate(), timeWarp(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),
+		reliquaryTower(), thoughtVessel(), curiosityCrafter(), gnatMiser(), jinGitaxiasCoreAugur(), nullProfusion(), praetorsCounsel(), platinumEmperion(), teferisProtection(), exsanguinate(), timeWarp(), meliraSylvokOutcast(), devotedDruid(), leylineOfSanctity(), trueBeliever(),
 		veneratedRotpriest(),
 		voidwingHybrid(),
 		vraskasFall(), vraskaBetrayalsSting(), turnToFrog(), bedrockTortoise(), biotransference(), sludgeMonster(), adeptWatershaper(),

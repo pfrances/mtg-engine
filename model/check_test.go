@@ -965,6 +965,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "spend_mana_as_though_nothing", card: artifact(ruling(model.ScopedRulesMod{Mod: model.SpendMana{Players: model.You()}})), wantErr: true},
 		{name: "spend_mana_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.SpendMana{Players: model.You(), AsThough: model.SpendAsThoughAnyType}})), wantErr: true},
 		{name: "player_shroud_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordShroud)}})), wantErr: true},
+		{name: "player_protection", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerProtection{Players: model.You()}}))},
+		{name: "player_protection_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerProtection{Players: model.You()}})), wantErr: true},
 		{name: "attack_restriction_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttack{}})), wantErr: true},
 		{name: "attack_requirement_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.AttacksIfAble{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},

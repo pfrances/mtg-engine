@@ -256,6 +256,7 @@ func generatedNames() []string {
 		"Swiftfoot Boots",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
+		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
@@ -2274,6 +2275,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)\nDouble strike\nDragons your team controls have double strike."}, true
+	case "Teferi's Protection":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Teferi's Protection",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."}, true
 	case "Teferi, Mage of Zhalfir":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Teferi, Mage of Zhalfir",
@@ -4422,6 +4429,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Partner with", "Partner", "Double strike"},
+		}, true
+	case "Teferi's Protection":
+		return printed{
+			Name: "Teferi's Protection", Layout: "normal",
+			Faces:         []string{"Teferi's Protection"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Teferi, Mage of Zhalfir":
 		return printed{

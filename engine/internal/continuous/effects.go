@@ -97,6 +97,11 @@ type playerKeywordRules interface {
 	PlayerKeywordRules() []rules.Rule[model.PlayerKeywords]
 }
 
+// playerProtectionRules is what whether a player has protection asks: the rules in force that give players protection from everything (702.16j).
+type playerProtectionRules interface {
+	PlayerProtectionRules() []rules.Rule[model.PlayerProtection]
+}
+
 // manaSpendingRules is what how a player may spend mana asks: the rules in force about spending it (609.4b).
 type manaSpendingRules interface {
 	SpendManaRules() []rules.Rule[model.SpendMana]
@@ -540,6 +545,13 @@ func (*Effects) PlayerKeywords(g playerKeywordRules, p model.PlayerID) model.Key
 		}
 	}
 	return k
+}
+
+// ProtectedFromEverything reports whether the player has protection from everything (702.16j): a rule in force about them gives it (613.10).
+// Its instances are redundant (702.16m).
+func (*Effects) ProtectedFromEverything(g playerProtectionRules, p model.PlayerID) bool {
+	held := g.PlayerProtectionRules()
+	return slices.ContainsFunc(held, func(r rules.Rule[model.PlayerProtection]) bool { return r.Mod.About(r.View, p) })
 }
 
 // SpendingNow is [rules.Spending] for a call that has walked no rules in force: a payment as a spell or ability resolves (608.2d).

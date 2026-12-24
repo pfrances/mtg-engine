@@ -2479,6 +2479,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Teferi's Protection": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Teferi, Mage of Zhalfir": {
 		"commander": "legal",
 		"legacy": "legal",
