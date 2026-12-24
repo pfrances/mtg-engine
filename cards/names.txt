@@ -463,6 +463,10 @@ Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+U.S.S. Defiant, Mirror Migrant
+U.S.S. Defiant, Tough Little Ship
+U.S.S. Enterprise-E, Sovereign
+U.S.S. Farragut, Bold Explorer
 U.S.S. Stargazer, Here and There
 Umbral Expanse
 Underground River

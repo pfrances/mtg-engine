@@ -197,3 +197,8 @@ func klingonOrWarrior(f model.ObjectFilter) model.ObjectFilter {
 func isKlingonOrWarrior(o model.Object) bool {
 	return o.Subtypes.Has("Klingon") || o.Subtypes.Has(warrior)
 }
+
+// tapped is "tapped" and what the filter says (110.5).
+func tapped(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Tapped })
+}

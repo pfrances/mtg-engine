@@ -473,6 +473,10 @@ func generatedNames() []string {
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
 		"Typhoid Rats",
+		"U.S.S. Defiant, Mirror Migrant",
+		"U.S.S. Defiant, Tough Little Ship",
+		"U.S.S. Enterprise-E, Sovereign",
+		"U.S.S. Farragut, Bold Explorer",
 		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
 		"Underground River",
@@ -4038,6 +4042,38 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"}, true
+	case "U.S.S. Defiant, Mirror Migrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Defiant, Mirror Migrant",
+			ManaCost:   model.ManaCost{Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Flash\nWhen U.S.S. Defiant enters, it and up to one target creature you control phase out. (Treat them and anything attached to them as though they don't exist until your next turn.)\nStation\n8+ | Flying"}, true
+	case "U.S.S. Defiant, Tough Little Ship":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Defiant, Tough Little Ship",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "When U.S.S. Defiant enters, destroy up to one target artifact or enchantment.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)\n5+ | Flying, hexproof"}, true
+	case "U.S.S. Enterprise-E, Sovereign":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Enterprise-E, Sovereign",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "When U.S.S. Enterprise-E enters, destroy all tapped creatures.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying, vigilance"}, true
+	case "U.S.S. Farragut, Bold Explorer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Farragut, Bold Explorer",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Landfall — Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying"}, true
 	case "U.S.S. Stargazer, Here and There":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "U.S.S. Stargazer, Here and There",
@@ -7634,6 +7670,39 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "U.S.S. Defiant, Mirror Migrant":
+		return printed{
+			Name: "U.S.S. Defiant, Mirror Migrant", Layout: "normal",
+			Faces:     []string{"U.S.S. Defiant, Mirror Migrant"},
+			ManaValue: 2,
+			Keywords:  []string{"Station", "Flash"},
+			PTBox:     &model.PT{Power: 5, Toughness: 5},
+		}, true
+	case "U.S.S. Defiant, Tough Little Ship":
+		return printed{
+			Name: "U.S.S. Defiant, Tough Little Ship", Layout: "normal",
+			Faces:     []string{"U.S.S. Defiant, Tough Little Ship"},
+			ManaValue: 6,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 7, Toughness: 4},
+		}, true
+	case "U.S.S. Enterprise-E, Sovereign":
+		return printed{
+			Name: "U.S.S. Enterprise-E, Sovereign", Layout: "normal",
+			Faces:         []string{"U.S.S. Enterprise-E, Sovereign"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Station"},
+			PTBox:         &model.PT{Power: 7, Toughness: 7},
+		}, true
+	case "U.S.S. Farragut, Bold Explorer":
+		return printed{
+			Name: "U.S.S. Farragut, Bold Explorer", Layout: "normal",
+			Faces:     []string{"U.S.S. Farragut, Bold Explorer"},
+			ManaValue: 6,
+			Keywords:  []string{"Station", "Landfall"},
+			PTBox:     &model.PT{Power: 4, Toughness: 4},
 		}, true
 	case "U.S.S. Stargazer, Here and There":
 		return printed{
