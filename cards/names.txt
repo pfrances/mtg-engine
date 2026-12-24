@@ -264,6 +264,7 @@ Mutual Destruction
 Myr Galvanizer
 Nature's Lore
 Necrogen Rotpriest
+Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
 Nomad Outpost
@@ -280,6 +281,7 @@ Optimization Annex
 Own the Day
 Path of Ancestry
 Path to Exile
+Pest Control
 Pestilent Syphoner
 Phyresis Outbreak
 Phyrexian Arena
@@ -311,6 +313,7 @@ Rograkh, Son of Rohgahh
 Rogue's Passage
 Rout
 Royal Trooper
+Ruinous Ultimatum
 Rule of Law
 Rune of Flight
 Satyr Wayfinder
@@ -385,6 +388,7 @@ Temple of Enlightenment
 Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Terminate
 Terramorphic Expanse
 Tethered Griffin
 Tezzeret's Gambit
@@ -420,13 +424,16 @@ Type-03 Borg Vessel
 Typhoid Rats
 Umbral Expanse
 Valentin, Dean of the Vein
+Valorous Stance
 Vampire Nighthawk
+Vanquish the Horde
 Vault of Champions
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
 Vic Fontaine, One Night Only
+Vindicate
 Vineglimmer Snarl
 Void Winnower
 Voidwing Hybrid

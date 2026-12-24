@@ -226,5 +226,6 @@ func All() []*model.OracleCard {
 		darksteelPlate(),
 		skullclamp(),
 		nomadOutpost(), canyonSlough(), dragonskullSummit(), smolderingMarsh(), templeOfMalice(), vaultOfChampions(), shatteredLandscape(), talismanOfIndulgence(),
+		vindicate(), terminate(), nightsWhisper(), ruinousUltimatum(), pestControl(), vanquishTheHorde(), valorousStance(),
 	}
 }

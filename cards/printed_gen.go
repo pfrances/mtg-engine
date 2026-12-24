@@ -274,6 +274,7 @@ func generatedNames() []string {
 		"Myr Galvanizer",
 		"Nature's Lore",
 		"Necrogen Rotpriest",
+		"Night's Whisper",
 		"Nightmare",
 		"Niv-Mizzet, the Firemind",
 		"Nomad Outpost",
@@ -290,6 +291,7 @@ func generatedNames() []string {
 		"Own the Day",
 		"Path of Ancestry",
 		"Path to Exile",
+		"Pest Control",
 		"Pestilent Syphoner",
 		"Phyresis Outbreak",
 		"Phyrexian Arena",
@@ -321,6 +323,7 @@ func generatedNames() []string {
 		"Rogue's Passage",
 		"Rout",
 		"Royal Trooper",
+		"Ruinous Ultimatum",
 		"Rule of Law",
 		"Rune of Flight",
 		"Satyr Wayfinder",
@@ -395,6 +398,7 @@ func generatedNames() []string {
 		"Temple of Malice",
 		"Temple of Mystery",
 		"Temple of Plenty",
+		"Terminate",
 		"Terramorphic Expanse",
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
@@ -430,13 +434,16 @@ func generatedNames() []string {
 		"Typhoid Rats",
 		"Umbral Expanse",
 		"Valentin, Dean of the Vein",
+		"Valorous Stance",
 		"Vampire Nighthawk",
+		"Vanquish the Horde",
 		"Vault of Champions",
 		"Vedalken Orrery",
 		"Veiled Crocodile",
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
 		"Vic Fontaine, One Night Only",
+		"Vindicate",
 		"Vineglimmer Snarl",
 		"Void Winnower",
 		"Voidwing Hybrid",
@@ -2532,6 +2539,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 5,
 		}, Oracle: "Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)\nWhenever a creature you control with toxic deals combat damage to a player, that player gets an additional poison counter.\n{1}{B}{G}: Target creature you control with toxic gains deathtouch until end of turn."}, true
+	case "Night's Whisper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Night's Whisper",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "You draw two cards and lose 2 life."}, true
 	case "Nightmare":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Nightmare",
@@ -2644,6 +2657,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Pest Control":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Pest Control",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy all nonland permanents with mana value 1 or less.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
 	case "Pestilent Syphoner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Pestilent Syphoner",
@@ -2873,6 +2892,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Whenever this creature blocks, it gets +2/+2 until end of turn."}, true
+	case "Ruinous Ultimatum":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ruinous Ultimatum",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3, model.ColorBlack: 2, model.ColorRed: 2}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy all nonland permanents your opponents control."}, true
 	case "Rule of Law":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rule of Law",
@@ -3418,6 +3443,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Temple of Plenty",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{T}: Add {G} or {W}."}, true
+	case "Terminate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Terminate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target creature. It can't be regenerated."}, true
 	case "Terramorphic Expanse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Terramorphic Expanse",
@@ -3684,6 +3715,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Menace, lifelink\nIf a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with \"When this token dies, you gain 1 life.\""}, true
+	case "Valorous Stance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Valorous Stance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose one —\n• Target creature gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)\n• Destroy target creature with toughness 4 or greater."}, true
 	case "Vampire Nighthawk":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Vampire Nighthawk",
@@ -3693,6 +3730,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)"}, true
+	case "Vanquish the Horde":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vanquish the Horde",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 6},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "This spell costs {1} less to cast for each creature on the battlefield.\nDestroy all creatures."}, true
 	case "Vault of Champions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Vault of Champions",
@@ -3738,6 +3781,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, one or two target creatures each get +2/+0 and gain lifelink until end of turn."}, true
+	case "Vindicate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vindicate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy target permanent."}, true
 	case "Vineglimmer Snarl":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Vineglimmer Snarl",
@@ -5800,6 +5849,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
 			Keywords:      []string{"Toxic"},
 		}, true
+	case "Night's Whisper":
+		return printed{
+			Name: "Night's Whisper", Layout: "normal",
+			Faces:         []string{"Night's Whisper"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Nightmare":
 		return printed{
 			Name: "Nightmare", Layout: "normal",
@@ -5915,6 +5971,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Path to Exile"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Pest Control":
+		return printed{
+			Name: "Pest Control", Layout: "normal",
+			Faces:         []string{"Pest Control"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Pestilent Syphoner":
 		return printed{
@@ -6132,6 +6196,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Royal Trooper"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Ruinous Ultimatum":
+		return printed{
+			Name: "Ruinous Ultimatum", Layout: "normal",
+			Faces:         []string{"Ruinous Ultimatum"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorRed),
 		}, true
 	case "Rule of Law":
 		return printed{
@@ -6662,6 +6733,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 			Keywords:      []string{"Scry"},
 		}, true
+	case "Terminate":
+		return printed{
+			Name: "Terminate", Layout: "normal",
+			Faces:         []string{"Terminate"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
 	case "Terramorphic Expanse":
 		return printed{
 			Name: "Terramorphic Expanse", Layout: "normal",
@@ -6921,6 +6999,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
 			Keywords:      []string{"Lifelink", "Menace"},
 		}, true
+	case "Valorous Stance":
+		return printed{
+			Name: "Valorous Stance", Layout: "normal",
+			Faces:         []string{"Valorous Stance"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Vampire Nighthawk":
 		return printed{
 			Name: "Vampire Nighthawk", Layout: "normal",
@@ -6928,6 +7013,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying", "Lifelink"},
+		}, true
+	case "Vanquish the Horde":
+		return printed{
+			Name: "Vanquish the Horde", Layout: "normal",
+			Faces:         []string{"Vanquish the Horde"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Vault of Champions":
 		return printed{
@@ -6970,6 +7062,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Vindicate":
+		return printed{
+			Name: "Vindicate", Layout: "normal",
+			Faces:         []string{"Vindicate"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
 	case "Vineglimmer Snarl":
 		return printed{
