@@ -27,6 +27,7 @@ func generatedNames() []string {
 		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
+		"Battle of Wolf 359",
 		"Battlefield Forge",
 		"Beast Within",
 		"Bedrock Tortoise",
@@ -44,6 +45,7 @@ func generatedNames() []string {
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
+		"Borg Incursion",
 		"Borg Scout Sphere",
 		"Borne Upon a Wind",
 		"Brainstorm",
@@ -97,6 +99,7 @@ func generatedNames() []string {
 		"Data, Exploring Humanity",
 		"Dauthi Horror",
 		"Delirium Skeins",
+		"Deliver from Chaos",
 		"Demonic Tutor",
 		"Desert",
 		"Destiny Spinner",
@@ -123,6 +126,7 @@ func generatedNames() []string {
 		"Elegy Acolyte",
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
+		"Emergency Regeneration",
 		"Eon Hub",
 		"Evacuation",
 		"Evolution Sage",
@@ -203,6 +207,7 @@ func generatedNames() []string {
 		"Jaheira, Friend of the Forest",
 		"Jean-Luc Picard, Luminary",
 		"Jin-Gitaxias, Core Augur",
+		"Join the Collective",
 		"Julian Bashir, Frontier Doctor",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
@@ -590,6 +595,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  2,
 		}, Oracle: "You may play two additional lands on each of your turns."}, true
+	case "Battle of Wolf 359":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Battle of Wolf 359",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "All nonartifact creatures get -X/-X until end of turn, where X is the number of artifact creatures you control."}, true
 	case "Battlefield Forge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Battlefield Forge",
@@ -727,6 +738,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 3,
 		}, Oracle: "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller."}, true
+	case "Borg Incursion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Borg Incursion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Create two 1/1 colorless Borg artifact creature tokens, then artifact creatures you control gain protection from the color of your choice until end of turn. (They can't be blocked, targeted, dealt damage, enchanted, or equipped by anything of that color.)"}, true
 	case "Borg Scout Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Borg Scout Sphere",
@@ -1123,6 +1140,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards three cards."}, true
+	case "Deliver from Chaos":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Deliver from Chaos",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target artifact or creature. Create X 1/1 colorless Borg artifact creature tokens, where X is that permanent's mana value."}, true
 	case "Demonic Tutor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Demonic Tutor",
@@ -1316,6 +1339,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDestroy target creature or Spacecraft."}, true
+	case "Emergency Regeneration":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Emergency Regeneration",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Artifacts you control gain hexproof and indestructible until end of turn."}, true
 	case "Eon Hub":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eon Hub",
@@ -1912,6 +1941,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  4,
 		}, Oracle: "Flash\nAt the beginning of your end step, draw seven cards.\nEach opponent's maximum hand size is reduced by seven."}, true
+	case "Join the Collective":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Join the Collective",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy all creatures. Create X 1/1 colorless Borg artifact creature tokens, where X is the number of nonartifact creatures destroyed this way."}, true
 	case "Julian Bashir, Frontier Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Julian Bashir, Frontier Doctor",
@@ -3772,6 +3807,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Battle of Wolf 359":
+		return printed{
+			Name: "Battle of Wolf 359", Layout: "normal",
+			Faces:         []string{"Battle of Wolf 359"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Battlefield Forge":
 		return printed{
 			Name: "Battlefield Forge", Layout: "normal",
@@ -3898,6 +3940,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bonecrusher Giant", "Stomp"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Borg Incursion":
+		return printed{
+			Name: "Borg Incursion", Layout: "normal",
+			Faces:         []string{"Borg Incursion"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Borg Scout Sphere":
 		return printed{
@@ -4282,6 +4331,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Deliver from Chaos":
+		return printed{
+			Name: "Deliver from Chaos", Layout: "normal",
+			Faces:         []string{"Deliver from Chaos"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
 	case "Demonic Tutor":
 		return printed{
 			Name: "Demonic Tutor", Layout: "normal",
@@ -4468,6 +4524,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Embrace Oblivion"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Emergency Regeneration":
+		return printed{
+			Name: "Emergency Regeneration", Layout: "normal",
+			Faces:         []string{"Emergency Regeneration"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Eon Hub":
 		return printed{
@@ -5040,6 +5103,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     10,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Join the Collective":
+		return printed{
+			Name: "Join the Collective", Layout: "normal",
+			Faces:         []string{"Join the Collective"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Julian Bashir, Frontier Doctor":
 		return printed{

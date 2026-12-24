@@ -17,6 +17,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Battle of Wolf 359
 Battlefield Forge
 Beast Within
 Bedrock Tortoise
@@ -34,6 +35,7 @@ Bloodrock Cyclops
 Boggart Brute
 Bolas's Citadel
 Bonecrusher Giant
+Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
@@ -87,6 +89,7 @@ Darksteel Myr
 Data, Exploring Humanity
 Dauthi Horror
 Delirium Skeins
+Deliver from Chaos
 Demonic Tutor
 Desert
 Destiny Spinner
@@ -113,6 +116,7 @@ Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
+Emergency Regeneration
 Eon Hub
 Evacuation
 Evolution Sage
@@ -193,6 +197,7 @@ Jade Avenger
 Jaheira, Friend of the Forest
 Jean-Luc Picard, Luminary
 Jin-Gitaxias, Core Augur
+Join the Collective
 Julian Bashir, Frontier Doctor
 Karador, Ghost Chieftain
 Karn, Living Legacy

@@ -209,5 +209,10 @@ func All() []*model.OracleCard {
 		class4TacticalCube(),
 		type03BorgVessel(),
 		transwarpHub(),
+		borgIncursion(),
+		emergencyRegeneration(),
+		joinTheCollective(),
+		battleOfWolf359(),
+		deliverFromChaos(),
 	}
 }
