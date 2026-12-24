@@ -32,6 +32,7 @@ func All() []*model.OracleCard {
 		azusaLostButSeeking(),
 		explore(),
 		macetailHystrodon(),
+		relentlessDrednok(),
 		dissentersDeliverance(),
 		lightningGreaves(),
 		suppressionField(),
@@ -291,6 +292,26 @@ func explore() *model.OracleCard {
 				ctx.Draw(1, ctx.You())
 			})},
 		},
+	})
+}
+
+func relentlessDrednok() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Relentless Drednok",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Robot"),
+		Power:     1,
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordLifelink),
+		Oracle:    "Lifelink\n{2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life.",
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}}, ExileFromGraveyard: true},
+			Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Draw(1, ctx.You())
+				ctx.LoseLife(1, ctx.You())
+			}),
+		}},
 	})
 }
 

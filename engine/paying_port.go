@@ -5,6 +5,8 @@ import (
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -69,6 +71,10 @@ func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
 }
 func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.objects.Hand(p) }
 func (g *payingPort) Discard(ids ...model.ObjectID)            { discarding.Cards((*discardingPort)(g), ids...) }
+
+func (g *payingPort) Exile(id model.ObjectID) {
+	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
+}
 
 func (g *payingPort) Sacrifice(ids ...model.ObjectID) {
 	g.permanents.Sacrifice((*permanentsPort)(g), ids...)

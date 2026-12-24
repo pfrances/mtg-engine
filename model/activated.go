@@ -29,6 +29,18 @@ func LoyaltyAbility(change int, effect Effect) ActivatedAbility {
 	return a
 }
 
+// Zones returns the zones it functions in when the abilities of its object usually function elsewhere, and none when it functions where they do.
+// A cost payable in one zone alone has it function there (113.6j, 113.6m).
+func (a ActivatedAbility) Zones() ZoneSet {
+	switch {
+	case a.Cost.DiscardSelf:
+		return NewZoneSet(ZoneHand)
+	case a.Cost.ExileFromGraveyard:
+		return NewZoneSet(ZoneGraveyard)
+	}
+	return 0
+}
+
 // Cycling returns "Cycling [cost]" (702.29a): "[Cost], Discard this card: Draw a card.", which functions only in a hand, as only there is its cost payable (113.6j).
 func Cycling(cost Cost) ActivatedAbility {
 	cost.DiscardSelf = true
@@ -45,6 +57,9 @@ func (a ActivatedAbility) check() error {
 	}
 	if a.Cost.DiscardSelf && a.Cost.actsOnItsPermanent() {
 		return errors.New("an activated ability whose cost discards its card, which only a card in a hand can pay, and acts on its permanent") // 701.9a, 113.6j
+	}
+	if a.Cost.ExileFromGraveyard && (a.Cost.DiscardSelf || a.Cost.actsOnItsPermanent()) {
+		return errors.New("an activated ability whose cost exiles its card from a graveyard, which only a card there can pay, and discards it or acts on its permanent") // 701.13a, 113.6j
 	}
 	if err := a.Cost.checkNamed(); err != nil {
 		return err

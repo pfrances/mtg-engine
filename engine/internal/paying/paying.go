@@ -190,6 +190,12 @@ type costPaying interface {
 	counterRemoving
 	sacrificing
 	discardingCards
+	exiling
+}
+
+// exiling is what exiling a card to pay a cost asks.
+type exiling interface {
+	Exile(id model.ObjectID)
 }
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
@@ -512,6 +518,9 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	g.RemoveChosenCounters(pay.Removed())
 	g.Discard(pay.Discarded(id)...)    // 701.9a
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
+	if cost.ExileFromGraveyard {
+		g.Exile(id) // 701.13a
+	}
 }
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.

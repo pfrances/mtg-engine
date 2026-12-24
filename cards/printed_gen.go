@@ -211,6 +211,7 @@ func generatedNames() []string {
 		"Preordain",
 		"Raised by Giants",
 		"Reject Imperfection",
+		"Relentless Drednok",
 		"Reliquary Tower",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
@@ -1916,6 +1917,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell. If that spell's mana value was 3 or less, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Relentless Drednok":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Relentless Drednok",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Robot"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Lifelink\n{2}{B}, Exile this card from your graveyard: You draw a card and lose 1 life."}, true
 	case "Reliquary Tower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Reliquary Tower",
@@ -4065,6 +4075,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Relentless Drednok":
+		return printed{
+			Name: "Relentless Drednok", Layout: "normal",
+			Faces:         []string{"Relentless Drednok"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Lifelink"},
 		}, true
 	case "Reliquary Tower":
 		return printed{

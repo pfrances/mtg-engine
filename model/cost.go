@@ -30,6 +30,9 @@ type Cost struct {
 	SacrificeSelf bool
 	// DiscardSelf is "Discard this card" (701.9a), which only a card in a hand can pay: an activated ability with it functions there alone (113.6j).
 	DiscardSelf bool
+	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
+	// (113.6j, 113.6m).
+	ExileFromGraveyard bool
 	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
 	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
 	// It isn't the permanent whose ability it is if the cost has Tap too: that one is tapped for {T} (107.5).
@@ -51,10 +54,10 @@ type CountersAmongCost struct {
 	Filter *ObjectFilter
 }
 
-// actsAsAnAbility reports whether the cost is one only an activated ability can have (602.1b): it discards the card whose ability it is, taps, sacrifices, or puts counters on
-// or removes them from the permanent whose ability it is, or from among permanents.
+// actsAsAnAbility reports whether the cost is one only an activated ability can have (602.1b): it discards or exiles from a graveyard the card whose ability it is, taps,
+// sacrifices, or puts counters on or removes them from the permanent whose ability it is, or from among permanents.
 func (c Cost) actsAsAnAbility() bool {
-	return c.DiscardSelf || c.actsOnItsPermanent() || c.TapUntapped != nil || c.RemoveCountersAmong.N != 0
+	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.TapUntapped != nil || c.RemoveCountersAmong.N != 0
 }
 
 // actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.

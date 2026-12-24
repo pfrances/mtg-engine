@@ -2029,6 +2029,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Relentless Drednok": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Reliquary Tower": {
 		"commander": "legal",
 		"legacy": "legal",

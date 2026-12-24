@@ -66,7 +66,7 @@ func checkEmblemAbility(a Ability) error {
 		}
 		return a.checkCasting()
 	case ActivatedAbility:
-		if a.Loyalty || a.Cost.DiscardSelf || a.Cost.actsOnItsPermanent() {
+		if a.Loyalty || a.Zones() != 0 || a.Cost.actsOnItsPermanent() {
 			return errors.New("an activated ability whose cost only a permanent or a card can pay, while an emblem is neither") // 114.5
 		}
 		return checkAbility(a, NewZoneSet(ZoneCommand))
