@@ -194,5 +194,6 @@ func All() []*model.OracleCard {
 		amandaGraysonLogicsLink(), tribbleCluster(), coldBloodedCrew(), ltArexEverAdapting(),
 		duelistsHeritage(),
 		sharedAnimosity(),
+		collectiveOverride(),
 	}
 }

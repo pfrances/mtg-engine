@@ -20,6 +20,11 @@ func land() model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
+// commanderYouControl is "a commander you control" (903.3).
+func commanderYouControl() model.ObjectFilter {
+	return youControl(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.Commander }))
+}
+
 // attackingCreature is "attacking creature".
 func attackingCreature() model.ObjectFilter {
 	f := creature()
