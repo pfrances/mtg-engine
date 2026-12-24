@@ -45,6 +45,12 @@ type controlledReading interface {
 // triggeringAbilities is how the abilities that trigger on what is about to happen are found.
 type triggeringAbilities interface {
 	CollectTriggered(events []model.Event)
+	LookBackAtPermanents()
+}
+
+// exilingAfterwards is how the triggered abilities are told of the permanents exiled once the players' effects have ended (800.4a).
+type exilingAfterwards interface {
+	ExiledAfterwards(permanents []model.ObjectID)
 }
 
 // quitting is how a player leaves their seat and what they gave ends (800.4a).
@@ -91,6 +97,7 @@ type departing interface {
 	controlledReading
 	quitting
 	departingObjects
+	exilingAfterwards
 }
 
 // playerLeaving is what a player leaving the game asks, what is looked back on included.
@@ -122,17 +129,22 @@ type leftControlExiling interface {
 }
 
 // LookBack reads of the players about to leave the game what is as immediately before they do, even if something else happens at once with their leaving,
-// before [Depart] (704.8): the last known information of what they own (608.2h), and the abilities that trigger on their losing the game, which look back in time (603.10f).
+// before [Depart] (704.8): the last known information of what they own (608.2h), the abilities that trigger on their losing the game, which look back in time (603.10f),
+// and the controller and abilities of each permanent, which sees what leaves as it is now (603.10a).
 // So what those are, who controls them (603.3a) and what their trigger conditions read is as it is now, for the permanents that stay as for those that leave.
 // The players must then leave in the same event ([Depart]): what is kept isn't taken again, and the controller of a permanent is written down over the one
 // it entered the battlefield under, which only an object about to leave can bear.
 func LookBack(g lookingBack, leavers []model.PlayerID) {
+	if len(leavers) == 0 {
+		return
+	}
 	g.KnowTogether(ownedBy(g, leavers))
 	lost := make([]model.Event, len(leavers))
 	for i, p := range leavers {
 		lost[i] = model.PlayerLost{Player: p} // 603.9
 	}
 	g.CollectTriggered(lost)
+	g.LookBackAtPermanents() // after the collecting, which forgets what was looked back at
 }
 
 // Leave has the players who leave the game at once leave it (800.4), as soon as they lose it (104.3): what is looked back on is read ([LookBack]), then they depart ([Depart]).
@@ -153,8 +165,6 @@ func Leave(g playerLeaving, leavers []model.PlayerID) {
 // Phased-out permanents they own leave with them (702.26k); what phased out indirectly with one of them, and that another player owns, stays phased out (702.26g).
 //
 // A permanent that leaves the battlefield leaves combat too (506.4).
-//
-// TODO(#478): a leaves-the-battlefield ability of a permanent that stays is read after what follows, not immediately before the leaving (603.10a).
 func Depart(g departing, leavers []model.PlayerID) {
 	if len(leavers) == 0 {
 		return
@@ -191,6 +201,7 @@ func Depart(g departing, leavers []model.PlayerID) {
 			spells = append(spells, id)
 		}
 	}
+	g.ExiledAfterwards(permanents)
 	exileTogether(g, permanents, phasedOut, spells)
 }
 

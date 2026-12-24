@@ -3,7 +3,6 @@
 package triggering
 
 import (
-	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -73,8 +72,7 @@ type sourceScanning interface {
 type collecting interface {
 	sourceScanning
 	viewing
-	Abilities(id model.ObjectID) []cardtext.Ability // as the layers have them (613.1f)
-	Controller(id model.ObjectID) model.PlayerID
+	sourceReading
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
@@ -112,6 +110,8 @@ type Abilities struct {
 	delayed []delayedTriggeredAbility
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
+	// lookBack is empty but while players leave the game.
+	lookBack lookBack
 }
 
 // CopyInto returns a copy of the triggered abilities for a clone, using what the other holds when it is large enough.
@@ -137,6 +137,7 @@ func (ta *Abilities) Fingerprint(w writer) {
 		w.LineOf("delayed", i)
 		ta.delayed[i].fingerprint(w)
 	}
+	ta.lookBack.fingerprint(w)
 }
 
 // Waiting returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
@@ -272,16 +273,17 @@ func (ta *Abilities) checkTriggering(g checking, source model.ObjectID, t *model
 }
 
 // CollectTriggered has the triggered abilities the events trigger wait to be put on the stack (603.3), read of the game as it is at this call:
-// after the batch of events, or, for players losing the game, before they leave it (603.10f).
+// after the batch of events, or, for players losing the game, before they leave it (603.10f). It forgets what [Abilities.LookBackAtPermanents] read.
 func (ta *Abilities) CollectTriggered(g collecting, events []model.Event) {
 	ta.pending = append(ta.pending, ta.triggered(g, events)...)
+	ta.lookBack = lookBack{}
 }
 
 // triggered returns the triggered abilities the events given trigger, which just happened or, for players losing the game, are about to, in the order the events happened, then by source.
 // The sources checked are the objects that exist immediately after the batch (603.10),
 // and also immediately before it for an ability that looks back in time (603.10a), using their last known information.
 // It runs as the batch closes, or before players leave the game (603.10f), so each source's controller and abilities, and the state its trigger condition reads,
-// are those of that moment.
+// are those of that moment, but for what permanents see as players leave ([Abilities.LookBackAtPermanents]).
 func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrigger {
 	if len(events) == 0 {
 		return nil
@@ -314,13 +316,13 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 // by source then ability: those that can trigger on its kinds of events and function where the source is (113.6). They have yet to be numbered ([Abilities.number]).
 func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 	var found []foundTrigger
-	for _, s := range ta.possibleSources(g, b) {
-		for i, ab := range g.Abilities(s.id) {
+	for _, s := range ta.lookBack.split(b, ta.possibleSources(g, b)) {
+		for i, ab := range s.abilities(g) {
 			a, ok := ab.Def.(*cardtext.TriggeredDef)
 			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
-			t := pendingTrigger{Source: s.id, Ability: i, controller: g.Controller(s.id), ability: a}
+			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(g), ability: a}
 			found = append(found, ta.triggers(g, b, s, t, a.Ability)...)
 		}
 	}
@@ -430,7 +432,7 @@ func (ta *Abilities) possibleSources(g sourceScanning, b *batch) []possibleSourc
 	for i := range sources {
 		sources[i].entered = sources[i].id >= entered
 	}
-	slices.SortFunc(sources, func(a, b possibleSource) int { return cmp.Compare(a.id, b.id) })
+	slices.SortFunc(sources, bySource)
 	if g.Recomputes() {
 		ta.recomputeSources(g, b, sources)
 	}

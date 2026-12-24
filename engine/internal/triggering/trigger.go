@@ -1,6 +1,9 @@
 package triggering
 
 import (
+	"cmp"
+	"slices"
+
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -67,13 +70,33 @@ type batch struct {
 	kinds  model.EventKinds
 	// hiddenAhead are the events a source that entered its zone in the batch doesn't see, and hiddenBack those that one that left it doesn't; nil until a source needs them.
 	hiddenAhead, hiddenBack []bool
+	// hideCovered hides what a permanent sees as it was before players left, and hideUncovered all the rest ([lookBack.split]); nil if none left.
+	hideCovered, hideUncovered []bool
+	// hideExiled hides the exile of what the leaving players still controlled once their effects had ended; nil with the two above.
+	hideExiled []bool
 }
 
-// seenBy returns the events the source sees: all of them if it is in its zone immediately before and after the batch,
-// or else those that are looked back on if it left (603.10), or the others if it entered (603.10).
+// seenBy returns the events the source sees. As players leave the game, a permanent sees what is looked back on as it was before they did, and the rest as it is (603.10a).
 func (b *batch) seenBy(s possibleSource) model.Batch {
+	switch {
+	case s.before != nil:
+		return model.Batch{Events: b.events, Hidden: b.hideUncovered}
+	case s.readBefore:
+		hidden := either(b.hiddenBy(s), b.hideCovered)
+		if s.goneBeforeExile {
+			hidden = either(hidden, b.hideExiled)
+		}
+		return model.Batch{Events: b.events, Hidden: hidden}
+	default:
+		return model.Batch{Events: b.events, Hidden: b.hiddenBy(s)}
+	}
+}
+
+// hiddenBy returns the events the source doesn't see for the zone it is in: none if it is there immediately before and after the batch,
+// or else all but those that are looked back on if it left (603.10), or those if it entered (603.10).
+func (b *batch) hiddenBy(s possibleSource) []bool {
 	if !s.entered && !s.left {
-		return model.Batch{Events: b.events}
+		return nil
 	}
 	if b.hiddenAhead == nil {
 		b.hiddenAhead, b.hiddenBack = make([]bool, len(b.events)), make([]bool, len(b.events))
@@ -83,9 +106,21 @@ func (b *batch) seenBy(s possibleSource) model.Batch {
 		}
 	}
 	if s.left {
-		return model.Batch{Events: b.events, Hidden: b.hiddenBack}
+		return b.hiddenBack
 	}
-	return model.Batch{Events: b.events, Hidden: b.hiddenAhead}
+	return b.hiddenAhead
+}
+
+// either returns the events hidden by one or the other, of which the first may be nil, which hides none.
+func either(hidden, others []bool) []bool {
+	if hidden == nil {
+		return others
+	}
+	both := slices.Clone(others)
+	for i := range both {
+		both[i] = both[i] || hidden[i]
+	}
+	return both
 }
 
 // possibleSource is an object with a triggered ability functioning in the zone it was in immediately before or immediately after the batch of events.
@@ -94,6 +129,30 @@ type possibleSource struct {
 	zone model.Zone // the zone it is in, or was in as it left
 	// entered and left report whether it entered or left its zone in the batch.
 	entered, left bool
+	// readBefore reports whether it is also a source as it was before players left the game, and before is that reading of it ([lookBack.split]).
+	readBefore bool
+	before     *permanentBefore
+	// goneBeforeExile reports whether it left its zone before what the leaving players still controlled was exiled (800.4a, "then").
+	goneBeforeExile bool
+}
+
+// bySource orders the sources as they became objects.
+func bySource(a, b possibleSource) int { return cmp.Compare(a.id, b.id) }
+
+// abilities returns the abilities the source has.
+func (s possibleSource) abilities(g sourceReading) []cardtext.Ability {
+	if s.before != nil {
+		return s.before.abilities
+	}
+	return g.Abilities(s.id)
+}
+
+// controller returns who controls the source (603.3a).
+func (s possibleSource) controller(g sourceReading) model.PlayerID {
+	if s.before != nil {
+		return s.before.controller
+	}
+	return g.Controller(s.id)
 }
 
 // looksBack reports whether the abilities that trigger on the event of a batch look back in time (603.10): an object leaving a zone it is looked back on from
