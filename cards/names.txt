@@ -23,6 +23,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+B'Elanna Torres, Scrapper
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
@@ -52,6 +53,7 @@ Brokers Confluence
 Burning Inquiry
 Canopy Vista
 Canyon Slough
+Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
@@ -193,6 +195,7 @@ Geordi La Forge, Innovator
 Ghostly Prison
 Giant Space Amoeba
 Giant Spider
+Gift of Perfection
 Gigastorm Titan
 Glacial Fortress
 Gladecover Scout
@@ -204,6 +207,7 @@ Glory to the Empire!
 Gnarling Targ
 Gnat Miser
 Grand Abolisher
+Grand Crescendo
 Gravity Sphere
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
@@ -326,6 +330,7 @@ Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
 Omniscience
+On the Shoulders of Giants
 One, Borg Evolved
 Opalescence
 Open the Vaults
@@ -359,6 +364,8 @@ Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
 Rampant Growth
+Reclamation Specialist
+Reconnaissance Partition
 Reconstructed Thopter
 Reg Barclay, Fidgety Fantasist
 Reject Imperfection
@@ -515,6 +522,7 @@ U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
 Umbral Expanse
 Underground River
+Unification
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk

@@ -275,5 +275,13 @@ func All() []*model.OracleCard {
 		feveredVisions(),
 		franticSearch(),
 		spotFelisCatus(),
+		captainJaneway(),
+		grandCrescendo(),
+		onTheShouldersOfGiants(),
+		reclamationSpecialist(),
+		reconnaissancePartition(),
+		giftOfPerfection(),
+		belannaTorresScrapper(),
+		unification(),
 	}
 }
