@@ -37,7 +37,7 @@ type (
 	// a first one is for those creatures only, and a second one for the others follows (510.4); otherwise there is only one.
 	// The one that is only or second is the regular one: no rule names both, and Oracle does, in the reminder text of double strike, "first-strike and regular combat damage".
 	DamageStep = combat.DamageStep
-	// Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
+	// Attack is an attacking creature, or one to declare as an attacker, with the player or planeswalker it attacks (508.1b, 508.4).
 	// In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 	Attack = combat.Attack
 	// Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).

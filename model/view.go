@@ -40,7 +40,8 @@ type View interface {
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
-	// Attacking reports whether the creature is attacking: declared as an attacker and not removed from combat since, before the combat phase ends (508.1k, 506.4, 511.3).
+	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
+	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.

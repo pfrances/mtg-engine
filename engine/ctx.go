@@ -384,6 +384,7 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 		}
 	}
 	r.thatAre(created, how.ThatIs)
+	r.putAttacking(how, created)
 	r.g.batch.End((*batchPort)(r.g))
 	return created
 }
@@ -635,6 +636,7 @@ func (r *resolution) PutOntoBattlefield(how model.Entering, ids ...model.ObjectI
 	defer r.g.batch.End((*batchPort)(r.g))
 	put := r.putOntoBattlefieldUnderEach(ids, under, how)
 	r.thatAre(model.Became(put), how.ThatIs)
+	r.putAttacking(how, model.Became(put))
 	return put
 }
 
@@ -662,6 +664,13 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 // thatAre creates the effect of [model.Entering.ThatIs] on the objects that entered; those that went elsewhere aren't permanents, which create leaves out (611.2e).
 func (r *resolution) thatAre(entered []model.ObjectID, mods []model.Mod) {
 	r.g.effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
+}
+
+// putAttacking has the permanents that entered be attacking, if how they enter says so (508.4): in the batch of their entering, so that what triggers on it sees them attacking.
+func (r *resolution) putAttacking(how model.Entering, entered []model.ObjectID) {
+	if how.Attacking {
+		r.g.combat.PutAttacking((*combatPort)(r.g), entered)
+	}
 }
 
 func (r *resolution) Search(p model.PlayerID, n int, f model.ObjectFilter) []model.ObjectID {

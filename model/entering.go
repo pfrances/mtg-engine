@@ -7,6 +7,9 @@ type Entering struct {
 	Under EnteringControl
 	// Tapped has them enter tapped (110.5b): they are seen so as they enter.
 	Tapped bool
+	// Attacking has the creatures enter attacking, during the combat phase: their controller chooses what each attacks, and they were never declared as attackers (508.4).
+	// What enters otherwise than as a creature, or under the control of a player other than the attacking one, enters but never attacks (506.3a-b).
+	Attacking bool
 	// Counters are the counters the permanents enter with, besides those the rules give them (122.6): "put it onto the battlefield with a +1/+1 counter on it".
 	// Their controller puts them (122.6a), through the replacement effects of counters put.
 	Counters Counters

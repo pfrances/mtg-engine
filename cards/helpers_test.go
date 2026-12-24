@@ -1,6 +1,7 @@
 package cards_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/cards"
@@ -270,4 +271,40 @@ func tappedOf(t *testing.T, g *engine.Game, name string) []bool {
 		}
 	}
 	return tapped
+}
+
+// attacks is a Chooser that has a creature attack the player, when it is asked whom the creature attacks.
+type attacks model.PlayerID
+
+func (a attacks) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+	if c.Purpose.Action != model.ActionChooseAttacked {
+		return allTargets{}.Choose(g, c)
+	}
+	return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == model.PlayerID(a) })}, true
+}
+
+// mustAnimatedArtifactsGame is the game at the start, whose catalog has the test's Probe Animator, an enchantment that makes each artifact a 3/3 creature, which
+// no catalog card does: a Spacecraft is then a creature without the charge counters its striations ask.
+func mustAnimatedArtifactsGame(t *testing.T, start engine.Start) *engine.Game {
+	t.Helper()
+
+	animator := model.Permanent(model.CopiableValues{
+		Name: "Probe Animator", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}},
+			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})}},
+		}}},
+	})
+	catalog, err := engine.NewCatalog(append(cards.All(), animator)...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	g, err := engine.NewGameAt(engine.Config{
+		Format: model.FormatNoCommander, Catalog: catalog,
+		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
+	}, start)
+	if err != nil {
+		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+	}
+	return g
 }

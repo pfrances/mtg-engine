@@ -50,7 +50,7 @@ func (d DamageStep) String() string {
 	}
 }
 
-// Attack is a creature declared as an attacker, with the player or planeswalker it attacks (508.1b).
+// Attack is an attacking creature, or one to declare as an attacker, with the player or planeswalker it attacks (508.1b, 508.4).
 // In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
 type Attack struct {
 	Attacker model.ObjectID

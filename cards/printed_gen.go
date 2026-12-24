@@ -333,6 +333,7 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rest in Peace",
 		"Risa",
+		"Rite of Ascension",
 		"Ro Laren, Double Agent",
 		"Rograkh, Son of Rohgahh",
 		"Rogue's Passage",
@@ -454,6 +455,7 @@ func generatedNames() []string {
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
 		"Typhoid Rats",
+		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
@@ -3003,6 +3005,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {W}."}, true
+	case "Rite of Ascension":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rite of Ascension",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Battlefront — Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste."}, true
 	case "Ro Laren, Double Agent":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ro Laren, Double Agent",
@@ -3902,6 +3910,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"}, true
+	case "U.S.S. Stargazer, Here and There":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Stargazer, Here and There",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying\nPicard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat."}, true
 	case "Umbral Expanse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Umbral Expanse",
@@ -6486,6 +6502,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Risa"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Rite of Ascension":
+		return printed{
+			Name: "Rite of Ascension", Layout: "normal",
+			Faces:         []string{"Rite of Ascension"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Battlefront"},
+		}, true
 	case "Ro Laren, Double Agent":
 		return printed{
 			Name: "Ro Laren, Double Agent", Layout: "normal",
@@ -7358,6 +7382,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "U.S.S. Stargazer, Here and There":
+		return printed{
+			Name: "U.S.S. Stargazer, Here and There", Layout: "normal",
+			Faces:     []string{"U.S.S. Stargazer, Here and There"},
+			ManaValue: 3,
+			Keywords:  []string{"Station", "Picard Maneuver"},
+			PTBox:     &model.PT{Power: 4, Toughness: 3},
 		}, true
 	case "Umbral Expanse":
 		return printed{

@@ -323,6 +323,7 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Risa
+Rite of Ascension
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
@@ -444,6 +445,7 @@ Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+U.S.S. Stargazer, Here and There
 Umbral Expanse
 Valentin, Dean of the Vein
 Valorous Stance
