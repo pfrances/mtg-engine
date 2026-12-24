@@ -229,5 +229,6 @@ func All() []*model.OracleCard {
 		vindicate(), terminate(), nightsWhisper(), ruinousUltimatum(), pestControl(), vanquishTheHorde(), valorousStance(),
 		korCauseOfVengeance(), indelicateHealer(), gaghSlinger(), gnarlingTarg(), chancellorGorkon(), curzonDaxBoundByBlood(), chaDIchInvestigator(),
 		professionalFaceBreaker(),
+		promiseOfKahless(), warleadersCall(),
 	}
 }

@@ -415,6 +415,7 @@ func generatedNames() []string {
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
+		"The Promise of Kahless",
 		"Thirst for Knowledge",
 		"Thought Vessel",
 		"Thoughtcast",
@@ -461,6 +462,7 @@ func generatedNames() []string {
 		"Vulcan",
 		"Walking Ballista",
 		"Wall of Omens",
+		"Warleader's Call",
 		"Wayfarer's Bauble",
 		"Windborn Muse",
 		"Windfall",
@@ -3596,6 +3598,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  4,
 		}, Oracle: "Haste\nInto the TARDIS — Whenever The Ninth Doctor becomes untapped during your untap step, you get an additional upkeep step after this step."}, true
+	case "The Promise of Kahless":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Promise of Kahless",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield."}, true
 	case "Thirst for Knowledge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thirst for Knowledge",
@@ -3939,6 +3947,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Wall"),
 			Toughness: 4,
 		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
+	case "Warleader's Call":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Warleader's Call",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Creatures you control get +1/+1.\nWhenever a creature you control enters, this enchantment deals 1 damage to each opponent."}, true
 	case "Wayfarer's Bauble":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Wayfarer's Bauble",
@@ -6942,6 +6956,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Into the TARDIS", "Haste"},
 		}, true
+	case "The Promise of Kahless":
+		return printed{
+			Name: "The Promise of Kahless", Layout: "normal",
+			Faces:         []string{"The Promise of Kahless"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Thirst for Knowledge":
 		return printed{
 			Name: "Thirst for Knowledge", Layout: "normal",
@@ -7273,6 +7294,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Defender"},
+		}, true
+	case "Warleader's Call":
+		return printed{
+			Name: "Warleader's Call", Layout: "normal",
+			Faces:         []string{"Warleader's Call"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Wayfarer's Bauble":
 		return printed{

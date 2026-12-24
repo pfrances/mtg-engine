@@ -405,6 +405,7 @@ The Beacon of Kahless
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
+The Promise of Kahless
 Thirst for Knowledge
 Thought Vessel
 Thoughtcast
@@ -451,6 +452,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Walking Ballista
 Wall of Omens
+Warleader's Call
 Wayfarer's Bauble
 Windborn Muse
 Windfall
