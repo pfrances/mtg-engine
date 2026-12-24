@@ -24,6 +24,12 @@ type resolutions interface {
 	Effect(i int) *Effect // read only
 }
 
+// copiedGame is what reading the copiable values of an object asks.
+type copiedGame interface {
+	board
+	resolutions
+}
+
 // seats is what the layers ask of the players.
 type seats interface {
 	InGame(p model.PlayerID) bool

@@ -8,11 +8,14 @@ import (
 )
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
-// A [cardtext.SetPT] that reads must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of.
+// A [cardtext.SetPT] that reads must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of, as has one a resolution's copy effect gives.
 func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy) {
 	switch m := m.(type) {
 	case cardtext.CopyOf:
 		*c = ValuesAs(m.Values, MVOwn)
+		if by.key.Effect != 0 {
+			c.Abilities = createdAt(c.Abilities, by.at) // 613.7a; those of the copy an object entered as are its own
+		}
 	case cardtext.Control:
 		st.Controller = m.Gainer(by.you)
 	case cardtext.ControlOf:
@@ -45,6 +48,15 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		c.Power += m.PT.Power
 		c.Toughness += m.PT.Toughness
 	}
+}
+
+// createdAt returns the abilities a resolution's copy effect gives, each with the effect's timestamp as that of the effect that created it (613.7a).
+func createdAt(abilities []cardtext.Ability, at cardtext.Timestamp) []cardtext.Ability {
+	created := slices.Clone(abilities) // the face's own slice, which every object with the face shares, isn't ours to write in
+	for i := range created {
+		created[i].GrantedAt = at
+	}
+	return created
 }
 
 // creatureTypesAs returns the subtypes with the creature types they have replaced by those of the list, the others kept (205.1a).

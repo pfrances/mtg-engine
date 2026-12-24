@@ -235,6 +235,10 @@ type Ctx interface {
 	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
 	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
 	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
+	// BecomeCopy has the permanent become a copy of the object until the point (707.4, 613.2a), with the copiable values [Ctx.CreateTokenCopies] would give a token
+	// copy of it, fixed now (707.2b). It stays the same permanent: nothing enters or leaves, and what else applies to it still does. One that isn't on the battlefield
+	// becomes nothing.
+	BecomeCopy(until Duration, permanent, of ObjectID, except func(v *CopiableValues))
 	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
 	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
 	ReselectAttack(creature ObjectID)

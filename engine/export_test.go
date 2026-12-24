@@ -448,6 +448,14 @@ func Create(g *Game, source model.ObjectID, you model.PlayerID, until model.Dura
 	g.effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
+// BecomeCopy has an ability of the permanent make it become a copy of the other until the point, as a resolution would ([model.Ctx.BecomeCopy]).
+// It is a setup, by no act of a player: see [setUp].
+func BecomeCopy(g *Game, until model.Duration, permanent, of model.ObjectID) {
+	setUp(g)
+	r := &resolution{view: *g.viewOf(permanent), object: permanent}
+	r.BecomeCopy(until, permanent, of, nil)
+}
+
 // EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
 // The rules of designations, which no continuous effect stores, aren't counted.

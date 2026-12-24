@@ -136,7 +136,7 @@ func (l *Layers) CharacteristicsIn(g game, id model.ObjectID, st ObjectState) (c
 // the game passed it through, it was copied once more at each read, and BenchmarkCharacteristics took 19% longer than before the layers were a type, against 6% as it is
 // (the least of 40 runs of go test ./engine -run '^$' -bench '^BenchmarkCharacteristics$' -cpu 1 -benchtime 20ms each, interleaved).
 func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c *Characteristics) {
-	if l.computedAlone(g, o, st) {
+	if l.computedAlone(g, id, o, st) {
 		*c = o.printed(st.Form)
 		table := [1]Row{{ID: id, State: st, Characteristics: c}}
 		l.applyResolutionLayers(g, table[:])
@@ -155,12 +155,12 @@ func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c
 // Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent or an emblem applies in a layer
 // in its zone ([Summary].Layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
-	return l.computedAlone(g, g.Object(id), st)
+	return l.computedAlone(g, id, g.Object(id), st)
 }
 
-// computedAlone is [Layers.Alone] of the object o.
-func (l *Layers) computedAlone(g summaryGame, o *Object, st ObjectState) bool {
-	return !l.Summary(g).Layered.Has(st.Zone) && !o.copiable(st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(o.KeywordStamps) == 0
+// computedAlone is [Layers.Alone] of the object o, which has the ID.
+func (l *Layers) computedAlone(g summaryGame, id model.ObjectID, o *Object, st ObjectState) bool {
+	return !l.Summary(g).Layered.Has(st.Zone) && !l.Copiable(g, id, st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(o.KeywordStamps) == 0
 }
 
 // MayHaveActivation reports whether the object may have an activated ability that functions in the zone it is in (113.6). It is false only for a card outside the battlefield
@@ -174,7 +174,7 @@ func (l *Layers) MayHaveActivation(g game, id model.ObjectID) bool {
 	if o.Zone == model.ZoneBattlefield {
 		return true // a permanent's abilities are those the layers give it, whose table is kept ([Layers.BattlefieldLayers])
 	}
-	f := o.faceUp()
+	f := l.FaceUp(g, id)
 	if (f.ActivatedIn | f.GrantsActivations | l.Summary(g).Activations).Has(o.Zone) {
 		return true
 	}
@@ -223,7 +223,7 @@ func (l *Layers) ControllerIn(g board, id model.ObjectID, z model.Zone, controll
 // attached to it (702.26g), as Control Magic's, which gives it to the controller of the Aura. It reports false if none is in force. The permanent keeps its entry
 // in the permanents' controlledByEffects, under that player, so that phasing in under them is no change of control (702.26d); once none is, it phases in under the player
 // it entered the battlefield under, which it has been controlled by, as far as its history goes, since the effect ended.
-// A phased-out Aura's control effect has its printed static ability's stamp: no catalog card grants an Aura one.
+// A phased-out Aura's control effect has the stamp of its printed static ability, or of the one a copy effect gives it (613.7a): no catalog card grants an Aura one.
 func (l *Layers) GivenWhilePhasedOut(g interface {
 	board
 	resolutions
@@ -242,8 +242,9 @@ func (l *Layers) GivenWhilePhasedOut(g interface {
 		}
 	}
 	for _, a := range g.PhasedOut() {
-		if o := g.Object(a); o.AttachedTo == id && o.faceUp().Controls {
-			give(StaticStamp(o.Timestamp, 0, false), l.PhasedOutController(g, a))
+		if o := g.Object(a); o.AttachedTo == id && l.FaceUp(g, a).Controls {
+			_, copied := becomeCopy(g, a)
+			give(StaticStamp(o.Timestamp, copied, false), l.PhasedOutController(g, a))
 		}
 	}
 	return by, ok
@@ -296,7 +297,7 @@ func (l *Layers) summarize(g interface {
 	for _, ids := range [...][]model.ObjectID{g.Battlefield(), g.Emblems()} {
 		for _, id := range ids {
 			o := g.Object(id)
-			f := o.faceUp()
+			f := l.FaceUp(g, id)
 			s.Layered |= f.LayeredReach
 			s.Control = s.Control || f.Controls
 			s.GrantedTriggers |= f.GrantsTriggers
@@ -372,28 +373,27 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 }
 
 // Copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
-// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a): the latest one a resolution created (707.4, 613.7b),
+// or else the one it entered with (707.5). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
-func (l *Layers) Copiable(g board, id model.ObjectID, form model.Form) *cardtext.Face {
-	return g.Object(id).copiable(form)
-}
-
-// copiable is [Layers.Copiable] of the object.
-func (o *Object) copiable(form model.Form) *cardtext.Face {
-	if o.CopiedFace != nil && form == o.Form {
-		return o.CopiedFace
+func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *cardtext.Face {
+	o := g.Object(id)
+	if form == o.Form {
+		if f, _ := becomeCopy(g, id); f != nil {
+			return f
+		}
+		if o.CopiedFace != nil {
+			return o.CopiedFace
+		}
 	}
 	return FaceIn(o.Entry, form)
 }
 
 // FaceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face.
-func (l *Layers) FaceUp(g board, id model.ObjectID) *cardtext.Face {
-	return g.Object(id).faceUp()
+func (l *Layers) FaceUp(g copiedGame, id model.ObjectID) *cardtext.Face {
+	return l.Copiable(g, id, g.Object(id).Form)
 }
-
-// faceUp is [Layers.FaceUp] of the object.
-func (o *Object) faceUp() *cardtext.Face { return o.copiable(o.Form) }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (o *Object) printed(form model.Form) Characteristics {

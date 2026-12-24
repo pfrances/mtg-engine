@@ -13,7 +13,6 @@ import (
 // What isn't copiable values isn't copied: counters, status, what is attached to it, the effects of other layers, a bestowed permanent's being an Aura (707.2, 702.103b).
 //
 // TODO(#125, 707.2c, 613.8a): a copy effect that a static ability generates, whose copiable values are determined as it starts to apply, and may depend on another effect of layer 1.
-// TODO(#125, 707.4): a copy effect that has a permanent copy another, and the copy effects that apply to it in timestamp order (613.7).
 
 // copying is what working out the copiable values a permanent entering as a copy acquires asks (707.5).
 type copying interface {

@@ -19,3 +19,12 @@ func (r *resolution) CreateTokenCopies(of model.ObjectID, except func(v *model.C
 	def := cardtext.CompileCopy(layers.Copied(r.g.characteristics(of), except))
 	return r.createTokens(def, model.Entering{}, players)
 }
+
+func (r *resolution) BecomeCopy(until model.Duration, permanent, of model.ObjectID, except func(v *model.CopiableValues)) {
+	if r.over {
+		return
+	}
+	face := cardtext.NewFace(layers.Copied(r.g.characteristics(of), except))
+	r.g.objects.NoteCopy(permanent, face)
+	r.g.effects.Copy((*effectsPort)(r.g), r.source, r.you, until, face, permanent)
+}

@@ -389,6 +389,7 @@ func generatedNames() []string {
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
 		"Shineshadow Snarl",
+		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
 		"Silence",
@@ -3445,6 +3446,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Shineshadow Snarl",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}."}, true
+	case "Shore Leave Planet":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shore Leave Planet",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Planet"),
+		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\n{4}{U}: This land becomes a copy of target creature you control until end of turn, except it isn't legendary and it's a Robot artifact in addition to its other types."}, true
 	case "Shuttlecraft Galileo":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shuttlecraft Galileo",
@@ -7204,6 +7211,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Shineshadow Snarl", Layout: "normal",
 			Faces:         []string{"Shineshadow Snarl"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Shore Leave Planet":
+		return printed{
+			Name: "Shore Leave Planet", Layout: "normal",
+			Faces:         []string{"Shore Leave Planet"},
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Shuttlecraft Galileo":
 		return printed{

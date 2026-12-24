@@ -159,6 +159,11 @@ func (t *Table) Add(n Spec) model.ObjectID {
 	return id
 }
 
+// NoteCopy notes the triggered abilities of the face the permanent is becoming a copy of, which its card has from then on (707.4).
+func (t *Table) NoteCopy(id model.ObjectID, f *cardtext.Face) {
+	t.noteTriggers(&t.cards[t.byID[id].card], f)
+}
+
 // noteTriggers notes where the triggered abilities of the face function (113.6), and what they can trigger on, for the card that may have it up, or be a copy of it (707.5).
 func (t *Table) noteTriggers(c *Card, f *cardtext.Face) {
 	for _, ab := range f.Abilities {
