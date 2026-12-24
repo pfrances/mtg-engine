@@ -411,5 +411,5 @@ func beginNextTurn(g *Game) {
 	next := g.players.NextInGame(g.turn.Active())
 	g.objects.EnteredATurnEarlier(g.turn.Number(), next, g.controller)
 	g.turn.StepBack()
-	g.turn.BeginStep((*turnPort)(g), model.StepCleanup+1)
+	g.turn.BeginTurn((*turnPort)(g))
 }

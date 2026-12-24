@@ -3,6 +3,7 @@ package model
 // Replacement is a replacement effect (614.1) that watches for an event of type E, which it replaces in part or completely with another one:
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedZoneChange]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
+// Eon Hub's "players skip their upkeep steps" for a step that would begin ([ProposedStep]),
 // Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
@@ -47,7 +48,7 @@ type Replacing interface {
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
 // TODO(#428): creating tokens (614.16), destroying (614.8) and drawing (614.11) aren't events a replacement can watch.
 type Proposed interface {
-	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage
+	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -133,6 +134,30 @@ type ProposedProliferate struct {
 
 // Affected returns the player who would proliferate (616.1).
 func (p ProposedProliferate) Affected() (ObjectID, PlayerID) { return 0, p.Player }
+
+// ProposedStep is a step of a player's turn that would begin, as the replacements that apply to it so far have made it: "skip your draw step" (614.1b, 500.11).
+type ProposedStep struct {
+	Step Step
+	// Player is the player whose turn it is.
+	Player PlayerID
+	// Skipped reports whether the step doesn't happen: nothing of it does (614.10).
+	Skipped bool
+}
+
+// Affected returns the player whose step would begin (616.1).
+func (s ProposedStep) Affected() (ObjectID, PlayerID) { return 0, s.Player }
+
+// SkipStep returns the replacement effect "[Players] skip their [step] steps" (614.1b, 614.10), with its text.
+func SkipStep(text string, whose PlayerFilter, step Step) Replacement[ProposedStep] {
+	return Replacement[ProposedStep]{
+		Text:    text,
+		Applies: func(v View, s ProposedStep) bool { return s.Step == step && whose.Matches(v, s.Player) },
+		Modify: func(_ Replacing, s ProposedStep) ProposedStep {
+			s.Skipped = true
+			return s
+		},
+	}
+}
 
 // ProposedDamage is damage that a source would deal to a player or a permanent (120.1), as the replacement and prevention effects that apply to it so far have made it (120.4b):
 // "it deals double that damage instead", "prevent all damage that would be dealt to you". Damage that one action deals at once is one such event for each source and recipient (120.2, 510.2).

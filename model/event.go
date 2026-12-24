@@ -51,6 +51,13 @@ type Transformed struct {
 	Object ObjectID
 }
 
+// Untapped is a permanent becoming untapped, which only a tapped one does (603.2e).
+type Untapped struct {
+	Object ObjectID
+	Step   Step     // the step it happened in
+	Active PlayerID // the player whose turn it is
+}
+
 // DamageDealt is damage dealt to a player or a permanent (120.1).
 type DamageDealt struct {
 	Source ObjectID
@@ -162,6 +169,7 @@ const (
 	eventKindBecameUnblocked
 	eventKindCountersPut
 	eventKindDiscarded
+	eventKindUntapped
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -184,6 +192,7 @@ func (BlockerDeclared) kind() EventKinds { return eventKindBlockerDeclared }
 func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
 func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
 func (Discarded) kind() EventKinds       { return eventKindDiscarded }
+func (Untapped) kind() EventKinds        { return eventKindUntapped }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

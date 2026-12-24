@@ -662,6 +662,9 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	control.Kind, copying.Kind, backFaceUp.Kind, ownCounters.This = model.ReplacementKindControl, model.ReplacementKindCopy, model.ReplacementKindBackFaceUp, true
 	ownProliferate := proliferate
 	ownProliferate.This = true
+	skip := model.SkipStep("Test text.", model.APlayer(), model.StepDraw)
+	ownSkip := skip
+	ownSkip.This = true
 	damage := model.Replacement[model.ProposedDamage]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedDamage) bool { return true },
@@ -687,6 +690,8 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		{name: "counters_as_a_copy", ability: replacing(copying), wantErr: true},
 		{name: "proliferate_back_face_up", ability: replacing(backFaceUp), wantErr: true},
 		{name: "proliferate_of_its_own_object", ability: replacing(ownProliferate), wantErr: true},
+		{name: "skipped_step", ability: replacing(skip)},
+		{name: "skipped_step_of_its_own_object", ability: replacing(ownSkip), wantErr: true},
 		{name: "damage", ability: replacing(damage)},
 		{name: "damage_prevented", ability: replacing(preventing)},
 		{name: "counters_prevented", ability: replacing(preventingCounters), wantErr: true},

@@ -33,8 +33,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",
 	"layers.Layers":              "clock -changes -derived",
-	"turn.Turn":                  "active priority step number coming",
+	"turn.Turn":                  "active priority step number coming rest",
 	"turn.comingTurns":           "seat extra",
+	"turn.schedule":              "steps phases",
 	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree",
 	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left passed",
@@ -74,6 +75,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedStep]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
@@ -114,6 +116,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.LeftZone":                   "Object Became From To",
 	"model.EnteredZone":                "Object Was From To",
 	"model.Transformed":                "Object",
+	"model.Untapped":                   "Object Step Active",
 	"model.DamageDealt":                "Source Amount To Combat",
 	"model.CombatDamage":               "DamageDealt Controller",
 	"model.Recipient":                  "object player isPlayer",
@@ -208,7 +211,7 @@ var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglob
 // variants lists, for each interface the fingerprint writes, the types that implement it, each written as a value of its own.
 var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a read-only table of the test
 	reflect.TypeFor[model.Event](): {
-		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](),
+		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](), reflect.TypeFor[model.Untapped](),
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.Discarded](),
@@ -223,7 +226,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
-		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](),
+		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](), reflect.TypeFor[model.Replacement[model.ProposedStep]](),
 		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
 	},
 	reflect.TypeFor[model.Ability](): {

@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/sagas"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
@@ -41,6 +42,10 @@ func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpells
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
 	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
+}
+
+func (g *turnPort) SkipsStep(s model.Step, p model.PlayerID) bool {
+	return replacement.SkipsStep((*replacementPort)(g), s, p)
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p model.PlayerID) {

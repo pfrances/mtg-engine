@@ -8,6 +8,8 @@ const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types 
 // All returns every card, built anew by each call.
 func All() []*model.OracleCard {
 	return []*model.OracleCard{
+		aggravatedAssault(),
+		eonHub(),
 		atraxaPraetorsVoice(),
 		vorinclexMonstrousRaider(),
 		tekuthalInquiryDominus(),

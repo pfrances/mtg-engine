@@ -129,6 +129,8 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.Entering{},
 		model.Discarding{Hand: true},
 		model.WithoutPayingManaCost(),
+		[]model.Phase{model.PhaseCombat},
+		model.StepUpkeep,
 		model.LibraryPlacement{},
 		[]model.LibraryPosition{model.LibraryPositionBottom},
 		model.Numbers{},

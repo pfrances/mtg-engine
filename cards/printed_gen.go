@@ -10,6 +10,7 @@ func generatedNames() []string {
 	return []string{
 		"Act of Treason",
 		"Adept Watershaper",
+		"Aggravated Assault",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -97,6 +98,7 @@ func generatedNames() []string {
 		"Elegy Acolyte",
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
+		"Eon Hub",
 		"Evacuation",
 		"Evolution Sage",
 		"Experimental Augury",
@@ -337,6 +339,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 4,
 		}, Oracle: "Other tapped creatures you control have indestructible."}, true
+	case "Aggravated Assault":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Aggravated Assault",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -1015,6 +1023,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDestroy target creature or Spacecraft."}, true
+	case "Eon Hub":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Eon Hub",
+			ManaCost: model.ManaCost{Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Players skip their upkeep steps."}, true
 	case "Evacuation":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Evacuation",
@@ -2786,6 +2800,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Aggravated Assault":
+		return printed{
+			Name: "Aggravated Assault", Layout: "normal",
+			Faces:         []string{"Aggravated Assault"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Ancient Tomb":
 		return printed{
 			Name: "Ancient Tomb", Layout: "normal",
@@ -3420,6 +3441,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Embrace Oblivion"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Eon Hub":
+		return printed{
+			Name: "Eon Hub", Layout: "normal",
+			Faces:     []string{"Eon Hub"},
+			ManaValue: 5,
 		}, true
 	case "Evacuation":
 		return printed{

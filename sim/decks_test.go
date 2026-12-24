@@ -309,7 +309,7 @@ var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only f
 // A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
 var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Bedrock Tortoise", "Desert", "Hostage Taker", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
-	"Servant of the Scale", "Sophina, Spearsage Deserter", "The Ninth Doctor", "Valentin, Dean of the Vein", "Walking Ballista",
+	"Servant of the Scale", "Sophina, Spearsage Deserter", "Valentin, Dean of the Vein", "Walking Ballista",
 })
 
 // simulationExcluded are cards no deck of simulatedDecks may hold: Walking Ballista, of which only the cost is modeled, so that it is a 0/0 whatever its X,

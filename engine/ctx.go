@@ -671,6 +671,20 @@ func (r *resolution) TakeExtraTurn(p model.PlayerID) {
 	r.g.turn.AddExtraTurn(p)
 }
 
+func (r *resolution) AddPhases(phases ...model.Phase) {
+	if r.over {
+		return
+	}
+	r.g.turn.AddPhases(phases...)
+}
+
+func (r *resolution) AddStep(p model.PlayerID, s model.Step) {
+	if r.over {
+		return
+	}
+	r.g.turn.AddStep(p, s)
+}
+
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
 	return r.move(ids, model.ZoneHand, r.isNotAbility)
 }

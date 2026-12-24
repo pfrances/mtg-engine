@@ -525,7 +525,7 @@ func TestDrawnDecksHoldThePartlyWiredCardsOfTheirList(t *testing.T) {
 	for _, c := range pool.cards {
 		held[c.name] = true
 	}
-	for _, name := range slices.Concat(simulationPartlyWired, []string{"Hostage Taker", "Lurrus of the Dream-Den", "The Ninth Doctor"}) {
+	for _, name := range slices.Concat(simulationPartlyWired, []string{"Hostage Taker", "Lurrus of the Dream-Den"}) {
 		if !held[name] {
 			t.Errorf("the pool has no %s, want it drawn", name)
 		}

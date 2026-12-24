@@ -44,7 +44,9 @@ func (g *replacementPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
 
-func (g *replacementPort) Active() model.PlayerID { return g.turn.Active() }
+func (g *replacementPort) Active() model.PlayerID                     { return g.turn.Active() }
+func (g *replacementPort) InGame(p model.PlayerID) bool               { return g.players.InGame(p) }
+func (g *replacementPort) NextInGame(p model.PlayerID) model.PlayerID { return g.players.NextInGame(p) }
 func (g *replacementPort) APNAPRank(active, p model.PlayerID) int {
 	return g.players.APNAPRank(active, p)
 }

@@ -480,6 +480,9 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	case model.Replacement[model.ProposedDamage]:
 		w.text("damage")
 		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedStep]:
+		w.text("step")
+		writeReplacement(w, &r)
 	}
 }
 
@@ -548,6 +551,11 @@ func (w *writer) event(e model.Event) {
 		w.num(int(e.Was))
 		w.num(int(e.From))
 		w.num(int(e.To))
+	case model.Untapped:
+		w.text("untapped")
+		w.num(int(e.Object))
+		w.num(int(e.Step))
+		w.num(int(e.Active))
 	case model.Transformed:
 		w.text("transformed")
 		w.num(int(e.Object))

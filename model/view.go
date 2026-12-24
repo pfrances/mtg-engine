@@ -121,6 +121,12 @@ type Ctx interface {
 	DrawGame()
 	// TakeExtraTurn gives the player an extra turn, added directly after the current turn, so that of two, the one given last is taken first (500.7).
 	TakeExtraTurn(p PlayerID)
+	// AddPhases gives the turn under way the phases, in their order, directly after the current one, so that of two such additions the one made last happens first (500.8).
+	// An added main phase is a postcombat main phase, given as [PhasePostcombatMain]: only a turn's first main phase is a precombat one (505.1a).
+	AddPhases(phases ...Phase)
+	// AddStep gives the player the step in the turn under way, "you get an additional [step] step", directly after the current one, so that of two such additions
+	// the one made last happens first (500.9). On another player's turn, it adds nothing (500.10a).
+	AddStep(p PlayerID, s Step)
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
 	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.

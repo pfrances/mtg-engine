@@ -13,9 +13,11 @@ type Shields interface {
 	ReduceShield(from cardtext.EffectID, n int)
 }
 
-// seats is what orders the choices of the players (101.4).
+// seats is what tells which player makes a choice (800.4h) and orders the choices of the players (101.4).
 type seats interface {
 	Active() model.PlayerID
+	InGame(p model.PlayerID) bool
+	NextInGame(p model.PlayerID) model.PlayerID // the next player in turn order after p who is still in the game
 	APNAPRank(active, p model.PlayerID) int
 }
 
@@ -169,7 +171,8 @@ func (r *Process[E]) next(g replacing) {
 	r.chooser = r.Effects[r.among[0]].You
 }
 
-// affectedChooser returns who chooses for the event (616.1, 615.7): the affected object's controller, or the affected player.
+// affectedChooser returns who chooses for the event (616.1, 615.7): the affected object's controller, or the affected player, and for a player who has left the game,
+// as one whose turn goes on may have a step of it skipped, the next one in turn order (800.4h, 800.4j).
 func (r *Process[E]) affectedChooser(g replacing) model.PlayerID {
 	affected, player := r.Event.Affected()
 	switch {
@@ -177,6 +180,8 @@ func (r *Process[E]) affectedChooser(g replacing) model.PlayerID {
 		return r.entersUnder
 	case affected != 0:
 		return g.Controller(affected)
+	case !g.InGame(player):
+		return g.NextInGame(player)
 	}
 	return player
 }
