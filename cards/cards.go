@@ -196,5 +196,14 @@ func All() []*model.OracleCard {
 		sharedAnimosity(),
 		collectiveOverride(),
 		shuttlecraftGalileo(),
+		commandSubadjunct(),
+		temperedSteel(),
+		supplementationNode(),
+		coOptionAdjutant(),
+		hiveMindCoprocessor(),
+		locutusOfBorg(),
+		extractionIntegrant(),
+		oneBorgEvolved(),
+		locutusTheOneWhoSpeaks(),
 	}
 }

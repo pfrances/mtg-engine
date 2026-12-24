@@ -67,12 +67,14 @@ func generatedNames() []string {
 		"Chronostutter",
 		"Clifftop Retreat",
 		"Close Encounter",
+		"Co-Option Adjutant",
 		"Cold-Blooded Crew",
 		"Collective Override",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Command Subadjunct",
 		"Command Tower",
 		"Commander Spock",
 		"Commander's Sphere",
@@ -128,6 +130,7 @@ func generatedNames() []string {
 		"Exploration",
 		"Explore",
 		"Exsanguinate",
+		"Extraction Integrant",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
 		"Far // Away",
@@ -178,6 +181,7 @@ func generatedNames() []string {
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
+		"Hive Mind Coprocessor",
 		"Holy Mantle",
 		"Hope Charm",
 		"Horta",
@@ -221,6 +225,8 @@ func generatedNames() []string {
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
+		"Locutus of Borg",
+		"Locutus, the One Who Speaks",
 		"Lost in Space",
 		"Love Song of Night and Day",
 		"Loyal Sentry",
@@ -258,6 +264,7 @@ func generatedNames() []string {
 		"Null Profusion",
 		"Nyxborn Rollicker",
 		"Omniscience",
+		"One, Borg Evolved",
 		"Opalescence",
 		"Open the Vaults",
 		"Opt",
@@ -337,6 +344,7 @@ func generatedNames() []string {
 		"Sun Titan",
 		"Sunpetal Grove",
 		"Supernatural Stamina",
+		"Supplementation Node",
 		"Suppression Field",
 		"Surly Badgersaur",
 		"Susan Foreman",
@@ -353,6 +361,7 @@ func generatedNames() []string {
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
+		"Tempered Steel",
 		"Temple of Enlightenment",
 		"Temple of Mystery",
 		"Temple of Plenty",
@@ -878,6 +887,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile.\nClose Encounter deals damage equal to the power of the chosen creature or card to target creature."}, true
+	case "Co-Option Adjutant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Co-Option Adjutant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Artifact creatures you control have \"Whenever this creature deals combat damage to a player, draw a card.\""}, true
 	case "Cold-Blooded Crew":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Cold-Blooded Crew",
@@ -924,6 +942,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Command Subadjunct":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Command Subadjunct",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "Artifact creatures you control have vigilance."}, true
 	case "Command Tower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Command Tower",
@@ -1326,6 +1353,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent loses X life. You gain life equal to the life lost this way."}, true
+	case "Extraction Integrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Extraction Integrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Artifact creatures you control have menace and \"Whenever a creature blocks this creature, that creature gets -1/-1 until end of turn.\""}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -1702,6 +1738,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn."}, true
+	case "Hive Mind Coprocessor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Hive Mind Coprocessor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Artifact creatures you control have \"Whenever this creature deals combat damage to a player, you may pay 1 life. If you do, draw a card.\""}, true
 	case "Holy Mantle":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Holy Mantle",
@@ -2069,6 +2114,26 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "{T}: Add {G}."}, true
+	case "Locutus of Borg":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Locutus of Borg",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Lifelink\nArtifact creatures you control have \"Whenever this creature deals combat damage to a player, create a 1/1 colorless Borg artifact creature token.\""}, true
+	case "Locutus, the One Who Speaks":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Locutus, the One Who Speaks",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      1,
+			Toughness:  1,
+		}, Oracle: "Artifact creatures you control get +1/+1.\n{W}{B}, Discard this card: It deals 2 damage to target creature. You gain 2 life."}, true
 	case "Lost in Space":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lost in Space",
@@ -2372,6 +2437,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}, Generic: 7},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "You may cast spells from your hand without paying their mana costs."}, true
+	case "One, Borg Evolved":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "One, Borg Evolved",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg", "Artificer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Artifact creatures you control have flying, double strike, vigilance, menace, lifelink, and ward {2}."}, true
 	case "Opalescence":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Opalescence",
@@ -2956,6 +3031,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until end of turn, target creature gets +2/+0 and gains \"When this creature dies, return it to the battlefield tapped under its owner's control.\""}, true
+	case "Supplementation Node":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Supplementation Node",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Artifact creatures you control have \"Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.\""}, true
 	case "Suppression Field":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Suppression Field",
@@ -3081,6 +3165,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying\nIf you would proliferate, proliferate twice instead.\n{1}{U/P}{U/P}, Remove three counters from among other artifacts, creatures, and planeswalkers you control: Put an indestructible counter on Tekuthal. ({U/P} can be paid with either {U} or 2 life.)"}, true
+	case "Tempered Steel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tempered Steel",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Artifact creatures you control get +2/+2."}, true
 	case "Temple of Enlightenment":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Temple of Enlightenment",
@@ -3938,6 +4028,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Co-Option Adjutant":
+		return printed{
+			Name: "Co-Option Adjutant", Layout: "normal",
+			Faces:         []string{"Co-Option Adjutant"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Cold-Blooded Crew":
 		return printed{
 			Name: "Cold-Blooded Crew", Layout: "normal",
@@ -3982,6 +4079,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Colossus Hammer"},
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Command Subadjunct":
+		return printed{
+			Name: "Command Subadjunct", Layout: "normal",
+			Faces:         []string{"Command Subadjunct"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Command Tower":
 		return printed{
@@ -4376,6 +4480,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Extraction Integrant":
+		return printed{
+			Name: "Extraction Integrant", Layout: "normal",
+			Faces:         []string{"Extraction Integrant"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{
 			Name: "Ezuri, Stalker of Spheres", Layout: "normal",
@@ -4732,6 +4843,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Hive Mind Coprocessor":
+		return printed{
+			Name: "Hive Mind Coprocessor", Layout: "normal",
+			Faces:         []string{"Hive Mind Coprocessor"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Holy Mantle":
 		return printed{
 			Name: "Holy Mantle", Layout: "normal",
@@ -5053,6 +5171,21 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Locutus of Borg":
+		return printed{
+			Name: "Locutus of Borg", Layout: "normal",
+			Faces:         []string{"Locutus of Borg"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Lifelink"},
+		}, true
+	case "Locutus, the One Who Speaks":
+		return printed{
+			Name: "Locutus, the One Who Speaks", Layout: "normal",
+			Faces:         []string{"Locutus, the One Who Speaks"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
 	case "Lost in Space":
 		return printed{
 			Name: "Lost in Space", Layout: "normal",
@@ -5324,6 +5457,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Omniscience"},
 			ManaValue:     10,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "One, Borg Evolved":
+		return printed{
+			Name: "One, Borg Evolved", Layout: "normal",
+			Faces:         []string{"One, Borg Evolved"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
 		}, true
 	case "Opalescence":
 		return printed{
@@ -5887,6 +6027,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Supplementation Node":
+		return printed{
+			Name: "Supplementation Node", Layout: "normal",
+			Faces:         []string{"Supplementation Node"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Suppression Field":
 		return printed{
 			Name: "Suppression Field", Layout: "normal",
@@ -6004,6 +6151,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
+		}, true
+	case "Tempered Steel":
+		return printed{
+			Name: "Tempered Steel", Layout: "normal",
+			Faces:         []string{"Tempered Steel"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Temple of Enlightenment":
 		return printed{

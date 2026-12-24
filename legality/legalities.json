@@ -589,6 +589,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Co-Option Adjutant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cold-Blooded Crew": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -647,6 +657,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Command Subadjunct": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Command Tower": {
@@ -1199,6 +1219,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Extraction Integrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ezuri, Stalker of Spheres": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1699,6 +1729,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hive Mind Coprocessor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Holy Mantle": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2129,6 +2169,26 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Locutus of Borg": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Locutus, the One Who Speaks": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Lost in Space": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2497,6 +2557,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"One, Borg Evolved": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Opalescence": {
@@ -3289,6 +3359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Supplementation Node": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Suppression Field": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3445,6 +3525,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tempered Steel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

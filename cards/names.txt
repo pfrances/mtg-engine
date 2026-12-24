@@ -57,12 +57,14 @@ Chromatic Orrery
 Chronostutter
 Clifftop Retreat
 Close Encounter
+Co-Option Adjutant
 Cold-Blooded Crew
 Collective Override
 Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Subadjunct
 Command Tower
 Commander Spock
 Commander's Sphere
@@ -118,6 +120,7 @@ Experimental Augury
 Exploration
 Explore
 Exsanguinate
+Extraction Integrant
 Ezuri, Stalker of Spheres
 Fabled Passage
 Far // Away
@@ -168,6 +171,7 @@ Heroic Intervention
 Hill Giant
 Hinterland Harbor
 History of Benalia
+Hive Mind Coprocessor
 Holy Mantle
 Hope Charm
 Horta
@@ -211,6 +215,8 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Locutus of Borg
+Locutus, the One Who Speaks
 Lost in Space
 Love Song of Night and Day
 Loyal Sentry
@@ -248,6 +254,7 @@ Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
 Omniscience
+One, Borg Evolved
 Opalescence
 Open the Vaults
 Opt
@@ -327,6 +334,7 @@ Summon: Choco/Mog
 Sun Titan
 Sunpetal Grove
 Supernatural Stamina
+Supplementation Node
 Suppression Field
 Surly Badgersaur
 Susan Foreman
@@ -343,6 +351,7 @@ Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Tempered Steel
 Temple of Enlightenment
 Temple of Mystery
 Temple of Plenty
