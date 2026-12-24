@@ -20,6 +20,7 @@ import (
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/players"
+	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/turn"
@@ -62,7 +63,7 @@ type Game struct {
 	// casting keeps the spells cast this turn.
 	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.
-	stackResolving stackResolving
+	stackResolving resolving.Resolving
 	// effects are the continuous effects resolutions create and the designations.
 	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.

@@ -34,7 +34,7 @@ type view struct {
 	// It is also the card a player casts as the spell it would be, as its targets are chosen (601.3e).
 	// Its characteristics, if nil, are those of its state, computed as they are first read.
 	asIf *layers.Row
-	// over is, for the view of a resolution, whether it is over ([resolution.end]): the view then sees nothing of the game.
+	// over is, for the view of a resolution, whether it is over ([resolution.End]): the view then sees nothing of the game.
 	over bool
 }
 
@@ -229,8 +229,8 @@ type resolution struct {
 
 var _ model.Ctx = (*resolution)(nil)
 
-// end ends the resolution: it is over from then on.
-func (r *resolution) end() { r.over = true }
+// End ends the resolution: it is over from then on.
+func (r *resolution) End() { r.over = true }
 
 func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 	if r.over {
@@ -323,7 +323,7 @@ func (r *resolution) choose(p model.PlayerID, c Choice) []Option {
 }
 
 func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
-	return r.move(ids, model.ZoneGraveyard, func(id model.ObjectID) bool { return r.g.stackResolving.canBeCountered((*stackResolvingPort)(r.g), id) })
+	return r.move(ids, model.ZoneGraveyard, func(id model.ObjectID) bool { return r.g.stackResolving.CanBeCountered((*resolvingPort)(r.g), id) })
 }
 
 func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.ObjectID {

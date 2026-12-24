@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/model"
 
 	"github.com/google/go-cmp/cmp"
@@ -112,7 +113,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 	for range reflect.ValueOf(g.batch).FieldByName("simultaneousDepth").Int() {
 		g.batch.End((*batchPort)(g))
 	}
-	g.stackResolving.resolving = false
+	g.stackResolving = resolving.Resolving{}
 	turn := g.turn.Number()
 	for range 200 {
 		if g.outcome.Over() {

@@ -188,10 +188,16 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	}
 }
 
+// setResolving has the game say a spell or ability is resolving, which only the resolution of the stack has it say in a game.
+func setResolving(g *Game) {
+	f := reflect.ValueOf(&g.stackResolving).Elem().FieldByName("resolving")
+	reflect.NewAt(f.Type(), unsafe.Pointer(f.UnsafeAddr())).Elem().SetBool(true)
+}
+
 // createUnstarted has the resolution in progress create an effect whose duration hasn't started (611.2b).
 func createUnstarted(g *Game) {
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
-	g.stackResolving.resolving = true
+	setResolving(g)
 	never := model.ForAsLongAs(func(model.View) bool { return false })
 	Create(g, bears, 0, never, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
 }

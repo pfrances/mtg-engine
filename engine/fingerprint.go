@@ -69,7 +69,7 @@ func (w *writer) game() {
 	g.triggers.FingerprintTriggerings((*mechanicWriter)(w))
 	g.effects.FingerprintMade((*mechanicWriter)(w))
 	g.layers.Fingerprint((*mechanicWriter)(w))
-	g.stackResolving.fingerprint((*mechanicWriter)(w))
+	g.stackResolving.Fingerprint((*mechanicWriter)(w))
 	g.batch.FingerprintUnsettled((*mechanicWriter)(w), g.layers.Changes())
 	g.objects.FingerprintTriggerKinds((*mechanicWriter)(w))
 	var buf [32]byte
