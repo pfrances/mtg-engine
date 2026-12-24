@@ -7,8 +7,8 @@ type Stats struct {
 	CloneActs          int   // acts of the agent in the clones
 	Answers            int   // choices answered, those the chooser waited for
 	Casts              int   // spells cast
-	RefusedCasts       int   // casts the game refused though the agent chose them, their total cost payable as [engine.Game.CastCost] said (#134, #222)
-	UnpayableChoices   int   // choices of a spell the agent dropped before casting, as [engine.Game.CastCost] said it couldn't pay their total cost (#222)
+	RefusedCasts       int   // casts the game refused for anything but a total cost the player can't pay the mana of, as [engine.Game.CastCost] says (#134)
+	UnpayableChoices   int   // casts the game refused as the player couldn't pay the mana of what the agent chose (601.2h), which it then chooses again, up to chooseTries times (#222)
 	RefusedAttacks     int   // declarations of attackers the game refused, which the agent then declared again without one of them or with none
 	RefusedBlocks      int   // declarations of blockers the game refused, as one that gives a creature with menace one blocker: the agent then blocks with none
 	Activations        int   // abilities activated

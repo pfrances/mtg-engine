@@ -70,7 +70,6 @@ type Game struct {
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggering.Abilities
 	catalog  *Catalog
-	chooser  Chooser
 	pcg      *rand.PCG  // the state of rng, which Clone copies
 	rng      *rand.Rand // the game's only random source, seeded from the Config
 
@@ -161,7 +160,6 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 		players: players.New(n),
 		turn:    turn.New(),
 		objects: objects.NewTable(n),
-		chooser: cfg.Chooser,
 		catalog: cfg.Catalog,
 		pcg:     pcg,
 
@@ -170,17 +168,25 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
-	if g.chooser == nil {
-		g.chooser = DefaultChooser{}
-	}
+	g.SetChooser(cfg.Chooser)
 	return g, nil
+}
+
+// SetChooser has c make the choices of the game from then on, those of an act under way that are left to ask included, and returns the chooser it replaces:
+// the one who performs an action so has its choices made as they are announced (601.2b-d, 602.2b). nil is [DefaultChooser]. A clone starts with its game's chooser.
+func (g *Game) SetChooser(c Chooser) (was Chooser) {
+	if c == nil {
+		c = DefaultChooser{}
+	}
+	was, g.driver.chooser = g.driver.chooser, c
+	return was
 }
 
 // Clone returns a copy of the game that shares with it the catalog, which never changes, and the chooser, and otherwise only memory neither game changes in place once it is made:
 // what happens in one game, including what its random source returns, doesn't happen in the other.
 // That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([objects.Table.StampCounters]),
 // which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
-// The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]).
+// The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]); [Game.SetChooser] sets one of them apart.
 // A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
 func (g *Game) Clone() *Game {
 	c := &Game{}

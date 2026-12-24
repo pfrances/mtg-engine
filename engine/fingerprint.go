@@ -40,7 +40,7 @@ type writer struct {
 
 // game writes all the game has come to, a line for each player, card and object and for each other part of the game.
 //
-// It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its chooser, its replay driver (the journal, how it keeps itself, the act being done), the room it keeps for last known information,
+// It writes the game's state field by field. It leaves out what the game is made of that isn't what it has come to: its catalog, its replay driver (its chooser, the journal, how it keeps itself, the act being done), the room it keeps for last known information,
 // how it is being played, how many changes the layers were told of, and what they have computed of it, which they compute again from the rest.
 // The object table writes its cards, objects and zones, and what its cards' abilities can trigger on ([objects.Table.Fingerprint], [objects.Table.FingerprintTriggerKinds]).
 // Its counters, damage, zone changes, leaving, state-based actions, cast rules and activation mechanics hold nothing.

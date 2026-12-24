@@ -286,7 +286,7 @@ type candidate struct {
 	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
 	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x          int
-	xs         XValues
+	xs         xValues
 }
 
 // subsets returns the sets of indices below n, the empty one first.
@@ -385,16 +385,16 @@ type candidateCheck struct {
 }
 
 // chosen returns what [spellCasting.checkChosen] does of the check: the error, or every rule that forbids the value of X chosen (601.2e), or that value.
-func (k candidateCheck) chosen(err error) (XValues, error) {
+func (k candidateCheck) chosen(err error) (xValues, error) {
 	if err != nil {
-		return XValues{}, err
+		return xValues{}, err
 	}
 	mv := k.s.manaValue(k.s.x)
 	if fs := slices.DeleteFunc(slices.Clone(k.forbids), func(f forbidding) bool { return !covers(f.mv, mv) }); len(fs) > 0 {
-		return XValues{}, prohibited(fs)
+		return xValues{}, prohibited(fs)
 	}
 	if !k.withX {
-		return XValues{}, nil
+		return xValues{}, nil
 	}
 	return onlyX(k.s.x), nil
 }

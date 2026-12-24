@@ -1,10 +1,7 @@
 package engine
 
 import (
-	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 
 	"mtg-engine/model"
 )
@@ -12,16 +9,16 @@ import (
 // The X solver: the rules about casting say the mana values they cover as data ([model.Numbers]), which a spell with X has for some values of X
 // and not others; it finds those values (601.3a). It reads nothing of the game.
 
-// XValues is the values of X a spell may be cast with, as the rules about casting in force allow them (601.3a): "X must be even", "X can only be 0".
-// The zero XValues is every value.
+// xValues is the values of X a spell may be cast with, as the rules about casting in force allow them (601.3a): "X must be even", "X can only be 0".
+// The zero xValues is every value.
 // They are what those rules allow of every natural number (107.3a), not what the player can pay, which [Game.CastOptions] lists ([Options].X).
-type XValues struct {
+type xValues struct {
 	excluded []bool  // whether x is out, for x below len(excluded)
 	tail     [2]bool // whether x is out from len(excluded) on: tail[0] for len(excluded), len(excluded)+2..., tail[1] for the others
 }
 
 // Has reports whether X may be x.
-func (xs XValues) Has(x int) bool {
+func (xs xValues) Has(x int) bool {
 	if x < len(xs.excluded) {
 		return !xs.excluded[x]
 	}
@@ -29,7 +26,7 @@ func (xs XValues) Has(x int) bool {
 }
 
 // None reports whether no value of X is allowed.
-func (xs XValues) None() bool {
+func (xs xValues) None() bool {
 	if !xs.tail[0] || !xs.tail[1] {
 		return false
 	}
@@ -42,7 +39,7 @@ func (xs XValues) None() bool {
 }
 
 // Min returns the least value of X allowed, or 0 if none is.
-func (xs XValues) Min() int {
+func (xs xValues) Min() int {
 	for x := range len(xs.excluded) + 2 {
 		if xs.Has(x) {
 			return x
@@ -51,47 +48,10 @@ func (xs XValues) Min() int {
 	return 0
 }
 
-// Any reports whether every value of X is allowed.
-func (xs XValues) Any() bool {
-	return len(xs.excluded) == 0 && !xs.tail[0] && !xs.tail[1]
-}
-
-// String returns the values, as "even", "0, 1" or "0, 3+".
-func (xs XValues) String() string {
-	if xs.Any() {
-		return "any"
-	}
-	var parts []string
-	for x, out := range xs.excluded {
-		if !out {
-			parts = append(parts, strconv.Itoa(x))
-		}
-	}
-	from := len(xs.excluded)
-	switch {
-	case !xs.tail[0] && !xs.tail[1]:
-		parts = append(parts, fmt.Sprintf("%d+", from))
-	case !xs.tail[0] || !xs.tail[1]:
-		first := from
-		if xs.tail[0] {
-			first++
-		}
-		parity := map[int]string{0: "even", 1: "odd"}[first%2]
-		if first > 1 {
-			parity += fmt.Sprintf(" from %d", first)
-		}
-		parts = append(parts, parity)
-	}
-	if len(parts) == 0 {
-		return "none"
-	}
-	return strings.Join(parts, ", ")
-}
-
 // solveX returns the values of X that allowed accepts, given that past bound whether it does depends only on the parity of X.
-func solveX(allowed func(x int) bool, bound int) XValues {
+func solveX(allowed func(x int) bool, bound int) xValues {
 	n := max(bound+1, 0)
-	xs := XValues{excluded: make([]bool, n), tail: [2]bool{!allowed(n), !allowed(n + 1)}}
+	xs := xValues{excluded: make([]bool, n), tail: [2]bool{!allowed(n), !allowed(n + 1)}}
 	for x := range n {
 		xs.excluded[x] = !allowed(x)
 	}
@@ -102,7 +62,7 @@ func solveX(allowed func(x int) bool, bound int) XValues {
 }
 
 // onlyX returns the set of the one value x.
-func onlyX(x int) XValues {
+func onlyX(x int) xValues {
 	return solveX(func(y int) bool { return y == x }, x)
 }
 
@@ -123,7 +83,7 @@ func (s spellX) allows(permit *model.Numbers) bool {
 }
 
 // allowed returns the values of X that give the spell a mana value in permit and in none of forbids, nil for every mana value.
-func (s spellX) allowed(permit *model.Numbers, forbids []*model.Numbers) XValues {
+func (s spellX) allowed(permit *model.Numbers, forbids []*model.Numbers) xValues {
 	bound := 0 // past the greatest threshold, whether a set has the mana value depends only on the parity of X
 	for _, n := range append([]*model.Numbers{permit}, forbids...) {
 		if n != nil {

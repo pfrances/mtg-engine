@@ -74,9 +74,10 @@ func (j *journal) lend() journal {
 	return journal{kept: j.kept, acts: slices.Clip(j.acts), answers: slices.Clip(j.answers), next: j.next}
 }
 
-// driver runs the game's acts, unwinding one that stops for a choice, and holds what doing them again takes: the journal, how the game keeps itself,
+// driver runs the game's acts, unwinding one that stops for a choice, and holds who makes its choices and what doing them again takes: the journal, how the game keeps itself,
 // the act being done, and why doing them again came to something else. It is what the game is made of to be played, not what it has come to.
 type driver struct {
+	chooser Chooser
 	journal journal
 	// unreplayable reports whether the game keeps nothing to do its acts again from; see [Config.Unreplayable]. If it doesn't, it keeps itself every actsKept acts.
 	unreplayable bool
@@ -88,7 +89,7 @@ type driver struct {
 
 // forCopy returns the driver for a copy of the game: how it is played, without a journal, an act being done, or a divergence.
 func (d *driver) forCopy() driver {
-	return driver{unreplayable: d.unreplayable, actsKept: d.actsKept}
+	return driver{chooser: d.chooser, unreplayable: d.unreplayable, actsKept: d.actsKept}
 }
 
 // run does the act to the game, or stops in the middle of it if the game waits for a choice, see [driver.stop]. d is the game's own driver, &g.driver.
@@ -159,7 +160,7 @@ func (g *Game) ask(c Choice) []int {
 	g.waiting = &c
 	asked := c
 	asked.Options = slices.Clone(c.Options)
-	chosen, now := g.chooser.Choose(g, asked)
+	chosen, now := g.driver.chooser.Choose(g, asked)
 	if !now && g.driver.acting && j.kept != nil && !g.driver.unreplayable {
 		g.driver.stop()
 	}

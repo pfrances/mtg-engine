@@ -232,7 +232,8 @@ func TestRule712_9_AModalDoubleFacedCardOnTopOfTheLibraryIsPlayedAsItsLandFace(t
 	engine.PutOntoBattlefield(g, 0, "Bolas's Citadel")
 	engine.PutOnTopOfLibrary(g, 0, "Shatterskull Smashing")
 	wantLandPlays(t, g, "Shatterskull Smashing", model.FormBackFace)
-	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", X: "0", Cost: withLife(manaCost(0), 2), Payable: true}) // X is 0 for a cost without {X} (107.3b)
+	wantOffers(t, g, "Shatterskull Smashing", castOffer{Way: engine.CastWay{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, Via: "Bolas's Citadel", Cost: withLife(manaCost(0), 2), Payable: true})
+	wantValuesOfX(t, g, lastIn(g.Library(0))) // no value to choose: X is 0 for a cost without {X} (107.3b)
 	permanent, err := g.PlayLandAs(0, lastIn(g.Library(0)), model.FormBackFace)
 	if err != nil {
 		t.Fatalf("PlayLandAs(%s from the library) returned unexpected error: %v", hammerPass, err)

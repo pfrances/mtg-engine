@@ -25,3 +25,23 @@ func CastOnce(g *engine.Game, seed uint64, cast engine.Action) Stats {
 	a.cast(g, 0, cast)
 	return stats
 }
+
+// ActivateOnce is [CastOnce] for the activation of an ability.
+func ActivateOnce(g *engine.Game, seed uint64, activation engine.Action) Stats {
+	var stats Stats
+	a := newAgent(seed, &stats)
+	a.beginTurn(g)
+	a.activate(g, 0, activation)
+	return stats
+}
+
+// LookAgain has the agent of the seed, its turn begun, look for something for player 0 to do, then again in the same step, and returns what it did in both
+// and whether it drew from its source of randomness the second time.
+func LookAgain(g *engine.Game, seed uint64) (did Stats, drew bool) {
+	a := newAgent(seed, &did)
+	a.beginTurn(g)
+	a.playOrCastOrActivate(g, 0)
+	before := a.src
+	a.playOrCastOrActivate(g, 0)
+	return did, a.src != before
+}

@@ -77,7 +77,7 @@ func mustClone(t *testing.T, s state) *side {
 	c := &side{game: s.game.Clone()}
 	c.game.SetUnreplayable(true)
 	c.game.checks = Checks{RecomputeEvery: 1, Report: func(err error) { t.Errorf("%s: a check of the game: %v", s.name, err) }}
-	c.game.chooser = c
+	c.game.driver.chooser = c
 	return c
 }
 

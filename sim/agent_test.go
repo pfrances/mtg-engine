@@ -2,6 +2,7 @@ package sim_test
 
 import (
 	"slices"
+	"strconv"
 	"testing"
 
 	"mtg-engine/cards"
@@ -76,13 +77,53 @@ func TestAgentChoosesModesPastTheFirst(t *testing.T) {
 	if total.Casts == 0 || total.RefusedCasts != 0 {
 		t.Errorf("casts over %d seeds = %d with %d refused, want some cast and none refused, refusing %v", seeds, total.Casts, total.RefusedCasts, total.FirstRefusal)
 	}
-	if total.OtherModes == 0 {
-		t.Errorf("modes past the first over %d seeds = %d, want some", seeds, total.OtherModes)
+	if total.OtherModes == 0 || total.OtherModes >= total.Casts {
+		t.Errorf("modes past the first over %d seeds = %d of %d casts, want one in some casts but not all", seeds, total.OtherModes, total.Casts)
 	}
 }
 
+// TestAgentCountsTheModesOfTheCastsItMakes checks that player 0, who holds a charm with one Swamp whose second mode targets Charix, the Raging Isle, the only creature,
+// at which it costs {2} more, casts it with its first mode in the games where they cast it, and counts no mode of the choices they couldn't pay for (#222).
+func TestAgentCountsTheModesOfTheCastsItMakes(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), lifeOrDeathCharm())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Swamp"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Life or Death Charm"}
+	g := agentGameOf(t, catalog, s)
+	cast := castAction(t, g, "Life or Death Charm")
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+	if total.Casts == 0 || total.UnpayableChoices == 0 || total.OtherModes != 0 {
+		t.Errorf("over %d seeds: casts = %d, choices dropped as unpayable = %d, modes past the first = %d; want some cast, some dropped and no such mode",
+			seeds, total.Casts, total.UnpayableChoices, total.OtherModes)
+	}
+}
+
+// lifeOrDeathCharm returns a charm whose first mode needs no creature and whose second targets one.
+func lifeOrDeathCharm() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: "Life or Death Charm", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Types: model.NewTypeSet(model.CardTypeInstant),
+		Oracle: "Choose one —\n• Target player gains 2 life.\n• Destroy target creature.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.ChooseOne(
+			model.NewMode("Target player gains 2 life.",
+				model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(2, players...) })),
+			model.NewMode("Destroy target creature.",
+				model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
+					func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })),
+		)}},
+	})
+}
+
 // TestAgentChoosesTargetsItCanPayFor checks that player 0, who casts Diplomatic Relations with three lands, listed payable at {2}{G}, targets another creature of player 1
-// rather than Charix, the Raging Isle, at which it would cost {4}{G}, and gives the cast up, with no refusal of the game counted, when Charix is the only one (#222).
+// rather than Charix, the Raging Isle, at which it would cost {4}{G}, and gives the cast up, counted as unpayable and not as refused, when Charix is the only one (#222).
 // The agent casts it once for each seed, as a turn played on would cast it again in each step.
 func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 	t.Parallel()
@@ -121,6 +162,30 @@ func TestAgentChoosesTargetsItCanPayFor(t *testing.T) {
 				t.Errorf("choices dropped as unpayable over %d seeds = %d, want %d to %d", seeds, n, tc.leastUnpayable, tc.mostUnpayable)
 			}
 		})
+	}
+}
+
+// TestAgentTriesTheLeastXAfterALargerOneItCantPayFor checks that player 0, who casts Death Wind with four Swamps at Charix, the Raging Isle, the only creature,
+// casts it in every game, at the least X where they couldn't pay for the one they chose first (#222).
+func TestAgentTriesTheLeastXAfterALargerOneItCantPayFor(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), deathWind())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(4, "Swamp")...), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Death Wind"}
+	g := agentGameOf(t, catalog, s)
+	cast := castAction(t, g, "Death Wind")
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+	if total.Casts != seeds || total.UnpayableChoices == 0 {
+		t.Errorf("over %d seeds: casts = %d, choices dropped as unpayable = %d; want all cast and some dropped", seeds, total.Casts, total.UnpayableChoices)
 	}
 }
 
@@ -178,19 +243,270 @@ func TestAgentDividesDamage(t *testing.T) {
 			cast := castAction(t, g, "Shatterskull Smashing")
 
 			var total sim.Stats
-			between := 0 // the casts that divide between the two
+			between := 0      // the casts that divide between the two
+			var larger [2]int // of them, those where the first target, or the second, gets more than 1
 			for seed := range uint64(seeds) {
 				clone := g.Clone()
 				total.Add(sim.CastOnce(clone, seed, cast))
 				if stack := clone.Stack(); len(stack) == 1 && len(clone.Targets(stack[0])) == 2 {
 					between++
+					targets := clone.Targets(stack[0])
+					for len(clone.Stack()) > 0 {
+						clone.PassPriority()
+					}
+					for i, target := range targets {
+						if clone.Damage(target.Object) > 1 {
+							larger[i]++
+						}
+					}
 				}
+			}
+			if len(theirs) > 1 && (larger[0] == 0 || larger[1] == 0) {
+				t.Errorf("over %d seeds: the first target gets more than 1 in %d casts and the second in %d, want both in some", seeds, larger[0], larger[1])
 			}
 			if total.Casts != seeds || total.RefusedCasts != 0 || (between > 0) != (len(theirs) > 1) {
 				t.Errorf("over %d seeds: casts = %d, refused = %d, dividing between two = %d, refusing %v; want all cast, none refused, dividing between two if there are two",
 					seeds, total.Casts, total.RefusedCasts, between, total.FirstRefusal)
 			}
 		})
+	}
+}
+
+// TestAgentTargetsAsManyAsAnInstanceAllows checks that player 0, who casts Frost Breath, which may target up to two creatures, targets one or both of player 1's Grizzly Bears (#112).
+func TestAgentTargetsAsManyAsAnInstanceAllows(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, times(3, "Island")...), owned(1, "Grizzly Bears", "Grizzly Bears"))...)
+	s.Players[0].Hand = []string{"Frost Breath"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Frost Breath")
+
+	targeted := map[int]int{} // the casts, by their number of targets
+	for seed := range uint64(seeds) {
+		clone := g.Clone()
+		sim.CastOnce(clone, seed, cast)
+		if stack := clone.Stack(); len(stack) == 1 {
+			targeted[len(clone.Targets(stack[0]))]++
+		}
+	}
+	if targeted[1] == 0 || targeted[2] == 0 || targeted[1]+targeted[2] != seeds {
+		t.Errorf("casts over %d seeds by number of targets = %v, want one or two targets in every game, each in some", seeds, targeted)
+	}
+}
+
+// TestAgentTargetsItsOwnWhereItMust checks that player 0, who casts Swords to Plowshares with no creature but their two Grizzly Bears, targets one of them (115.1).
+func TestAgentTargetsItsOwnWhereItMust(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, owned(0, "Grizzly Bears", "Grizzly Bears", "Plains")...)
+	s.Players[0].Hand = []string{"Swords to Plowshares"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Swords to Plowshares")
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+	}
+	if total.Casts != seeds || total.RefusedCasts != 0 {
+		t.Errorf("over %d seeds: casts = %d, refused = %d; want all cast, refusing %v", seeds, total.Casts, total.RefusedCasts, total.FirstRefusal)
+	}
+}
+
+// TestAgentDoesntCastWhatHasNothingToTarget checks 601.2c: player 0, who has Swords to Plowshares in hand with no creature on the battlefield, doesn't cast it,
+// and the game is asked nothing it refuses.
+func TestAgentDoesntCastWhatHasNothingToTarget(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, owned(0, "Plains")...)
+	s.Players[0].Hand = []string{"Swords to Plowshares"}
+	g := agentGame(t, s)
+
+	if got := sim.CastOnce(g, 0, castAction(t, g, "Swords to Plowshares")); got.Casts != 0 || got.RefusedCasts != 0 {
+		t.Errorf("casts = %d, refused = %d, want none of either, refusing %v", got.Casts, got.RefusedCasts, got.FirstRefusal)
+	}
+}
+
+// TestAgentNamesAtRandomWhatACostHasItName checks 601.2b: the agent names each of the two it may, in some game, for a cost that sacrifices, discards or chooses one.
+func TestAgentNamesAtRandomWhatACostHasItName(t *testing.T) {
+	t.Parallel()
+
+	// graveyard is what a cost put in the player's graveyard, the spell being on the stack.
+	graveyard := func(g *engine.Game) string { return g.Name(g.Graveyard(0)[0]) }
+	for _, tc := range []struct {
+		name, spell string
+		lands       []string
+		others      []string // the cards of player 0's besides the lands, on the battlefield
+		hand        []string // the cards besides the spell
+		named       func(g *engine.Game) string
+	}{
+		{name: "sacrificed", spell: "Embrace Oblivion", lands: times(1, "Swamp"), others: []string{"Grizzly Bears", "Llanowar Elves"}, named: graveyard},
+		{name: "discarded", spell: "Thrill of Possibility", lands: times(2, "Mountain"), hand: []string{"Forest", "Island"}, named: graveyard},
+		// Close Encounter deals damage equal to the power of the creature chosen.
+		{name: "chosen", spell: "Close Encounter", lands: times(2, "Forest"), others: []string{"Grizzly Bears", "Llanowar Elves"}, named: func(g *engine.Game) string {
+			target := g.Targets(g.Stack()[0])[0].Object
+			for len(g.Stack()) > 0 {
+				g.PassPriority()
+			}
+			return strconv.Itoa(g.Damage(target))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			seeds := agentSeeds()
+			s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, slices.Concat(tc.lands, tc.others)...), owned(1, "Grizzly Bears"))...)
+			s.Players[0].Hand = append([]string{tc.spell}, tc.hand...)
+			g := agentGame(t, s)
+			cast := castAction(t, g, tc.spell)
+
+			named := map[string]int{}
+			for seed := range uint64(seeds) {
+				clone := g.Clone()
+				sim.CastOnce(clone, seed, cast)
+				named[tc.named(clone)]++
+			}
+			if len(named) != 2 {
+				t.Errorf("what %s's cost named over %d seeds = %v, want each of the two in some game", tc.spell, seeds, named)
+			}
+		})
+	}
+}
+
+// TestAgentNamesAtRandomThePermanentACostTaps checks 602.2b: the agent names each of its two untapped creatures, in some game, for a cost that taps one.
+func TestAgentNamesAtRandomThePermanentACostTaps(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), drum())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	seeds := agentSeeds()
+	g := agentGameOf(t, catalog, agentStart(model.StepPrecombatMain, owned(0, "Drum", "Grizzly Bears", "Llanowar Elves")...))
+	activations := slices.DeleteFunc(g.Actions(0), func(a engine.Action) bool { return a.Kind != engine.ActionKindActivate })
+	if len(activations) != 1 {
+		t.Fatalf("activations = %+v, want the Drum's", activations)
+	}
+
+	tapped := map[string]int{}
+	for seed := range uint64(seeds) {
+		clone := g.Clone()
+		sim.ActivateOnce(clone, seed, activations[0])
+		for _, id := range clone.Permanents(0) {
+			if o, _ := clone.Object(id); o.Tapped {
+				tapped[o.Name]++
+			}
+		}
+	}
+	if len(tapped) != 2 {
+		t.Errorf("permanents the Drum's cost tapped over %d seeds = %v, want each of the two creatures in some game", seeds, tapped)
+	}
+}
+
+// drum returns an artifact whose ability taps a creature.
+func drum() *model.OracleCard {
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name: "Drum", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Oracle: "Tap an untapped creature you control: You gain 1 life.",
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost:   model.Cost{TapUntapped: &creature},
+			Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }),
+		}},
+	})
+}
+
+// TestAgentCountsTheChoicesTheGameRefuses checks that the agent counts as refused, once, what the game refuses of its choices for another reason than their cost: here
+// a target that must have mana value X, listed as the Dryad Arbor has one at X = 0 and none at the X the agent may choose (601.2b-c).
+func TestAgentCountsTheChoicesTheGameRefuses(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), pinpoint(), sniper())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, slices.Concat([]string{"Sniper"}, times(4, "Forest"))...), owned(1, "Dryad Arbor"))...)
+	s.Players[0].Hand = []string{"Pinpoint"}
+	g := agentGameOf(t, catalog, s)
+	cast := castAction(t, g, "Pinpoint")
+	activations := slices.DeleteFunc(g.Actions(0), func(a engine.Action) bool { return a.Kind != engine.ActionKindActivate })
+	if len(activations) != 1 {
+		t.Fatalf("activations = %+v, want the Sniper's", activations)
+	}
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(sim.CastOnce(g.Clone(), seed, cast))
+		total.Add(sim.ActivateOnce(g.Clone(), seed, activations[0]))
+	}
+	if total.RefusedCasts == 0 || total.Casts+total.RefusedCasts != seeds || total.UnpayableChoices != 0 {
+		t.Errorf("over %d seeds: casts = %d, refused = %d, choices dropped as unpayable = %d; want each cast or refused, some refused and none dropped",
+			seeds, total.Casts, total.RefusedCasts, total.UnpayableChoices)
+	}
+	if total.RefusedActivations == 0 || total.Activations+total.RefusedActivations != seeds {
+		t.Errorf("over %d seeds: activations = %d, refused = %d; want each activated or refused, some refused", seeds, total.Activations, total.RefusedActivations)
+	}
+}
+
+// TestAgentLooksOnceAtWhatItGaveUp checks that the agent doesn't look again, in the same step, at a spell it gave up as too dear (#222), nor at abilities with
+// nothing to target (601.2c).
+func TestAgentLooksOnceAtWhatItGaveUp(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Grizzly Bears", "Forest", "Mountain", "Mountain"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Diplomatic Relations"}
+	if did, _ := sim.LookAgain(agentGame(t, s), 1); did.UnpayableChoices != sim.ChooseTries {
+		t.Errorf("choices dropped as unpayable over two looks = %d, want %d", did.UnpayableChoices, sim.ChooseTries)
+	}
+
+	catalog, err := engine.NewCatalog(append(cards.All(), sniper())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	snipers := agentGameOf(t, catalog, agentStart(model.StepPrecombatMain, owned(0, "Sniper", "Sniper")...))
+	if _, drew := sim.LookAgain(snipers, 1); drew {
+		t.Error("the second look drew at random, want nothing left to choose among")
+	}
+}
+
+// destroyTargetWithManaValueX is "destroy target creature with mana value X".
+func destroyTargetWithManaValueX() model.Effect {
+	return model.On(model.TargetPermanent(model.ObjectFilter{
+		Types: model.NewTypeSet(model.CardTypeCreature),
+		Where: func(v model.View, o model.Object) bool { return o.ManaValue() == v.X() },
+	}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })
+}
+
+// pinpoint returns an instant whose target depends on X.
+func pinpoint() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: "Pinpoint", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeInstant),
+		Oracle:    "Destroy target creature with mana value X.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: destroyTargetWithManaValueX()}},
+	})
+}
+
+// sniper returns a creature whose ability has a target that depends on X.
+func sniper() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Sniper", ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Oracle:    "{X}: Destroy target creature with mana value X.",
+		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{X: 1}}, Effect: destroyTargetWithManaValueX()}},
+	})
+}
+
+// TestAgentPlaysItsLand checks that player 0, who has a Forest in hand and nothing else to do, plays it (#112).
+func TestAgentPlaysItsLand(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain)
+	s.Players[0].Hand = []string{"Forest"}
+	g := agentGame(t, s)
+
+	if acted, _ := sim.PlayOrCastOrActivate(g, 1); !acted || len(g.Permanents(0)) != 1 {
+		t.Errorf("PlayOrCastOrActivate() = %t with %d permanents, want true and the Forest", acted, len(g.Permanents(0)))
 	}
 }
 
