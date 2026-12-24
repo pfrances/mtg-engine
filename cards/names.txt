@@ -34,6 +34,7 @@ Bloodrock Cyclops
 Boggart Brute
 Bolas's Citadel
 Bonecrusher Giant
+Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
 Breeding Pool
@@ -55,6 +56,7 @@ Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
+Class-4 Tactical Cube
 Clifftop Retreat
 Close Encounter
 Co-Option Adjutant
@@ -374,6 +376,7 @@ Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
 Tranquil Landscape
+Transwarp Hub
 Treasure Nabber
 Tribble Cluster
 Trinisphere
@@ -382,6 +385,7 @@ Trumpeting Carnosaur
 Turn to Frog
 Twinflame Tyrant
 Twinshot Sniper
+Type-03 Borg Vessel
 Typhoid Rats
 Umbral Expanse
 Valentin, Dean of the Vein

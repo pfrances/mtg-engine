@@ -205,5 +205,9 @@ func All() []*model.OracleCard {
 		extractionIntegrant(),
 		oneBorgEvolved(),
 		locutusTheOneWhoSpeaks(),
+		borgScoutSphere(),
+		class4TacticalCube(),
+		type03BorgVessel(),
+		transwarpHub(),
 	}
 }

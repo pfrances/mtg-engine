@@ -44,6 +44,7 @@ func generatedNames() []string {
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
+		"Borg Scout Sphere",
 		"Borne Upon a Wind",
 		"Brainstorm",
 		"Breeding Pool",
@@ -65,6 +66,7 @@ func generatedNames() []string {
 		"Chromatic Lantern",
 		"Chromatic Orrery",
 		"Chronostutter",
+		"Class-4 Tactical Cube",
 		"Clifftop Retreat",
 		"Close Encounter",
 		"Co-Option Adjutant",
@@ -384,6 +386,7 @@ func generatedNames() []string {
 		"Toxic Deluge",
 		"Training Grounds",
 		"Tranquil Landscape",
+		"Transwarp Hub",
 		"Treasure Nabber",
 		"Tribble Cluster",
 		"Trinisphere",
@@ -392,6 +395,7 @@ func generatedNames() []string {
 		"Turn to Frog",
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
+		"Type-03 Borg Vessel",
 		"Typhoid Rats",
 		"Umbral Expanse",
 		"Valentin, Dean of the Vein",
@@ -723,6 +727,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 3,
 		}, Oracle: "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller."}, true
+	case "Borg Scout Sphere":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Borg Scout Sphere",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "When this Spacecraft enters, draw a card.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Artifact creatures you control have flying."}, true
 	case "Borne Upon a Wind":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Borne Upon a Wind",
@@ -876,6 +887,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Put target creature into its owner's library second from the top."}, true
+	case "Class-4 Tactical Cube":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Class-4 Tactical Cube",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "When this Spacecraft enters, create two 1/1 colorless Borg artifact creature tokens.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nArtifact creatures you control get +1/+1."}, true
 	case "Clifftop Retreat":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Clifftop Retreat",
@@ -3328,6 +3346,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Tranquil Landscape",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}, Sacrifice this land: Search your library for a basic Forest, Plains, or Island card, put it onto the battlefield tapped, then shuffle.\nCycling {G}{W}{U} ({G}{W}{U}, Discard this card: Draw a card.)"}, true
+	case "Transwarp Hub":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Transwarp Hub",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "When this Spacecraft enters, mill five cards. You may put up to two artifact cards from among them into your hand.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)\n3+ | {T}: Target creature can't be blocked this turn."}, true
 	case "Treasure Nabber":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Treasure Nabber",
@@ -3394,6 +3419,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Reach\nWhen this creature enters, it deals 2 damage to any target.\nChannel — {1}{R}, Discard this card: It deals 2 damage to any target."}, true
+	case "Type-03 Borg Vessel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Type-03 Borg Vessel",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Spacecraft"),
+		}, Oracle: "Artifact spells you cast cost {1} less to cast.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nWhenever you cast a spell, create a 1/1 colorless Borg artifact creature token."}, true
 	case "Typhoid Rats":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Typhoid Rats",
@@ -3867,6 +3899,15 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Borg Scout Sphere":
+		return printed{
+			Name: "Borg Scout Sphere", Layout: "normal",
+			Faces:         []string{"Borg Scout Sphere"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Station"},
+			PTBox:         &model.PT{Power: 5, Toughness: 5},
+		}, true
 	case "Borne Upon a Wind":
 		return printed{
 			Name: "Borne Upon a Wind", Layout: "normal",
@@ -4014,6 +4055,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Chronostutter"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Class-4 Tactical Cube":
+		return printed{
+			Name: "Class-4 Tactical Cube", Layout: "normal",
+			Faces:     []string{"Class-4 Tactical Cube"},
+			ManaValue: 4,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 4, Toughness: 4},
 		}, true
 	case "Clifftop Retreat":
 		return printed{
@@ -6318,6 +6367,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorGreen),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Transwarp Hub":
+		return printed{
+			Name: "Transwarp Hub", Layout: "normal",
+			Faces:         []string{"Transwarp Hub"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Station", "Mill"},
+		}, true
 	case "Treasure Nabber":
 		return printed{
 			Name: "Treasure Nabber", Layout: "normal",
@@ -6375,6 +6432,15 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Reach", "Channel"},
+		}, true
+	case "Type-03 Borg Vessel":
+		return printed{
+			Name: "Type-03 Borg Vessel", Layout: "normal",
+			Faces:         []string{"Type-03 Borg Vessel"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Station"},
+			PTBox:         &model.PT{Power: 5, Toughness: 5},
 		}, true
 	case "Typhoid Rats":
 		return printed{
