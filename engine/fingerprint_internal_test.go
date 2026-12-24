@@ -40,6 +40,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed cardsDrawn pool life counters commanderDamage turnBegan drewFromEmpty left passed",
 	"players.commanderDamage":    "commander amount",
+	"players.pool":               "plain termed",
+	"players.termedMana":         "mana terms source",
+	"model.ManaTerms":            "UntilEndOfTurn -Only -Spent",
 	"model.Counters":             "s",
 	"model.counter":              "kind n",
 	"layers.CounterStamp":        "Kind At",
@@ -47,7 +50,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.Entry":             "Face -Forms -Layout",
 	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
-	"model.ManaAbility":          "-Cost Kind Mana Damage",
+	"model.TriggeredManaAbility": "TapsFor Adds",
+	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
 	"model.Static":               "Effect Zones CharacteristicDefining",
 	"model.Continuous":           "Objects Mods Rules -Replacements",
@@ -234,7 +238,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
 	},
 	reflect.TypeFor[model.Ability](): {
-		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
+		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.TriggeredManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
 		reflect.TypeFor[model.SpellAbility](), reflect.TypeFor[model.ParameterizedKeyword](),
 	},
 	reflect.TypeFor[model.Mod](): {

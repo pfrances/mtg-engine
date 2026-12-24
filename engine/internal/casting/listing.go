@@ -58,8 +58,8 @@ func (c *Casting) Spells(g interface {
 		candidates, _ := c.canBegin(g, cc)
 		for _, cand := range candidates {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
-			cost, _ := c.costToCast(g, cc, cand)
-			visit(Offer{Object: cc.id, Proposal: cand.Proposal, Cost: cost, Payable: c.canAffordCast(g, cc, cand, cost, affords)})
+			cost, spell, _ := c.costToCast(g, cc, cand)
+			visit(Offer{Object: cc.id, Proposal: cand.Proposal, Cost: cost, Payable: c.canAffordCast(g, cc, cand, cost, spell, affords)})
 		}
 	}
 }

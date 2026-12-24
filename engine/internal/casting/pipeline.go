@@ -69,9 +69,10 @@ type castingRules struct {
 // BenchmarkCastSpellUnderDressDown from ~88 µs, 196,034 B and 282 allocs to ~49 µs, 119,265 B and 178 allocs.
 // Reading the forms the card may be cast in once too took BenchmarkActionsMidGame (-benchtime 8x -cpu 1) from 645 to 615 allocs/op.
 type castCtx struct {
-	p  model.PlayerID
-	id model.ObjectID
-	in *castingRules // for the card; nil until read
+	spell model.Object // the card as it would be on the stack, as its total cost was last determined, which restrictions on spending mana read (601.2f, 106.6)
+	p     model.PlayerID
+	id    model.ObjectID
+	in    *castingRules // for the card; nil until read
 	// shared is the rules of the effects in force, whichever card they cover: [Casting.List] collects them once for every card it lists; nil until read, for a call that asks about one.
 	shared *castingRules
 	// game is the view p reads the game's own rules through, which is the same for every card: [Casting.List] takes it once for every card it lists; nil until read, for a call that asks about one.

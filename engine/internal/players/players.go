@@ -31,7 +31,7 @@ type Players []player
 type player struct {
 	landsPlayed int // lands played this turn
 	cardsDrawn  int // cards drawn this turn
-	pool        model.Mana
+	pool        pool
 	life        int
 	counters    model.Counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
@@ -180,28 +180,33 @@ func (ps Players) AddCounters(p model.PlayerID, kind model.CounterKind, n int) {
 }
 
 // Pool returns the mana in the player's mana pool (106.4).
-func (ps Players) Pool(p model.PlayerID) model.Mana { return ps[p].pool }
+func (ps Players) Pool(p model.PlayerID) model.Mana { return ps[p].pool.total() }
 
-// AddMana puts the mana in the player's mana pool (106.4).
-func (ps Players) AddMana(p model.PlayerID, mana model.Mana) { ps[p].pool.Add(mana) }
-
-// CanPay reports whether the mana in the player's mana pool pays the cost (118.3a).
-func (ps Players) CanPay(p model.PlayerID, cost model.ManaCost) bool { return ps[p].pool.CanPay(cost) }
-
-// SpendMana takes the mana, which the player's mana pool holds, out of it (118.3a).
-func (ps Players) SpendMana(p model.PlayerID, mana model.Mana) {
-	for color, n := range mana {
-		ps[p].pool[color] -= n
-	}
+// AddMana puts the mana in the player's mana pool (106.4), with the terms it carries (106.6), added by an ability of the source.
+func (ps Players) AddMana(p model.PlayerID, mana model.Mana, terms model.ManaTerms, source model.ObjectID) {
+	ps[p].pool.add(mana, terms, source)
 }
 
-// RestorePool returns the player's mana pool to what it was, as the undoing of an illegal cast or activation does (734.1).
-func (ps Players) RestorePool(p model.PlayerID, was model.Mana) { ps[p].pool = was }
+// SpendablePool returns the mana in the player's mana pool that they may spend on a cost: spends says whether mana with those terms may be (106.6).
+func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) bool) model.Mana {
+	return ps[p].pool.spendable(spends)
+}
 
-// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5).
-func (ps Players) EmptyPools() {
+// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), and fires the riders of that mana that trigger.
+func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spending Spending) {
+	ps[p].pool.spend(mana, spending)
+}
+
+// SavePool returns what returns the player's mana pool to what it is now, as the undoing of an illegal cast or activation does (734.1).
+func (ps Players) SavePool(p model.PlayerID) (restore func()) {
+	was := ps[p].pool.copyInto(pool{})
+	return func() { ps[p].pool = was }
+}
+
+// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5); turnEnds is whether the effects that last until end of turn have ended (514.2).
+func (ps Players) EmptyPools(turnEnds bool) {
 	for p := range ps {
-		ps[p].pool = model.Mana{}
+		ps[p].pool.empty(turnEnds)
 	}
 }
 
@@ -282,6 +287,7 @@ func (ps Players) CopyInto(into Players) Players {
 	c := slices.Grow(into[:0], len(ps))[:len(ps)]
 	for p, pl := range ps {
 		pl.commanderDamage = append(c[p].commanderDamage[:0], pl.commanderDamage...)
+		pl.pool = pl.pool.copyInto(c[p].pool)
 		c[p] = pl
 	}
 	return c
@@ -292,7 +298,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	pl := &ps[p]
 	w.Num(pl.landsPlayed)
 	w.Num(pl.cardsDrawn)
-	w.Mana(pl.pool)
+	pl.pool.fingerprint(w)
 	w.Num(pl.life)
 	w.Counters(pl.counters)
 	w.Open()

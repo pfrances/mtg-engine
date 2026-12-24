@@ -319,6 +319,18 @@ func EntersWithCounters(text string, kind CounterKind, n int) Static {
 	})
 }
 
+// EntersWithXCounters returns "[This permanent] enters with X counters of the kind on it" (614.1c), X being the value announced for the spell it was (107.3m).
+func EntersWithXCounters(text string, kind CounterKind) Static {
+	return itsOwn(0, Replacement[ProposedZoneChange]{
+		Text:    text,
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
+		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
+			m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+r.X())
+			return m
+		},
+	})
+}
+
 // EntersTappedUnlessYouPayLife returns "As [this permanent] enters, you may pay [n] life. If you don't, it enters tapped" (614.1c), a card's own ability, as a shock land's,
 // with its text: the player it would enter under the control of chooses as it enters whether to pay, before it enters (614.12a). It applies to one entering tapped anyway too,
 // as Farseek puts a land: the player may still pay.

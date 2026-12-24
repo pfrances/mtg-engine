@@ -26,6 +26,8 @@ var (
 	ErrSummoningSick = paying.ErrSummoningSick
 	// ErrNoManaAbility is returned when a player taps for mana a permanent that has no "{T}: Add ..." mana ability (605.1a).
 	ErrNoManaAbility = paying.ErrNoManaAbility
+	// ErrActivationCondition is returned when a player activates a mana ability whose "Activate only if" condition doesn't hold (602.5b).
+	ErrActivationCondition = paying.ErrActivationCondition
 	// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color they choose without choosing one (605.3b).
 	ErrNoColorChosen = paying.ErrNoColorChosen
 	// ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).

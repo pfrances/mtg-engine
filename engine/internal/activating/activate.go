@@ -113,7 +113,7 @@ func Perform(g interface {
 			announced.Modes = modes
 		}
 		announced.Targets, announced.Division = targets, division
-		cost := activations.Payable(activations.Cost(g, id, a, announced.X))
+		cost := activations.Payable(activations.Cost(g, id, a, announced.X), id)
 		announced.Paid = g.AnnounceNamedToPay(p, id, cost, announced.X)
 	}
 	return Activate(g, p, id, ability, announced)
@@ -146,7 +146,7 @@ func Activate(g interface {
 	announced.Modes = modes
 	// 601.2f: the total cost, determined once the modes, X and targets are announced, is the activation cost with what the rules in force add and take.
 	// Its hybrid and Phyrexian mana symbols are announced with them (601.2b).
-	cost := activations.Payable(activations.Cost(g, id, a, announced.X)).Naming(announced.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
+	cost := activations.Payable(activations.Cost(g, id, a, announced.X), id).Naming(announced.Paid) // 609.4b: how they may spend mana to pay it; 602.2b: what they name to pay it with
 	if err := g.CheckAffordable(p, id, cost, announced.X); err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
@@ -271,7 +271,7 @@ func Options(g interface {
 	o := g.Options(a.Announcement(nil), id, p, announced.X)
 	activations := RulesFor(g, g.RulesEffects(), p)
 	// What they may name to pay, as the rules in force make the total cost with the X announced (paying.NameableToPay, 602.2b, 601.2f).
-	o.Paid = g.NameableToPay(p, id, activations.Payable(activations.Cost(g, id, a, announced.X)), announced.X)
+	o.Paid = g.NameableToPay(p, id, activations.Payable(activations.Cost(g, id, a, announced.X), id), announced.X)
 	o.X = payableX(g, p, id, a, &activations)
 	return o
 }
@@ -307,6 +307,6 @@ func payableX(g interface {
 	affords, mana := g.AffordingUpTo(p)
 	ceiling := pricing.XCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
 	return pricing.PayableValues(pricing.XValues{}, ceiling, func(x int) bool {
-		return affords(source, activations.Payable(activations.Cost(g, source, a, x)), x)
+		return affords(source, activations.Payable(activations.Cost(g, source, a, x), source), x)
 	})
 }

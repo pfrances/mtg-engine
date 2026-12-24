@@ -26,9 +26,10 @@ type commanderIdentityReading interface {
 	CardCopiable(c model.CardID) model.CopiableValues
 }
 
-// manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 903.4, 106.7).
+// manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 608.2h, 903.4, 106.7).
 type manaAddedReading interface {
 	commanderIdentityReading
+	conditionReading
 	Battlefield() []model.ObjectID
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
@@ -50,7 +51,8 @@ type manaSourceChecking interface {
 // manaAbilityActivating is what activating a mana ability asks: paying its cost, adding mana, recording the event and dealing damage (605.3b).
 type manaAbilityActivating interface {
 	costPaying
-	AddMana(p model.PlayerID, m model.Mana)
+	triggeredManaReading
+	AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID)
 	Record(e model.Event)
 	DealDamage(dealt []model.ProposedDamage)
 }
@@ -90,11 +92,21 @@ type symbolAnnouncing interface {
 	costChoosing
 }
 
+// spendableReading is what reading the mana a player may spend on a cost asks: restrictions keep some of their pool from being spent on it (106.6).
+type spendableReading interface {
+	SpendablePool(p model.PlayerID, use model.ManaUse) model.Mana
+}
+
+// spendRestricting is what telling whether mana of some terms may be spent on a cost asks (106.6).
+type spendRestricting interface {
+	Allows(p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool
+}
+
 // manaAbilityPool is what reading and restoring a player's mana pool while activating mana abilities asks (601.2g, 734).
 type manaAbilityPool interface {
-	Pool(p model.PlayerID) model.Mana
-	CanPay(p model.PlayerID, cost model.ManaCost) bool
-	RestorePool(p model.PlayerID, pool model.Mana)
+	spendableReading
+	spendRestricting
+	SavePool(p model.PlayerID) (restore func())
 }
 
 // triggerRewinding is what noting and forgetting triggers caused by mana abilities that are undone asks (603.2, 734).
@@ -113,22 +125,17 @@ type affording interface {
 type affordabilityChecking interface {
 	manaSourceFinding
 	checking
+	Pool(p model.PlayerID) model.Mana // all of it, whatever it may be spent on
 }
 
-// manaAbilitiesActivating is what activating mana abilities until a cost can be paid, with undo, asks (601.2g, 734).
+// manaAbilitiesActivating is what paying a cost with mana abilities asks: activating them until it can be paid, with undo, checking their own costs, which are paid too,
+// and announcing its hybrid and Phyrexian symbols (601.2b, 601.2g-h, 605.3a, 734).
 type manaAbilitiesActivating interface {
 	manaSourceFinding
 	manaAbilityActivating
 	costChoosing
 	manaAbilityPool
 	triggerRewinding
-	stayChecking
-}
-
-// manaAbilitiesPaying is what paying a cost with mana abilities asks: announcing hybrid and Phyrexian symbols, activating the abilities, whose costs are paid too, and checking the cost (601.2b, 601.2g-h, 605.3a).
-type manaAbilitiesPaying interface {
-	manaAbilitiesActivating
-	symbolAnnouncing
 	checking
 }
 
@@ -138,7 +145,7 @@ func TapForMana(g manaTapping, p model.PlayerID, id model.ObjectID, choice ManaC
 	if err != nil {
 		return err
 	}
-	added, err := manaAdded(g, p, ability, choice)
+	added, err := manaAdded(g, p, id, ability, choice)
 	if err != nil {
 		return fmt.Errorf("tapping %s for mana: %w", c.Name, err)
 	}
@@ -154,7 +161,7 @@ func ActivateChoosing(g manaTapping, p model.PlayerID, id model.ObjectID, index 
 	}
 	activateWithPriority(g, p, id, ability, func() model.Mana {
 		// One of the colors offered, or none offered: the ability then adds no mana, and manaAdded's refusal of no color is not one (903.4f, 106.5).
-		added, _ := manaAdded(g, p, ability, ManaChoice{Ability: index, Color: chooseColor(g, p, id, ability)})
+		added, _ := manaAdded(g, p, id, ability, ManaChoice{Ability: index, Color: chooseColor(g, p, id, ability)})
 		return added
 	})
 	return nil
@@ -169,7 +176,7 @@ type colorChoosing interface {
 // chooseColor has player p choose the color the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
 func chooseColor(g colorChoosing, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) model.Color {
 	var options []choosing.Option
-	for _, way := range appendWays(nil, g, p, ability, 0) {
+	for _, way := range appendWays(nil, g, p, id, ability, 0) {
 		if way.mana != (model.Mana{}) { // none without a commander or with a colorless identity (903.4f)
 			options = append(options, choosing.Option{Kind: choosing.OptionKindColor, Color: way.color})
 		}
@@ -190,7 +197,10 @@ func readyToActivate(g manaTapping, p model.PlayerID, id model.ObjectID, index i
 	if ability == nil {
 		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
 	}
-	if err := checkCost(g, p, id, payment.Of(ability.Cost, 0), 0, nil); err != nil {
+	if !permitted(g, p, id, ability) {
+		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrActivationCondition) // 602.5b
+	}
+	if err := checkCost(g, p, id, abilityPayment(id, ability), 0, nil); err != nil {
 		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
 	}
 	return c, ability, nil
@@ -215,7 +225,7 @@ func checkManaSource(g manaSourceChecking, p model.PlayerID, id model.ObjectID) 
 
 // activateWithPriority activates the ability ([activateManaAbility]) for player p, who has priority and receives it again (117.3c).
 func activateWithPriority(g manaTapping, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, resolve func() model.Mana) {
-	activateManaAbility(g, p, id, resolve, ability)
+	activateManaAbility(g, p, id, abilityPayment(id, ability), resolve, ability)
 	g.RetainPriority()
 }
 
@@ -242,7 +252,7 @@ func ManaAbilities(g checking, p model.PlayerID, allows func(model.ObjectID) boo
 				if !ok || !allows(id) {
 					continue
 				}
-				payable := checkCost(g, p, id, payment.Of(a.Cost, 0), 0, nil) == nil
+				payable := checkCost(g, p, id, abilityPayment(id, a), 0, nil) == nil && permitted(g, p, id, a)
 				if !yield(ListedManaAbility{Object: id, Ability: i, Cost: a.Cost, Payable: payable, AutoActivated: !irreversible(a)}) {
 					return
 				}
@@ -254,7 +264,7 @@ func ManaAbilities(g checking, p model.PlayerID, allows func(model.ObjectID) boo
 // CheckAffordable returns why the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [canAfford] counts them (601.2g-h).
 func CheckAffordable(g affordabilityChecking, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
-	return checkCost(g, p, id, cost, x, usableSources(manaSources(g, p), id, cost))
+	return checkCost(g, p, id, cost, x, usableSources(g, p, manaSources(g, p), id, cost))
 }
 
 // Affording returns whether player p can afford a cost now, as [canAfford] says with the mana abilities the game could activate for them ([manaSources]):
@@ -271,7 +281,7 @@ func AffordingUpTo(g affordabilityChecking, p model.PlayerID) (affords func(id m
 	for _, s := range sources {
 		most := 0
 		for _, o := range s.options {
-			most = max(most, amount(o.mana))
+			most = max(most, amount(o.mana)-o.generic)
 		}
 		mana += most
 	}
@@ -292,7 +302,7 @@ func AffordingWith(g affording, p model.PlayerID, allows func(model.ObjectID) bo
 // as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, as the cast or the activation is then illegal (601.2, 601.2h, 602.2),
 // and reverses the mana abilities they activated for it, if it can (734.1, see [activateManaAbilities]).
 // The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for hybrid and Phyrexian mana, or what the player chose, can still make it unpayable.
-func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
+func ReadyProposal(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	cost, undo, err := readyPayment(g, p, id, cost, x)
 	if err != nil {
 		undo()
@@ -304,8 +314,8 @@ func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, c
 // and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal]),
 // of a cost an effect asks for ([MayPayMana]) and of a declaration of attackers ([PayDeclaration]). It returns the payment as announced, what undoes the mana abilities activated,
 // reporting whether it could, and why they can't pay it, if they can't.
-func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func() (reversed bool), err error) {
-	sources := usableSources(manaSources(g, p), id, cost)
+func readyPayment(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func() (reversed bool), err error) {
+	sources := usableSources(g, p, manaSources(g, p), id, cost)
 	announced = announceHybrid(g, p, id, cost, x, sources)
 	announced = announcePhyrexian(g, p, id, announced, x, sources)
 	undo = activateManaAbilities(g, p, id, announced, x)
@@ -321,7 +331,7 @@ func announceHybrid(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay
 	if pay.Cost().Mana.Hybrid == (model.HybridMana{}) {
 		return pay
 	}
-	pool, life := g.Pool(p), g.PayableLife(p)
+	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
 	for symbol := model.HybridSymbolWU; symbol <= model.HybridSymbolGU; symbol++ {
 		halves := symbol.Halves()
 		for pay.Cost().Mana.Hybrid[symbol] > 0 {
@@ -346,7 +356,7 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 	if pay.Cost().Mana.Phyrexian == (model.Mana{}) {
 		return pay
 	}
-	pool, life := g.Pool(p), g.PayableLife(p)
+	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
 	for color := model.ColorWhite; color <= model.ColorGreen; color++ {
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
@@ -368,11 +378,10 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 // each only if the mana it adds brings them closer to paying it, and returns what undoes it: a player may reverse the mana abilities they activated for a cast
 // that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
 // An [irreversible] one can't be reversed, and once one is activated the game reverses none: the permanents stay tapped, the mana stays in the pool, and what triggered waits.
-// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
-// but the catalog has none.
+// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do, but a triggered mana ability resolves at once (605.4a).
 // A permanent the cost taps isn't offered ([usableSources]).
 func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
-	pool := g.Pool(p)
+	restorePool := g.SavePool(p)
 	pending := g.WaitingTriggers()
 	var tapped []model.ObjectID
 	reversible := true
@@ -383,13 +392,13 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		for _, id := range tapped {
 			g.SetTapped(id, false)
 		}
-		g.RestorePool(p, pool)
+		restorePool()
 		g.ForgetTriggersSince(pending)
 		return true
 	}
-	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f): CanPay doesn't look at them.
-	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
-		sources := usableSources(manaSources(g, p), spell, cost)
+	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f), and [unpaid] doesn't count them.
+	for want := cost.Cost().Mana.WithX(x); unpaid(want, g.SpendablePool(p, cost.Use())) != (model.ManaCost{}); {
+		sources := usableSources(g, p, manaSources(g, p), spell, cost)
 		options := offeredMana(g, p, spell, cost, want, sources)
 		c := choosing.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}
 		chosen := g.Choose(c)
@@ -398,8 +407,8 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		}
 		o := chosen[0]
 		ability := manaAt(g.Characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
-		added, _ := manaAdded(g, p, ability, ManaChoice{Ability: o.Number, Color: o.Color})
-		activateManaAbility(g, p, o.Object, func() model.Mana { return added }, ability)
+		added, _ := manaAdded(g, p, o.Object, ability, ManaChoice{Ability: o.Number, Color: o.Color})
+		activateManaAbility(g, p, o.Object, abilityPayment(o.Object, ability).Keeping(want.Symbols), func() model.Mana { return added }, ability)
 		tapped = append(tapped, o.Object)
 		reversible = reversible && !irreversible(ability)
 	}
@@ -409,18 +418,27 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 // offeredMana returns the ways player p could activate a mana ability of the sources toward what they want for the cost ([helpfulMana], within [namedLimit]),
 // which the game's checks compare with those found in full.
 func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choosing.Option {
-	options := helpfulMana(want, g.Pool(p), sources, namedLimit(g, p, id, pay))
+	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)-pay.Life(0)
+	now := func(source model.ObjectID, o manaOption) bool {
+		if o.generic == 0 && o.life == 0 {
+			return true
+		}
+		ability := manaAt(g.Characteristics(source), o.ability)
+		return checkCost(g, p, source, abilityPayment(source, ability), 0, nil) == nil
+	}
+	options := helpfulMana(want, pool, life, sources, now, namedLimit(g, p, id, pay))
 	if toName(pay.Cost()) > 0 && g.RecomputesTapping() {
-		if full := helpfulMana(want, g.Pool(p), sources, exhaustiveLimit(g, p, id, pay)); !slices.Equal(options, full) {
+		if full := helpfulMana(want, pool, life, sources, now, exhaustiveLimit(g, p, id, pay)); !slices.Equal(options, full) {
 			g.Report(fmt.Errorf("%w: the mana sources offered for object %d's cost are %v, want %v", layers.ErrRecomputed, id, options, full))
 		}
 	}
 	return options
 }
 
-// helpfulMana returns the ways a player could activate a mana ability of the sources, among those the game could activate for them (see [manaSources]),
-// whose mana brings the pool closer to paying the cost and leaves the rest of it payable with the other sources, within the limit of what the cost names.
-func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource, limit tapLimit) []choosing.Option {
+// helpfulMana returns the ways a player could activate now a mana ability of the sources, among those the game could activate for them (see [manaSources]),
+// whose mana brings the pool closer to paying the cost, or is mana another of them asks first, and leaves the rest of it payable with the other sources, within the limit
+// of what the cost names. The life given is what they may pay for the mana (119.4).
+func helpfulMana(cost model.ManaCost, pool model.Mana, life int, sources []manaSource, now func(model.ObjectID, manaOption) bool, limit tapLimit) []choosing.Option {
 	var options []choosing.Option
 	like := limit.firstAlike(sources)
 	of := make(map[model.ObjectID][]choosing.Option, len(like)) // the helpful ways of the sources that others are alike
@@ -438,9 +456,14 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource, lim
 		if limit.stays != nil {
 			rest.stays = func(tapped []model.ObjectID) bool { return limit.stays(append([]model.ObjectID{s.id}, tapped...)) }
 		}
+		asked := slices.ContainsFunc(others, func(other manaSource) bool {
+			return slices.ContainsFunc(other.options, func(o manaOption) bool { return o.asksMana() && !seeds(cost, owed(cost, pool), o) })
+		})
 		for _, o := range s.options {
-			after := withMana(pool, o.mana)
-			if shortfall(cost, pool) <= shortfall(cost, after) || !canPayWith(after, cost, others, rest) {
+			helps := func(after model.Mana) bool {
+				return (shortfall(cost, after) < shortfall(cost, pool) || asked) && canPayWith(after, cost, life-o.life, others, rest)
+			}
+			if o.life > life || !now(s.id, o) || !anyPaying(pool, o.generic, func(paid model.Mana) bool { return helps(withMana(paid, o.mana)) }) {
 				continue
 			}
 			options = append(options, choosing.Option{Kind: choosing.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
@@ -450,6 +473,24 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource, lim
 		}
 	}
 	return options
+}
+
+// anyPaying reports whether accepts holds of the pool once generic mana is paid from it, for one of the ways of choosing that mana (601.2h).
+func anyPaying(pool model.Mana, generic int, accepts func(model.Mana) bool) bool {
+	if generic == 0 {
+		return accepts(pool)
+	}
+	for color, n := range pool {
+		if n == 0 {
+			continue
+		}
+		paid := pool
+		paid[color]--
+		if anyPaying(paid, generic-1, accepts) {
+			return true
+		}
+	}
+	return false
 }
 
 // manaSources returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g, 605.3a): those that can be tapped for mana,
@@ -464,6 +505,7 @@ func manaSources(g manaSourceFinding, p model.PlayerID) []manaSource {
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
 func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.ObjectID) bool) []manaSource {
 	withoutPriority := g.Resolving() || g.Declaring()
+	triggered := triggeredManaAbilities(g, p)
 	var sources []manaSource
 	for _, id := range g.Battlefield() {
 		if g.Controller(id) != p || !canTapForMana(g, id) || !allows(id) {
@@ -475,7 +517,9 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 			if !ok || !withoutPriority && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
-			options = appendWays(options, g, p, a, i)
+			first := len(options)
+			options = appendWays(options, g, p, id, a, i)
+			addTriggered(options[first:], triggered, a)
 		}
 		if len(options) > 0 {
 			sources = append(sources, manaSource{id: id, options: options})
@@ -486,18 +530,35 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 
 // appendWays appends the ways player p can activate the mana ability of the index: one for each color it lets them choose, with the mana it then adds (605.3b),
 // and one for an ability that makes no choice.
-func appendWays(ways []manaOption, g manaAddedReading, p model.PlayerID, a *cardtext.ManaDef, index int) []manaOption {
+func appendWays(ways []manaOption, g manaAddedReading, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
+	if !permitted(g, p, id, a) {
+		return ways
+	}
 	for color := model.Color(0); color <= model.ColorColorless; color++ {
-		added, err := manaAdded(g, p, a, ManaChoice{Ability: index, Color: color})
+		added, err := manaAdded(g, p, id, a, ManaChoice{Ability: index, Color: color})
 		if err != nil {
 			continue
 		}
-		ways = append(ways, manaOption{ability: index, color: color, mana: added, sacrifice: a.Cost.SacrificeSelf})
+		way := manaOption{ability: index, color: color, mana: added, generic: a.Cost.Mana.Generic, life: a.Cost.Life.WithX(0), sacrifice: a.Cost.SacrificeSelf}
+		if !a.Terms.IsZero() {
+			way.terms = &a.Terms
+		}
+		ways = append(ways, way)
 		if a.Kind == model.ManaAbilityKindFixed {
 			break // it makes no choice of color
 		}
 	}
 	return ways
+}
+
+// conditionReading is what reading the condition of a mana ability asks (602.5b).
+type conditionReading interface {
+	View(source model.ObjectID, you model.PlayerID) model.View
+}
+
+// permitted reports whether what it takes to activate the mana ability of the permanent holds, "Activate only if ..." (602.5b).
+func permitted(g conditionReading, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef) bool {
+	return a.Condition == nil || a.Condition(g.View(id, p))
 }
 
 // canTapForMana reports whether the permanent can be tapped to activate one of its mana abilities: see [CheckTap].
@@ -515,8 +576,29 @@ func CheckTap(g tapChecking, id model.ObjectID) error {
 	return nil
 }
 
-// manaAdded returns the mana the ability adds for player p with the choice they made, or why the choice is illegal.
-func manaAdded(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+// manaAdded returns the mana the ability of the permanent adds for player p with the choice they made, or why the choice is illegal.
+func manaAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+	mana, err := manaOfKind(g, p, ability, choice)
+	if err != nil {
+		return model.Mana{}, err
+	}
+	times := timesAdded(g, p, id, ability)
+	for color := range mana {
+		mana[color] *= times
+	}
+	return mana, nil
+}
+
+// timesAdded returns how many times the ability of the permanent player p controls adds what its kind says, as it would resolve now (608.2h).
+func timesAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) int {
+	if ability.Amount == nil {
+		return 1
+	}
+	return max(ability.Amount(g.View(id, p)), 0) // 107.1b
+}
+
+// manaOfKind returns the mana the ability's kind adds once for player p with the choice they made, or why the choice is illegal.
+func manaOfKind(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
 	switch ability.Kind {
 	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
@@ -568,7 +650,7 @@ func colorsOpponentsLandsCouldProduce(g manaAddedReading, p model.PlayerID) colo
 func colorsCouldProduce(g manaAddedReading, id model.ObjectID) (colors colorSet, atOpponents bool) {
 	for _, ab := range g.Characteristics(id).Abilities {
 		a, ok := ab.Def.(*cardtext.ManaDef)
-		if !ok {
+		if !ok || timesAdded(g, g.Controller(id), id, a) == 0 { // 106.7: it would produce no mana
 			continue
 		}
 		switch a.Kind {
@@ -595,16 +677,20 @@ func commanderIdentityColors(g commanderIdentityReading, p model.PlayerID) color
 	return colorsWhere(identity.Has)
 }
 
-// activateManaAbility has player p pay the cost of the ability of the permanent they control ([PayCost]), as for any activated ability (605.3), then adds to their pool the mana resolve returns as the ability
-// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a).
+// activateManaAbility has player p pay the cost of the ability of the permanent they control ([PayCost], [abilityPayment] the payment), as for any activated ability (605.3), then adds to their pool the mana resolve returns as the ability
+// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a),
+// and the triggered mana abilities among them resolve at once (605.4a).
 // It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
-func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.ObjectID, resolve func() model.Mana, ability *cardtext.ManaDef) {
-	PayCost(g, p, id, payment.Of(ability.Cost, 0), 0)
+func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.ObjectID, cost payment.Payment, resolve func() model.Mana, ability *cardtext.ManaDef) {
+	PayCost(g, p, id, cost, 0)
 	added := resolve()
-	g.AddMana(p, added)
+	g.AddMana(p, added, ability.Terms, id)
 	if added != (model.Mana{}) { // 106.12a: only an ability that produces mana
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
 	}
 	g.DealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
+	for _, t := range triggeredManaAbilities(g, p) {
+		g.AddMana(p, t.adds(ability, added), model.ManaTerms{}, t.source)
+	}
 }

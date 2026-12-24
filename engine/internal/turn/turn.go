@@ -61,7 +61,7 @@ type stepStart interface {
 
 // stepEnding is what a step ending does (500.5, 511.3).
 type stepEnding interface {
-	EmptyPools()
+	EmptyPools(turnEnds bool)
 	EndCombat()
 }
 
@@ -398,7 +398,7 @@ func (t *Turn) turnBasedActions(g interface {
 
 // stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
 func (t *Turn) stepEnds(g stepEnding) {
-	g.EmptyPools()
+	g.EmptyPools(t.step == model.StepCleanup) // 514.2: what lasts until end of turn has ended
 	if t.step == model.StepEndOfCombat {
 		g.EndCombat()
 	}

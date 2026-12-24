@@ -126,6 +126,8 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.ReflexiveTriggering{},
 		model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {})),
 		model.ManaCost{},
+		model.Mana{model.ColorGreen: 1},
+		model.ManaTerms{},
 		model.Entering{},
 		model.Discarding{Hand: true},
 		model.WithoutPayingManaCost(),

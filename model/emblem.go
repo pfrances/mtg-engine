@@ -70,7 +70,7 @@ func checkEmblemAbility(a Ability) error {
 			return errors.New("an activated ability whose cost or keyword only a permanent or a card can use, while an emblem is neither") // 114.5
 		}
 		return checkAbility(a, NewZoneSet(ZoneCommand))
-	case ManaAbility, SpellAbility, ParameterizedKeyword, nil:
+	case ManaAbility, TriggeredManaAbility, SpellAbility, ParameterizedKeyword, nil:
 	}
 	return fmt.Errorf("an ability of type %T, which the engine plays on no emblem", a)
 }

@@ -42,18 +42,6 @@ func (mp *Mana) Add(mana Mana) {
 	}
 }
 
-// CanPay reports whether the pool holds the mana to pay the cost in full (118.3). It doesn't count Phyrexian or hybrid symbols, whose payment is announced first (601.2b).
-func (mp *Mana) CanPay(c ManaCost) bool {
-	left := 0
-	for color, n := range c.Symbols {
-		if mp[color] < n {
-			return false
-		}
-		left += mp[color] - n
-	}
-	return left >= c.Generic
-}
-
 // ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
@@ -148,11 +136,26 @@ const (
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.
 // It is an element of [CopiableValues].Abilities or a [GrantAbility].
 type ManaAbility struct {
-	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a). The engine pays only those two yet.
+	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a), one of which it has; it may ask generic mana and life besides.
 	Cost   Cost
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
 	Damage int  // the damage it deals to its controller as it adds the mana
+	// Amount returns how many times it adds what its kind says, as it resolves (608.2h): "for each charge counter on [this permanent]", or "X mana of any one color".
+	// Nil is once, and 0 or less adds nothing (107.1b).
+	Amount func(View) int
+	// Terms are what the mana it adds carries besides its type, such as a restriction on spending it (106.6).
+	Terms ManaTerms
+	// Condition is what it takes to activate it, "Activate only if ..." (602.5b); nil for no condition.
+	Condition func(View) bool
+}
+
+// TriggeredManaAbility is the triggered mana ability "Whenever you tap a permanent for [TapsFor], add an additional [Adds]" (605.1b): as its controller activates a mana ability
+// that taps a permanent (106.12) and produces mana of the type (106.12a), they add its mana at once, without the stack (605.4a).
+// It is an element of [CopiableValues].Abilities or a [GrantAbility].
+type TriggeredManaAbility struct {
+	TapsFor Color
+	Adds    Mana
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.

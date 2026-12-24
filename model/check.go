@@ -118,7 +118,7 @@ func (v *CopiableValues) checkAbilities() error {
 			if err := a.checkCasting(); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
-		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		if err := checkAbility(a, v.UsualZones()); err != nil {
 			return fmt.Errorf("ability %d: %w", i, err)
@@ -153,6 +153,8 @@ func checkAbility(a Ability, usual ZoneSet) error {
 		return errors.New("no ability")
 	case ManaAbility:
 		return a.check()
+	case TriggeredManaAbility:
+		return a.check()
 	case ActivatedAbility:
 		if err := a.check(); err != nil {
 			return err
@@ -178,17 +180,33 @@ func checkAbility(a Ability, usual ZoneSet) error {
 	return nil
 }
 
-// check returns why the mana ability can't be played, if it can't: it adds no mana, or its cost is more than {T} and sacrificing its permanent,
-// the only parts the engine pays for a mana ability yet.
+// check returns why the mana ability can't be played, if it can't: it adds no mana, or its cost has neither {T} nor sacrificing its permanent,
+// or more than those, generic mana and life, the only parts the engine pays for a mana ability yet.
 // TODO(#158): Ashnod's Altar's "Sacrifice a creature", a choice made while paying the cost (601.2g).
 func (a ManaAbility) check() error {
 	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a
 	}
+	if r := a.Terms.Spent; r != nil {
+		if r.On == nil {
+			return errors.New("a mana rider that nothing triggers")
+		}
+		if err := r.Effect.check(); err != nil {
+			return fmt.Errorf("a mana rider: %w", err)
+		}
+	}
 	rest := a.Cost
-	rest.Tap, rest.SacrificeSelf = false, false
+	rest.Tap, rest.SacrificeSelf, rest.Life, rest.Mana.Generic = false, false, 0, 0
 	if rest != (Cost{}) || !a.Cost.Tap && !a.Cost.SacrificeSelf {
-		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both")
+		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, with generic mana and life at most besides")
+	}
+	return nil
+}
+
+// check returns why the triggered mana ability can't be played, if it can't: it adds no mana (605.1b).
+func (a TriggeredManaAbility) check() error {
+	if a.Adds == (Mana{}) {
+		return errors.New("a triggered mana ability that adds no mana") // 605.1b
 	}
 	return nil
 }
@@ -452,7 +470,7 @@ func checkMod(m Mod) error {
 			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
 				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
 			}
-		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case PlayerGainsControl:

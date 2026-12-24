@@ -145,11 +145,11 @@ func (c *Casting) Cost(g interface {
 	if err != nil {
 		return cardtext.Cost{}, false, fmt.Errorf("costing %s: %w", g.Label(id), err)
 	}
-	cost, _ := c.costToCast(g, cc, cand) // 601.2f
+	cost, spell, _ := c.costToCast(g, cc, cand) // 601.2f
 	if !cardtext.LegalX(cost, announced.X) {
 		return cardtext.Cost{}, false, fmt.Errorf("costing %s: %w", g.Label(id), payment.Refused(rules.ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
-	return cost, c.canAffordCast(g, cc, cand, cost, g.Affording(p)), nil
+	return cost, c.canAffordCast(g, cc, cand, cost, spell, g.Affording(p)), nil
 }
 
 // Perform casts the card as proposed, with priority ([Casting.Cast]), having the player choose X, the modes, targets and divisions and what they name for the additional cost
@@ -180,18 +180,20 @@ func (c *Casting) Perform(g interface {
 // payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
 // they can't choose to pay an optional cost they can't pay (608.2d).
 func (c *Casting) payableNow(g payableChecking, cc *castCtx, cand candidate) bool {
-	total, _ := c.costToCast(g, cc, cand)
-	return c.canAffordCast(g, cc, cand, total, g.Affording(cc.p))
+	total, spell, _ := c.costToCast(g, cc, cand)
+	return c.canAffordCast(g, cc, cand, total, spell, g.Affording(cc.p))
 }
 
 // costToCast returns the total cost of the candidate (stage 4, 601.2f), in this order: the mana cost, or the alternative cost (the one the permission gives,
 // or the card's own), which the card's Cast changes (118.9d); plus the additional costs: the card's, the optional ones paid, the commander tax;
 // plus and minus what the rules in force add and take (Thalia), in the order [pricing.Changes] says; floored at {0}; then what applies to the total cost (Trinisphere).
 // It is the total cost of the spell, as it would be on the stack in the form chosen (601.3e): each step reads that spell, not the card where it sits.
-// It also returns the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
-func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (cardtext.Cost, appliedEffects) {
+// It returns that spell too, which [Casting.payable] takes and the next call overwrites (106.6),
+// and the effects of resolutions whose cost effect applied, whether or not it changed the cost: it only reports them, and ends none, so that listing and costing what can be cast uses nothing up.
+func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (cardtext.Cost, *model.Object, appliedEffects) {
 	id := cand.id
 	casting := c.casting(g, cc, cand)
+	cc.spell = casting.Spell
 	def := g.Copiable(id, cand.Way.Form)
 	_, base := c.ownCost(g, cc, cand, casting)
 	base.Mana = base.Mana.Plus(def.AdditionalCost.Mana)
@@ -221,7 +223,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (ca
 	if base.Life > 0 {
 		total.Life = total.Life.Plus(base.Life) // 601.2f: X life, if it has it, and the life of the cost, 118.9
 	}
-	return total, fromResolutions
+	return total, &cc.spell, fromResolutions
 }
 
 // Cast is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g),
@@ -250,8 +252,8 @@ func (c *Casting) Cast(g interface {
 	if err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
-	total, applied := c.costToCast(g, cc, cand)                  // 601.2f, with the modes and targets chosen
-	cost := c.payable(g, cc, total, cand).Naming(announced.Paid) // 609.4b, 601.2b
+	total, spell, applied := c.costToCast(g, cc, cand)                  // 601.2f, with the modes and targets chosen
+	cost := c.payable(g, cc, total, spell, cand).Naming(announced.Paid) // 609.4b, 601.2b
 	if err = g.CheckAffordable(p, id, cost, announced.X); err != nil {
 		return fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
 	}
@@ -410,8 +412,8 @@ func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, a
 
 // canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now (paying.Affording),
 // says of the cost they would pay (609.4b): the one check of [Offer.Payable] and of what [Casting.Cost] reports.
-func (c *Casting) canAffordCast(g ruleReading, cc *castCtx, cand candidate, total cardtext.Cost, affords func(id model.ObjectID, pay payment.Payment, x int) bool) bool {
-	return affords(cand.id, c.payable(g, cc, total, cand), cand.x)
+func (c *Casting) canAffordCast(g ruleReading, cc *castCtx, cand candidate, total cardtext.Cost, spell *model.Object, affords func(id model.ObjectID, pay payment.Payment, x int) bool) bool {
+	return affords(cand.id, c.payable(g, cc, total, spell, cand), cand.x)
 }
 
 // optionListing is what listing what can be chosen for a card a player would cast asks.
@@ -469,7 +471,7 @@ func (c *Casting) valuesOfX(g xListing, cc *castCtx, proposal spellcast.Proposal
 	var affords func(id model.ObjectID, pay payment.Payment, x int) bool
 	var mana int
 	for _, cand := range begun {
-		total, _ := c.costToCast(g, cc, cand)
+		total, _, _ := c.costToCast(g, cc, cand)
 		if g.Copiable(cand.id, cand.Way.Form).ManaCost.X == 0 && !total.HasX() { // 107.3b: an {X} not paid is still the spell's, and 0
 			continue
 		}
@@ -482,8 +484,8 @@ func (c *Casting) valuesOfX(g xListing, cc *castCtx, proposal spellcast.Proposal
 				return true
 			}
 			cand.x = x
-			total, _ := c.costToCast(g, cc, cand)
-			return c.canAffordCast(g, cc, cand, total, affords)
+			total, spell, _ := c.costToCast(g, cc, cand)
+			return c.canAffordCast(g, cc, cand, total, spell, affords)
 		})...)
 	}
 	slices.Sort(values)
@@ -631,6 +633,7 @@ func (c *Casting) casting(g castingReading, cc *castCtx, cand candidate) model.C
 // payable returns the cost as the player who casts the spell pays it (601.2h): with the mana the permission it is cast through lets them spend to cast it, Hostage Taker's,
 // and the mana the rules in force about them let them spend, Chromatic Orrery's (609.4b); each applies (609.4a), so the broader says how they may spend it.
 // Listing what can be cast and casting it both read it, so a spell listed as payable is one the player can pay.
-func (c *Casting) payable(g ruleReading, cc *castCtx, cost cardtext.Cost, cand candidate) payment.Payment {
-	return payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(c.rules(g, cc).spends, cc.p)))
+// The cost is that of the spell ([Casting.costToCast]), which restrictions on spending mana read (106.6).
+func (c *Casting) payable(g ruleReading, cc *castCtx, cost cardtext.Cost, spell *model.Object, cand candidate) payment.Payment {
+	return payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(c.rules(g, cc).spends, cc.p))).For(model.ManaUse{Spell: spell})
 }

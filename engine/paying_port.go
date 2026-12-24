@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
@@ -14,19 +15,36 @@ import (
 // payingPort is the game as its costs and mana abilities ask it.
 type payingPort Game
 
-func (g *payingPort) InGame(p model.PlayerID) bool                   { return g.players.InGame(p) }
-func (g *payingPort) Pool(p model.PlayerID) model.Mana               { return g.players.Pool(p) }
-func (g *payingPort) CanPay(p model.PlayerID, c model.ManaCost) bool { return g.players.CanPay(p, c) }
+func (g *payingPort) InGame(p model.PlayerID) bool     { return g.players.InGame(p) }
+func (g *payingPort) Pool(p model.PlayerID) model.Mana { return g.players.Pool(p) }
+func (g *payingPort) Allows(p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool {
+	return terms.Allows((*Game)(g).view(0, p), use)
+}
+func (g *payingPort) SpendablePool(p model.PlayerID, use model.ManaUse) model.Mana {
+	return g.players.SpendablePool(p, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
+}
 func (g *payingPort) PayableLife(p model.PlayerID) int {
 	return g.players.PayableLife((*playersPort)(g), p)
 }
-func (g *payingPort) AddMana(p model.PlayerID, m model.Mana)        { g.players.AddMana(p, m) }
-func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana)      { g.players.SpendMana(p, m) }
-func (g *payingPort) RestorePool(p model.PlayerID, pool model.Mana) { g.players.RestorePool(p, pool) }
-func (g *payingPort) LoseLife(p model.PlayerID, n int)              { g.players.LoseLife((*playersPort)(g), p, n) }
-func (g *payingPort) Battlefield() []model.ObjectID                 { return g.objects.Battlefield() }
-func (g *payingPort) Exiled() []model.ObjectID                      { return g.objects.Exiled() }
-func (g *payingPort) Tapped(id model.ObjectID) bool                 { return g.objects.Object(id).Tapped() }
+func (g *payingPort) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID) {
+	g.players.AddMana(p, m, terms, source)
+}
+
+// SpendMana takes the mana out of the player's pool, spent on the use, and has the riders it triggers wait to be put on the stack (603.3).
+func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse) {
+	g.players.SpendMana(p, m, players.Spending{
+		Allows:   func(t model.ManaTerms) bool { return g.Allows(p, t, use) },
+		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On((*Game)(g).view(source, p), use) },
+		Fire: func(r *model.ManaRider, source model.ObjectID) {
+			g.triggers.TriggerReflexive((*triggersPort)(g), source, p, r.Triggering())
+		},
+	})
+}
+func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.players.SavePool(p) }
+func (g *payingPort) LoseLife(p model.PlayerID, n int)           { g.players.LoseLife((*playersPort)(g), p, n) }
+func (g *payingPort) Battlefield() []model.ObjectID              { return g.objects.Battlefield() }
+func (g *payingPort) Exiled() []model.ObjectID                   { return g.objects.Exiled() }
+func (g *payingPort) Tapped(id model.ObjectID) bool              { return g.objects.Object(id).Tapped() }
 func (g *payingPort) CountersOn(id model.ObjectID) model.Counters {
 	return g.objects.Object(id).Counters
 }
@@ -44,6 +62,9 @@ func (g *payingPort) Report(err error)                            { g.checks.Rep
 func (g *payingPort) RecomputesTapping() bool                     { return (*Game)(g).recomputes(&g.sampled.tapping) }
 func (g *payingPort) Controls(p model.PlayerID, id model.ObjectID) bool {
 	return g.permanents.Controls((*permanentsPort)(g), p, id)
+}
+func (g *payingPort) View(source model.ObjectID, you model.PlayerID) model.View {
+	return (*Game)(g).view(source, you)
 }
 func (g *payingPort) Commanders(p model.PlayerID) []model.CardID { return (*Game)(g).Commanders(p) }
 func (g *payingPort) Matcher(source model.ObjectID, you model.PlayerID) func(*model.ObjectFilter, model.ObjectID) bool {

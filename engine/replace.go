@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/model"
@@ -16,6 +17,15 @@ type applying struct {
 }
 
 var _ model.Replacing = (*applying)(nil)
+
+// newApplying returns the game as the replacement effect of the source, controlled by you, sees it as it modifies an event that affects the affected object, as entering has it if it isn't nil.
+func newApplying(g *Game, source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) *applying {
+	a := &applying{g: g, source: source, you: you, asIf: entering, affected: affected}
+	if entering != nil && source == affected {
+		a.x = g.objects.Object(source).Cast().X // 107.3m: what a permanent's own effect on how it enters reads as X is that of the spell it was
+	}
+	return a
+}
 
 func (a *applying) MayPayLife(p model.PlayerID, n int) bool {
 	return paying.MayPayLife((*payingPort)(a.g), p, n, a.affected)
