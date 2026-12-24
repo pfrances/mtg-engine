@@ -69,7 +69,7 @@ func (g *Game) replay() {
 	j.kept.game.copyTo(again)
 	again.checks, again.driver.chooser = Checks{}, unanswering{}
 	again.driver.journal = journal{kept: j.kept, acts: j.acts, answers: j.answers}
-	if err := again.redo(); err != nil {
+	if err := again.redo(); refused(err) {
 		if !errors.Is(err, ErrNotDeterministic) { // the last act refused as it is done again, which the game accepted: it came to something else
 			err = fmt.Errorf("doing the last act again: %w: %w", ErrNotDeterministic, err)
 		}

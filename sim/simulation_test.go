@@ -210,7 +210,8 @@ func recovered(simulate func() []simulationFault) (faults []simulationFault) {
 
 // faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
 // otherwise a declaration of attackers refused in either play, and a game with clones that came to another game than alone. A draw by the turn limit is no fault (see simulatedGame.drawByTurnLimit).
-// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault.
+// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault,
+// and one the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks).
 func (sg simulatedGame) faults() []simulationFault {
 	for _, run := range []simulatedRun{sg.alone, sg.withClones} {
 		if run.stopped != nil {

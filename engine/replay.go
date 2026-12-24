@@ -117,18 +117,18 @@ func (d *driver) stop() {
 }
 
 // act does the act: every exported method that changes the game does what it does through it.
-// An act that isn't possible, which returns an error, has changed nothing.
+// An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
 func (g *Game) act(do act) error {
 	switch {
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
 		g.driver.journal = journal{}
-		if err := g.driver.run(g, do); err != nil {
-			return err
+		err := g.driver.run(g, do)
+		if !refused(err) {
+			g.checkAct()
 		}
-		g.checkAct()
-		return nil
+		return err
 	}
 	j := &g.driver.journal
 	if j.kept == nil || len(j.acts) >= g.driver.actsKept {
@@ -136,13 +136,17 @@ func (g *Game) act(do act) error {
 	}
 	acts, answers := len(j.acts), len(j.answers)
 	j.acts, j.next = append(j.acts, do), answers
-	if err := g.driver.run(g, do); err != nil {
+	err := g.driver.run(g, do)
+	if refused(err) {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
 	}
 	g.checkAct()
-	return nil
+	return err
 }
+
+// refused reports whether the error of an act has it have changed nothing: any but [ErrNotReversed].
+func refused(err error) bool { return err != nil && !errors.Is(err, ErrNotReversed) }
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
 // If the chooser doesn't choose now, the game waits, if it can.
@@ -194,7 +198,8 @@ func (g *Game) Waiting() (c Choice, ok bool) {
 
 // Answer makes the choice the game waits for, choosing the options of the indexes, and has the game go on.
 // It returns [ErrNotDeterministic] if that can't be done because of a card; the game then can't go on.
-// It also returns the refusal of the act answered, if the choices made in it make it one, as the act would have returned it had they been made at once: the act changed nothing, and the game doesn't wait.
+// It also returns the refusal of the act answered, if the choices made in it make it one, as the act would have returned it had they been made at once: the act changed nothing,
+// but for what [ErrNotReversed] says, and the game doesn't wait.
 func (g *Game) Answer(chosen []int) error {
 	j := g.driver.journal
 	if g.waiting == nil || g.driver.acting || j.kept == nil {
@@ -207,15 +212,14 @@ func (g *Game) Answer(chosen []int) error {
 	j.kept.game.copyTo(g)
 	g.driver = played
 	g.driver.journal = journal{kept: j.kept, acts: j.acts, answers: append(slices.Clip(j.answers), answer{*waited, slices.Clone(chosen)})}
-	if err := g.redo(); err != nil {
-		if !errors.Is(err, ErrNotDeterministic) {
-			return err // the act answered is refused, as it would have been had the choices been made at once: it changed nothing, and the game doesn't wait
-		}
+	err := g.redo()
+	switch {
+	case errors.Is(err, ErrNotDeterministic):
 		g.driver.journal, g.waiting = j, waited
-		return err
+	case !refused(err):
+		g.checkAct()
 	}
-	g.checkAct()
-	return nil
+	return err // of the act answered, as it would have been had the choices been made at once
 }
 
 // legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and the rule of what is chosen for, if it has one:
@@ -244,20 +248,22 @@ func legalPrevention(c *Choice, chosen []int) bool {
 }
 
 // redo does the acts of the journal again, with the answers given, in the game kept.
-// The last act is the one answered: if it is refused, it is dropped from the journal with its answers, and its refusal is returned as it is, not as [ErrNotDeterministic].
+// The last act is the one answered: its error is returned as it is, not as [ErrNotDeterministic], and if it is refused ([refused]) it is dropped from the journal with its answers.
 // The limit: a card whose act, done again, diverges only by being refused as the last act is, is reported as that refusal, not as not deterministic.
 func (g *Game) redo() error {
 	j := &g.driver.journal
+	var last error // of the last act
 	for i, do := range j.acts {
 		answered, first := len(j.answers), j.next
 		err := g.driver.run(g, do)
+		last = err
 		switch {
 		case g.driver.diverged != nil:
 			return g.driver.diverged
-		case err != nil && i == len(j.acts)-1:
+		case refused(err) && i == len(j.acts)-1:
 			j.acts, j.answers, j.next = j.acts[:i:i], j.answers[:first:first], first // the act answered is refused after the choices made in it: it is out of the journal, with its answers, as [Game.act] has it for one refused at once
 			return err
-		case err != nil:
+		case refused(err):
 			return fmt.Errorf("doing an act again: %w: %w", ErrNotDeterministic, err)
 		case i < len(j.acts)-1 && (g.waiting != nil || len(j.answers) > answered):
 			return fmt.Errorf("an act with more choices than it had: %w", ErrNotDeterministic)
@@ -266,7 +272,7 @@ func (g *Game) redo() error {
 	if j.next < len(j.answers) {
 		return fmt.Errorf("an act with fewer choices than it had: %w", ErrNotDeterministic)
 	}
-	return nil
+	return last
 }
 
 // SetUnreplayable has the game, from then on, keep nothing to do its acts again from or not, as [Config.Unreplayable] does as it starts: a clone played out needs nothing kept.

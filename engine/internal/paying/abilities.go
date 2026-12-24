@@ -70,16 +70,17 @@ type manaTapping interface {
 	RetainPriority()
 }
 
-// resolutionReading is what telling whether a spell or ability is resolving asks (608.2g).
-type resolutionReading interface {
-	Resolving() bool
+// priorityReading is what telling whether a payment is asked for while no player holds priority asks (605.3a).
+type priorityReading interface {
+	Resolving() bool // a spell or ability is resolving (608.2g)
+	Declaring() bool // attackers or blockers are being declared (508.1, 509.1)
 }
 
 // manaSourceListing is what listing a player's permanents that can be tapped for mana with a caller's activation rules asks (601.2g).
 type manaSourceListing interface {
 	tapChecking
 	manaAddedReading
-	resolutionReading
+	priorityReading
 }
 
 // manaSourceFinding is what listing a player's permanents that can be tapped for mana asks (601.2g, 605.3a).
@@ -305,9 +306,10 @@ func ReadyProposal(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, c
 }
 
 // readyPayment has player p announce how they pay the hybrid and Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
-// and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal])
-// and of a cost an effect asks for ([MayPayMana]). It returns the payment as announced, what undoes the mana abilities activated, and why they can't pay it, if they can't.
-func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func(), err error) {
+// and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal]),
+// of a cost an effect asks for ([MayPayMana]) and of a declaration of attackers ([PayDeclaration]). It returns the payment as announced, what undoes the mana abilities activated,
+// reporting whether it could, and why they can't pay it, if they can't.
+func readyPayment(g manaAbilitiesPaying, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func() (reversed bool), err error) {
 	sources := usableSources(manaSources(g, p), id, cost)
 	announced = announceHybrid(g, p, id, cost, x, sources)
 	announced = announcePhyrexian(g, p, id, announced, x, sources)
@@ -374,20 +376,21 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
 // but the catalog has none.
 // A permanent the cost taps isn't offered ([usableSources]).
-func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func()) {
+func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
 	pool := g.Pool(p)
 	pending := g.WaitingTriggers()
 	var tapped []model.ObjectID
 	reversible := true
-	undo = func() {
+	undo = func() bool {
 		if !reversible {
-			return
+			return false
 		}
 		for _, id := range tapped {
 			g.SetTapped(id, false)
 		}
 		g.RestorePool(p, pool)
 		g.ForgetTriggersSince(pending)
+		return true
 	}
 	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f): CanPay doesn't look at them.
 	for want := cost.Cost().Mana.WithX(x); !g.CanPay(p, want); {
@@ -455,8 +458,8 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, sources []manaSource, lim
 }
 
 // manaSources returns the permanents player p controls that the game could tap for mana to pay a cost for them (601.2g, 605.3a): those that can be tapped for mana,
-// with each way of activating their mana abilities. The [irreversible] ones are among them only as a spell or ability resolves: no player then has priority (608.2g),
-// so this is their one chance to activate them (605.3a). With priority the player activates one themselves first, and the game never does it for them,
+// with each way of activating their mana abilities. The [irreversible] ones are among them only while no player has priority, as a spell or ability resolves (608.2g)
+// or attackers are declared (508.1i), as this is then their one chance to activate them (605.3a). With priority the player activates one themselves first, and the game never does it for them,
 // for a cast or activation that may turn out illegal: that is the game's policy, not a rule.
 func manaSources(g manaSourceFinding, p model.PlayerID) []manaSource {
 	return manaSourcesWith(g, p, g.ActivationAllowance(p))
@@ -465,7 +468,7 @@ func manaSources(g manaSourceFinding, p model.PlayerID) []manaSource {
 // manaSourcesWith is [manaSources] with the rules about player p's activations:
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
 func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.ObjectID) bool) []manaSource {
-	resolving := g.Resolving()
+	withoutPriority := g.Resolving() || g.Declaring()
 	var sources []manaSource
 	for _, id := range g.Battlefield() {
 		if g.Controller(id) != p || !canTapForMana(g, id) || !allows(id) {
@@ -474,7 +477,7 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 		var options []manaOption
 		for i, ab := range g.Characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ManaDef)
-			if !ok || !resolving && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
+			if !ok || !withoutPriority && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
 			options = appendWays(options, g, p, a, i)

@@ -67,9 +67,9 @@ type acting interface {
 	CheckInGame(p model.PlayerID) error // 102.1, 104.1, 800.4
 }
 
-// tapping is how attacking taps a creature (508.1f).
+// tapping is how attacking taps a creature (508.1f), and how a declaration that isn't paid for untaps it (734.1).
 type tapping interface {
-	Tap(id model.ObjectID)
+	SetTapped(id model.ObjectID, tapped bool)
 }
 
 // events is how combat records what happens, and what happens at once (603.2).
@@ -97,6 +97,7 @@ type ruling interface {
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
 	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
 	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
+	CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid]
 }
 
 // fingerprintWriter is what combat writes its state in, for the game's fingerprint.
@@ -291,6 +292,7 @@ func (c *Combat) DeclareAttackers(g interface {
 	acting
 	tapping
 	events
+	attackPaying
 }, p model.PlayerID, attacks []Attack) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
@@ -298,19 +300,21 @@ func (c *Combat) DeclareAttackers(g interface {
 	if q, ok := c.DeclaringPlayer(g); !ok || q != p || g.Step() != model.StepDeclareAttackers {
 		return fmt.Errorf("declaring attackers: %w", ErrCantDeclareNow)
 	}
-	if err := c.checkAttacks(g, p, attacks); err != nil {
+	in := c.rulesInForce(g)
+	if err := c.checkAttacks(g, &in, p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
-	g.BeginSimultaneous() // the attackers are tapped and declared as one, so that what triggers on it sees them tapped
-	for _, a := range attacks {
-		if !g.HasKeyword(a.Attacker, model.KeywordVigilance) { // 702.20b
-			g.Tap(a.Attacker) // 508.1f
-		}
+	c.setTapped(g, attacks, true) // 508.1f
+	if err := c.payAttacks(g, &in, p, attacks); err != nil {
+		c.setTapped(g, attacks, false) // 508.1, 734.1
+		return fmt.Errorf("declaring attackers: %w", err)
 	}
-	c.attacks = slices.Clone(attacks)
-	c.attackersDeclared = len(attacks) > 0
+	g.BeginSimultaneous() // the attackers are declared as one (508.1k)
+	// Each creature still controlled by the active player becomes an attacking creature (508.1k): one may have been sacrificed for mana (508.1i).
+	c.attacks = slices.DeleteFunc(slices.Clone(attacks), func(a Attack) bool { return !g.Controls(p, a.Attacker) })
+	c.attackersDeclared = len(c.attacks) > 0
 	c.declaring = nil
-	for _, a := range attacks {
+	for _, a := range c.attacks {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}
 	g.EndSimultaneous()
@@ -322,13 +326,12 @@ func (c *Combat) DeclareAttackers(g interface {
 func (c *Combat) checkAttacks(g interface {
 	declarationChecks
 	seats
-}, p model.PlayerID, attacks []Attack) error {
-	in := c.rulesInForce(g)
+}, in *combatRules, p model.PlayerID, attacks []Attack) error {
 	for i, a := range attacks {
 		if !g.Controls(p, a.Attacker) {
 			return fmt.Errorf("attacking with %d: %w", a.Attacker, rules.ErrNoSuchPermanent)
 		}
-		if !c.canAttack(g, &in, a.Attacker) {
+		if !c.canAttack(g, in, a.Attacker) {
 			return fmt.Errorf("attacking with %s: %w", g.Name(a.Attacker), ErrCantAttack) // 506.3, 508.1a, 508.1c
 		}
 		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
@@ -341,7 +344,22 @@ func (c *Combat) checkAttacks(g interface {
 			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
 		}
 	}
-	return c.checkRequirements(g, &in, p, attacks)
+	return c.checkRequirements(g, in, p, attacks)
+}
+
+// setTapped taps the attackers of the attacks, at once, or untaps them: those with vigilance stay as they are (508.1f, 702.20b).
+func (c *Combat) setTapped(g interface {
+	characteristics
+	tapping
+	events
+}, attacks []Attack, tapped bool) {
+	g.BeginSimultaneous()
+	for _, a := range attacks {
+		if !g.HasKeyword(a.Attacker, model.KeywordVigilance) {
+			g.SetTapped(a.Attacker, tapped)
+		}
+	}
+	g.EndSimultaneous()
 }
 
 // isPlaneswalkerOf reports whether the object is a planeswalker on the battlefield that player p controls.
@@ -525,6 +543,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		minimums:      g.MinimumBlockerRules(effects),
 		cantAttack:    g.CantAttackRules(effects),
 		requirements:  g.AttackRequirementRules(effects),
+		attackCosts:   g.CantAttackYouUnlessPaidRules(effects),
 	}
 }
 

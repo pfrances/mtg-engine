@@ -101,8 +101,9 @@ func (a *agent) act(g *engine.Game) bool {
 // declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.AttackOptions] lists them, and have power,
 // each at the opponent with the least life or at one of their opponents' planeswalkers, and with each creature that must attack, as [engine.Game.MustAttack] says,
 // at one of its options, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
-// A declaration the game refuses is made again without each of the attackers in turn, then with none, which is refused too while a creature must attack (508.1d):
-// no rule the engine knows refuses the attacks built here.
+// A creature that must attack does so by one of its free options, as [engine.Game.AttackCost] tells them: no requirement has it pay (508.1d).
+// A declaration the game refuses, or one the player can't pay for, is made again without each of the attackers in turn, then with those that must attack alone,
+// which is free.
 func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 	var opponents []model.PlayerID
 	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
@@ -118,7 +119,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		}
 	}
 	target := slices.MinFunc(opponents, func(x, y model.PlayerID) int { return g.Life(x) - g.Life(y) })
-	var attacks []engine.Attack
+	var attacks, musts []engine.Attack
 	for options := g.AttackOptions(p); len(options) > 0; { // those of one creature follow each other
 		id := options[0].Attacker
 		n := 1
@@ -128,7 +129,9 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		own := options[:n]
 		options = options[n:]
 		if g.MustAttack(id) {
-			attacks = append(attacks, own[a.rng.IntN(len(own))])
+			free := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return g.AttackCost([]engine.Attack{at}) != model.ManaCost{} })
+			attack := free[a.rng.IntN(len(free))]
+			attacks, musts = append(attacks, attack), append(musts, attack)
 			continue
 		}
 		if g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
@@ -146,7 +149,11 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		a.attacked(attacks)
 		return true
 	}
-	a.refused(&a.stats.RefusedAttacks, err)
+	if errors.Is(err, engine.ErrNotEnoughMana) {
+		a.stats.UnpaidAttacks++ // no fault: nothing tells the agent what it can pay before it declares
+	} else {
+		a.refused(&a.stats.RefusedAttacks, err)
+	}
 	for i := range attacks {
 		without := slices.Delete(slices.Clone(attacks), i, i+1)
 		if g.DeclareAttackers(p, without) == nil {
@@ -154,7 +161,11 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 			return true
 		}
 	}
-	return g.DeclareAttackers(p, nil) == nil
+	if g.DeclareAttackers(p, musts) != nil {
+		return false
+	}
+	a.attacked(musts)
+	return true
 }
 
 // attacked counts the attackers declared, and those of them that attack a planeswalker.

@@ -14,7 +14,7 @@ var (
 	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, that's declared twice (508.1a),
 	// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
 	ErrCantAttack = combat.ErrCantAttack
-	// ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction (508.1d),
+	// ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction or paying a cost (508.1d),
 	// such as "attacks each combat if able".
 	ErrUnobeyedRequirement = combat.ErrUnobeyedRequirement
 	// ErrNotDefending is returned when an attacker is declared attacking a player who isn't a defending player (802.2, 800.4a).
@@ -49,6 +49,8 @@ func (g *Game) DamageStep() DamageStep { return g.combat.DamageStep((*combatPort
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
 // An empty declaration attacks with nothing, which is legal only if no creature is required to attack ([Game.MustAttack]). The active player then receives priority (508.2).
+// A declaration that asks for a payment ([Game.AttackCost]) has the player activate mana abilities and pay it (508.1h-j): if they don't, it is refused and reversed (508.1, 734.1),
+// but for the mana abilities that can't be, which [ErrNotReversed] tells of.
 func (g *Game) DeclareAttackers(p model.PlayerID, attacks []Attack) error {
 	attacks = slices.Clone(attacks)
 	return g.act(func(g *Game) error { return g.combat.DeclareAttackers((*combatPort)(g), p, attacks) })
@@ -60,13 +62,20 @@ func (g *Game) CanAttack(id model.ObjectID) bool {
 	return g.combat.CanDeclareAsAttacker((*combatPort)(g), id)
 }
 
+// AttackCost returns what the active player has to pay to declare the attacks, the zero cost for attacks that are free (508.1h), such as {2} for each creature attacking
+// the controller of a Propaganda. It counts the attacks of their creatures alone.
+func (g *Game) AttackCost(attacks []Attack) model.ManaCost {
+	return g.combat.AttackCost((*combatPort)(g), attacks)
+}
+
 // MustAttack reports whether every declaration of attackers [Game.DeclareAttackers] accepts holds the permanent: a creature the active player can declare ([Game.CanAttack])
-// that a requirement in force has attack, such as "attacks each combat if able" (508.1d).
+// that a requirement in force has attack, such as "attacks each combat if able", by an attack that asks for no payment (508.1d).
 func (g *Game) MustAttack(id model.ObjectID) bool { return g.combat.MustAttack((*combatPort)(g), id) }
 
 // AttackOptions returns the attacks player p may declare while the game waits on them to declare attackers (508.1), none at another time: each creature they can declare ([Game.CanAttack])
-// on each player or planeswalker on which it obeys as many requirements to attack as it can (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
-// each followed by their planeswalkers. A declaration is legal if it holds no more than one of them for each creature, and one for each creature that must attack ([Game.MustAttack]).
+// on each player or planeswalker on which it obeys at least as many requirements to attack as it can without paying (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
+// each followed by their planeswalkers. A declaration is legal if it holds no more than one of them for each creature, and one for each creature that must attack ([Game.MustAttack]),
+// and if its cost ([Game.AttackCost]) is paid.
 func (g *Game) AttackOptions(p model.PlayerID) []Attack {
 	return g.combat.AttackOptions((*combatPort)(g), p)
 }

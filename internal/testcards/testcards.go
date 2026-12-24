@@ -95,6 +95,9 @@ func All() []*model.OracleCard {
 		arcaneSignet(),
 		wallOfOmens(),
 		bloodrockCyclops(),
+		propaganda(),
+		ghostlyPrison(),
+		windbornMuse(),
 		disruptDecorum(),
 		tetheredGriffin(),
 		brokersConfluence(),
@@ -1450,6 +1453,46 @@ func bloodrockCyclops() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.AttacksIfAble{}}}}},
 		},
+	})
+}
+
+// unlessTheyPayTwo is the ability of Propaganda, Ghostly Prison and Windborn Muse, which has a creature attacking their controller paid for with {2}.
+func unlessTheyPayTwo() model.Static {
+	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
+	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}}}}}
+}
+
+func propaganda() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Propaganda",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:     model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:    "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+		Abilities: []model.Ability{unlessTheyPayTwo()},
+	})
+}
+
+func ghostlyPrison() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Ghostly Prison",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:    "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+		Abilities: []model.Ability{unlessTheyPayTwo()},
+	})
+}
+
+func windbornMuse() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Windborn Muse",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Spirit"),
+		Power:     2,
+		Toughness: 3,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+		Abilities: []model.Ability{unlessTheyPayTwo()},
 	})
 }
 
