@@ -3879,6 +3879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sam Kirk, Xenoanthropologist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Satyr Wayfinder": {
 		"commander": "legal",
 		"legacy": "legal",

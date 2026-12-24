@@ -283,5 +283,6 @@ func All() []*model.OracleCard {
 		giftOfPerfection(),
 		belannaTorresScrapper(),
 		unification(),
+		samKirkXenoanthropologist(),
 	}
 }

@@ -396,6 +396,7 @@ func generatedNames() []string {
 		"Rule of Law",
 		"Rune of Flight",
 		"S.S. Botany Bay",
+		"Sam Kirk, Xenoanthropologist",
 		"Satyr Wayfinder",
 		"Scattered Groves",
 		"Scorched Geyser",
@@ -3541,6 +3542,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.\nStation\n8+ | Flying\nWhenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield."}, true
+	case "Sam Kirk, Xenoanthropologist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Sam Kirk, Xenoanthropologist",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Scientist"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever an opponent casts a creature spell, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
 	case "Satyr Wayfinder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Satyr Wayfinder",
@@ -7587,6 +7598,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 3,
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 3, Toughness: 5},
+		}, true
+	case "Sam Kirk, Xenoanthropologist":
+		return printed{
+			Name: "Sam Kirk, Xenoanthropologist", Layout: "normal",
+			Faces:         []string{"Sam Kirk, Xenoanthropologist"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Investigate"},
 		}, true
 	case "Satyr Wayfinder":
 		return printed{
