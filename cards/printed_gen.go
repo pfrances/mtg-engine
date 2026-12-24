@@ -23,6 +23,7 @@ func generatedNames() []string {
 		"Ardenvale Tactician",
 		"Arrogant Wurm",
 		"Assassin's Trophy",
+		"Assimilation Assessor",
 		"Astral Cornucopia",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
@@ -188,6 +189,7 @@ func generatedNames() []string {
 		"Grand Abolisher",
 		"Gravity Sphere",
 		"Grenzo, Havoc Raiser",
+		"Grilka, Widowed Warrior",
 		"Grim Monolith",
 		"Grizzly Bears",
 		"Growth Spiral",
@@ -263,6 +265,7 @@ func generatedNames() []string {
 		"M'Ress, Crew Coordinator",
 		"Macetail Hystrodon",
 		"Magnificent End",
+		"Malfunctioning Holodeck",
 		"Mana Leak",
 		"Marauding Mako",
 		"Martok, Hero of the Empire",
@@ -277,6 +280,7 @@ func generatedNames() []string {
 		"Midgar, City of Mako",
 		"Mind Rot",
 		"Mind Stone",
+		"Mosswort Bridge",
 		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
@@ -329,14 +333,17 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rest in Peace",
 		"Risa",
+		"Rite of Ascension",
 		"Ro Laren, Double Agent",
 		"Rograkh, Son of Rohgahh",
 		"Rogue's Passage",
+		"Rom and Leeta, Unlikely Pair",
 		"Rout",
 		"Royal Trooper",
 		"Ruinous Ultimatum",
 		"Rule of Law",
 		"Rune of Flight",
+		"S.S. Botany Bay",
 		"Satyr Wayfinder",
 		"Scattered Groves",
 		"Scorching Dragonfire",
@@ -417,6 +424,7 @@ func generatedNames() []string {
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
 		"The Beacon of Kahless",
+		"The Best of Both Worlds",
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
@@ -443,10 +451,12 @@ func generatedNames() []string {
 		"True Believer",
 		"Trumpeting Carnosaur",
 		"Turn to Frog",
+		"Tuvok, Chief Tactical Officer",
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
 		"Typhoid Rats",
+		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
@@ -597,6 +607,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle."}, true
+	case "Assimilation Assessor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Assimilation Assessor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "When this creature enters, exile target opponent's graveyard.\nWhenever this creature attacks, assimilate a creature card exiled with it. (Put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
 	case "Astral Cornucopia":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Astral Cornucopia",
@@ -1853,6 +1872,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Whenever a creature you control deals combat damage to a player, choose one —\n• Goad target creature that player controls.\n• Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell."}, true
+	case "Grilka, Widowed Warrior":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Grilka, Widowed Warrior",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "When Grilka enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and \"Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.\""}, true
 	case "Grim Monolith":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Grim Monolith",
@@ -2477,6 +2506,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "This spell costs {3} less to cast if it targets a tapped creature.\nMagnificent End deals 5 damage to target creature."}, true
+	case "Malfunctioning Holodeck":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Malfunctioning Holodeck",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Ward {2} (Whenever this artifact becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhen this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield."}, true
 	case "Mana Leak":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mana Leak",
@@ -2587,6 +2622,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card."}, true
+	case "Mosswort Bridge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Mosswort Bridge",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."}, true
 	case "Mother of Runes":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mother of Runes",
@@ -2966,6 +3006,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {W}."}, true
+	case "Rite of Ascension":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rite of Ascension",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Battlefront — Whenever you attack, for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste."}, true
 	case "Ro Laren, Double Agent":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ro Laren, Double Agent",
@@ -2990,6 +3036,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Rogue's Passage",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{4}, {T}: Target creature can't be blocked this turn."}, true
+	case "Rom and Leeta, Unlikely Pair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Rom and Leeta, Unlikely Pair",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Ferengi", "Bajoran"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, create two tapped Treasure tokens."}, true
 	case "Rout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rout",
@@ -3024,6 +3080,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura", "Rune"),
 		}, Oracle: "Enchant permanent\nWhen this Aura enters, draw a card.\nAs long as enchanted permanent is a creature, it has flying.\nAs long as enchanted permanent is an Equipment, it has \"Equipped creature has flying.\""}, true
+	case "S.S. Botany Bay":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "S.S. Botany Bay",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.\nStation\n8+ | Flying\nWhenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield."}, true
 	case "Satyr Wayfinder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Satyr Wayfinder",
@@ -3613,6 +3677,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add one mana of any color.\nBattlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn."}, true
+	case "The Best of Both Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Best of Both Worlds",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Assimilate target nonartifact creature an opponent controls. (Gain control of it and put a +1/+1 counter on it. It's a Borg artifact creature and loses all other creature types.)\nII — Artifact creatures you control get +2/+2 until end of turn.\nIII — Exile the Borg assimilated with this Saga, then return it to the battlefield under its owner's control."}, true
 	case "The Borg Queen":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Borg Queen",
@@ -3806,6 +3877,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1."}, true
+	case "Tuvok, Chief Tactical Officer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tuvok, Chief Tactical Officer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Vulcan", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Flash\nWhen Tuvok enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that creature is attacking. (A creature can't attack its controller.)"}, true
 	case "Twinflame Tyrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Twinflame Tyrant",
@@ -3840,6 +3921,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"}, true
+	case "U.S.S. Stargazer, Here and There":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Stargazer, Here and There",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying\nPicard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat."}, true
 	case "Umbral Expanse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Umbral Expanse",
@@ -4181,6 +4270,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Assassin's Trophy"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
+		}, true
+	case "Assimilation Assessor":
+		return printed{
+			Name: "Assimilation Assessor", Layout: "normal",
+			Faces:         []string{"Assimilation Assessor"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Assimilate"},
 		}, true
 	case "Astral Cornucopia":
 		return printed{
@@ -5366,6 +5463,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Goad"},
 		}, true
+	case "Grilka, Widowed Warrior":
+		return printed{
+			Name: "Grilka, Widowed Warrior", Layout: "normal",
+			Faces:         []string{"Grilka, Widowed Warrior"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure"},
+		}, true
 	case "Grim Monolith":
 		return printed{
 			Name: "Grim Monolith", Layout: "normal",
@@ -5924,6 +6029,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Malfunctioning Holodeck":
+		return printed{
+			Name: "Malfunctioning Holodeck", Layout: "normal",
+			Faces:         []string{"Malfunctioning Holodeck"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Ward"},
+		}, true
 	case "Mana Leak":
 		return printed{
 			Name: "Mana Leak", Layout: "normal",
@@ -6021,6 +6134,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Mind Stone", Layout: "normal",
 			Faces:     []string{"Mind Stone"},
 			ManaValue: 2,
+		}, true
+	case "Mosswort Bridge":
+		return printed{
+			Name: "Mosswort Bridge", Layout: "normal",
+			Faces:         []string{"Mosswort Bridge"},
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Hideaway"},
 		}, true
 	case "Mother of Runes":
 		return printed{
@@ -6393,6 +6513,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Risa"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Rite of Ascension":
+		return printed{
+			Name: "Rite of Ascension", Layout: "normal",
+			Faces:         []string{"Rite of Ascension"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Battlefront"},
+		}, true
 	case "Ro Laren, Double Agent":
 		return printed{
 			Name: "Ro Laren, Double Agent", Layout: "normal",
@@ -6412,6 +6540,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Rogue's Passage", Layout: "normal",
 			Faces: []string{"Rogue's Passage"},
+		}, true
+	case "Rom and Leeta, Unlikely Pair":
+		return printed{
+			Name: "Rom and Leeta, Unlikely Pair", Layout: "normal",
+			Faces:         []string{"Rom and Leeta, Unlikely Pair"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out", "Treasure"},
 		}, true
 	case "Rout":
 		return printed{
@@ -6448,6 +6584,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant"},
+		}, true
+	case "S.S. Botany Bay":
+		return printed{
+			Name: "S.S. Botany Bay", Layout: "normal",
+			Faces:     []string{"S.S. Botany Bay"},
+			ManaValue: 3,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 3, Toughness: 5},
 		}, true
 	case "Satyr Wayfinder":
 		return printed{
@@ -7021,6 +7165,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
 		}, true
+	case "The Best of Both Worlds":
+		return printed{
+			Name: "The Best of Both Worlds", Layout: "saga",
+			Faces:         []string{"The Best of Both Worlds"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Assimilate"},
+		}, true
 	case "The Borg Queen":
 		return printed{
 			Name: "The Borg Queen", Layout: "normal",
@@ -7209,6 +7361,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Tuvok, Chief Tactical Officer":
+		return printed{
+			Name: "Tuvok, Chief Tactical Officer", Layout: "normal",
+			Faces:         []string{"Tuvok, Chief Tactical Officer"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flash"},
+		}, true
 	case "Twinflame Tyrant":
 		return printed{
 			Name: "Twinflame Tyrant", Layout: "normal",
@@ -7241,6 +7401,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "U.S.S. Stargazer, Here and There":
+		return printed{
+			Name: "U.S.S. Stargazer, Here and There", Layout: "normal",
+			Faces:     []string{"U.S.S. Stargazer, Here and There"},
+			ManaValue: 3,
+			Keywords:  []string{"Station", "Picard Maneuver"},
+			PTBox:     &model.PT{Power: 4, Toughness: 3},
 		}, true
 	case "Umbral Expanse":
 		return printed{

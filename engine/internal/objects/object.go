@@ -120,6 +120,11 @@ type Object struct {
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
 	// or, for a delayed or reflexive triggered ability, when it was created.
 	turnedOver, sourceTurnedOver int
+	// linkedTo is the object one of whose linked abilities exiled the object, or acted on it, so that another of them refers to it (607.2a, 701.72c); 0 for none.
+	// It goes with the object as it changes zones (400.7).
+	linkedTo model.ObjectID
+	// until is what the object in exile returns after (610.3); the zero value for any other.
+	until UntilLeaves
 	// phased is how the permanent phased out, while it is phased out ([ZonePhasedOut]).
 	phased PhasedOutStatus
 }
@@ -160,6 +165,9 @@ func (o *Object) TurnedOver() int { return o.turnedOver }
 // SourceTurnedOver returns, for an ability on the stack, the number of times its source had transformed when it was put there,
 // or, for a delayed or reflexive triggered ability, when it was created (701.27g).
 func (o *Object) SourceTurnedOver() int { return o.sourceTurnedOver }
+
+// Until returns what has the object in exile return (610.3); the zero value for one that nothing does.
+func (o *Object) Until() UntilLeaves { return o.until }
 
 // Phased returns how the permanent phased out; the zero value if it isn't phased out.
 func (o *Object) Phased() PhasedOutStatus { return o.phased }

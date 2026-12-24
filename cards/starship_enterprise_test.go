@@ -3,7 +3,6 @@ package cards_test
 import (
 	"testing"
 
-	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
@@ -49,28 +48,11 @@ func TestStarshipEnterpriseDrawsAsManyCardsAsItDealsCombatDamage(t *testing.T) {
 func TestStarshipEnterpriseDrawsNothingBelowSixteenChargeCounters(t *testing.T) {
 	t.Parallel()
 
-	animator := model.Permanent(model.CopiableValues{
-		Name: "Probe Animator", Types: model.NewTypeSet(model.CardTypeEnchantment),
-		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
-			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}},
-			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})}},
-		}}},
-	})
-	catalog, err := engine.NewCatalog(append(cards.All(), animator)...)
-	if err != nil {
-		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
-	}
-	g, err := engine.NewGameAt(engine.Config{
-		Format: model.FormatNoCommander, Catalog: catalog,
-		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
-	}, engine.Start{
+	g := mustAnimatedArtifactsGame(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Forest", "Forest", "Forest"}}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Starship Enterprise"}, {Card: "Probe Animator"}},
 	})
-	if err != nil {
-		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
-	}
 
 	mustAttackWithFirstAndResolve(t, g)
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)

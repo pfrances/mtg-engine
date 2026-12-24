@@ -83,7 +83,10 @@ func (c *Combat) MustAttack(g interface {
 
 // attackTargets returns the attacks a creature of player p could make, their Attacker unset: on each other player still in the game, in turn order, then on each planeswalker that player controls
 // (506.2, 508.1b).
-func (c *Combat) attackTargets(g attackingChecks, p model.PlayerID) []Attack {
+func (c *Combat) attackTargets(g interface {
+	board
+	seats
+}, p model.PlayerID) []Attack {
 	var targets []Attack
 	for i := model.PlayerID(1); i < g.Count(); i++ {
 		q := (p + i) % g.Count()

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -36,13 +37,18 @@ type landCounting interface {
 	LandsPlayed(p model.PlayerID) int
 }
 
+// landPutting is what the special action of playing a land and an instruction to play one share: the act itself (305.1).
+type landPutting interface {
+	PlayedLand(p model.PlayerID)
+	Move(m objects.ZoneChange) model.LeftZone
+}
+
 // landPlaying is what validating and performing the special action of playing a land asks (116.2a, 305.1, 117.3c).
 type landPlaying interface {
+	landPutting
 	CheckInGame(p model.PlayerID) error
 	HasPriority(p model.PlayerID) bool
 	CanActAtSorcerySpeed(p model.PlayerID) bool
-	PlayedLand(p model.PlayerID)
-	Move(m objects.ZoneChange) model.LeftZone
 	RetainPriority()
 	Label(id model.ObjectID) string
 	Name(id model.ObjectID) string
@@ -77,10 +83,49 @@ func PlayLand(g interface {
 	if !g.MayPlayLand(p, id, face, effects) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
-	g.PlayedLand(p)
-	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}}) // it enters with the face up it was played as (712.9)
-	g.RetainPriority()                                                                                                     // 117.3c: playing a land is a special action (116.2a)
+	putPlayedLand(g, p, id, face)
+	g.RetainPriority() // 117.3c: playing a land is a special action (116.2a)
 	return nil
+}
+
+// putPlayedLand has player p play that face of the card: it takes one of their land plays of the turn and enters with the face up it was played as (712.9).
+func putPlayedLand(g landPutting, p model.PlayerID, id model.ObjectID, face model.Form) {
+	g.PlayedLand(p)
+	g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: p, Form: face}})
+}
+
+// instructedLandPlaying is what playing a land as a resolving spell or ability has a player do asks (608.2g).
+type instructedLandPlaying interface {
+	landPutting
+	landFaceChecking
+	landCounting
+	Active() model.PlayerID
+	RulesEffects() []rules.Effect
+	Chosen(c choosing.Choice) []int
+}
+
+// PlayByInstruction has player p choose whether to play the card as a land, and with which face (712.9), as a resolving spell or ability has them do (608.2g), and
+// reports whether they did. They can't if it isn't their turn (305.3) or they have no land play left (305.2b), nor with a permanent; they need no permission, as the
+// instruction is one, and no player receives priority.
+func PlayByInstruction(g instructedLandPlaying, p model.PlayerID, id model.ObjectID) bool {
+	if g.Active() != p || g.Zone(id) == model.ZoneBattlefield || !HasLandPlayLeft(g, g.RulesEffects(), p) {
+		return false
+	}
+	faces := slices.DeleteFunc(g.FormsFrom(id), func(face model.Form) bool { return !isLandFace(g, id, face) })
+	if len(faces) == 0 {
+		return false
+	}
+	options := make([]choosing.Option, len(faces))
+	for i, f := range faces {
+		name := g.CharacteristicsIn(id, layers.ObjectState{Zone: g.Zone(id), Form: f, Controller: p}).Name
+		options[i] = choosing.Option{Kind: choosing.OptionKindForm, Number: i, Form: f, Text: name}
+	}
+	chosen := g.Chosen(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPlayLand}, Options: options, Most: 1})
+	if len(chosen) == 0 {
+		return false
+	}
+	putPlayedLand(g, p, id, options[chosen[0]].Form)
+	return true
 }
 
 // normalLandPlays is the number of lands a player can play in a turn when no rule in force increases it (305.2).

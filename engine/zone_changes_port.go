@@ -34,6 +34,10 @@ func (g *zoneChangesPort) Exists(id model.ObjectID) bool   { return g.objects.Ex
 func (g *zoneChangesPort) IsToken(id model.ObjectID) bool  { return g.objects.IsToken(id) }
 func (g *zoneChangesPort) IsEmblem(id model.ObjectID) bool { return g.objects.IsEmblem(id) }
 func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool   { return g.objects.IsCopy(id) }
+func (g *zoneChangesPort) Exiled() []model.ObjectID        { return g.objects.Exiled() }
+func (g *zoneChangesPort) Until(id model.ObjectID) objects.UntilLeaves {
+	return g.objects.Object(id).Until()
+}
 
 func (g *zoneChangesPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {
@@ -116,4 +120,8 @@ func (g *zoneChangesPort) CountersItEntersWith(id model.ObjectID, st layers.Obje
 
 func (g *zoneChangesPort) PutEntersWith(id model.ObjectID, c model.Counters) {
 	counters.PutEntering((*countersPort)(g), id, c)
+}
+
+func (g *zoneChangesPort) ReturnAfter(id model.ObjectID, u objects.UntilLeaves) {
+	g.objects.ReturnAfter(id, u)
 }

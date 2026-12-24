@@ -152,7 +152,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordWard: "Ward", model.KeywordCycling: "Cycling", model.KeywordProtection: "Protection", model.KeywordDefender: "Defender",
 	model.KeywordUnearth:   "Unearth",
 	model.KeywordReadAhead: "Read Ahead",
-	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee",
+	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee", model.KeywordHideaway: "Hideaway",
 }
 
 // compareKeywords reports each keyword a face has that its card's Oracle text doesn't: a keyword is an ability, which the card's code gives, and the text says which.
@@ -180,14 +180,14 @@ var reminderText = regexp.MustCompile(` ?\([^)]*\)`)
 var stationLine = regexp.MustCompile(`(?m)^\d+\+ \|.*$`)
 
 // keywordLines returns the keywords of a [model.KeywordSet] that paragraphs of the Oracle text are made of, "Flying, vigilance" (702.1), reminder text apart:
-// what the text gives the face itself, where another paragraph may grant a keyword to other objects. A sentence, ending in a period, that doesn't begin with one is none:
+// what the text gives the face itself, where another paragraph may grant a keyword to other objects. A sentence, ending in a period, maybe inside quotes, that doesn't begin with one is none:
 // it may list keywords it has something gain.
 // A paragraph that mixes them with words that aren't one, "Flying, ward {2}", gives the ones it has, which the face must have as well.
 func keywordLines(oracle string) []model.Keyword {
 	var found []model.Keyword
 	for paragraph := range strings.SplitSeq(stationLine.ReplaceAllString(reminderText.ReplaceAllString(oracle, ""), ""), "\n") {
 		words := strings.Split(paragraph, ", ")
-		if _, ok := keywordNamed(words[0]); !ok && strings.HasSuffix(paragraph, ".") {
+		if _, ok := keywordNamed(words[0]); !ok && strings.HasSuffix(strings.TrimSuffix(paragraph, `"`), ".") {
 			continue
 		}
 		for _, word := range words {
@@ -297,8 +297,8 @@ func TestCardsWriteNoPrintedData(t *testing.T) {
 // abilityWord is an ability word and its dash (207.2c), which begins a paragraph and has no rules meaning.
 var abilityWord = regexp.MustCompile(`^[A-Z][^—.,]{0,40} — `)
 
-// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.85a, 702.121a, 702.124j, 702.130a).
-var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness"} //nolint:gochecknoglobals // a read-only table of the test
+// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.75a, 702.85a, 702.121a, 702.124j, 702.130a).
+var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness", "Hideaway"} //nolint:gochecknoglobals // a read-only table of the test
 
 // chapterSymbols are the chapter symbols and their dash (715.2a, 715.2c), which begin the paragraph of a chapter ability.
 var chapterSymbols = regexp.MustCompile(`^([IVX]+(?:, [IVX]+)*) — `)

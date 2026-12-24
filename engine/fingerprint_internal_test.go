@@ -67,10 +67,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
-		"stayedOutOfCommandZone controlledSinceTurn enteredTurn turnedOver sourceTurnedOver phased",
+		"stayedOutOfCommandZone controlledSinceTurn enteredTurn turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
-	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
+	"objects.UntilLeaves":     "Source From",
+	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "Modes Targets Division X AlternativeCost Paid LifeSymbols Replacements",
@@ -86,7 +87,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Attacking Controller -Where",
-	"combat.Combat":                      "declaring attacks blocks removedBlockers removedAttacked damageStep attackersDeclared assignedInFirstStep assigned history",
+	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by attacker attacked",
 	"combat.Attack":                      "Attacker Defender Planeswalker",

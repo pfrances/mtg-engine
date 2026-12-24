@@ -52,7 +52,7 @@ func OtherFace(g reading, id model.ObjectID) (face model.Form, ok bool) {
 
 // SetFace turns the permanent over to the face, [model.FormNormal] for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do,
-// with the new timestamp the permanent receives (613.7g; 613.7f once face-down exists, #125).
+// with the new timestamp the permanent receives (613.7g; 613.7f once face-down permanents exist, #125).
 func SetFace(g turningOver, id model.ObjectID, face model.Form) {
 	g.BeginSimultaneous() // the change and what it has the layers read are one event
 	defer g.EndSimultaneous()

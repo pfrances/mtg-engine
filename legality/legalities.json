@@ -149,6 +149,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Assimilation Assessor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Astral Cornucopia": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1799,6 +1809,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Grilka, Widowed Warrior": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Grim Monolith": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2549,6 +2569,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Malfunctioning Holodeck": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Mana Leak": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2684,6 +2714,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Mosswort Bridge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -3209,6 +3249,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Rite of Ascension": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ro Laren, Double Agent": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3237,6 +3287,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Rom and Leeta, Unlikely Pair": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Rout": {
@@ -3285,6 +3345,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"S.S. Botany Bay": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4089,6 +4159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Best of Both Worlds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Borg Queen": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4349,6 +4429,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tuvok, Chief Tactical Officer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Twinflame Tyrant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4385,6 +4475,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"U.S.S. Stargazer, Here and There": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

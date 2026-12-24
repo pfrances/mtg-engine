@@ -308,7 +308,7 @@ var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only f
 // Each is played without what catalog.Missing says it misses, which is an ability that doesn't happen or a choice not offered, and stops no game.
 // A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
 var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Bedrock Tortoise", "Desert", "Hostage Taker", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
+	"Bedrock Tortoise", "Desert", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
 	"Servant of the Scale", "Sophina, Spearsage Deserter", "Valentin, Dean of the Vein", "Walking Ballista",
 })
 

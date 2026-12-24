@@ -46,6 +46,7 @@ func All() []*model.OracleCard {
 		fynnTheFangbearer(),
 		grenzoHavocRaiser(), seiferBalambRival(),
 		grizzlyBears(),
+		grilkaWidowedWarrior(),
 		macetailHystrodon(), dissentersDeliverance(),
 		twinshotSniper(),
 		heartlessAct(),
@@ -182,6 +183,10 @@ func All() []*model.OracleCard {
 		evolvingWilds(), terramorphicExpanse(), fabledPassage(),
 		commandTower(), exoticOrchard(),
 		roguesPassage(),
+		romAndLeetaUnlikelyPair(),
+		riteOfAscension(),
+		ussStargazerHereAndThere(),
+		tuvokChiefTacticalOfficer(),
 		ambassadorKEhleyr(),
 		theBorgQueen(),
 		commanderSpock(),
@@ -231,5 +236,8 @@ func All() []*model.OracleCard {
 		professionalFaceBreaker(),
 		promiseOfKahless(), warleadersCall(),
 		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
+		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
+		malfunctioningHolodeck(),
+		mosswortBridge(),
 	}
 }

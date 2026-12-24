@@ -34,13 +34,16 @@ type View interface {
 	X() int
 	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
 	SpellsCast(p PlayerID) int
+	// Step returns the step the turn is in (500.1).
+	Step() Step
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
-	// Attacking reports whether the creature is attacking: declared as an attacker and not removed from combat since, before the combat phase ends (508.1k, 506.4, 511.3).
+	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
+	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
@@ -106,6 +109,16 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
+	ExileFaceDown(ids ...ObjectID) []LeftZone
+	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
+	// Once the source has left, nothing is exiled (610.3a).
+	ExileUntilSourceLeaves(ids ...ObjectID) []LeftZone
+	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
+	Link(ids ...ObjectID)
+	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield.
+	// One that has changed zones since is a new object, which isn't linked (400.7).
+	Linked() []ObjectID
 	// Mill puts the top n cards of the library of each of the players into their graveyard (701.17a), or all of them if there are fewer, and returns what happened.
 	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.
@@ -154,6 +167,10 @@ type Ctx interface {
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
 	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
 	MayCastFor(id ObjectID, instead AlternativeCost) bool
+	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
+	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
+	// and if you have a land play left (305.2b). It reports whether you played it.
+	MayPlayWithoutPaying(id ObjectID) bool
 	// CopyCard creates a copy of the card in the zone it is in, which stays there, and returns it: "copy it" (707.12). It is a card of its own, to be cast (608.2g, [Ctx.MayCastWithoutPaying]):
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
@@ -211,6 +228,12 @@ type Ctx interface {
 	CreateTokens(token *OracleCard, n int) []ObjectID
 	// CreateTokensFor is [Ctx.CreateTokens] for the player in your place: "its controller creates a token". One who has left the game creates none (800.4b).
 	CreateTokensFor(p PlayerID, token *OracleCard, n int) []ObjectID
+	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
+	// the one [ControlOf] names, you otherwise (111.2).
+	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID
+	// ReselectAttack has you reselect which player or planeswalker the attacking creature attacks, among the opponents of its controller and their planeswalkers,
+	// or leave it as it is (508.7, 508.7c). It isn't removed from combat and doesn't attack a second time (508.7a).
+	ReselectAttack(creature ObjectID)
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)

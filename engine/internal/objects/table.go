@@ -408,6 +408,9 @@ func (t *Table) SetPhased(id model.ObjectID, s PhasedOutStatus) { t.byID[id].pha
 // SetForm has the permanent have the face or form up (701.27a).
 func (t *Table) SetForm(id model.ObjectID, form model.Form) { t.byID[id].Form = form }
 
+// SetFaceDown has the card in exile be face down, or face up (406.3, 406.3a).
+func (t *Table) SetFaceDown(id model.ObjectID, down bool) { t.byID[id].FaceDown = down }
+
 // CountTransformation notes that the permanent has transformed once more (701.27g).
 func (t *Table) CountTransformation(id model.ObjectID) { t.byID[id].turnedOver++ }
 

@@ -13,6 +13,7 @@ Archmage's Charm
 Ardenvale Tactician
 Arrogant Wurm
 Assassin's Trophy
+Assimilation Assessor
 Astral Cornucopia
 Atraxa, Praetors' Voice
 Aura Graft
@@ -178,6 +179,7 @@ Gnat Miser
 Grand Abolisher
 Gravity Sphere
 Grenzo, Havoc Raiser
+Grilka, Widowed Warrior
 Grim Monolith
 Grizzly Bears
 Growth Spiral
@@ -253,6 +255,7 @@ Lurrus of the Dream-Den
 M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magnificent End
+Malfunctioning Holodeck
 Mana Leak
 Marauding Mako
 Martok, Hero of the Empire
@@ -267,6 +270,7 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Mosswort Bridge
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
@@ -319,14 +323,17 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Risa
+Rite of Ascension
 Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
+Rom and Leeta, Unlikely Pair
 Rout
 Royal Trooper
 Ruinous Ultimatum
 Rule of Law
 Rune of Flight
+S.S. Botany Bay
 Satyr Wayfinder
 Scattered Groves
 Scorching Dragonfire
@@ -407,6 +414,7 @@ Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
 The Beacon of Kahless
+The Best of Both Worlds
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
@@ -433,10 +441,12 @@ Trinisphere
 True Believer
 Trumpeting Carnosaur
 Turn to Frog
+Tuvok, Chief Tactical Officer
 Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+U.S.S. Stargazer, Here and There
 Umbral Expanse
 Valentin, Dean of the Vein
 Valorous Stance

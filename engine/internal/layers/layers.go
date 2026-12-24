@@ -67,7 +67,7 @@ type Summary struct {
 }
 
 // Tick returns a new timestamp, later than every one given before: the one clock of the game. An object receives one as it enters a zone (613.7d)
-// and a new one as it becomes attached (613.7e) or transforms (613.7g), and will as it turns face up or face down (613.7f) once face-down exists (#125);
+// and a new one as it becomes attached (613.7e) or transforms (613.7g), and will as it turns face up or face down (613.7f) once face-down permanents exist (#125);
 // a counter as it is put on an object (613.7c); a continuous effect as a resolution creates it (613.7b).
 func (l *Layers) Tick() cardtext.Timestamp {
 	l.clock++
@@ -397,8 +397,14 @@ func (o *Object) faceUp() *cardtext.Face { return o.copiable(o.Form) }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (o *Object) printed(form model.Form) Characteristics {
+	if o.FaceDown {
+		return ValuesAs(&noCharacteristics, MVOwn)
+	}
 	return ValuesAs(FaceIn(o.Entry, form), mvRuleIn(o.Entry, form))
 }
+
+// noCharacteristics is the face of a card exiled face down (406.3a). It is read-only.
+var noCharacteristics cardtext.Face //nolint:gochecknoglobals // read-only, shared by every face-down card
 
 // FaceIn returns the face the card of the entry has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func FaceIn(e *cardtext.Entry, form model.Form) *cardtext.Face {

@@ -132,16 +132,17 @@ type Combat struct {
 	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
 	// No player has priority while it isn't empty.
 	declaring []model.PlayerID
-	attacks   []Attack // the attacking creatures, in the order they were declared
+	attacks   []Attack // the attacking creatures, in the order they started attacking
 	blocks    []Block  // the blocking creatures, in the order they were declared
 	// removedBlockers lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a creature.
 	removedBlockers []model.ObjectID
-	// removedAttacked lists the attacked planeswalkers removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a planeswalker.
-	// One isn't attacked again if it returns to its first controller (506.4c).
-	removedAttacked []model.ObjectID
+	// attackingNothing lists the attacking creatures whose planeswalker was removed from combat while it stayed on the battlefield (506.4): one that changed controllers
+	// or stopped being a planeswalker. They don't attack it again if it returns to its first controller (506.4c), where a creature that starts attacking it then does.
+	attackingNothing []model.ObjectID
 	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
 	damageStep DamageStep
-	// attackersDeclared tells that a creature was declared as an attacker this combat (508.8), which stays true once none of them is attacking anymore.
+	// attackersDeclared tells that a creature was declared as an attacker this combat, or put onto the battlefield attacking (508.8), which stays true once none of them
+	// is attacking anymore.
 	attackersDeclared bool
 	// assignedInFirstStep lists the creatures that assigned combat damage in the first of two combat damage steps (510.4), so that the regular one tells them apart
 	// from creatures that gain or lose first strike between the two steps: one that gains it after the first still assigns combat damage in the regular one,
@@ -160,7 +161,7 @@ func (c *Combat) CopyInto(into Combat) Combat {
 		attacks:             refill(into.attacks, c.attacks),
 		blocks:              refill(into.blocks, c.blocks),
 		removedBlockers:     refill(into.removedBlockers, c.removedBlockers),
-		removedAttacked:     refill(into.removedAttacked, c.removedAttacked),
+		attackingNothing:    refill(into.attackingNothing, c.attackingNothing),
 		damageStep:          c.damageStep,
 		attackersDeclared:   c.attackersDeclared,
 		assignedInFirstStep: refill(into.assignedInFirstStep, c.assignedInFirstStep),
@@ -189,7 +190,7 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 	}
 	w.Close()
 	w.ObjectIDs(c.removedBlockers)
-	w.ObjectIDs(c.removedAttacked)
+	w.ObjectIDs(c.attackingNothing)
 	w.Num(int(c.damageStep))
 	w.Flag(c.attackersDeclared)
 	w.ObjectIDs(c.assignedInFirstStep)
@@ -209,7 +210,7 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 // AwaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
 func (c *Combat) AwaitsDeclaration() bool { return len(c.declaring) > 0 }
 
-// AttackersDeclared reports whether a creature was declared as an attacker this combat (508.8).
+// AttackersDeclared reports whether a creature was declared as an attacker this combat, or put onto the battlefield attacking (508.8).
 func (c *Combat) AttackersDeclared() bool { return c.attackersDeclared }
 
 // InFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
@@ -268,8 +269,10 @@ func (c *Combat) removeBlocker(id model.ObjectID) {
 
 // removeAttacked removes the permanent from combat as an attacked planeswalker, if it is one (506.4).
 func (c *Combat) removeAttacked(id model.ObjectID) {
-	if !slices.Contains(c.removedAttacked, id) && slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Planeswalker == id }) {
-		c.removedAttacked = append(c.removedAttacked, id)
+	for _, a := range c.attacks {
+		if a.Planeswalker == id && !slices.Contains(c.attackingNothing, a.Attacker) {
+			c.attackingNothing = append(c.attackingNothing, a.Attacker)
+		}
 	}
 }
 
@@ -351,14 +354,15 @@ func (c *Combat) DeclareAttackers(g interface {
 	}
 	g.BeginSimultaneous() // the attackers are declared as one (508.1k)
 	// Each creature still controlled by the active player becomes an attacking creature (508.1k): one may have been sacrificed for mana (508.1i).
-	c.attacks = slices.DeleteFunc(slices.Clone(attacks), func(a Attack) bool { return !g.Controls(p, a.Attacker) })
+	declared := slices.DeleteFunc(slices.Clone(attacks), func(a Attack) bool { return !g.Controls(p, a.Attacker) })
+	c.attacks = append(c.attacks, declared...) // after those put onto the battlefield attacking (508.4)
 	c.attackersDeclared = len(c.attacks) > 0
 	c.declaring = nil
-	for _, a := range c.attacks {
+	for _, a := range declared {
 		c.history.declare(p, a.Attacker, a.recipient())
 	}
 	g.LayersChanged()
-	for _, a := range c.attacks {
+	for _, a := range declared {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}
 	g.EndSimultaneous()
@@ -417,7 +421,7 @@ func (c *Combat) attacked(g board, a Attack) (to choosing.Option, ok bool) {
 	switch {
 	case a.Planeswalker == 0:
 		return choosing.Option{Kind: choosing.OptionKindPlayer, Player: a.Defender}, true
-	case c.isPlaneswalkerOf(g, a.Defender, a.Planeswalker) && !slices.Contains(c.removedAttacked, a.Planeswalker):
+	case c.isPlaneswalkerOf(g, a.Defender, a.Planeswalker) && !slices.Contains(c.attackingNothing, a.Attacker):
 		return choosing.Option{Kind: choosing.OptionKindObject, Object: a.Planeswalker}, true
 	}
 	return choosing.Option{}, false
@@ -436,9 +440,9 @@ func (c *Combat) CanDeclareAsAttacker(g interface {
 }
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), not summoning sick (302.6, 702.10b)
-// and kept from attacking by no restriction in force (508.1c).
+// kept from attacking by no restriction in force (508.1c) and not attacking already (508.4).
 func (c *Combat) canAttack(g declarationChecks, in *combatRules, id model.ObjectID) bool {
-	return g.Types(id).Has(model.CardTypeCreature) && !g.Tapped(id) && !g.SummoningSick(id) && in.mayAttack(g.Object(id))
+	return g.Types(id).Has(model.CardTypeCreature) && !c.Attacking(id) && !g.Tapped(id) && !g.SummoningSick(id) && in.mayAttack(g.Object(id))
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
@@ -490,7 +494,6 @@ func (c *Combat) BlockOptions(g interface {
 // their declarations are one event (101.4, 802.4), which what triggers on blockers being declared sees whole (509.1i).
 // The event has the attacking creatures left unblocked too (509.1h), and happens as the step begins if no player has a block to declare (509.3g).
 // TODO(#166): only declarations are recorded, where an effect or a creature put onto the battlefield blocking makes the attacker a blocked creature too (509.3c-d).
-// TODO(#166): a creature put onto the battlefield attacking is an unblocked creature, and is to be one of those attacks (508.4d, 509.3g).
 func (c *Combat) recordBlocks(g events) {
 	g.BeginSimultaneous()
 	for _, b := range c.blocks {
