@@ -75,6 +75,9 @@ func All() []*model.OracleCard {
 		maraudingMako(),
 		libraryOfLeng(),
 		surlyBadgersaur(),
+		fieryTemper(),
+		arrogantWurm(),
+		restInPeace(),
 		burningInquiry(),
 		deliriumSkeins(),
 		thrillOfPossibility(),
@@ -1104,6 +1107,58 @@ func surlyBadgersaur() *model.OracleCard {
 			})).Paragraph(2),
 		},
 	}), "its third ability, by which it fights a creature: the engine has no fighting (701.14)")
+}
+
+func fieryTemper() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Fiery Temper",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+		Abilities: append([]model.Ability{
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 3, targets...) })},
+		}, model.Madness(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}}, 2)...),
+	})
+}
+
+func arrogantWurm() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Arrogant Wurm",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wurm"),
+		Power:     4,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nMadness {2}{G} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+		Abilities: model.Madness(model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 1}}}, 2),
+	})
+}
+
+func restInPeace() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Rest in Peace",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				var cards []model.ObjectID
+				for _, p := range ctx.Players() {
+					cards = append(cards, ctx.Graveyard(p, model.ObjectFilter{})...)
+				}
+				ctx.Exile(cards...)
+			})).Paragraph(1),
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text:    "If a card or token would be put into a graveyard from anywhere, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
+	})
 }
 
 func burningInquiry() *model.OracleCard {

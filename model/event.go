@@ -137,6 +137,8 @@ type Discarded struct {
 	Player PlayerID
 	Object ObjectID // the card where it went, a new object (400.7)
 	To     Zone     // the graveyard, unless a replacement effect had it put elsewhere
+	// ExiledThisWay marks the card as the one its own replacement effect exiled, which its linked ability asks (607.2b): madness's (702.35a).
+	ExiledThisWay bool
 }
 
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.

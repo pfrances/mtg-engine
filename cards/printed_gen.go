@@ -17,6 +17,7 @@ func generatedNames() []string {
 		"Archangel Avacyn",
 		"Archmage's Charm",
 		"Ardenvale Tactician",
+		"Arrogant Wurm",
 		"Assassin's Trophy",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
@@ -108,6 +109,7 @@ func generatedNames() []string {
 		"Fell Gravship",
 		"Fellwar Stone",
 		"Fencing Ace",
+		"Fiery Temper",
 		"Fire Whip",
 		"Flux Channeler",
 		"Forest",
@@ -225,6 +227,7 @@ func generatedNames() []string {
 		"Reject Imperfection",
 		"Relentless Drednok",
 		"Reliquary Tower",
+		"Rest in Peace",
 		"Rograkh, Son of Rohgahh",
 		"Rout",
 		"Royal Trooper",
@@ -382,6 +385,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying"}, true
+	case "Arrogant Wurm":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Arrogant Wurm",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wurm"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Trample\nMadness {2}{G} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)"}, true
 	case "Assassin's Trophy":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Assassin's Trophy",
@@ -1086,6 +1098,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Double strike (This creature deals both first-strike and regular combat damage.)"}, true
+	case "Fiery Temper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fiery Temper",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)"}, true
 	case "Final Iteration":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Final Iteration",
@@ -2046,6 +2064,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Reliquary Tower",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "You have no maximum hand size.\n{T}: Add {C}."}, true
+	case "Rest in Peace":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rest in Peace",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
 	case "Rograkh, Son of Rohgahh":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:           "Rograkh, Son of Rohgahh",
@@ -2810,6 +2834,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Arrogant Wurm":
+		return printed{
+			Name: "Arrogant Wurm", Layout: "normal",
+			Faces:         []string{"Arrogant Wurm"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Madness", "Trample"},
+		}, true
 	case "Assassin's Trophy":
 		return printed{
 			Name: "Assassin's Trophy", Layout: "normal",
@@ -3478,6 +3510,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Double strike"},
+		}, true
+	case "Fiery Temper":
+		return printed{
+			Name: "Fiery Temper", Layout: "normal",
+			Faces:         []string{"Fiery Temper"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Madness"},
 		}, true
 	case "Fire Whip":
 		return printed{
@@ -4335,6 +4375,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Reliquary Tower", Layout: "normal",
 			Faces: []string{"Reliquary Tower"},
+		}, true
+	case "Rest in Peace":
+		return printed{
+			Name: "Rest in Peace", Layout: "normal",
+			Faces:         []string{"Rest in Peace"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Rograkh, Son of Rohgahh":
 		return printed{

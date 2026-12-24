@@ -7,6 +7,7 @@ Arcane Signet
 Archangel Avacyn
 Archmage's Charm
 Ardenvale Tactician
+Arrogant Wurm
 Assassin's Trophy
 Atraxa, Praetors' Voice
 Aura Graft
@@ -98,6 +99,7 @@ Farseek
 Fell Gravship
 Fellwar Stone
 Fencing Ace
+Fiery Temper
 Fire Whip
 Flux Channeler
 Forest
@@ -215,6 +217,7 @@ Reconstructed Thopter
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
+Rest in Peace
 Rograkh, Son of Rohgahh
 Rout
 Royal Trooper

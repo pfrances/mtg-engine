@@ -151,6 +151,7 @@ func All() []*model.OracleCard {
 		thrillOfPossibility(), seismicAssault(), thoughtseize(),
 		megrim(), maraudingMako(), surlyBadgersaur(),
 		libraryOfLeng(),
+		fieryTemper(), arrogantWurm(), restInPeace(),
 		tetheredGriffin(),
 		veiledCrocodile(),
 		harmlessOffering(),

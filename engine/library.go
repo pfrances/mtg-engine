@@ -55,6 +55,10 @@ func (r *resolution) PutIntoHand(ids ...model.ObjectID) []model.LeftZone {
 	return r.move(ids, model.ZoneHand, r.isNotAbility)
 }
 
+func (r *resolution) PutIntoGraveyard(ids ...model.ObjectID) []model.LeftZone {
+	return r.move(ids, model.ZoneGraveyard, r.isNotAbility)
+}
+
 func (r *resolution) Scry(p model.PlayerID, n int) {
 	if r.over {
 		return

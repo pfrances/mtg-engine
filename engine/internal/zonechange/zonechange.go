@@ -565,7 +565,7 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	}
 	g.Record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
 	if m.Discard != 0 {
-		g.Record(model.Discarded{Player: g.Owner(moved), Object: moved, To: to}) // 701.9a: whatever zone it was put into
+		g.Record(model.Discarded{Player: g.Owner(moved), Object: moved, To: to, ExiledThisWay: p.ExiledThisWay}) // 701.9a: whatever zone it was put into
 	}
 	return left
 }

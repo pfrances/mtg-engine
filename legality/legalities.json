@@ -89,6 +89,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Arrogant Wurm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Assassin's Trophy": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -990,6 +1000,16 @@
 		"vintage": "legal"
 	},
 	"Fencing Ace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Fiery Temper": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -2167,6 +2187,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rest in Peace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Rograkh, Son of Rohgahh": {

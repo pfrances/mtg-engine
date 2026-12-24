@@ -133,6 +133,8 @@ type Ctx interface {
 	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
 	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
+	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
+	MayCastFor(id ObjectID, instead AlternativeCost) bool
 	// CopyCard creates a copy of the card in the zone it is in, which stays there, and returns it: "copy it" (707.12). It is a card of its own, to be cast (608.2g, [Ctx.MayCastWithoutPaying]):
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
@@ -148,6 +150,8 @@ type Ctx interface {
 	PutIntoLibrary(how LibraryPlacement, ids ...ObjectID) []LeftZone
 	// PutIntoHand puts the cards into their owners' hands (402.1); an ability isn't one that can be.
 	PutIntoHand(ids ...ObjectID) []LeftZone
+	// PutIntoGraveyard puts the cards into their owners' graveyards (404.1); an ability isn't one that can be.
+	PutIntoGraveyard(ids ...ObjectID) []LeftZone
 	// Scry has the player scry n (701.22a): look at the top n cards of their library, or all of them if there are fewer, then put any number of them on the bottom
 	// in any order and the rest on top in any order. Nothing happens for 0 (701.22b), and nothing triggers on it.
 	Scry(p PlayerID, n int)

@@ -19,10 +19,20 @@ import (
 
 // MayCastWithoutPaying has the player you choose whether to cast the card without paying its mana cost, if they can begin to (601.3, 608.2d), then cast it (608.2g).
 func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Numbers) bool {
+	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values)})
+}
+
+// MayCastFor has the player you choose whether to cast the card for the cost, if they can begin to, then cast it, as [resolution.MayCastWithoutPaying] does.
+func (r *resolution) MayCastFor(id model.ObjectID, instead model.AlternativeCost) bool {
+	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: instead})
+}
+
+// mayCast has you choose whether to cast the card as the permission of the instruction allows, from the zone it is in, if you can begin to, then cast it (608.2g).
+func (r *resolution) mayCast(id model.ObjectID, permission model.CastPermission) bool {
 	if !r.g.players.InGame(r.you) || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
 		return false
 	}
-	granted := r.freeCast(id, values)
+	granted := r.instructed(id, permission)
 	begun, err := r.g.casting.CanBegin((*castingPort)(r.g), r.you, id, granted)
 	if err != nil || !r.May(r.you, model.Purpose{Action: model.ActionCast}) {
 		return false
@@ -31,14 +41,13 @@ func (r *resolution) MayCastWithoutPaying(id model.ObjectID, values model.Number
 	return ok && r.g.casting.Cast((*castingPort)(r.g), r.you, id, granted, proposal, announced) == nil
 }
 
-// freeCast returns the permission the instruction gives to cast the card from where it is without paying its mana cost, for the resulting spells whose mana value is among the values.
-func (r *resolution) freeCast(id model.ObjectID, values model.Numbers) *rules.Rule[model.CastPermission] {
+// instructed returns the permission the instruction gives to cast the card from where it is.
+func (r *resolution) instructed(id model.ObjectID, permission model.CastPermission) *rules.Rule[model.CastPermission] {
+	permission.From = r.g.objects.Object(id).Zone
 	return &rules.Rule[model.CastPermission]{
 		Ref:  rules.Ref{Origin: rules.OriginInstruction, Source: r.object},
 		View: r.g.view(r.source, r.you),
-		Mod: model.CastPermission{
-			From: r.g.objects.Object(id).Zone, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost(), ManaValue: model.Always(values),
-		},
+		Mod:  permission,
 	}
 }
 

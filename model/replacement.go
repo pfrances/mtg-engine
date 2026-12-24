@@ -94,6 +94,8 @@ type ProposedZoneChange struct {
 	AsCopy *EntersAsCopy
 	// Discard is what has its owner discard it, if moving it from their hand is a discard (701.9a); 0 otherwise.
 	Discard DiscardCause
+	// ExiledThisWay marks a discard that the card's own replacement effect has exile it, for its linked ability (607.2b): madness's (702.35a).
+	ExiledThisWay bool
 }
 
 // Affected returns the object that would move (616.1).
