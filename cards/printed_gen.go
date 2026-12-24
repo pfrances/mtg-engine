@@ -52,6 +52,7 @@ func generatedNames() []string {
 		"Champion of Lambholt",
 		"Champion of the Perished",
 		"Charix, the Raging Isle",
+		"Choked Estuary",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
 		"Chronostutter",
@@ -114,9 +115,13 @@ func generatedNames() []string {
 		"Fiery Temper",
 		"Fire Whip",
 		"Flux Channeler",
+		"Foreboding Ruins",
 		"Forest",
+		"Fortified Village",
 		"Frost Breath",
 		"Frost Titan",
+		"Frostboil Snarl",
+		"Furycalm Snarl",
 		"Fynn, the Fangbearer",
 		"Gaddock Teeg",
 		"Galactic Wayfarer",
@@ -223,6 +228,7 @@ func generatedNames() []string {
 		"Platinum Emperion",
 		"Ponder",
 		"Porcelain Legionnaire",
+		"Port Town",
 		"Praetor's Counsel",
 		"Preordain",
 		"Propaganda",
@@ -248,6 +254,7 @@ func generatedNames() []string {
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
+		"Shineshadow Snarl",
 		"Sidequest: Catch a Fish",
 		"Silence",
 		"Silhana Ledgewalker",
@@ -309,6 +316,7 @@ func generatedNames() []string {
 		"Veiled Crocodile",
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
+		"Vineglimmer Snarl",
 		"Void Winnower",
 		"Voidwing Hybrid",
 		"Vorinclex, Monstrous Raider",
@@ -682,6 +690,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Leviathan", "Crab"),
 			Toughness:  17,
 		}, Oracle: "Spells your opponents cast that target Charix cost {2} more to cast.\n{3}: Charix gets +X/-X until end of turn, where X is the number of Islands you control."}, true
+	case "Choked Estuary":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Choked Estuary",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {B}."}, true
 	case "Chromatic Lantern":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Chromatic Lantern",
@@ -1145,6 +1158,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Whenever you cast a noncreature spell, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Foreboding Ruins":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Foreboding Ruins",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Swamp or Mountain card from your hand. If you don't, this land enters tapped.\n{T}: Add {B} or {R}."}, true
 	case "Forest":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Forest",
@@ -1152,6 +1170,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Forest"),
 		}, Oracle: "({T}: Add {G}.)"}, true
+	case "Fortified Village":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Fortified Village",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Forest or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {G} or {W}."}, true
 	case "Frost Breath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Frost Breath",
@@ -1167,6 +1190,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Whenever this creature becomes the target of a spell or ability an opponent controls, counter that spell or ability unless its controller pays {2}.\nWhenever this creature enters or attacks, tap target permanent. It doesn't untap during its controller's next untap step."}, true
+	case "Frostboil Snarl":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Frostboil Snarl",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal an Island or Mountain card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {R}."}, true
+	case "Furycalm Snarl":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Furycalm Snarl",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Mountain or Plains card from your hand. If you don't, this land enters tapped.\n{T}: Add {R} or {W}."}, true
 	case "Fynn, the Fangbearer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fynn, the Fangbearer",
@@ -2031,6 +2064,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "({W/P} can be paid with either {W} or 2 life.)\nFirst strike"}, true
+	case "Port Town":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Port Town",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {U}."}, true
 	case "Praetor's Counsel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Praetor's Counsel",
@@ -2221,6 +2259,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  5,
 		}, Oracle: "Flying, vigilance\nWhen Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost. (A copy of a permanent spell becomes a token.)"}, true
+	case "Shineshadow Snarl":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Shineshadow Snarl",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}."}, true
 	case "Sidequest: Catch a Fish":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sidequest: Catch a Fish",
@@ -2712,6 +2755,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Whenever one or more other creatures you control die, put a +1/+1 counter on this creature."}, true
+	case "Vineglimmer Snarl":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Vineglimmer Snarl",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "As this land enters, you may reveal a Forest or Island card from your hand. If you don't, this land enters tapped.\n{T}: Add {G} or {U}."}, true
 	case "Void Winnower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Void Winnower",
@@ -3130,6 +3178,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Charix, the Raging Isle"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Choked Estuary":
+		return printed{
+			Name: "Choked Estuary", Layout: "normal",
+			Faces:         []string{"Choked Estuary"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 		}, true
 	case "Chromatic Lantern":
 		return printed{
@@ -3586,11 +3640,23 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
 		}, true
+	case "Foreboding Ruins":
+		return printed{
+			Name: "Foreboding Ruins", Layout: "normal",
+			Faces:         []string{"Foreboding Ruins"},
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
 	case "Forest":
 		return printed{
 			Name: "Forest", Layout: "normal",
 			Faces:         []string{"Forest"},
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Fortified Village":
+		return printed{
+			Name: "Fortified Village", Layout: "normal",
+			Faces:         []string{"Fortified Village"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
 	case "Frost Breath":
 		return printed{
@@ -3605,6 +3671,18 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Frost Titan"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Frostboil Snarl":
+		return printed{
+			Name: "Frostboil Snarl", Layout: "normal",
+			Faces:         []string{"Frostboil Snarl"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
+	case "Furycalm Snarl":
+		return printed{
+			Name: "Furycalm Snarl", Layout: "normal",
+			Faces:         []string{"Furycalm Snarl"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Fynn, the Fangbearer":
 		return printed{
@@ -4384,6 +4462,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
 		}, true
+	case "Port Town":
+		return printed{
+			Name: "Port Town", Layout: "normal",
+			Faces:         []string{"Port Town"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Praetor's Counsel":
 		return printed{
 			Name: "Praetor's Counsel", Layout: "normal",
@@ -4563,6 +4647,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Shineshadow Snarl":
+		return printed{
+			Name: "Shineshadow Snarl", Layout: "normal",
+			Faces:         []string{"Shineshadow Snarl"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
 	case "Sidequest: Catch a Fish":
 		return printed{
@@ -5012,6 +5102,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Vengeful Townsfolk"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Vineglimmer Snarl":
+		return printed{
+			Name: "Vineglimmer Snarl", Layout: "normal",
+			Faces:         []string{"Vineglimmer Snarl"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
 	case "Void Winnower":
 		return printed{

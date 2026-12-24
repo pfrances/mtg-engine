@@ -42,6 +42,8 @@ type Replacing interface {
 	// The filter is read for the player who chooses, its "you": "a creature you control" is one of theirs, whoever controls the effect.
 	// They are those on the battlefield before the event: a choice made as a permanent enters is made before it enters (614.12a), so not among those entering with it.
 	MayChoosePermanent(p PlayerID, purpose Purpose, f ObjectFilter) (chosen ObjectID, ok bool)
+	// MayReveal has the player reveal a card of their hand that matches, if they choose to (701.20a), and reports whether they do; they are asked nothing if none matches.
+	MayReveal(p PlayerID, f ObjectFilter) bool
 }
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
@@ -305,6 +307,22 @@ func EntersTappedUnlessYouPayLife(text string, n int) Static {
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if !r.MayPayLife(m.Controller, n) {
+				m.Tapped = true
+			}
+			return m
+		},
+	})
+}
+
+// EntersTappedUnlessYouReveal returns "As [this permanent] enters, you may reveal a [card] from your hand. If you don't, it enters tapped" (614.1c), a card's own ability,
+// with its text: the player it would enter under the control of chooses as it enters whether to reveal one of the cards, before it enters (614.12a).
+// It applies to one entering tapped anyway too, as [EntersTappedUnlessYouPayLife] does: the player may still reveal.
+func EntersTappedUnlessYouReveal(text string, cards ObjectFilter) Static {
+	return itsOwn(0, Replacement[ProposedZoneChange]{
+		Text:    text,
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
+		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
+			if !r.MayReveal(m.Controller, cards) {
 				m.Tapped = true
 			}
 			return m

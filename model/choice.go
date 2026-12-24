@@ -113,4 +113,6 @@ const (
 	ActionDivide
 	// ActionPutDiscardOnTop is whether a player puts a card they discard on top of their library instead of into their graveyard, as a replacement effect lets them (614.1a).
 	ActionPutDiscardOnTop
+	// ActionReveal is revealing a card (701.20a): a choice of none reveals nothing.
+	ActionReveal
 )

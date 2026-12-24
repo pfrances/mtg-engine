@@ -109,6 +109,7 @@ func All() []*model.OracleCard {
 		fireWhip(),
 		vorinclexMonstrousRaider(),
 		infinityFormula(),
+		portTown(),
 	}
 }
 
@@ -1718,6 +1719,20 @@ func steadyProgress() *model.OracleCard {
 				ctx.Proliferate()
 				ctx.Draw(1, ctx.You())
 			})},
+		},
+	})
+}
+
+func portTown() *model.OracleCard {
+	const entersTapped = "As this land enters, you may reveal a Plains or Island card from your hand. If you don't, this land enters tapped."
+	return model.Permanent(model.CopiableValues{
+		Name:   "Port Town",
+		Types:  model.NewTypeSet(model.CardTypeLand),
+		Oracle: entersTapped + "\n{T}: Add {W} or {U}.",
+		Abilities: []model.Ability{
+			model.EntersTappedUnlessYouReveal(entersTapped, model.ObjectFilter{Subtypes: model.ListOf("Plains", "Island")}),
+			model.AddsMana(model.Mana{model.ColorWhite: 1}),
+			model.AddsMana(model.Mana{model.ColorBlue: 1}),
 		},
 	})
 }

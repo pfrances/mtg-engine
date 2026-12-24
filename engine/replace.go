@@ -35,3 +35,11 @@ func (a *applying) MayChoosePermanent(p model.PlayerID, purpose model.Purpose, f
 	o, ok := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.ObjectOptions(among), Most: 1}))
 	return o.Object, ok
 }
+
+// MayReveal shows nothing: the engine has no hidden information, so the choice is all there is to revealing, and the card stays where it is (701.20b).
+// TODO(#113): show the card revealed, once a player sees only what they may.
+func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {
+	options := choosing.ObjectOptions(a.Hand(p, f))
+	_, revealed := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
+	return revealed
+}
