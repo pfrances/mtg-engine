@@ -13,6 +13,7 @@ func generatedNames() []string {
 		"Aggravated Assault",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
+		"Ambulatory Reactor",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -299,6 +300,7 @@ func generatedNames() []string {
 		"Preordain",
 		"Propaganda",
 		"Qo'noS Quartermaster",
+		"Queen's Diamond",
 		"Radiant Summit",
 		"Rain-Slicked Copse",
 		"Raised by Giants",
@@ -488,6 +490,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Vigilance\nParley — At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on Ambassador K'Ehleyr."}, true
+	case "Ambulatory Reactor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ambulatory Reactor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     2,
+			Toughness: 5,
+		}, Oracle: "Artifact creatures you control have \"{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.\""}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -2701,6 +2712,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Menace\nWhenever this creature attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end."}, true
+	case "Queen's Diamond":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Queen's Diamond",
+			ManaCost:   model.ManaCost{Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "{T}: Choose a color. Add one mana of that color for each charge counter on Queen's Diamond. Spend this mana only to cast your commander.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying, vigilance, haste"}, true
 	case "Radiant Summit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Radiant Summit",
@@ -3819,6 +3838,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Vigilance", "Parley"},
+		}, true
+	case "Ambulatory Reactor":
+		return printed{
+			Name: "Ambulatory Reactor", Layout: "normal",
+			Faces:         []string{"Ambulatory Reactor"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Ancient Tomb":
 		return printed{
@@ -5888,6 +5914,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Menace"},
+		}, true
+	case "Queen's Diamond":
+		return printed{
+			Name: "Queen's Diamond", Layout: "normal",
+			Faces:     []string{"Queen's Diamond"},
+			ManaValue: 4,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 5, Toughness: 5},
 		}, true
 	case "Radiant Summit":
 		return printed{

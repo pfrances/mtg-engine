@@ -426,9 +426,9 @@ func TestCostHasXReportsAnXInTheManaOrTheLife(t *testing.T) {
 		cost engine.Cost
 		want bool
 	}{
-		{name: "Drana's ability", cost: mustActionOn(t, g, 0, engine.ActionKindActivate, drana).Cost, want: true},
-		{name: "Toxic Deluge", cost: mustActionOn(t, g, 0, engine.ActionKindCast, hand[0]).Cost, want: true},
-		{name: "Grizzly Bears", cost: mustActionOn(t, g, 0, engine.ActionKindCast, hand[1]).Cost, want: false},
+		{name: "Drana's ability", cost: mustActionOn(t, g, engine.ActionKindActivate, drana).Cost, want: true},
+		{name: "Toxic Deluge", cost: mustActionOn(t, g, engine.ActionKindCast, hand[0]).Cost, want: true},
+		{name: "Grizzly Bears", cost: mustActionOn(t, g, engine.ActionKindCast, hand[1]).Cost, want: false},
 	}
 	for _, tc := range tests {
 		if got := tc.cost.HasX(); got != tc.want {
@@ -437,16 +437,16 @@ func TestCostHasXReportsAnXInTheManaOrTheLife(t *testing.T) {
 	}
 }
 
-// mustActionOn returns the first action of the kind player p can take on the object, and fails the test if there is none.
-func mustActionOn(t *testing.T, g *engine.Game, p model.PlayerID, kind engine.ActionKind, id model.ObjectID) engine.Action {
+// mustActionOn returns the first action of the kind player 0 can take on the object, and fails the test if there is none.
+func mustActionOn(t *testing.T, g *engine.Game, kind engine.ActionKind, id model.ObjectID) engine.Action {
 	t.Helper()
 
-	for _, a := range g.Actions(p) {
+	for _, a := range g.Actions(0) {
 		if a.Kind == kind && a.Object == id {
 			return a
 		}
 	}
-	t.Fatalf("Actions(%d) has no action of kind %v on %s, want one", p, kind, g.Name(id))
+	t.Fatalf("Actions(0) has no action of kind %v on %s, want one", kind, g.Name(id))
 	return engine.Action{}
 }
 

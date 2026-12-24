@@ -14,16 +14,23 @@ import (
 // payingPort is the game as its costs and mana abilities ask it.
 type payingPort Game
 
-func (g *payingPort) InGame(p model.PlayerID) bool                   { return g.players.InGame(p) }
-func (g *payingPort) Pool(p model.PlayerID) model.Mana               { return g.players.Pool(p) }
-func (g *payingPort) CanPay(p model.PlayerID, c model.ManaCost) bool { return g.players.CanPay(p, c) }
+func (g *payingPort) InGame(p model.PlayerID) bool     { return g.players.InGame(p) }
+func (g *payingPort) Pool(p model.PlayerID) model.Mana { return g.players.Pool(p) }
+func (g *payingPort) Allows(p model.PlayerID, terms model.ManaTerms, use model.ManaUse) bool {
+	return terms.Allows((*Game)(g).view(0, p), use)
+}
+func (g *payingPort) SpendablePool(p model.PlayerID, use model.ManaUse) model.Mana {
+	return g.players.SpendablePool(p, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
+}
 func (g *payingPort) PayableLife(p model.PlayerID) int {
 	return g.players.PayableLife((*playersPort)(g), p)
 }
-func (g *payingPort) AddMana(p model.PlayerID, m model.Mana) {
-	g.players.AddMana(p, m, model.ManaTerms{})
+func (g *payingPort) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
+	g.players.AddMana(p, m, terms)
 }
-func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana)   { g.players.SpendMana(p, m) }
+func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse) {
+	g.players.SpendMana(p, m, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
+}
 func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.players.SavePool(p) }
 func (g *payingPort) LoseLife(p model.PlayerID, n int)           { g.players.LoseLife((*playersPort)(g), p, n) }
 func (g *payingPort) Battlefield() []model.ObjectID              { return g.objects.Battlefield() }

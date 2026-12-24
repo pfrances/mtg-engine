@@ -87,7 +87,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 				continue
 			}
 			cost := activations.Cost(port, id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.Payable(cost), 0)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.Payable(cost, id), 0)})
 		}
 	}
 	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {

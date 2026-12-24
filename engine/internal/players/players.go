@@ -187,14 +187,15 @@ func (ps Players) AddMana(p model.PlayerID, mana model.Mana, terms model.ManaTer
 	ps[p].pool.add(mana, terms)
 }
 
-// CanPay reports whether the mana in the player's mana pool pays the cost (118.3a).
-func (ps Players) CanPay(p model.PlayerID, cost model.ManaCost) bool {
-	mana := ps[p].pool.total()
-	return mana.CanPay(cost)
+// SpendablePool returns the mana in the player's mana pool that they may spend on a cost: spends says whether mana with those terms may be (106.6).
+func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) bool) model.Mana {
+	return ps[p].pool.spendable(spends)
 }
 
-// SpendMana takes the mana, which the player's mana pool holds, out of it (118.3a).
-func (ps Players) SpendMana(p model.PlayerID, mana model.Mana) { ps[p].pool.spend(mana) }
+// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a); spends is [Players.SpendablePool]'s.
+func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spends func(model.ManaTerms) bool) {
+	ps[p].pool.spend(mana, spends)
+}
 
 // SavePool returns what returns the player's mana pool to what it is now, as the undoing of an illegal cast or activation does (734.1).
 func (ps Players) SavePool(p model.PlayerID) (restore func()) {

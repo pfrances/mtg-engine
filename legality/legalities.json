@@ -49,6 +49,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ambulatory Reactor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ancient Tomb": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2900,6 +2910,16 @@
 		"vintage": "legal"
 	},
 	"Qo'noS Quartermaster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Queen's Diamond": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

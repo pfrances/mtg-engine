@@ -101,9 +101,11 @@ func (r *RuleSet) about(g lazyReading, source model.ObjectID) *rules.LazyObject 
 	return &r.asked
 }
 
-// Payable returns the cost of an activation as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
+// Payable returns the cost of an activation of an ability of the source as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
 // engine.Game.Actions, [Options] and [Activate] all read it, so an activation listed as payable is one the player can pay.
-func (r *RuleSet) Payable(c cardtext.Cost) payment.Payment { return payment.Of(c, r.spend) }
+func (r *RuleSet) Payable(c cardtext.Cost, source model.ObjectID) payment.Payment {
+	return payment.Of(c, r.spend).For(model.ManaUse{Source: source}) // 106.6
+}
 
 // Allowance returns whether player p may activate an ability of an object now, as [RuleSet.Allows] says, for a caller that has no walk of the rules in force
 // of its own: it makes the one, and each question reads the rules it collected (602.5, 605.3).

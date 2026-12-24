@@ -83,24 +83,28 @@ type manaSource struct {
 }
 
 // manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, the mana it adds (605.3b),
-// and whether its cost sacrifices its permanent.
+// whether its cost sacrifices its permanent, and the terms its mana carries, nil for none (106.6).
 type manaOption struct {
 	ability   int
 	color     model.Color
 	mana      model.Mana
 	sacrifice bool
+	terms     *model.ManaTerms
 }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, or sacrificing its permanent, such as a Treasure's.
 // With priority the game never activates one, and for a payment asked while no player has priority it does (see [manaSources]).
 func irreversible(a *cardtext.ManaDef) bool { return a.Damage > 0 || a.Cost.SacrificeSelf }
 
-// usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not the permanents that paying it taps, whose ability it is
-// or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices a permanent the cost sacrifices, a Treasure's, as none
-// would be left to sacrifice. It is the only place that excludes them.
-func usableSources(sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
+// usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not mana the player may not spend on it (106.6),
+// not the permanents that paying it taps, whose ability it is or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices
+// a permanent the cost sacrifices, a Treasure's, as none would be left to sacrifice. It is the only place that excludes them.
+func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
 	tapped, sacrificed := pay.Tapped(id), pay.Sacrificed(id)
-	if len(tapped) == 0 && len(sacrificed) == 0 {
+	restricted := func(s manaSource) bool {
+		return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.terms != nil })
+	}
+	if len(tapped) == 0 && len(sacrificed) == 0 && !slices.ContainsFunc(sources, restricted) {
 		return sources
 	}
 	usable := make([]manaSource, 0, len(sources))
@@ -108,14 +112,12 @@ func usableSources(sources []manaSource, id model.ObjectID, pay payment.Payment)
 		if slices.Contains(tapped, s.id) {
 			continue
 		}
-		if slices.Contains(sacrificed, s.id) {
-			var kept []manaOption // a new list: the source's is the caller's
-			for _, o := range s.options {
-				if !o.sacrifice {
-					kept = append(kept, o)
-				}
-			}
-			s.options = kept
+		leaves := slices.Contains(sacrificed, s.id)
+		refused := func(o manaOption) bool {
+			return leaves && o.sacrifice || o.terms != nil && !g.Allows(p, *o.terms, pay.Use())
+		}
+		if slices.ContainsFunc(s.options, refused) {
+			s.options = slices.DeleteFunc(slices.Clone(s.options), refused) // a new list: the source's is the caller's
 		}
 		if len(s.options) > 0 {
 			usable = append(usable, s)

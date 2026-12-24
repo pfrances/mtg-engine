@@ -22,6 +22,8 @@ type Payment struct {
 	lifeSymbols int
 	// spend is how its controller may spend mana to pay it (609.4b).
 	spend model.SpendAsThough
+	// use is what the cost is of, which tells what mana may be spent on it (106.6).
+	use model.ManaUse
 }
 
 // PhyrexianLife is the life that pays a Phyrexian mana symbol instead of mana (107.4f).
@@ -79,6 +81,15 @@ func (pay Payment) PayingWithLife(color model.Color) Payment {
 	pay.lifeSymbols++
 	return pay
 }
+
+// For returns the payment of the cost of the use, which restrictions on spending mana read (106.6).
+func (pay Payment) For(use model.ManaUse) Payment {
+	pay.use = use
+	return pay
+}
+
+// Use returns what the cost is of.
+func (pay Payment) Use() model.ManaUse { return pay.use }
 
 // Naming returns the payment with what its controller names for the cost (601.2b, 602.2b), which the paying of costs checks.
 func (pay Payment) Naming(named []model.ObjectID) Payment {

@@ -34,19 +34,39 @@ func (mp *pool) add(mana model.Mana, terms model.ManaTerms) {
 	mp.termed = append(mp.termed, termedMana{mana: mana, terms: terms})
 }
 
-// spend takes the mana, which the pool holds, out of it: of each type, the mana with no terms before that which the player keeps until the turn ends.
-func (mp *pool) spend(mana model.Mana) {
+// spendable returns the mana in the pool that may be spent: that with no terms, and that with terms spends accepts.
+func (mp *pool) spendable(spends func(model.ManaTerms) bool) model.Mana {
+	mana := mp.plain
+	for _, t := range mp.termed {
+		if spends(t.terms) {
+			mana.Add(t.mana)
+		}
+	}
+	return mana
+}
+
+// spend takes the mana, which the pool holds as spendable, out of it: of each type, the restricted mana first, as fewer costs take it,
+// then the mana with no terms, and last that which the player keeps until the turn ends.
+func (mp *pool) spend(mana model.Mana, spends func(model.ManaTerms) bool) {
 	for color, n := range mana {
+		n = mp.takeTermed(color, n, func(t model.ManaTerms) bool { return t.Only != nil && spends(t) })
 		plain := min(n, mp.plain[color])
 		mp.plain[color] -= plain
-		n -= plain
-		for i := range mp.termed {
+		mp.takeTermed(color, n-plain, func(t model.ManaTerms) bool { return t.Only == nil })
+	}
+	mp.termed = slices.DeleteFunc(mp.termed, func(t termedMana) bool { return t.mana == model.Mana{} })
+}
+
+// takeTermed takes up to n mana of the color out of the mana with terms that from accepts, and returns how much of n is left to take.
+func (mp *pool) takeTermed(color, n int, from func(model.ManaTerms) bool) int {
+	for i := range mp.termed {
+		if from(mp.termed[i].terms) {
 			taken := min(n, mp.termed[i].mana[color])
 			mp.termed[i].mana[color] -= taken
 			n -= taken
 		}
 	}
-	mp.termed = slices.DeleteFunc(mp.termed, func(t termedMana) bool { return t.mana == model.Mana{} })
+	return n
 }
 
 // empty empties the pool of the unspent mana as a step ends (500.5), but for what is kept until the turn ends, unless its effects end with the step (514.2).

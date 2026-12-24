@@ -69,7 +69,7 @@ type counterReading interface {
 
 // playerFunds is what reading a player's mana pool and payable life asks (118.3, 119.4, 119.8).
 type playerFunds interface {
-	Pool(p model.PlayerID) model.Mana
+	spendableReading
 	PayableLife(p model.PlayerID) int
 }
 
@@ -175,8 +175,8 @@ type declarationPayment interface {
 
 // manaPayment is what paying a mana cost from a player's mana pool asks (118.3a).
 type manaPayment interface {
-	Pool(p model.PlayerID) model.Mana
-	SpendMana(p model.PlayerID, m model.Mana)
+	spendableReading
+	SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse)
 	costChoosing
 }
 
@@ -188,6 +188,7 @@ type checking interface {
 	counterChecking
 	counterReading
 	countersAmongListing
+	spendRestricting
 }
 
 // costPaying is what paying a cost asks (601.2h).
@@ -272,7 +273,7 @@ func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID,
 // canPayNaming returns why player p couldn't pay the cost naming these for it, if they couldn't, as [canAfford] counts their mana.
 func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, named ...model.ObjectID) error {
 	pay = pay.Naming(named)
-	return checkCost(g, p, id, pay, x, usableSources(sources, id, pay))
+	return checkCost(g, p, id, pay, x, usableSources(g, p, sources, id, pay))
 }
 
 // Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
@@ -325,7 +326,7 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
-	pool := g.Pool(p)
+	pool := g.SpendablePool(p, pay.Use())
 	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
@@ -355,7 +356,7 @@ func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 	if len(sources) == 0 || toName(pay.Cost()) == 0 {
 		return nil
 	}
-	pool, life := g.Pool(p), g.PayableLife(p)
+	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
 	limit := namedLimit(g, p, id, pay)
 	kept := limit.stays == nil || canPayAnyWay(pool, pay, x, life, sources, limit)
 	if g.RecomputesTapping() && kept != canPayAnyWay(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {
@@ -513,7 +514,7 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 // The object is what it is the cost of: the object whose activated ability it is, or the spell.
 func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
-	payMana(g, p, id, cost.Mana.WithX(x))
+	payMana(g, p, id, cost.Mana.WithX(x), pay.Use())
 	for _, tapped := range pay.Tapped(id) {
 		g.SetTapped(tapped, true) // 107.5, 118.3
 	}
@@ -533,14 +534,14 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 }
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
-// The object is what it is the cost of.
-func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost) {
-	g.SpendMana(p, cost.Symbols)
+// The object is what it is the cost of, and the use says what mana may be spent on it (106.6).
+func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost, use model.ManaUse) {
+	g.SpendMana(p, cost.Symbols, use)
 	if cost.Generic == 0 {
 		return
 	}
 	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
-	pool := g.Pool(p)
+	pool := g.SpendablePool(p, use)
 	for _, color := range [...]model.Color{model.ColorColorless, model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
 		c.Options = append(c.Options, slices.Repeat([]choosing.Option{{Kind: choosing.OptionKindMana, Color: color}}, pool[color])...)
 	}
@@ -548,7 +549,7 @@ func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.Mana
 	for _, o := range g.Choose(c) {
 		generic[o.Color]++
 	}
-	g.SpendMana(p, generic)
+	g.SpendMana(p, generic, use)
 }
 
 // MayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):
@@ -574,7 +575,7 @@ func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, abou
 		return false
 	}
 	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
-	if checkCost(g, p, about, pay, 0, manaSources(g, p)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
+	if checkCost(g, p, about, pay, 0, usableSources(g, p, manaSources(g, p), about, pay)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}
 	pay, _, err := readyPayment(g, p, about, pay, 0)
@@ -591,7 +592,7 @@ func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, abou
 // They are asked for no choice if their pool and the mana abilities they can activate don't pay it.
 func PayDeclaration(g declarationPayment, p model.PlayerID, cost model.ManaCost) error {
 	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
-	if err := checkCost(g, p, 0, pay, 0, manaSources(g, p)); err != nil {
+	if err := checkCost(g, p, 0, pay, 0, usableSources(g, p, manaSources(g, p), 0, pay)); err != nil {
 		return err
 	}
 	pay, undo, err := readyPayment(g, p, 0, pay, 0)

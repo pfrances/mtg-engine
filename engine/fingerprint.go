@@ -48,7 +48,7 @@ type writer struct {
 // A definition, a value made from a card's data or by its code that nothing changes once made, a face, an ability, a triggering, is written as its data,
 // with the numbers of modes and targets as the object it is of sees them; it leaves out:
 //   - code: what an effect does, a trigger condition, an "if" clause, a replacement effect, a filter's condition and which spells or lands a rule is about,
-//     a cost worked out, a power and toughness that isn't fixed;
+//     what mana may be spent on, a cost worked out, a power and toughness that isn't fixed;
 //   - what follows from the rest: the abilities a face compiles to, the ability an object on the stack is, the sample a triggering is checked against,
 //     the paragraph a triggered ability's text is, why a definition isn't one;
 //   - costs and casting: an ability's cost, a card's forms, its alternative costs' costs, additional and optional costs, cast rules, self grants and partner abilities;

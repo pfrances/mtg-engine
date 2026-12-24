@@ -42,18 +42,6 @@ func (mp *Mana) Add(mana Mana) {
 	}
 }
 
-// CanPay reports whether the pool holds the mana to pay the cost in full (118.3). It doesn't count Phyrexian or hybrid symbols, whose payment is announced first (601.2b).
-func (mp *Mana) CanPay(c ManaCost) bool {
-	left := 0
-	for color, n := range c.Symbols {
-		if mp[color] < n {
-			return false
-		}
-		left += mp[color] - n
-	}
-	return left >= c.Generic
-}
-
 // ManaCost is what a player must spend from their mana pool to cast a card (202.1a).
 type ManaCost struct {
 	Symbols Mana // the colored and colorless mana symbols, which only mana of that type pays (107.4a, 107.4c)
@@ -156,6 +144,8 @@ type ManaAbility struct {
 	// Amount returns how many times it adds what its kind says, as it resolves (608.2h): "for each charge counter on [this permanent]", or "X mana of any one color".
 	// Nil is once, and 0 or less adds nothing (107.1b).
 	Amount func(View) int
+	// Terms are what the mana it adds carries besides its type, such as a restriction on spending it (106.6).
+	Terms ManaTerms
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.

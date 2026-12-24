@@ -25,6 +25,8 @@ type ManaDef struct {
 	Damage int
 	// Amount is how many times it adds that mana ([model.ManaAbility.Amount]); nil for once.
 	Amount func(model.View) int
+	// Terms are what the mana it adds carries besides its type ([model.ManaAbility.Terms], 106.6).
+	Terms model.ManaTerms
 }
 
 // ActivatedDef is an activated ability that isn't a mana ability (602.1).
@@ -130,7 +132,7 @@ type Ability struct {
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
-		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage, Amount: a.Amount}
+		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage, Amount: a.Amount, Terms: a.Terms}
 	case model.ActivatedAbility:
 		return &ActivatedDef{Cost: costOf(a.Cost), Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
