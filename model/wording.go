@@ -422,6 +422,18 @@ func GainsLife(who Players) TriggerCondition[GainedLife] {
 	return c
 }
 
+// Sacrifices is "[players] sacrifice [permanents]" (701.21a), which looks back at them as they were on the battlefield (603.10a):
+// it triggers once for each permanent, or once for those sacrificed at once when the parts say "one or more" (603.2c).
+func Sacrifices(who Players, o Objects) TriggerCondition[List[Sacrificed]] {
+	return occurrences(func(v View, e Sacrificed) (k key, _ Sacrificed, ok bool) {
+		if k[0], ok = who.player(v, e.Player); !ok {
+			return k, e, false
+		}
+		k[1], ok = o.object(v, e.Object)
+		return k, e, ok
+	}, who, o)
+}
+
 // Discards is "[players] discard [cards]" (701.9a): "whenever an opponent discards a card" is Discards(AnOpponent(), A(ObjectFilter{})),
 // and "whenever you discard one or more cards" Discards(You(), OneOrMore(ObjectFilter{})), which triggers once for the cards discarded at once (603.2c).
 // A card discarded into a hidden zone has no characteristics to be told by (701.9c): only a wording that asks nothing of the cards triggers on it.

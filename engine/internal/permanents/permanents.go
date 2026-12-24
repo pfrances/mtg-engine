@@ -189,7 +189,7 @@ func (pm *Permanents) Destroy(g destroying, ids ...model.ObjectID) []model.LeftZ
 // State-based actions list them among the other moves of their one event (704.3, 704.5s).
 func (*Permanents) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
 	for _, id := range ids {
-		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Sacrifice: true})
 	}
 	return ms
 }

@@ -252,5 +252,6 @@ func All() []*model.OracleCard {
 		ezriDaxNewlyJoined(),
 		echoOfEons(), faithfulMending(), riteOfOblivion(), temporalTribulation(),
 		christineChapelCombatMedic(),
+		tirelessTracker(),
 	}
 }

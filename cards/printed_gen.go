@@ -477,6 +477,7 @@ func generatedNames() []string {
 		"Thrummingbird",
 		"Time Warp",
 		"Timeline Culler",
+		"Tireless Tracker",
 		"Tobias Andrion",
 		"Tom Paris, Risk-Taker",
 		"Toxic Deluge",
@@ -4097,6 +4098,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Haste\nYou may cast this card from your graveyard using its warp ability.\nWarp—{B}, Pay 2 life. (You may cast this card from your hand or graveyard for its warp cost. If you do, exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"}, true
+	case "Tireless Tracker":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Tireless Tracker",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Scout"),
+			Power:     3,
+			Toughness: 2,
+		}, Oracle: "Landfall — Whenever a land you control enters, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nWhenever you sacrifice a Clue, put a +1/+1 counter on this creature."}, true
 	case "Tobias Andrion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Tobias Andrion",
@@ -7908,6 +7918,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Haste", "Warp"},
+		}, true
+	case "Tireless Tracker":
+		return printed{
+			Name: "Tireless Tracker", Layout: "normal",
+			Faces:         []string{"Tireless Tracker"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Investigate", "Landfall"},
 		}, true
 	case "Tobias Andrion":
 		return printed{

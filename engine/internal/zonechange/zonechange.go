@@ -550,6 +550,10 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	if to == model.ZoneBattlefield && g.IsCopy(id) {
 		g.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}
+	var sacrificer model.PlayerID
+	if m.Sacrifice {
+		sacrificer = g.Controller(id) // read before it leaves
+	}
 	takeOut(g, id)
 	o := objects.Spec{ObjectState: m.Enters, Cast: m.Cast, Card: g.CardOf(id), EnteredTurn: g.Number()}
 	o.Died = seen == model.ZoneBattlefield && to == model.ZoneGraveyard
@@ -568,6 +572,9 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 		g.Record(left) // a token being created leaves nothing
 	}
 	g.Record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
+	if m.Sacrifice {
+		g.Record(model.Sacrificed{Player: sacrificer, Object: id}) // 701.21a: whatever zone it was put into
+	}
 	if m.Discard != 0 {
 		g.Record(model.Discarded{Player: g.Owner(moved), Object: moved, To: to, ExiledThisWay: p.ExiledThisWay}) // 701.9a: whatever zone it was put into
 	}

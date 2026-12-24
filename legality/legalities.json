@@ -4689,6 +4689,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Tireless Tracker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Tobias Andrion": {
 		"commander": "legal",
 		"legacy": "legal",

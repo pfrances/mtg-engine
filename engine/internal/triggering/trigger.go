@@ -156,11 +156,14 @@ func (s possibleSource) controller(g sourceReading) model.PlayerID {
 }
 
 // looksBack reports whether the abilities that trigger on the event of a batch look back in time (603.10): an object leaving a zone it is looked back on from
-// ([leftLooksBack]). A player losing the game is looked back on too (603.10f),
+// ([leftLooksBack]), or a permanent sacrificed. A player losing the game is looked back on too (603.10f),
 // but is recorded in no batch of the game's events: it is checked before they leave (leaving.LookBack).
 func looksBack(e model.Event) bool {
-	left, ok := e.(model.LeftZone)
-	return ok && leftLooksBack(left)
+	if left, ok := e.(model.LeftZone); ok {
+		return leftLooksBack(left)
+	}
+	_, sacrificed := e.(model.Sacrificed) // it looks back as the permanent's leaving the battlefield does
+	return sacrificed
 }
 
 // leftLooksBack reports whether the abilities that trigger on the object leaving its zone look back in time (603.10a): it left the battlefield or a graveyard,
