@@ -1559,10 +1559,30 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Jean-Luc Picard, Luminary": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jin-Gitaxias, Core Augur": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Julian Bashir, Frontier Doctor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",

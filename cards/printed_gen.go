@@ -164,7 +164,9 @@ func generatedNames() []string {
 		"Island",
 		"Jade Avenger",
 		"Jaheira, Friend of the Forest",
+		"Jean-Luc Picard, Luminary",
 		"Jin-Gitaxias, Core Augur",
+		"Julian Bashir, Frontier Doctor",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
@@ -1546,6 +1548,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Tokens you control have \"{T}: Add {G}.\"\nChoose a Background (You can have a Background as a second commander.)"}, true
+	case "Jean-Luc Picard, Luminary":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jean-Luc Picard, Luminary",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      2,
+			Toughness:  4,
+		}, Oracle: "Whenever another historic permanent you control with mana value 3 or greater enters, draw a card. (Artifacts, legendaries, and Sagas are historic.)\nSeek out — Whenever you draw your second card each turn, put a +1/+1 counter on up to one other target creature and two charge counters on up to one target Spacecraft."}, true
 	case "Jin-Gitaxias, Core Augur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Jin-Gitaxias, Core Augur",
@@ -1556,6 +1568,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  4,
 		}, Oracle: "Flash\nAt the beginning of your end step, draw seven cards.\nEach opponent's maximum hand size is reduced by seven."}, true
+	case "Julian Bashir, Frontier Doctor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Julian Bashir, Frontier Doctor",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Doctor"),
+			Power:      1,
+			Toughness:  1,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on Julian Bashir.\nWhenever Julian Bashir attacks, return target creature card with mana value X or less from your graveyard to the battlefield, where X is Julian Bashir's power."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -4060,6 +4082,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Choose a background"},
 		}, true
+	case "Jean-Luc Picard, Luminary":
+		return printed{
+			Name: "Jean-Luc Picard, Luminary", Layout: "normal",
+			Faces:         []string{"Jean-Luc Picard, Luminary"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Seek", "Seek out"},
+		}, true
 	case "Jin-Gitaxias, Core Augur":
 		return printed{
 			Name: "Jin-Gitaxias, Core Augur", Layout: "normal",
@@ -4067,6 +4097,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     10,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Julian Bashir, Frontier Doctor":
+		return printed{
+			Name: "Julian Bashir, Frontier Doctor", Layout: "normal",
+			Faces:         []string{"Julian Bashir, Frontier Doctor"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Seek", "Seek out"},
 		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{

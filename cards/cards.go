@@ -155,6 +155,7 @@ func All() []*model.OracleCard {
 		nivMizzetTheFiremind(),
 		drPulaskiCynicalClinician(),
 		beverlyCrusherShipsDoctor(), roLarenDoubleAgent(), tomParisRiskTaker(), worfSonOfMogh(),
+		julianBashirFrontierDoctor(), jeanLucPicardLuminary(),
 		libraryOfLeng(),
 		fieryTemper(), arrogantWurm(), restInPeace(),
 		tetheredGriffin(),
