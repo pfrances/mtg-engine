@@ -324,7 +324,8 @@ func CastDuring(ctx model.Ctx, id model.ObjectID) {
 	if !ok {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
-	if err := r.g.casting.Cast((*castingPort)(r.g), r.you, id, r.freeCast(id, model.AtLeast(0)), spellcast.Proposal{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, spellcast.Announced{}); err != nil {
+	granted := r.instructed(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()})
+	if err := r.g.casting.Cast((*castingPort)(r.g), r.you, id, granted, spellcast.Proposal{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, spellcast.Announced{}); err != nil {
 		panic("casting during a resolution: " + err.Error()) //nolint:forbidigo // a bug in the test
 	}
 }

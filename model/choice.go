@@ -111,4 +111,6 @@ const (
 	// ActionDivide is announcing how what a spell or ability divides among its targets is divided (601.2d), after its targets are chosen:
 	// each option is a target, as for [ActionTarget], and each time one is chosen gives it 1; each must be chosen at least once.
 	ActionDivide
+	// ActionPutDiscardOnTop is whether a player puts a card they discard on top of their library instead of into their graveyard, as a replacement effect lets them (614.1a).
+	ActionPutDiscardOnTop
 )

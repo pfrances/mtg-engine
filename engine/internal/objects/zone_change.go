@@ -40,4 +40,6 @@ type ZoneChange struct {
 	Position model.LibraryPosition
 	// OfPhasedOut reports that a rule that mentions phased-out permanents moves this one (800.4a, 702.26n); no other phased-out object moves (702.26b).
 	OfPhasedOut bool
+	// Discard is what has its owner discard it, as it moves from their hand (701.9a); 0 for a move that is no discard.
+	Discard model.DiscardCause
 }

@@ -89,6 +89,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Arrogant Wurm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Assassin's Trophy": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -999,6 +1009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fiery Temper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fire Whip": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1589,6 +1609,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Library of Leng": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Light Up the Stage": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1739,6 +1769,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Marauding Mako": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Master Biomancer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1755,6 +1795,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Megrim": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2139,6 +2189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rest in Peace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Rograkh, Son of Rohgahh": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2503,6 +2563,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surly Badgersaur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",

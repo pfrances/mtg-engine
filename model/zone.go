@@ -26,6 +26,9 @@ func (z Zone) IsShared() bool {
 	}
 }
 
+// isHidden reports whether the players can't all see the cards in the zone: a library or a hand (400.2).
+func (z Zone) isHidden() bool { return z == ZoneLibrary || z == ZoneHand }
+
 // ZoneSet is a set of zones, such as those an ability functions in (113.6); its zero value is the empty set.
 type ZoneSet uint8
 

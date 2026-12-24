@@ -19,12 +19,12 @@ type cardDiscarding interface {
 	MarkDiscarded(id model.ObjectID, turn int) // of the card the discard made
 }
 
-// Cards has the cards, each in its owner's hand, discarded at once (608.2f): put into their graveyards (701.9a). Each card the discard makes is marked with the turn,
-// which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
-func Cards(g cardDiscarding, ids ...model.ObjectID) []model.LeftZone {
+// Cards has the cards, each in its owner's hand, discarded at once (608.2f) for the cause, each into its owner's graveyard unless a replacement effect
+// has it put elsewhere (701.9a). Each card the discard makes is marked with the turn, which "if you discarded it this turn" reads (702.187b). It returns what was discarded.
+func Cards(g cardDiscarding, cause model.DiscardCause, ids ...model.ObjectID) []model.LeftZone {
 	moves := make([]objects.ZoneChange, len(ids))
 	for i, id := range ids {
-		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
+		moves[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}, Discard: cause}
 	}
 	discarded := g.MoveAll(moves)
 	turn := g.Number()
@@ -52,10 +52,18 @@ type instruction interface {
 	Hand(p model.PlayerID, f model.ObjectFilter) []model.ObjectID
 }
 
+// arranging is what a player's arranging the cards they discarded into their library asks.
+type arranging interface {
+	choosingCards
+	Owner(id model.ObjectID) model.PlayerID
+	ArrangeTop(p model.PlayerID, ids []model.ObjectID) // the first one on top
+}
+
 // instructedDiscarding is what an instruction to discard asks.
 type instructedDiscarding interface {
 	picking
 	cardDiscarding
+	arranging
 }
 
 // Instructed has each of the players, in the order given, discard cards of their hand as how says, the spell or ability resolving, instr, having them:
@@ -65,7 +73,39 @@ func Instructed(g instructedDiscarding, instr instruction, players []model.Playe
 	for _, p := range players {
 		ids = append(ids, pick(g, instr, p, how, resolving)...)
 	}
-	return Cards(g, ids...)
+	discarded := Cards(g, model.DiscardCauseEffect, ids...)
+	arrange(g, players, discarded, resolving)
+	return discarded
+}
+
+// arrange has each of the players, in the order given, who had several of their cards discarded into their library at once arrange them (401.4).
+// They are on top of it: the one replacement effect that has a discarded card put into a library puts it there (Library of Leng).
+func arrange(g arranging, players []model.PlayerID, discarded []model.LeftZone, resolving model.ObjectID) {
+	var onTop []model.ObjectID
+	for _, l := range discarded {
+		if l.To == model.ZoneLibrary {
+			onTop = append(onTop, l.Became)
+		}
+	}
+	if len(onTop) < 2 {
+		return
+	}
+	for _, p := range players {
+		var theirs []model.ObjectID
+		for _, id := range onTop {
+			if g.Owner(id) == p {
+				theirs = append(theirs, id)
+			}
+		}
+		if len(theirs) < 2 {
+			continue
+		}
+		order := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionPutOnTop}, Options: choosing.ObjectOptions(theirs), Least: len(theirs), Most: len(theirs), Ordered: true}
+		for i, o := range g.Choose(order) {
+			theirs[i] = o.Object
+		}
+		g.ArrangeTop(p, theirs)
+	}
 }
 
 // pick returns the cards of the player's hand that how has them discard: all of those that may be if they are no more than it says (609.3).
@@ -116,5 +156,5 @@ func ToMaximumHandSize(g handSizing, p model.PlayerID) {
 	if size.NoMaximum || held <= size.Cards {
 		return
 	}
-	Cards(g, choose(g, p, g.HandOf(p), held-size.Cards, 0)...)
+	Cards(g, model.DiscardCauseHandSize, choose(g, p, g.HandOf(p), held-size.Cards, 0)...)
 }

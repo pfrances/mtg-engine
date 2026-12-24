@@ -15,6 +15,7 @@ const (
 	AlternativeCostKindBestow                                 // [Bestow] (702.103a)
 	AlternativeCostKindDisturb                                // [Disturb] (702.146a)
 	AlternativeCostKindMayhem                                 // [Mayhem] (702.187b)
+	AlternativeCostKindMadness                                // [Madness] (702.35a)
 	// AlternativeCostKindWithoutPayingManaCost is "cast [it] without paying its mana cost" (118.9): {0}, to which additional costs and increases apply (601.2f).
 	// Omniscience, cascade, discover.
 	AlternativeCostKindWithoutPayingManaCost
@@ -40,6 +41,8 @@ func (k AlternativeCostKind) String() string {
 		return "disturb"
 	case AlternativeCostKindMayhem:
 		return "mayhem"
+	case AlternativeCostKindMadness:
+		return "madness"
 	case AlternativeCostKindWithoutPayingManaCost:
 		return "without paying its mana cost"
 	case AlternativeCostKindFromAnotherEffect:
@@ -51,7 +54,7 @@ func (k AlternativeCostKind) String() string {
 // keyword reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
 func (k AlternativeCostKind) keyword() bool {
 	switch k {
-	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem:
+	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
@@ -60,12 +63,12 @@ func (k AlternativeCostKind) keyword() bool {
 
 // usable reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
 // Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
-// Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b).
+// Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
 func (k AlternativeCostKind) usable() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
-	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
 	}
 	return false
 }

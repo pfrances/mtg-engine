@@ -71,7 +71,9 @@ func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
 	return g.permanents.IsSummoningSick((*permanentsPort)(g), id)
 }
 func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.objects.Hand(p) }
-func (g *payingPort) Discard(ids ...model.ObjectID)            { discarding.Cards((*discardingPort)(g), ids...) }
+func (g *payingPort) Discard(ids ...model.ObjectID) {
+	discarding.Cards((*discardingPort)(g), model.DiscardCauseCost, ids...)
+}
 
 func (g *payingPort) Exile(id model.ObjectID) {
 	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})

@@ -501,7 +501,7 @@ func proposeZoneChange(g zoneChangeProposing, m objects.ZoneChange) (proposedZon
 	if from != objects.ZoneNone && from != model.ZoneBattlefield && g.IsToken(id) {
 		return proposedZoneChange{}, false
 	}
-	event := model.ProposedZoneChange{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Position: m.Position}
+	event := model.ProposedZoneChange{Object: id, From: objects.SeenZone(from), To: m.Enters.Zone, Controller: g.ControllerIn(id, m.Enters.Zone, m.Enters.Controller), Tapped: m.Tapped, Position: m.Position, Discard: m.Discard}
 	return proposedZoneChange{m: m, from: from, event: event}, true
 }
 
@@ -564,6 +564,9 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 		g.Record(left) // a token being created leaves nothing
 	}
 	g.Record(model.EnteredZone{Object: moved, Was: id, From: seen, To: to})
+	if m.Discard != 0 {
+		g.Record(model.Discarded{Player: g.Owner(moved), Object: moved, To: to, ExiledThisWay: p.ExiledThisWay}) // 701.9a: whatever zone it was put into
+	}
 	return left
 }
 

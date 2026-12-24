@@ -71,6 +71,13 @@ func All() []*model.OracleCard {
 		chromaticOrrery(),
 		carefulStudy(),
 		mindRot(),
+		megrim(),
+		maraudingMako(),
+		libraryOfLeng(),
+		surlyBadgersaur(),
+		fieryTemper(),
+		arrogantWurm(),
+		restInPeace(),
 		burningInquiry(),
 		deliriumSkeins(),
 		thrillOfPossibility(),
@@ -1023,6 +1030,134 @@ func mindRot() *model.OracleCard {
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 			ctx.Discard(model.Discarding{N: 2}, players...)
 		})}},
+	})
+}
+
+func megrim() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Megrim",
+		ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Whenever an opponent discards a card, this enchantment deals 2 damage to that player.",
+		Abilities: []model.Ability{model.WheneverThat(model.Discards(model.AnOpponent(), model.A(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, discarded model.List[model.Discarded]) {
+			for d := range discarded.All {
+				ctx.Damage(ctx.Source(), 2, model.RecipientPlayer(d.Player))
+			}
+		})).Paragraph(1)},
+	})
+}
+
+func maraudingMako() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Marauding Mako",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Shark", "Pirate"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.Discards(model.You(), model.OneOrMore(model.ObjectFilter{})), model.DoThat(func(ctx model.Ctx, discarded model.List[model.Discarded]) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, discarded.Len(), ctx.Source())
+			})).Paragraph(1),
+			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
+	})
+}
+
+func libraryOfLeng() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Library of Leng",
+		ManaCost: model.ManaCost{Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text: "If an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard.",
+				May:  model.ActionPutDiscardOnTop,
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
+					return m.Discard == model.DiscardCauseEffect && m.To == model.ZoneGraveyard && v.Object(m.Object).Owner == v.You()
+				},
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.To, m.Position = model.ZoneLibrary, model.LibraryPositionTop
+					return m
+				},
+			}}}}},
+		},
+	})
+}
+
+// surlyBadgersaur is Surly Badgersaur without its third ability, by which it fights a creature (701.14), which the engine can't do.
+func surlyBadgersaur() *model.OracleCard {
+	return model.PartlyWired(model.Permanent(model.CopiableValues{
+		Name:      "Surly Badgersaur",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Badger", "Dinosaur"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Whenever you discard a creature card, put a +1/+1 counter on this creature.\nWhenever you discard a land card, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\nWhenever you discard a noncreature, nonland card, this creature fights up to one target creature you don't control.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Source())
+			})).Paragraph(1),
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)})), model.Do(func(ctx model.Ctx) {
+				ctx.CreateTokens(model.TreasureToken(), 1)
+			})).Paragraph(2),
+		},
+	}), "its third ability, by which it fights a creature: the engine has no fighting (701.14)")
+}
+
+func fieryTemper() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Fiery Temper",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 2}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+		Abilities: append([]model.Ability{
+			model.SpellAbility{Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 3, targets...) })},
+		}, model.Madness(model.Cost{Mana: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}}}, 2)...),
+	})
+}
+
+func arrogantWurm() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Arrogant Wurm",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wurm"),
+		Power:     4,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nMadness {2}{G} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+		Abilities: model.Madness(model.Cost{Mana: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 1}}}, 2),
+	})
+}
+
+func restInPeace() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Rest in Peace",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				var cards []model.ObjectID
+				for _, p := range ctx.Players() {
+					cards = append(cards, ctx.Graveyard(p, model.ObjectFilter{})...)
+				}
+				ctx.Exile(cards...)
+			})).Paragraph(1),
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text:    "If a card or token would be put into a graveyard from anywhere, exile it instead.",
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.To = model.ZoneExile
+					return m
+				},
+			}}}}},
+		},
 	})
 }
 

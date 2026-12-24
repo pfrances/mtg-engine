@@ -577,6 +577,12 @@ func (w *writer) event(e model.Event) {
 	case model.Surveilled:
 		w.text("surveilled")
 		w.num(int(e.Player))
+	case model.Discarded:
+		w.text("discarded")
+		w.num(int(e.Player))
+		w.num(int(e.Object))
+		w.num(int(e.To))
+		w.flag(e.ExiledThisWay)
 	case model.PlayerLost:
 		w.text("playerLost")
 		w.num(int(e.Player))

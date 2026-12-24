@@ -15,8 +15,12 @@ func (g *discardingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.ob
 func (g *discardingPort) MaximumHandSize(p model.PlayerID) model.HandSize {
 	return g.effects.MaximumHandSize((*effectsPort)(g), p)
 }
-func (g *discardingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *discardingPort) Random() *rand.Rand       { return g.rng }
+func (g *discardingPort) Choose(c Choice) []Option               { return (*Game)(g).choose(c) }
+func (g *discardingPort) Random() *rand.Rand                     { return g.rng }
+func (g *discardingPort) Owner(id model.ObjectID) model.PlayerID { return g.objects.Owner(id) }
+func (g *discardingPort) ArrangeTop(p model.PlayerID, ids []model.ObjectID) {
+	g.objects.ArrangeTop(p, ids)
+}
 func (g *discardingPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }

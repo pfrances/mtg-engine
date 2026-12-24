@@ -7,6 +7,7 @@ Arcane Signet
 Archangel Avacyn
 Archmage's Charm
 Ardenvale Tactician
+Arrogant Wurm
 Assassin's Trophy
 Atraxa, Praetors' Voice
 Aura Graft
@@ -98,6 +99,7 @@ Farseek
 Fell Gravship
 Fellwar Stone
 Fencing Ace
+Fiery Temper
 Fire Whip
 Flux Channeler
 Forest
@@ -157,6 +159,7 @@ Kudo, King Among Bears
 Lashwhip Predator
 Lavinia, Azorius Renegade
 Leyline of Sanctity
+Library of Leng
 Light Up the Stage
 Lightning Greaves
 Liliana, Death's Majesty
@@ -172,8 +175,10 @@ Lurrus of the Dream-Den
 Macetail Hystrodon
 Magnificent End
 Mana Leak
+Marauding Mako
 Master Biomancer
 Matter Reshaper
+Megrim
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
 Metastatic Evangel
@@ -212,6 +217,7 @@ Reconstructed Thopter
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
+Rest in Peace
 Rograkh, Son of Rohgahh
 Rout
 Royal Trooper
@@ -249,6 +255,7 @@ Stroke of Genius
 Summon: Choco/Mog
 Supernatural Stamina
 Suppression Field
+Surly Badgersaur
 Susan Foreman
 Swamp
 Swamp Mosquito
