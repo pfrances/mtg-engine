@@ -152,3 +152,5 @@ func (g *castingPort) ObjectWith(id model.ObjectID, c layers.Characteristics) mo
 func (g *castingPort) Name(id model.ObjectID) string { return (*Game)(g).Name(id) }
 func (g *castingPort) ChecksCards() bool             { return g.checks.Cards }
 func (g *castingPort) Report(err error)              { g.checks.Report(err) }
+
+func (g *castingPort) FaceDown(id model.ObjectID) bool { return g.objects.Object(id).FaceDown }

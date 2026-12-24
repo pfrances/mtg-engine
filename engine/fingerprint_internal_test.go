@@ -71,7 +71,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"objects.UntilLeaves":     "Source From",
-	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace",
+	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "Modes Targets Division X AlternativeCost Paid LifeSymbols Replacements",

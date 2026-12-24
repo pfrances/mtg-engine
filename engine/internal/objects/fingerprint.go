@@ -108,6 +108,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(int(o.Controller))
 	w.Parts(o.Becomes)
 	w.Face(o.CopiedFace)
+	w.Flag(o.FaceDown)
 	o.cast.fingerprint(w)
 	w.Num(int(o.card))
 	w.Num(int(o.Source))

@@ -30,7 +30,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` re-exports the errors, and makes no new alias for a type its public API shows. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `targeting.Sight`), which its one port in `engine` implements.
 
-- `activating` (113.6, 116.2a, 305, 602, 606.3): activates non-mana abilities and plays lands; imports `internal/cardtext`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
+- `activating` (113.6, 116.2a, 305, 602, 606.3, 608.2g): activates non-mana abilities and plays lands, as a resolving spell or ability has a player do too (305.3); imports `internal/cardtext`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
 - `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.

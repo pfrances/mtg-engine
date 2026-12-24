@@ -57,6 +57,7 @@ type formChoosing interface {
 type cardReading interface {
 	Entry(id model.ObjectID) *cardtext.Entry
 	Zone(id model.ObjectID) model.Zone
+	FaceDown(id model.ObjectID) bool
 }
 
 // zoneAvailability is what checking whether a card is in a zone a player may use a permission from asks (400.3).
@@ -255,7 +256,11 @@ func (c *Casting) spellForms(g formReading, cc *castCtx) []model.Form {
 
 // FormsFrom returns the forms the card may be cast in from the zone it is in (601.3e): its normal one, unless it is a split card (709.3),
 // then each form it has, fused from the hand only (702.102a), but for the back face of a nonmodal double-faced card, which is cast only transformed (712.8).
+// It has none while it is face down in exile: what hid it turns it face up before having it played (406.3a).
 func (*Casting) FormsFrom(g cardReading, id model.ObjectID) []model.Form {
+	if g.FaceDown(id) {
+		return nil
+	}
 	e := g.Entry(id)
 	var forms []model.Form
 	if e.Layout.CastAsItself() {

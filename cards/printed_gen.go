@@ -279,6 +279,7 @@ func generatedNames() []string {
 		"Midgar, City of Mako",
 		"Mind Rot",
 		"Mind Stone",
+		"Mosswort Bridge",
 		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
@@ -2606,6 +2607,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card."}, true
+	case "Mosswort Bridge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Mosswort Bridge",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."}, true
 	case "Mother of Runes":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mother of Runes",
@@ -6071,6 +6077,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Mind Stone", Layout: "normal",
 			Faces:     []string{"Mind Stone"},
 			ManaValue: 2,
+		}, true
+	case "Mosswort Bridge":
+		return printed{
+			Name: "Mosswort Bridge", Layout: "normal",
+			Faces:         []string{"Mosswort Bridge"},
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Hideaway"},
 		}, true
 	case "Mother of Runes":
 		return printed{

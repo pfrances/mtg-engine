@@ -115,4 +115,6 @@ const (
 	ActionPutDiscardOnTop
 	// ActionReveal is revealing a card (701.20a): a choice of none reveals nothing.
 	ActionReveal
+	// ActionPlayLand is whether a player plays a land as a spell or ability resolves (305.1), with an option of engine.OptionKindForm for each of its faces that is one (712.9).
+	ActionPlayLand
 )

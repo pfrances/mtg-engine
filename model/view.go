@@ -106,6 +106,8 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
+	ExileFaceDown(ids ...ObjectID) []LeftZone
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
 	// Once the source has left, nothing is exiled (610.3a).
 	ExileUntilSourceLeaves(ids ...ObjectID) []LeftZone
@@ -162,6 +164,10 @@ type Ctx interface {
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
 	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
 	MayCastFor(id ObjectID, instead AlternativeCost) bool
+	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
+	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
+	// and if you have a land play left (305.2b). It reports whether you played it.
+	MayPlayWithoutPaying(id ObjectID) bool
 	// CopyCard creates a copy of the card in the zone it is in, which stays there, and returns it: "copy it" (707.12). It is a card of its own, to be cast (608.2g, [Ctx.MayCastWithoutPaying]):
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.

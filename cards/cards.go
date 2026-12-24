@@ -233,5 +233,6 @@ func All() []*model.OracleCard {
 		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
 		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
 		malfunctioningHolodeck(),
+		mosswortBridge(),
 	}
 }

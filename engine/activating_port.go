@@ -15,6 +15,7 @@ import (
 // activatingPort is the game as the activation of abilities and the playing of lands ask it.
 type activatingPort Game
 
+func (g *activatingPort) Chosen(c Choice) []int             { return (*Game)(g).chosen(c) }
 func (g *activatingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *activatingPort) LoyaltyActivatedTurn(id model.ObjectID) int {
 	return g.objects.Object(id).LoyaltyActivatedTurn()

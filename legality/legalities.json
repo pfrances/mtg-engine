@@ -2709,6 +2709,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mosswort Bridge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mother of Runes": {
 		"commander": "legal",
 		"legacy": "legal",

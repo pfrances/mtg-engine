@@ -27,6 +27,9 @@ type ObjectState struct {
 	// with the timestamp of the object (613.7d).
 	// TODO(#125, 707.4): a permanent that becomes a copy of another while it stays on the battlefield, with the copy effects after the first.
 	CopiedFace *cardtext.Face
+	// FaceDown is whether it is a card exiled face down, which has no characteristics (406.3a).
+	// TODO(#125, 708.2): a face-down spell or permanent, which has the characteristics the rule that turned it face down gives it.
+	FaceDown bool
 }
 
 // Object is what the layers read of an object besides its card and what an ability on the stack is (613.1), which they read in place.
