@@ -33,8 +33,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",
 	"layers.Layers":              "clock -changes -derived",
-	"turn.Turn":                  "active priority step number coming",
+	"turn.Turn":                  "active priority step number coming rest",
 	"turn.comingTurns":           "seat extra",
+	"turn.schedule":              "steps phases",
 	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree",
 	"objects.ownedZones":         "library hand graveyard commandZone",
 	"players.player":             "landsPlayed pool life counters commanderDamage turnBegan drewFromEmpty left passed",

@@ -149,6 +149,7 @@ type Turn struct {
 	step     model.Step
 	number   int // the turn's, counting those that began, the first one being 1
 	coming   comingTurns
+	rest     schedule // what is left of the turn
 }
 
 // New returns the turn of a new game, numbered 1 and at no step yet.
@@ -164,6 +165,7 @@ func (t *Turn) AddExtraTurn(p model.PlayerID) { t.coming.add(p) }
 func (t *Turn) CopyInto(into Turn) Turn {
 	c := *t
 	c.coming = t.coming.copyInto(into.coming)
+	c.rest = t.rest.copyInto(into.rest)
 	return c
 }
 
@@ -180,7 +182,11 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(int(t.step))
 	w.Num(t.number)
 	t.coming.fingerprint(w)
+	t.rest.fingerprint(w)
 }
+
+// AddPhases adds the phases, in their order, directly after the current one (500.8).
+func (t *Turn) AddPhases(phases ...model.Phase) { t.rest.addPhases(phases...) }
 
 // StartAt has the turn be the one a start states, at its step, as a game begun at a start does; the turn order resumes after its active player (500.7).
 func (t *Turn) StartAt(turn int, active model.PlayerID, s model.Step) {
@@ -243,32 +249,50 @@ func (t *Turn) allPassed(g turnGame) {
 		return
 	}
 	t.stepEnds(g)
-	switch {
-	case t.step == model.StepCleanup:
-		t.BeginStep(g, model.StepCleanup) // 514.3a: another cleanup step
-	case t.step == model.StepCombatDamage && g.InFirstDamageStep():
-		t.BeginStep(g, model.StepCombatDamage) // 510.4: the second combat damage step
-	default:
-		t.BeginStep(g, t.step+1)
+	if t.step == model.StepCleanup || t.step == model.StepCombatDamage && g.InFirstDamageStep() {
+		t.rest.addStep(t.step) // 514.3a: another cleanup step; 510.4: the second combat damage step
 	}
+	t.advance(g)
 }
 
-// BeginStep begins the step, or the next turn for a step past the cleanup step, performs its turn-based actions (703.4), then gives the active player priority if the step has any (117.3a).
+// BeginTurn begins the next turn, with its untap step.
+func (t *Turn) BeginTurn(g stepGame) {
+	t.beginTurn(g)
+	t.BeginStep(g, model.StepUntap)
+}
+
+// BeginStep begins the step, what is left of the turn being what comes after it when nothing adds to it.
 func (t *Turn) BeginStep(g stepGame, s model.Step) {
-	if s > model.StepCleanup {
-		t.beginTurn(g)
-		s = model.StepUntap
+	t.rest.restFrom(s)
+	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does. It is the turn's own that is skipped,
+	// so it is left out of what the turn has, and a draw step an effect adds happens.
+	if g.Count() == 2 && t.number == 1 {
+		t.rest.remove(model.StepDraw)
+		if s == model.StepDraw {
+			t.advance(g)
+			return
+		}
 	}
-	if s == model.StepDeclareBlockers && !g.AttackersDeclared() {
-		s = model.StepEndOfCombat // 508.8
+	t.begin(g, s)
+}
+
+// advance begins the next step of the turn, or the next turn once this one has none left.
+func (t *Turn) advance(g stepGame) {
+	if s, ok := t.rest.next(); ok {
+		t.begin(g, s)
+		return
+	}
+	t.BeginTurn(g)
+}
+
+// begin begins the step, performs its turn-based actions (703.4), then gives the active player priority if the step has any (117.3a). A step that doesn't happen is passed over for the next one.
+func (t *Turn) begin(g stepGame, s model.Step) {
+	if t.skips(g, s) {
+		t.advance(g)
+		return
 	}
 	t.step = s
 	g.ForgetPasses()
-	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does.
-	if s == model.StepDraw && g.Count() == 2 && t.number == 1 {
-		t.BeginStep(g, model.StepPrecombatMain)
-		return
-	}
 	g.StepBegan(s, t.active)
 	t.turnBasedActions(g, s)
 	if g.Declaring() {
@@ -284,16 +308,21 @@ func (t *Turn) BeginStep(g stepGame, s model.Step) {
 			t.GivePriority(g, t.active)
 		default:
 			t.stepEnds(g)
-			t.BeginStep(g, model.StepCleanup+1)
+			t.advance(g)
 		}
 		return
 	}
 	if s == model.StepUntap {
 		t.stepEnds(g)
-		t.BeginStep(g, s+1)
+		t.advance(g)
 		return
 	}
 	t.GivePriority(g, t.active) // 117.3a
+}
+
+// skips reports whether the step doesn't happen.
+func (t *Turn) skips(g stepStart, s model.Step) bool {
+	return (s == model.StepDeclareBlockers || s == model.StepCombatDamage) && !g.AttackersDeclared() // 508.8
 }
 
 // beginTurn begins the next turn, an extra turn if one is waiting (500.7), otherwise that of the next player in turn order still in the game. Its player becomes the active player,

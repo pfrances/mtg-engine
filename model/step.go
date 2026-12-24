@@ -53,3 +53,20 @@ func (s Step) String() string {
 }
 
 func (s Step) IsMain() bool { return s == StepPrecombatMain || s == StepPostcombatMain }
+
+// Phase returns the phase the step is in, a main phase, which has no steps, being its own (505.2).
+func (s Step) Phase() Phase {
+	switch s {
+	case StepUntap, StepUpkeep, StepDraw:
+		return PhaseBeginning
+	case StepPrecombatMain:
+		return PhasePrecombatMain
+	case StepBeginningOfCombat, StepDeclareAttackers, StepDeclareBlockers, StepCombatDamage, StepEndOfCombat:
+		return PhaseCombat
+	case StepPostcombatMain:
+		return PhasePostcombatMain
+	case StepEnd, StepCleanup:
+		return PhaseEnding
+	}
+	return 0
+}

@@ -10,6 +10,7 @@ func generatedNames() []string {
 	return []string{
 		"Act of Treason",
 		"Adept Watershaper",
+		"Aggravated Assault",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -337,6 +338,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 4,
 		}, Oracle: "Other tapped creatures you control have indestructible."}, true
+	case "Aggravated Assault":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Aggravated Assault",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -2785,6 +2792,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Adept Watershaper"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Aggravated Assault":
+		return printed{
+			Name: "Aggravated Assault", Layout: "normal",
+			Faces:         []string{"Aggravated Assault"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Ancient Tomb":
 		return printed{

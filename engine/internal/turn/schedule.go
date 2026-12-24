@@ -1,0 +1,76 @@
+package turn
+
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// schedule is what is left of the turn under way after its current step: the steps left of the current phase, then the phases left, those effects have added included (500.8, 500.9).
+type schedule struct {
+	steps  []model.Step  // those of the current phase, the next one last
+	phases []model.Phase // those after it, the next one last
+}
+
+// restFrom fills the schedule, which is empty as a turn or a game starts, with what the turn has after the step when nothing adds to it.
+func (s *schedule) restFrom(step model.Step) {
+	s.steps = appendStepsAfter(s.steps, step.Phase(), step)
+	for p := model.PhaseEnding; p > step.Phase(); p-- {
+		s.phases = append(s.phases, p)
+	}
+}
+
+// next takes off the next step of the turn; ok is false when the turn has none left.
+func (s *schedule) next() (step model.Step, ok bool) {
+	if len(s.steps) == 0 {
+		if len(s.phases) == 0 {
+			return 0, false
+		}
+		var phase model.Phase
+		phase, s.phases = s.phases[len(s.phases)-1], s.phases[:len(s.phases)-1]
+		s.steps = appendStepsAfter(s.steps, phase, 0)
+	}
+	step, s.steps = s.steps[len(s.steps)-1], s.steps[:len(s.steps)-1]
+	return step, true
+}
+
+// appendStepsAfter appends the steps of the phase that come after the step, the first one last.
+func appendStepsAfter(steps []model.Step, phase model.Phase, after model.Step) []model.Step {
+	for step := model.StepCleanup; step > after; step-- {
+		if step.Phase() == phase {
+			steps = append(steps, step)
+		}
+	}
+	return steps
+}
+
+// remove takes the step off what is left of the current phase, if it is there.
+func (s *schedule) remove(step model.Step) {
+	s.steps = slices.DeleteFunc(s.steps, func(left model.Step) bool { return left == step })
+}
+
+// addPhases adds the phases, in their order, directly after the current one, so before those added earlier (500.8).
+func (s *schedule) addPhases(phases ...model.Phase) {
+	for _, p := range slices.Backward(phases) {
+		s.phases = append(s.phases, p)
+	}
+}
+
+// addStep adds the step directly after the current one, so before those added earlier (500.9).
+func (s *schedule) addStep(step model.Step) { s.steps = append(s.steps, step) }
+
+// copyInto returns a copy of the schedule, in the memory of the one given if it is large enough.
+func (s *schedule) copyInto(into schedule) schedule {
+	return schedule{steps: refill(into.steps, s.steps), phases: refill(into.phases, s.phases)}
+}
+
+func (s *schedule) fingerprint(w fingerprintWriter) {
+	w.Num(len(s.steps))
+	for _, step := range s.steps {
+		w.Num(int(step))
+	}
+	w.Num(len(s.phases))
+	for _, p := range s.phases {
+		w.Num(int(p))
+	}
+}

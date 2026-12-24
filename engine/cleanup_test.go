@@ -387,3 +387,27 @@ func TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority(t *testing.T)
 		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, model.StepCleanup)
 	}
 }
+
+// TestRule514_3a_AnotherCleanupStepFollowsOneWithPriority checks 514.2, 514.3a: in the cleanup step player 0 gets priority in, they turn Hill Giant into a 1/1 Frog
+// until end of turn, which ends as the cleanup step that follows that one begins.
+func TestRule514_3a_AnotherCleanupStepFollowsOneWithPriority(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	theirs := engine.PutOntoBattlefield(g, 1, tobias)
+	mustCastWith(t, g, 0, "Act of Treason", engine.CastChoices{Targets: oneEach(model.TargetObject(theirs))}, model.ColorRed, model.ColorRed, model.ColorRed)
+	mustResolveStack(t, g)
+	engine.PutOntoBattlefield(g, 1, tobias)
+	turn := g.Turn()
+	mustPassUntil(t, g, turn, model.StepEnd)
+	passAll(g)
+
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: oneEach(model.TargetObject(giant))}, model.ColorBlue, model.ColorBlue)
+	mustResolveStack(t, g)
+	mustPassUntil(t, g, turn+1, model.StepUpkeep)
+
+	if got := g.Power(giant); got != 3 {
+		t.Errorf("Power(Hill Giant) in the next turn's upkeep = %d, want 3", got)
+	}
+}
