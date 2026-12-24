@@ -55,11 +55,9 @@ type Action struct {
 	// which [Game.PlayLandAs] takes.
 	Proposal
 
-	Kind   ActionKind
-	Object model.ObjectID // the card to play or cast, or the permanent, card or emblem whose ability to activate
-	// X is, for ActionKindCast of a spell with X in its mana cost, the values of X it may be cast with (601.3a); the player chooses one as they cast it.
-	X       XValues
-	Ability int // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
+	Kind    ActionKind
+	Object  model.ObjectID // the card to play or cast, or the permanent, card or emblem whose ability to activate
+	Ability int            // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -114,7 +112,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 			cand.x = cand.xs.Min() // the cheapest value of X, whose cost the offer shows
 			cost, _ := g.spellCasting.costToCast(spells, cc, cand)
 			actions = append(actions, Action{
-				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, X: cand.xs, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, affords),
+				Kind: ActionKindCast, Object: id, Proposal: cand.Proposal, Cost: cost, Payable: g.spellCasting.canAffordCast(spells, cc, cand, cost, affords),
 			})
 		}
 	}

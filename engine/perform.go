@@ -15,7 +15,7 @@ import (
 var ErrNoSuchAction = errors.New("no such action")
 
 // Perform has player p, who has priority, do the action, as [Game.Actions] lists it: pass, play the land as the face listed, cast the card the way listed,
-// or activate the ability, a mana ability included. It reads the action's Kind, Object, Proposal and Ability, not what it says of the cost or of X.
+// or activate the ability, a mana ability included. It reads the action's Kind, Object, Proposal and Ability, not what it says of the cost.
 // The choices casting or activating takes, the Chooser makes as they are announced (601.2b-d, 602.2b): the value of X ([model.ActionChooseX]),
 // then the modes, the targets, the division among them ([model.ActionDivide]) and what is named for the cost; for a mana ability, the color it adds ([model.ActionAddMana]).
 // X is asked, for a spell, among every value the rules allow up to the most the player could pay, one whose cost they can't pay once the targets are chosen being refused (601.2h);

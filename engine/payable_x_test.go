@@ -113,9 +113,11 @@ func TestRule601_3_TheValuesOfXAreThoseOfEveryPermissionThatAllowsTheCast(t *tes
 	}
 	named := 0
 	for _, a := range g.Actions(0) {
-		if a.Object == ballista && a.X.Has(0) {
+		if a.Object != ballista {
+			continue
+		}
+		if got := g.CastOptions(0, ballista, engine.CastChoices{Proposal: a.Proposal}).X; slices.Contains(got, 0) {
 			named++
-			got := g.CastOptions(0, ballista, engine.CastChoices{Proposal: a.Proposal}).X
 			if want := []int{0, 1}; !slices.Equal(got, want) {
 				t.Errorf("CastOptions(0, Walking Ballista through mana value 2 or less).X = %v, want %v", got, want)
 			}

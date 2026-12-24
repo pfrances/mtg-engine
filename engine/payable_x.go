@@ -18,7 +18,7 @@ func xCeiling(cost Cost, mana, reductions, life int) int {
 func reducedBy(change model.CostChange) int { return max(-change.Generic, 0) }
 
 // payableValues returns, ascending, the values of X from 0 to ceiling that are among allowed and that payable accepts.
-func payableValues(allowed XValues, ceiling int, payable func(x int) bool) []int {
+func payableValues(allowed xValues, ceiling int, payable func(x int) bool) []int {
 	var values []int
 	for x := range ceiling + 1 {
 		if allowed.Has(x) && payable(x) {

@@ -18,21 +18,20 @@ import (
 const W, U, B, R, G = model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen
 
 // castOffer is an action to cast a card as a test expects [engine.Game.Actions] to list it: its proposal, with the permission by the name of its
-// source ("" for the rules of the game), the values of X it may be cast with ("" for any), its total cost and whether the player can pay it.
+// source ("" for the rules of the game), its total cost and whether the player can pay it.
 // The cost is compared without what its caster names (SacrificeN, Discard and Choose of [engine.Cost]): a filter holds a func, which [reflect.DeepEqual] can't compare.
 // That a spell has someone to name for them is what Payable says.
 type castOffer struct {
 	Way      engine.CastWay
 	Via      string
 	Optional []int
-	X        string
 	Cost     engine.Cost
 	Payable  bool
 }
 
 // String returns the offer as a failure message shows it.
 func (o castOffer) String() string {
-	return fmt.Sprintf("{%+v via %q optional %v X %q cost %s+%dX payable %t}", o.Way, o.Via, o.Optional, o.X, formatCost(o.Cost), o.Cost.Mana.X, o.Payable)
+	return fmt.Sprintf("{%+v via %q optional %v cost %s+%dX payable %t}", o.Way, o.Via, o.Optional, formatCost(o.Cost), o.Cost.Mana.X, o.Payable)
 }
 
 // castOffers returns the actions to cast the cards of that name that Actions offers player p, in order.
@@ -46,9 +45,6 @@ func castOffers(g *engine.Game, p model.PlayerID, name string) []castOffer {
 		o.Cost.SacrificeN, o.Cost.Discard, o.Cost.Choose = model.NamedCost{}, model.NamedCost{}, nil // see castOffer
 		if a.Via.Source() != 0 {
 			o.Via = g.Name(a.Via.Source())
-		}
-		if !a.X.Any() {
-			o.X = a.X.String()
 		}
 		offers = append(offers, o)
 	}
@@ -66,6 +62,14 @@ func wantOffersOf(t *testing.T, g *engine.Game, p model.PlayerID, name string, w
 	t.Helper()
 	if got := castOffers(g, p, name); !reflect.DeepEqual(got, want) {
 		t.Errorf("Actions(%d) to cast %s:\n got  %v\n want %v", p, name, got, want)
+	}
+}
+
+// wantValuesOfX checks the values of X player 0 is offered as they cast the card.
+func wantValuesOfX(t *testing.T, g *engine.Game, id model.ObjectID, want ...int) {
+	t.Helper()
+	if got := g.CastOptions(0, id, engine.CastChoices{}).X; !slices.Equal(got, want) {
+		t.Errorf("CastOptions(0, %s).X = %v, want %v", g.Name(id), got, want)
 	}
 }
 
@@ -577,11 +581,12 @@ func TestRule601_3a_ValueOfXGetsAroundAProhibition(t *testing.T) {
 	engine.PutInHand(g, 0, "Grizzly Bears", "Swords to Plowshares", "Stroke of Genius")
 	wantOffers(t, g, "Grizzly Bears")
 	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
-	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "even", Cost: withX(manaCost(2, U))}) // its mana value is 3 + X
-	for _, c := range []model.Color{U, U, U, U} {
-		engine.AddMana(g, 0, c)
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U))}) // its mana value is 3 + X
+	for range 7 {
+		engine.AddMana(g, 0, U)
 	}
 	id := inHand(t, g, 0, "Stroke of Genius")
+	wantValuesOfX(t, g, id, 0, 2, 4)
 	err := g.CastSpell(0, id, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 1})
 	wantProhibitedBy(t, g, err, "Void Winnower", "Your opponents can't cast spells with even mana values.")
 	mustCastID(t, g, 0, id, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 0})
@@ -616,15 +621,19 @@ func TestRule601_3a_ValuesOfXThatGetAroundTwoProhibitions(t *testing.T) {
 	for range 3 {
 		engine.PutOntoBattlefield(g, 0, "Island")
 	}
-	engine.PutInHand(g, 0, "Stroke of Genius")
-	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0", Cost: withX(manaCost(2, U)), Payable: true}) // 3 + X no more than 3 lands
+	stroke := engine.PutInHand(g, 0, "Stroke of Genius")[0]
+	for range 10 {
+		engine.AddMana(g, 0, U) // more than any value of X allowed takes
+	}
+	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(2, U)), Payable: true})
+	wantValuesOfX(t, g, stroke, 0) // 3 + X no more than 3 lands
 	for range 3 {
 		engine.PutOntoBattlefield(g, 0, "Island")
 	}
-	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 1, 2, 3", Cost: withX(manaCost(2, U)), Payable: true})
+	wantValuesOfX(t, g, stroke, 0, 1, 2, 3)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
-	wantOffers(t, g, "Stroke of Genius", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "0, 2", Cost: withX(manaCost(2, U)), Payable: true}) // and odd
-	err := g.CastSpell(0, inHand(t, g, 0, "Stroke of Genius"), engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 4})
+	wantValuesOfX(t, g, stroke, 0, 2) // and odd
+	err := g.CastSpell(0, stroke, engine.CastChoices{Targets: oneEach(model.TargetPlayer(0)), X: 4})
 	wantProhibitedBy(t, g, err, "Lavinia, Azorius Renegade", "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.")
 }
 
@@ -634,12 +643,16 @@ func TestRule601_3a_PayableWithTheLeastX(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Void Winnower")
-	engine.PutCardInHand(g, 0, xSorcery())
+	sorcery := engine.PutCardInHand(g, 0, xSorcery())
 	engine.AddMana(g, 0, U)
 	engine.AddMana(g, 0, U)
-	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "odd", Cost: withX(manaCost(0, U, U))}) // X = 0 gives mana value 2, which is even
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, U, U))}) // X = 0 gives mana value 2, which is even
 	engine.AddMana(g, 0, U)
-	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "odd", Cost: withX(manaCost(0, U, U)), Payable: true})
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, U, U)), Payable: true})
+	for range 3 {
+		engine.AddMana(g, 0, U)
+	}
+	wantValuesOfX(t, g, sorcery, 1, 3)
 }
 
 // TestRule601_3_PermissionOfGreaterManaValuesTakesAnXThatReachesThem checks 601.3, 601.2e, 202.3e: a permission of mana value 4 or greater, as Glarb,
@@ -658,11 +671,12 @@ func TestRule601_3_PermissionOfGreaterManaValuesTakesAnXThatReachesThem(t *testi
 	}))
 	engine.PutIntoGraveyard(g, engine.PutCardInHand(g, 0, xSorcery()))
 	sorcery := g.Graveyard(0)[0]
-	for _, c := range []model.Color{U, U, U, U} {
-		engine.AddMana(g, 0, c)
+	for range 6 {
+		engine.AddMana(g, 0, U)
 	}
 	way := engine.CastWay{From: model.ZoneGraveyard}
-	wantOffers(t, g, "X Sorcery", castOffer{Way: way, Via: "Test Augur", X: "2+", Cost: withX(manaCost(0, U, U)), Payable: true})
+	wantOffers(t, g, "X Sorcery", castOffer{Way: way, Via: "Test Augur", Cost: withX(manaCost(0, U, U)), Payable: true})
+	wantValuesOfX(t, g, sorcery, 2, 3, 4)
 	err := g.CastSpell(0, sorcery, engine.CastChoices{Way: way, X: 1}) // mana value 3
 	if !errors.Is(err, engine.ErrNoPermission) {
 		t.Errorf("CastSpell(X Sorcery, X 1) error = %v, want %v", err, engine.ErrNoPermission)
@@ -685,8 +699,11 @@ func TestRule601_2e_RefusalNamesEveryProhibition(t *testing.T) {
 	for range 3 {
 		engine.PutOntoBattlefield(g, 0, "Island")
 	}
-	// 2 + X no more than 4 lands, and odd
-	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, X: "1", Cost: withX(manaCost(0, U, U)), Payable: true})
+	for range 8 {
+		engine.AddMana(g, 0, U)
+	}
+	wantOffers(t, g, "X Sorcery", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: withX(manaCost(0, U, U)), Payable: true})
+	wantValuesOfX(t, g, id, 1)                         // 2 + X no more than 4 lands, and odd
 	err = g.CastSpell(0, id, engine.CastChoices{X: 2}) // mana value 4: Lavinia allows it
 	wantProhibitedBy(t, g, err, "Void Winnower", winnower)
 	err = g.CastSpell(0, id, engine.CastChoices{X: 3}) // mana value 5: odd
