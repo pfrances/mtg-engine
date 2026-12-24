@@ -170,5 +170,6 @@ func All() []*model.OracleCard {
 		evolvingWilds(), terramorphicExpanse(), fabledPassage(),
 		commandTower(), exoticOrchard(),
 		roguesPassage(),
+		ambassadorKEhleyr(),
 	}
 }

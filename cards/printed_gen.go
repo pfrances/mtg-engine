@@ -11,6 +11,7 @@ func generatedNames() []string {
 		"Act of Treason",
 		"Adept Watershaper",
 		"Aggravated Assault",
+		"Ambassador K'Ehleyr",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -378,6 +379,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
+	case "Ambassador K'Ehleyr":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ambassador K'Ehleyr",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Human", "Advisor"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Vigilance\nParley — At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on Ambassador K'Ehleyr."}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -3022,6 +3033,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Aggravated Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Ambassador K'Ehleyr":
+		return printed{
+			Name: "Ambassador K'Ehleyr", Layout: "normal",
+			Faces:         []string{"Ambassador K'Ehleyr"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Vigilance", "Parley"},
 		}, true
 	case "Ancient Tomb":
 		return printed{
