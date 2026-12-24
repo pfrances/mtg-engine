@@ -989,6 +989,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "mana_rider", card: artifact(riding(&model.ManaRider{On: always, Effect: model.Do(nothing)}))},
 		{name: "mana_rider_nothing_triggers", card: artifact(riding(&model.ManaRider{Effect: model.Do(nothing)})), wantErr: true},
 		{name: "mana_rider_without_an_effect", card: artifact(riding(&model.ManaRider{On: always})), wantErr: true},
+		{name: "triggered_mana_ability_that_adds_nothing", card: artifact(model.TriggeredManaAbility{TapsFor: model.ColorColorless}), wantErr: true},
 		{name: "attack_restriction_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttack{}})), wantErr: true},
 		{name: "attack_requirement_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.AttacksIfAble{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},

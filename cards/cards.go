@@ -130,7 +130,7 @@ func All() []*model.OracleCard {
 		manaLeak(),
 		ponder(), preordain(), serumVisions(), consider(), experimentalAugury(), impulse(), anticipate(), sleightOfHand(), brainstorm(), castleVantress(), breedingPool(),
 		steadyProgress(),
-		skycloudExpanse(), spireOfIndustry(),
+		skycloudExpanse(), spireOfIndustry(), forsakenMonument(),
 		counterspell(),
 		pathToExile(),
 		assassinsTrophy(),

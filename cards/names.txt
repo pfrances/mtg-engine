@@ -145,6 +145,7 @@ Fire Whip
 Flux Channeler
 Foreboding Ruins
 Forest
+Forsaken Monument
 Fortified Village
 Frost Breath
 Frost Titan

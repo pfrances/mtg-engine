@@ -118,7 +118,7 @@ func (v *CopiableValues) checkAbilities() error {
 			if err := a.checkCasting(); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
-		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		if err := checkAbility(a, v.UsualZones()); err != nil {
 			return fmt.Errorf("ability %d: %w", i, err)
@@ -152,6 +152,8 @@ func checkAbility(a Ability, usual ZoneSet) error {
 	case nil:
 		return errors.New("no ability")
 	case ManaAbility:
+		return a.check()
+	case TriggeredManaAbility:
 		return a.check()
 	case ActivatedAbility:
 		if err := a.check(); err != nil {
@@ -197,6 +199,14 @@ func (a ManaAbility) check() error {
 	rest.Tap, rest.SacrificeSelf, rest.Life, rest.Mana.Generic = false, false, 0, 0
 	if rest != (Cost{}) || !a.Cost.Tap && !a.Cost.SacrificeSelf {
 		return errors.New("a mana ability whose cost isn't {T} or sacrificing its permanent, or both, with generic mana and life at most besides")
+	}
+	return nil
+}
+
+// check returns why the triggered mana ability can't be played, if it can't: it adds no mana (605.1b).
+func (a TriggeredManaAbility) check() error {
+	if a.Adds == (Mana{}) {
+		return errors.New("a triggered mana ability that adds no mana") // 605.1b
 	}
 	return nil
 }
@@ -460,7 +470,7 @@ func checkMod(m Mod) error {
 			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
 				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
 			}
-		case ManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case PlayerGainsControl:

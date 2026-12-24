@@ -210,6 +210,10 @@ func (w *writer) ability(a model.Ability) {
 		w.num(int(a.Kind))
 		ints(w, a.Mana[:])
 		w.num(a.Damage)
+	case model.TriggeredManaAbility:
+		w.text("triggered mana")
+		w.num(int(a.TapsFor))
+		ints(w, a.Adds[:])
 	case model.ActivatedAbility:
 		w.text("activated")
 		w.flag(a.SorcerySpeed)

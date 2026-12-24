@@ -9,11 +9,12 @@ type Ability interface {
 	isAbility()
 }
 
-func (ManaAbility) isAbility()      {} // 605.1a
-func (ActivatedAbility) isAbility() {} // 602, not a mana ability
-func (TriggeredAbility) isAbility() {} // 603
-func (Static) isAbility()           {} // 604
-func (SpellAbility) isAbility()     {} // 113.3a
+func (ManaAbility) isAbility()          {} // 605.1a
+func (TriggeredManaAbility) isAbility() {} // 605.1b
+func (ActivatedAbility) isAbility()     {} // 602, not a mana ability
+func (TriggeredAbility) isAbility()     {} // 603
+func (Static) isAbility()               {} // 604
+func (SpellAbility) isAbility()         {} // 113.3a
 
 func (ParameterizedKeyword) isAbility() {} // 702.1, 113.2c
 

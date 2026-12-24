@@ -51,6 +51,7 @@ type manaSourceChecking interface {
 // manaAbilityActivating is what activating a mana ability asks: paying its cost, adding mana, recording the event and dealing damage (605.3b).
 type manaAbilityActivating interface {
 	costPaying
+	triggeredManaReading
 	AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID)
 	Record(e model.Event)
 	DealDamage(dealt []model.ProposedDamage)
@@ -377,8 +378,7 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 // each only if the mana it adds brings them closer to paying it, and returns what undoes it: a player may reverse the mana abilities they activated for a cast
 // that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, and the abilities that triggered on their tapping (603.2) are gone.
 // An [irreversible] one can't be reversed, and once one is activated the game reverses none: the permanents stay tapped, the mana stays in the pool, and what triggered waits.
-// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do. A triggered mana ability would resolve at once instead (605.4a),
-// but the catalog has none.
+// Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do, but a triggered mana ability resolves at once (605.4a).
 // A permanent the cost taps isn't offered ([usableSources]).
 func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
 	restorePool := g.SavePool(p)
@@ -505,6 +505,7 @@ func manaSources(g manaSourceFinding, p model.PlayerID) []manaSource {
 // a permanent whose mana abilities a rule keeps player p from activating is none (602.5, 605.3).
 func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.ObjectID) bool) []manaSource {
 	withoutPriority := g.Resolving() || g.Declaring()
+	triggered := triggeredManaAbilities(g, p)
 	var sources []manaSource
 	for _, id := range g.Battlefield() {
 		if g.Controller(id) != p || !canTapForMana(g, id) || !allows(id) {
@@ -516,7 +517,9 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 			if !ok || !withoutPriority && irreversible(a) { // a reversible one taps its permanent: [model.ManaAbility]'s Check; the catalog's irreversible ones do too
 				continue
 			}
+			first := len(options)
 			options = appendWays(options, g, p, id, a, i)
+			addTriggered(options[first:], triggered, a)
 		}
 		if len(options) > 0 {
 			sources = append(sources, manaSource{id: id, options: options})
@@ -675,7 +678,8 @@ func commanderIdentityColors(g commanderIdentityReading, p model.PlayerID) color
 }
 
 // activateManaAbility has player p pay the cost of the ability of the permanent they control ([PayCost], [abilityPayment] the payment), as for any activated ability (605.3), then adds to their pool the mana resolve returns as the ability
-// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a).
+// resolves at once (605.3b), and the permanent deals them the damage, if any; abilities trigger on it being tapped for mana once the mana is produced (106.12a),
+// and the triggered mana abilities among them resolve at once (605.4a).
 // It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
 func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.ObjectID, cost payment.Payment, resolve func() model.Mana, ability *cardtext.ManaDef) {
@@ -686,4 +690,7 @@ func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.Obj
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
 	}
 	g.DealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
+	for _, t := range triggeredManaAbilities(g, p) {
+		g.AddMana(p, t.adds(ability, added), model.ManaTerms{}, t.source)
+	}
 }

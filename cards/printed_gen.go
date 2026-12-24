@@ -155,6 +155,7 @@ func generatedNames() []string {
 		"Flux Channeler",
 		"Foreboding Ruins",
 		"Forest",
+		"Forsaken Monument",
 		"Fortified Village",
 		"Frost Breath",
 		"Frost Titan",
@@ -1561,6 +1562,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Forest"),
 		}, Oracle: "({T}: Add {G}.)"}, true
+	case "Forsaken Monument":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Forsaken Monument",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Colorless creatures you control get +2/+2.\nWhenever you tap a permanent for {C}, add an additional {C}.\nWhenever you cast a colorless spell, you gain 2 life."}, true
 	case "Fortified Village":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Fortified Village",
@@ -4876,6 +4884,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Forest", Layout: "normal",
 			Faces:         []string{"Forest"},
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Forsaken Monument":
+		return printed{
+			Name: "Forsaken Monument", Layout: "normal",
+			Faces:     []string{"Forsaken Monument"},
+			ManaValue: 5,
 		}, true
 	case "Fortified Village":
 		return printed{

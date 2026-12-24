@@ -354,3 +354,27 @@ func TestRule601_2h_ACostTheFloatingManaPaysAsksForNoMore(t *testing.T) {
 		t.Error("IsTapped(the third Test Stone) = true, want false")
 	}
 }
+
+// TestRule106_12a_ATriggeredManaAbilityNeedsItsPermanentTapped checks 106.12, 106.12a: "Whenever you tap a permanent for {G}" doesn't trigger as a mana ability whose
+// cost only sacrifices its permanent adds {G}.
+func TestRule106_12a_ATriggeredManaAbilityNeedsItsPermanentTapped(t *testing.T) {
+	t.Parallel()
+
+	green := model.Mana{model.ColorGreen: 1}
+	bloom := model.Permanent(model.CopiableValues{
+		Name: "Test Bloom", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.TriggeredManaAbility{TapsFor: model.ColorGreen, Adds: green}},
+	})
+	seed := model.Permanent(model.CopiableValues{
+		Name: "Test Seed", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{SacrificeSelf: true}, Kind: model.ManaAbilityKindFixed, Mana: green}},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, bloom, seed)},
+		startAt(model.StepPrecombatMain, engine.Permanent{Card: "Test Bloom"}, engine.Permanent{Card: "Test Seed"}))
+
+	mustTapForMana(t, g, 0, g.Permanents(0)[1])
+
+	if got := g.ManaInPool(0, model.ColorGreen); got != 1 {
+		t.Errorf("ManaInPool(0, G) = %d, want 1", got)
+	}
+}

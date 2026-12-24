@@ -31,6 +31,9 @@ type ManaDef struct {
 	Condition func(model.View) bool
 }
 
+// TriggeredManaDef is a triggered mana ability (605.1b).
+type TriggeredManaDef struct{ model.TriggeredManaAbility }
+
 // ActivatedDef is an activated ability that isn't a mana ability (602.1).
 type ActivatedDef struct {
 	// Cost is its activation cost (602.1a), which may be {0}, its zero value.
@@ -95,6 +98,7 @@ func (a *SpellDef) Effect() *model.Effect { return a.does }
 type ParameterizedDef struct{ model.ParameterizedKeyword }
 
 func (*ManaDef) isAbilityDef()          {}
+func (*TriggeredManaDef) isAbilityDef() {}
 func (*ActivatedDef) isAbilityDef()     {}
 func (*TriggeredDef) isAbilityDef()     {}
 func (*StaticDef) isAbilityDef()        {}
@@ -135,6 +139,8 @@ func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	switch a := a.(type) {
 	case model.ManaAbility:
 		return &ManaDef{Cost: costOf(a.Cost), Kind: a.Kind, Mana: a.Mana, Damage: a.Damage, Amount: a.Amount, Terms: a.Terms, Condition: a.Condition}
+	case model.TriggeredManaAbility:
+		return &TriggeredManaDef{a}
 	case model.ActivatedAbility:
 		return &ActivatedDef{Cost: costOf(a.Cost), Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
@@ -170,7 +176,7 @@ func KeywordsOf(def AbilityDef) model.KeywordSet {
 		if d.Protection != nil {
 			return model.NewKeywordSet(model.KeywordProtection)
 		}
-	case *ManaDef, *SpellDef:
+	case *ManaDef, *TriggeredManaDef, *SpellDef:
 	}
 	return 0
 }

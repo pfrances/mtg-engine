@@ -150,6 +150,14 @@ type ManaAbility struct {
 	Condition func(View) bool
 }
 
+// TriggeredManaAbility is the triggered mana ability "Whenever you tap a permanent for [TapsFor], add an additional [Adds]" (605.1b): as its controller activates a mana ability
+// that taps a permanent (106.12) and produces mana of the type (106.12a), they add its mana at once, without the stack (605.4a).
+// It is an element of [CopiableValues].Abilities or a [GrantAbility].
+type TriggeredManaAbility struct {
+	TapsFor Color
+	Adds    Mana
+}
+
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.
 func AddsMana(mana Mana) ManaAbility {
 	return ManaAbility{Cost: Cost{Tap: true}, Kind: ManaAbilityKindFixed, Mana: mana}

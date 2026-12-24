@@ -104,6 +104,7 @@ type manaOption struct {
 	life      int
 	sacrifice bool
 	terms     *model.ManaTerms
+	also      model.Mana // what of the mana triggered mana abilities add (605.1b): the terms aren't its
 }
 
 // asksMana reports whether the way of activating asks mana, which other mana has to pay first (601.2h).
@@ -160,11 +161,19 @@ func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, i
 			continue
 		}
 		leaves := slices.Contains(sacrificed, s.id)
-		refused := func(o manaOption) bool {
-			return leaves && o.sacrifice || o.terms != nil && !g.Allows(p, *o.terms, pay.Use())
-		}
-		if slices.ContainsFunc(s.options, refused) {
-			s.options = slices.DeleteFunc(slices.Clone(s.options), refused) // a new list: the source's is the caller's
+		refused := func(o manaOption) bool { return o.terms != nil && !g.Allows(p, *o.terms, pay.Use()) }
+		changed := func(o manaOption) bool { return leaves && o.sacrifice || refused(o) }
+		if slices.ContainsFunc(s.options, changed) {
+			var options []manaOption // a new list: the source's is the caller's
+			for _, o := range s.options {
+				if refused(o) {
+					o.mana, o.terms = o.also, nil // the triggered mana alone pays for it
+				}
+				if (!leaves || !o.sacrifice) && o.mana != (model.Mana{}) {
+					options = append(options, o)
+				}
+			}
+			s.options = options
 		}
 		if len(s.options) > 0 {
 			usable = append(usable, s)
