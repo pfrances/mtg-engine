@@ -76,6 +76,7 @@ type turnOpening interface {
 	ResetLandsPlayed(p model.PlayerID)          // 305.2
 	ResetSpellsCast()                           // 601.2i
 	ResetCardsDrawn()                           // 603.2
+	ForgetAttacks()                             // 508.6
 	TurnWouldHaveBegun(p model.PlayerID)        // 800.4m
 	PhaseInAfterLeft(left, next model.PlayerID) // 702.26n
 	TurnBegins(p model.PlayerID)                // 611.2a
@@ -351,6 +352,7 @@ func (t *Turn) beginTurn(g interface {
 	g.ResetLandsPlayed(t.active)
 	g.ResetSpellsCast()
 	g.ResetCardsDrawn()
+	g.ForgetAttacks()
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
 	for _, q := range lapsed {

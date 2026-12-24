@@ -113,6 +113,7 @@ func All() []*model.OracleCard {
 		vorinclexMonstrousRaider(),
 		infinityFormula(),
 		portTown(),
+		kurnSonOfMogh(),
 	}
 }
 
@@ -1785,5 +1786,21 @@ func exoticOrchard() *model.OracleCard {
 		Types:     model.NewTypeSet(model.CardTypeLand),
 		Oracle:    "{T}: Add one mana of any color that a land an opponent controls could produce.",
 		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor}},
+	})
+}
+
+func kurnSonOfMogh() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Kurn, Son of Mogh", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary), Types: model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Klingon", "Warrior", "Officer"), Power: 2, Toughness: 3, Keywords: model.NewKeywordSet(model.KeywordDeathtouch),
+		Oracle: "Deathtouch\nBattlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) {
+				x := ctx.PlayersAttackedThisTurn(ctx.You())
+				ctx.Draw(x, ctx.You())
+				ctx.LoseLife(x, ctx.You())
+			})).Paragraph(2),
+		},
 	})
 }

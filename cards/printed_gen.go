@@ -192,6 +192,7 @@ func generatedNames() []string {
 		"Kodama's Reach",
 		"Krosan Drover",
 		"Kudo, King Among Bears",
+		"Kurn, Son of Mogh",
 		"Lashwhip Predator",
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
@@ -1787,6 +1788,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Other creatures have base power and toughness 2/2 and are Bears in addition to their other types."}, true
+	case "Kurn, Son of Mogh":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kurn, Son of Mogh",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Deathtouch\nBattlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn."}, true
 	case "Lashwhip Predator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Lashwhip Predator",
@@ -4460,6 +4471,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Kudo, King Among Bears"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Kurn, Son of Mogh":
+		return printed{
+			Name: "Kurn, Son of Mogh", Layout: "normal",
+			Faces:         []string{"Kurn, Son of Mogh"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Battlefront", "Deathtouch"},
 		}, true
 	case "Lashwhip Predator":
 		return printed{

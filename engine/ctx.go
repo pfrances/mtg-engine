@@ -97,6 +97,13 @@ func (v *view) SpellsCast(p model.PlayerID) int {
 	return v.g.casting.SpellsCast(p)
 }
 
+func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {
+	if v.over {
+		return 0
+	}
+	return v.g.combat.PlayersAttackedThisTurn(p)
+}
+
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {

@@ -189,4 +189,10 @@ func (v sampleView) SpellsCast(PlayerID) int {
 	}
 	return 0
 }
+func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
+	if v.held {
+		return 1
+	}
+	return 0
+}
 func (sampleView) Paid() []ObjectID { return nil }

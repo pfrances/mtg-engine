@@ -58,6 +58,7 @@ func (g *combatPort) PayAttackCost(p model.PlayerID, cost model.ManaCost) error 
 func (g *combatPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
 func (g *combatPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+func (g *combatPort) LayersChanged()       { g.layers.Changed() }
 
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal((*damagePort)(g), dealt)
