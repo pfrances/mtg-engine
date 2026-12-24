@@ -13,6 +13,7 @@ Archmage's Charm
 Ardenvale Tactician
 Arrogant Wurm
 Assassin's Trophy
+Assimilation Assessor
 Astral Cornucopia
 Atraxa, Praetors' Voice
 Aura Graft
@@ -327,6 +328,7 @@ Royal Trooper
 Ruinous Ultimatum
 Rule of Law
 Rune of Flight
+S.S. Botany Bay
 Satyr Wayfinder
 Scattered Groves
 Scorching Dragonfire
@@ -407,6 +409,7 @@ Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
 The Beacon of Kahless
+The Best of Both Worlds
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor

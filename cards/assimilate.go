@@ -13,3 +13,14 @@ func assimilate(ctx model.Ctx, id model.ObjectID) {
 		},
 	}, id)
 }
+
+// assimilatePermanent gains control of the permanent and puts a +1/+1 counter on it; it becomes a Borg artifact creature (701.72a), losing, as the card's
+// reminder text says, all other creature types.
+func assimilatePermanent(ctx model.Ctx, id model.ObjectID) {
+	ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects([]model.ObjectID{id}), Mods: []model.Mod{
+		model.GainControl{},
+		model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)},
+		model.SetCreatureTypes{Types: model.ListOf("Borg")},
+	}})
+	ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, id)
+}

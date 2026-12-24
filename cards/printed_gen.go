@@ -23,6 +23,7 @@ func generatedNames() []string {
 		"Ardenvale Tactician",
 		"Arrogant Wurm",
 		"Assassin's Trophy",
+		"Assimilation Assessor",
 		"Astral Cornucopia",
 		"Atraxa, Praetors' Voice",
 		"Aura Graft",
@@ -337,6 +338,7 @@ func generatedNames() []string {
 		"Ruinous Ultimatum",
 		"Rule of Law",
 		"Rune of Flight",
+		"S.S. Botany Bay",
 		"Satyr Wayfinder",
 		"Scattered Groves",
 		"Scorching Dragonfire",
@@ -417,6 +419,7 @@ func generatedNames() []string {
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
 		"The Beacon of Kahless",
+		"The Best of Both Worlds",
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Ninth Doctor",
@@ -597,6 +600,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle."}, true
+	case "Assimilation Assessor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Assimilation Assessor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "When this creature enters, exile target opponent's graveyard.\nWhenever this creature attacks, assimilate a creature card exiled with it. (Put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
 	case "Astral Cornucopia":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Astral Cornucopia",
@@ -3024,6 +3036,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura", "Rune"),
 		}, Oracle: "Enchant permanent\nWhen this Aura enters, draw a card.\nAs long as enchanted permanent is a creature, it has flying.\nAs long as enchanted permanent is an Equipment, it has \"Equipped creature has flying.\""}, true
+	case "S.S. Botany Bay":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "S.S. Botany Bay",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.\nStation\n8+ | Flying\nWhenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield."}, true
 	case "Satyr Wayfinder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Satyr Wayfinder",
@@ -3613,6 +3633,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add one mana of any color.\nBattlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn."}, true
+	case "The Best of Both Worlds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Best of Both Worlds",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Assimilate target nonartifact creature an opponent controls. (Gain control of it and put a +1/+1 counter on it. It's a Borg artifact creature and loses all other creature types.)\nII — Artifact creatures you control get +2/+2 until end of turn.\nIII — Exile the Borg assimilated with this Saga, then return it to the battlefield under its owner's control."}, true
 	case "The Borg Queen":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Borg Queen",
@@ -4181,6 +4208,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Assassin's Trophy"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
+		}, true
+	case "Assimilation Assessor":
+		return printed{
+			Name: "Assimilation Assessor", Layout: "normal",
+			Faces:         []string{"Assimilation Assessor"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Assimilate"},
 		}, true
 	case "Astral Cornucopia":
 		return printed{
@@ -6449,6 +6484,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "S.S. Botany Bay":
+		return printed{
+			Name: "S.S. Botany Bay", Layout: "normal",
+			Faces:     []string{"S.S. Botany Bay"},
+			ManaValue: 3,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 3, Toughness: 5},
+		}, true
 	case "Satyr Wayfinder":
 		return printed{
 			Name: "Satyr Wayfinder", Layout: "normal",
@@ -7020,6 +7063,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
+		}, true
+	case "The Best of Both Worlds":
+		return printed{
+			Name: "The Best of Both Worlds", Layout: "saga",
+			Faces:         []string{"The Best of Both Worlds"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Assimilate"},
 		}, true
 	case "The Borg Queen":
 		return printed{

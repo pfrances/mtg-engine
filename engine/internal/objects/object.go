@@ -120,6 +120,9 @@ type Object struct {
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
 	// or, for a delayed or reflexive triggered ability, when it was created.
 	turnedOver, sourceTurnedOver int
+	// linkedTo is the object one of whose linked abilities exiled the object, or acted on it, so that another of them refers to it (607.2a, 701.72c); 0 for none.
+	// It goes with the object as it changes zones (400.7).
+	linkedTo model.ObjectID
 	// phased is how the permanent phased out, while it is phased out ([ZonePhasedOut]).
 	phased PhasedOutStatus
 }

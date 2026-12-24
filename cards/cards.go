@@ -231,5 +231,6 @@ func All() []*model.OracleCard {
 		professionalFaceBreaker(),
 		promiseOfKahless(), warleadersCall(),
 		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
+		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
 	}
 }

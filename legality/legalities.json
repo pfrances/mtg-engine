@@ -149,6 +149,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Assimilation Assessor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Astral Cornucopia": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3289,6 +3299,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"S.S. Botany Bay": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Satyr Wayfinder": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4080,6 +4100,16 @@
 		"vintage": "legal"
 	},
 	"The Beacon of Kahless": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Best of Both Worlds": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
