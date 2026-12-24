@@ -166,6 +166,13 @@ func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
 	return attaching.CanBeAttachedAs((*attachingView)(as), attachment, a.Characteristics, on.Characteristics, to)
 }
 
+func (v *view) Commanders(p model.PlayerID) []model.ObjectID {
+	if v.over || !v.g.players.IsPlayer(p) {
+		return nil
+	}
+	return v.g.objects.CommanderObjects(p)
+}
+
 func (v *view) Graveyard(p model.PlayerID, f model.ObjectFilter) []model.ObjectID {
 	if !v.g.players.IsPlayer(p) {
 		return nil
@@ -497,7 +504,7 @@ func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 }
 
 func (r *resolution) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
-	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.players.AddMana(p, m, terms) })
+	r.each([]model.PlayerID{p}, func(p model.PlayerID) { r.g.players.AddMana(p, m, terms, r.source) })
 }
 
 func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model.PlayerID) {

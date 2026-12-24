@@ -274,6 +274,7 @@ Open the Vaults
 Opt
 Optimization Annex
 Own the Day
+Path of Ancestry
 Path to Exile
 Pestilent Syphoner
 Phyresis Outbreak

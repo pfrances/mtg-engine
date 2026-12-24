@@ -6,13 +6,28 @@ type ManaTerms struct {
 	UntilEndOfTurn bool
 	// Only is "spend this mana only to ...": it reports whether the mana may be spent on the use, the view being that of the player whose pool holds it; nil lets it be spent on anything.
 	Only func(v View, use ManaUse) bool
+	// Spent is "when that mana is spent to ...": nil for none.
+	Spent *ManaRider
 }
 
 // Allows reports whether the mana may be spent on the use, the view being that of the player whose pool holds it (106.6).
 func (t ManaTerms) Allows(v View, use ManaUse) bool { return t.Only == nil || t.Only(v, use) }
 
 // IsZero reports whether there are none.
-func (t ManaTerms) IsZero() bool { return !t.UntilEndOfTurn && t.Only == nil }
+func (t ManaTerms) IsZero() bool { return !t.UntilEndOfTurn && t.Only == nil && t.Spent == nil }
+
+// ManaRider is a delayed triggered ability of the source of some mana (603.7), controlled by the player whose pool holds the mana, which triggers once,
+// as the mana is spent on a use it accepts: "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1.".
+type ManaRider struct {
+	On     func(v View, use ManaUse) bool // whether spending the mana on the use triggers it, the view being that of its controller and its source
+	When   string                         // a short description of its trigger condition
+	Effect Effect
+}
+
+// Triggering returns the rider having triggered.
+func (r *ManaRider) Triggering() ReflexiveTriggering {
+	return ReflexiveTriggering{r.When, &Triggering{effect: &r.Effect, sample: &r.Effect}}
+}
 
 // ManaUse is what a cost paid with mana is the cost of, which restrictions on spending mana read (106.6). Its zero value is neither of them: a cost paid as something resolves, or to declare attackers.
 type ManaUse struct {

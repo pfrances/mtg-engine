@@ -284,6 +284,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Own the Day",
+		"Path of Ancestry",
 		"Path to Exile",
 		"Pestilent Syphoner",
 		"Phyresis Outbreak",
@@ -2598,6 +2599,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
+	case "Path of Ancestry":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Path of Ancestry",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add one mana of any color in your commander's color identity. When that mana is spent to cast a creature spell that shares a creature type with your commander, scry 1. (Look at the top card of your library. You may put that card on the bottom.)"}, true
 	case "Path to Exile":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Path to Exile",
@@ -5800,6 +5806,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
+		}, true
+	case "Path of Ancestry":
+		return printed{
+			Name: "Path of Ancestry", Layout: "normal",
+			Faces:    []string{"Path of Ancestry"},
+			Keywords: []string{"Scry"},
 		}, true
 	case "Path to Exile":
 		return printed{

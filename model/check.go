@@ -185,6 +185,14 @@ func (a ManaAbility) check() error {
 	if a.Kind == 0 {
 		return errors.New("a mana ability that adds no mana") // 605.1a
 	}
+	if r := a.Terms.Spent; r != nil {
+		if r.On == nil {
+			return errors.New("a mana rider that nothing triggers")
+		}
+		if err := r.Effect.check(); err != nil {
+			return fmt.Errorf("a mana rider: %w", err)
+		}
+	}
 	rest := a.Cost
 	rest.Tap, rest.SacrificeSelf = false, false
 	if rest != (Cost{}) || !a.Cost.Tap && !a.Cost.SacrificeSelf {

@@ -13,8 +13,16 @@ type pool struct {
 }
 
 type termedMana struct {
-	mana  model.Mana
-	terms model.ManaTerms
+	mana   model.Mana
+	terms  model.ManaTerms
+	source model.ObjectID // the source of the ability that added it
+}
+
+// Spending is what says how mana with terms is spent on a cost.
+type Spending struct {
+	Allows   func(model.ManaTerms) bool                               // whether it may be spent on it (106.6)
+	Triggers func(rider *model.ManaRider, source model.ObjectID) bool // whether spending it on it triggers its rider
+	Fire     func(rider *model.ManaRider, source model.ObjectID)      // triggers the rider, as its mana is spent
 }
 
 // total returns all the mana in the pool.
@@ -26,12 +34,12 @@ func (mp *pool) total() model.Mana {
 	return mana
 }
 
-func (mp *pool) add(mana model.Mana, terms model.ManaTerms) {
+func (mp *pool) add(mana model.Mana, terms model.ManaTerms, source model.ObjectID) {
 	if terms.IsZero() {
 		mp.plain.Add(mana)
 		return
 	}
-	mp.termed = append(mp.termed, termedMana{mana: mana, terms: terms})
+	mp.termed = append(mp.termed, termedMana{mana: mana, terms: terms, source: source})
 }
 
 // spendable returns the mana in the pool that may be spent: that with no terms, and that with terms spends accepts.
@@ -45,26 +53,35 @@ func (mp *pool) spendable(spends func(model.ManaTerms) bool) model.Mana {
 	return mana
 }
 
-// spend takes the mana, which the pool holds as spendable, out of it: of each type, the restricted mana first, as fewer costs take it,
-// then the mana with no terms, and last that which the player keeps until the turn ends.
-func (mp *pool) spend(mana model.Mana, spends func(model.ManaTerms) bool) {
+// spend takes the mana, which the pool holds as spendable, out of it, and fires the riders of the mana taken that trigger. Of each type, the restricted mana goes first,
+// as fewer costs take it, then that whose rider triggers, then the mana with no terms, and last the rest of that with terms.
+func (mp *pool) spend(mana model.Mana, spending Spending) {
+	triggers := func(t *termedMana) bool { return t.terms.Spent != nil && spending.Triggers(t.terms.Spent, t.source) }
 	for color, n := range mana {
-		n = mp.takeTermed(color, n, func(t model.ManaTerms) bool { return t.Only != nil && spends(t) })
+		n = mp.takeTermed(color, n, spending.Fire, triggers, func(t *termedMana) bool { return t.terms.Only != nil && spending.Allows(t.terms) })
+		n = mp.takeTermed(color, n, spending.Fire, triggers, triggers)
 		plain := min(n, mp.plain[color])
 		mp.plain[color] -= plain
-		mp.takeTermed(color, n-plain, func(t model.ManaTerms) bool { return t.Only == nil })
+		mp.takeTermed(color, n-plain, spending.Fire, triggers, func(t *termedMana) bool { return t.terms.Only == nil })
 	}
 	mp.termed = slices.DeleteFunc(mp.termed, func(t termedMana) bool { return t.mana == model.Mana{} })
 }
 
 // takeTermed takes up to n mana of the color out of the mana with terms that from accepts, and returns how much of n is left to take.
-func (mp *pool) takeTermed(color, n int, from func(model.ManaTerms) bool) int {
+// The rider of what it takes, if it triggers, is fired, and triggers no more (603.7b).
+func (mp *pool) takeTermed(color, n int, fire func(*model.ManaRider, model.ObjectID), triggers, from func(*termedMana) bool) int {
 	for i := range mp.termed {
-		if from(mp.termed[i].terms) {
-			taken := min(n, mp.termed[i].mana[color])
-			mp.termed[i].mana[color] -= taken
-			n -= taken
+		t := &mp.termed[i]
+		if n == 0 || t.mana[color] == 0 || !from(t) {
+			continue
 		}
+		if triggers(t) {
+			fire(t.terms.Spent, t.source)
+			t.terms.Spent = nil
+		}
+		taken := min(n, t.mana[color])
+		t.mana[color] -= taken
+		n -= taken
 	}
 	return n
 }
@@ -89,6 +106,8 @@ func (mp *pool) fingerprint(w fingerprintWriter) {
 	for _, t := range mp.termed {
 		w.Mana(t.mana)
 		w.Flag(t.terms.UntilEndOfTurn)
+		w.Flag(t.terms.Spent != nil) // a rider triggers once (603.7b)
+		w.Num(int(t.source))
 	}
 	w.Close()
 }

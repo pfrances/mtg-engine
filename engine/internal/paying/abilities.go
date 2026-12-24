@@ -51,7 +51,7 @@ type manaSourceChecking interface {
 // manaAbilityActivating is what activating a mana ability asks: paying its cost, adding mana, recording the event and dealing damage (605.3b).
 type manaAbilityActivating interface {
 	costPaying
-	AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms)
+	AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID)
 	Record(e model.Event)
 	DealDamage(dealt []model.ProposedDamage)
 }
@@ -640,7 +640,7 @@ func commanderIdentityColors(g commanderIdentityReading, p model.PlayerID) color
 func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.ObjectID, resolve func() model.Mana, ability *cardtext.ManaDef) {
 	PayCost(g, p, id, payment.Of(ability.Cost, 0), 0)
 	added := resolve()
-	g.AddMana(p, added, ability.Terms)
+	g.AddMana(p, added, ability.Terms, id)
 	if added != (model.Mana{}) { // 106.12a: only an ability that produces mana
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
 	}

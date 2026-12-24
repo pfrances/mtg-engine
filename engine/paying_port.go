@@ -7,6 +7,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/players"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
@@ -25,11 +26,19 @@ func (g *payingPort) SpendablePool(p model.PlayerID, use model.ManaUse) model.Ma
 func (g *payingPort) PayableLife(p model.PlayerID) int {
 	return g.players.PayableLife((*playersPort)(g), p)
 }
-func (g *payingPort) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms) {
-	g.players.AddMana(p, m, terms)
+func (g *payingPort) AddMana(p model.PlayerID, m model.Mana, terms model.ManaTerms, source model.ObjectID) {
+	g.players.AddMana(p, m, terms, source)
 }
+
+// SpendMana takes the mana out of the player's pool, spent on the use, and has the riders it triggers wait to be put on the stack (603.3).
 func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse) {
-	g.players.SpendMana(p, m, func(t model.ManaTerms) bool { return g.Allows(p, t, use) })
+	g.players.SpendMana(p, m, players.Spending{
+		Allows:   func(t model.ManaTerms) bool { return g.Allows(p, t, use) },
+		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On((*Game)(g).view(source, p), use) },
+		Fire: func(r *model.ManaRider, source model.ObjectID) {
+			g.triggers.TriggerReflexive((*triggersPort)(g), source, p, r.Triggering())
+		},
+	})
 }
 func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.players.SavePool(p) }
 func (g *payingPort) LoseLife(p model.PlayerID, n int)           { g.players.LoseLife((*playersPort)(g), p, n) }

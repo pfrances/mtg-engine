@@ -251,3 +251,65 @@ func testToll(cost model.ManaCost) *model.OracleCard {
 		}}}}},
 	})
 }
+
+// TestRule603_7b_AManaRiderTriggersOnceAndItsManaIsSpentFirst checks 106.6, 603.7b: of a plain {C} and the two {C} whose rider the spending triggers, an instant's {1}
+// takes one of the latter, though added last, and the rider doesn't trigger again as the other is spent.
+func TestRule603_7b_AManaRiderTriggersOnceAndItsManaIsSpentFirst(t *testing.T) {
+	t.Parallel()
+
+	lantern := model.Permanent(model.CopiableValues{
+		Name: "Test Lantern", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{model.ManaAbility{
+			Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2},
+			Terms: model.ManaTerms{Spent: &model.ManaRider{
+				On:     func(model.View, model.ManaUse) bool { return true },
+				When:   "When that mana is spent",
+				Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }),
+			}},
+		}},
+	})
+	g := mustNewGameInMainPhase(t)
+	mustTapForMana(t, g, 0, engine.PutCardOntoBattlefield(g, 0, testStone()))
+	mustTapForMana(t, g, 0, engine.PutCardOntoBattlefield(g, 0, lantern))
+	life := g.Life(0)
+	order := testOrder(model.Generic(1), model.Do(func(model.Ctx) {}))
+
+	for i, onStack := range []int{2, 1} {
+		mustCastCard(t, g, order)
+		if got := len(g.Stack()); got != onStack {
+			t.Errorf("after casting instant %d, len(Stack()) = %d, want %d", i+1, got, onStack)
+		}
+		resolveStack(t, g)
+	}
+
+	if got := g.Life(0); got != life+1 {
+		t.Errorf("Life(0) = %d, want %d", got, life+1)
+	}
+}
+
+// TestRule903_3_CommandersAreEachCommandersCardAsItIsNow checks 903.3: a player's commander, once cast, is the one object its card is now, and their opponent's isn't theirs.
+func TestRule903_3_CommandersAreEachCommandersCardAsItIsNow(t *testing.T) {
+	t.Parallel()
+
+	s := startAt(model.StepPrecombatMain,
+		engine.Permanent{Card: "Plains"}, engine.Permanent{Card: "Island"}, engine.Permanent{Card: "Island"}, engine.Permanent{Card: "Island"}, engine.Permanent{Card: "Island"})
+	for i := range s.Players {
+		s.Players[i].Commanders = []engine.Commander{{Card: "Tobias Andrion"}}
+	}
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander}, s)
+	for _, land := range g.Permanents(0) {
+		mustTapForMana(t, g, 0, land)
+	}
+	if err := g.CastSpell(0, g.CommandZone(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, the commander) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	var commanders []model.ObjectID
+	mustCastCard(t, g, testOrder(model.ManaCost{}, model.Do(func(ctx model.Ctx) { commanders = ctx.Commanders(ctx.You()) })))
+	resolveStack(t, g)
+
+	if len(commanders) != 1 {
+		t.Errorf("Commanders(0) = %v, want one object", commanders)
+	}
+}

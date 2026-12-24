@@ -25,6 +25,8 @@ type View interface {
 	Hand(p PlayerID, f ObjectFilter) []ObjectID
 	// Graveyard returns the cards in the player's graveyard that match (404.1), the top one last: "creature cards".
 	Graveyard(p PlayerID, f ObjectFilter) []ObjectID
+	// Commanders returns the objects that are the player's commanders' cards now, wherever they are (903.3); none in a game without commanders.
+	Commanders(p PlayerID) []ObjectID
 	// PoisonCounters returns the number of poison counters the player has (122.1f).
 	PoisonCounters(p PlayerID) int
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);

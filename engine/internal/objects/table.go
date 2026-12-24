@@ -67,6 +67,18 @@ func (t *Table) CopyInto(into Table) Table {
 	return c
 }
 
+// CommanderObjects returns the objects that exist of the player's commanders' cards (903.3).
+func (t *Table) CommanderObjects(p model.PlayerID) []model.ObjectID {
+	var ids []model.ObjectID
+	for i := range t.byID {
+		o := &t.byID[i]
+		if c := &t.cards[o.card]; c.commander && c.owner == p && !o.CeasedToExist {
+			ids = append(ids, model.ObjectID(i))
+		}
+	}
+	return ids
+}
+
 // Object returns the object of the ID, which the table has had ([Table.Known]).
 // It points into the table: it is read, or written by the layers, before an object is added.
 func (t *Table) Object(id model.ObjectID) *Object { return &t.byID[id] }

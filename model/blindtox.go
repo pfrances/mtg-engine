@@ -181,6 +181,7 @@ func (v sampleView) Hand(PlayerID, ObjectFilter) []ObjectID {
 }
 func (v sampleView) Graveyard(PlayerID, ObjectFilter) []ObjectID { return v.Hand(0, ObjectFilter{}) }
 func (v sampleView) CanBeAttached(ObjectID, ObjectID) bool       { return v.held }
+func (v sampleView) Commanders(PlayerID) []ObjectID              { return v.Hand(0, ObjectFilter{}) }
 func (sampleView) PoisonCounters(PlayerID) int                   { return 0 }
 func (sampleView) X() int                                        { return 0 }
 func (v sampleView) SpellsCast(PlayerID) int {

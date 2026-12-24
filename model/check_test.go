@@ -884,6 +884,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 			return m
 		},
 	}
+	always := func(model.View, model.ManaUse) bool { return true }
+	riding := func(r *model.ManaRider) model.ManaAbility {
+		return model.ManaAbility{Cost: tap, Kind: model.ManaAbilityKindAnyColor, Terms: model.ManaTerms{Spent: r}}
+	}
 	own := others
 	own.Text, own.This = "If this would be put into a graveyard from anywhere, exile it instead.", true
 	tests := []struct {
@@ -981,6 +985,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "cost_to_attack", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}}))},
 		{name: "cost_to_attack_without_mana", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantAttackYouUnlessPaid{}})), wantErr: true},
 		{name: "cost_to_attack_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}})), wantErr: true},
+		{name: "mana_rider", card: artifact(riding(&model.ManaRider{On: always, Effect: model.Do(nothing)}))},
+		{name: "mana_rider_nothing_triggers", card: artifact(riding(&model.ManaRider{Effect: model.Do(nothing)})), wantErr: true},
+		{name: "mana_rider_without_an_effect", card: artifact(riding(&model.ManaRider{On: always})), wantErr: true},
 		{name: "attack_restriction_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttack{}})), wantErr: true},
 		{name: "attack_requirement_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.AttacksIfAble{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},

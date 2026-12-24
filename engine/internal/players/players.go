@@ -182,9 +182,9 @@ func (ps Players) AddCounters(p model.PlayerID, kind model.CounterKind, n int) {
 // Pool returns the mana in the player's mana pool (106.4).
 func (ps Players) Pool(p model.PlayerID) model.Mana { return ps[p].pool.total() }
 
-// AddMana puts the mana in the player's mana pool (106.4), with the terms it carries (106.6).
-func (ps Players) AddMana(p model.PlayerID, mana model.Mana, terms model.ManaTerms) {
-	ps[p].pool.add(mana, terms)
+// AddMana puts the mana in the player's mana pool (106.4), with the terms it carries (106.6), added by an ability of the source.
+func (ps Players) AddMana(p model.PlayerID, mana model.Mana, terms model.ManaTerms, source model.ObjectID) {
+	ps[p].pool.add(mana, terms, source)
 }
 
 // SpendablePool returns the mana in the player's mana pool that they may spend on a cost: spends says whether mana with those terms may be (106.6).
@@ -192,9 +192,9 @@ func (ps Players) SpendablePool(p model.PlayerID, spends func(model.ManaTerms) b
 	return ps[p].pool.spendable(spends)
 }
 
-// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a); spends is [Players.SpendablePool]'s.
-func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spends func(model.ManaTerms) bool) {
-	ps[p].pool.spend(mana, spends)
+// SpendMana takes the mana, which the player's mana pool holds and they may spend on the cost, out of it (118.3a), and fires the riders of that mana that trigger.
+func (ps Players) SpendMana(p model.PlayerID, mana model.Mana, spending Spending) {
+	ps[p].pool.spend(mana, spending)
 }
 
 // SavePool returns what returns the player's mana pool to what it is now, as the undoing of an illegal cast or activation does (734.1).
