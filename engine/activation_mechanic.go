@@ -110,10 +110,9 @@ type landPlaying interface {
 	Name(id model.ObjectID) string
 }
 
-// landPermitting is what reading the faces of a card a rule in force lets a player play as a land asks (116.2a, 305.1).
+// landPermitting is what asking whether a rule in force lets a player play a face of a card as a land asks (116.2a, 305.1).
 type landPermitting interface {
-	CastingRulesIn(effects []rules.Effect) *castingRules
-	LandFaces(cc *castCtx) []model.Form
+	MayPlayLand(p model.PlayerID, id model.ObjectID, face model.Form, effects []rules.Effect) bool
 }
 
 // activationAnnouncing is what having the player choose the modes, targets and divisions of an ability they activate, and what they name for its cost, asks (601.2b-d, 602.2b).
@@ -390,9 +389,7 @@ func (act activation) playLand(g interface {
 	if !act.isLandFace(g, id, face) {
 		return fmt.Errorf("playing %s: %w", g.Name(id), ErrNotALand)
 	}
-	cc := newCastCtx(p, id)
-	cc.shared = g.CastingRulesIn(effects)
-	if !slices.Contains(g.LandFaces(cc), face) {
+	if !g.MayPlayLand(p, id, face, effects) {
 		return fmt.Errorf("playing %s: %w", g.Label(id), ErrNoPermissionToPlay)
 	}
 	g.PlayedLand(p)

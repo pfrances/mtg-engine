@@ -110,6 +110,37 @@ func TestRule113_6_DressDownTakesAwayAPermissionToPlayLands(t *testing.T) {
 	wantLandPlays(t, g, "Mountain")
 }
 
+// TestRule712_9_APermissionForOneLandFaceIsNotOneForTheOther checks 116.2a, 712.9: a permission to play lands is asked about the face played,
+// so one for the back face of a modal double-faced card with two land faces doesn't let its front face be played.
+func TestRule712_9_APermissionForOneLandFaceIsNotOneForTheOther(t *testing.T) {
+	t.Parallel()
+
+	land := func(name string) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeLand)})
+	}
+	pathway := model.ModalDoubleFaced(land("Test Front"), land("Test Back"))
+	backOnly := model.Permanent(model.CopiableValues{
+		Name: "Test Cartographer", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.LandPermission{
+				From:  model.ZoneLibrary,
+				Lands: func(_ model.View, c model.Casting) bool { return c.Spell.Name == "Test Back" },
+			}}}}},
+		},
+	})
+	g := newPlayerGame(t, 0, nil, pathway, backOnly)
+	engine.PutOntoBattlefield(g, 0, "Test Cartographer")
+	engine.PutOnTopOfLibrary(g, 0, "Test Front")
+	top := g.Library(0)[len(g.Library(0))-1]
+
+	if _, err := g.PlayLandAs(0, top, model.FormNormal); !errors.Is(err, engine.ErrNoPermissionToPlay) {
+		t.Errorf("PlayLandAs(0, the card on top of the library, model.FormNormal) = %v, want %v", err, engine.ErrNoPermissionToPlay)
+	}
+	if _, err := g.PlayLandAs(0, top, model.FormBackFace); err != nil {
+		t.Errorf("PlayLandAs(0, the card on top of the library, model.FormBackFace) returned unexpected error: %v", err)
+	}
+}
+
 // TestRule305_1_APermissionToPlayLandsReadsWhenTheLandIsPlayed checks 116.2a, 305.1: a permission to play lands is asked about whose turn it is, its number, its step
 // and whether it is a time to cast a sorcery, here player 1's precombat main phase of turn 2.
 func TestRule305_1_APermissionToPlayLandsReadsWhenTheLandIsPlayed(t *testing.T) {
