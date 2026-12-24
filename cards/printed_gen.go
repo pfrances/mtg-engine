@@ -96,6 +96,7 @@ func generatedNames() []string {
 		"Cultivate",
 		"Curiosity Crafter",
 		"Darksteel Myr",
+		"Darksteel Plate",
 		"Data, Exploring Humanity",
 		"Dauthi Horror",
 		"Delirium Skeins",
@@ -250,6 +251,7 @@ func generatedNames() []string {
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Matter Reshaper",
+		"Maturation Chamber",
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
@@ -276,6 +278,7 @@ func generatedNames() []string {
 		"Opalescence",
 		"Open the Vaults",
 		"Opt",
+		"Optimization Annex",
 		"Own the Day",
 		"Path to Exile",
 		"Pestilent Syphoner",
@@ -334,6 +337,7 @@ func generatedNames() []string {
 		"Simic Sky Swallower",
 		"Sink into Stupor",
 		"Skrelv, Defector Mite",
+		"Skullclamp",
 		"Sleight of Hand",
 		"Sludge Monster",
 		"Sodden Verdure",
@@ -347,6 +351,7 @@ func generatedNames() []string {
 		"Steady Progress",
 		"Stonespeaker Crystal",
 		"Stop Cold",
+		"Stratagem Emulator",
 		"Stroke of Genius",
 		"Summon: Choco/Mog",
 		"Sun Titan",
@@ -422,6 +427,7 @@ func generatedNames() []string {
 		"Vulcan",
 		"Walking Ballista",
 		"Wall of Omens",
+		"Wayfarer's Bauble",
 		"Windborn Muse",
 		"Windfall",
 		"Worf, Defiant Commander",
@@ -1118,6 +1124,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Myr"),
 			Toughness: 1,
 		}, Oracle: "Indestructible (Damage and effects that say \"destroy\" don't destroy this creature. If its toughness is 0 or less, it still dies.)"}, true
+	case "Darksteel Plate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Darksteel Plate",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Indestructible\nEquipped creature has indestructible.\nEquip {2}"}, true
 	case "Data, Exploring Humanity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Data, Exploring Humanity",
@@ -2329,6 +2342,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "({C} represents colorless mana.)\nWhen this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand."}, true
+	case "Maturation Chamber":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Maturation Chamber",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Whenever you cast an artifact spell, put a charge counter on this artifact.\n{4}, {T}: Create a 1/1 colorless Borg artifact creature token for each charge counter on this artifact. Activate only as a sorcery."}, true
 	case "McCoy, Not a Bricklayer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "McCoy, Not a Bricklayer",
@@ -2527,6 +2546,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card."}, true
+	case "Optimization Annex":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Optimization Annex",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     1,
+			Toughness: 3,
+		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
 	case "Own the Day":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Own the Day",
@@ -2949,6 +2977,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nSkrelv can't block.\n{W/P}, {T}: Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn. ({W/P} can be paid with either {W} or 2 life.)"}, true
+	case "Skullclamp":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Skullclamp",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}"}, true
 	case "Sleight of Hand":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sleight of Hand",
@@ -3058,6 +3093,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Flash\nEnchant artifact or creature\nWhen this Aura enters, tap enchanted permanent.\nEnchanted permanent loses all abilities and doesn't untap during its controller's untap step."}, true
+	case "Stratagem Emulator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Stratagem Emulator",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Borg"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "When this creature dies, create X 1/1 colorless Borg artifact creature tokens, where X is its power."}, true
 	case "Stroke of Genius":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Stroke of Genius",
@@ -3625,6 +3669,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Wall"),
 			Toughness: 4,
 		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
+	case "Wayfarer's Bauble":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Wayfarer's Bauble",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -4328,6 +4378,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Darksteel Myr"},
 			ManaValue: 3,
 			Keywords:  []string{"Indestructible"},
+		}, true
+	case "Darksteel Plate":
+		return printed{
+			Name: "Darksteel Plate", Layout: "normal",
+			Faces:     []string{"Darksteel Plate"},
+			ManaValue: 3,
+			Keywords:  []string{"Indestructible", "Equip"},
 		}, true
 	case "Data, Exploring Humanity":
 		return printed{
@@ -5449,6 +5506,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Matter Reshaper"},
 			ManaValue: 3,
 		}, true
+	case "Maturation Chamber":
+		return printed{
+			Name: "Maturation Chamber", Layout: "normal",
+			Faces:         []string{"Maturation Chamber"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "McCoy, Not a Bricklayer":
 		return printed{
 			Name: "McCoy, Not a Bricklayer", Layout: "normal",
@@ -5634,6 +5698,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Optimization Annex":
+		return printed{
+			Name: "Optimization Annex", Layout: "normal",
+			Faces:         []string{"Optimization Annex"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Own the Day":
 		return printed{
@@ -6047,6 +6118,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Toxic"},
 		}, true
+	case "Skullclamp":
+		return printed{
+			Name: "Skullclamp", Layout: "normal",
+			Faces:     []string{"Skullclamp"},
+			ManaValue: 1,
+			Keywords:  []string{"Equip"},
+		}, true
 	case "Sleight of Hand":
 		return printed{
 			Name: "Sleight of Hand", Layout: "normal",
@@ -6139,6 +6217,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant", "Flash"},
+		}, true
+	case "Stratagem Emulator":
+		return printed{
+			Name: "Stratagem Emulator", Layout: "normal",
+			Faces:         []string{"Stratagem Emulator"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Stroke of Genius":
 		return printed{
@@ -6684,6 +6769,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Defender"},
+		}, true
+	case "Wayfarer's Bauble":
+		return printed{
+			Name: "Wayfarer's Bauble", Layout: "normal",
+			Faces:     []string{"Wayfarer's Bauble"},
+			ManaValue: 1,
 		}, true
 	case "Windborn Muse":
 		return printed{

@@ -217,5 +217,11 @@ func All() []*model.OracleCard {
 		dispatch(),
 		thirstForKnowledge(),
 		thoughtcast(),
+		maturationChamber(),
+		stratagemEmulator(),
+		optimizationAnnex(),
+		wayfarersBauble(),
+		darksteelPlate(),
+		skullclamp(),
 	}
 }

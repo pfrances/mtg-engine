@@ -86,6 +86,7 @@ Craw Giant
 Cultivate
 Curiosity Crafter
 Darksteel Myr
+Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
 Delirium Skeins
@@ -240,6 +241,7 @@ Marauding Mako
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
+Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
@@ -266,6 +268,7 @@ One, Borg Evolved
 Opalescence
 Open the Vaults
 Opt
+Optimization Annex
 Own the Day
 Path to Exile
 Pestilent Syphoner
@@ -324,6 +327,7 @@ Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
 Skrelv, Defector Mite
+Skullclamp
 Sleight of Hand
 Sludge Monster
 Sodden Verdure
@@ -337,6 +341,7 @@ Starship Enterprise
 Steady Progress
 Stonespeaker Crystal
 Stop Cold
+Stratagem Emulator
 Stroke of Genius
 Summon: Choco/Mog
 Sun Titan
@@ -412,6 +417,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Walking Ballista
 Wall of Omens
+Wayfarer's Bauble
 Windborn Muse
 Windfall
 Worf, Defiant Commander
