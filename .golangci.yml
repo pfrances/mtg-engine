@@ -513,6 +513,18 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/payment$
+            - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/spellcast$
+        # The public types of casting, which the engine's API shows: types alone, over model.
+        "spellcast":
+          files:
+            - "${base-path}/engine/spellcast/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/spellcast$
         # What casting and activation work out of a cost alike, under the same terms: the cost is the compiled card's.
         "pricing":
           files:

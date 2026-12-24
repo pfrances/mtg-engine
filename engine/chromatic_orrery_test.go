@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -25,7 +26,7 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		if err := g.TapForMana(0, orrery, engine.ManaChoice{Ability: 1}); err != nil { // its second ability
 			t.Fatalf("TapForMana(0, Chromatic Orrery) returned unexpected error: %v", err)
 		}
-		wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G), Payable: true})
+		wantOffers(t, g, "Grizzly Bears", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, G), Payable: true})
 		if total, err := g.CastCost(0, bears, engine.CastChoices{}); err != nil || !total.Payable {
 			t.Errorf("CastCost(0, Grizzly Bears) = %+v, %v, want it payable", total, err)
 		}
@@ -59,7 +60,7 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		contortion := engine.PutInHand(g, 0, "Spatial Contortion")[0]
 		engine.AddMana(g, 0, R)
 		engine.AddMana(g, 0, G)
-		wantOffers(t, g, "Spatial Contortion", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorColorless)})
+		wantOffers(t, g, "Spatial Contortion", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, model.ColorColorless)})
 		if err := g.CastSpell(0, contortion, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Errorf("CastSpell(0, Spatial Contortion) with {R}{G} = %v, want %v", err, engine.ErrNotEnoughMana)
 		}
@@ -85,7 +86,7 @@ func TestRule609_4b_ChromaticOrreryLetsItsControllerSpendManaAsThoughItWereOfAny
 		opt := engine.PutInHand(g, 1, "Opt")[0]
 		engine.AddMana(g, 1, R)
 		mustPassToPlayer(t, g, 1)
-		wantOffersOf(t, g, 1, "Opt", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, U)})
+		wantOffersOf(t, g, 1, "Opt", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, U)})
 		if err := g.CastSpell(1, opt, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 			t.Errorf("CastSpell(1, Opt) with {R} = %v, want %v", err, engine.ErrNotEnoughMana)
 		}
@@ -134,7 +135,7 @@ func TestRule609_4a_ManaOfAnyTypeAndOfAnyColorAtOnceAllowTheBroader(t *testing.T
 	for _, c := range mana(R, R, R) {
 		engine.AddMana(g, 0, c)
 	}
-	wantOffers(t, g, "Matter Reshaper", castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(2, model.ColorColorless), Payable: true})
+	wantOffers(t, g, "Matter Reshaper", castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Hostage Taker", Cost: manaCost(2, model.ColorColorless), Payable: true})
 	mustCastID(t, g, 0, lastIn(g.Exile()), engine.CastChoices{})
 }
 

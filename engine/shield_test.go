@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -611,7 +612,7 @@ func TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented(t *testing.T
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustPassToPlayer(t, g, 0)
-	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(1))},
+	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(1))},
 		model.ColorColorless, R)
 	resolveStack(t, g)
 	life := g.Life(0)
@@ -659,7 +660,7 @@ func TestRule615_12_UnpreventableDamageGoesThroughTheShield(t *testing.T) {
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 
-	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetObject(giant))},
+	mustCastWith(t, g, 0, "Bonecrusher Giant", engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}, Targets: oneEach(model.TargetObject(giant))},
 		model.ColorColorless, R)
 	resolveStack(t, g)
 

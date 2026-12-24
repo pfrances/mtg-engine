@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -673,7 +674,7 @@ func TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment
 
 	err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(theirs)), Paid: []model.ObjectID{theirs}})
 
-	wantStage(t, err, engine.CastStagePayment, engine.ErrIllegalPaid)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrIllegalPaid)
 }
 
 // TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnounced checks 602.2b, 107.3a: for "{X}, Tap an untapped creature you control", ActivationOptions lists Grizzly Bears

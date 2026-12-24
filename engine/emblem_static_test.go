@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -142,8 +143,8 @@ func TestRule114_4_AnEmblemsStaticAbilityModifiesTheRules(t *testing.T) {
 	engine.AddMana(g, 1, model.ColorRed)
 	id := engine.PutInHand(g, 1, "Shock")[0]
 	choices := engine.CastChoices{Targets: oneEach(model.TargetPlayer(2))}
-	if err := g.CastSpell(1, id, choices); !errors.Is(err, engine.ErrProhibited) {
-		t.Errorf("CastSpell(1, Shock) = %v, want %v", err, engine.ErrProhibited)
+	if err := g.CastSpell(1, id, choices); !errors.Is(err, spellcast.ErrProhibited) {
+		t.Errorf("CastSpell(1, Shock) = %v, want %v", err, spellcast.ErrProhibited)
 	}
 
 	mustConcede(t, g, 0)

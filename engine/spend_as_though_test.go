@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -34,7 +35,7 @@ func TestRule609_4b_GrenzosExiledCardIsCastWithManaOfAnotherColor(t *testing.T) 
 	t.Parallel()
 
 	g := grenzoExiles(t, "Grizzly Bears")
-	exiled := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, G)}
+	exiled := castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, G)}
 	wantOffers(t, g, "Grizzly Bears", exiled)
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, model.ColorColorless)
@@ -54,7 +55,7 @@ func TestRule609_4b_ManaOfAnyColorDoesntPayColorlessMana(t *testing.T) {
 	g := grenzoExiles(t, "Spatial Contortion")
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, G)
-	exiled := castOffer{Way: engine.CastWay{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, model.ColorColorless)}
+	exiled := castOffer{Way: spellcast.Way{From: model.ZoneExile}, Via: "Grenzo, Havoc Raiser", Cost: manaCost(1, model.ColorColorless)}
 	wantOffers(t, g, "Spatial Contortion", exiled)
 	engine.AddMana(g, 0, model.ColorColorless)
 	exiled.Payable = true

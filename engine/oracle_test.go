@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -947,7 +948,7 @@ func TestRule719_3b_PrototypedPermanentEntersPrototyped(t *testing.T) {
 	life := g.Life(0)
 
 	card := engine.PutInHand(g, 0, "Phyrexian Fleshgorger")[0]
-	mustCastID(t, g, 0, card, engine.CastChoices{Way: engine.CastWay{Form: model.FormPrototyped}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustCastID(t, g, 0, card, engine.CastChoices{Way: spellcast.Way{Form: model.FormPrototyped}}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
 	for len(g.Stack()) > 0 {
 		passAll(g)
 	}

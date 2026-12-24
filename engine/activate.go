@@ -32,8 +32,8 @@ var ErrCantActivate = rules.ErrCantActivate
 // they own in a zone the ability functions in (113.6, [ErrNotFunctioning]), as a card with cycling in their hand or an emblem in the command zone (113.6p). They do so with the choices they make for it,
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
-// An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [CastError]
-// of [CastStagePayment], as a spell is (601.2h, 602.2b).
+// An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [spellcast.Error]
+// of [spellcast.StagePayment], as a spell is (601.2h, 602.2b).
 func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {

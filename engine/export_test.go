@@ -13,6 +13,7 @@ import (
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -324,7 +325,7 @@ func CastDuring(ctx model.Ctx, id model.ObjectID) {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
 	mode := castMode{duringResolution: true, granted: r.freeCast(id, model.AtLeast(0))}
-	if err := r.g.spellCasting.castSpell((*spellCastingPort)(r.g), r.you, id, CastChoices{Way: CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, mode); err != nil {
+	if err := r.g.spellCasting.castSpell((*spellCastingPort)(r.g), r.you, id, CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, mode); err != nil {
 		panic("casting during a resolution: " + err.Error()) //nolint:forbidigo // a bug in the test
 	}
 }

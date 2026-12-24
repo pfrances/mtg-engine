@@ -9,6 +9,7 @@ import (
 
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -27,33 +28,11 @@ const (
 	ActionKindMana                           // activate a mana ability, which doesn't use the stack (605.3a-b)
 )
 
-// CastWay is one way a card can be cast now: from the zone it is in, for its mana cost (0) or the alternative cost of that kind (601.2a-b, 118.9),
-// in the form that says which of its sets of characteristics the spell has (601.3e): its normal ones, a half of a split card, [model.FormFused], its Adventure, [model.FormPrototyped], the back face of a modal double-faced card (712.8b).
-type CastWay struct {
-	From            model.Zone
-	AlternativeCost model.AlternativeCostKind
-	Form            model.Form
-}
-
-// fromWhereItIs reports whether the way leaves the zone unsaid, as [CastChoices] may: the card is cast from the zone it is in.
-func (w CastWay) fromWhereItIs() bool { return w.From == 0 }
-
-// Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
-// and the optional costs they pay, by index into the card's: Rout's {2} for flash. [Game.Actions] lists each a card may be cast with now,
-// and [CastChoices] hands the one chosen back to [Game.CastSpell]; the value of X is chosen apart (601.2b).
-type Proposal struct {
-	// Way is the zone the card is cast from, the cost and the form. A zero From in [CastChoices] is the zone the card is in.
-	Way CastWay
-	// Via is the permission; the zero Permission in [CastChoices] is the only one that allows the way and the optional costs.
-	Via      Permission
-	Optional []int
-}
-
 // Action is one thing the player who has priority can do now.
 type Action struct {
 	// Proposal is, for ActionKindCast, how the card is cast: what to pass on in [CastChoices]. For ActionKindPlayLand only its Way.Form is set: the face to play as the land (712.9),
 	// which [Game.PlayLandAs] takes.
-	Proposal
+	spellcast.Proposal
 
 	Kind    ActionKind
 	Object  model.ObjectID // the card to play or cast, or the permanent, card or emblem whose ability to activate
@@ -101,7 +80,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && g.activation.hasLandPlayLeft(activating, effects, p) {
 		for i, id := range ids { // a land is played from where it may be cast from, when a rule lets them (116.2a)
 			for _, face := range g.castRules.landFaces(casting, &ctxs[i]) {
-				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: CastWay{Form: face}, Payable: true})
+				actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
 			}
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -21,7 +22,7 @@ func TestRule601_2g_ASpellCastWithPriorityIsPaidWithManaAbilities(t *testing.T) 
 	plains := engine.PutOntoBattlefield(g, 0, "Plains")
 	swamp := engine.PutOntoBattlefield(g, 0, "Swamp")
 	lantern := engine.PutOntoBattlefield(g, 0, "Chromatic Lantern")
-	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite), Payable: true})
+	wantOffers(t, g, "Glorious Anthem", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite), Payable: true})
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Glorious Anthem"), engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Glorious Anthem) with a payable cost returned unexpected error: %v", err)
@@ -45,7 +46,7 @@ func TestRule601_2g_ASpellItCantPayForIsRefusedAndUntapsNothing(t *testing.T) {
 	engine.PutInHand(g, 0, "Glorious Anthem")
 	plains := engine.PutOntoBattlefield(g, 0, "Plains")
 	engine.PutOntoBattlefield(g, 0, "Swamp")
-	wantOffers(t, g, "Glorious Anthem", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite)})
+	wantOffers(t, g, "Glorious Anthem", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, model.ColorWhite, model.ColorWhite)})
 
 	if err := g.CastSpell(0, inHand(t, g, 0, "Glorious Anthem"), engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("CastSpell(0, Glorious Anthem) with {W}{B} error = %v, want %v", err, engine.ErrNotEnoughMana)

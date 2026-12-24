@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -355,7 +356,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 			if got := g.Power(bears); got != 3 {
 				t.Errorf("Grizzly Bears' power = %d, want 3: the +1/+1 of the effect whose permission can't be applied", got)
 			}
-			var prohibited *engine.ProhibitedError
+			var prohibited *spellcast.ProhibitedError
 			if err := castError(g, "Spell", engine.CastChoices{}); !errors.As(err, &prohibited) {
 				t.Errorf("casting a spell under the prohibition beside the permission that can't be applied returned %v, want a %T", err, prohibited)
 			}

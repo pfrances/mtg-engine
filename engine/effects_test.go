@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -40,7 +41,7 @@ func TestRule702_185a_TheOwnerOfAWarpedCardCastsItWhicheverSeatTheyHave(t *testi
 
 	g := mustNewGameInMainPhase(t)
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
-	mustCastWith(t, g, 1, "Knight Luminary", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
+	mustCastWith(t, g, 1, "Knight Luminary", engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}, mana(model.ColorWhite, model.ColorColorless)...)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 2, model.StepEnd)
 	mustResolveStack(t, g)
@@ -61,7 +62,7 @@ func TestRule716_3d_TheControllerOfAnAdventureCastsItsCardFromExileWhicheverSeat
 	g := mustNewGameInMainPhase(t)
 	giant := engine.PutInHand(g, 1, "Bonecrusher Giant")[0]
 	mustPassToPlayer(t, g, 1)
-	mustCastID(t, g, 1, giant, engine.CastChoices{Way: engine.CastWay{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))}, R, R)
+	mustCastID(t, g, 1, giant, engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}, Targets: oneEach(model.TargetPlayer(0))}, R, R)
 	mustResolveStack(t, g)
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{"Bonecrusher Giant"}) {
 		t.Fatalf("Exile() = %q, want the Bonecrusher Giant", got)

@@ -6,12 +6,13 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
 // bestowed is the choice to cast a card bestowed (702.103a), at the target.
 func bestowed(target model.ObjectID) engine.CastChoices {
-	return engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}, Targets: oneEach(model.TargetObject(target))}
+	return engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}, Targets: oneEach(model.TargetObject(target))}
 }
 
 // wantBestowedForm checks that the object is an enchantment, and either a Satyr creature or, bestowed, an Aura (702.103b), as the layers make it.
@@ -41,8 +42,8 @@ func TestRule702_103a_BestowIsAnAlternativeCost(t *testing.T) {
 	engine.PutInHand(g, 0, "Nyxborn Rollicker")
 
 	wantOffers(t, g, "Nyxborn Rollicker",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(1, R)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, R)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(1, R)},
 	)
 }
 
@@ -56,7 +57,7 @@ func TestRule702_103b_ABestowedSpellIsAnAuraThatEntersAttached(t *testing.T) {
 	card := engine.PutInHand(g, 0, "Nyxborn Rollicker")[0]
 	engine.AddMana(g, 0, R)
 	engine.AddMana(g, 0, R)
-	if err := g.CastSpell(0, card, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
+	if err := g.CastSpell(0, card, engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}}); !errors.Is(err, engine.ErrWrongNumberOfTargets) {
 		t.Errorf("CastSpell(0, Nyxborn Rollicker bestowed) without a target = %v, want %v", err, engine.ErrWrongNumberOfTargets)
 	}
 	if err := g.CastSpell(0, card, bestowed(bears)); err != nil {
@@ -85,14 +86,14 @@ func TestRule702_103d_OnlyTheBestowedSpellIsEvaluated(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Thalia, Guardian of Thraben")
 	engine.PutInHand(g, 0, "Nyxborn Rollicker")
 	wantOffers(t, g, "Nyxborn Rollicker",
-		castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, R)},
-		castOffer{Way: engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(2, R)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, R)},
+		castOffer{Way: spellcast.Way{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindBestow}, Cost: manaCost(2, R)},
 	)
 
 	g = mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Garruk's Horde")
 	engine.PutOnTopOfLibrary(g, 0, "Nyxborn Rollicker")
-	wantOffers(t, g, "Nyxborn Rollicker", castOffer{Way: engine.CastWay{From: model.ZoneLibrary}, Via: "Garruk's Horde", Cost: manaCost(0, R)})
+	wantOffers(t, g, "Nyxborn Rollicker", castOffer{Way: spellcast.Way{From: model.ZoneLibrary}, Via: "Garruk's Horde", Cost: manaCost(0, R)})
 }
 
 // TestRule702_103e_ABestowedSpellWithAnIllegalTargetResolvesAsACreature checks 702.103e, 608.3b: the bestowed spell whose target left ceases to be bestowed
@@ -156,7 +157,7 @@ func TestRule702_103b_TheTargetsOfTheBestowedWayAreListed(t *testing.T) {
 	if got := g.CastOptions(0, card, engine.CastChoices{}).Modes; len(got) != 1 || len(got[0].Targets) != 0 {
 		t.Errorf("CastOptions(0, Nyxborn Rollicker, as itself).Modes = %+v, want one mode without targets", got)
 	}
-	way := engine.CastWay{AlternativeCost: model.AlternativeCostKindBestow}
+	way := spellcast.Way{AlternativeCost: model.AlternativeCostKindBestow}
 	modes := g.CastOptions(0, card, engine.CastChoices{Way: way}).Modes
 	if len(modes) != 1 || len(modes[0].Targets) != 1 || !slices.Equal(modes[0].Targets[0].Candidates, []model.Target{model.TargetObject(bears)}) {
 		t.Fatalf("CastOptions(0, Nyxborn Rollicker, bestowed).Modes = %+v, want one target among the creatures only", modes)

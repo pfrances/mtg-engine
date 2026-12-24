@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -17,7 +18,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 	tests := []struct {
 		name      string
 		setup     func(t *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices)
-		wantStage engine.CastStage
+		wantStage spellcast.Stage
 		wantErr   error
 	}{
 		{
@@ -27,15 +28,15 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutInGraveyard(g, 0, "Grizzly Bears")
 				return g.Graveyard(0)[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoPermission,
 		},
 		{
 			// Grizzly Bears has no warp cost, and no permission gives it one (601.2b, 118.9).
 			name: "for_a_cost_it_has_not",
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
-				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}
+				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}
 			},
-			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoSuchWay,
+			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoSuchWay,
 		},
 		{
 			// A creature spell while Opt is on the stack: not at sorcery speed, and it has no flash (117.1a, 307.1).
@@ -45,7 +46,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
+			wantStage: spellcast.StageTiming, wantErr: engine.ErrCantCastNow,
 		},
 		{
 			// Lurrus allows a permanent spell from the graveyard with mana value 2 or less, and Bonecrusher Giant's is 3: no permission allows it,
@@ -58,7 +59,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutInGraveyard(g, 0, "Bonecrusher Giant")
 				return g.Graveyard(0)[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoPermission,
 		},
 		{
 			// Void Winnower's controller is player 1, and Grizzly Bears's mana value is 2, which is even.
@@ -67,7 +68,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutOntoBattlefield(g, 1, "Void Winnower")
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStageProhibition, wantErr: engine.ErrProhibited,
+			wantStage: spellcast.StageProhibition, wantErr: spellcast.ErrProhibited,
 		},
 		{
 			// A land can't be cast: a rule of the game prohibits it (305.9).
@@ -75,7 +76,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Island")[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStageProhibition, wantErr: engine.ErrCantCastLand,
+			wantStage: spellcast.StageProhibition, wantErr: engine.ErrCantCastLand,
 		},
 		{
 			// Grizzly Bears's cost {1}{G} has no X, so X is 0 (107.3).
@@ -83,7 +84,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{X: 2}
 			},
-			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
+			wantStage: spellcast.StageCost, wantErr: engine.ErrIllegalX,
 		},
 		{
 			// A value of X for a cost without X is refused at the first stage the cast fails: here the timing, for a sorcery with X
@@ -93,9 +94,9 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				t.Helper()
 				mustCastWithManaInPool(t, g, 0, "Opt", model.ColorBlue)
 				engine.PutOntoBattlefield(g, 0, "Omniscience")
-				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
+				return engine.PutCardInHand(g, 0, xSorcery()), engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}
 			},
-			wantStage: engine.CastStageTiming, wantErr: engine.ErrCantCastNow,
+			wantStage: spellcast.StageTiming, wantErr: engine.ErrCantCastNow,
 		},
 		{
 			// Or the permission, for Grizzly Bears from the graveyard (107.3, 601.3).
@@ -104,7 +105,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 				engine.PutInGraveyard(g, 0, "Grizzly Bears")
 				return g.Graveyard(0)[0], engine.CastChoices{X: 2}
 			},
-			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoPermission,
 		},
 		{
 			// X is a natural number: a cost with X = -1 can't be paid (107.1b, 107.3a).
@@ -112,7 +113,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Stroke of Genius")[0], engine.CastChoices{X: -1, Targets: oneEach(model.TargetPlayer(0))}
 			},
-			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
+			wantStage: spellcast.StageCost, wantErr: engine.ErrIllegalX,
 		},
 		{
 			// Player 0 has no mana in their pool and no land to pay {1}{G} with (601.2g-h).
@@ -120,7 +121,7 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			setup: func(_ *testing.T, g *engine.Game) (model.ObjectID, engine.CastChoices) {
 				return engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{}
 			},
-			wantStage: engine.CastStagePayment, wantErr: engine.ErrNotEnoughMana,
+			wantStage: spellcast.StagePayment, wantErr: engine.ErrNotEnoughMana,
 		},
 	}
 	for _, tc := range tests {
@@ -131,9 +132,9 @@ func TestRule601_3_RefusalSaysTheStageOfCasting(t *testing.T) {
 			id, choices := tc.setup(t, g)
 
 			err := g.CastSpell(0, id, choices)
-			ce, ok := errors.AsType[*engine.CastError](err)
+			ce, ok := errors.AsType[*spellcast.Error](err)
 			if !ok {
-				t.Fatalf("CastSpell(%s) = %v, want a *CastError", g.Name(id), err)
+				t.Fatalf("CastSpell(%s) = %v, want a *spellcast.Error", g.Name(id), err)
 			}
 			if ce.Stage != tc.wantStage {
 				t.Errorf("CastSpell(%s) stage = %v, want %v", g.Name(id), ce.Stage, tc.wantStage)
@@ -175,12 +176,12 @@ func TestRule601_3_PermissionManaValueBeforeTiming(t *testing.T) {
 	priorityToPlayer0(t, g)
 
 	err := engine.CanBegin(g, 0, g.Graveyard(0)[0])
-	ce, ok := errors.AsType[*engine.CastError](err)
+	ce, ok := errors.AsType[*spellcast.Error](err)
 	if !ok {
-		t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *CastError", err)
+		t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *spellcast.Error", err)
 	}
-	if ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoPermission) {
-		t.Errorf("CanBegin(Bonecrusher Giant) = %v at stage %v, want %v at stage %v", err, ce.Stage, engine.ErrNoPermission, engine.CastStagePermission)
+	if ce.Stage != spellcast.StagePermission || !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("CanBegin(Bonecrusher Giant) = %v at stage %v, want %v at stage %v", err, ce.Stage, engine.ErrNoPermission, spellcast.StagePermission)
 	}
 }
 
@@ -256,15 +257,15 @@ func TestRule601_3a_RefusalToBeginNamesTheProhibitionsThatLeaveNoX(t *testing.T)
 			id := engine.PutCardInHand(g, 0, xSorcery())
 
 			err := engine.CanBegin(g, 0, id)
-			ce, ok := errors.AsType[*engine.CastError](err)
+			ce, ok := errors.AsType[*spellcast.Error](err)
 			if !ok {
-				t.Fatalf("CanBegin(X Sorcery) = %v, want a *CastError", err)
+				t.Fatalf("CanBegin(X Sorcery) = %v, want a *spellcast.Error", err)
 			}
-			if ce.Stage != engine.CastStageProhibition {
-				t.Errorf("CanBegin(X Sorcery) stage = %v, want %v", ce.Stage, engine.CastStageProhibition)
+			if ce.Stage != spellcast.StageProhibition {
+				t.Errorf("CanBegin(X Sorcery) stage = %v, want %v", ce.Stage, spellcast.StageProhibition)
 			}
 			var got []string
-			if pe, ok := errors.AsType[*engine.ProhibitedError](err); ok {
+			if pe, ok := errors.AsType[*spellcast.ProhibitedError](err); ok {
 				for _, r := range pe.By {
 					got = append(got, g.Name(r.Source), r.Text)
 				}
@@ -286,18 +287,18 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 		name      string
 		green     int  // the {G} in the card's mana cost, besides its {X}
 		onASpell  bool // Opt is on the stack: a creature spell can't be cast then (117.1a)
-		wantStage engine.CastStage
+		wantStage spellcast.Stage
 		wantErr   error
 	}{
 		{
 			// {X}{G}{G}{G} with X = 0 has mana value 3, over Lurrus's 2 or less: refused at the permission, before the timing Opt fails.
 			name: "over_the_limit", green: 3, onASpell: true,
-			wantStage: engine.CastStagePermission, wantErr: engine.ErrNoPermission,
+			wantStage: spellcast.StagePermission, wantErr: engine.ErrNoPermission,
 		},
 		{
 			// {X}{G}{G} with X = 0 has mana value 2: Lurrus allows it, in a main phase on an empty stack, and X = 2 is then illegal.
 			name: "within_the_limit", green: 2,
-			wantStage: engine.CastStageCost, wantErr: engine.ErrIllegalX,
+			wantStage: spellcast.StageCost, wantErr: engine.ErrIllegalX,
 		},
 	}
 	for _, tc := range tests {
@@ -316,10 +317,10 @@ func TestRule107_3b_XIsZeroForAPermissionManaValueLimit(t *testing.T) {
 			}
 			id := g.Graveyard(0)[0]
 
-			err := g.CastSpell(0, id, engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2})
-			ce, ok := errors.AsType[*engine.CastError](err)
+			err := g.CastSpell(0, id, engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2})
+			ce, ok := errors.AsType[*spellcast.Error](err)
 			if !ok {
-				t.Fatalf("CastSpell(X Bear without paying its mana cost, X=2) = %v, want a *CastError", err)
+				t.Fatalf("CastSpell(X Bear without paying its mana cost, X=2) = %v, want a *spellcast.Error", err)
 			}
 			if ce.Stage != tc.wantStage || !errors.Is(err, tc.wantErr) {
 				t.Errorf("CastSpell(X Bear without paying its mana cost, X=2) = %v at stage %v, want %v at stage %v", err, ce.Stage, tc.wantErr, tc.wantStage)
@@ -362,9 +363,9 @@ func TestTheRefusalToBeginIsTheOneOfTheStageFurthestAlong(t *testing.T) {
 			}
 
 			err := engine.CanBegin(g, 0, engine.PutInHand(g, 0, "Bonecrusher Giant")[0])
-			pe, ok := errors.AsType[*engine.ProhibitedError](err)
+			pe, ok := errors.AsType[*spellcast.ProhibitedError](err)
 			if !ok {
-				t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *ProhibitedError", err)
+				t.Fatalf("CanBegin(Bonecrusher Giant) = %v, want a *spellcast.ProhibitedError", err)
 			}
 			var got []string
 			for _, r := range pe.By {
@@ -398,7 +399,7 @@ func TestRule601_2b_AnIllegalXIsRefusedBeforeTheTargets(t *testing.T) {
 		choices engine.CastChoices
 	}{
 		{name: "negative", choices: engine.CastChoices{X: -1}},
-		{name: "above_0_without_paying_the_mana_cost", choices: engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}},
+		{name: "above_0_without_paying_the_mana_cost", choices: engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}, X: 2}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

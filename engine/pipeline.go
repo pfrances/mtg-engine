@@ -14,7 +14,7 @@ package engine
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castMode]): the player needs no priority, stage 2 doesn't apply,
 // and the turn gives no player priority after it ([turn.Turn.GivePriority]); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
 //
-// A [Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
+// A [spellcast.Proposal] is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
 // the spell is evaluated as that form only, 601.3e), the permission, the optional costs, X. The engine chooses none of them.
 // [spellCasting.propose] checks the choices once made (601.2e). [spellCasting.canBegin] lists, for [Game.Actions], what the player may begin to cast (601.3):
 // every way, permission and optional cost there is, as there are few, with the values of X it may be cast with.
@@ -22,13 +22,12 @@ package engine
 
 import (
 	"errors"
-	"fmt"
 	"slices"
-	"strings"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/pricing"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -37,115 +36,28 @@ var (
 	// ErrNoPermission is returned when no rule allows the player to cast the card from the zone it is in, as they cast it (601.3):
 	// none covers it, or none allows its mana value.
 	ErrNoPermission = errors.New("no rule allows casting this card from where it is")
-	// ErrProhibited is returned when an effect prohibits the player from casting the spell (101.2, 601.3).
-	ErrProhibited = errors.New("an effect prohibits casting this spell")
 	// ErrWhichPermission is returned when a player doesn't say which permission they cast a card through, and several allow the way they cast it.
 	ErrWhichPermission = errors.New("several permissions allow casting it that way: say which")
 )
 
-// CastStage is a stage of casting a spell, in the order the engine checks them (601.2, 601.3).
-type CastStage int
-
-const (
-	// CastStagePermission is whether a permission allows casting the card from the zone it is in, the way it is cast, with its mana value
-	// (601.2a-b, 601.3).
-	CastStagePermission CastStage = iota + 1
-	// CastStageTiming is whether the player may cast the spell now (117.1a, 601.3b-c).
-	CastStageTiming
-	// CastStageProhibition is whether a rule prohibits casting the spell, with the values of X it could be cast with (305.9, 601.3, 601.3a).
-	CastStageProhibition
-	// CastStageCost is its total cost, with the value of X chosen (107.3, 601.2f).
-	CastStageCost
-	// CastStagePayment is whether the player can pay that cost (601.2g-h).
-	CastStagePayment
-)
-
-func (s CastStage) String() string {
-	switch s {
-	case CastStagePermission:
-		return "permission"
-	case CastStageTiming:
-		return "timing"
-	case CastStageProhibition:
-		return "prohibition"
-	case CastStageCost:
-		return "cost"
-	case CastStagePayment:
-		return "payment"
-	default:
-		return fmt.Sprintf("CastStage(%d)", int(s))
-	}
-}
-
-// CastError is why a player can't cast a spell, and the stage of casting it failed at. Err is the reason: a sentinel such as [ErrNoPermission],
-// or a [*ProhibitedError], which [errors.Is] and [errors.AsType] reach through it.
-// An activated ability is refused with one too when its cost can't be paid, at the stages of a spell's cost and payment (602.2b).
-type CastError struct {
-	Stage CastStage
-	Err   error
-}
-
-func (e *CastError) Error() string { return e.Stage.String() + ": " + e.Err.Error() }
-
-// Unwrap returns the reason.
-func (e *CastError) Unwrap() error { return e.Err }
-
-// refused returns err as a [CastError] at that stage.
-func refused(stage CastStage, err error) error { return &CastError{Stage: stage, Err: err} }
-
-// refusedCost returns err, why a player can't pay the total cost of what they cast or activate ([paying.CheckAffordable], [paying.ReadyProposal]), as a [CastError] at the stage it is refused at:
-// the cost for a value of X it doesn't have (107.3), the payment for the rest (601.2g-h, 602.2b).
-func refusedCost(err error) error {
-	if errors.Is(err, ErrIllegalX) {
-		return refused(CastStageCost, err)
-	}
-	return refused(CastStagePayment, err)
-}
+// refused returns err as a [spellcast.Error] at that stage.
+func refused(stage spellcast.Stage, err error) error { return &spellcast.Error{Stage: stage, Err: err} }
 
 // stageOf returns the stage err says casting failed at, or 0 if it says none.
-func stageOf(err error) CastStage {
-	if e, ok := errors.AsType[*CastError](err); ok {
+func stageOf(err error) spellcast.Stage {
+	if e, ok := errors.AsType[*spellcast.Error](err); ok {
 		return e.Stage
 	}
 	return 0
 }
 
-// ProhibitedError is [ErrProhibited] with the rules that prohibit casting the spell.
-type ProhibitedError struct {
-	By []Prohibition
-}
-
-// Prohibition is a rule that prohibits casting a spell: the object it comes from, 0 for the rules of the game, and its text.
-type Prohibition struct {
-	Source model.ObjectID
-	Text   string
-}
-
-func (e *ProhibitedError) Error() string {
-	texts := make([]string, len(e.By))
-	for i, r := range e.By {
-		texts[i] = r.Text
-	}
-	return "prohibited: " + strings.Join(texts, "; ")
-}
-
-// Is makes a ProhibitedError match [ErrProhibited].
-func (e *ProhibitedError) Is(target error) bool { return target == ErrProhibited }
-
 func prohibitedBy(fs []forbidding) error {
-	e := &ProhibitedError{By: make([]Prohibition, len(fs))}
+	e := &spellcast.ProhibitedError{By: make([]spellcast.Prohibition, len(fs))}
 	for i, f := range fs {
-		e.By[i] = Prohibition{Source: f.r.Ref.Source, Text: f.r.Mod.Text}
+		e.By[i] = spellcast.Prohibition{Source: f.r.Ref.Source, Text: f.r.Mod.Text}
 	}
 	return e
 }
-
-// Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
-// (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
-type Permission struct{ ref rules.Ref }
-
-// Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
-func (p Permission) Source() model.ObjectID { return p.ref.Source }
 
 // castingRules are the rules about casting that are in force, of each kind: those that permit or prohibit casting (601.3), those that change what a spell costs (601.2f),
 // and those about how its caster may spend mana to pay it (609.4b).
@@ -278,10 +190,10 @@ var gameRules = model.CastRules{ //nolint:gochecknoglobals // read-only, the rul
 	},
 }
 
-// candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [Proposal], with the rule of its permission
+// candidate is a spell a player could propose to cast, with the choices they make as they do (601.2a-b): the [spellcast.Proposal], with the rule of its permission
 // and the alternative cost its way names, and X, which is set once a candidate matches the choices; xs is, once [spellCasting.canBegin] checked it, the values of X it may be cast with.
 type candidate struct {
-	Proposal
+	spellcast.Proposal
 
 	id         model.ObjectID
 	permission *rules.Rule[model.CastPermission] // Via is its ref; a pointer into the card's rules in force ([castRules.castingRulesFor]), valid for the call that read them
@@ -303,7 +215,7 @@ func subsets(n int) [][]int {
 
 // costedWay is a way to cast a card, with the alternative cost it names: zero for the mana cost (118.9).
 type costedWay struct {
-	CastWay
+	spellcast.Way
 
 	alt model.AlternativeCost
 }
@@ -374,7 +286,7 @@ func manaValuesOf(fs []forbidding) []*model.Numbers {
 
 // prohibited returns the refusal that names the rules of fs.
 func prohibited(fs []forbidding) error {
-	return refused(CastStageProhibition, prohibitedBy(fs))
+	return refused(spellcast.StageProhibition, prohibitedBy(fs))
 }
 
 // candidateCheck is a candidate past stages 1 and 2: its X as the rules see it, the mana values its permission allows, and the prohibitions that would forbid it.
@@ -428,7 +340,7 @@ func orNoPermission(err error) error {
 	if err != nil {
 		return err
 	}
-	return refused(CastStagePermission, ErrNoPermission)
+	return refused(spellcast.StagePermission, ErrNoPermission)
 }
 
 // totalCostEffects applies to the total cost of the spell being cast what applies to it once it is determined (601.2f):

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -349,7 +350,7 @@ func TestRule702_26b_PhasedOutPermanentIsNotExiledByADelayedTrigger(t *testing.T
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Thrummingbird")
-	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindWarp}}, model.ColorRed, model.ColorColorless, model.ColorColorless)
+	mustCastWith(t, g, 0, "Nova Hellkite", engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWarp}}, model.ColorRed, model.ColorColorless, model.ColorColorless)
 	resolveStack(t, g)
 	hellkite := permanentNamed(g, 0, "Nova Hellkite")
 	mustPhaseOut(t, g, hellkite)

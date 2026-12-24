@@ -7,6 +7,7 @@ import (
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -83,7 +84,7 @@ type castRuleReading interface {
 // castTypesReading is what reading the types of a card as the spell it would be cast asks (305.9, 712.8a).
 type castTypesReading interface {
 	Entry(id model.ObjectID) *cardtext.Entry
-	CastAs(cc *castCtx, way CastWay) layers.Characteristics
+	CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics
 }
 
 // spellFormReading is what filtering a card's castable forms against land types asks (305.9, 601.3e, 712.8a).
@@ -139,7 +140,7 @@ func (cr castRules) landFaces(g interface {
 	}
 	var faces []model.Form
 	for _, face := range cr.formsFrom(g, cc.id) {
-		if g.CastAs(cc, CastWay{Form: face}).Types.Has(model.CardTypeLand) {
+		if g.CastAs(cc, spellcast.Way{Form: face}).Types.Has(model.CardTypeLand) {
 			faces = append(faces, face)
 		}
 	}
@@ -150,7 +151,7 @@ func (cr castRules) landFaces(g interface {
 	z := g.Zone(cc.id)
 	active, turnNum, step, sorcery := g.Active(), g.Number(), g.Step(), g.CanActAtSorcerySpeed(cc.p)
 	return slices.DeleteFunc(faces, func(face model.Form) bool {
-		land := g.ObjectWith(cc.id, g.CastAs(cc, CastWay{Form: face}))
+		land := g.ObjectWith(cc.id, g.CastAs(cc, spellcast.Way{Form: face}))
 		land.Form = face
 		c := model.Casting{
 			Player: cc.p, Spell: land, From: z, Active: active, Turn: turnNum, Step: step, SorceryTiming: sorcery,
@@ -235,7 +236,9 @@ func (castRules) castingRulesFor(g castRuleCollecting, cc *castCtx) *castingRule
 // They are read once for the context, which [spellCasting.canBegin] and [spellCasting.castCandidates] both ask.
 func (cr castRules) spellForms(g spellFormReading, cc *castCtx) []model.Form {
 	if !cc.formsRead {
-		cc.forms = slices.DeleteFunc(cr.formsFrom(g, cc.id), func(form model.Form) bool { return g.CastAs(cc, CastWay{Form: form}).Types.Has(model.CardTypeLand) })
+		cc.forms = slices.DeleteFunc(cr.formsFrom(g, cc.id), func(form model.Form) bool {
+			return g.CastAs(cc, spellcast.Way{Form: form}).Types.Has(model.CardTypeLand)
+		})
 		cc.formsRead = true
 	}
 	return cc.forms
@@ -261,7 +264,7 @@ func (castRules) formsFrom(g castFormReading, id model.ObjectID) []model.Form {
 // transformedForms returns the back faces of the nonmodal double-faced card that it may be cast with up "transformed", but for those that are lands (712.8a, 305.9).
 func (castRules) transformedForms(g castTypesReading, cc *castCtx) []model.Form {
 	e := g.Entry(cc.id)
-	if !e.Layout.BackFaceTransformedOnly() || g.CastAs(cc, CastWay{Form: model.FormBackFace}).Types.Has(model.CardTypeLand) {
+	if !e.Layout.BackFaceTransformedOnly() || g.CastAs(cc, spellcast.Way{Form: model.FormBackFace}).Types.Has(model.CardTypeLand) {
 		return nil
 	}
 	return []model.Form{model.FormBackFace}
@@ -278,14 +281,14 @@ func (castRules) castable(g castZoneListing, p model.PlayerID) []model.ObjectID 
 }
 
 // chooseForm has the player choose the form the card is cast in among those it may be, 601.3e: itself, or a half or an Adventure.
-func (castRules) chooseForm(g formChoosing, p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay {
-	var ways []CastWay
+func (castRules) chooseForm(g formChoosing, p model.PlayerID, begin []candidate, resolving model.ObjectID) spellcast.Way {
+	var ways []spellcast.Way
 	for _, c := range begin {
 		if !slices.Contains(ways, c.Way) {
 			ways = append(ways, c.Way)
 		}
 	}
-	slices.SortStableFunc(ways, func(a, b CastWay) int { return cmp.Compare(a.Form, b.Form) })
+	slices.SortStableFunc(ways, func(a, b spellcast.Way) int { return cmp.Compare(a.Form, b.Form) })
 	if len(ways) == 1 {
 		return ways[0]
 	}
@@ -298,7 +301,7 @@ func (castRules) chooseForm(g formChoosing, p model.PlayerID, begin []candidate,
 }
 
 // castAs returns the card's characteristics as the spell it would be, cast that way ([castRules.castState]), computed once.
-func (cr castRules) castAs(g spellReading, cc *castCtx, way CastWay) layers.Characteristics {
+func (cr castRules) castAs(g spellReading, cc *castCtx, way spellcast.Way) layers.Characteristics {
 	st := cr.castState(g, cc.id, cc.p, way)
 	if i := slices.IndexFunc(cc.spells, func(s spellAs) bool { return s.st == st }); i >= 0 {
 		return cc.spells[i].c
@@ -310,7 +313,7 @@ func (cr castRules) castAs(g spellReading, cc *castCtx, way CastWay) layers.Char
 
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([spellCasting.putOnStack]).
-func (castRules) castState(g copiableReading, id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState {
+func (castRules) castState(g copiableReading, id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState {
 	st := layers.ObjectState{Zone: model.ZoneStack, Form: way.Form, Controller: p}
 	def := g.Copiable(id, way.Form)
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
@@ -327,7 +330,7 @@ func (castRules) castState(g copiableReading, id model.ObjectID, p model.PlayerI
 func (castRules) waysThrough(g copiableReading, id model.ObjectID, form model.Form, permission model.CastPermission) []costedWay {
 	var ways []costedWay
 	for _, alt := range g.Copiable(id, form).CostsThrough(permission) {
-		ways = append(ways, costedWay{CastWay{From: permission.From, AlternativeCost: alt.Kind(), Form: form}, alt})
+		ways = append(ways, costedWay{spellcast.Way{From: permission.From, AlternativeCost: alt.Kind(), Form: form}, alt})
 	}
 	return ways
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -331,7 +332,7 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, tc.permits)
 			engine.PutOntoBattlefield(g, 0, "Vedalken Orrery")
 			engine.PutInGraveyard(g, 0, tc.card)
-			wantOffers(t, g, tc.card, castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
+			wantOffers(t, g, tc.card, castOffer{Way: spellcast.Way{From: model.ZoneGraveyard}, Via: tc.permits, Cost: tc.cost}) // on its controller's turn
 			mustPassUntil(t, g, 2, model.StepUpkeep)
 			priorityToPlayer0(t, g)
 			wantOffers(t, g, tc.card) // on another player's turn
@@ -339,7 +340,7 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 	}
 }
 
-// What a player may begin to cast a card as is a [engine.Proposal] (601.2a-b, 601.3): the way, the permission and the optional costs,
+// What a player may begin to cast a card as is a [spellcast.Proposal] (601.2a-b, 601.3): the way, the permission and the optional costs,
 // which an action lists and the player hands back as their choices.
 func TestRule601_2b_AnActionsProposalIsCastAsListed(t *testing.T) {
 	t.Parallel()
@@ -347,7 +348,7 @@ func TestRule601_2b_AnActionsProposalIsCastAsListed(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Omniscience")
 	rout := engine.PutInHand(g, 0, "Rout")[0]
-	free := engine.CastWay{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}
+	free := spellcast.Way{From: model.ZoneHand, AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}
 	var listed []engine.Action
 	for _, a := range g.Actions(0) {
 		if a.Kind == engine.ActionKindCast && a.Object == rout && a.Way == free && len(a.Optional) == 0 {
@@ -376,9 +377,9 @@ func TestRule601_2a_ProposalFromAnotherZone(t *testing.T) {
 	opt := engine.PutInHand(g, 0, "Opt")[0]
 	engine.AddMana(g, 0, model.ColorBlue)
 
-	err := g.CastSpell(0, opt, engine.CastChoices{Way: engine.CastWay{From: model.ZoneGraveyard}})
-	if ce, ok := errors.AsType[*engine.CastError](err); !ok || ce.Stage != engine.CastStagePermission || !errors.Is(err, engine.ErrNoSuchWay) {
-		t.Errorf("CastSpell(Opt from the graveyard, in hand) = %v, want %v at stage %v", err, engine.ErrNoSuchWay, engine.CastStagePermission)
+	err := g.CastSpell(0, opt, engine.CastChoices{Way: spellcast.Way{From: model.ZoneGraveyard}})
+	if ce, ok := errors.AsType[*spellcast.Error](err); !ok || ce.Stage != spellcast.StagePermission || !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("CastSpell(Opt from the graveyard, in hand) = %v, want %v at stage %v", err, engine.ErrNoSuchWay, spellcast.StagePermission)
 	}
 	if err := g.CastSpell(0, opt, engine.CastChoices{}); err != nil {
 		t.Errorf("CastSpell(Opt) = %v, want it cast from the hand", err)

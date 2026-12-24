@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -55,11 +56,11 @@ func TestRule613_11_DressDownStopsLurrusAndThalia(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Thalia, Guardian of Thraben")
 	engine.PutInGraveyard(g, 0, "Grizzly Bears")
 	engine.PutInHand(g, 0, "Swords to Plowshares")
-	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, W)})
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: spellcast.Way{From: model.ZoneGraveyard}, Via: "Lurrus of the Dream-Den", Cost: manaCost(1, G)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, W)})
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 	wantOffers(t, g, "Grizzly Bears")
-	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(0, W)})
+	wantOffers(t, g, "Swords to Plowshares", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(0, W)})
 }
 
 // TestRule613_11_DressDownStopsDrannithMagistrate checks 613.11: once Dress Down has creatures lose their abilities, Drannith Magistrate
@@ -72,7 +73,7 @@ func TestRule613_11_DressDownStopsDrannithMagistrate(t *testing.T) {
 	engine.PutInGraveyard(g, 0, "Timeline Culler")
 	wantOffers(t, g, "Timeline Culler")
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
-	wantOffers(t, g, "Timeline Culler", castOffer{Way: engine.CastWay{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindWarp}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)})
+	wantOffers(t, g, "Timeline Culler", castOffer{Way: spellcast.Way{From: model.ZoneGraveyard, AlternativeCost: model.AlternativeCostKindWarp}, Via: "Timeline Culler", Cost: withLife(manaCost(0, B), 2)})
 }
 
 // TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash checks 613.11, 601.3b: once Vedalken Orrery loses its abilities,
@@ -85,7 +86,7 @@ func TestRule613_11_OrreryLosingItsAbilitiesStopsCastingAsThoughFlash(t *testing
 	engine.PutInHand(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 1, model.StepBeginningOfCombat)
 	priorityToPlayer0(t, g)
-	wantOffers(t, g, "Grizzly Bears", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, G)})
+	wantOffers(t, g, "Grizzly Bears", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, G)})
 	if aura := engine.PutOntoBattlefield(g, 1, "Stop Cold"); !engine.Attach(g, aura, orrery) {
 		t.Fatalf("Attach(Stop Cold, Vedalken Orrery) = false, want it attached")
 	}

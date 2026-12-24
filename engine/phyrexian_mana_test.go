@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -137,7 +138,7 @@ func TestRule601_2b_SpellWithPhyrexianManaAnnouncedAsManaNeedsThatMana(t *testin
 	spell := gambitSpell(g, 20, model.ColorColorless, model.ColorColorless, model.ColorColorless)
 
 	err := g.CastSpell(0, spell, engine.CastChoices{})
-	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughMana)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughMana)
 	if got := g.Life(0); got != 20 {
 		t.Errorf("Life(0) = %d, want 20: nothing was paid", got)
 	}
@@ -160,7 +161,7 @@ func TestRule602_2b_AbilityWithPhyrexianManaAnnouncedAsLifeNeedsThatLife(t *test
 
 	err := g.ActivateAbility(0, id, skrelvsAbility, choices)
 
-	wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
+	wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughLife)
 	if tapped, _ := g.IsTapped(id); tapped {
 		t.Errorf("IsTapped(%s) = true, want false: nothing was paid", skrelv)
 	}
@@ -290,7 +291,7 @@ func TestRule107_4f_ActionShowsThePhyrexianManaSymbolInTheCost(t *testing.T) {
 	gambitSpell(g, 20)
 	want := engine.Cost{Mana: model.ManaCost{Generic: 3, Phyrexian: model.Mana{model.ColorBlue: 1}}}
 
-	wantOffers(t, g, tezzeretsGambit, castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: want})
+	wantOffers(t, g, tezzeretsGambit, castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: want})
 }
 
 // TestRule202_3_PhyrexianManaSymbolCountsInTheManaValueOfTheSpell checks 202.3, 107.4f: Tezzeret's Gambit, {3}{U/P}, has mana value 4 in the hand and on the stack.
@@ -836,7 +837,7 @@ func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(
 			engine.SetLife(g, 0, 1)
 
 			err := g.ActivateAbility(0, skrelv, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
-			wantStage(t, err, engine.CastStagePayment, engine.ErrNotEnoughLife)
+			wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughLife)
 			if c, ok := g.Waiting(); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the activation was refused", c)
 			}

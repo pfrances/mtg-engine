@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/zonechange"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -77,11 +78,11 @@ func (g *spellCastingPort) Permits(permission *rules.Rule[model.CastPermission],
 	return g.castRules.permits((*castRulesPort)(g), permission, c)
 }
 
-func (g *spellCastingPort) CastAs(cc *castCtx, way CastWay) layers.Characteristics {
+func (g *spellCastingPort) CastAs(cc *castCtx, way spellcast.Way) layers.Characteristics {
 	return g.castRules.castAs((*castRulesPort)(g), cc, way)
 }
 
-func (g *spellCastingPort) CastState(id model.ObjectID, p model.PlayerID, way CastWay) layers.ObjectState {
+func (g *spellCastingPort) CastState(id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState {
 	return g.castRules.castState((*castRulesPort)(g), id, p, way)
 }
 
@@ -89,7 +90,7 @@ func (g *spellCastingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, co
 	return paying.AnnounceNamed((*payingPort)(g), p, id, cost, resolving)
 }
 
-func (g *spellCastingPort) ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) CastWay {
+func (g *spellCastingPort) ChooseForm(p model.PlayerID, begin []candidate, resolving model.ObjectID) spellcast.Way {
 	return g.castRules.chooseForm((*castRulesPort)(g), p, begin, resolving)
 }
 

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -66,7 +67,7 @@ func TestRule118_3_ChromaticLanternMakesEachLandAnyColorSourceForPayment(t *test
 			engine.PutOntoBattlefield(g, 0, "Forest")
 			engine.PutOntoBattlefield(g, 0, tc.third)
 
-			wantOffers(t, g, "Vampire Nighthawk", castOffer{Way: engine.CastWay{From: model.ZoneHand}, Cost: manaCost(1, model.ColorBlack, model.ColorBlack), Payable: tc.payable})
+			wantOffers(t, g, "Vampire Nighthawk", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(1, model.ColorBlack, model.ColorBlack), Payable: tc.payable})
 		})
 	}
 }

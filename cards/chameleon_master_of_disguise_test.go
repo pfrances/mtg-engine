@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -30,7 +31,7 @@ func TestChameleonDiscardedThisTurnIsCastWithMayhemAsACopy(t *testing.T) {
 	if i < 0 {
 		t.Fatalf("Graveyard(0) = %q, want Chameleon in it", names(g, g.Graveyard(0)))
 	}
-	if err := g.CastSpell(0, g.Graveyard(0)[i], engine.CastChoices{Way: engine.CastWay{AlternativeCost: model.AlternativeCostKindMayhem}}); err != nil {
+	if err := g.CastSpell(0, g.Graveyard(0)[i], engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindMayhem}}); err != nil {
 		t.Fatalf("CastSpell(0, Chameleon) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

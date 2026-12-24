@@ -7,6 +7,8 @@ import (
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/payment"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -22,7 +24,7 @@ var ErrCantCastLand = errors.New("a land can't be cast")
 type CastChoices struct {
 	// Proposal is the way the player casts the card, the permission and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
-	Proposal
+	spellcast.Proposal
 
 	// Modes are the modes the player chooses for a modal spell (601.2b), by index and in the order printed, one several times if it may be (700.2d); none for another spell.
 	Modes []int
@@ -54,9 +56,9 @@ func (c CastChoices) clone() CastChoices {
 }
 
 // CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
-// A refusal at one of the stages of casting is a [*CastError] that says its [CastStage]; [errors.Is] and [errors.AsType] reach the reason through it:
-// [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*ProhibitedError], [ErrIllegalX],
-// [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*CastError].
+// A refusal at one of the stages of casting is a [*spellcast.Error] that says its [spellcast.Stage]; [errors.Is] and [errors.AsType] reach the reason through it:
+// [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*spellcast.ProhibitedError], [ErrIllegalX],
+// [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
@@ -83,7 +85,7 @@ func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices
 		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), err)
 	}
 	if !g.objects.Exists(id) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refused(CastStagePermission, ErrNoPermission))
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refused(spellcast.StagePermission, ErrNoPermission))
 	}
 	cc := newCastCtx(p, id)
 	cand, _, err := g.spellCasting.propose((*spellCastingPort)(g), cc, choices.clone()) // 601.3, 601.2b-e
@@ -92,7 +94,7 @@ func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices
 	}
 	cost, _ := g.spellCasting.costToCast((*spellCastingPort)(g), cc, cand) // 601.2f
 	if !cardtext.LegalX(cost, choices.X) {
-		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), refusedCost(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
+		return TotalCost{}, fmt.Errorf("costing %s: %w", label(g, id), payment.Refused(ErrIllegalX)) // X for a total cost without X (107.3, 118.9d)
 	}
 	return TotalCost{Cost: cost, Payable: g.spellCasting.canAffordCast((*spellCastingPort)(g), cc, cand, cost, paying.Affording((*payingPort)(g), p))}, nil
 }
