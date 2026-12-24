@@ -129,6 +129,33 @@ func TestRule601_2h_ACostIsPaidTheWayThatAsksNoMoreThanItCan(t *testing.T) {
 	}
 }
 
+// TestRule119_4b_APlayerBelowZeroLifeStillActivatesManaAbilitiesThatAskNoLife checks 119.4b, 601.2g: at -4 life, kept in the game by a Platinum Angel,
+// a player casts a {W} spell with a Plains; a Test Conduit, whose mana asks 1 life, isn't offered toward it.
+func TestRule119_4b_APlayerBelowZeroLifeStillActivatesManaAbilitiesThatAskNoLife(t *testing.T) {
+	t.Parallel()
+
+	conduit := testSource("Test Conduit", model.ManaAbility{Cost: model.Cost{Tap: true, Life: 1}, Kind: model.ManaAbilityKindAnyColor})
+	var offered []string
+	cfg := engine.Config{Catalog: mustCatalog(t, conduit), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana {
+			return nil
+		}
+		for _, o := range c.Options {
+			offered = append(offered, g.Name(o.Object))
+		}
+		return []int{0}
+	}}}
+	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Platinum Angel"}, engine.Permanent{Card: "Test Conduit"}, engine.Permanent{Card: "Plains"})
+	s.Players[0].Life = -4
+	g := mustStartAt(t, cfg, s)
+
+	mustCastCard(t, g, testGolem(model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}}))
+
+	if want := []string{"Plains"}; !slices.Equal(offered, want) {
+		t.Errorf("mana abilities offered = %v, want %v", offered, want)
+	}
+}
+
 // TestRule601_2h_ASourceIsNotOfferedForAOneThePoolAlreadyPays checks 601.2g, 601.2h: with {R} floating, which pays the {1} a land asks to add {W}{U},
 // a Mountain isn't offered toward a {W}{U} spell.
 func TestRule601_2h_ASourceIsNotOfferedForAOneThePoolAlreadyPays(t *testing.T) {

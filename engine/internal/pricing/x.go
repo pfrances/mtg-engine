@@ -68,7 +68,7 @@ func XCeiling(cost cardtext.Cost, mana, reductions, life int) int {
 	if cost.Mana.X > 0 {
 		return (mana + reductions) / cost.Mana.X
 	}
-	return max(life, 0) // 119.4b: 0 life can always be paid
+	return life
 }
 
 // PayableValues returns, ascending, the values of X from 0 to ceiling that are among allowed and that payable accepts.
