@@ -183,3 +183,13 @@ func protectionFromColor(c model.Color) model.ParameterizedKeyword {
 func historic(o model.Object) bool {
 	return o.Types.Has(model.CardTypeArtifact) || o.Supertypes.Has(model.SupertypeLegendary) || o.Subtypes.Has(model.SubtypeSaga)
 }
+
+// klingonOrWarrior is what the filter says, that is a Klingon or a Warrior.
+func klingonOrWarrior(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return isKlingonOrWarrior(o) })
+}
+
+// isKlingonOrWarrior reports whether the object has either creature type.
+func isKlingonOrWarrior(o model.Object) bool {
+	return o.Subtypes.Has("Klingon") || o.Subtypes.Has(warrior)
+}

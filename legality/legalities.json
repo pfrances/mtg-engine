@@ -539,6 +539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cha'DIch Investigator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Chameleon, Master of Disguise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -565,6 +575,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Chancellor Gorkon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -900,6 +920,16 @@
 		"vintage": "legal"
 	},
 	"Curiosity Crafter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Curzon Dax, Bound by Blood": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1569,6 +1599,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Gagh Slinger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Galactic Wayfarer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1700,6 +1740,16 @@
 		"vintage": "legal"
 	},
 	"Glory to the Empire!": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gnarling Targ": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1959,6 +2009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Indelicate Healer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Inexorable Tide": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2174,6 +2234,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kor, Cause of Vengeance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -2965,6 +3035,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Professional Face-Breaker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
