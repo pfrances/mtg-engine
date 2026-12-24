@@ -3029,6 +3029,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shuttlecraft Galileo": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sidequest: Catch a Fish": {
 		"commander": "legal",
 		"legacy": "legal",

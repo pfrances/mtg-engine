@@ -195,5 +195,6 @@ func All() []*model.OracleCard {
 		duelistsHeritage(),
 		sharedAnimosity(),
 		collectiveOverride(),
+		shuttlecraftGalileo(),
 	}
 }

@@ -311,6 +311,7 @@ func generatedNames() []string {
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
 		"Shineshadow Snarl",
+		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
 		"Silence",
 		"Silhana Ledgewalker",
@@ -2747,6 +2748,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Shineshadow Snarl",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}."}, true
+	case "Shuttlecraft Galileo":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Shuttlecraft Galileo",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Landfall — Whenever a land you control enters, create a 1/1 red Officer creature token.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying\nWhenever Shuttlecraft Galileo attacks, up to seven target attacking creatures gain flying until end of turn."}, true
 	case "Sidequest: Catch a Fish":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sidequest: Catch a Fish",
@@ -5687,6 +5696,15 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Shineshadow Snarl", Layout: "normal",
 			Faces:         []string{"Shineshadow Snarl"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Shuttlecraft Galileo":
+		return printed{
+			Name: "Shuttlecraft Galileo", Layout: "normal",
+			Faces:         []string{"Shuttlecraft Galileo"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Station", "Landfall"},
+			PTBox:         &model.PT{Power: 3, Toughness: 3},
 		}, true
 	case "Sidequest: Catch a Fish":
 		return printed{
