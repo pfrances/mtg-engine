@@ -114,6 +114,7 @@ Farseek
 Fell Gravship
 Fellwar Stone
 Fencing Ace
+Ferocious Colonist
 Fiery Temper
 Fire Whip
 Flux Channeler
@@ -128,6 +129,7 @@ Fynn, the Fangbearer
 Gaddock Teeg
 Galactic Wayfarer
 Galerider Sliver
+Galvanizing Tenor
 Garruk's Horde
 Ghostly Prison
 Giant Spider
@@ -138,6 +140,7 @@ Glistener Elf
 Glittering Massif
 Gloom Sower
 Glorious Anthem
+Glory to the Empire!
 Gnat Miser
 Grand Abolisher
 Gravity Sphere
@@ -180,8 +183,10 @@ Khenra Eternal
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
+Korok, Liberated Rage
 Krosan Drover
 Kudo, King Among Bears
+Kurn, Son of Mogh
 Lashwhip Predator
 Lavinia, Azorius Renegade
 Leyline of Sanctity
@@ -202,6 +207,7 @@ Macetail Hystrodon
 Magnificent End
 Mana Leak
 Marauding Mako
+Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
 Megrim
@@ -228,6 +234,7 @@ Omniscience
 Opalescence
 Open the Vaults
 Opt
+Own the Day
 Path to Exile
 Pestilent Syphoner
 Phyresis Outbreak
@@ -349,6 +356,7 @@ Walking Ballista
 Wall of Omens
 Windborn Muse
 Windfall
+Worf, Defiant Commander
 Worf, Son of Mogh
 Youthful Knight
 Zulaport Cutthroat

@@ -77,6 +77,7 @@ type events interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 	Record(e model.Event)
+	LayersChanged() // a view tells what was attacked (611.3a)
 }
 
 // damaging is how combat damage is dealt, all at once (510.2).
@@ -119,8 +120,8 @@ type declarationChecks interface {
 	ruling
 }
 
-// Combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat.
-// It's cleared as the end of combat step ends (511.3).
+// Combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat, which are cleared as the end of combat step ends (511.3),
+// and what was attacked this turn.
 type Combat struct {
 	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
 	// No player has priority while it isn't empty.
@@ -143,6 +144,7 @@ type Combat struct {
 	// assigned is the combat damage the attacking creatures have assigned in the combat damage step under way, before any of it is dealt:
 	// what the division asked for is checked against (510.1e), by the game that waits for it and by its clones.
 	assigned []model.ProposedDamage
+	history  history
 }
 
 // CopyInto returns a copy of the combat that shares with it no memory changed in place, made in what into holds where it is large enough.
@@ -157,6 +159,7 @@ func (c *Combat) CopyInto(into Combat) Combat {
 		attackersDeclared:   c.attackersDeclared,
 		assignedInFirstStep: refill(into.assignedInFirstStep, c.assignedInFirstStep),
 		assigned:            refill(into.assigned, c.assigned),
+		history:             c.history.copyInto(into.history),
 	}
 }
 
@@ -194,6 +197,7 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 		}
 		w.Close()
 	}
+	c.history.fingerprint(w)
 }
 
 // AwaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
@@ -205,8 +209,29 @@ func (c *Combat) AttackersDeclared() bool { return c.attackersDeclared }
 // InFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
 func (c *Combat) InFirstDamageStep() bool { return c.damageStep == DamageStepFirstStrike }
 
+// PlayersAttackedThisTurn returns how many players p attacked this turn (508.6).
+func (c *Combat) PlayersAttackedThisTurn(p model.PlayerID) int {
+	return c.history.playersAttackedThisTurn(p)
+}
+
+// PlayersAttackedThisCombat returns how many players p has attacked in this combat phase.
+func (c *Combat) PlayersAttackedThisCombat(p model.PlayerID) int {
+	return c.history.playersAttackedThisCombat(p)
+}
+
+// AttackedThisTurn reports whether the creature was declared as an attacker this turn.
+func (c *Combat) AttackedThisTurn(creature model.ObjectID) bool {
+	return c.history.attackedThisTurn(creature)
+}
+
+// ForgetAttacks forgets the attacks made, as a turn begins.
+func (c *Combat) ForgetAttacks() { c.history.forget() }
+
 // End removes everything from combat, as the end of combat step ends (511.3).
-func (c *Combat) End() { *c = Combat{} }
+func (c *Combat) End() {
+	c.history.endCombat()
+	*c = Combat{history: c.history}
+}
 
 // RemoveFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
@@ -314,6 +339,10 @@ func (c *Combat) DeclareAttackers(g interface {
 	c.attacks = slices.DeleteFunc(slices.Clone(attacks), func(a Attack) bool { return !g.Controls(p, a.Attacker) })
 	c.attackersDeclared = len(c.attacks) > 0
 	c.declaring = nil
+	for _, a := range c.attacks {
+		c.history.declare(p, a.Attacker, a.recipient())
+	}
+	g.LayersChanged()
 	for _, a := range c.attacks {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}

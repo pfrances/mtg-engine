@@ -124,6 +124,7 @@ func generatedNames() []string {
 		"Fell Gravship",
 		"Fellwar Stone",
 		"Fencing Ace",
+		"Ferocious Colonist",
 		"Fiery Temper",
 		"Fire Whip",
 		"Flux Channeler",
@@ -138,6 +139,7 @@ func generatedNames() []string {
 		"Gaddock Teeg",
 		"Galactic Wayfarer",
 		"Galerider Sliver",
+		"Galvanizing Tenor",
 		"Garruk's Horde",
 		"Ghostly Prison",
 		"Giant Spider",
@@ -148,6 +150,7 @@ func generatedNames() []string {
 		"Glittering Massif",
 		"Gloom Sower",
 		"Glorious Anthem",
+		"Glory to the Empire!",
 		"Gnat Miser",
 		"Grand Abolisher",
 		"Gravity Sphere",
@@ -190,8 +193,10 @@ func generatedNames() []string {
 		"Khorvath Brightflame",
 		"Knight Luminary",
 		"Kodama's Reach",
+		"Korok, Liberated Rage",
 		"Krosan Drover",
 		"Kudo, King Among Bears",
+		"Kurn, Son of Mogh",
 		"Lashwhip Predator",
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
@@ -212,6 +217,7 @@ func generatedNames() []string {
 		"Magnificent End",
 		"Mana Leak",
 		"Marauding Mako",
+		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Matter Reshaper",
 		"Megrim",
@@ -238,6 +244,7 @@ func generatedNames() []string {
 		"Opalescence",
 		"Open the Vaults",
 		"Opt",
+		"Own the Day",
 		"Path to Exile",
 		"Pestilent Syphoner",
 		"Phyresis Outbreak",
@@ -359,6 +366,7 @@ func generatedNames() []string {
 		"Wall of Omens",
 		"Windborn Muse",
 		"Windfall",
+		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -1244,6 +1252,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Double strike (This creature deals both first-strike and regular combat damage.)"}, true
+	case "Ferocious Colonist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ferocious Colonist",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Citizen"),
+			Toughness: 1,
+		}, Oracle: "Double strike\nMelee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)"}, true
 	case "Fiery Temper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fiery Temper",
@@ -1354,6 +1370,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Sliver creatures you control have flying."}, true
+	case "Galvanizing Tenor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Galvanizing Tenor",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Performer"),
+			Power:     4,
+			Toughness: 3,
+		}, Oracle: "Menace\nBattlefront — Whenever this creature attacks, goad up to X target creatures, where X is the number of opponents you attacked this turn. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)"}, true
 	case "Garruk's Horde":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Garruk's Horde",
@@ -1431,6 +1456,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1."}, true
+	case "Glory to the Empire!":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Glory to the Empire!",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, create a number of 2/1 red Klingon Warrior creature tokens with haste equal to the number of opponents you have.\nCreatures you control have melee. (Whenever a creature with melee attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)"}, true
 	case "Gnat Miser":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Gnat Miser",
@@ -1768,6 +1799,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 			Subtypes: model.ListOf("Arcane"),
 		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
+	case "Korok, Liberated Rage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Korok, Liberated Rage",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Borg"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Battlefront — Whenever Korok attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn."}, true
 	case "Krosan Drover":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Krosan Drover",
@@ -1787,6 +1828,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Other creatures have base power and toughness 2/2 and are Bears in addition to their other types."}, true
+	case "Kurn, Son of Mogh":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kurn, Son of Mogh",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Deathtouch\nBattlefront — Whenever Kurn attacks, you draw X cards and lose X life, where X is the number of opponents you attacked this turn."}, true
 	case "Lashwhip Predator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Lashwhip Predator",
@@ -1965,6 +2016,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Martok, Hero of the Empire":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Martok, Hero of the Empire",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn."}, true
 	case "Master Biomancer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Master Biomancer",
@@ -2162,6 +2223,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card."}, true
+	case "Own the Day":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Own the Day",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
 	case "Path to Exile":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Path to Exile",
@@ -3099,6 +3166,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Worf, Defiant Commander":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Worf, Defiant Commander",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior", "Officer"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "When Worf enters, create a 2/1 red Klingon Warrior creature token with haste.\nBattlefront — Whenever you attack, exile the top X cards of your library, where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards."}, true
 	case "Worf, Son of Mogh":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Worf, Son of Mogh",
@@ -3968,6 +4045,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Double strike"},
 		}, true
+	case "Ferocious Colonist":
+		return printed{
+			Name: "Ferocious Colonist", Layout: "normal",
+			Faces:         []string{"Ferocious Colonist"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Melee", "Double strike"},
+		}, true
 	case "Fiery Temper":
 		return printed{
 			Name: "Fiery Temper", Layout: "normal",
@@ -4065,6 +4150,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Galvanizing Tenor":
+		return printed{
+			Name: "Galvanizing Tenor", Layout: "normal",
+			Faces:         []string{"Galvanizing Tenor"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Goad", "Menace", "Battlefront"},
+		}, true
 	case "Garruk's Horde":
 		return printed{
 			Name: "Garruk's Horde", Layout: "normal",
@@ -4137,6 +4230,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Glorious Anthem"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Glory to the Empire!":
+		return printed{
+			Name: "Glory to the Empire!", Layout: "normal",
+			Faces:         []string{"Glory to the Empire!"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Gnat Miser":
 		return printed{
@@ -4447,6 +4547,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Korok, Liberated Rage":
+		return printed{
+			Name: "Korok, Liberated Rage", Layout: "normal",
+			Faces:         []string{"Korok, Liberated Rage"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Battlefront"},
+		}, true
 	case "Krosan Drover":
 		return printed{
 			Name: "Krosan Drover", Layout: "normal",
@@ -4460,6 +4568,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Kudo, King Among Bears"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Kurn, Son of Mogh":
+		return printed{
+			Name: "Kurn, Son of Mogh", Layout: "normal",
+			Faces:         []string{"Kurn, Son of Mogh"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Battlefront", "Deathtouch"},
 		}, true
 	case "Lashwhip Predator":
 		return printed{
@@ -4612,6 +4728,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Martok, Hero of the Empire":
+		return printed{
+			Name: "Martok, Hero of the Empire", Layout: "normal",
+			Faces:         []string{"Martok, Hero of the Empire"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Battlefront"},
 		}, true
 	case "Master Biomancer":
 		return printed{
@@ -4797,6 +4921,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Scry"},
+		}, true
+	case "Own the Day":
+		return printed{
+			Name: "Own the Day", Layout: "normal",
+			Faces:         []string{"Own the Day"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Battlefront"},
 		}, true
 	case "Path to Exile":
 		return printed{
@@ -5669,6 +5801,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Worf, Defiant Commander":
+		return printed{
+			Name: "Worf, Defiant Commander", Layout: "normal",
+			Faces:         []string{"Worf, Defiant Commander"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Battlefront"},
 		}, true
 	case "Worf, Son of Mogh":
 		return printed{

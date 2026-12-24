@@ -40,6 +40,7 @@ func (g *turnPort) TurnBegan(p model.PlayerID, turn int) { g.players.TurnBegan(p
 func (g *turnPort) EmptyPools()                          { g.players.EmptyPools() }
 func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpellsCast() }
 func (g *turnPort) ResetCardsDrawn()                     { g.players.ResetCardsDrawn() }
+func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttacks() }
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
 	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
@@ -71,7 +72,10 @@ func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*
 func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }
 func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
 func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
-func (g *turnPort) EndCombat()              { g.combat.End() }
+func (g *turnPort) EndCombat() {
+	g.combat.End()
+	g.layers.Changed()
+}
 func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
