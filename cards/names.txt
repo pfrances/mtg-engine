@@ -78,6 +78,7 @@ Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
 Door to Nothingness
+Dr. Pulaski, Cynical Clinician
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -200,6 +201,7 @@ Myr Galvanizer
 Nature's Lore
 Necrogen Rotpriest
 Nightmare
+Niv-Mizzet, the Firemind
 Norn's Decree
 Nova Hellkite
 Null Profusion

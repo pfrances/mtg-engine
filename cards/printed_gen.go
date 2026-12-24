@@ -88,6 +88,7 @@ func generatedNames() []string {
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
 		"Door to Nothingness",
+		"Dr. Pulaski, Cynical Clinician",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
 		"Dress Down",
@@ -210,6 +211,7 @@ func generatedNames() []string {
 		"Nature's Lore",
 		"Necrogen Rotpriest",
 		"Nightmare",
+		"Niv-Mizzet, the Firemind",
 		"Norn's Decree",
 		"Nova Hellkite",
 		"Null Profusion",
@@ -955,6 +957,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "This artifact enters tapped.\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game."}, true
+	case "Dr. Pulaski, Cynical Clinician":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dr. Pulaski, Cynical Clinician",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Doctor"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Seek out — Whenever you draw your second card each turn, you gain 4 life."}, true
 	case "Drana, Kalastria Bloodchief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Drana, Kalastria Bloodchief",
@@ -1934,6 +1946,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Nightmare", "Horse"),
 		}, Oracle: "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control."}, true
+	case "Niv-Mizzet, the Firemind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Niv-Mizzet, the Firemind",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2, model.ColorRed: 2}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon", "Wizard"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying\nWhenever you draw a card, Niv-Mizzet deals 1 damage to any target.\n{T}: Draw a card."}, true
 	case "Norn's Decree":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Norn's Decree",
@@ -3438,6 +3460,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen),
 		}, true
+	case "Dr. Pulaski, Cynical Clinician":
+		return printed{
+			Name: "Dr. Pulaski, Cynical Clinician", Layout: "normal",
+			Faces:         []string{"Dr. Pulaski, Cynical Clinician"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Seek", "Seek out"},
+		}, true
 	case "Drana, Kalastria Bloodchief":
 		return printed{
 			Name: "Drana, Kalastria Bloodchief", Layout: "normal",
@@ -4329,6 +4359,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Nightmare"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Niv-Mizzet, the Firemind":
+		return printed{
+			Name: "Niv-Mizzet, the Firemind", Layout: "normal",
+			Faces:         []string{"Niv-Mizzet, the Firemind"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
 	case "Norn's Decree":

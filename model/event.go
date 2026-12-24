@@ -148,6 +148,12 @@ type Discarded struct {
 	ExiledThisWay bool
 }
 
+// Drawn is a card having been drawn by a player, one for each card (121.1, 121.2).
+type Drawn struct {
+	Player PlayerID
+	Nth    int // which of the cards they have drawn this turn it is, from 1
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
@@ -170,6 +176,7 @@ const (
 	eventKindCountersPut
 	eventKindDiscarded
 	eventKindUntapped
+	eventKindDrawn
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -193,6 +200,7 @@ func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
 func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
 func (Discarded) kind() EventKinds       { return eventKindDiscarded }
 func (Untapped) kind() EventKinds        { return eventKindUntapped }
+func (Drawn) kind() EventKinds           { return eventKindDrawn }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

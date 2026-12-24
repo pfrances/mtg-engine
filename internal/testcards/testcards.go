@@ -73,6 +73,8 @@ func All() []*model.OracleCard {
 		mindRot(),
 		megrim(),
 		maraudingMako(),
+		nivMizzetTheFiremind(),
+		drPulaskiCynicalClinician(),
 		libraryOfLeng(),
 		surlyBadgersaur(),
 		fieryTemper(),
@@ -1065,6 +1067,45 @@ func maraudingMako() *model.OracleCard {
 				ctx.PutCounters(model.CounterKindPlusOnePlusOne, discarded.Len(), ctx.Source())
 			})).Paragraph(1),
 			model.Cycling(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
+	})
+}
+
+func nivMizzetTheFiremind() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Niv-Mizzet, the Firemind",
+		ManaCost:   model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 2, model.ColorRed: 2}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Dragon", "Wizard"),
+		Power:      4,
+		Toughness:  4,
+		Keywords:   model.NewKeywordSet(model.KeywordFlying),
+		Oracle:     "Flying\nWhenever you draw a card, Niv-Mizzet deals 1 damage to any target.\n{T}: Draw a card.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Draws(model.You()), model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+				ctx.Damage(ctx.Source(), 1, targets...)
+			})).Paragraph(2),
+			model.ActivatedAbility{
+				Cost:   model.Cost{Tap: true},
+				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+			},
+		},
+	})
+}
+
+func drPulaskiCynicalClinician() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Dr. Pulaski, Cynical Clinician",
+		ManaCost:   model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Doctor"),
+		Power:      2,
+		Toughness:  2,
+		Oracle:     "Seek out — Whenever you draw your second card each turn, you gain 4 life.",
+		Abilities: []model.Ability{
+			model.Whenever(model.DrawsNthCard(model.You(), 2), model.Do(func(ctx model.Ctx) { ctx.GainLife(4, ctx.You()) })).Paragraph(1),
 		},
 	})
 }
