@@ -136,7 +136,7 @@ const (
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.
 // It is an element of [CopiableValues].Abilities or a [GrantAbility].
 type ManaAbility struct {
-	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a). The engine pays only those two yet.
+	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a), one of which it has; it may ask generic mana and life besides.
 	Cost   Cost
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
@@ -146,6 +146,8 @@ type ManaAbility struct {
 	Amount func(View) int
 	// Terms are what the mana it adds carries besides its type, such as a restriction on spending it (106.6).
 	Terms ManaTerms
+	// Condition is what it takes to activate it, "Activate only if ..." (602.5b); nil for no condition.
+	Condition func(View) bool
 }
 
 // AddsMana returns the mana ability "{T}: Add [mana]", which adds the same mana each time.

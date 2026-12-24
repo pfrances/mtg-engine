@@ -67,7 +67,7 @@ func (r *RuleSet) Allows(g lazyReading, source model.ObjectID) bool {
 
 // Cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
 // cover the source add and take (Suppression Field, Training Grounds), in the order [pricing.Changes] says, X being generic mana while they apply.
-// TODO(#158): a mana ability's cost has no mana until then, so no effect changes it, and this is asked for a [cardtext.ActivatedDef] only.
+// TODO(#158): this is asked for a [cardtext.ActivatedDef] only, so no effect changes a mana ability's cost: see [model.ActivationCostEffect].
 func (r *RuleSet) Cost(g lazyReading, source model.ObjectID, a *cardtext.ActivatedDef, x int) cardtext.Cost {
 	var effects pricing.Changes
 	obj := r.about(g, source)

@@ -164,13 +164,13 @@ type lifePayment interface {
 type effectManaPayment interface {
 	InGame(p model.PlayerID) bool
 	SpendAsThough(p model.PlayerID) model.SpendAsThough
-	manaAbilitiesPaying
+	manaAbilitiesActivating
 }
 
 // declarationPayment is what paying the cost of a declaration of attackers asks (508.1h-j, 609.4b).
 type declarationPayment interface {
 	SpendAsThough(p model.PlayerID) model.SpendAsThough
-	manaAbilitiesPaying
+	manaAbilitiesActivating
 }
 
 // manaPayment is what paying a mana cost from a player's mana pool asks (118.3a).
@@ -189,6 +189,7 @@ type checking interface {
 	counterReading
 	countersAmongListing
 	spendRestricting
+	conditionReading
 }
 
 // costPaying is what paying a cost asks (601.2h).
@@ -330,7 +331,7 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if pay.PaysLife(x) && !canPayAnyWay(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
+	if (pay.PaysLife(x) || slices.ContainsFunc(sources, manaSource.costly)) && !canPayAnyWay(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := cost.RemoveCounters; rc.N > 0 && g.CountersOn(id).Of(rc.Kind) < rc.N {
@@ -514,7 +515,7 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 // The object is what it is the cost of: the object whose activated ability it is, or the spell.
 func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
 	cost := pay.Cost()
-	payMana(g, p, id, cost.Mana.WithX(x), pay.Use())
+	payMana(g, p, id, cost.Mana.WithX(x), pay)
 	for _, tapped := range pay.Tapped(id) {
 		g.SetTapped(tapped, true) // 107.5, 118.3
 	}
@@ -534,16 +535,24 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 }
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
-// The object is what it is the cost of, and the use says what mana may be spent on it (106.6).
-func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost, use model.ManaUse) {
+// The object is what it is the cost of, and the payment says what mana may be spent on it (106.6) and which mana what the cost is paid toward needs: that is offered last.
+func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost, pay payment.Payment) {
+	use := pay.Use()
 	g.SpendMana(p, cost.Symbols, use)
 	if cost.Generic == 0 {
 		return
 	}
 	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
 	pool := g.SpendablePool(p, use)
-	for _, color := range [...]model.Color{model.ColorColorless, model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
-		c.Options = append(c.Options, slices.Repeat([]choosing.Option{{Kind: choosing.OptionKindMana, Color: color}}, pool[color])...)
+	var kept, spare model.Mana
+	for color, n := range pool {
+		kept[color] = min(n, pay.Kept()[color])
+		spare[color] = n - kept[color]
+	}
+	for _, mana := range [...]model.Mana{spare, kept} {
+		for _, color := range [...]model.Color{model.ColorColorless, model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
+			c.Options = append(c.Options, slices.Repeat([]choosing.Option{{Kind: choosing.OptionKindMana, Color: color}}, mana[color])...)
+		}
 	}
 	var generic model.Mana
 	for _, o := range g.Choose(c) {

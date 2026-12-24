@@ -41,7 +41,7 @@ func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int,
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
-// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage or sacrifice their permanent, which the player activates beforehand, with this or [Game.Perform].
+// activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage, pay life or sacrifice their permanent, which the player activates beforehand, with this or [Game.Perform].
 func (g *Game) TapForMana(p model.PlayerID, id model.ObjectID, choice ManaChoice) error {
 	return g.act(func(g *Game) error { return paying.TapForMana((*payingPort)(g), p, id, choice) })
 }

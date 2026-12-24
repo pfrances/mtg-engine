@@ -1,7 +1,7 @@
 package model
 
 // Activation is an activated ability a player proposes to activate (602.2), as the rules about activating see it; its source is the object the rule's scope is about (611.2c).
-// Whether it is a mana ability isn't a field yet: no rule in force can observe it until a mana ability has a mana cost (TODO(#158)).
+// Whether it is a mana ability isn't a field yet: no rule in force asks it of the catalog's cards (TODO(#158), see [ActivationCostEffect]).
 type Activation struct {
 	Player PlayerID // who activates it
 	Active PlayerID // whose turn it is
@@ -25,8 +25,9 @@ type DoesntUntap struct{}
 
 func (DoesntUntap) isRulesMod() {}
 
-// ActivationCostEffect is "Activated abilities of [the Scope] cost {N} more (or less) to activate" (602.2b, 601.2f). It changes no mana ability's cost:
-// none has mana in its cost until #158, which adds the filter of the activations it covers ("unless they're mana abilities").
+// ActivationCostEffect is "Activated abilities of [the Scope] cost {N} more (or less) to activate" (602.2b, 601.2f). It changes no mana ability's cost, which no card
+// of the catalog can tell: Suppression Field's excludes them, and Training Grounds' reduces no cost below the one mana that is all a mana ability asks.
+// TODO(#158): apply it to mana abilities, with the filter of the activations it covers ("unless they're mana abilities").
 // A static ability's Scope says whose abilities, as the text indicates the permanents (611.3a); nil is every permanent's.
 type ActivationCostEffect struct {
 	CostChange

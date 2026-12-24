@@ -157,6 +157,25 @@ func TestRule601_2h_FloatingRestrictedManaPaysForTheSpellItAllows(t *testing.T) 
 	}
 }
 
+// TestRule601_2h_FloatingRestrictedManaAsksForNoMore checks 106.6, 601.2g: the floating restricted {C} pays a creature spell's {1}, so its player isn't asked to tap a land,
+// though Test Filter's "{2}, {T}: Add {C}" could take the mana.
+func TestRule601_2h_FloatingRestrictedManaAsksForNoMore(t *testing.T) {
+	t.Parallel()
+
+	g := gameWithReliquary(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionActivateMana {
+			t.Errorf("player 0 is asked to activate a mana ability of %v, want their pool to pay", c.Options)
+		}
+		return nil
+	}}, true)
+	engine.PutCardOntoBattlefield(g, 0, testStone())
+	engine.PutCardOntoBattlefield(g, 0, testSource("Test Filter", model.ManaAbility{
+		Cost: model.Cost{Tap: true, Mana: model.Generic(2)}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 1},
+	}))
+
+	mustCastCard(t, g, testGolem(model.Generic(1)))
+}
+
 // TestRule106_6_RestrictedManaIsSpentBeforeUnrestricted checks which {C} of two pays a creature spell's {1}: the restricted one, so that the other still casts an instant (106.6).
 func TestRule106_6_RestrictedManaIsSpentBeforeUnrestricted(t *testing.T) {
 	t.Parallel()

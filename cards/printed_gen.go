@@ -345,6 +345,7 @@ func generatedNames() []string {
 		"Sink into Stupor",
 		"Skrelv, Defector Mite",
 		"Skullclamp",
+		"Skycloud Expanse",
 		"Sleight of Hand",
 		"Sludge Monster",
 		"Sodden Verdure",
@@ -354,6 +355,7 @@ func generatedNames() []string {
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
 		"Spectacle Mage",
+		"Spire of Industry",
 		"Starship Enterprise",
 		"Steady Progress",
 		"Stonespeaker Crystal",
@@ -3044,6 +3046,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +1/-1.\nWhenever equipped creature dies, draw two cards.\nEquip {1}"}, true
+	case "Skycloud Expanse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Skycloud Expanse",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{1}, {T}: Add {W}{U}."}, true
 	case "Sleight of Hand":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sleight of Hand",
@@ -3119,6 +3126,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nInstant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast."}, true
+	case "Spire of Industry":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Spire of Industry",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact."}, true
 	case "Starship Enterprise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Starship Enterprise",
@@ -6240,6 +6252,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Skycloud Expanse":
+		return printed{
+			Name: "Skycloud Expanse", Layout: "normal",
+			Faces:         []string{"Skycloud Expanse"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Sleight of Hand":
 		return printed{
 			Name: "Sleight of Hand", Layout: "normal",
@@ -6302,6 +6320,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Spire of Industry":
+		return printed{
+			Name: "Spire of Industry", Layout: "normal",
+			Faces: []string{"Spire of Industry"},
 		}, true
 	case "Starship Enterprise":
 		return printed{
