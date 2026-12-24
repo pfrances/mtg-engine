@@ -410,6 +410,18 @@ func DrawsNthCard(who Players, n int) TriggerCondition[Drawn] {
 	return c
 }
 
+// GainsLife is "[players] gain life" (119.9): it triggers once for each life gain event, however much life it is.
+func GainsLife(who Players) TriggerCondition[GainedLife] {
+	c := Each(func(v View, e GainedLife) bool {
+		_, ok := who.player(v, e.Player)
+		return ok
+	})
+	if err := who.check(); err != nil {
+		c = c.failing(err)
+	}
+	return c
+}
+
 // Discards is "[players] discard [cards]" (701.9a): "whenever an opponent discards a card" is Discards(AnOpponent(), A(ObjectFilter{})),
 // and "whenever you discard one or more cards" Discards(You(), OneOrMore(ObjectFilter{})), which triggers once for the cards discarded at once (603.2c).
 // A card discarded into a hidden zone has no characteristics to be told by (701.9c): only a wording that asks nothing of the cards triggers on it.

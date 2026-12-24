@@ -251,5 +251,6 @@ func All() []*model.OracleCard {
 		voqTorchbearer(),
 		ezriDaxNewlyJoined(),
 		echoOfEons(), faithfulMending(), riteOfOblivion(), temporalTribulation(),
+		christineChapelCombatMedic(),
 	}
 }

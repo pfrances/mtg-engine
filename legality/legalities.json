@@ -679,6 +679,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Christine Chapel, Combat Medic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Chromatic Lantern": {
 		"commander": "legal",
 		"legacy": "legal",

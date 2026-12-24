@@ -13,6 +13,12 @@ type lifeRules interface {
 	CantLoseLife(p model.PlayerID) bool
 }
 
+// gaining is what the players ask as a player gains life: the rules in force, and the events of the game.
+type gaining interface {
+	lifeRules
+	Record(e model.Event)
+}
+
 // fingerprintWriter is what the players write their state in, for the game's fingerprint.
 type fingerprintWriter interface {
 	Num(n int)
@@ -140,12 +146,13 @@ func (ps Players) Life(p model.PlayerID) int { return ps[p].life }
 // StartWithLife gives the player the life total they start the game with (103.4), which is neither gained nor lost.
 func (ps Players) StartWithLife(p model.PlayerID, life int) { ps[p].life = life }
 
-// GainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it.
-func (ps Players) GainLife(g lifeRules, p model.PlayerID, n int) int {
+// GainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it, and records it.
+func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 	if n <= 0 || g.CantGainLife(p) {
 		return 0
 	}
 	ps[p].life += n
+	g.Record(model.GainedLife{Player: p, Amount: n}) // 119.9
 	return n
 }
 

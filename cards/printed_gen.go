@@ -76,6 +76,7 @@ func generatedNames() []string {
 		"Chief Miles O'Brien",
 		"Chief Montgomery Scott",
 		"Choked Estuary",
+		"Christine Chapel, Combat Medic",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
 		"Chronostutter",
@@ -1077,6 +1078,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Choked Estuary",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal an Island or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {U} or {B}."}, true
+	case "Christine Chapel, Combat Medic":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Christine Chapel, Combat Medic",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Doctor"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Strange new worlds — When Christine Chapel enters, you gain life equal to the number of differently named lands you control.\nWhenever you gain life, put two +1/+1 counters on Christine Chapel."}, true
 	case "Chromatic Lantern":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Chromatic Lantern",
@@ -5010,6 +5021,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Choked Estuary", Layout: "normal",
 			Faces:         []string{"Choked Estuary"},
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Christine Chapel, Combat Medic":
+		return printed{
+			Name: "Christine Chapel, Combat Medic", Layout: "normal",
+			Faces:         []string{"Christine Chapel, Combat Medic"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Strange new worlds"},
 		}, true
 	case "Chromatic Lantern":
 		return printed{
