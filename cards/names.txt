@@ -1,3 +1,4 @@
+Abrade
 Act of Treason
 Adept Watershaper
 Aggravated Assault
@@ -7,6 +8,7 @@ Ambulatory Reactor
 Ancient Tomb
 Anguished Unmaking
 Anticipate
+Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
 Archmage's Charm
@@ -20,6 +22,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
 Beast Within
@@ -59,7 +62,9 @@ Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
 Charix, the Raging Isle
+Chief Kyle, Transporter Tech
 Chief Miles O'Brien
+Chief Montgomery Scott
 Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
@@ -68,9 +73,11 @@ Class-4 Tactical Cube
 Clifftop Retreat
 Close Encounter
 Co-Option Adjutant
+Coastal Peak
 Cold-Blooded Crew
 Collective Override
 Collective Unconscious
+Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
@@ -84,6 +91,7 @@ Confiscate
 Consider
 Contagion Engine
 Contaminant Grafter
+Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
@@ -117,6 +125,7 @@ Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
 Drown in Ichor
+Drowned Catacomb
 Dryad Arbor
 Duelist's Heritage
 Earth, Sector 001
@@ -146,8 +155,10 @@ Fell Gravship
 Fellwar Stone
 Fencing Ace
 Ferocious Colonist
+Fetid Pools
 Fiery Temper
 Fire Whip
+Fleet Captain Christopher Pike
 Flux Channeler
 Foreboding Ruins
 Forest
@@ -183,11 +194,13 @@ Grilka, Widowed Warrior
 Grim Monolith
 Grizzly Bears
 Growth Spiral
+Guardian Project
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
 Heartless Act
+Hedron Archive
 Heroic Intervention
 Hill Giant
 Hinterland Harbor
@@ -212,7 +225,9 @@ Island
 Isolated Chapel
 Jade Avenger
 Jaheira, Friend of the Forest
+Janice Rand, Essential Aide
 Jean-Luc Picard, Luminary
+Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
 Julian Bashir, Frontier Doctor
@@ -244,6 +259,7 @@ Linvala, Keeper of Silence
 Llanowar Elves
 Locutus of Borg
 Locutus, the One Who Speaks
+Loran of the Third Path
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
@@ -270,14 +286,17 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Morphic Pool
 Mosswort Bridge
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutual Destruction
 Myr Galvanizer
+Mystic Monastery
 Nature's Lore
 Necrogen Rotpriest
+Negate
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
@@ -295,12 +314,14 @@ Optimization Annex
 Own the Day
 Path of Ancestry
 Path to Exile
+Perilous Landscape
 Pest Control
 Pestilent Syphoner
 Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Planet Killer
 Platinum Angel
 Platinum Emperion
 Ponder
@@ -336,6 +357,7 @@ Rune of Flight
 S.S. Botany Bay
 Satyr Wayfinder
 Scattered Groves
+Scorched Geyser
 Scorching Dragonfire
 Sea of Clouds
 Seaside Citadel
@@ -380,8 +402,10 @@ Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
 Stroke of Genius
+Sulfur Falls
 Summon: Choco/Mog
 Sun Titan
+Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina
 Supplementation Node
@@ -396,6 +420,8 @@ Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
 Talisman of Conviction
+Talisman of Creativity
+Talisman of Dominance
 Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
@@ -432,6 +458,7 @@ Timeline Culler
 Tobias Andrion
 Tom Paris, Risk-Taker
 Toxic Deluge
+Training Center
 Training Grounds
 Tranquil Landscape
 Transwarp Hub
@@ -446,8 +473,13 @@ Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+U.S.S. Defiant, Mirror Migrant
+U.S.S. Defiant, Tough Little Ship
+U.S.S. Enterprise-E, Sovereign
+U.S.S. Farragut, Bold Explorer
 U.S.S. Stargazer, Here and There
 Umbral Expanse
+Underground River
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk

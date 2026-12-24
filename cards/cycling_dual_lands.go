@@ -23,3 +23,7 @@ func rainSlickedCopse() *model.OracleCard {
 }
 
 func scatteredGroves() *model.OracleCard { return cyclingDualLand("Scattered Groves", green, white) }
+
+func coastalPeak() *model.OracleCard { return cyclingDualLand("Coastal Peak", blue, red) }
+
+func fetidPools() *model.OracleCard { return cyclingDualLand("Fetid Pools", blue, black) }

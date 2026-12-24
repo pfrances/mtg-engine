@@ -125,6 +125,10 @@ func artifactOrCreature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature)}
 }
 
+func artifactOrEnchantment() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeEnchantment)}
+}
+
 // aCreatureYouControlOrAWarpedCardYouOwn is "a creature you control or a warped creature card you own in exile" (702.185b).
 func aCreatureYouControlOrAWarpedCardYouOwn() model.ObjectFilter {
 	return where(creature(), func(v model.View, o model.Object) bool {
@@ -192,4 +196,9 @@ func klingonOrWarrior(f model.ObjectFilter) model.ObjectFilter {
 // isKlingonOrWarrior reports whether the object has either creature type.
 func isKlingonOrWarrior(o model.Object) bool {
 	return o.Subtypes.Has("Klingon") || o.Subtypes.Has(warrior)
+}
+
+// tapped is "tapped" and what the filter says (110.5).
+func tapped(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Tapped })
 }

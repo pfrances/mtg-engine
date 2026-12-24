@@ -239,5 +239,11 @@ func All() []*model.OracleCard {
 		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
 		malfunctioningHolodeck(),
 		mosswortBridge(),
+		arcaneSanctum(), mysticMonastery(), coastalPeak(), fetidPools(), sunkenHollow(), scorchedGeyser(), drownedCatacomb(), sulfurFalls(), trainingCenter(), morphicPool(), perilousLandscape(), contaminatedLandscape(), undergroundRiver(), talismanOfCreativity(), talismanOfDominance(), hedronArchive(),
+		balanceOfTerror(), chiefKyleTransporterTech(),
+		ussDefiantMirrorMigrant(), ussDefiantToughLittleShip(), ussEnterpriseESovereign(), ussFarragutBoldExplorer(),
+		chiefMontgomeryScott(), colossalCloneMaster(),
+		janiceRandEssentialAide(),
+		fleetCaptainChristopherPike(), jefferiesTube(), guardianProject(), planetKiller(), loranOfTheThirdPath(), negate(), abrade(),
 	}
 }

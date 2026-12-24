@@ -308,3 +308,20 @@ func mustAnimatedArtifactsGame(t *testing.T, start engine.Start) *engine.Game {
 	}
 	return g
 }
+
+// targeting chooses the targets the objects of its names are, one of each name, and as [engine.DefaultChooser] does otherwise.
+type targeting []string
+
+func (names targeting) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+	if c.Purpose.Action != model.ActionTarget {
+		return engine.DefaultChooser{}.Choose(g, c)
+	}
+	var chosen []int
+	for _, name := range names {
+		i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindObject && g.Name(o.Object) == name })
+		if i >= 0 && len(chosen) < c.Most {
+			chosen = append(chosen, i)
+		}
+	}
+	return chosen, true
+}
