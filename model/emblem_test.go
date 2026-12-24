@@ -44,6 +44,7 @@ func TestRule114_1_AnEmblemHasAbilitiesTheEnginePlays(t *testing.T) {
 		{name: "a cost that sacrifices the emblem", emblem: model.NewEmblem("", activated(model.Cost{SacrificeSelf: true}))},
 		{name: "a cost that puts counters on the emblem", emblem: model.NewEmblem("", activated(model.Cost{PutCounters: model.CounterCost{Kind: model.CounterKindCharge, N: 1}}))},
 		{name: "a cost that discards the emblem", emblem: model.NewEmblem("", activated(model.Cost{DiscardSelf: true}))},
+		{name: "unearth", emblem: model.NewEmblem("", model.Unearth(model.Cost{}))},
 		{name: "a cost that exiles the emblem from a graveyard", emblem: model.NewEmblem("", activated(model.Cost{ExileFromGraveyard: true}))},
 	} {
 		if err := tc.emblem.Check(); (err == nil) != tc.valid {

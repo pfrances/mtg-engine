@@ -59,6 +59,8 @@ const (
 	KeywordProtection
 	// KeywordDefender keeps the creature from attacking (702.3).
 	KeywordDefender
+	// KeywordUnearth is "Unearth [cost]" (702.84a), an activated ability: an [ActivatedAbility] says it is one, never a [KeywordSet].
+	KeywordUnearth
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -67,7 +69,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth
 
 // Rules returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
 // flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
@@ -85,7 +87,7 @@ func (k Keyword) Rules() []ScopedRulesMod {
 	case KeywordDefender:
 		return defenderRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth:
 	}
 	return nil
 }

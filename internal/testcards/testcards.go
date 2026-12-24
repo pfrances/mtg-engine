@@ -33,6 +33,7 @@ func All() []*model.OracleCard {
 		explore(),
 		macetailHystrodon(),
 		relentlessDrednok(),
+		reconstructedThopter(),
 		dissentersDeliverance(),
 		lightningGreaves(),
 		suppressionField(),
@@ -312,6 +313,20 @@ func relentlessDrednok() *model.OracleCard {
 				ctx.LoseLife(1, ctx.You())
 			}),
 		}},
+	})
+}
+
+func reconstructedThopter() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Reconstructed Thopter",
+		ManaCost:  model.ManaCost{Generic: 3},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Thopter"),
+		Power:     2,
+		Toughness: 1,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+		Abilities: []model.Ability{model.Unearth(model.Cost{Mana: model.ManaCost{Generic: 2}})},
 	})
 }
 

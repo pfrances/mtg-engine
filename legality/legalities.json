@@ -2019,6 +2019,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Reconstructed Thopter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reject Imperfection": {
 		"commander": "legal",
 		"legacy": "legal",

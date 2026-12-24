@@ -12,7 +12,7 @@ type ActivatedAbility struct {
 	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
 	Loyalty bool
 	Effect  Effect
-	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation]; 0 for none.
+	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation], [KeywordUnearth]; 0 for none.
 	Keyword Keyword
 }
 
@@ -31,11 +31,14 @@ func LoyaltyAbility(change int, effect Effect) ActivatedAbility {
 
 // Zones returns the zones it functions in when the abilities of its object usually function elsewhere, and none when it functions where they do.
 // A cost payable in one zone alone has it function there (113.6j, 113.6m).
+// Unearth functions in a graveyard, as its effect moves its card out of it (113.6m, 702.84a).
 func (a ActivatedAbility) Zones() ZoneSet {
 	switch {
 	case a.Cost.DiscardSelf:
 		return NewZoneSet(ZoneHand)
 	case a.Cost.ExileFromGraveyard:
+		return NewZoneSet(ZoneGraveyard)
+	case a.Keyword == KeywordUnearth:
 		return NewZoneSet(ZoneGraveyard)
 	}
 	return 0
@@ -60,6 +63,9 @@ func (a ActivatedAbility) check() error {
 	}
 	if a.Cost.ExileFromGraveyard && (a.Cost.DiscardSelf || a.Cost.actsOnItsPermanent()) {
 		return errors.New("an activated ability whose cost exiles its card from a graveyard, which only a card there can pay, and discards it or acts on its permanent") // 701.13a, 113.6j
+	}
+	if a.Keyword == KeywordUnearth && (a.Cost.DiscardSelf || a.Cost.ExileFromGraveyard || a.Cost.actsOnItsPermanent()) {
+		return errors.New("an unearth ability whose cost discards or exiles its card or acts on its permanent, which a card unearth returns from a graveyard can't pay") // 702.84a
 	}
 	if err := a.Cost.checkNamed(); err != nil {
 		return err

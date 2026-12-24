@@ -210,6 +210,7 @@ func generatedNames() []string {
 		"Praetor's Counsel",
 		"Preordain",
 		"Raised by Giants",
+		"Reconstructed Thopter",
 		"Reject Imperfection",
 		"Relentless Drednok",
 		"Reliquary Tower",
@@ -1911,6 +1912,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 			Subtypes: model.ListOf("Adventure"),
 		}, Oracle: "You may sacrifice an artifact or creature. If you do, draw two cards. (Then exile this card. You may play the land later from exile.)"}, true
+	case "Reconstructed Thopter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Reconstructed Thopter",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Thopter"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"}, true
 	case "Reject Imperfection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reject Imperfection",
@@ -4067,6 +4077,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Raised by Giants"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Reconstructed Thopter":
+		return printed{
+			Name: "Reconstructed Thopter", Layout: "normal",
+			Faces:     []string{"Reconstructed Thopter"},
+			ManaValue: 3,
+			Keywords:  []string{"Flying", "Unearth"},
 		}, true
 	case "Reject Imperfection":
 		return printed{
