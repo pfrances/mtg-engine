@@ -145,6 +145,7 @@ func All() []*model.OracleCard {
 		royalTrooper(), loyalSentry(), wallOfOmens(), bloodrockCyclops(), disruptDecorum(),
 		somberwaldAlpha(), gloomSower(),
 		serraInquisitors(),
+		jadeAvenger(), benalishCavalry(), cavalryMaster(), crawGiant(), khenraEternal(),
 		swampMosquito(),
 		carefulStudy(), mindRot(), burningInquiry(), windfall(), deliriumSkeins(),
 		thrillOfPossibility(), seismicAssault(), thoughtseize(),

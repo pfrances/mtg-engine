@@ -97,6 +97,9 @@ type AttackerDeclared struct {
 type BlockerDeclared struct {
 	Blocker  ObjectID
 	Attacker ObjectID // the attacking creature it blocks
+	// Attacked and Defending are what that creature attacks and the defending player for it, as in [AttackerDeclared] (508.5).
+	Attacked  Recipient
+	Defending PlayerID
 }
 
 // BecameUnblocked is an attacking creature becoming an unblocked creature, no creature being declared as a blocker for it (509.1h),

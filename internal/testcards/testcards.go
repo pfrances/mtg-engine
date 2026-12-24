@@ -59,6 +59,11 @@ func All() []*model.OracleCard {
 		loyalSentry(),
 		somberwaldAlpha(),
 		gloomSower(),
+		jadeAvenger(),
+		benalishCavalry(),
+		cavalryMaster(),
+		crawGiant(),
+		khenraEternal(),
 		serraInquisitors(),
 		swampMosquito(),
 		giantSpider(),
@@ -803,6 +808,79 @@ func somberwaldAlpha() *model.OracleCard {
 				}),
 			},
 		},
+	})
+}
+
+func jadeAvenger() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Jade Avenger",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Frog", "Samurai"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)",
+		Abilities: []model.Ability{model.Bushido(2).Paragraph(1)},
+	})
+}
+
+func benalishCavalry() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Benalish Cavalry",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Knight"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)",
+		Abilities: []model.Ability{model.Flanking().Paragraph(1)},
+	})
+}
+
+func cavalryMaster() *model.OracleCard {
+	others := model.ObjectFilter{
+		Types: model.NewTypeSet(model.CardTypeCreature), Keywords: model.NewKeywordSet(model.KeywordFlanking), Another: true, Controller: model.You(),
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Cavalry Master",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Knight"),
+		Power:     3,
+		Toughness: 3,
+		Oracle: "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\n" +
+			"Other creatures you control with flanking have flanking. (Each instance of flanking triggers separately.)",
+		Abilities: []model.Ability{
+			model.Flanking().Paragraph(1),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: others}, Mods: []model.Mod{model.GrantAbility{Ability: model.Flanking()}}}},
+		},
+	})
+}
+
+func crawGiant() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Craw Giant",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorGreen: 4}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Giant"),
+		Power:     6,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)",
+		Abilities: []model.Ability{model.Rampage(2).Paragraph(2)},
+	})
+}
+
+func khenraEternal() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Khenra Eternal",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Zombie", "Jackal", "Warrior"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "Afflict 1 (Whenever this creature becomes blocked, defending player loses 1 life.)",
+		Abilities: []model.Ability{model.Afflict(1).Paragraph(1)},
 	})
 }
 

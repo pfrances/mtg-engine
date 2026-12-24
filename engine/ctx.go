@@ -232,6 +232,13 @@ var _ model.Ctx = (*resolution)(nil)
 // end ends the resolution: it is over from then on.
 func (r *resolution) end() { r.over = true }
 
+func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
+	if r.over {
+		return nil
+	}
+	return r.g.combat.Blockers((*combatPort)(r.g), attacker)
+}
+
 func (r *resolution) Choose(p model.PlayerID, purpose model.Purpose, among []model.ObjectID) (chosen model.ObjectID, ok bool) {
 	return choosing.First(r.ChooseSome(p, purpose, 1, 1, among))
 }

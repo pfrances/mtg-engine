@@ -13,6 +13,7 @@ Aura Graft
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
 Bedrock Tortoise
+Benalish Cavalry
 Berserk
 Biotransference
 Birds of Paradise
@@ -33,6 +34,7 @@ Brokers Confluence
 Burning Inquiry
 Careful Study
 Castle Vantress
+Cavalry Master
 Celestial Convergence
 Chameleon, Master of Disguise
 Champion of Lambholt
@@ -56,6 +58,7 @@ Coppercoat Vanguard
 Corrupted Resolve
 Counterspell
 Crashing Tide
+Craw Giant
 Cultivate
 Curiosity Crafter
 Darksteel Myr
@@ -137,6 +140,7 @@ Infectious Bite
 Infinity Formula
 Ishai, Ojutai Dragonspeaker
 Island
+Jade Avenger
 Jaheira, Friend of the Forest
 Jin-Gitaxias, Core Augur
 Karador, Ghost Chieftain
@@ -144,6 +148,7 @@ Karn, Living Legacy
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
 Kess, Dissident Mage
+Khenra Eternal
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach

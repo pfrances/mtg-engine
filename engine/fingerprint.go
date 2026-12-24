@@ -589,6 +589,8 @@ func (w *writer) event(e model.Event) {
 		w.text("blockerDeclared")
 		w.num(int(e.Blocker))
 		w.num(int(e.Attacker))
+		w.recipient(e.Attacked)
+		w.num(int(e.Defending))
 	case model.BecameUnblocked:
 		w.text("becameUnblocked")
 		w.num(int(e.Attacker))

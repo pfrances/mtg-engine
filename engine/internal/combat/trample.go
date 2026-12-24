@@ -22,7 +22,7 @@ func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) b
 	})
 	total := slices.Concat(assigned, c.mostToAttacked(g, assigned, pending))
 	return !slices.ContainsFunc(assigned, func(d model.ProposedDamage) bool {
-		blockers := c.blockersOf(g, d.Source)
+		blockers := c.Blockers(g, d.Source)
 		toBlocker := func(id model.ObjectID) bool { return d.To == model.RecipientObject(id) }
 		if d.Amount <= 0 || slices.ContainsFunc(blockers, toBlocker) {
 			return false
@@ -48,7 +48,7 @@ func (c *Combat) mostToAttacked(g board, assigned []model.ProposedDamage, attack
 		for i, d := range most {
 			left := g.Power(d.Source)
 			total := slices.Concat(assigned, most)
-			for _, blocker := range c.blockersOf(g, d.Source) {
+			for _, blocker := range c.Blockers(g, d.Source) {
 				left -= c.lethalDamage(g, d.Source, blocker, total)
 			}
 			if left < d.Amount {

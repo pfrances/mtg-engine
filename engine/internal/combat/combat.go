@@ -432,7 +432,8 @@ func (c *Combat) BlockOptions(g interface {
 func (c *Combat) recordBlocks(g events) {
 	g.BeginSimultaneous()
 	for _, b := range c.blocks {
-		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker})
+		a := c.attackOf(b.Attacker)
+		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker, Attacked: a.recipient(), Defending: a.Defender})
 	}
 	for _, a := range c.attacks {
 		if !c.blocked(a) {
@@ -440,6 +441,15 @@ func (c *Combat) recordBlocks(g events) {
 		}
 	}
 	g.EndSimultaneous()
+}
+
+// attackOf returns the attack of the attacking creature, or the zero Attack for a creature that isn't attacking.
+func (c *Combat) attackOf(attacker model.ObjectID) Attack {
+	i := slices.IndexFunc(c.attacks, func(a Attack) bool { return a.Attacker == attacker })
+	if i < 0 {
+		return Attack{}
+	}
+	return c.attacks[i]
 }
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks (509.1); see engine.Game.DeclareBlockers.
@@ -658,7 +668,7 @@ func (c *Combat) assigning(g characteristics) []Attack {
 // so is made once no other is left to make first; none waits for it, as that planeswalker blocks no other.
 // Attacks that wait for each other in a loop are made in the order declared, each counting on what those after it can still assign ([Combat.mostToAttacked]).
 func (c *Combat) waitsForAnother(g board, a Attack, pending []Attack) bool {
-	blockers := c.blockersOf(g, a.Attacker)
+	blockers := c.Blockers(g, a.Attacker)
 	return slices.ContainsFunc(pending, func(other Attack) bool {
 		return slices.Contains(blockers, other.Planeswalker) && c.canDamageAttacked(g, other)
 	})
@@ -679,8 +689,8 @@ func (c *Combat) blocking(g permanents, b Block) bool {
 	return g.OnBattlefield(b.Blocker) && !slices.Contains(c.removedBlockers, b.Blocker)
 }
 
-// blockersOf returns the creatures still blocking the attacker, in the order they were declared (506.4).
-func (c *Combat) blockersOf(g permanents, attacker model.ObjectID) []model.ObjectID {
+// Blockers returns the creatures still blocking the attacker, in the order they were declared (506.4).
+func (c *Combat) Blockers(g permanents, attacker model.ObjectID) []model.ObjectID {
 	var blockers []model.ObjectID
 	for _, b := range c.blocks {
 		if b.Attacker == attacker && c.blocking(g, b) {
@@ -731,7 +741,7 @@ func (c *Combat) assignToBlockers(g interface {
 	board
 	choices
 }, a Attack, pending []Attack) []model.ProposedDamage {
-	blockers := c.blockersOf(g, a.Attacker)
+	blockers := c.Blockers(g, a.Attacker)
 	power := g.Power(a.Attacker)
 	switch {
 	case len(blockers) == 0 && g.HasKeyword(a.Attacker, model.KeywordTrample):
