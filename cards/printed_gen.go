@@ -50,6 +50,7 @@ func generatedNames() []string {
 		"Brokers Confluence",
 		"Burning Inquiry",
 		"Canopy Vista",
+		"Captain Kirk, Boldly Going",
 		"Careful Study",
 		"Castle Vantress",
 		"Cavalry Master",
@@ -222,6 +223,7 @@ func generatedNames() []string {
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
+		"M'Ress, Crew Coordinator",
 		"Macetail Hystrodon",
 		"Magnificent End",
 		"Mana Leak",
@@ -229,6 +231,7 @@ func generatedNames() []string {
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Matter Reshaper",
+		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
@@ -286,6 +289,7 @@ func generatedNames() []string {
 		"Royal Trooper",
 		"Rule of Law",
 		"Rune of Flight",
+		"Satyr Wayfinder",
 		"Scattered Groves",
 		"Scorching Dragonfire",
 		"Sea of Clouds",
@@ -317,11 +321,13 @@ func generatedNames() []string {
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
 		"Spectacle Mage",
+		"Starship Enterprise",
 		"Steady Progress",
 		"Stonespeaker Crystal",
 		"Stop Cold",
 		"Stroke of Genius",
 		"Summon: Choco/Mog",
+		"Sun Titan",
 		"Sunpetal Grove",
 		"Supernatural Stamina",
 		"Suppression Field",
@@ -332,6 +338,7 @@ func generatedNames() []string {
 		"Swiftfoot Boots",
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
+		"Syndicate Liquidators",
 		"Talisman of Conviction",
 		"Talisman of Hierarchy",
 		"Talisman of Progress",
@@ -735,6 +742,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Forest", "Plains"),
 		}, Oracle: "({T}: Add {G} or {W}.)\nThis land enters tapped unless you control two or more basic lands."}, true
+	case "Captain Kirk, Boldly Going":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Captain Kirk, Boldly Going",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Vigilance\nSpacecraft creatures you control get +3/+3.\nWhenever Captain Kirk enters or attacks, search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand. If you search your library this way, shuffle."}, true
 	case "Careful Study":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Careful Study",
@@ -2070,6 +2087,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nLifelink\nOnce during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."}, true
+	case "M'Ress, Crew Coordinator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "M'Ress, Crew Coordinator",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Caitian", "Officer"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Landfall — Whenever a land you control enters, create two 1/1 red Officer creature tokens."}, true
 	case "Macetail Hystrodon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Macetail Hystrodon",
@@ -2128,6 +2155,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "({C} represents colorless mana.)\nWhen this creature dies, reveal the top card of your library. You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand."}, true
+	case "McCoy, Not a Bricklayer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "McCoy, Not a Bricklayer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Doctor"),
+			Toughness:  4,
+		}, Oracle: "Whenever McCoy or another Doctor you control enters, put a +1/+1 counter on each creature you control.\nCreatures you control with counters on them have lifelink."}, true
 	case "Megrim":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Megrim",
@@ -2544,6 +2580,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura", "Rune"),
 		}, Oracle: "Enchant permanent\nWhen this Aura enters, draw a card.\nAs long as enchanted permanent is a creature, it has flying.\nAs long as enchanted permanent is an Equipment, it has \"Equipped creature has flying.\""}, true
+	case "Satyr Wayfinder":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Satyr Wayfinder",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Satyr"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "When this creature enters, reveal the top four cards of your library. You may put a land card from among them into your hand. Put the rest into your graveyard."}, true
 	case "Scattered Groves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Scattered Groves",
@@ -2781,6 +2826,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nInstant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast."}, true
+	case "Starship Enterprise":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Starship Enterprise",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Landfall — Whenever a land you control enters, put four charge counters on Starship Enterprise.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 16+.)\n16+ | Flying\nWhenever Starship Enterprise deals combat damage to a player, draw that many cards."}, true
 	case "Steady Progress":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Steady Progress",
@@ -2822,6 +2875,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn."}, true
+	case "Sun Titan":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Sun Titan",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Giant"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Vigilance\nWhenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield."}, true
 	case "Sunpetal Grove":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Sunpetal Grove",
@@ -2896,6 +2958,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Partner with Khorvath Brightflame (When this creature enters, target player may put Khorvath into their hand from their library, then shuffle.)\nDouble strike\nDragons your team controls have double strike."}, true
+	case "Syndicate Liquidators":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Syndicate Liquidators",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Orion", "Pirate"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Trample\nLandfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control."}, true
 	case "Talisman of Conviction":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Talisman of Conviction",
@@ -3676,6 +3747,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Canopy Vista", Layout: "normal",
 			Faces:         []string{"Canopy Vista"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
+	case "Captain Kirk, Boldly Going":
+		return printed{
+			Name: "Captain Kirk, Boldly Going", Layout: "normal",
+			Faces:         []string{"Captain Kirk, Boldly Going"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Careful Study":
 		return printed{
@@ -4922,6 +5001,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Lifelink", "Companion"},
 		}, true
+	case "M'Ress, Crew Coordinator":
+		return printed{
+			Name: "M'Ress, Crew Coordinator", Layout: "normal",
+			Faces:         []string{"M'Ress, Crew Coordinator"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Landfall"},
+		}, true
 	case "Macetail Hystrodon":
 		return printed{
 			Name: "Macetail Hystrodon", Layout: "normal",
@@ -4972,6 +5059,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Matter Reshaper", Layout: "normal",
 			Faces:     []string{"Matter Reshaper"},
 			ManaValue: 3,
+		}, true
+	case "McCoy, Not a Bricklayer":
+		return printed{
+			Name: "McCoy, Not a Bricklayer", Layout: "normal",
+			Faces:         []string{"McCoy, Not a Bricklayer"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
 	case "Megrim":
 		return printed{
@@ -5376,6 +5470,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Satyr Wayfinder":
+		return printed{
+			Name: "Satyr Wayfinder", Layout: "normal",
+			Faces:         []string{"Satyr Wayfinder"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Scattered Groves":
 		return printed{
 			Name: "Scattered Groves", Layout: "normal",
@@ -5597,6 +5698,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Starship Enterprise":
+		return printed{
+			Name: "Starship Enterprise", Layout: "normal",
+			Faces:     []string{"Starship Enterprise"},
+			ManaValue: 5,
+			Keywords:  []string{"Station", "Landfall"},
+			PTBox:     &model.PT{Power: 4, Toughness: 6},
+		}, true
 	case "Steady Progress":
 		return printed{
 			Name: "Steady Progress", Layout: "normal",
@@ -5632,6 +5741,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Summon: Choco/Mog"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Sun Titan":
+		return printed{
+			Name: "Sun Titan", Layout: "normal",
+			Faces:         []string{"Sun Titan"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Sunpetal Grove":
 		return printed{
@@ -5704,6 +5821,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Partner with", "Partner", "Double strike"},
+		}, true
+	case "Syndicate Liquidators":
+		return printed{
+			Name: "Syndicate Liquidators", Layout: "normal",
+			Faces:         []string{"Syndicate Liquidators"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Trample", "Landfall"},
 		}, true
 	case "Talisman of Conviction":
 		return printed{

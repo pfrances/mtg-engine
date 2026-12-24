@@ -40,6 +40,7 @@ Breena, the Demagogue
 Brokers Confluence
 Burning Inquiry
 Canopy Vista
+Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
 Cavalry Master
@@ -212,6 +213,7 @@ Loyal Sentry
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magnificent End
 Mana Leak
@@ -219,6 +221,7 @@ Marauding Mako
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
+McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
 Merfolk of the Pearl Trident
@@ -276,6 +279,7 @@ Rout
 Royal Trooper
 Rule of Law
 Rune of Flight
+Satyr Wayfinder
 Scattered Groves
 Scorching Dragonfire
 Sea of Clouds
@@ -307,11 +311,13 @@ Somberwald Alpha
 Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
+Starship Enterprise
 Steady Progress
 Stonespeaker Crystal
 Stop Cold
 Stroke of Genius
 Summon: Choco/Mog
+Sun Titan
 Sunpetal Grove
 Supernatural Stamina
 Suppression Field
@@ -322,6 +328,7 @@ Swamp Mosquito
 Swiftfoot Boots
 Swords to Plowshares
 Sylvia Brightspear
+Syndicate Liquidators
 Talisman of Conviction
 Talisman of Hierarchy
 Talisman of Progress

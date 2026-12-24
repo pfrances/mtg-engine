@@ -419,6 +419,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Captain Kirk, Boldly Going": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Careful Study": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2139,6 +2149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"M'Ress, Crew Coordinator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Macetail Hystrodon": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2205,6 +2225,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"McCoy, Not a Bricklayer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2779,6 +2809,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Satyr Wayfinder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Scattered Groves": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3089,6 +3129,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Starship Enterprise": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Steady Progress": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3137,6 +3187,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Sun Titan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Sunpetal Grove": {
@@ -3237,6 +3297,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Syndicate Liquidators": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Talisman of Conviction": {
