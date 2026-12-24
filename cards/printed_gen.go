@@ -196,6 +196,7 @@ func generatedNames() []string {
 		"Galerider Sliver",
 		"Galvanizing Tenor",
 		"Garruk's Horde",
+		"Geordi La Forge, Innovator",
 		"Ghostly Prison",
 		"Giant Space Amoeba",
 		"Giant Spider",
@@ -512,8 +513,10 @@ func generatedNames() []string {
 		"Typhoid Rats",
 		"U.S.S. Defiant, Mirror Migrant",
 		"U.S.S. Defiant, Tough Little Ship",
+		"U.S.S. Enterprise-C, Time-Tossed",
 		"U.S.S. Enterprise-E, Sovereign",
 		"U.S.S. Farragut, Bold Explorer",
+		"U.S.S. Prometheus, Prototype",
 		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
 		"Underground River",
@@ -1962,6 +1965,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     7,
 			Toughness: 7,
 		}, Oracle: "Trample\nPlay with the top card of your library revealed.\nYou may cast creature spells from the top of your library. (Do this only any time you could cast that creature spell. You still pay the spell's costs.)"}, true
+	case "Geordi La Forge, Innovator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Geordi La Forge, Innovator",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Geordi La Forge can't be blocked if you control a Spacecraft.\nWhenever Geordi La Forge deals combat damage to a player, draw a card."}, true
 	case "Ghostly Prison":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ghostly Prison",
@@ -4374,6 +4387,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "When U.S.S. Defiant enters, destroy up to one target artifact or enchantment.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 5+.)\n5+ | Flying, hexproof"}, true
+	case "U.S.S. Enterprise-C, Time-Tossed":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Enterprise-C, Time-Tossed",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "When U.S.S. Enterprise-C enters or dies, you may discard your hand. If you do, draw a card for each card discarded this way.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 3+.)\n3+ | Flying"}, true
 	case "U.S.S. Enterprise-E, Sovereign":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "U.S.S. Enterprise-E, Sovereign",
@@ -4390,6 +4411,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "Landfall — Whenever a land you control enters, you may put a creature card from your hand onto the battlefield. That creature gains haste. At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying"}, true
+	case "U.S.S. Prometheus, Prototype":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "U.S.S. Prometheus, Prototype",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Spacecraft"),
+		}, Oracle: "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 4+.)\n4+ | Flying\n8+ | Multivector Assault Mode — Whenever U.S.S. Prometheus deals combat damage to an opponent, it deals that much damage to each other opponent."}, true
 	case "U.S.S. Stargazer, Here and There":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "U.S.S. Stargazer, Here and There",
@@ -5993,6 +6022,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample"},
+		}, true
+	case "Geordi La Forge, Innovator":
+		return printed{
+			Name: "Geordi La Forge, Innovator", Layout: "normal",
+			Faces:         []string{"Geordi La Forge, Innovator"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Ghostly Prison":
 		return printed{
@@ -8280,6 +8316,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 7, Toughness: 4},
 		}, true
+	case "U.S.S. Enterprise-C, Time-Tossed":
+		return printed{
+			Name: "U.S.S. Enterprise-C, Time-Tossed", Layout: "normal",
+			Faces:     []string{"U.S.S. Enterprise-C, Time-Tossed"},
+			ManaValue: 5,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 6, Toughness: 6},
+		}, true
 	case "U.S.S. Enterprise-E, Sovereign":
 		return printed{
 			Name: "U.S.S. Enterprise-E, Sovereign", Layout: "normal",
@@ -8296,6 +8340,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 6,
 			Keywords:  []string{"Station", "Landfall"},
 			PTBox:     &model.PT{Power: 4, Toughness: 4},
+		}, true
+	case "U.S.S. Prometheus, Prototype":
+		return printed{
+			Name: "U.S.S. Prometheus, Prototype", Layout: "normal",
+			Faces:     []string{"U.S.S. Prometheus, Prototype"},
+			ManaValue: 5,
+			Keywords:  []string{"Station"},
+			PTBox:     &model.PT{Power: 6, Toughness: 6},
 		}, true
 	case "U.S.S. Stargazer, Here and There":
 		return printed{

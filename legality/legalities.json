@@ -1879,6 +1879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Geordi La Forge, Innovator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ghostly Prison": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5039,6 +5049,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"U.S.S. Enterprise-C, Time-Tossed": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"U.S.S. Enterprise-E, Sovereign": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5050,6 +5070,16 @@
 		"vintage": "legal"
 	},
 	"U.S.S. Farragut, Bold Explorer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"U.S.S. Prometheus, Prototype": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

@@ -267,5 +267,8 @@ func All() []*model.OracleCard {
 		desolateLighthouse(),
 		templeOfTheFalseGod(),
 		commandBeacon(),
+		ussPrometheus(),
+		ussEnterpriseC(),
+		geordiLaForge(),
 	}
 }
