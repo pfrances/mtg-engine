@@ -58,6 +58,14 @@ func (g *leavingPort) CollectTriggered(events []model.Event) {
 	g.triggers.CollectTriggered((*triggersPort)(g), events)
 }
 
+func (g *leavingPort) LookBackAtPermanents() {
+	g.triggers.LookBackAtPermanents((*triggersPort)(g))
+}
+
+func (g *leavingPort) ExiledAfterwards(permanents []model.ObjectID) {
+	g.triggers.ExiledAfterwards(permanents)
+}
+
 func (g *leavingPort) KnowTogether(ids []model.ObjectID) {
 	zonechange.KnowTogether((*zoneChangesPort)(g), ids)
 }
