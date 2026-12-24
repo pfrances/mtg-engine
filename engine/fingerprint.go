@@ -746,6 +746,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("playerKeywords")
 		w.num(int(m.Players))
 		w.bits(uint64(m.Keywords))
+	case model.PlayerProtection:
+		w.text("playerProtection")
+		w.num(int(m.Players))
 	case model.CantBeCountered:
 		w.text("cantBeCountered")
 	case model.DamageCantBePrevented:

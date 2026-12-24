@@ -47,6 +47,10 @@ func (g *effectsPort) PlayerKeywordRules() []rules.Rule[model.PlayerKeywords] {
 	return rules.InForce[model.PlayerKeywords]((*rulesPort)(g))
 }
 
+func (g *effectsPort) PlayerProtectionRules() []rules.Rule[model.PlayerProtection] {
+	return rules.InForce[model.PlayerProtection]((*rulesPort)(g))
+}
+
 func (g *effectsPort) SpendManaRules() []rules.Rule[model.SpendMana] {
 	return rules.InForce[model.SpendMana]((*rulesPort)(g))
 }

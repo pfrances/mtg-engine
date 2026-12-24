@@ -37,6 +37,10 @@ func (g *targetingPort) PlayerKeywords(p model.PlayerID) model.KeywordSet {
 	return g.effects.PlayerKeywords((*effectsPort)(g), p)
 }
 
+func (g *targetingPort) ProtectedFromEverything(p model.PlayerID) bool {
+	return g.effects.ProtectedFromEverything((*effectsPort)(g), p)
+}
+
 func (g *targetingPort) Count() model.PlayerID                       { return g.players.Count() }
 func (g *targetingPort) Battlefield() []model.ObjectID               { return g.objects.Battlefield() }
 func (g *targetingPort) Stack() []model.ObjectID                     { return g.objects.Stack() }

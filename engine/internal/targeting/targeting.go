@@ -48,9 +48,10 @@ type permanentShielding interface {
 	Controller(id model.ObjectID) model.PlayerID
 }
 
-// playerShielding is what telling whether a player can be the target of a spell or ability asks (702.11c, 702.18a).
+// playerShielding is what telling whether a player can be the target of a spell or ability asks (702.11c, 702.16b, 702.18a).
 type playerShielding interface {
 	PlayerKeywords(p model.PlayerID) model.KeywordSet // those the rules in force give them (613.10)
+	ProtectedFromEverything(p model.PlayerID) bool    // as a rule in force says (702.16j)
 }
 
 // places is what telling whether something is where a spec of a target looks for it asks (115.1).
@@ -290,8 +291,11 @@ func canBeTargetedBy(g permanentShielding, id model.ObjectID, v Sight) bool {
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),
-// nor if they have hexproof and you is an opponent of theirs (702.11c).
+// nor if they have hexproof and you is an opponent of theirs (702.11c), nor if they have protection from everything (702.16b, 702.16j).
 func playerCanBeTargetedBy(g playerShielding, p, you model.PlayerID) bool {
+	if g.ProtectedFromEverything(p) {
+		return false
+	}
 	k := g.PlayerKeywords(p)
 	return !k.Has(model.KeywordShroud) && (p == you || !k.Has(model.KeywordHexproof))
 }

@@ -74,6 +74,7 @@ func All() []*model.OracleCard {
 		birdsOfParadise(),
 		ancientTomb(),
 		hopeCharm(),
+		teferisProtection(),
 		shatterskullSmashing(),
 		lumenClassFrigate(),
 		rout(),
@@ -1041,6 +1042,24 @@ func ancientTomb() *model.OracleCard {
 		Oracle: "{T}: Add {C}{C}. This land deals 2 damage to you.",
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2}, Damage: 2},
+		},
+	})
+}
+
+func teferisProtection() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Teferi's Protection",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				protected := model.ProtectionFromEverything(model.You())
+				protected.Rules = append(protected.Rules, model.LifeTotalCantChange(model.You())...)
+				ctx.Create(model.UntilYourNextTurn, protected)
+				ctx.PhaseOut(ctx.Permanents(model.ObjectFilter{Controller: model.You()})...)
+				ctx.Exile(ctx.Source())
+			})},
 		},
 	})
 }
