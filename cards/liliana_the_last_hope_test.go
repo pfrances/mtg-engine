@@ -25,29 +25,10 @@ func TestLilianaTheLastHopeEmblemCreatesZombiesAtYourEndStep(t *testing.T) {
 	mustResolveStack(t, g)
 
 	for _, step := range []struct{ turn, zombies int }{{turn: 3, zombies: 2}, {turn: 4, zombies: 2}, {turn: 5, zombies: 6}} {
-		mustPassToEndStep(t, g, step.turn)
+		mustPassTo(t, g, step.turn, model.StepEnd)
 		mustResolveStack(t, g)
 		if got := len(g.Permanents(0)); got != step.zombies {
 			t.Errorf("turn %d: player 0 has %q, want %d Zombie tokens", step.turn, names(g, g.Permanents(0)), step.zombies)
 		}
 	}
-}
-
-// mustPassToEndStep has the players pass priority, attacking with nothing, until the end step of the turn.
-func mustPassToEndStep(t *testing.T, g *engine.Game, turn int) {
-	t.Helper()
-
-	for range 100 {
-		if g.Turn() == turn && g.Step() == model.StepEnd {
-			return
-		}
-		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
-			if err := g.DeclareAttackers(p, nil); err != nil {
-				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
-			}
-			continue
-		}
-		g.PassPriority()
-	}
-	t.Fatalf("the end step of turn %d didn't come: turn %d, step %v", turn, g.Turn(), g.Step())
 }

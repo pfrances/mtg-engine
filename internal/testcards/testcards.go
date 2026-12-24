@@ -84,6 +84,14 @@ func All() []*model.OracleCard {
 		disruptDecorum(),
 		tetheredGriffin(),
 		brokersConfluence(),
+		historyOfBenalia(),
+		summonChocoMog(),
+		theEldestReborn(),
+		loveSongOfNightAndDay(),
+		steadyProgress(),
+		fireWhip(),
+		vorinclexMonstrousRaider(),
+		infinityFormula(),
 	}
 }
 
@@ -1209,6 +1217,198 @@ func tetheredGriffin() *model.OracleCard {
 			model.Whenever(model.State(noEnchantment), model.Do(func(ctx model.Ctx) {
 				ctx.SacrificeChosen(1, model.ObjectFilter{This: true}, ctx.You())
 			})).Paragraph(2),
+		},
+	})
+}
+
+func historyOfBenalia() *model.OracleCard {
+	knight := model.Do(func(ctx model.Ctx) { ctx.CreateTokens(benaliaKnightToken(), 1) })
+	return model.Permanent(model.CopiableValues{
+		Name:     "History of Benalia",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle:   "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn.",
+		Abilities: []model.Ability{
+			model.Chapter(1, knight).Paragraph(2),
+			model.Chapter(2, knight).Paragraph(2),
+			model.Chapter(3, model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Knight"), Controller: model.You()}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+				})
+			})).Paragraph(3),
+		},
+	})
+}
+
+func benaliaKnightToken() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Knight Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Knight"),
+		Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordVigilance),
+	})
+}
+
+func vorinclexMonstrousRaider() *model.OracleCard {
+	counterDoubling := func(text string, applies func(v model.View, e model.ProposedCounters) bool, scale func(n int) int) model.Static {
+		return model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedCounters]{
+			Text:    text,
+			Applies: func(v model.View, e model.ProposedCounters) bool { return !e.Counters.IsZero() && applies(v, e) },
+			Modify: func(_ model.Replacing, e model.ProposedCounters) model.ProposedCounters {
+				var scaled model.Counters
+				for kind, n := range e.Counters.All() {
+					scaled = scaled.With(kind, scale(n))
+				}
+				e.Counters = scaled
+				return e
+			},
+		}}}}}
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Vorinclex, Monstrous Raider",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Phyrexian", "Praetor"),
+		Power:      6,
+		Toughness:  6,
+		Keywords:   model.NewKeywordSet(model.KeywordTrample, model.KeywordHaste),
+		Oracle: "Trample, haste\nIf you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.\n" +
+			"If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+		Abilities: []model.Ability{
+			counterDoubling("If you would put one or more counters on a permanent or player, put twice that many of each of those kinds of counters on that permanent or player instead.",
+				func(v model.View, e model.ProposedCounters) bool { return e.Putter == v.You() }, func(n int) int { return n * 2 }),
+			counterDoubling("If an opponent would put one or more counters on a permanent or player, they put half that many of each of those kinds of counters on that permanent or player instead, rounded down.",
+				func(v model.View, e model.ProposedCounters) bool { return model.AnOpponent().Matches(v, e.Putter) }, func(n int) int { return n / 2 }),
+		},
+	})
+}
+
+func summonChocoMog() *model.OracleCard {
+	stampede := model.Do(func(ctx model.Ctx) {
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}},
+		})
+	})
+	return model.Permanent(model.CopiableValues{
+		Name:      "Summon: Choco/Mog",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+		Subtypes:  model.ListOf(model.SubtypeSaga, "Bird", "Moogle"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn.",
+		Abilities: []model.Ability{
+			model.Chapter(1, stampede).Paragraph(2),
+			model.Chapter(2, stampede).Paragraph(2),
+			model.Chapter(3, stampede).Paragraph(2),
+			model.Chapter(4, stampede).Paragraph(2),
+		},
+	})
+}
+
+func theEldestReborn() *model.OracleCard {
+	creatureOrPlaneswalker := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}
+	return model.Permanent(model.CopiableValues{
+		Name:     "The Eldest Reborn",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\n" +
+			"II — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control.",
+		Abilities: []model.Ability{
+			model.Chapter(1, model.Do(func(ctx model.Ctx) { ctx.SacrificeChosen(1, creatureOrPlaneswalker, ctx.Opponents()...) })).Paragraph(2),
+			model.Chapter(2, model.Do(func(ctx model.Ctx) { ctx.Discard(model.Discarding{N: 1}, ctx.Opponents()...) })).Paragraph(3),
+			model.Chapter(3, model.On(model.TargetCardIn(model.ZoneGraveyard, creatureOrPlaneswalker), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.PutOntoBattlefield(model.Entering{}, targets...)
+			})).Paragraph(4),
+		},
+	})
+}
+
+func fireWhip() *model.OracleCard {
+	oneDamage := model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) { ctx.Damage(ctx.Source(), 1, targets...) })
+	enchant := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Fire Whip",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf("Aura"),
+		Oracle:   "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target.",
+		Enchant:  &enchant,
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: oneDamage}}},
+			}},
+			model.ActivatedAbility{Cost: model.Cost{SacrificeSelf: true}, Effect: oneDamage},
+		},
+	})
+}
+
+func infinityFormula() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Infinity Formula",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf("Equipment"),
+		Oracle:   "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Attach(ctx.Source(), targets[0])
+			})).Paragraph(1),
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods: []model.Mod{
+					model.ModifyPT{PT: model.PT{Power: 1, Toughness: 2}},
+					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) }))},
+				},
+			}},
+			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 2}}),
+		},
+	})
+}
+
+func loveSongOfNightAndDay() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Love Song of Night and Day",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf(model.SubtypeSaga),
+		Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\n" +
+			"I — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures.",
+		Keywords: model.NewKeywordSet(model.KeywordReadAhead),
+		Abilities: []model.Ability{
+			model.Chapter(1, model.On(model.TargetOpponent(), func(ctx model.Ctx, targets []model.PlayerID) {
+				ctx.Draw(2, append(targets, ctx.You())...)
+			})).Paragraph(2),
+			model.Chapter(2, model.Do(func(ctx model.Ctx) { ctx.CreateTokens(loveSongBirdToken(), 1) })).Paragraph(3),
+			model.Chapter(3, model.On(model.UpTo(2, model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, targets...)
+			})).Paragraph(4),
+		},
+	})
+}
+
+func loveSongBirdToken() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Bird Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bird"),
+		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite), Keywords: model.NewKeywordSet(model.KeywordFlying),
+	})
+}
+
+func steadyProgress() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Steady Progress",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nDraw a card.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Proliferate()
+				ctx.Draw(1, ctx.You())
+			})},
 		},
 	})
 }

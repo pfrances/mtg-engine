@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// stackReading is what telling whether a state-triggered ability is on the stack asks.
+// stackReading is what telling whether an object's ability is on the stack asks.
 type stackReading interface {
 	Stack() []model.ObjectID
 	Source(id model.ObjectID) model.ObjectID   // the object whose ability it is (113.7); 0 for a spell

@@ -150,7 +150,8 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordShroud: "Shroud", model.KeywordIndestructible: "Indestructible", model.KeywordFlash: "Flash", model.KeywordCompleated: "Compleated",
 	model.KeywordShadow: "Shadow", model.KeywordEquip: "Equip", model.KeywordStation: "Station", model.KeywordToxic: "Toxic", model.KeywordHexproofFrom: "Hexproof from",
 	model.KeywordWard: "Ward", model.KeywordCycling: "Cycling", model.KeywordProtection: "Protection", model.KeywordDefender: "Defender",
-	model.KeywordUnearth: "Unearth",
+	model.KeywordUnearth:   "Unearth",
+	model.KeywordReadAhead: "Read Ahead",
 }
 
 // compareKeywords reports each keyword a face has that its card's Oracle text doesn't: a keyword is an ability, which the card's code gives, and the text says which.
@@ -293,8 +294,15 @@ var abilityWord = regexp.MustCompile(`^[A-Z][^—.,]{0,40} — `)
 // triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.85a, 702.124j).
 var triggeredKeywords = []string{"Ward", "Cascade", "Partner with"} //nolint:gochecknoglobals // a read-only table of the test
 
+// chapterSymbols are the chapter symbols and their dash (715.2a, 715.2c), which begin the paragraph of a chapter ability.
+var chapterSymbols = regexp.MustCompile(`^([IVX]+(?:, [IVX]+)*) — `)
+
+// romanNumerals are the numbers of the chapter symbols printed (715.2a).
+var romanNumerals = []string{1: "I", "II", "III", "IV", "V", "VI"} //nolint:gochecknoglobals // a read-only table of the test
+
 // TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs checks that the paragraph of the Oracle text that a triggered ability says is its own is a triggered one (113.2c):
-// it begins "When", "Whenever" or "At", after an ability word and its dash if it has one, or it is a keyword that is a triggered ability.
+// it begins "When", "Whenever" or "At", after an ability word and its dash if it has one, or it is a keyword that is a triggered ability,
+// or, for a chapter ability, it begins with its chapter symbol (715.2).
 func TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs(t *testing.T) {
 	t.Parallel()
 
@@ -303,6 +311,13 @@ func TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs(t *testing.T) {
 			for _, a := range f.Abilities {
 				triggered, ok := a.(model.TriggeredAbility)
 				if !ok || triggered.String() == "" {
+					continue
+				}
+				if n := triggered.Chapter(); n > 0 {
+					symbols := chapterSymbols.FindStringSubmatch(triggered.String())
+					if symbols == nil || n >= len(romanNumerals) || !slices.Contains(strings.Split(symbols[1], ", "), romanNumerals[n]) {
+						t.Errorf("%s has a chapter ability %d whose paragraph doesn't have its chapter symbol: %q", f.Name, n, triggered.String())
+					}
 					continue
 				}
 				text := abilityWord.ReplaceAllString(triggered.String(), "")

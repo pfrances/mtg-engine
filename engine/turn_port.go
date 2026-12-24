@@ -5,6 +5,7 @@ import (
 	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/sagas"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/model"
 )
@@ -70,6 +71,9 @@ func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep(
 
 func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap((*permanentsPort)(g), p) }
 func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
+func (g *turnPort) AddLoreCounters(p model.PlayerID) {
+	sagas.AddLoreCounters((*sagasPort)(g), p)
+}
 func (g *turnPort) DiscardToHandSize(p model.PlayerID) {
 	discarding.ToMaximumHandSize((*discardingPort)(g), p)
 }

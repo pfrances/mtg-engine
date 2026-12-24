@@ -143,7 +143,8 @@ func PutOntoBattlefield(g *Game, p model.PlayerID, name string) model.ObjectID {
 func PutOntoBattlefieldOwnedBy(g *Game, owner, controller model.PlayerID, name string) model.ObjectID {
 	setUp(g)
 	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustLookupCard(g, name), owner, false), model.ZoneBattlefield, controller)
-	g.objects.SetEnteredTurn(id, 0)
+	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	settled(g)
 	return id
 }
@@ -164,7 +165,8 @@ func PutCommanderOntoBattlefield(g *Game, owner, controller model.PlayerID) mode
 	setUp(g)
 	commander := g.objects.CommandZone(owner)[0]
 	id := zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: commander, Enters: layers.ObjectState{Zone: model.ZoneBattlefield, Controller: controller}}).Became
-	g.objects.SetEnteredTurn(id, 0)
+	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	return id
 }
 
@@ -355,7 +357,8 @@ func HasKeyword(g *Game, id model.ObjectID, k model.Keyword) bool { return read(
 func PutCardOntoBattlefield(g *Game, p model.PlayerID, card *model.OracleCard) model.ObjectID {
 	setUp(g)
 	id := zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(mustCheck(card), p, false), model.ZoneBattlefield, p)
-	g.objects.SetEnteredTurn(id, 0)
+	g.objects.SetControlledSinceTurn(id, 0)
+	g.objects.SetEnteredBeforeTheGame(id)
 	settled(g)
 	return id
 }

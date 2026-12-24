@@ -147,3 +147,28 @@ func mustDeclareBlockers(t *testing.T, g *engine.Game, blocks ...engine.Block) {
 		t.Fatalf("DeclareBlockers(1, %+v) returned unexpected error: %v", blocks, err)
 	}
 }
+
+// mustPassTo has the players pass priority, declaring no attacker and no blocker, until the step of the turn.
+func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
+	t.Helper()
+
+	for range 200 {
+		if g.Turn() == turn && g.Step() == step {
+			return
+		}
+		if p, ok := g.DeclaringPlayer(); ok {
+			var err error
+			if g.Step() == model.StepDeclareAttackers {
+				err = g.DeclareAttackers(p, nil)
+			} else {
+				err = g.DeclareBlockers(p, nil)
+			}
+			if err != nil {
+				t.Fatalf("declaring nothing: %v", err)
+			}
+			continue
+		}
+		g.PassPriority()
+	}
+	t.Fatalf("Turn(), Step() = %d, %v, want %d, %v", g.Turn(), g.Step(), turn, step)
+}

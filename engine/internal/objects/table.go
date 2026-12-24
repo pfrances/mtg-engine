@@ -131,7 +131,8 @@ func (t *Table) NewCard(def *cardtext.Entry, owner model.PlayerID, commander boo
 func (t *Table) Add(n Spec) model.ObjectID {
 	t.byID = append(t.byID, Object{
 		ObjectState: n.ObjectState, Entry: t.cards[n.Card].entry, IsAbility: n.Ability != nil, Source: n.Source, Timestamp: n.Timestamp,
-		cast: n.Cast, card: n.Card, ability: n.Ability, tapped: n.Tapped, enteredTurn: n.EnteredTurn, sourceTurnedOver: n.SourceTurnedOver,
+		cast: n.Cast, card: n.Card, ability: n.Ability, tapped: n.Tapped, controlledSinceTurn: n.EnteredTurn, sourceTurnedOver: n.SourceTurnedOver,
+		enteredTurn: n.EnteredTurn,
 	})
 	if n.CopiedFace != nil {
 		t.noteTriggers(&t.cards[n.Card], n.CopiedFace)
@@ -398,8 +399,16 @@ func (t *Table) SetForm(id model.ObjectID, form model.Form) { t.byID[id].Form = 
 // CountTransformation notes that the permanent has transformed once more (701.27g).
 func (t *Table) CountTransformation(id model.ObjectID) { t.byID[id].turnedOver++ }
 
-// SetEnteredTurn notes the turn since which the permanent has been under its controller's control (302.6).
-func (t *Table) SetEnteredTurn(id model.ObjectID, turn int) { t.byID[id].enteredTurn = turn }
+// SetControlledSinceTurn notes the turn since which the permanent has been under its controller's control (302.6).
+func (t *Table) SetControlledSinceTurn(id model.ObjectID, turn int) {
+	t.byID[id].controlledSinceTurn = turn
+}
+
+// SetEnteredBeforeTheGame notes that the object has been in its zone since before the game began, so that it entered during no turn.
+func (t *Table) SetEnteredBeforeTheGame(id model.ObjectID) { t.byID[id].enteredTurn = 0 }
+
+// EnteredIn reports whether the object entered its zone during the turn of the number.
+func (t *Table) EnteredIn(id model.ObjectID, turn int) bool { return t.byID[id].enteredTurn == turn }
 
 // ClearDeathtouched forgets that a source with deathtouch has dealt the permanent damage: only damage since a check of state-based actions counts at the next one (704.5h).
 func (t *Table) ClearDeathtouched(id model.ObjectID) { t.byID[id].deathtouched = false }
@@ -513,8 +522,8 @@ func (t *Table) PhaseInAfterLeft(left, next model.PlayerID) {
 // EnteredATurnEarlier has each permanent of player p's that entered at the turn count as having entered at the one before it (302.6).
 func (t *Table) EnteredATurnEarlier(turn int, p model.PlayerID, controller func(model.ObjectID) model.PlayerID) {
 	for id := model.ObjectID(1); int(id) < len(t.byID); id++ { // object 0 is none
-		if o := &t.byID[id]; o.Zone == model.ZoneBattlefield && o.enteredTurn == turn && controller(id) == p {
-			o.enteredTurn = turn - 1
+		if o := &t.byID[id]; o.Zone == model.ZoneBattlefield && o.controlledSinceTurn == turn && controller(id) == p {
+			o.controlledSinceTurn = turn - 1
 		}
 	}
 }

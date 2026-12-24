@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -40,6 +41,13 @@ type characterReading interface {
 type loyaltyReading interface {
 	characterReading
 	CountersOn(id model.ObjectID) model.Counters
+}
+
+// sagaReading is what telling whether a Saga has had its final chapter asks (704.5s).
+type sagaReading interface {
+	characterReading
+	CountersOn(id model.ObjectID) model.Counters
+	ChapterAbilityPending(id model.ObjectID) bool // it is the source of one that has triggered but not yet left the stack
 }
 
 // damageReading is what telling whether a creature is lethally damaged asks (704.5g-h).
@@ -111,7 +119,7 @@ type ruleChecking interface {
 	ruleChoosing
 	strayFinding
 	lossReading
-	loyaltyReading
+	sagaReading
 	damageReading
 	ClearDeathtouched(id model.ObjectID)
 	IllegalAttachments() (graveyard, unattached []model.ObjectID) // 704.5m, 704.5n
@@ -143,9 +151,10 @@ type acting interface {
 	batch
 	playersLeaving
 	staying
-	EndIfDecided() bool                                                             // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
-	RemoveObject(id model.ObjectID)                                                 // 704.5d-e
-	Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange // 701.8a
+	EndIfDecided() bool                                                              // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
+	RemoveObject(id model.ObjectID)                                                  // 704.5d-e
+	Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange  // 701.8a
+	Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange // 701.21a
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
@@ -200,13 +209,15 @@ func PerformUntilNone(g performing) (performed, over bool) {
 // It reports whether it performed any.
 func perform(g performing) bool {
 	commanders, legendRule := playersChoices(g)
-	var noToughnessOrLoyalty, destroyed, annihilating []model.ObjectID
+	var noToughnessOrLoyalty, destroyed, completed, annihilating []model.ObjectID
 	for _, id := range g.Battlefield() {
 		switch {
 		case hasZeroToughness(g, id), hasZeroLoyalty(g, id):
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
 		case isLethallyDamaged(g, id):
 			destroyed = append(destroyed, id)
+		case isCompletedSaga(g, id):
+			completed = append(completed, id)
 		}
 		if c := g.CountersOn(id); c.Of(model.CounterKindPlusOnePlusOne) > 0 && c.Of(model.CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
@@ -244,6 +255,7 @@ func perform(g performing) bool {
 			ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 704.5m, 704.5j, 704.5f, 704.5i: put into the graveyard, not destroyed (701.8b)
 		}
 	}
+	ms = g.Sacrificing(ms, completed...)      // 704.5s
 	g.MoveAll(g.Destroying(ms, destroyed...)) // 704.5g, 704.5h
 	// 704.5q and 704.5n are part of the event in which players lose (704.3), and 800.4a exiles only once they have left, so what it exiles has had them.
 	// What leaves in the actions or with its owner keeps its counters and attachment, which are read of it once gone (704.8).
@@ -256,7 +268,7 @@ func perform(g performing) bool {
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	g.Depart(losing)
 	g.EndSimultaneous()
-	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
+	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(completed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
 }
 
 // meetsLossCondition reports whether player p loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
@@ -365,6 +377,17 @@ func hasZeroToughness(g characterReading, id model.ObjectID) bool {
 // It is put into its owner's graveyard, not destroyed (701.8b).
 func hasZeroLoyalty(g loyaltyReading, id model.ObjectID) bool {
 	return g.Characteristics(id).Types.Has(model.CardTypePlaneswalker) && g.CountersOn(id).Of(model.CounterKindLoyalty) <= 0
+}
+
+// isCompletedSaga reports whether the permanent is a Saga that state-based actions have its controller sacrifice (704.5s, 715.4): one with chapter abilities and at least as many
+// lore counters as its final chapter number, that isn't the source of a chapter ability that has triggered but not yet left the stack.
+func isCompletedSaga(g sagaReading, id model.ObjectID) bool {
+	c := g.Characteristics(id)
+	if !c.Subtypes.Has(model.SubtypeSaga) {
+		return false
+	}
+	final := cardtext.FinalChapter(c.Abilities)
+	return final > 0 && g.CountersOn(id).Of(model.CounterKindLore) >= final && !g.ChapterAbilityPending(id)
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:

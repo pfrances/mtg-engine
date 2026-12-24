@@ -75,6 +75,7 @@ func subtypesWith(subtypes, added model.List[string]) model.List[string] {
 // loseAll has the object lose all its abilities (613.1f).
 func (c *Characteristics) loseAll() {
 	c.Keywords, c.Restrictions, c.Abilities = 0, 0, nil
+	c.LostAll = true
 }
 
 // loseKeywords has the object lose every instance of the keyword abilities (113.10b): those of its set, and those that are abilities of their own, as equip and toxic.

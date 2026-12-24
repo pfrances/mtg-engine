@@ -7,20 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-// proliferatingEverything chooses every permanent and player a proliferate offers (701.34a).
-func proliferatingEverything() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action != model.ActionProliferate {
-			return nil
-		}
-		all := make([]int, len(c.Options))
-		for i := range all {
-			all[i] = i
-		}
-		return all
-	}}
-}
-
 // vraskaMana is the mana that pays Vraska, Betrayal's Sting's {4}{B}{B/P}, with the {B/P} paid with {B} if black is true, and with 2 life otherwise.
 func vraskaMana(black bool) []model.Color {
 	mana := []model.Color{model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorColorless, model.ColorBlack}

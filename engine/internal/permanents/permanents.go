@@ -81,8 +81,8 @@ type sicknessReading interface {
 	Types(id model.ObjectID) model.TypeSet
 	HasKeyword(id model.ObjectID, k model.Keyword) bool
 	Controller(id model.ObjectID) model.PlayerID
-	EnteredTurn(id model.ObjectID) int // the turn since which it has been under its controller's control
-	ControlledSinceTurnBegan(p model.PlayerID, enteredTurn int) bool
+	ControlledSinceTurn(id model.ObjectID) int // the turn since which it has been under its controller's control
+	ControlledSinceTurnBegan(p model.PlayerID, since int) bool
 }
 
 // tappedReading is what reading whether a permanent is tapped asks (701.26).
@@ -132,7 +132,7 @@ func (*Permanents) IsTapped(g tappedReading, id model.ObjectID) (tapped, ok bool
 // IsSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,
 // so that it can't attack nor pay a {T} cost (302.6), unless it has haste (702.10b).
 func (*Permanents) IsSummoningSick(g sicknessReading, id model.ObjectID) bool {
-	return g.Types(id).Has(model.CardTypeCreature) && !g.HasKeyword(id, model.KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.EnteredTurn(id))
+	return g.Types(id).Has(model.CardTypeCreature) && !g.HasKeyword(id, model.KeywordHaste) && !g.ControlledSinceTurnBegan(g.Controller(id), g.ControlledSinceTurn(id))
 }
 
 // SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it, what [Permanents.SupposeTapped] supposes aside.
@@ -179,14 +179,19 @@ func (pm *Permanents) Destroy(g destroying, ids ...model.ObjectID) []model.LeftZ
 	return g.MoveAll(pm.Destroying(g, nil, ids...))
 }
 
+// Sacrificing appends to ms the moves that sacrifice the permanents (701.21a): each to its owner's graveyard, not destroyed.
+// State-based actions list them among the other moves of their one event (704.3, 704.5s).
+func (*Permanents) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	for _, id := range ids {
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
+	}
+	return ms
+}
+
 // Sacrifice has the permanents sacrificed at once, each moved by its controller from the battlefield to its owner's graveyard (701.21a), and returns what happened:
 // a replacement may put one elsewhere (614.1a). They aren't destroyed.
-func (*Permanents) Sacrifice(g sacrificing, ids ...model.ObjectID) []model.LeftZone {
-	ms := make([]objects.ZoneChange, len(ids))
-	for i, id := range ids {
-		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}
-	}
-	return g.MoveAll(ms)
+func (pm *Permanents) Sacrifice(g sacrificing, ids ...model.ObjectID) []model.LeftZone {
+	return g.MoveAll(pm.Sacrificing(make([]objects.ZoneChange, 0, len(ids)), ids...))
 }
 
 // SacrificeEach has each of the players sacrifice n permanents they control that match for them (701.21a), as they choose:

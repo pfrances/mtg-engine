@@ -133,6 +133,7 @@ func generatedNames() []string {
 		"Heartless Act",
 		"Heroic Intervention",
 		"Hill Giant",
+		"History of Benalia",
 		"Holy Mantle",
 		"Hope Charm",
 		"Horta",
@@ -168,6 +169,7 @@ func generatedNames() []string {
 		"Linvala, Keeper of Silence",
 		"Llanowar Elves",
 		"Lost in Space",
+		"Love Song of Night and Day",
 		"Loyal Sentry",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
@@ -248,6 +250,7 @@ func generatedNames() []string {
 		"Steady Progress",
 		"Stop Cold",
 		"Stroke of Genius",
+		"Summon: Choco/Mog",
 		"Supernatural Stamina",
 		"Suppression Field",
 		"Susan Foreman",
@@ -262,6 +265,7 @@ func generatedNames() []string {
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
+		"The Eldest Reborn",
 		"The Ninth Doctor",
 		"Thought Vessel",
 		"Thoughtseize",
@@ -1281,6 +1285,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: ""}, true
+	case "History of Benalia":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "History of Benalia",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn."}, true
 	case "Holy Mantle":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Holy Mantle",
@@ -1579,6 +1590,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target artifact or creature's owner puts it on their choice of the top or bottom of their library. Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"}, true
+	case "Love Song of Night and Day":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Love Song of Night and Day",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures."}, true
 	case "Loyal Sentry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Sentry",
@@ -2214,6 +2232,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target player draws X cards."}, true
+	case "Summon: Choco/Mog":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Summon: Choco/Mog",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Saga", "Bird", "Moogle"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after IV.)\nI, II, III, IV — Stampede! — Other creatures you control get +1/+0 until end of turn."}, true
 	case "Supernatural Stamina":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Supernatural Stamina",
@@ -2328,6 +2355,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "First strike\nNoncreature spells cost {1} more to cast."}, true
+	case "The Eldest Reborn":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Eldest Reborn",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -3522,6 +3556,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "History of Benalia":
+		return printed{
+			Name: "History of Benalia", Layout: "saga",
+			Faces:         []string{"History of Benalia"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Holy Mantle":
 		return printed{
 			Name: "Holy Mantle", Layout: "normal",
@@ -3783,6 +3824,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Surveil"},
+		}, true
+	case "Love Song of Night and Day":
+		return printed{
+			Name: "Love Song of Night and Day", Layout: "saga",
+			Faces:         []string{"Love Song of Night and Day"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Read Ahead"},
 		}, true
 	case "Loyal Sentry":
 		return printed{
@@ -4365,6 +4414,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Summon: Choco/Mog":
+		return printed{
+			Name: "Summon: Choco/Mog", Layout: "saga",
+			Faces:         []string{"Summon: Choco/Mog"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Supernatural Stamina":
 		return printed{
 			Name: "Supernatural Stamina", Layout: "normal",
@@ -4469,6 +4525,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "The Eldest Reborn":
+		return printed{
+			Name: "The Eldest Reborn", Layout: "saga",
+			Faces:         []string{"The Eldest Reborn"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "The Ninth Doctor":
 		return printed{

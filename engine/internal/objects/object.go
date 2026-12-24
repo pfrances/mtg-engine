@@ -112,8 +112,10 @@ type Object struct {
 	deathtouched bool
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
-	// enteredTurn is the turn it came under its controller's control, which a change of control resets;
+	// controlledSinceTurn is the turn it came under its controller's control, which a change of control resets;
 	// 0 for a permanent set up as there since before the game began, or that a start says isn't summoning sick.
+	controlledSinceTurn int
+	// enteredTurn is the turn the object entered its zone, which no change of control resets (400.7); 0 for before the game.
 	enteredTurn int
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
 	// or, for a delayed or reflexive triggered ability, when it was created.
@@ -149,8 +151,8 @@ func (o *Object) Deathtouched() bool { return o.deathtouched }
 // StayedOutOfCommandZone reports whether the owner of this commander chose to leave it where it is (903.9a).
 func (o *Object) StayedOutOfCommandZone() bool { return o.stayedOutOfCommandZone }
 
-// EnteredTurn returns the turn the permanent came under its controller's control (302.6).
-func (o *Object) EnteredTurn() int { return o.enteredTurn }
+// ControlledSinceTurn returns the turn the permanent came under its controller's control (302.6).
+func (o *Object) ControlledSinceTurn() int { return o.controlledSinceTurn }
 
 // TurnedOver returns the number of times the permanent has transformed (701.27g).
 func (o *Object) TurnedOver() int { return o.turnedOver }

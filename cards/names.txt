@@ -123,6 +123,7 @@ Harmonious Grovestrider
 Heartless Act
 Heroic Intervention
 Hill Giant
+History of Benalia
 Holy Mantle
 Hope Charm
 Horta
@@ -158,6 +159,7 @@ Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
 Lost in Space
+Love Song of Night and Day
 Loyal Sentry
 Lumen-Class Frigate
 Lunarch Veteran
@@ -238,6 +240,7 @@ Spectacle Mage
 Steady Progress
 Stop Cold
 Stroke of Genius
+Summon: Choco/Mog
 Supernatural Stamina
 Suppression Field
 Susan Foreman
@@ -252,6 +255,7 @@ Tekuthal, Inquiry Dominus
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
+The Eldest Reborn
 The Ninth Doctor
 Thought Vessel
 Thoughtseize

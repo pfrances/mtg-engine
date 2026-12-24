@@ -90,6 +90,7 @@ type Permanent struct {
 	// SummoningSick reports that its controller hasn't controlled it continuously since their most recent turn began (302.6).
 	// It is true for every permanent of a player who has had no turn, which at turn 1 is every player but the active one.
 	// It is false for every permanent of the active player at the untap or upkeep step: their turn begins with the untap step, and nothing comes under their control before the upkeep's priority (502.4).
+	// One that isn't summoning sick also entered before this turn, which read ahead asks (702.155a).
 	SummoningSick bool
 	// Counters are the counters on it (122.1). A planeswalker's loyalty is its loyalty counters (306.5b), so a start states them.
 	// Its keyword counters take their timestamps just after its own (613.7c).
@@ -356,6 +357,7 @@ func putPermanent(g *Game, permanent Permanent) error {
 
 // noteSummoningSickness has each permanent of the start under its controller's control since the turn its SummoningSick says (302.6): the start's turn, or before that player's
 // most recent turn began; and the active player's most recent turn begun at the start's turn once its untap step, which begins it, is past.
+// One under its control from before is also noted as having entered during no turn (400.7).
 // It returns why a permanent can't be as the start says, the control of each read as the layers make it.
 func noteSummoningSickness(g *Game, s Start) error {
 	if s.Step > model.StepUntap {
@@ -370,9 +372,11 @@ func noteSummoningSickness(g *Game, s Start) error {
 		case !permanent.SummoningSick && o.Controller != s.Active && s.Turn == 1:
 			return fmt.Errorf("battlefield %d (%s): not summoning sick under player %d, who has had no turn (302.6)", i, permanent.Card, o.Controller)
 		}
-		g.objects.SetEnteredTurn(id, 0)
+		g.objects.SetControlledSinceTurn(id, 0)
 		if permanent.SummoningSick {
-			g.objects.SetEnteredTurn(id, s.Turn)
+			g.objects.SetControlledSinceTurn(id, s.Turn)
+		} else {
+			g.objects.SetEnteredBeforeTheGame(id)
 		}
 	}
 	return nil

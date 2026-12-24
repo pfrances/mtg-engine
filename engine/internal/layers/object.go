@@ -77,8 +77,10 @@ type Characteristics struct {
 	Keywords     model.KeywordSet
 	Restrictions model.RestrictionSet
 	Abilities    []cardtext.Ability
-	Power        int
-	Toughness    int
+	// LostAll is whether it has lost all its abilities (613.1f), those the rules give it included, as a Saga's lore counter (715.3a).
+	LostAll   bool
+	Power     int
+	Toughness int
 	// ColorIndicator is the colors of its color indicator (204.2).
 	ColorIndicator model.Colors
 	// Enchant is its enchant ability (702.5a), which an Aura has; nil for none.

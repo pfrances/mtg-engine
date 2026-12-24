@@ -87,6 +87,9 @@ func (g *stateBasedActionsPort) Controller(id model.ObjectID) model.PlayerID {
 func (g *stateBasedActionsPort) CountersOn(id model.ObjectID) model.Counters {
 	return g.objects.Object(id).Counters
 }
+func (g *stateBasedActionsPort) ChapterAbilityPending(id model.ObjectID) bool {
+	return g.triggers.ChapterPending((*triggersPort)(g), id)
+}
 func (g *stateBasedActionsPort) Damage(id model.ObjectID) int { return g.objects.Object(id).Damage() }
 func (g *stateBasedActionsPort) Deathtouched(id model.ObjectID) bool {
 	return g.objects.Object(id).Deathtouched()
@@ -99,6 +102,10 @@ func (g *stateBasedActionsPort) CanBeDestroyed(id model.ObjectID) bool {
 
 func (g *stateBasedActionsPort) Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
 	return g.permanents.Destroying((*permanentsPort)(g), ms, ids...)
+}
+
+func (g *stateBasedActionsPort) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	return g.permanents.Sacrificing(ms, ids...)
 }
 
 func (g *stateBasedActionsPort) IllegalAttachments() (graveyard, unattached []model.ObjectID) {

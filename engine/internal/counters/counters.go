@@ -120,6 +120,8 @@ type adding interface {
 	changing
 	players
 	clock
+	Record(e model.Event) // in the batch (603.2)
+	EnteredThisTurn(id model.ObjectID) bool
 }
 
 // filtering is what finding what of the counters can be put, and what may replace them, asks before they are put.
@@ -156,6 +158,7 @@ type entering interface {
 	ruling
 	EnteringReplacements(p model.ProposedCounters, as *layers.Row) []replacement.Of[model.ProposedCounters]
 	replacing
+	countersChoosing
 }
 
 // proliferating is what a proliferating asks.
@@ -184,16 +187,18 @@ func Poison(g held, p model.PlayerID) int {
 }
 
 // EnteringWith returns the counters the object, which would enter the battlefield in the state st, enters with (614.1c, 122.6), as they will be put: those the replacement
-// effects of its entering gave it and, for a planeswalker, as many loyalty counters as its printed loyalty (306.5b), with compleated two fewer for each Phyrexian mana symbol
+// effects of its entering gave it, for a planeswalker, as many loyalty counters as its printed loyalty (306.5b), with compleated two fewer for each Phyrexian mana symbol
 // of its cost its caster paid life for (702.150a); through the rules in force and the replacement effects that apply to counters put on it, read for the permanent
 // as it would exist on the battlefield (614.12). Its controller puts them (122.6a), and orders what replaces them (616.1).
+// For a Saga, they include a lore counter (715.3a), unless it has lost all its abilities (613.1f), the one that gives it that counter among them.
+// With read ahead, their number is the one its controller chooses (702.155b, 715.3b).
 func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
 	f := st.CopiedFace
 	if f == nil {
 		f = g.Copiable(id, st.Form)
 	}
-	planeswalker := f.Types.Has(model.CardTypePlaneswalker)
-	if !planeswalker && c.IsZero() {
+	planeswalker, saga := f.Types.Has(model.CardTypePlaneswalker), f.Subtypes.Has(model.SubtypeSaga)
+	if !planeswalker && !saga && c.IsZero() {
 		return c
 	}
 	as := replacement.AsItWouldExist(g, id, st)
@@ -204,6 +209,13 @@ func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymb
 		}
 		c = c.With(model.CounterKindLoyalty, c.Of(model.CounterKindLoyalty)+n)
 	}
+	if saga && !as.Characteristics.LostAll {
+		n := 1
+		if as.Characteristics.Keywords.Has(model.KeywordReadAhead) {
+			n = chosenLore(g, as) // 702.155b
+		}
+		c = c.With(model.CounterKindLore, c.Of(model.CounterKindLore)+n)
+	}
 	p := model.ProposedCounters{Putter: st.Controller, Object: id, Counters: c}
 	return replaced(enteringRuling{entering: g, as: as}, p, func(p model.ProposedCounters) replacement.Process[model.ProposedCounters] {
 		r := replacement.NewProcess(p, g.EnteringReplacements(p, as))
@@ -211,6 +223,20 @@ func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymb
 		r.EntersUnder(as.State.Controller)
 		return r
 	}).Counters
+}
+
+// chosenLore returns the number of lore counters the controller of the Saga with read ahead that would enter chooses, between one and its final chapter number,
+// before it enters (702.155b, 614.12a).
+func chosenLore(g countersChoosing, as *layers.Row) int {
+	c := choosing.Choice{
+		Player: as.State.Controller, Object: as.ID, Purpose: model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore},
+		Least: 1, Most: 1,
+	}
+	for n := range cardtext.FinalChapter(as.Characteristics.Abilities) {
+		c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindNumber, Number: n + 1})
+	}
+	chosen, _ := choosing.First(g.Choose(c))
+	return chosen.Number
 }
 
 // enteringRuling is the rules in force as they apply to the permanent that would enter, read as it would exist on the battlefield (614.12, 614.17d):
@@ -297,11 +323,18 @@ func PutAll(g puttingAtOnce, ps []model.ProposedCounters) {
 	}
 }
 
-// addProposed puts the counters as the replacement effects have modified them (614.6).
+// addProposed puts the counters as the replacement effects have modified them (614.6), at once, each kind put on an object an event of its own (603.2).
 func addProposed(g adding, p model.ProposedCounters) {
+	g.BeginSimultaneous()
+	defer g.EndSimultaneous()
 	for kind, n := range p.Counters.All() {
 		if p.Object != 0 {
+			had := g.CountersOn(p.Object).Of(kind)
 			Add(g, p.Object, kind, n)
+			g.Record(model.CountersPut{
+				Object: p.Object, Kind: kind, Had: had, Has: had + n,
+				EnteredThisTurn: g.EnteredThisTurn(p.Object),
+			})
 		} else {
 			AddToPlayer(g, p.Player, kind, n)
 		}

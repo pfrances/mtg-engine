@@ -659,3 +659,17 @@ func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
 	}
 	passRound(g)
 }
+
+// proliferatingEverything chooses every permanent and player a proliferate offers (701.34a).
+func proliferatingEverything() engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action != model.ActionProliferate {
+			return nil
+		}
+		all := make([]int, len(c.Options))
+		for i := range all {
+			all[i] = i
+		}
+		return all
+	}}
+}

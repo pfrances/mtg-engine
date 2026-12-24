@@ -47,6 +47,8 @@ const (
 	CounterKindLoyalty
 	// CounterKindOmen is a counter with no rule of its own (122.1): what Celestial Convergence counts down.
 	CounterKindOmen
+	// CounterKindLore is a lore counter, which tracks a Saga's progress: its chapter abilities trigger as their number reaches them (715.2b, 715.3).
+	CounterKindLore
 	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads. It is the last kind, where the kinds an effect can put end.
 	CounterKindSlime
 )
@@ -78,7 +80,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordTrample, true
 	case CounterKindVigilance:
 		return KeywordVigilance, true
-	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindSlime:
+	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindSlime:
 	}
 	return 0, false
 }

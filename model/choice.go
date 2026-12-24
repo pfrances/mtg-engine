@@ -33,7 +33,8 @@ const (
 	ActionPayMana
 	// ActionProliferate is proliferating (701.34a).
 	ActionProliferate
-	// ActionPutCounters is putting counters on an object or giving a player some (122.6).
+	// ActionPutCounters is putting counters on an object or giving a player some (122.6). It also asks how many lore counters a Saga with read ahead enters with (702.155b):
+	// the options are [OptionKindNumber], as [ActionChooseX]'s.
 	ActionPutCounters
 	// ActionPutOntoBattlefield is putting cards onto the battlefield (403.3).
 	ActionPutOntoBattlefield

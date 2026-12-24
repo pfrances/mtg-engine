@@ -18,6 +18,7 @@ type TriggeredAbility struct {
 	sample    Effect  // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
 	stated    ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
 	keyword   Keyword // the keyword ability it is (702.1), ward's; 0 for none
+	chapter   int     // the number in its chapter symbol (715.2a); 0 for one that is no chapter ability
 	err       error   // why it isn't a triggered ability, if it isn't
 }
 

@@ -1249,6 +1249,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"History of Benalia": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Holy Mantle": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1597,6 +1607,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Love Song of Night and Day": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Loyal Sentry": {
@@ -2399,6 +2419,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Summon: Choco/Mog": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Supernatural Stamina": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2530,6 +2560,16 @@
 		"vintage": "legal"
 	},
 	"Thalia, Guardian of Thraben": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Eldest Reborn": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

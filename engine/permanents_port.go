@@ -48,11 +48,11 @@ func (g *permanentsPort) HasKeyword(id model.ObjectID, k model.Keyword) bool {
 func (g *permanentsPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
-func (g *permanentsPort) EnteredTurn(id model.ObjectID) int {
-	return g.objects.Object(id).EnteredTurn()
+func (g *permanentsPort) ControlledSinceTurn(id model.ObjectID) int {
+	return g.objects.Object(id).ControlledSinceTurn()
 }
-func (g *permanentsPort) ControlledSinceTurnBegan(p model.PlayerID, enteredTurn int) bool {
-	return g.players.ControlledSinceTurnBegan(p, enteredTurn)
+func (g *permanentsPort) ControlledSinceTurnBegan(p model.PlayerID, since int) bool {
+	return g.players.ControlledSinceTurnBegan(p, since)
 }
 func (g *permanentsPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *permanentsPort) Battlefield() []model.ObjectID      { return g.objects.Battlefield() }
@@ -75,8 +75,8 @@ func (g *permanentsPort) IsPhasedOut(id model.ObjectID) bool { return g.objects.
 func (g *permanentsPort) RawController(id model.ObjectID) model.PlayerID {
 	return g.objects.Object(id).Controller
 }
-func (g *permanentsPort) SetEnteredTurn(id model.ObjectID, turn int) {
-	g.objects.SetEnteredTurn(id, turn)
+func (g *permanentsPort) SetControlledSinceTurn(id model.ObjectID, turn int) {
+	g.objects.SetControlledSinceTurn(id, turn)
 }
 func (g *permanentsPort) Number() int { return g.turn.Number() }
 func (g *permanentsPort) RecomputesControlChanges() bool {
