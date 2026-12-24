@@ -67,6 +67,7 @@ func generatedNames() []string {
 		"Cavalry Master",
 		"Celestial Convergence",
 		"Cha'DIch Investigator",
+		"Chain Reaction",
 		"Chameleon, Master of Disguise",
 		"Champion of Lambholt",
 		"Champion of the Perished",
@@ -109,6 +110,7 @@ func generatedNames() []string {
 		"Counterspell",
 		"Crashing Tide",
 		"Craw Giant",
+		"Cryptic Command",
 		"Cultivate",
 		"Curiosity Crafter",
 		"Curzon Dax, Bound by Blood",
@@ -124,6 +126,7 @@ func generatedNames() []string {
 		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
+		"Disallow",
 		"Dismember",
 		"Dispatch",
 		"Disrupt Decorum",
@@ -344,6 +347,7 @@ func generatedNames() []string {
 		"Platinum Angel",
 		"Platinum Emperion",
 		"Ponder",
+		"Pongify",
 		"Porcelain Legionnaire",
 		"Port Town",
 		"Praetor's Counsel",
@@ -435,6 +439,7 @@ func generatedNames() []string {
 		"Supernatural Stamina",
 		"Supplementation Node",
 		"Suppression Field",
+		"Supreme Verdict",
 		"Surly Badgersaur",
 		"Susan Foreman",
 		"Swamp",
@@ -1002,6 +1007,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "When this creature enters, create a 2/1 red Klingon Warrior creature token with haste."}, true
+	case "Chain Reaction":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Chain Reaction",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield."}, true
 	case "Chameleon, Master of Disguise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Chameleon, Master of Disguise",
@@ -1325,6 +1336,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 4,
 		}, Oracle: "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)"}, true
+	case "Cryptic Command":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cryptic Command",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose two —\n• Counter target spell.\n• Return target permanent to its owner's hand.\n• Tap all creatures your opponents control.\n• Draw a card."}, true
 	case "Cultivate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Cultivate",
@@ -1437,6 +1454,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target creature you control gets +1/+0 and gains vigilance until end of turn. It deals damage equal to its power to target creature an opponent controls."}, true
+	case "Disallow":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Disallow",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Counter target spell, activated ability, or triggered ability. (Mana abilities can't be targeted.)"}, true
 	case "Dismember":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dismember",
@@ -3140,6 +3163,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card."}, true
+	case "Pongify":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Pongify",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target creature. It can't be regenerated. Its controller creates a 3/3 green Ape creature token."}, true
 	case "Porcelain Legionnaire":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Porcelain Legionnaire",
@@ -3812,6 +3841,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Activated abilities cost {2} more to activate unless they're mana abilities."}, true
+	case "Supreme Verdict":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Supreme Verdict",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlue: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "This spell can't be countered.\nDestroy all creatures."}, true
 	case "Surly Badgersaur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Surly Badgersaur",
@@ -5015,6 +5050,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Chain Reaction":
+		return printed{
+			Name: "Chain Reaction", Layout: "normal",
+			Faces:         []string{"Chain Reaction"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Chameleon, Master of Disguise":
 		return printed{
 			Name: "Chameleon, Master of Disguise", Layout: "normal",
@@ -5318,6 +5360,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample", "Rampage"},
 		}, true
+	case "Cryptic Command":
+		return printed{
+			Name: "Cryptic Command", Layout: "normal",
+			Faces:         []string{"Cryptic Command"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Cultivate":
 		return printed{
 			Name: "Cultivate", Layout: "normal",
@@ -5423,6 +5472,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Diplomatic Relations"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Disallow":
+		return printed{
+			Name: "Disallow", Layout: "normal",
+			Faces:         []string{"Disallow"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Dismember":
 		return printed{
@@ -7018,6 +7074,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Pongify":
+		return printed{
+			Name: "Pongify", Layout: "normal",
+			Faces:         []string{"Pongify"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Porcelain Legionnaire":
 		return printed{
 			Name: "Porcelain Legionnaire", Layout: "normal",
@@ -7662,6 +7725,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Suppression Field"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Supreme Verdict":
+		return printed{
+			Name: "Supreme Verdict", Layout: "normal",
+			Faces:         []string{"Supreme Verdict"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Surly Badgersaur":
 		return printed{

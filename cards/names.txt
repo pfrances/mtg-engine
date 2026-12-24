@@ -57,6 +57,7 @@ Castle Vantress
 Cavalry Master
 Celestial Convergence
 Cha'DIch Investigator
+Chain Reaction
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
@@ -99,6 +100,7 @@ Corrupted Resolve
 Counterspell
 Crashing Tide
 Craw Giant
+Cryptic Command
 Cultivate
 Curiosity Crafter
 Curzon Dax, Bound by Blood
@@ -114,6 +116,7 @@ Destiny Spinner
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
+Disallow
 Dismember
 Dispatch
 Disrupt Decorum
@@ -334,6 +337,7 @@ Planet Killer
 Platinum Angel
 Platinum Emperion
 Ponder
+Pongify
 Porcelain Legionnaire
 Port Town
 Praetor's Counsel
@@ -425,6 +429,7 @@ Sunpetal Grove
 Supernatural Stamina
 Supplementation Node
 Suppression Field
+Supreme Verdict
 Surly Badgersaur
 Susan Foreman
 Swamp

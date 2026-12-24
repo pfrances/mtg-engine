@@ -258,5 +258,10 @@ func All() []*model.OracleCard {
 		returnToDust(),
 		lieutenantNyotaUhura(),
 		theGuardianOfForever(),
+		supremeVerdict(),
+		pongify(),
+		chainReaction(),
+		disallow(),
+		crypticCommand(),
 	}
 }

@@ -589,6 +589,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Chain Reaction": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Chameleon, Master of Disguise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1009,6 +1019,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cryptic Command": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cultivate": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1157,6 +1177,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Disallow": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Dismember": {
@@ -3359,6 +3389,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Pongify": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Porcelain Legionnaire": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4265,6 +4305,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Supreme Verdict": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
