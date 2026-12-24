@@ -235,3 +235,26 @@ func (allTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 	}
 	return chosen, true
 }
+
+// mustHitWith is a game in which player 0, with two cards in their library, has attacked player 1 with their creatures, which were not blocked,
+// up to the end of combat, everything it triggered resolved.
+func mustHitWith(t *testing.T, chooser engine.Chooser, creatures ...string) *engine.Game {
+	t.Helper()
+
+	s := engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20, Library: []string{"Island", "Island"}}, {Life: 20}}}
+	for _, name := range creatures {
+		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
+	}
+	g := mustGameChoosingAt(t, chooser, s)
+	passRound(g) // precombat main
+	passRound(g) // beginning of combat
+	var attacks []engine.Attack
+	for _, id := range g.Permanents(0) {
+		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
+	}
+	if err := g.DeclareAttackers(0, attacks); err != nil {
+		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
+	}
+	mustPassTo(t, g, 3, model.StepEndOfCombat)
+	return g
+}

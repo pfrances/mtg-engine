@@ -17,6 +17,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+Battle of Wolf 359
 Battlefield Forge
 Beast Within
 Bedrock Tortoise
@@ -34,6 +35,8 @@ Bloodrock Cyclops
 Boggart Brute
 Bolas's Citadel
 Bonecrusher Giant
+Borg Incursion
+Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
 Breeding Pool
@@ -55,13 +58,17 @@ Choked Estuary
 Chromatic Lantern
 Chromatic Orrery
 Chronostutter
+Class-4 Tactical Cube
 Clifftop Retreat
 Close Encounter
+Co-Option Adjutant
 Cold-Blooded Crew
+Collective Override
 Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Subadjunct
 Command Tower
 Commander Spock
 Commander's Sphere
@@ -79,9 +86,11 @@ Craw Giant
 Cultivate
 Curiosity Crafter
 Darksteel Myr
+Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
 Delirium Skeins
+Deliver from Chaos
 Demonic Tutor
 Desert
 Destiny Spinner
@@ -89,6 +98,7 @@ Devoted Druid
 Diabolic Edict
 Diplomatic Relations
 Dismember
+Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
@@ -99,6 +109,7 @@ Drannith Magistrate
 Dress Down
 Drown in Ichor
 Dryad Arbor
+Duelist's Heritage
 Earth, Sector 001
 Earthbind
 Eclipsed Steppe
@@ -107,6 +118,7 @@ Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
+Emergency Regeneration
 Eon Hub
 Evacuation
 Evolution Sage
@@ -116,6 +128,7 @@ Experimental Augury
 Exploration
 Explore
 Exsanguinate
+Extraction Integrant
 Ezuri, Stalker of Spheres
 Fabled Passage
 Far // Away
@@ -166,6 +179,7 @@ Heroic Intervention
 Hill Giant
 Hinterland Harbor
 History of Benalia
+Hive Mind Coprocessor
 Holy Mantle
 Hope Charm
 Horta
@@ -185,6 +199,7 @@ Jade Avenger
 Jaheira, Friend of the Forest
 Jean-Luc Picard, Luminary
 Jin-Gitaxias, Core Augur
+Join the Collective
 Julian Bashir, Frontier Doctor
 Karador, Ghost Chieftain
 Karn, Living Legacy
@@ -209,6 +224,8 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Locutus of Borg
+Locutus, the One Who Speaks
 Lost in Space
 Love Song of Night and Day
 Loyal Sentry
@@ -224,6 +241,7 @@ Marauding Mako
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
+Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
@@ -246,9 +264,11 @@ Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
 Omniscience
+One, Borg Evolved
 Opalescence
 Open the Vaults
 Opt
+Optimization Annex
 Own the Day
 Path to Exile
 Pestilent Syphoner
@@ -294,10 +314,12 @@ Serra Angel
 Serra Inquisitors
 Serum Visions
 Servant of the Scale
+Shared Animosity
 Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shineshadow Snarl
+Shuttlecraft Galileo
 Sidequest: Catch a Fish
 Silence
 Silhana Ledgewalker
@@ -305,6 +327,7 @@ Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
 Skrelv, Defector Mite
+Skullclamp
 Sleight of Hand
 Sludge Monster
 Sodden Verdure
@@ -318,11 +341,13 @@ Starship Enterprise
 Steady Progress
 Stonespeaker Crystal
 Stop Cold
+Stratagem Emulator
 Stroke of Genius
 Summon: Choco/Mog
 Sun Titan
 Sunpetal Grove
 Supernatural Stamina
+Supplementation Node
 Suppression Field
 Surly Badgersaur
 Susan Foreman
@@ -339,6 +364,7 @@ Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus
+Tempered Steel
 Temple of Enlightenment
 Temple of Mystery
 Temple of Plenty
@@ -349,7 +375,9 @@ Thalia, Guardian of Thraben
 The Borg Queen
 The Eldest Reborn
 The Ninth Doctor
+Thirst for Knowledge
 Thought Vessel
+Thoughtcast
 Thoughtseize
 Three Visits
 Thrill of Possibility
@@ -361,6 +389,7 @@ Tom Paris, Risk-Taker
 Toxic Deluge
 Training Grounds
 Tranquil Landscape
+Transwarp Hub
 Treasure Nabber
 Tribble Cluster
 Trinisphere
@@ -369,6 +398,7 @@ Trumpeting Carnosaur
 Turn to Frog
 Twinflame Tyrant
 Twinshot Sniper
+Type-03 Borg Vessel
 Typhoid Rats
 Umbral Expanse
 Valentin, Dean of the Vein
@@ -387,6 +417,7 @@ Vraska, Betrayal's Sting
 Vulcan
 Walking Ballista
 Wall of Omens
+Wayfarer's Bauble
 Windborn Muse
 Windfall
 Worf, Defiant Commander

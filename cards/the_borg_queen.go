@@ -11,11 +11,10 @@ func theBorgQueen() *model.OracleCard {
 		}
 		ctx.PutIntoLibrary(onTheBottomInARandomOrder(), exiled...)
 	})
-	artifactCreaturesYouControl := where(creatureYouControl(), func(_ model.View, o model.Object) bool { return o.Types.Has(model.CardTypeArtifact) })
 	return creatureCard(face("The Borg Queen", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: artifactCreaturesYouControl},
+				Objects: model.Matching{Filter: artifactCreatureYouControl()},
 				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}},
 			}},
 			model.Whenever(model.Enters(model.This()), collect).Paragraph(2),

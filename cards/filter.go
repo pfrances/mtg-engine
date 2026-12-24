@@ -20,6 +20,23 @@ func land() model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
+// artifactCreatureYouControl is "artifact creature you control": a creature that is an artifact too.
+func artifactCreatureYouControl() model.ObjectFilter {
+	return where(creatureYouControl(), func(_ model.View, o model.Object) bool { return o.Types.Has(model.CardTypeArtifact) })
+}
+
+// commanderYouControl is "a commander you control" (903.3).
+func commanderYouControl() model.ObjectFilter {
+	return youControl(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.Commander }))
+}
+
+// attackingCreature is "attacking creature".
+func attackingCreature() model.ObjectFilter {
+	f := creature()
+	f.Attacking = true
+	return f
+}
+
 // youControl is what the filter says, "you control".
 func youControl(f model.ObjectFilter) model.ObjectFilter {
 	f.Controller = model.You()

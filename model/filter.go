@@ -20,6 +20,9 @@ type ObjectFilter struct {
 	This, Another bool
 	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
 	AttachedToSource bool
+	// Attacking is "attacking": an attacking creature (508.1k). One removed from combat (506.4), as by leaving the battlefield, is no longer one, what it was as it left included.
+	// TODO(#501): last known information doesn't keep it (603.10a, 608.2h), so the filter must not be used in a look-back yet.
+	Attacking bool
 	// Controller is who must control an object: "you control" is [You]. The zero value is any player.
 	Controller PlayerFilter
 	// Where is what the rest of the filter can't say, which an object must fulfill too; nil for nothing. It keeps no state of its own and is deterministic.
@@ -29,7 +32,7 @@ type ObjectFilter struct {
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
 	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
-		f.Colors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && f.Controller == playerFilterAny && f.Where == nil
+		f.Colors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && f.Controller == playerFilterAny && f.Where == nil
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
@@ -44,6 +47,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
+		f.Attacking && !v.Attacking(o.ID),
 		!f.Controller.Matches(v, o.Controller):
 		return false
 	default:

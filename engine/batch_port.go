@@ -27,8 +27,10 @@ func (g *batchPort) NoteControlChanges() []objects.Controlled {
 	return g.permanents.NoteControlChanges((*permanentsPort)(g))
 }
 
-func (g *batchPort) RemoveFromCombat(id model.ObjectID) { g.combat.RemoveFromCombat(id) }
-func (g *batchPort) RemoveWhatStoppedBeing()            { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
+func (g *batchPort) RemoveFromCombat(id model.ObjectID) {
+	g.combat.RemoveFromCombat((*combatPort)(g), id)
+}
+func (g *batchPort) RemoveWhatStoppedBeing() { g.combat.RemoveWhatStoppedBeing((*combatPort)(g)) }
 
 func (g *batchPort) ExileWhatLeftPlayersControl(changed []objects.Controlled) {
 	leaving.ExileWhatLeftPlayersControl((*leavingPort)(g), changed)

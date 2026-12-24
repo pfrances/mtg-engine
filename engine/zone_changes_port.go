@@ -61,7 +61,7 @@ func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
 func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
 func (g *zoneChangesPort) LayersChanged()           { g.layers.Changed() }
 func (g *zoneChangesPort) RemoveFromCombat(id model.ObjectID) {
-	g.combat.RemoveFromCombat(id)
+	g.combat.RemoveFromCombat((*combatPort)(g), id)
 }
 
 func (g *zoneChangesPort) Characteristics(id model.ObjectID) layers.Characteristics {

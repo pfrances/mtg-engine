@@ -114,6 +114,7 @@ func All() []*model.OracleCard {
 		infinityFormula(),
 		portTown(),
 		kurnSonOfMogh(),
+		duelistsHeritage(),
 	}
 }
 
@@ -1801,6 +1802,25 @@ func kurnSonOfMogh() *model.OracleCard {
 				ctx.Draw(x, ctx.You())
 				ctx.LoseLife(x, ctx.You())
 			})).Paragraph(2),
+		},
+	})
+}
+
+func duelistsHeritage() *model.OracleCard {
+	attacking := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Attacking: true}
+	return model.Permanent(model.CopiableValues{
+		Name: "Duelist's Heritage", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}},
+		Types:  model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle: "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.PlayerAttacks(model.APlayer()), model.On(model.TargetPermanent(attacking), func(ctx model.Ctx, targets []model.ObjectID) {
+				if ctx.May(ctx.You(), model.Purpose{}) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{
+						Objects: model.TheseObjects(targets),
+						Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordDoubleStrike)}},
+					})
+				}
+			})).Paragraph(1),
 		},
 	})
 }

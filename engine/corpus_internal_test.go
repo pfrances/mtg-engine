@@ -549,9 +549,9 @@ func combatStates(t *testing.T) []state {
 
 	// Creatures and a planeswalker that left the battlefield or were removed from combat (506.4), an attacker with trample whose blockers all were (702.19d).
 	removed := g.Clone()
-	removed.combat.RemoveFromCombat(spider)
-	removed.combat.RemoveFromCombat(first)
-	removed.combat.RemoveFromCombat(walker)
+	removed.combat.RemoveFromCombat((*combatPort)(removed), spider)
+	removed.combat.RemoveFromCombat((*combatPort)(removed), first)
+	removed.combat.RemoveFromCombat((*combatPort)(removed), walker)
 	PutIntoGraveyard(removed, third)
 	add("removed from combat", removed)
 
