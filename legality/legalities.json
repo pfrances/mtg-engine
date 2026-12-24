@@ -189,6 +189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Beast Within": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Bedrock Tortoise": {
 		"commander": "legal",
 		"legacy": "legal",

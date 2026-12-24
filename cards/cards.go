@@ -188,5 +188,6 @@ func All() []*model.OracleCard {
 		seaOfClouds(),
 		chiefMilesOBrien(), dataExploringHumanity(),
 		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(),
+		beastWithin(),
 	}
 }

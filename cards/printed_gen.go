@@ -27,6 +27,7 @@ func generatedNames() []string {
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
 		"Battlefield Forge",
+		"Beast Within",
 		"Bedrock Tortoise",
 		"Benalish Cavalry",
 		"Berserk",
@@ -556,6 +557,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Battlefield Forge",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you."}, true
+	case "Beast Within":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Beast Within",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target permanent. Its controller creates a 3/3 green Beast creature token."}, true
 	case "Bedrock Tortoise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bedrock Tortoise",
@@ -3499,6 +3506,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Battlefield Forge", Layout: "normal",
 			Faces:         []string{"Battlefield Forge"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
+	case "Beast Within":
+		return printed{
+			Name: "Beast Within", Layout: "normal",
+			Faces:         []string{"Beast Within"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Bedrock Tortoise":
 		return printed{
