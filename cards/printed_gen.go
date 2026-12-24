@@ -11,6 +11,7 @@ func generatedNames() []string {
 		"Act of Treason",
 		"Adept Watershaper",
 		"Aggravated Assault",
+		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ancient Tomb",
 		"Anguished Unmaking",
@@ -66,6 +67,7 @@ func generatedNames() []string {
 		"Chronostutter",
 		"Clifftop Retreat",
 		"Close Encounter",
+		"Cold-Blooded Crew",
 		"Collective Unconscious",
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
@@ -220,6 +222,7 @@ func generatedNames() []string {
 		"Lost in Space",
 		"Love Song of Night and Day",
 		"Loyal Sentry",
+		"Lt. Arex, Ever-Adapting",
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
@@ -369,6 +372,7 @@ func generatedNames() []string {
 		"Training Grounds",
 		"Tranquil Landscape",
 		"Treasure Nabber",
+		"Tribble Cluster",
 		"Trinisphere",
 		"True Believer",
 		"Trumpeting Carnosaur",
@@ -428,6 +432,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
+	case "Amanda Grayson, Logic's Link":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Amanda Grayson, Logic's Link",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Advisor"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Affinity for Vulcans (This spell costs {1} less to cast for each Vulcan you control.)\nLandfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control."}, true
 	case "Ambassador K'Ehleyr":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ambassador K'Ehleyr",
@@ -860,6 +874,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile.\nClose Encounter deals damage equal to the power of the chosen creature or card to target creature."}, true
+	case "Cold-Blooded Crew":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cold-Blooded Crew",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Gorn", "Warrior"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "When this creature enters, put two +1/+1 counters on target creature.\nThis creature can't be blocked by creatures with power 2 or less.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)"}, true
 	case "Collective Unconscious":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Collective Unconscious",
@@ -2052,6 +2075,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "When this creature blocks a creature, destroy that creature and this creature."}, true
+	case "Lt. Arex, Ever-Adapting":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Lt. Arex, Ever-Adapting",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Edosian", "Officer"),
+		}, Oracle: "Trample\nStrange new worlds — Lt. Arex's power and toughness are each equal to the number of differently named lands you control.\nWhen Lt. Arex enters, draw three cards. You may put up to three land cards from your hand onto the battlefield tapped."}, true
 	case "Lumen-Class Frigate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lumen-Class Frigate",
@@ -3186,6 +3217,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Whenever an opponent taps an artifact for mana, gain control of that artifact until the end of your next turn."}, true
+	case "Tribble Cluster":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Tribble Cluster",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Tribble"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "At the beginning of combat on your turn, put a +1/+1 counter on this creature.\nWhen this creature dies, create X 1/1 white Tribble creature tokens with \"This token can't block,\" where X is this creature's power."}, true
 	case "Trinisphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Trinisphere",
@@ -3463,6 +3503,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Aggravated Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Amanda Grayson, Logic's Link":
+		return printed{
+			Name: "Amanda Grayson, Logic's Link", Layout: "normal",
+			Faces:         []string{"Amanda Grayson, Logic's Link"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Affinity", "Landfall"},
 		}, true
 	case "Ambassador K'Ehleyr":
 		return printed{
@@ -3859,6 +3907,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Close Encounter"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Cold-Blooded Crew":
+		return printed{
+			Name: "Cold-Blooded Crew", Layout: "normal",
+			Faces:         []string{"Cold-Blooded Crew"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Landcycling", "Basic landcycling", "Typecycling", "Cycling"},
 		}, true
 	case "Collective Unconscious":
 		return printed{
@@ -4976,6 +5032,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Lt. Arex, Ever-Adapting":
+		return printed{
+			Name: "Lt. Arex, Ever-Adapting", Layout: "normal",
+			Faces:         []string{"Lt. Arex, Ever-Adapting"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Trample", "Strange new worlds"},
+		}, true
 	case "Lumen-Class Frigate":
 		return printed{
 			Name: "Lumen-Class Frigate", Layout: "normal",
@@ -6046,6 +6110,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Treasure Nabber"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Tribble Cluster":
+		return printed{
+			Name: "Tribble Cluster", Layout: "normal",
+			Faces:         []string{"Tribble Cluster"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Trinisphere":
 		return printed{

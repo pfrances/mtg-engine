@@ -29,6 +29,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Amanda Grayson, Logic's Link": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ambassador K'Ehleyr": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -574,6 +584,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Cold-Blooded Crew": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
@@ -2119,6 +2139,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lt. Arex, Ever-Adapting": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lumen-Class Frigate": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3600,6 +3630,16 @@
 		"vintage": "legal"
 	},
 	"Treasure Nabber": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tribble Cluster": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

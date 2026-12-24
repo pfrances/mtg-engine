@@ -1,6 +1,7 @@
 Act of Treason
 Adept Watershaper
 Aggravated Assault
+Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ancient Tomb
 Anguished Unmaking
@@ -56,6 +57,7 @@ Chromatic Orrery
 Chronostutter
 Clifftop Retreat
 Close Encounter
+Cold-Blooded Crew
 Collective Unconscious
 Colossal Dreadmaw
 Colossal Rattlewurm
@@ -210,6 +212,7 @@ Llanowar Elves
 Lost in Space
 Love Song of Night and Day
 Loyal Sentry
+Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
@@ -359,6 +362,7 @@ Toxic Deluge
 Training Grounds
 Tranquil Landscape
 Treasure Nabber
+Tribble Cluster
 Trinisphere
 True Believer
 Trumpeting Carnosaur

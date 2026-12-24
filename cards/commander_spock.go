@@ -35,10 +35,10 @@ func strangeNewWorlds(ctx model.Ctx) {
 }
 
 // differentlyNamed returns how many different names the objects have: objects are differently named if they have no name in common, so one with no name is not (201.2b).
-func differentlyNamed(ctx model.Ctx, ids []model.ObjectID) int {
+func differentlyNamed(v model.View, ids []model.ObjectID) int {
 	names := map[string]bool{}
 	for _, id := range ids {
-		if name := ctx.Object(id).Name; name != "" {
+		if name := v.Object(id).Name; name != "" {
 			names[name] = true
 		}
 	}
