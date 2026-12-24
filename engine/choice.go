@@ -33,11 +33,6 @@ const (
 	OptionKindLibraryPosition = choosing.OptionKindLibraryPosition // a position in a library a card is put at: Number is which
 )
 
-// choiceAsking is what having a player make a [Choice] asks.
-type choiceAsking interface {
-	Choose(c Choice) []Option
-}
-
 // choose returns the options the player chooses, in the order chosen; the engine's only way to have a choice made of a [Choice].
 func (g *Game) choose(c Choice) []Option {
 	chosen := make([]Option, 0, c.Least)
@@ -69,7 +64,7 @@ func (g *Game) Causes(id model.ObjectID) []model.Event {
 
 // chooseX has player p announce the value of X of the spell or ability of the object (107.3a, 601.2b) among the values given, and returns it;
 // least, the least value allowed, if none is given, which the cast or activation then refuses.
-func chooseX(g choiceAsking, p model.PlayerID, id model.ObjectID, values []int, least int) int {
+func chooseX(choose func(Choice) []Option, p model.PlayerID, id model.ObjectID, values []int, least int) int {
 	if len(values) == 0 {
 		return least
 	}
@@ -77,5 +72,5 @@ func chooseX(g choiceAsking, p model.PlayerID, id model.ObjectID, values []int, 
 	for _, x := range values {
 		c.Options = append(c.Options, Option{Kind: OptionKindNumber, Number: x})
 	}
-	return g.Choose(c)[0].Number
+	return choose(c)[0].Number
 }

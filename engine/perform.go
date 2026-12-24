@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/model"
 )
@@ -41,11 +42,11 @@ func (g *Game) perform(p model.PlayerID, a Action) error {
 		g.turn.PassPriority((*turnPort)(g))
 		return nil
 	case ActionKindPlayLand:
-		return g.activation.playLand((*activationPort)(g), p, a.Object, a.Way.Form)
+		return activating.PlayLand((*activatingPort)(g), p, a.Object, a.Way.Form)
 	case ActionKindCast:
 		return g.casting.Perform((*castingPort)(g), p, a.Object, a.Proposal)
 	case ActionKindActivate:
-		return g.activation.performActivation((*activationPort)(g), p, a.Object, a.Ability)
+		return activating.Perform((*activatingPort)(g), p, a.Object, a.Ability)
 	case ActionKindMana:
 		return paying.ActivateChoosing((*payingPort)(g), p, a.Object, a.Ability)
 	}

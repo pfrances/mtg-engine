@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/discarding"
@@ -111,5 +112,5 @@ func (g *payingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).che
 func (g *payingPort) Choose(c Choice) []Option           { return (*Game)(g).choose(c) }
 
 func (g *payingPort) ActivationAllowance(p model.PlayerID) func(model.ObjectID) bool {
-	return g.activation.allowance((*activationPort)(g), p)
+	return activating.Allowance((*activatingPort)(g), p)
 }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
@@ -53,7 +54,7 @@ func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, choices CastChoi
 // It returns none for an ID no object has, for an index that isn't an activated ability's, a mana ability's included (605.3b),
 // and for an ability that doesn't function in the zone the object is in (113.6).
 func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) Options {
-	return g.activation.activationOptions((*activationPort)(g), p, id, ability, choices.Announced)
+	return activating.Options((*activatingPort)(g), p, id, ability, choices.Announced)
 }
 
 // Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
