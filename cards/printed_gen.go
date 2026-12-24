@@ -99,6 +99,7 @@ func generatedNames() []string {
 		"Command Subadjunct",
 		"Command Tower",
 		"Commander Spock",
+		"Commander William Riker",
 		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
@@ -176,6 +177,7 @@ func generatedNames() []string {
 		"Fencing Ace",
 		"Ferocious Colonist",
 		"Fetid Pools",
+		"Fevered Visions",
 		"Fiery Temper",
 		"Fire Whip",
 		"Fleet Captain Christopher Pike",
@@ -185,6 +187,7 @@ func generatedNames() []string {
 		"Forsaken Monument",
 		"Fortified Village",
 		"Fractured Identity",
+		"Frantic Search",
 		"Frost Breath",
 		"Frost Titan",
 		"Frostboil Snarl",
@@ -234,6 +237,7 @@ func generatedNames() []string {
 		"Hope Charm",
 		"Horta",
 		"Hostage Taker",
+		"Howling Mine",
 		"Hullbreaker Horror",
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
@@ -429,6 +433,7 @@ func generatedNames() []string {
 		"Spatial Contortion",
 		"Spectacle Mage",
 		"Spire of Industry",
+		"Spot, Felis catus",
 		"Starship Enterprise",
 		"Steady Progress",
 		"Stonespeaker Crystal",
@@ -1258,6 +1263,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Strange new worlds — Whenever Commander Spock enters or attacks, reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value is equal to or less than the number of differently named lands you control. If it's a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card."}, true
+	case "Commander William Riker":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Commander William Riker",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Vigilance, haste\n{1}, {T}: You and target opponent each draw two cards."}, true
 	case "Commander's Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Commander's Sphere",
@@ -1806,6 +1821,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Island", "Swamp"),
 		}, Oracle: "({T}: Add {U} or {B}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Fevered Visions":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fevered Visions",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of each player's end step, that player draws a card. If the player is your opponent and has four or more cards in hand, this enchantment deals 2 damage to that player."}, true
 	case "Fiery Temper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fiery Temper",
@@ -1875,6 +1896,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it."}, true
+	case "Frantic Search":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Frantic Search",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw two cards, then discard two cards. Untap up to three lands."}, true
 	case "Frost Breath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Frost Breath",
@@ -2256,6 +2283,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "When this creature enters, exile another target creature or artifact until this creature leaves the battlefield. You may cast that card for as long as it remains exiled, and mana of any type can be spent to cast that spell."}, true
+	case "Howling Mine":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Howling Mine",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card."}, true
 	case "Hullbreaker Horror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hullbreaker Horror",
@@ -3770,6 +3803,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Spire of Industry",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact."}, true
+	case "Spot, Felis catus":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Spot, Felis catus",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Cat"),
+			Power:      1,
+			Toughness:  1,
+		}, Oracle: "Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{4}, Sacrifice a Food: Destroy target artifact."}, true
 	case "Starship Enterprise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Starship Enterprise",
@@ -5330,6 +5373,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorGreen),
 			Keywords:      []string{"Strange new worlds"},
 		}, true
+	case "Commander William Riker":
+		return printed{
+			Name: "Commander William Riker", Layout: "normal",
+			Faces:         []string{"Commander William Riker"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Vigilance", "Haste"},
+		}, true
 	case "Commander's Sphere":
 		return printed{
 			Name: "Commander's Sphere", Layout: "normal",
@@ -5882,6 +5933,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Fevered Visions":
+		return printed{
+			Name: "Fevered Visions", Layout: "normal",
+			Faces:         []string{"Fevered Visions"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
 	case "Fiery Temper":
 		return printed{
 			Name: "Fiery Temper", Layout: "normal",
@@ -5944,6 +6002,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Fractured Identity"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Frantic Search":
+		return printed{
+			Name: "Frantic Search", Layout: "normal",
+			Faces:         []string{"Frantic Search"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Frost Breath":
 		return printed{
@@ -6294,6 +6359,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Hostage Taker"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Howling Mine":
+		return printed{
+			Name: "Howling Mine", Layout: "normal",
+			Faces:     []string{"Howling Mine"},
+			ManaValue: 2,
 		}, true
 	case "Hullbreaker Horror":
 		return printed{
@@ -7705,6 +7776,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Spire of Industry", Layout: "normal",
 			Faces: []string{"Spire of Industry"},
+		}, true
+	case "Spot, Felis catus":
+		return printed{
+			Name: "Spot, Felis catus", Layout: "normal",
+			Faces:         []string{"Spot, Felis catus"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Food"},
 		}, true
 	case "Starship Enterprise":
 		return printed{

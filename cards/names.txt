@@ -89,6 +89,7 @@ Command Chair
 Command Subadjunct
 Command Tower
 Commander Spock
+Commander William Riker
 Commander's Sphere
 Conclave Mentor
 Confiscate
@@ -166,6 +167,7 @@ Fellwar Stone
 Fencing Ace
 Ferocious Colonist
 Fetid Pools
+Fevered Visions
 Fiery Temper
 Fire Whip
 Fleet Captain Christopher Pike
@@ -175,6 +177,7 @@ Forest
 Forsaken Monument
 Fortified Village
 Fractured Identity
+Frantic Search
 Frost Breath
 Frost Titan
 Frostboil Snarl
@@ -224,6 +227,7 @@ Holy Mantle
 Hope Charm
 Horta
 Hostage Taker
+Howling Mine
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
@@ -419,6 +423,7 @@ Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
 Spire of Industry
+Spot, Felis catus
 Starship Enterprise
 Steady Progress
 Stonespeaker Crystal

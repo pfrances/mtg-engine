@@ -270,5 +270,10 @@ func All() []*model.OracleCard {
 		ussPrometheus(),
 		ussEnterpriseC(),
 		geordiLaForge(),
+		howlingMine(),
+		commanderWilliamRiker(),
+		feveredVisions(),
+		franticSearch(),
+		spotFelisCatus(),
 	}
 }
