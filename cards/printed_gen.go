@@ -469,6 +469,7 @@ func generatedNames() []string {
 		"The Best of Both Worlds",
 		"The Borg Queen",
 		"The Eldest Reborn",
+		"The Guardian of Forever",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
 		"The Sword of Kahless",
@@ -4054,6 +4055,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control."}, true
+	case "The Guardian of Forever":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Guardian of Forever",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Construct"),
+			Toughness:  6,
+		}, Oracle: "Defender\n{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -7901,6 +7911,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"The Eldest Reborn"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "The Guardian of Forever":
+		return printed{
+			Name: "The Guardian of Forever", Layout: "normal",
+			Faces:     []string{"The Guardian of Forever"},
+			ManaValue: 3,
+			Keywords:  []string{"Defender"},
 		}, true
 	case "The Ninth Doctor":
 		return printed{

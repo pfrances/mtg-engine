@@ -67,6 +67,10 @@ type Ctx interface {
 	// It is not on [View], which what the layers make of the objects is read through: combat changes without them.
 	Blockers(attacker ObjectID) []ObjectID
 
+	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
+	// ok is false while id is where it was, and if it went to a hand or a library.
+	Became(id ObjectID) (became ObjectID, ok bool)
+
 	// The choices, which the player makes as the spell or ability resolves (608.2d), or, for a player who has left the game, another opponent that the controller
 	// of the spell or ability chooses (800.4g), so a choice asked of any player of the game has somebody to make it.
 	// They are for the purpose, which is what the player is told of them. What isn't given isn't an option; nothing is chosen if there are fewer options than must be.

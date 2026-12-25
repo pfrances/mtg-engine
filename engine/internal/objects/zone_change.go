@@ -12,6 +12,8 @@ type Spec struct {
 
 	Cast CastRecord
 	Card model.CardID // 0, no card, for an ability on the stack (405.1)
+	// Was is the object that becomes this one as it leaves its zone (400.7); 0 for one that was no object before.
+	Was model.ObjectID
 	// Ability is what an ability on the stack is (113.1c), and Source the object that has it (113.7); nil and 0 for a card.
 	Ability OnStack
 	Source  model.ObjectID

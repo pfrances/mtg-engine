@@ -257,5 +257,6 @@ func All() []*model.OracleCard {
 		guinanAncientAdvisor(),
 		returnToDust(),
 		lieutenantNyotaUhura(),
+		theGuardianOfForever(),
 	}
 }

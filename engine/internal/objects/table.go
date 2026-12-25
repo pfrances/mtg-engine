@@ -163,6 +163,9 @@ func (t *Table) Add(n Spec) model.ObjectID {
 		t.noteTriggers(&t.cards[n.Card], n.CopiedFace)
 	}
 	id := model.ObjectID(len(t.byID) - 1)
+	if n.Was != 0 {
+		t.byID[n.Was].became = id
+	}
 	if list := t.zoneList(n.Zone, t.Owner(id)); list != nil {
 		*list = append(*list, id)
 	}
@@ -170,6 +173,14 @@ func (t *Table) Add(n Spec) model.ObjectID {
 		t.emblems = append(t.emblems, id)
 	}
 	return id
+}
+
+// Became returns the object id became as it left its zone (400.7); 0 if it has become none.
+func (t *Table) Became(id model.ObjectID) model.ObjectID {
+	if !t.Known(id) {
+		return 0
+	}
+	return t.byID[id].became
 }
 
 // NoteCopy notes the triggered abilities of the face the permanent is becoming a copy of, which its card has from then on (707.4).
