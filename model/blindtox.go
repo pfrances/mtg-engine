@@ -201,6 +201,7 @@ func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
 }
 func (v sampleView) PlayersAttackedThisCombat(p PlayerID) int { return v.PlayersAttackedThisTurn(p) }
 func (v sampleView) AttackedThisTurn(ObjectID) bool           { return v.held }
+func (v sampleView) EnteredThisTurn(ObjectID) bool            { return v.held }
 func (v sampleView) DiedThisTurn(ObjectID) bool               { return v.held }
 func (v sampleView) Attacking(ObjectID) bool                  { return v.held }
 func (sampleView) Paid() []ObjectID                           { return nil }

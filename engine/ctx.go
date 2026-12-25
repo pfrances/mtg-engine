@@ -115,6 +115,10 @@ func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }
 
+func (v *view) EnteredThisTurn(id model.ObjectID) bool {
+	return !v.over && v.g.objects.EnteredIn(id, v.g.turn.Number())
+}
+
 func (v *view) DiedThisTurn(card model.ObjectID) bool {
 	return !v.over && v.g.objects.DiedIn(card, v.g.turn.Number())
 }

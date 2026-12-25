@@ -589,6 +589,12 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
 			}}}}),
 		},
+		{
+			name: "against_what_entered_this_turn", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
+				return v.EnteredThisTurn(1) && c.Spell.ManaValue() <= 2
+			}}}}),
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -211,6 +211,7 @@ func generatedNames() []string {
 		"Grizzly Bears",
 		"Growth Spiral",
 		"Guardian Project",
+		"Guinan, Ancient Advisor",
 		"Hardened Berserker",
 		"Harmless Offering",
 		"Harmonious Grovestrider",
@@ -2079,6 +2080,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card."}, true
+	case "Guinan, Ancient Advisor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Guinan, Ancient Advisor",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("El-Aurian", "Advisor"),
+			Power:      1,
+			Toughness:  4,
+		}, Oracle: "{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If you put two or more +1/+1 counters on creatures this way, draw a card."}, true
 	case "Hardened Berserker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hardened Berserker",
@@ -6008,6 +6019,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Guardian Project"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Guinan, Ancient Advisor":
+		return printed{
+			Name: "Guinan, Ancient Advisor", Layout: "normal",
+			Faces:         []string{"Guinan, Ancient Advisor"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hardened Berserker":
 		return printed{
