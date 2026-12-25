@@ -36,6 +36,8 @@ type View interface {
 	SpellsCast(p PlayerID) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
+	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
+	ActivePlayer() PlayerID
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".

@@ -130,6 +130,13 @@ func (v *view) Step() model.Step {
 	return v.g.turn.Step()
 }
 
+func (v *view) ActivePlayer() model.PlayerID {
+	if v.over {
+		return 0
+	}
+	return v.g.turn.Active()
+}
+
 func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }

@@ -199,3 +199,25 @@ func TestACtxWhoseResolutionIsOverSeesNoCardThatDied(t *testing.T) {
 		t.Errorf("DiedThisTurn = %v while resolving and %v after, want true and false", during, kept.DiedThisTurn(card))
 	}
 }
+
+// TestACtxWhoseResolutionIsOverTellsNoActivePlayer checks 102.1: a Ctx kept past its resolution no longer says whose turn it is, as it did while resolving.
+func TestACtxWhoseResolutionIsOverTellsNoActivePlayer(t *testing.T) {
+	t.Parallel()
+
+	var kept model.Ctx
+	var during model.PlayerID
+	probe := model.Instant(model.CopiableValues{Name: "Probe", Types: model.NewTypeSet(model.CardTypeInstant),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { kept, during = ctx, ctx.ActivePlayer() })}}})
+	start := startAt(model.StepPrecombatMain)
+	start.Active = 1
+	start.Players[0].Hand = []string{"Probe"}
+	// Unreplayable, so that the Ctx kept is the game's own.
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe), Unreplayable: true}, start)
+	g.PassPriority()
+	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
+	resolveStack(t, g)
+
+	if during != 1 || kept.ActivePlayer() != 0 {
+		t.Errorf("ActivePlayer = %d while resolving and %d after, want 1 and 0", during, kept.ActivePlayer())
+	}
+}

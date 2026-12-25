@@ -362,6 +362,7 @@ func generatedNames() []string {
 		"Relentless Drednok",
 		"Reliquary Tower",
 		"Rest in Peace",
+		"Return to Dust",
 		"Risa",
 		"Rite of Ascension",
 		"Rite of Oblivion",
@@ -3269,6 +3270,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
+	case "Return to Dust":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Return to Dust",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment."}, true
 	case "Risa":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Risa",
@@ -7116,6 +7123,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Rest in Peace", Layout: "normal",
 			Faces:         []string{"Rest in Peace"},
 			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Return to Dust":
+		return printed{
+			Name: "Return to Dust", Layout: "normal",
+			Faces:         []string{"Return to Dust"},
+			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Risa":

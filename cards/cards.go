@@ -255,5 +255,6 @@ func All() []*model.OracleCard {
 		tirelessTracker(),
 		sevenOfNineTertiaryAdjunct(),
 		guinanAncientAdvisor(),
+		returnToDust(),
 	}
 }

@@ -3539,6 +3539,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Return to Dust": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Risa": {
 		"commander": "legal",
 		"legacy": "legal",
