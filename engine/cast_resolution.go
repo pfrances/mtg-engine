@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"slices"
+
+	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
@@ -27,16 +30,46 @@ func (r *resolution) MayCastFor(id model.ObjectID, instead model.AlternativeCost
 	return r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: instead})
 }
 
+// MayCastOneWithoutPaying has you choose one of the cards you can begin to cast as the filter says without paying their mana costs, or none, then cast it (608.2g).
+func (r *resolution) MayCastOneWithoutPaying(among []model.ObjectID, spells model.CastFilter) bool {
+	permission := model.CastPermission{Spells: spells, Instead: model.WithoutPayingManaCost()}
+	var castable []model.ObjectID
+	for _, id := range among {
+		if _, _, ok := r.canBegin(id, permission); ok {
+			castable = append(castable, id)
+		}
+	}
+	// One chosen that turns out not to be castable, as one with no legal target, is taken back, and the choice made again (601.2e, 734.1).
+	for {
+		id, chosen := r.MayChoose(r.you, model.Purpose{Action: model.ActionCast}, castable)
+		if !chosen {
+			return false
+		}
+		if begun, granted, ok := r.canBegin(id, permission); ok && r.castBegun(id, begun, granted) {
+			return true
+		}
+		castable = slices.DeleteFunc(castable, func(other model.ObjectID) bool { return other == id })
+	}
+}
+
 // mayCast has you choose whether to cast the card as the permission of the instruction allows, from the zone it is in, if you can begin to, then cast it (608.2g).
 func (r *resolution) mayCast(id model.ObjectID, permission model.CastPermission) bool {
+	begun, granted, ok := r.canBegin(id, permission)
+	return ok && r.May(r.you, model.Purpose{Action: model.ActionCast}) && r.castBegun(id, begun, granted)
+}
+
+// canBegin reports whether you can begin to cast the card as the permission of the instruction allows (601.3), and returns that permission as given.
+func (r *resolution) canBegin(id model.ObjectID, permission model.CastPermission) (casting.Begun, *rules.Rule[model.CastPermission], bool) {
 	if !r.g.players.InGame(r.you) || !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) {
-		return false
+		return casting.Begun{}, nil, false
 	}
 	granted := r.instructed(id, permission)
 	begun, err := r.g.casting.CanBegin((*castingPort)(r.g), r.you, id, granted)
-	if err != nil || !r.May(r.you, model.Purpose{Action: model.ActionCast}) {
-		return false
-	}
+	return begun, granted, err == nil
+}
+
+// castBegun casts the card you can begin to cast, the Chooser making the choices of the cast, and reports whether it was cast.
+func (r *resolution) castBegun(id model.ObjectID, begun casting.Begun, granted *rules.Rule[model.CastPermission]) bool {
 	proposal, announced, ok := r.g.casting.Choose((*castingPort)(r.g), begun, r.object)
 	return ok && r.g.casting.Cast((*castingPort)(r.g), r.you, id, granted, proposal, announced) == nil
 }

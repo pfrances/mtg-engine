@@ -2609,6 +2609,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lieutenant Nyota Uhura": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Light Up the Stage": {
 		"commander": "legal",
 		"legacy": "legal",

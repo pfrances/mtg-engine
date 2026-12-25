@@ -269,6 +269,7 @@ func generatedNames() []string {
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
 		"Library of Leng",
+		"Lieutenant Nyota Uhura",
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana, Death's Majesty",
@@ -2547,6 +2548,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard."}, true
+	case "Lieutenant Nyota Uhura":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Lieutenant Nyota Uhura",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Strange new worlds — {4}, {T}: Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order."}, true
 	case "Light Up the Stage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Light Up the Stage",
@@ -6449,6 +6460,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Library of Leng", Layout: "normal",
 			Faces:     []string{"Library of Leng"},
 			ManaValue: 1,
+		}, true
+	case "Lieutenant Nyota Uhura":
+		return printed{
+			Name: "Lieutenant Nyota Uhura", Layout: "normal",
+			Faces:         []string{"Lieutenant Nyota Uhura"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Strange new worlds"},
 		}, true
 	case "Light Up the Stage":
 		return printed{

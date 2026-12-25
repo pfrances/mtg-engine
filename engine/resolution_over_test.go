@@ -137,6 +137,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.LibraryPlacement{},
 		[]model.LibraryPosition{model.LibraryPositionBottom},
 		model.Numbers{},
+		model.CastFilter(model.InstantOrSorcery),
 		token,
 		model.NewEmblem("", model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {}))),
 		[]model.ObjectID{id},

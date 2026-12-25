@@ -174,6 +174,9 @@ type Ctx interface {
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
 	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
 	MayCastFor(id ObjectID, instead AlternativeCost) bool
+	// MayCastOneWithoutPaying has you choose one of the cards, or none, among those you can begin to cast as spells the filter covers without paying their mana costs,
+	// then cast it as [Ctx.MayCastWithoutPaying] does: "You may cast an instant or sorcery spell from among them without paying its mana cost". It reports whether you cast one.
+	MayCastOneWithoutPaying(among []ObjectID, spells CastFilter) bool
 	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
 	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
 	// and if you have a land play left (305.2b). It reports whether you played it.

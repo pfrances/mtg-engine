@@ -373,7 +373,7 @@ func legalTargets(g finding, instance model.TargetInstance, v Sight, spell model
 // ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack, then announce the divisions
 // among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if no mode is chosen, or none can be.
 func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
-	if len(o.Modes) == 0 || (!o.MoreThanOnce && len(o.Modes) < o.Least) {
+	if !o.Announceable() {
 		return nil, nil, nil, false
 	}
 	most := o.Most
