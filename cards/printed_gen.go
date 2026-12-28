@@ -159,6 +159,7 @@ func generatedNames() []string {
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
 		"Emergency Regeneration",
+		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
 		"Evolution Sage",
@@ -1716,6 +1717,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Artifacts you control gain hexproof and indestructible until end of turn."}, true
+	case "Ensign Harry Kim, Operations":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ensign Harry Kim, Operations",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      1,
+			Toughness:  2,
+		}, Oracle: "Whenever another creature you control enters, if it has greater power than Ensign Kim, put a +1/+1 counter on Ensign Kim.\n{2}, Remove two +1/+1 counters from among creatures you control: Draw a card."}, true
 	case "Eon Hub":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eon Hub",
@@ -5914,6 +5925,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Emergency Regeneration", Layout: "normal",
 			Faces:         []string{"Emergency Regeneration"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Ensign Harry Kim, Operations":
+		return printed{
+			Name: "Ensign Harry Kim, Operations", Layout: "normal",
+			Faces:         []string{"Ensign Harry Kim, Operations"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true

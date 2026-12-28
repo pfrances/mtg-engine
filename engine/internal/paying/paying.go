@@ -498,7 +498,7 @@ func AnnounceCounters(g counterAnnouncing, p model.PlayerID, id model.ObjectID, 
 }
 
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
-// that is on them, which is every counter they could name.
+// of the cost's kind that is on them, which is every counter they could name.
 func countersAmong(g countersAmongListing, p model.PlayerID, source model.ObjectID, cost model.CountersAmongCost) []choosing.Option {
 	matches := g.Matcher(source, p)
 	var ids []model.ObjectID
@@ -507,7 +507,11 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 			ids = append(ids, id)
 		}
 	}
-	return g.CounterOptions(ids...)
+	options := g.CounterOptions(ids...)
+	if cost.Kind == 0 {
+		return options
+	}
+	return slices.DeleteFunc(options, func(o choosing.Option) bool { return o.Counter != cost.Kind })
 }
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.

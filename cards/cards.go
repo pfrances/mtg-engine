@@ -276,6 +276,7 @@ func All() []*model.OracleCard {
 		feveredVisions(),
 		kesEvolvingTelepath(),
 		conquestMission(),
+		ensignHarryKimOperations(),
 		franticSearch(),
 		spotFelisCatus(),
 		captainJaneway(),

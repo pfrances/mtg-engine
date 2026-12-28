@@ -41,15 +41,17 @@ type Cost struct {
 	RemoveCounters CounterCost
 	// PutCounters is "Put N [kind] counters on [this]": the counters its controller puts on the permanent whose ability it is, as a replacement effect may change (122.6, 606.4), and it can't be paid if a rule in force lets none be put (614.17b).
 	PutCounters CounterCost
-	// RemoveCountersAmong is "Remove N counters from among [filter]" (118.3): the counters, of any kinds, its controller names as they activate the ability, from the permanents
+	// RemoveCountersAmong is "Remove N [kind] counters from among [filter]" (118.3): the counters its controller names as they activate the ability, from the permanents
 	// that match, which are removed as they pay (602.2b). Its zero value is none.
 	RemoveCountersAmong CountersAmongCost
 }
 
 // CountersAmongCost is a number of counters to remove as a cost from among the permanents that match a filter; its zero value is none.
 type CountersAmongCost struct {
-	// N is how many counters to remove, of any kinds, from among the permanents.
+	// N is how many counters to remove, from among the permanents.
 	N int
+	// Kind is the kind the counters are of; its zero value is any kind, so the counters named may be of several.
+	Kind CounterKind
 	// Filter is what the permanents match, seen from the permanent whose ability it is, for its controller: "other artifacts and creatures you control" is Another, Controller and Types.
 	Filter *ObjectFilter
 }
