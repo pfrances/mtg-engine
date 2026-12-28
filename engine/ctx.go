@@ -810,6 +810,13 @@ func (r *resolution) AddStep(p model.PlayerID, s model.Step) {
 	r.g.turn.AddStep(p, s)
 }
 
+func (r *resolution) EndCombatPhase() {
+	if r.over {
+		return
+	}
+	r.g.turn.EndCombatPhase((*turnPort)(r.g))
+}
+
 func (r *resolution) ReturnToHand(ids ...model.ObjectID) []model.LeftZone {
 	return r.move(ids, model.ZoneHand, r.isNotAbility)
 }
@@ -849,28 +856,12 @@ func (r *resolution) CreateDelayedTriggerThisTurn(a model.TriggeredAbility) {
 
 func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.IsAbility(id) }
 
-// move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zonechange.MoveAll]), and returns what happened: where each really went,
-// as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead.
+// move moves those of the objects that can lets it to the zone of their owners, an ability ceasing to exist instead ([zonechange.MoveOrCease]).
 func (r *resolution) move(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone {
 	if r.over {
 		return nil
 	}
-	var moved []model.LeftZone
-	var ms []objects.ZoneChange
-	r.g.batch.Begin() // the abilities ceasing to exist and the moves are one event
-	defer r.g.batch.End((*batchPort)(r.g))
-	for _, id := range ids {
-		if !r.g.objects.Exists(id) || !can(id) {
-			continue // gone already, or not moved by this action
-		}
-		if r.g.objects.IsAbility(id) {
-			moved = append(moved, model.LeftZone{Object: id, From: r.g.objects.Object(id).Zone})
-			zonechange.RemoveObject((*zoneChangesPort)(r.g), id)
-			continue
-		}
-		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: to}})
-	}
-	return append(moved, zonechange.MoveAll((*zoneChangesPort)(r.g), ms)...)
+	return zonechange.MoveOrCease((*zoneChangesPort)(r.g), ids, to, can)
 }
 
 // together does the action to all the objects at once (608.2f), as one event, leaving out those that don't exist anymore:

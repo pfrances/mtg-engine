@@ -1,4 +1,4 @@
-// Package turn keeps the structure of a turn and who has priority in it (117, 500-514): the turns to come, extra turns included (500.7), the order of the steps, what each begins with (703.4) and when a player receives priority.
+// Package turn keeps the structure of a turn and who has priority in it (117, 500-514, 725.2): the turns to come, extra turns included (500.7), the order of the steps, what each begins with (703.4), a combat phase an effect ends and when a player receives priority.
 // It asks the game for each act that is another's, through the interfaces it declares.
 package turn
 
@@ -59,7 +59,7 @@ type stepStart interface {
 	SkipsStep(s model.Step, p model.PlayerID) bool // 614.10
 }
 
-// stepEnding is what a step ending does (500.5, 511.3).
+// stepEnding is what a step ending does (500.5, 511.3, 725.2d).
 type stepEnding interface {
 	EmptyPools(turnEnds bool)
 	EndCombat()
@@ -144,7 +144,10 @@ type turnGame interface {
 }
 
 // fingerprintWriter is what the turn writes its state in, for the game's fingerprint.
-type fingerprintWriter interface{ Num(n int) }
+type fingerprintWriter interface {
+	Num(n int)
+	Flag(b bool)
+}
 
 // Turn is the turn under way.
 type Turn struct {
@@ -154,6 +157,8 @@ type Turn struct {
 	number   int // the turn's, counting those that began, the first one being 1
 	coming   comingTurns
 	rest     schedule // what is left of the turn
+
+	combatPhaseEnded bool // an effect of what resolves has ended the combat phase: the next phase begins once the resolution is over (725.2d)
 }
 
 // New returns the turn of a new game, numbered 1 and at no step yet.
@@ -187,6 +192,7 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(t.number)
 	t.coming.fingerprint(w)
 	t.rest.fingerprint(w)
+	w.Flag(t.combatPhaseEnded)
 }
 
 // AddPhases adds the phases, in their order, directly after the current one (500.8).
@@ -259,7 +265,7 @@ func (t *Turn) allPassed(g turnGame) {
 		g.ResolveTop()
 		return
 	}
-	t.stepEnds(g)
+	t.stepEnds(g, false)
 	if t.step == model.StepCleanup || t.step == model.StepCombatDamage && g.InFirstDamageStep() {
 		t.rest.addStep(t.step) // 514.3a: another cleanup step; 510.4: the second combat damage step
 	}
@@ -321,13 +327,13 @@ func (t *Turn) begin(g stepGame, s model.Step) {
 		case acted:
 			t.GivePriority(g, t.active)
 		default:
-			t.stepEnds(g)
+			t.stepEnds(g, false)
 			t.advance(g)
 		}
 		return
 	}
 	if s == model.StepUntap {
-		t.stepEnds(g)
+		t.stepEnds(g, false)
 		t.advance(g)
 		return
 	}
@@ -398,10 +404,11 @@ func (t *Turn) turnBasedActions(g interface {
 	}
 }
 
-// stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3).
-func (t *Turn) stepEnds(g stepEnding) {
+// stepEnds runs what happens as a step ends: unspent mana empties from every pool (500.5), and creatures leave combat as the end of combat step ends (511.3),
+// or as the step ends because an effect has ended the combat phase (725.2d).
+func (t *Turn) stepEnds(g stepEnding, combatPhaseEnded bool) {
 	g.EmptyPools(t.step == model.StepCleanup) // 514.2: what lasts until end of turn has ended
-	if t.step == model.StepEndOfCombat {
+	if combatPhaseEnded || t.step == model.StepEndOfCombat {
 		g.EndCombat()
 	}
 }
@@ -432,7 +439,16 @@ func (t *Turn) RetainPriority(g priorityGiving) {
 }
 
 // AfterResolving gives the active player priority once a spell or ability has resolved (117.3b), the passes made before counting no longer (117.4).
-func (t *Turn) AfterResolving(g priorityGiving) {
+// One that ended the combat phase has creatures leave combat and the next phase begin instead (725.2d), unless the game is over (104.1).
+func (t *Turn) AfterResolving(g stepGame) {
 	g.ForgetPasses()
+	if t.combatPhaseEnded {
+		t.combatPhaseEnded = false
+		if !g.Over() {
+			t.stepEnds(g, true)
+			t.advance(g)
+			return
+		}
+	}
 	t.GivePriority(g, t.active)
 }

@@ -8,6 +8,7 @@ import (
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/sagas"
 	"mtg-engine/engine/internal/statebased"
+	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
 
@@ -77,6 +78,11 @@ func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combat
 func (g *turnPort) EndCombat() {
 	g.combat.End()
 	g.layers.Changed()
+}
+func (g *turnPort) CeaseWaitingTriggers() { g.triggers.CeaseWaiting() }
+func (g *turnPort) ExileStack()           { zonechange.ExileStack((*zoneChangesPort)(g)) }
+func (g *turnPort) PerformStateBasedActions() {
+	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 }
 func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }

@@ -15,6 +15,7 @@ import (
 type resolvingPort Game
 
 func (g *resolvingPort) Stack() []model.ObjectID          { return g.objects.Stack() }
+func (g *resolvingPort) Exists(id model.ObjectID) bool    { return g.objects.Exists(id) }
 func (g *resolvingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }
 func (g *resolvingPort) Ability(id model.ObjectID) objects.OnStack {
 	return g.objects.Object(id).Ability()

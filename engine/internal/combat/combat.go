@@ -127,8 +127,8 @@ type declarationChecks interface {
 	ruling
 }
 
-// Combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat, which are cleared as the end of combat step ends (511.3),
-// and what was attacked this turn.
+// Combat is the state of the combat phase (506): the declarations the game waits on and the creatures in combat, which are cleared as the end of combat step ends (511.3)
+// or an effect ends the combat phase (725.2d), and what was attacked this turn.
 type Combat struct {
 	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
 	// No player has priority while it isn't empty.
@@ -235,7 +235,7 @@ func (c *Combat) AttackedThisTurn(creature model.ObjectID) bool {
 // ForgetAttacks forgets the attacks made, as a turn begins.
 func (c *Combat) ForgetAttacks() { c.history.forget() }
 
-// End removes everything from combat, as the end of combat step ends (511.3).
+// End removes everything from combat, as the end of combat step ends (511.3) or an effect ends the combat phase (725.2d).
 func (c *Combat) End() {
 	c.history.endCombat()
 	*c = Combat{history: c.history}
