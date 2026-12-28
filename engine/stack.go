@@ -29,7 +29,7 @@ var ErrNoSuchWay = casting.ErrNoSuchWay
 // CastChoices holds the choices a player makes as they cast a spell or activate an ability (601.2b-d); its zero value makes none, which is all a spell without modes or targets needs.
 // [Game.CastOptions] lists what can be chosen.
 type CastChoices struct {
-	// Proposal is the way the player casts the card, the permission and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
+	// Proposal is the way the player casts the card, the permission, the additional cost chosen and the optional costs (601.2a-b, 601.3), as an [Action] lists them;
 	// its zero value is the card's mana cost, as itself, from where it is, through the only permission that allows it.
 	spellcast.Proposal
 

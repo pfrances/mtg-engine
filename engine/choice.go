@@ -28,7 +28,7 @@ const (
 	OptionKindText            = choosing.OptionKindText
 	OptionKindMana            = choosing.OptionKindMana            // one mana of a pool
 	OptionKindTriggered       = choosing.OptionKindTriggered       // a triggered ability that waits to be put on the stack
-	OptionKindDo              = choosing.OptionKindDo              // doing what a player may do
+	OptionKindDo              = choosing.OptionKindDo              // doing what a player may do, or paying a cost of a spell being cast: Number is then which
 	OptionKindForm            = choosing.OptionKindForm            // a form a card may be cast in: Form is which, Text the name it has in it
 	OptionKindLibraryPosition = choosing.OptionKindLibraryPosition // a position in a library a card is put at: Number is which
 )

@@ -47,6 +47,7 @@ func generatedNames() []string {
 		"Beverly Crusher, Ship's Doctor",
 		"Biotransference",
 		"Birds of Paradise",
+		"Bitter Triumph",
 		"Black Knight",
 		"Blighted Agent",
 		"Bloated Contaminator",
@@ -901,6 +902,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Bird"),
 			Toughness: 1,
 		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
+	case "Bitter Triumph":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Bitter Triumph",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "As an additional cost to cast this spell, discard a card or pay 3 life.\nDestroy target creature or planeswalker."}, true
 	case "Black Knight":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Black Knight",
@@ -5245,6 +5252,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Bitter Triumph":
+		return printed{
+			Name: "Bitter Triumph", Layout: "normal",
+			Faces:         []string{"Bitter Triumph"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Black Knight":
 		return printed{

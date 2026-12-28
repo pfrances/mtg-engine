@@ -22,6 +22,8 @@ type Face struct {
 	WatchesItself bool
 	// Additional is [model.CopiableValues.AdditionalCost] as the engine pays it (118.8), the spell's: its caster pays with its mana cost as part of its total cost (601.2f-h).
 	Additional Cost // the compiled Cost, which the embedded AdditionalCost (a model.Cost) is read into
+	// additionalChoice is [model.CopiableValues.AdditionalCostChoice], compiled as Additional is.
+	additionalChoice []Cost
 	// LayeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent or emblem has one
 	// that reaches that zone, has its characteristics computed alone.
 	LayeredIn model.ZoneSet
@@ -49,10 +51,26 @@ func NewFace(v model.CopiableValues) *Face {
 	return f
 }
 
+// AdditionalPaid returns the additional cost a spell with these characteristics is cast with (118.8), for the one its caster chose, by index, among those of the choice it has
+// (601.2b): Additional for a face without a choice, and none for an index that names no cost of the choice.
+func (f *Face) AdditionalPaid(choice int) Cost {
+	switch {
+	case len(f.additionalChoice) == 0:
+		return f.Additional
+	case choice < 0 || choice >= len(f.additionalChoice):
+		return Cost{}
+	}
+	return f.additionalChoice[choice]
+}
+
 // build makes the face the one with the copiable values, whose abilities usually function in the zones (113.6). The keys of its abilities name it where it is, which nothing moves afterward.
 func (f *Face) build(v model.CopiableValues, usual model.ZoneSet) {
 	f.CopiableValues = v
 	f.Additional = costOf(v.AdditionalCost)
+	f.additionalChoice = nil
+	for _, c := range v.AdditionalCostChoice {
+		f.additionalChoice = append(f.additionalChoice, costOf(c))
+	}
 	f.Keywords = v.Keywords
 	for _, a := range v.Abilities {
 		ab := f.add(compileAbility(a, usual))

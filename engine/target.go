@@ -40,9 +40,9 @@ type Options = choosing.Options
 
 // CastOptions returns what player p can choose if they cast the card with the choices they made before the modes and targets (601.2b):
 // the way, which makes it the spell it would then be, in the form, and, for its bestow cost, the Aura it is, which targets a creature (702.103b, 702.103d);
-// and the value of X. The modes and targets in choices are ignored; for the modes and targets, so are the zone of the way, the permission and the optional costs,
+// and the value of X. The modes and targets in choices are ignored; for the modes and targets, so are the zone of the way, the permission, the additional cost chosen and the optional costs,
 // which no card yet lets change them. It returns its modes and their targets, and the values of X they can pay ([choosing.Options].X), whatever X is in choices,
-// for the spell cast that way, with those optional costs and through that permission, or any if none is named; none if they can't begin to cast it now (601.3).
+// for the spell cast that way, with that additional cost and those optional costs and through that permission, or any if none is named; none if they can't begin to cast it now (601.3).
 // It has fewer modes than it needs if there is no legal choice. It returns none for an ID no object has.
 func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, choices CastChoices) Options {
 	return g.casting.Options((*castingPort)(g), p, id, choices.Proposal, choices.Announced)

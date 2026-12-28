@@ -45,10 +45,7 @@ func (v *CopiableValues) check() error {
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
 	}
-	if v.AdditionalCost.actsAsAnAbility() {
-		return errors.New("an additional cost that discards the card, or taps, sacrifices or removes counters from the permanent, whose ability it would be, or from among permanents, which a spell isn't") // 118.8
-	}
-	if err := v.AdditionalCost.checkNamed(); err != nil {
+	if err := v.checkAdditionalCosts(); err != nil {
 		return err
 	}
 	if err := v.checkAura(); err != nil {
@@ -70,6 +67,22 @@ func (v *CopiableValues) check() error {
 		return fmt.Errorf("a rule about casting it: %w", err)
 	}
 	return v.checkAbilities()
+}
+
+// checkAdditionalCosts returns why the additional costs of the face aren't ones a spell can have, if they aren't.
+func (v *CopiableValues) checkAdditionalCosts() error {
+	if len(v.AdditionalCostChoice) == 1 || len(v.AdditionalCostChoice) > 1 && v.AdditionalCost != (Cost{}) {
+		return errors.New("a choice of additional cost with one cost to choose, or besides another additional cost") // 601.2b, 118.8
+	}
+	for _, c := range append([]Cost{v.AdditionalCost}, v.AdditionalCostChoice...) {
+		if c.actsAsAnAbility() {
+			return errors.New("an additional cost that discards the card, or taps, sacrifices or removes counters from the permanent, whose ability it would be, or from among permanents, which a spell isn't") // 118.8
+		}
+		if err := c.checkNamed(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // checkAlternativeCosts returns why the alternative costs the face has aren't ones the engine can tell apart, if they aren't: each is a cost of its card's own text,

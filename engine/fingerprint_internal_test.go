@@ -48,8 +48,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.CounterStamp":        "Kind At",
 	"objects.Card":               "entry owner commander token copy emblem triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's or an emblem's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
-	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
-	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
+	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -additionalChoice -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
+	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -isSpell",
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",

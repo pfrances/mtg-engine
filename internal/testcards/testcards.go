@@ -118,6 +118,7 @@ func All() []*model.OracleCard {
 		vanquishersBanner(),
 		metallicMimic(),
 		alhammarretsArchive(),
+		bitterTriumph(),
 	}
 }
 
@@ -1910,5 +1911,21 @@ func alhammarretsArchive() *model.OracleCard {
 				},
 			}}}}},
 		},
+	})
+}
+
+func bitterTriumph() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Bitter Triumph",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "As an additional cost to cast this spell, discard a card or pay 3 life.\nDestroy target creature or planeswalker.",
+		AdditionalCostChoice: []model.Cost{
+			{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}},
+			{Life: 3},
+		},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(
+			model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
+			func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })}},
 	})
 }
