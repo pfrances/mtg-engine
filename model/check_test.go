@@ -596,6 +596,12 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			}}}}),
 		},
 		{
+			name: "against_what_is_goaded", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
+				return v.Goaded(1) && c.Spell.ManaValue() <= 2
+			}}}}),
+		},
+		{
 			name: "against_whose_turn_it_is", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return v.ActivePlayer() == v.You() && c.Spell.ManaValue() <= 2
@@ -1054,6 +1060,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "attack_requirement_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.AttacksIfAble{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}}))},
 		{name: "blocking_rule_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBeBlocked{}}))},
+		{name: "rule_of_the_goaded_creatures", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Goaded: true}}, Mod: model.CantBlock{}}))},
+		{name: "goading_of_the_goaded_creatures", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{Goaded: true}}, Mod: model.Goaded{}})), wantErr: true},
+		{name: "modification_of_the_goaded_creatures", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{Goaded: true}}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}}}), wantErr: true},
 		{name: "blocking_rule_without_a_scope", card: artifact(ruling(model.ScopedRulesMod{Mod: model.CantBeBlocked{By: model.ObjectFilter{Colors: model.NewColors(model.ColorWhite)}}}))},
 		{name: "blocking_rule_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBlock{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source_with_zones", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneBattlefield), Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}})), wantErr: true},

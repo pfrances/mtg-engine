@@ -78,6 +78,8 @@ type Game struct {
 	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
+	// tellingGoaded is whether the game is telling whether a permanent is goaded ([Game.IsGoaded]), which a card's read of it can't start again from inside.
+	tellingGoaded bool
 }
 
 // Config describes how a game is played.

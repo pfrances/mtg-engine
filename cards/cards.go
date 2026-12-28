@@ -38,7 +38,7 @@ func All() []*model.OracleCard {
 		dismember(), spatialContortion(), chromaticOrrery(), destinySpinner(),
 		porcelainLegionnaire(),
 		treasureNabber(),
-		kelloggDangerousMind(), kolothTribbleHunter(),
+		kelloggDangerousMind(), kolothTribbleHunter(), kangSuspiciousCaptain(),
 		contaminantGrafter(),
 		elegyAcolyte(),
 		vengefulTownsfolk(),

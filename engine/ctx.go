@@ -143,6 +143,21 @@ func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }
 
+func (v *view) Goaded(creature model.ObjectID) bool {
+	if v.over {
+		return false
+	}
+	// Which creatures are goaded is read from the rules in force, which are read after the layers (613.11): read as they apply, or as a goading says which creatures it goads,
+	// it would be read without end.
+	if v.table != nil || v.g.tellingGoaded {
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads whether a creature is goaded as the layers apply or as a goading says which creatures it goads, where the game can't tell", v.source))
+		}
+		return false
+	}
+	return v.g.IsGoaded(creature)
+}
+
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {

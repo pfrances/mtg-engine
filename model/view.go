@@ -52,6 +52,9 @@ type View interface {
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
+	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
+	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
+	Goaded(creature ObjectID) bool
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID

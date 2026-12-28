@@ -373,6 +373,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.flag(f.Another)
 	w.flag(f.AttachedToSource)
 	w.flag(f.Attacking)
+	w.flag(f.Goaded)
 	w.num(int(f.Controller))
 }
 

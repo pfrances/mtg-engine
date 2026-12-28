@@ -258,7 +258,8 @@ func listed(s KeywordSet) bool { return s&listedKeywords != 0 }
 
 // checkStatic returns why the continuous effect can't be a static ability's, if it can't: a static ability's scope is a [Matching] (611.3a), which it has whenever it has
 // modifications; a modification of control gives control to its permanent's controller as the layers read it each time (613.1b, 109.5),
-// and a rule about permanents has the scope its text indicates ([checkStaticRule]). What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
+// and a rule about permanents has the scope its text indicates ([checkStaticRule]). Neither its modifications nor a goading of its own is about the goaded creatures,
+// which are read from the rules after the layers (613.11). What it grants is checked as [checkMod] says, and its replacement effects as a card's are.
 func (c *Continuous) checkStatic() error {
 	m, ok := c.Objects.(Matching)
 	if !ok && (len(c.Mods) > 0 || c.Objects != nil) {
@@ -267,12 +268,20 @@ func (c *Continuous) checkStatic() error {
 	if m.Filter.This && m.Zones != 0 {
 		return errors.New("a scope that is its source with zones, which it is in whatever zone the ability functions") // 113.6
 	}
+	if m.Filter.Goaded {
+		return errors.New("a modification in the layers of goaded creatures, which the layers can't tell") // 613.11
+	}
 	for _, m := range c.Mods {
 		if err := checkMod(m); err != nil {
 			return err
 		}
 	}
 	for _, r := range c.Rules {
+		if _, goads := r.Mod.(Goaded); goads {
+			if m, ok := r.Scope.(Matching); ok && m.Filter.Goaded {
+				return errors.New("a goading of the goaded creatures, which would tell which creatures are goaded by itself")
+			}
+		}
 		if err := checkStaticRule(r); err != nil {
 			return err
 		}

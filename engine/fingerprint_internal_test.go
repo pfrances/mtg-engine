@@ -26,7 +26,7 @@ import (
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players turn outcome objects batch layers combat permanents casting stackResolving effects triggers " +
 		"-catalog " +
-		"pcg -rng -driver -checks -sampled waiting",
+		"pcg -rng -driver -checks -sampled waiting -tellingGoaded",
 	"casting.Casting":            "castThisTurn",
 	"resolving.Resolving":        "resolving",
 	"players.Outcome":            "over winner",
@@ -90,7 +90,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
-		"AttachedToSource Attacking Controller -Where",
+		"AttachedToSource Attacking Goaded Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by attacker attacked",

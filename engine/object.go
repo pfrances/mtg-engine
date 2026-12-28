@@ -66,6 +66,8 @@ func (g *Game) IsGoaded(id model.ObjectID) bool {
 	if g.objects.Permanent(id) == nil {
 		return false
 	}
+	g.tellingGoaded = true
+	defer func() { g.tellingGoaded = false }()
 	o := rules.Lazy((*rulesPort)(g), id)
 	return slices.ContainsFunc(rules.InForce[model.Goaded]((*rulesPort)(g)), func(r rules.Rule[model.Goaded]) bool { return o.CoveredBy(r.View, r.Scope) })
 }

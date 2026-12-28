@@ -141,3 +141,11 @@ func TestRule508_1k_AFilterOfAttackersIsNotTheZeroValue(t *testing.T) {
 		t.Errorf("IsZero() of a filter of attacking objects = true, want false")
 	}
 }
+
+func TestRule701_15b_AFilterOfGoadedCreaturesIsNotTheZeroValue(t *testing.T) {
+	t.Parallel()
+
+	if (model.ObjectFilter{Goaded: true}).IsZero() {
+		t.Errorf("IsZero() of a filter of goaded objects = true, want false")
+	}
+}
