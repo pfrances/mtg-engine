@@ -122,6 +122,11 @@ func TargetOpponent() Targets[PlayerID] {
 	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Player: AnOpponent()})
 }
 
+// TargetOpponentWhoseTurnItIs is "target opponent whose turn it is".
+func TargetOpponentWhoseTurnItIs() Targets[PlayerID] {
+	return targetThePlayer(TargetSpec{Kind: TargetKindPlayer, Player: playerFilterActiveOpponent})
+}
+
 // Or is "target [spell] or [permanent]": one instance of the word "target", of either.
 func Or(a, b Targets[ObjectID]) Targets[ObjectID] {
 	a.instance.AnyOf = slices.Concat(a.instance.AnyOf, b.instance.AnyOf)

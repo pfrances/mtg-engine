@@ -82,6 +82,7 @@ Chronostutter
 Class-4 Tactical Cube
 Clifftop Retreat
 Close Encounter
+Cmdr. Troi, Outgoing Empath
 Co-Option Adjutant
 Coastal Peak
 Cold-Blooded Crew
@@ -452,6 +453,7 @@ Spatial Contortion
 Spectacle Mage
 Spire of Industry
 Spot, Felis catus
+Starfleet Communicator
 Starship Enterprise
 Steady Progress
 Stonespeaker Crystal

@@ -14,7 +14,7 @@ type Card struct {
 	commander bool           // it is its owner's commander (903.3)
 	// token reports whether it is a token (111.1), which an effect creates and which ceases to exist anywhere but on the battlefield (704.5d).
 	token bool
-	// copy reports whether it is a copy of a card (707.12), which an effect creates and which ceases to exist in a zone other than the stack and the battlefield (704.5e, 707.10a);
+	// copy reports whether it is a copy of a card (707.12) or of a spell (707.10), which an effect creates and which ceases to exist in a zone other than the stack and the battlefield (704.5e, 707.10a);
 	// as a permanent spell resolves, it becomes a token (608.3f).
 	copy bool
 	// emblem reports whether it is an emblem's (114.1), which an effect puts into the command zone and nothing moves.
@@ -38,7 +38,7 @@ func (c *Card) IsCommander() bool { return c.commander }
 // IsToken reports whether the card is a token's (111.1).
 func (c *Card) IsToken() bool { return c.token }
 
-// IsCopy reports whether the card is a copy of a card (707.12).
+// IsCopy reports whether the card is a copy of a card (707.12) or of a spell (707.10).
 func (c *Card) IsCopy() bool { return c.copy }
 
 // CommandZoneCasts returns the number of times its owner cast it from the command zone this game (903.8).
@@ -47,7 +47,7 @@ func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
 // CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets,
 // division and X, the alternative cost paid and what was sacrificed, discarded or chosen to pay, and the replacement effects that came with it as it was cast. It isn't read
 // by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
-// no modes or targets; a copy of a spell would copy it all (707.10). Its slices are read-only once chosen, so shared by clones.
+// no modes or targets; a copy of a spell copies the choices (707.10, [Object.CopiedCast]). Its slices are read-only once chosen, so shared by clones.
 type CastRecord struct {
 	// Modes are the modes chosen (601.2b, 603.3c), by index and in the order printed (700.2d), and Targets the targets chosen for each instance of the word
 	// "target" in them (601.2c, 603.3d), in order (115.1).
@@ -137,6 +137,14 @@ type Object struct {
 
 // Cast returns what was chosen and paid as the object was cast, activated or put on the stack.
 func (o *Object) Cast() CastRecord { return o.cast }
+
+// CopiedCast returns the record a copy of the spell has (707.10): every choice and payment, but not the replacement effects that came with the spell as it was cast,
+// such as flashback's, which are no copiable values and apply to that spell alone.
+func (o *Object) CopiedCast() CastRecord {
+	r := o.cast
+	r.Replacements = nil
+	return r
+}
 
 // Card returns the card the object is of; 0 for an ability on the stack (405.1).
 func (o *Object) Card() model.CardID { return o.card }

@@ -55,7 +55,8 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	}
 }
 
-// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent] or [APlayer].
+// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent] or [APlayer],
+// and what a target says of its player besides ([TargetOpponentWhoseTurnItIs]).
 // It says whose an object is, "you control" ([ObjectFilter.Controller]), who a player target is, "target opponent" ([TargetOpponent]),
 // and, in a trigger event, for which players the ability triggers, each one it matches (603.2c). Its zero value is "a player", which matches every player.
 type PlayerFilter int
@@ -64,6 +65,7 @@ const (
 	playerFilterAny PlayerFilter = iota // "a player", the zero value: a filter matches any player unless it says otherwise
 	playerFilterYou
 	playerFilterOpponent
+	playerFilterActiveOpponent // an opponent whose turn it is
 )
 
 // You is "you": the controller of the spell or ability (109.5).
@@ -83,6 +85,10 @@ func (f PlayerFilter) Matches(v View, p PlayerID) bool {
 		return true
 	case playerFilterYou:
 		return p == v.You()
+	case playerFilterActiveOpponent:
+		if p != v.ActivePlayer() {
+			return false
+		}
 	case playerFilterOpponent: // the return below
 	}
 	return p != v.You() && v.InGame(p)

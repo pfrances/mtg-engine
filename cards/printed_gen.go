@@ -92,6 +92,7 @@ func generatedNames() []string {
 		"Class-4 Tactical Cube",
 		"Clifftop Retreat",
 		"Close Encounter",
+		"Cmdr. Troi, Outgoing Empath",
 		"Co-Option Adjutant",
 		"Coastal Peak",
 		"Cold-Blooded Crew",
@@ -462,6 +463,7 @@ func generatedNames() []string {
 		"Spectacle Mage",
 		"Spire of Industry",
 		"Spot, Felis catus",
+		"Starfleet Communicator",
 		"Starship Enterprise",
 		"Steady Progress",
 		"Stonespeaker Crystal",
@@ -1255,6 +1257,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "As an additional cost to cast this spell, choose a creature you control or a warped creature card you own in exile.\nClose Encounter deals damage equal to the power of the chosen creature or card to target creature."}, true
+	case "Cmdr. Troi, Outgoing Empath":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Cmdr. Troi, Outgoing Empath",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Betazoid", "Human", "Advisor"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Vigilance\n{T}: Target opponent whose turn it is may cast a spell from their hand without paying its mana cost. If they do, you copy that spell. You may choose new targets for the copy. If they don't, you draw a card."}, true
 	case "Co-Option Adjutant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Co-Option Adjutant",
@@ -4060,6 +4072,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{4}, Sacrifice a Food: Destroy target artifact."}, true
+	case "Starfleet Communicator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Starfleet Communicator",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Communicator", "Equipment"),
+		}, Oracle: "When you cast this spell, copy it. (The copy becomes a token.)\nEquipped creature has \"Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them.\"\nEquip {1}"}, true
 	case "Starship Enterprise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Starship Enterprise",
@@ -5614,6 +5633,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Close Encounter"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Cmdr. Troi, Outgoing Empath":
+		return printed{
+			Name: "Cmdr. Troi, Outgoing Empath", Layout: "normal",
+			Faces:         []string{"Cmdr. Troi, Outgoing Empath"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Co-Option Adjutant":
 		return printed{
@@ -8266,6 +8293,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Food"},
+		}, true
+	case "Starfleet Communicator":
+		return printed{
+			Name: "Starfleet Communicator", Layout: "normal",
+			Faces:     []string{"Starfleet Communicator"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Starship Enterprise":
 		return printed{

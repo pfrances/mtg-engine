@@ -187,6 +187,9 @@ type Ctx interface {
 	// MayCastOneWithoutPaying has you choose one of the cards, or none, among those you can begin to cast as spells the filter covers without paying their mana costs,
 	// then cast it as [Ctx.MayCastWithoutPaying] does: "You may cast an instant or sorcery spell from among them without paying its mana cost". It reports whether you cast one.
 	MayCastOneWithoutPaying(among []ObjectID, spells CastFilter) bool
+	// LetCastOneWithoutPaying is [Ctx.MayCastOneWithoutPaying] for another player: "Target opponent may cast a spell from their hand without paying its mana cost".
+	// It returns the spell they cast, 0 if they cast none.
+	LetCastOneWithoutPaying(p PlayerID, among []ObjectID, spells CastFilter) ObjectID
 	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
 	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
 	// and if you have a land play left (305.2b). It reports whether you played it.
@@ -195,6 +198,12 @@ type Ctx interface {
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
 	CopyCard(id ObjectID) ObjectID
+	// CopySpell puts a copy of the spell on the stack, above it, under your control, and returns it: "copy it" (707.10). The copy has the spell's characteristics
+	// and the choices made as it was cast, its targets included, and isn't cast. A spell that has left the stack is copied as it last existed there (608.2h).
+	// A copy of a permanent spell becomes a token as it resolves (608.3f). It returns 0 for what isn't a spell, such as an ability.
+	CopySpell(id ObjectID) ObjectID
+	// CopySpellWithNewTargets is [Ctx.CopySpell] for "You may choose new targets for the copy" (707.10c): you may change any of the copy's targets into another legal one.
+	CopySpellWithNewTargets(id ObjectID) ObjectID
 	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
 	// Nothing reveals them: only the player, through the choices they make about them, sees them.
 	LookAtTop(p PlayerID, n int) []ObjectID

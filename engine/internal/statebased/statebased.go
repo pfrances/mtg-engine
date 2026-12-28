@@ -58,12 +58,12 @@ type damageReading interface {
 	Deathtouched(id model.ObjectID) bool // dealt damage by a source with deathtouch since the last check
 }
 
-// tokenReading is what telling whether a token or a copy of a card is in a zone it can't be in asks (704.5d-e).
+// tokenReading is what telling whether a token or a copy of a card or of a spell is in a zone it can't be in asks (704.5d-e).
 type tokenReading interface {
 	Count() model.PlayerID
 	Zone(id model.ObjectID) model.Zone
 	IsToken(id model.ObjectID) bool
-	IsCopy(id model.ObjectID) bool // a copy of a card (707.12)
+	IsCopy(id model.ObjectID) bool // a copy of a card (707.12) or of a spell (707.10)
 	IsAbility(id model.ObjectID) bool
 }
 
@@ -397,7 +397,7 @@ func isLethallyDamaged(g damageReading, id model.ObjectID) bool {
 	return c.Types.Has(model.CardTypeCreature) && g.CanBeDestroyed(id) && (g.Damage(id) >= c.Toughness || g.Deathtouched(id))
 }
 
-// tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card in one other than the stack and the battlefield (704.5e, 707.10a):
+// tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card or of a spell in one other than the stack and the battlefield (704.5e, 707.10a):
 // they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
 func tokensOffBattlefield(g strayFinding) []model.ObjectID {
 	var tokens []model.ObjectID
