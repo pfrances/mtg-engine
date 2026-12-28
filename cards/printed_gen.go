@@ -480,6 +480,7 @@ func generatedNames() []string {
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
 		"Syndicate Liquidators",
+		"T'Pring, Never Parted",
 		"Talisman of Conviction",
 		"Talisman of Creativity",
 		"Talisman of Dominance",
@@ -4195,6 +4196,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Trample\nLandfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control."}, true
+	case "T'Pring, Never Parted":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "T'Pring, Never Parted",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Vulcan", "Citizen"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Kal-if-fee — When T'Pring enters, choose another target creature you control and target creature an opponent controls. You may have the chosen creatures fight each other. Whenever a creature that fought this way dies this turn, you draw a card."}, true
 	case "Talisman of Conviction":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Talisman of Conviction",
@@ -8337,6 +8348,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample", "Landfall"},
+		}, true
+	case "T'Pring, Never Parted":
+		return printed{
+			Name: "T'Pring, Never Parted", Layout: "normal",
+			Faces:         []string{"T'Pring, Never Parted"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Fight", "Kal-if-fee"},
 		}, true
 	case "Talisman of Conviction":
 		return printed{

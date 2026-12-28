@@ -126,4 +126,6 @@ const (
 	ActionChooseCreatureType
 	// ActionChooseColor is choosing a color as a permanent enters (607.2d, 105.4).
 	ActionChooseColor
+	// ActionFight is whether to have creatures fight each other (701.14), when a spell or ability says a player may.
+	ActionFight
 )
