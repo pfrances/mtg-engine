@@ -404,7 +404,7 @@ func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, a
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, OptionalPaid: optionalPaid(g.Copiable(id, cand.Way.Form), cand), Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
+		From: cand.Way.From, Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, OptionalPaid: optionalPaid(g.Copiable(id, cand.Way.Form), cand), Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForSpell(cand.alt.Replaces(), cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(g, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as

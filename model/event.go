@@ -14,7 +14,12 @@ type Event interface {
 type StepBegan struct {
 	Step   Step
 	Active PlayerID // the player whose turn it is
+	// Added is the phase an effect added that the step is in (500.8); 0 in a phase of the turn's own, or in one no effect has to tell apart.
+	Added AddedPhase
 }
+
+// AddedPhase tells a phase an effect added apart from the others of the game (500.8); 0 is none.
+type AddedPhase int
 
 // LeftZone is an object leaving its zone (400.7): the half of a zone change that is about the object that was.
 // What looks back in time does so for this half (603.10a): a permanent leaving the battlefield is seen by what was there immediately before.

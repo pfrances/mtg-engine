@@ -563,6 +563,7 @@ func (w *writer) event(e model.Event) {
 		w.text("stepBegan")
 		w.num(int(e.Step))
 		w.num(int(e.Active))
+		w.num(int(e.Added))
 	case model.LeftZone:
 		w.text("leftZone")
 		w.num(int(e.Object))

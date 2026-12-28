@@ -596,6 +596,7 @@ func generatedNames() []string {
 		"Windfall",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
+		"World at War",
 		"Wrath of God",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -5072,6 +5073,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Menace\nOther Officers you control get +1/+1.\nSeek out — Whenever you draw your second card each turn, create a 1/1 red Officer creature token."}, true
+	case "World at War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "World at War",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "After the second main phase this turn, there's an additional combat phase followed by an additional main phase. At the beginning of that combat, untap all creatures that attacked this turn.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)"}, true
 	case "Wrath of God":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Wrath of God",
@@ -9334,6 +9341,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out", "Menace"},
+		}, true
+	case "World at War":
+		return printed{
+			Name: "World at War", Layout: "normal",
+			Faces:         []string{"World at War"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Rebound"},
 		}, true
 	case "Wrath of God":
 		return printed{

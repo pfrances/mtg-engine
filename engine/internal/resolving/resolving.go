@@ -74,9 +74,9 @@ func (r *Resolving) ResolveTop(g interface {
 	instructionsFollowing
 	auraSpellResolving
 	warping
+	spellLeaving
 	Exists(id model.ObjectID) bool
 	RemoveObject(id model.ObjectID)
-	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous)
 	DropUnstartedEffects()
 	AfterResolving()
 }) {
@@ -101,18 +101,7 @@ func (r *Resolving) ResolveTop(g interface {
 			g.CreateDelayed(permanent, g.Controller(permanent), g.WarpExile(permanent)) // 702.185a
 		}
 	default:
-		resolved := r.resolve(g, top, ability)
-		switch {
-		case resolved && g.State(top).Form == model.FormAdventure: // 716.3
-			card := g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneExile}}).Became
-			that := model.TheseObjects{card}
-			g.CreateEffect(top, g.Controller(top), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{ // 716.3d: "that player may play it"
-				{Scope: that, Mod: model.CastPermission{From: model.ZoneExile, Spells: notAsAdventure}},
-				{Scope: that, Mod: model.LandPermission{From: model.ZoneExile, Lands: model.AnyCard}}, // no filter against the Adventure: only faces that are lands are asked about, and an Adventure is an instant or sorcery (205.3k)
-			}})
-		default:
-			g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}}) // 608.2b, 608.2n
-		}
+		r.leaveStack(g, top, r.resolve(g, top, ability))
 	}
 	r.resolving = false
 	g.DropUnstartedEffects() // 611.2b
@@ -169,6 +158,3 @@ func (*Resolving) legalTargets(g targetsRechecking, id model.ObjectID, ability o
 	}
 	return legal, division, chosen == 0 || left > 0
 }
-
-// notAsAdventure covers a spell that isn't cast as its Adventure: a card exiled on an adventure can't be cast as the Adventure again (716.3d).
-func notAsAdventure(_ model.View, c model.Casting) bool { return c.Spell.Form != model.FormAdventure }

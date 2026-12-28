@@ -5879,6 +5879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"World at War": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Wrath of God": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -842,6 +842,13 @@ func (r *resolution) AddPhases(phases ...model.Phase) {
 	r.g.turn.AddPhases(phases...)
 }
 
+func (r *resolution) AddPhasesAfterMain(n int, phases ...model.Phase) model.AddedPhase {
+	if r.over {
+		return 0
+	}
+	return r.g.turn.AddPhasesAfterMain(n, phases...)
+}
+
 func (r *resolution) AddStep(p model.PlayerID, s model.Step) {
 	if r.over {
 		return
