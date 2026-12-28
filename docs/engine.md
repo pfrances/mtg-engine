@@ -51,7 +51,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `resolving` (405.5, 603.4, 608, 701.6a, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choosing`, `layers`, `objects`.
-- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
+- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `TriggeredAbility`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.

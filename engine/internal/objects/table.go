@@ -360,6 +360,11 @@ func (t *Table) SetChoices(id model.ObjectID, modes []int, targets [][]model.Tar
 	o.cast.Modes, o.cast.Targets, o.cast.Division = modes, targets, division
 }
 
+// SetTargets changes the targets of the spell or ability on the stack (115.7d).
+func (t *Table) SetTargets(id model.ObjectID, targets [][]model.Target) {
+	t.byID[id].cast.Targets = targets
+}
+
 // SetX notes the value announced for the X of the ability on the stack (107.3a).
 func (t *Table) SetX(id model.ObjectID, x int) { t.byID[id].cast.X = x }
 

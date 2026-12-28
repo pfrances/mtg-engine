@@ -175,7 +175,8 @@ func (c *Casting) Perform(g interface {
 			c.chooseAnnounced(g, cc, proposal, &announced, id)
 		}
 	}
-	return c.Cast(g, p, id, nil, proposal, announced)
+	_, err := c.Cast(g, p, id, nil, proposal, announced)
+	return err
 }
 
 // payableNow reports whether the player can pay, with their mana abilities too (601.2g), the total cost of the candidate, before the modes and targets that may change it are chosen (601.2f):
@@ -228,21 +229,22 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (ca
 
 // Cast is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g),
 // through the permission granted, which is nil with priority: it is the only thing that differs. The proposal and what is announced are those the player chose, or the Chooser chose for them.
+// It returns the spell the card becomes.
 func (c *Casting) Cast(g interface {
 	castBeginning
 	proposing
 	costDetermining
 	spellPlacing
 	paymentChecking
-}, p model.PlayerID, id model.ObjectID, granted *rules.Rule[model.CastPermission], proposal spellcast.Proposal, announced spellcast.Announced) error {
+}, p model.PlayerID, id model.ObjectID, granted *rules.Rule[model.CastPermission], proposal spellcast.Proposal, announced spellcast.Announced) (model.ObjectID, error) {
 	if err := g.CheckInGame(p); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), err)
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
 	if granted == nil && !g.HasPriority(p) {
-		return fmt.Errorf("casting %s: %w", g.Label(id), rules.ErrNoPriority) // 117.1; 608.2g needs none
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), rules.ErrNoPriority) // 117.1; 608.2g needs none
 	}
 	if !g.Exists(id) {
-		return fmt.Errorf("casting %s: %w", g.Label(id), refused(spellcast.StagePermission, ErrNoPermission)) // it is nowhere a permission could name
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), refused(spellcast.StagePermission, ErrNoPermission)) // it is nowhere a permission could name
 	}
 	cc := newCastCtxIn(p, id, granted)
 	if granted != nil {
@@ -250,19 +252,18 @@ func (c *Casting) Cast(g interface {
 	}
 	cand, announced, err := c.propose(g, cc, proposal, announced) // 601.3, 601.2b-e
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), err)
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), err)
 	}
 	total, spell, applied := c.costToCast(g, cc, cand)                  // 601.2f, with the modes and targets chosen
 	cost := c.payable(g, cc, total, spell, cand).Naming(announced.Paid) // 609.4b, 601.2b
 	if err = g.CheckAffordable(p, id, cost, announced.X); err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
 	}
 	cost, err = g.ReadyProposal(p, id, cost, announced.X) // 601.2b, 601.2g
 	if err != nil {
-		return fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
+		return 0, fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
 	}
-	c.putOnStack(g, p, cand, announced, cost, applied)
-	return nil
+	return c.putOnStack(g, p, cand, announced, cost, applied), nil
 }
 
 // propose returns the spell the player proposes and what they announce for it, with the modes and targets as the spell keeps them, once checked,
@@ -397,7 +398,7 @@ func (c *Casting) checkStages(g candidateChecking, cc *castCtx, cand candidate, 
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) {
+func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) model.ObjectID {
 	id := cand.id
 	if cand.Way.From == model.ZoneCommand {
 		g.CountCommandZoneCast(id)
@@ -415,6 +416,7 @@ func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, a
 	}
 	g.Record(model.SpellCast{Spell: spell}) // 601.2i
 	g.RetainPriority()                      // 117.3c; as another spell or ability resolves, it gives none (608.2g)
+	return spell
 }
 
 // canAffordCast reports whether the player of the context could pay the total cost of casting the candidate, with its value of X, as affords, what they can afford now (paying.Affording),

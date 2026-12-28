@@ -274,6 +274,7 @@ func All() []*model.OracleCard {
 		geordiLaForge(),
 		howlingMine(),
 		commanderWilliamRiker(),
+		cmdrTroiOutgoingEmpath(),
 		feveredVisions(),
 		kesEvolvingTelepath(),
 		conquestMission(),

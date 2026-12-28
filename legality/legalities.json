@@ -839,6 +839,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Cmdr. Troi, Outgoing Empath": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Co-Option Adjutant": {
 		"commander": "legal",
 		"legacy": "legal",

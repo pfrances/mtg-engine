@@ -66,7 +66,8 @@ func (c CastChoices) clone() CastChoices {
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
 	choices = choices.clone()
 	return g.act(func(g *Game) error {
-		return g.casting.Cast((*castingPort)(g), p, id, nil, choices.Proposal, choices.Announced)
+		_, err := g.casting.Cast((*castingPort)(g), p, id, nil, choices.Proposal, choices.Announced)
+		return err
 	})
 }
 
