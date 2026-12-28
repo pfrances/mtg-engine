@@ -333,9 +333,7 @@ func (c *Combat) DeclareAttackers(g interface {
 	seats
 	status
 	acting
-	tapping
-	events
-	attackPaying
+	tappingAndPaying
 }, p model.PlayerID, attacks []Attack) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
@@ -347,9 +345,7 @@ func (c *Combat) DeclareAttackers(g interface {
 	if err := c.checkAttacks(g, &in, p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err) // 508.1: the illegal declaration is undone
 	}
-	c.setTapped(g, attacks, true) // 508.1f
-	if err := c.payAttacks(g, &in, p, attacks); err != nil {
-		c.setTapped(g, attacks, false) // 508.1, 734.1
+	if err := c.tapAndPay(g, &in, p, attacks); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
 	g.BeginSimultaneous() // the attackers are declared as one (508.1k)

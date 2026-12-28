@@ -3,6 +3,7 @@
 package triggering
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -108,6 +109,8 @@ type Abilities struct {
 	pending []pendingTrigger
 	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
 	delayed []delayedTriggeredAbility
+	// created counts the delayed triggered abilities that have been created, each of which it gives its place among them.
+	created int
 	// triggerings counts the abilities that have triggered, each of which it gives its ID.
 	triggerings int
 	// lookBack is empty but while players leave the game.
@@ -168,8 +171,29 @@ func isChapter(a objects.OnStack) bool {
 	return ok && t.Ability.Chapter() > 0
 }
 
-// ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before a cast that turns out illegal (601.2e, 734).
-func (ta *Abilities) ForgetSince(n int) { ta.pending = ta.pending[:n] }
+// ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before an action that turns out illegal (601.2e, 734.1).
+func (ta *Abilities) ForgetSince(n int) { ta.ForgetBetween(n, len(ta.pending)) }
+
+// ForgetBetween forgets those that triggered after from of them waited and until to of them did, keeping the later ones, as the game reverses one part of an action and
+// not another (734.1). The last to have triggered are no longer counted, and the delayed ones among those forgotten haven't triggered, so they wait again (603.7b):
+// a reversed action leaves no trace.
+func (ta *Abilities) ForgetBetween(from, to int) {
+	if to == len(ta.pending) {
+		ta.triggerings -= to - from
+	}
+	for _, t := range ta.pending[from:to] {
+		if t.usedUp != nil {
+			ta.awaitAgain(*t.usedUp)
+		}
+	}
+	ta.pending = slices.Delete(ta.pending, from, to)
+}
+
+// awaitAgain puts the delayed triggered ability back where it was among those that haven't triggered, which are in the order they were created.
+func (ta *Abilities) awaitAgain(d delayedTriggeredAbility) {
+	i, _ := slices.BinarySearchFunc(ta.delayed, d.place, func(other delayedTriggeredAbility, place int) int { return cmp.Compare(other.place, place) })
+	ta.delayed = slices.Insert(ta.delayed, i, d)
+}
 
 // PutTriggersOnStack puts the triggered abilities waiting to be put on the stack on it:
 // each player of order, the players in APNAP order, puts the ones they control (603.3b), in the order they choose, knowing what the players before them chose (101.4b).
@@ -246,7 +270,10 @@ func (ta *Abilities) CreateDelayed(g creating, source model.ObjectID, controller
 	if !ta.checkDelayed(g, source, a) {
 		return
 	}
-	ta.delayed = append(ta.delayed, delayedTriggeredAbility{source: source, controller: controller, ability: a, turnedOverAtCreation: g.TurnedOver(source)})
+	ta.created++
+	ta.delayed = append(ta.delayed, delayedTriggeredAbility{
+		source: source, controller: controller, ability: a, turnedOverAtCreation: g.TurnedOver(source), place: ta.created,
+	})
 }
 
 // checkDelayed reports whether the delayed triggered ability the source creates as it resolves is one, which no catalog could check, and the game creates it only if it is (603.7),
@@ -375,6 +402,8 @@ func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 			remaining = append(remaining, d)
 			continue
 		}
+		used := d
+		triggered[0].usedUp = &used
 		found = append(found, triggered[0]) // 603.7b
 	}
 	clear(ta.delayed[len(remaining):])

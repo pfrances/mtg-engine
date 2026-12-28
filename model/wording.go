@@ -181,6 +181,14 @@ func Transforms(o Objects) TriggerCondition[List[Transformed]] {
 	}, o)
 }
 
+// BecomesTapped is "[permanents] become tapped" (603.2e), each as it does.
+func BecomesTapped(o Objects) TriggerCondition[List[Tapped]] {
+	return occurrences(func(v View, e Tapped) (k key, _ Tapped, ok bool) {
+		k[0], ok = o.object(v, e.Object)
+		return k, e, ok
+	}, o)
+}
+
 // BecomesUntapped is "[permanents] become untapped" (603.2e), each as it does.
 func BecomesUntapped(o Objects) TriggerCondition[List[Untapped]] {
 	return occurrences(func(v View, e Untapped) (k key, _ Untapped, ok bool) {

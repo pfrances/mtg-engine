@@ -17,6 +17,22 @@ type attackPaying interface {
 	PayAttackCost(p model.PlayerID, cost model.ManaCost) error
 }
 
+// triggerForgetting is how a reversed declaration forgets what triggered from tapping and untapping its attackers (734.1).
+type triggerForgetting interface {
+	WaitingTriggers() int // how many triggered abilities wait to be put on the stack
+	ForgetTriggersBetween(from, to int)
+}
+
+// tappingAndPaying is what tapping the attackers of a declaration and paying for it asks (508.1f-j).
+type tappingAndPaying interface {
+	characteristics
+	board
+	tapping
+	events
+	attackPaying
+	triggerForgetting
+}
+
 // costOf returns what the attack asks its attacker's controller to pay: the mana of each cost in force that covers the attacker and is about the player attacked (508.1h),
 // none for an attack on a planeswalker, which isn't an attack on its controller.
 func (in *combatRules) costOf(attacker model.Object, attack Attack) model.ManaCost {
@@ -54,6 +70,22 @@ func (c *Combat) payAttacks(g interface {
 		return fmt.Errorf("paying to attack: %w", err)
 	}
 	return nil
+}
+
+// tapAndPay taps the attackers and has player p pay what attacking with them costs (508.1f, 508.1h-j). A declaration that isn't paid for is reversed, and nothing triggers
+// from the attackers having been tapped or untapped (508.1, 734.1); what the mana abilities that can't be reversed triggered stays.
+func (c *Combat) tapAndPay(g tappingAndPaying, in *combatRules, p model.PlayerID, attacks []Attack) error {
+	before := g.WaitingTriggers()
+	c.setTapped(g, attacks, true) // 508.1f
+	tapped := g.WaitingTriggers()
+	err := c.payAttacks(g, in, p, attacks)
+	if err != nil {
+		paid := g.WaitingTriggers()
+		c.setTapped(g, attacks, false)
+		g.ForgetTriggersBetween(paid, g.WaitingTriggers())
+		g.ForgetTriggersBetween(before, tapped)
+	}
+	return err
 }
 
 // AttackCost returns what the active player has to pay to declare the attacks; see engine.Game.AttackCost.

@@ -284,6 +284,7 @@ func generatedNames() []string {
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
 		"Library of Leng",
+		"Lieutenant Hikaru Sulu",
 		"Lieutenant Nyota Uhura",
 		"Light Up the Stage",
 		"Lightning Greaves",
@@ -2679,6 +2680,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard."}, true
+	case "Lieutenant Hikaru Sulu":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Lieutenant Hikaru Sulu",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Pilot"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever Lieutenant Sulu becomes tapped, he explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)\n{2}{U}: Target creature can't be blocked this turn."}, true
 	case "Lieutenant Nyota Uhura":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Lieutenant Nyota Uhura",
@@ -6787,6 +6798,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Library of Leng", Layout: "normal",
 			Faces:     []string{"Library of Leng"},
 			ManaValue: 1,
+		}, true
+	case "Lieutenant Hikaru Sulu":
+		return printed{
+			Name: "Lieutenant Hikaru Sulu", Layout: "normal",
+			Faces:         []string{"Lieutenant Hikaru Sulu"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+			Keywords:      []string{"Explore"},
 		}, true
 	case "Lieutenant Nyota Uhura":
 		return printed{

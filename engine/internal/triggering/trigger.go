@@ -43,6 +43,8 @@ type pendingTrigger struct {
 	ability objects.OnStack
 	// turnedOverAtCreation is, for a delayed or reflexive one ([noAbilityIndex]), the number of times its source had transformed when it was created (701.27g, 603.12).
 	turnedOverAtCreation int
+	// usedUp is the delayed triggered ability that triggered as this one, which waits again if the triggering is reversed (603.7b, 734.1); nil for any other.
+	usedUp *delayedTriggeredAbility
 }
 
 // fingerprint writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.
@@ -189,6 +191,8 @@ type delayedTriggeredAbility struct {
 	ability    model.TriggeredAbility
 	// turnedOverAtCreation is the number of times its source had transformed when it was created (701.27g).
 	turnedOverAtCreation int
+	// place is greater than that of each delayed triggered ability created before it.
+	place int
 }
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.

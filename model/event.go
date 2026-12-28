@@ -51,6 +51,11 @@ type Transformed struct {
 	Object ObjectID
 }
 
+// Tapped is a permanent becoming tapped, which only an untapped one does (603.2e).
+type Tapped struct {
+	Object ObjectID
+}
+
 // Untapped is a permanent becoming untapped, which only a tapped one does (603.2e).
 type Untapped struct {
 	Object ObjectID
@@ -191,6 +196,7 @@ const (
 	eventKindDrawn
 	eventKindGainedLife
 	eventKindSacrificed
+	eventKindTapped
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -217,6 +223,7 @@ func (Untapped) kind() EventKinds        { return eventKindUntapped }
 func (Drawn) kind() EventKinds           { return eventKindDrawn }
 func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
 func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
+func (Tapped) kind() EventKinds          { return eventKindTapped }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {
