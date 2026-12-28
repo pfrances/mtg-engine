@@ -49,6 +49,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Alexander, Ship's Fool": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Amanda Grayson, Logic's Link": {
 		"commander": "legal",
 		"legacy": "legal",

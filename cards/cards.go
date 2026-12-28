@@ -280,6 +280,7 @@ func All() []*model.OracleCard {
 		theImmortalSun(),
 		unwindingClock(),
 		rightOfVengeance(),
+		alexanderShipsFool(),
 		franticSearch(),
 		spotFelisCatus(),
 		captainJaneway(),

@@ -290,4 +290,7 @@ type Ctx interface {
 	// CreateDelayedTriggerThisTurn creates the delayed triggered ability with the stated duration "this turn" (603.7b): it triggers each time its trigger condition is met
 	// after this resolution, until the cleanup step ends it (514.2).
 	CreateDelayedTriggerThisTurn(a TriggeredAbility)
+
+	// RandomOpponent returns one of your opponents still in the game, chosen at random with the game's random source; false if there is none.
+	RandomOpponent() (PlayerID, bool)
 }
