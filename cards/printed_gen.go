@@ -462,6 +462,7 @@ func generatedNames() []string {
 		"Spectacle Mage",
 		"Spire of Industry",
 		"Spot, Felis catus",
+		"Starfleet Communicator",
 		"Starship Enterprise",
 		"Steady Progress",
 		"Stonespeaker Crystal",
@@ -4060,6 +4061,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{4}, Sacrifice a Food: Destroy target artifact."}, true
+	case "Starfleet Communicator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Starfleet Communicator",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Communicator", "Equipment"),
+		}, Oracle: "When you cast this spell, copy it. (The copy becomes a token.)\nEquipped creature has \"Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them.\"\nEquip {1}"}, true
 	case "Starship Enterprise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Starship Enterprise",
@@ -8266,6 +8274,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Food"},
+		}, true
+	case "Starfleet Communicator":
+		return printed{
+			Name: "Starfleet Communicator", Layout: "normal",
+			Faces:     []string{"Starfleet Communicator"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Starship Enterprise":
 		return printed{

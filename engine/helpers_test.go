@@ -689,3 +689,10 @@ func mustCastFree(t *testing.T, g *engine.Game, card *model.OracleCard) {
 	}
 	mustResolveStack(t, g)
 }
+
+// copyIt is a spell "Copy target spell", which calls after with the copy.
+func copyIt(after func(ctx model.Ctx, made model.ObjectID)) *model.OracleCard {
+	return instant("Copy It", model.On(model.TargetSpell(model.ObjectFilter{}), func(ctx model.Ctx, spells []model.ObjectID) {
+		after(ctx, ctx.CopySpell(spells[0]))
+	}))
+}

@@ -195,6 +195,10 @@ type Ctx interface {
 	// a copy of a card that is in a zone other than the stack or the battlefield ceases to exist as state-based actions are next checked (707.10a, 704.5e),
 	// and one that is a permanent spell becomes a token as it resolves (608.3f). It returns 0 for a card that isn't in a hand, library, graveyard, exile or the command zone.
 	CopyCard(id ObjectID) ObjectID
+	// CopySpell puts a copy of the spell on the stack, above it, under your control, and returns it: "copy it" (707.10). The copy has the spell's characteristics
+	// and the choices made as it was cast, its targets included, and isn't cast. A spell that has left the stack is copied as it last existed there (608.2h).
+	// A copy of a permanent spell becomes a token as it resolves (608.3f). It returns 0 for what isn't a spell, such as an ability.
+	CopySpell(id ObjectID) ObjectID
 	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
 	// Nothing reveals them: only the player, through the choices they make about them, sees them.
 	LookAtTop(p PlayerID, n int) []ObjectID

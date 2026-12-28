@@ -1,5 +1,5 @@
 // Package zonechange puts objects into zones, each as a new object (400.7), or has them cease to exist, keeping what they were as their last known information (608.2h).
-// It makes cards, tokens (111), emblems (114), copies of cards (707.12) and abilities into objects too. It keeps nothing: the objects are the table's.
+// It makes cards, tokens (111), emblems (114), copies of cards (707.12) and of spells (707.10) and abilities into objects too. It keeps nothing: the objects are the table's.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package zonechange
 
@@ -162,7 +162,7 @@ type enteringWithCounters interface {
 // becoming is what the new object a zone change makes is made of.
 type becoming interface {
 	CardOf(id model.ObjectID) model.CardID
-	IsCopy(id model.ObjectID) bool // a copy of a card (707.12)
+	IsCopy(id model.ObjectID) bool // a copy of a card (707.12) or of a spell (707.10)
 	BecomeToken(id model.ObjectID) // the copy of a permanent spell (608.3f)
 }
 

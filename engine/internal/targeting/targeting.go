@@ -134,6 +134,7 @@ type modesReading interface {
 
 // targetedRecording is what recording each object becoming the target of a spell or ability asks (601.2c, 603.3d).
 type targetedRecording interface {
+	Exists(id model.ObjectID) bool
 	ChosenTargets(id model.ObjectID) [][]model.Target
 	BeginSimultaneous()
 	Record(e model.Event)
@@ -460,12 +461,12 @@ func SetChoices(g choicesSetting, id model.ObjectID, modes []int, targets [][]mo
 }
 
 // RecordTargeted records each object the spell or ability on the stack targets becoming its target as an event (601.2c, 603.3d),
-// once for an object chosen for several instances of the word "target".
+// once for an object chosen for several instances of the word "target". A copy may keep a target that no longer exists (707.10), which nothing becomes (400.7).
 func RecordTargeted(g targetedRecording, id model.ObjectID) {
 	all := slices.Concat(g.ChosenTargets(id)...)
 	g.BeginSimultaneous()
 	for i, t := range all {
-		if t.Object != 0 && !slices.ContainsFunc(all[:i], func(o model.Target) bool { return o.Object == t.Object }) {
+		if g.Exists(t.Object) && !slices.ContainsFunc(all[:i], func(o model.Target) bool { return o.Object == t.Object }) {
 			g.Record(model.BecameTarget{Object: t.Object, Of: id})
 		}
 	}

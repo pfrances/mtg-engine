@@ -480,7 +480,7 @@ func (t *Table) KeepLastKnownOf(id model.ObjectID, c layers.Characteristics, con
 // IsToken reports whether the object is a token (111.1).
 func (t *Table) IsToken(id model.ObjectID) bool { return t.cards[t.byID[id].card].token }
 
-// IsCopy reports whether the object is a copy of a card (707.12).
+// IsCopy reports whether the object is a copy of a card (707.12) or of a spell (707.10).
 func (t *Table) IsCopy(id model.ObjectID) bool { return t.cards[t.byID[id].card].copy }
 
 // IsEmblem reports whether the object is an emblem (114.1).
@@ -489,13 +489,13 @@ func (t *Table) IsEmblem(id model.ObjectID) bool { return t.cards[t.byID[id].car
 // MarkToken notes that the card is a token's (111.1).
 func (t *Table) MarkToken(c model.CardID) { t.cards[c].token = true }
 
-// MarkCopy notes that the card is a copy of a card (707.12).
+// MarkCopy notes that the card is a copy of a card (707.12) or of a spell (707.10).
 func (t *Table) MarkCopy(c model.CardID) { t.cards[c].copy = true }
 
 // MarkEmblem notes that the card is an emblem's (114.1).
 func (t *Table) MarkEmblem(c model.CardID) { t.cards[c].emblem = true }
 
-// BecomeToken has the object, a copy of a card, be a token (608.3f).
+// BecomeToken has the object, a copy of a card or of a spell, be a token (608.3f).
 func (t *Table) BecomeToken(id model.ObjectID) {
 	c := &t.cards[t.byID[id].card]
 	c.copy, c.token = false, true

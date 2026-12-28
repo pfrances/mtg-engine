@@ -4539,6 +4539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Starfleet Communicator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Starship Enterprise": {
 		"commander": "legal",
 		"legacy": "legal",
