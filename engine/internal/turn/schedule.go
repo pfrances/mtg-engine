@@ -49,6 +49,9 @@ func (s *schedule) remove(step model.Step) {
 	s.steps = slices.DeleteFunc(s.steps, func(left model.Step) bool { return left == step })
 }
 
+// endPhase drops what is left of the current phase.
+func (s *schedule) endPhase() { s.steps = s.steps[:0] }
+
 // addPhases adds the phases, in their order, directly after the current one, so before those added earlier (500.8).
 func (s *schedule) addPhases(phases ...model.Phase) {
 	for _, p := range slices.Backward(phases) {

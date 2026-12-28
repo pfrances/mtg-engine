@@ -381,6 +381,27 @@ func MoveAll(g zonesMoving, ms []objects.ZoneChange) []model.LeftZone {
 	return makeAll(g, ms, settled, together)
 }
 
+// MoveOrCease moves those of the objects that still exist and that moves lets it to the zone of their owners at once (608.2f), and returns what happened:
+// where each really went, as a replacement may put it elsewhere (614.1a). An ability ceases to exist instead. It is all one event ([MoveAll]).
+func MoveOrCease(g zonesMoving, ids []model.ObjectID, to model.Zone, moves func(model.ObjectID) bool) []model.LeftZone {
+	var moved []model.LeftZone
+	var ms []objects.ZoneChange
+	g.BeginSimultaneous() // the abilities ceasing to exist and the moves are one event
+	defer g.EndSimultaneous()
+	for _, id := range ids {
+		if !g.Exists(id) || !moves(id) {
+			continue // gone already, or not moved by this action
+		}
+		if g.IsAbility(id) {
+			moved = append(moved, model.LeftZone{Object: id, From: g.Zone(id)})
+			RemoveObject(g, id)
+			continue
+		}
+		ms = append(ms, objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: to}})
+	}
+	return append(moved, MoveAll(g, ms)...)
+}
+
 // MoveInTurn is [MoveAll] with all the choices of how an object moves, those of its replacement effects and of how it enters, made before those of the next one,
 // in the order of the moves: an effect that puts the cards of several players onto the battlefield gives them in APNAP order of their controllers,
 // so that each makes all theirs before the next does (101.4), where [MoveAll] would ask for the counters only once every move has been replaced.

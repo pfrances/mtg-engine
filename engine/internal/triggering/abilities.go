@@ -171,6 +171,10 @@ func isChapter(a objects.OnStack) bool {
 	return ok && t.Ability.Chapter() > 0
 }
 
+// CeaseWaiting has those waiting to be put on the stack cease to exist, as an effect ends the combat phase (725.2a).
+// Unlike [Abilities.ForgetSince], a delayed one among them has triggered, and doesn't wait again.
+func (ta *Abilities) CeaseWaiting() { ta.pending = slices.Delete(ta.pending, 0, len(ta.pending)) }
+
 // ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before an action that turns out illegal (601.2e, 734.1).
 func (ta *Abilities) ForgetSince(n int) { ta.ForgetBetween(n, len(ta.pending)) }
 

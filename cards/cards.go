@@ -301,5 +301,6 @@ func All() []*model.OracleCard {
 		heraldicBanner(),
 		alhammarretsArchive(),
 		unchartedHaven(),
+		mercifulMandate(),
 	}
 }

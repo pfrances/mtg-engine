@@ -68,12 +68,13 @@ func (r *Resolving) InProgress() bool { return r.resolving }
 // Fingerprint writes whether a spell or ability is resolving.
 func (r *Resolving) Fingerprint(w writer) { w.Flag(r.resolving) }
 
-// ResolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b).
+// ResolveTop resolves the object on top of the stack (405.5, 608.1), then the active player receives priority (117.3b), unless it ended the combat phase (725.2).
 func (r *Resolving) ResolveTop(g interface {
 	stackObjectReading
 	instructionsFollowing
 	auraSpellResolving
 	warping
+	Exists(id model.ObjectID) bool
 	RemoveObject(id model.ObjectID)
 	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous)
 	DropUnstartedEffects()
@@ -89,7 +90,9 @@ func (r *Resolving) ResolveTop(g interface {
 	switch {
 	case g.IsAbility(top):
 		r.resolve(g, top, ability)
-		g.RemoveObject(top) // 608.2n: an ability ceases to exist
+		if g.Exists(top) { // one that ended the combat phase is gone already (725.2b)
+			g.RemoveObject(top) // 608.2n: an ability ceases to exist
+		}
 	case layers.IsAura(g.Characteristics(top)):
 		r.resolveAura(g, top) // 608.3b-c
 	case g.Characteristics(top).Types.IsPermanent():

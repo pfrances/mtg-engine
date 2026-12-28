@@ -165,6 +165,11 @@ type Ctx interface {
 	// AddStep gives the player the step in the turn under way, "you get an additional [step] step", directly after the current one, so that of two such additions
 	// the one made last happens first (500.9). On another player's turn, it adds nothing (500.10a).
 	AddStep(p PlayerID, s Step)
+	// EndCombatPhase ends the combat phase, "end the combat phase" (725.2): the triggered abilities waiting to be put on the stack cease to exist, every object on the stack
+	// is exiled, the spell or ability resolving included, state-based actions are performed, and the game skips to the next phase once the resolution is over.
+	// Outside a combat phase, it does nothing (725.2g). Creatures leave combat as the phase ends, once the resolution is over (725.2d): an instruction after this one
+	// still sees them attacking.
+	EndCombatPhase()
 	// MayPayLife has the player pay n life if they choose to, "you may pay [n] life", and reports whether they do (118.12), as [Ctx.MayPay] does; they can't if they have less (119.4), or can't lose life (119.8).
 	MayPayLife(p PlayerID, n int) bool
 	// MayPayMana has the player pay the mana cost if they choose to, "unless [that player] pays {3}" (118.12a), and reports whether they do, as [Ctx.MayPay] does.

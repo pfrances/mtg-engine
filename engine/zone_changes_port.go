@@ -45,6 +45,7 @@ func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {
 }
 func (g *zoneChangesPort) Owner(id model.ObjectID) model.PlayerID { return g.objects.Owner(id) }
 func (g *zoneChangesPort) CardOf(id model.ObjectID) model.CardID  { return g.objects.Object(id).Card() }
+func (g *zoneChangesPort) Stack() []model.ObjectID                { return g.objects.Stack() }
 func (g *zoneChangesPort) IsAbility(id model.ObjectID) bool       { return g.objects.IsAbility(id) }
 func (g *zoneChangesPort) HasLastKnown(id model.ObjectID) bool {
 	return g.objects.Object(id).LastKnown != nil

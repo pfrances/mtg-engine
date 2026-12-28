@@ -329,6 +329,7 @@ func generatedNames() []string {
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
+		"Merciful Mandate",
 		"Merfolk of the Pearl Trident",
 		"Metallic Mimic",
 		"Metastatic Evangel",
@@ -3091,6 +3092,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
+	case "Merciful Mandate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Merciful Mandate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Untap all creatures you control. If it's a combat phase, you may end the combat phase. (Remove all attackers and blockers from combat. Exile all spells and abilities from the stack, including this spell.)"}, true
 	case "Merfolk of the Pearl Trident":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Merfolk of the Pearl Trident",
@@ -7320,6 +7327,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Melira, Sylvok Outcast"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Merciful Mandate":
+		return printed{
+			Name: "Merciful Mandate", Layout: "normal",
+			Faces:         []string{"Merciful Mandate"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Merfolk of the Pearl Trident":
 		return printed{
