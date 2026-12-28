@@ -385,6 +385,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"objects.Object.ability":                     "what an ability on the stack is, read-only ([objects.Object])",
 	"triggering.pendingTrigger.ability":          "what the triggered ability is on the stack, read-only as an object's ability",
 	"triggering.delayedTriggeredAbility.ability": "the ability the resolution created, which nothing changes",
+	"triggering.pendingTrigger.usedUp":           "the delayed triggered ability that triggered, a copy of it that nothing changes",
 	"objects.Object.triggering":                  "what the triggering determined, as it triggered",
 	"triggering.Triggered.triggering":            "what the triggering determined, as it triggered",
 	"objects.CastRecord.Modes":                   "chosen as the spell was cast, read-only then ([objects.CastRecord])",

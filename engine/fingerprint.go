@@ -561,6 +561,9 @@ func (w *writer) event(e model.Event) {
 		w.num(int(e.Was))
 		w.num(int(e.From))
 		w.num(int(e.To))
+	case model.Tapped:
+		w.text("tapped")
+		w.num(int(e.Object))
 	case model.Untapped:
 		w.text("untapped")
 		w.num(int(e.Object))

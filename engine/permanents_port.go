@@ -29,6 +29,9 @@ func (g *permanentsPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }
 func (g *permanentsPort) SetTapped(id model.ObjectID, tapped bool) { g.objects.SetTapped(id, tapped) }
+func (g *permanentsPort) RecordTapped(id model.ObjectID) {
+	g.batch.Record((*batchPort)(g), model.Tapped{Object: id})
+}
 func (g *permanentsPort) RecordUntapped(id model.ObjectID) {
 	g.batch.Record((*batchPort)(g), model.Untapped{Object: id, Step: g.turn.Step(), Active: g.turn.Active()})
 }

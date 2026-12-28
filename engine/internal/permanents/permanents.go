@@ -60,6 +60,7 @@ type tapping interface {
 	LayersChanged()
 	SetTapped(id model.ObjectID, tapped bool)
 	Tapped(id model.ObjectID) bool
+	RecordTapped(id model.ObjectID)
 	RecordUntapped(id model.ObjectID)
 }
 
@@ -142,10 +143,14 @@ func (*Permanents) SetTapped(g tapping, id model.ObjectID, tapped bool) {
 	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
 	defer g.LayersChanged()
-	untaps := !tapped && g.Tapped(id)
+	changes := tapped != g.Tapped(id)
 	g.SetTapped(id, tapped)
-	if untaps {
-		g.RecordUntapped(id) // 603.2e
+	switch {
+	case !changes: // 603.2e
+	case tapped:
+		g.RecordTapped(id)
+	default:
+		g.RecordUntapped(id)
 	}
 }
 

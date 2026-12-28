@@ -94,11 +94,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"combat.Block":                       "Blocker Attacker",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
-	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation",
+	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
-	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation",
+	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"triggering.Abilities":               "pending delayed triggerings lookBack",
+	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",
 	"triggering.permanentBefore":         "id controller -abilities",
 	"continuous.Effects":                 "effects unstarted designations effectsMade",
@@ -123,6 +123,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.LeftZone":                   "Object Became From To",
 	"model.EnteredZone":                "Object Was From To",
 	"model.Transformed":                "Object",
+	"model.Tapped":                     "Object",
 	"model.Untapped":                   "Object Step Active",
 	"model.DamageDealt":                "Source Amount To Combat",
 	"model.CombatDamage":               "DamageDealt Controller",
@@ -222,7 +223,7 @@ var writtenWhen = map[string]func(of reflect.Value) bool{ //nolint:gochecknoglob
 // variants lists, for each interface the fingerprint writes, the types that implement it, each written as a value of its own.
 var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a read-only table of the test
 	reflect.TypeFor[model.Event](): {
-		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](), reflect.TypeFor[model.Untapped](),
+		reflect.TypeFor[model.StepBegan](), reflect.TypeFor[model.LeftZone](), reflect.TypeFor[model.EnteredZone](), reflect.TypeFor[model.Transformed](), reflect.TypeFor[model.Untapped](), reflect.TypeFor[model.Tapped](),
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.Discarded](), reflect.TypeFor[model.Drawn](), reflect.TypeFor[model.GainedLife](),
