@@ -274,6 +274,42 @@ func TestRule613_8a_AnEffectThatStartedInAnEarlierLayerStillDependsOnWhatItsValu
 	wantKeyword(t, g, anvil, model.KeywordReach, true, "Anvil")
 }
 
+// TestRule613_8a_AModificationThatReadsWaitsForOneThatChangesWhatItReads checks 613.4c and 613.8a: "Test Pawn gets +X/+X, where X is Test Rook's power" is older
+// than Glorious Anthem, which modifies Rook's power in the same layer, so it applies after it: Rook is 6/6 and Pawn 8/8, where timestamp order alone would have Pawn 7/7.
+// No printed card has an effect that gives +X/+X of another's power, so the effect is of the test's own.
+func TestRule613_8a_AModificationThatReadsWaitsForOneThatChangesWhatItReads(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	pawn := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Pawn", 1))
+	rook := engine.PutCardOntoBattlefield(g, 0, fixtureCreature("Test Rook", 5))
+	engine.PutCardOntoBattlefield(g, 0, addsPowerOfThat("Test Pawn Effect", "Test Pawn", "Test Rook"))
+	engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
+	wantPower(t, g, rook, 6, 6, "Rook")
+	wantPower(t, g, pawn, 8, 8, "Pawn")
+}
+
+// addsPowerOfThat is an enchantment of the test's own with a static ability: the creature named target gets +X/+X, where X is the power of the one named read.
+func addsPowerOfThat(name, target, read string) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: name, Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == target }}},
+				Mods: []model.Mod{model.ModifyPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
+					var x int
+					for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}) {
+						if o := v.Object(id); o.Name == read {
+							x = o.Power
+						}
+					}
+					return model.PT{Power: x, Toughness: x}
+				})}},
+			}},
+		},
+	})
+}
+
 // putSwamps puts n Swamps onto the battlefield under the player's control.
 func putSwamps(g *engine.Game, p model.PlayerID, n int) {
 	for range n {

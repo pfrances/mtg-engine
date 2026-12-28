@@ -440,8 +440,12 @@ func (w *writer) mod(m cardtext.Mod) {
 		w.flag(m.Defining)
 	case cardtext.ModifyPT:
 		w.text("modifyPT")
-		w.num(m.PT.Power)
-		w.num(m.PT.Toughness)
+		if m.Reads {
+			w.text("reads")
+		}
+		pt, _ := m.PT.Fixed()
+		w.num(pt.Power)
+		w.num(pt.Toughness)
 	}
 }
 
@@ -851,8 +855,12 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.num(pt.Toughness)
 		case model.ModifyPT:
 			w.text("modifyPT")
-			w.num(m.PT.Power)
-			w.num(m.PT.Toughness)
+			pt, fixed := m.PT.Fixed()
+			if !fixed {
+				w.text("reads")
+			}
+			w.num(pt.Power)
+			w.num(pt.Toughness)
 		case model.GrantAbility:
 			w.text("grantAbility")
 		}

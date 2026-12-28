@@ -58,7 +58,7 @@ func protectionCards() []*model.OracleCard {
 			Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 				Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
 					model.GrantAbility{Ability: model.ProtectionFrom(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})},
 				},
 			}}},

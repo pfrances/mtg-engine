@@ -97,6 +97,7 @@ type SetPT struct{ PT Value[PT] }
 func (SetPT) isMod() {}
 
 // ModifyPT is "gets +N/+M" (613.4c): it adds to the object's power and toughness, whatever they are then.
-type ModifyPT struct{ PT PT }
+// A [Dynamic] value is "gets +1/+1 for each ...", which only a static ability's reads.
+type ModifyPT struct{ PT Value[PT] }
 
 func (ModifyPT) isMod() {}

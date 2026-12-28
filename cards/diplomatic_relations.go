@@ -11,7 +11,7 @@ func diplomaticRelations() *model.OracleCard {
 						return
 					}
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(mine), Mods: []model.Mod{
-						model.ModifyPT{PT: model.PT{Power: 1}}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordVigilance)},
+						model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordVigilance)},
 					}})
 					ctx.Damage(mine[0], ctx.Object(mine[0]).Power, model.RecipientObjects(theirs...)...)
 				})},

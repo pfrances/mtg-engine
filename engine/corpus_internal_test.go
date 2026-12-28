@@ -452,7 +452,7 @@ func layeredStates(t *testing.T) []state {
 	Create(bestowed, host, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{host}, Mods: []model.Mod{
 		model.GrantAbility{Ability: model.Static{Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 		}}},
 	}})
 
@@ -835,7 +835,7 @@ func mustPassToEndStep(g *Game) {
 
 // pump has the object get +1/+1 for the duration, by an effect of player you's.
 func pump(g *Game, id model.ObjectID, you model.PlayerID, until model.Duration) {
-	Create(g, id, you, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	Create(g, id, you, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 }
 
 // cloningStates chooses as [DefaultChooser] does, once it has added the game, as it is then, to the states.

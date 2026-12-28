@@ -143,7 +143,7 @@ func TestCreateRefusesModificationsWithoutObjects(t *testing.T) {
 			t.Error("Create with modifications and no objects didn't panic, want a panic")
 		}
 	}()
-	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	engine.Create(g, angel, 1, model.UntilEndOfTurn, model.Continuous{Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 }
 
 // TestRule613_1f_ThaliaTurnedToAFrogStopsTaxingNoncreatureSpells checks 613.1f, 604.2: no permanent has a static ability that applies in a layer, yet Turn to Frog's loss of

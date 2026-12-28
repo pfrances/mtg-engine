@@ -838,7 +838,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	layered := func(c model.Continuous) *model.OracleCard {
 		return artifact(model.CopiableValues{Abilities: []model.Ability{model.Static{Effect: c}}})
 	}
-	anthem := []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}
+	anthem := []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -1033,7 +1033,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_static_ability_that_changes_types", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_sets_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_modifies_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{
-			model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}},
+			model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
 		}}}))},
 		{name: "grant_of_a_static_ability_that_grants", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GrantAbility{Ability: activated}}}})), wantErr: true},
 		{name: "static_ability_of_a_spell_for_itself", card: artifact(model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), func(model.View) bool { return true }))},

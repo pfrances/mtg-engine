@@ -13,7 +13,7 @@ func sharedAnimosity() *model.OracleCard {
 						sharing++
 					}
 				}
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{a.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: sharing}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{a.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: sharing})}}})
 			})).Paragraph(1),
 		},
 	}))

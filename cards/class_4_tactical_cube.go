@@ -10,7 +10,7 @@ func class4TacticalCube() *model.OracleCard {
 		}, model.Stations(model.StationSymbol{N: 7, Keywords: keywords(model.KeywordFlying), PT: ptBox("Class-4 Tactical Cube"), Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: artifactCreatureYouControl()},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 			}},
 		}})...),
 	}))

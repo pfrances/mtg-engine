@@ -15,7 +15,7 @@ func korCauseOfVengeance() *model.OracleCard {
 					ctx.Draw(1, ctx.You())
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.Matching{Filter: klingonOrWarrior(youControl(model.ObjectFilter{}))},
-						Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}},
+						Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 					})
 				}
 			})).Paragraph(1),

@@ -13,7 +13,7 @@ func orcishOriflamme() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{
 		Name: "Orcish Oriflamme", ManaCost: model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}}, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Oracle:    "Attacking creatures you control get +1/+0.",
-		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: yours}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}}}}},
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: yours}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}}}}},
 	})
 }
 

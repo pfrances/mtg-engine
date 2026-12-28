@@ -105,7 +105,7 @@ func TestRule113_2c_EachStaticAbilityAnEffectGrantsApplies(t *testing.T) {
 	t.Parallel()
 
 	gets := func(pt model.PT) model.Mod {
-		return model.GrantAbility{Ability: model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.ModifyPT{PT: pt}}}}}
+		return model.GrantAbility{Ability: model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(pt)}}}}}
 	}
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

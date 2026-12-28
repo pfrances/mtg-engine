@@ -177,7 +177,7 @@ func TestRule707_4_TheCopiedStaticAbilityApplies(t *testing.T) {
 	selfPumped := model.Permanent(model.CopiableValues{
 		Name: "Self Pumped", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
 		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}},
-			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 3, Toughness: 3}}}}}},
+			Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})}}}}},
 	})
 	for _, tt := range []struct {
 		name          string

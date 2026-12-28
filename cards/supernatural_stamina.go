@@ -12,7 +12,7 @@ func supernaturalStamina() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 2}}, model.GrantAbility{Ability: returns},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2})}, model.GrantAbility{Ability: returns},
 				}})
 			})},
 		},

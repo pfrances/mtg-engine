@@ -6,7 +6,7 @@ func summonChocoMog() *model.OracleCard {
 	stampede := model.Do(func(ctx model.Ctx) {
 		ctx.Create(model.UntilEndOfTurn, model.Continuous{
 			Objects: model.Matching{Filter: another(creatureYouControl())},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
 		})
 	})
 	return model.Permanent(face("Summon: Choco/Mog", model.CopiableValues{

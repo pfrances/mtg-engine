@@ -8,7 +8,7 @@ func korokLiberatedRage() *model.OracleCard {
 			model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) {
 				x := opponentsAttacked(ctx)
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
-					Objects: model.TheseObjects(ctx.Permanents(creatureYouControl())), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: x, Toughness: x}}},
+					Objects: model.TheseObjects(ctx.Permanents(creatureYouControl())), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: x, Toughness: x})}},
 				})
 			})).Paragraph(1),
 		},

@@ -165,7 +165,7 @@ func drownInIchor() *model.OracleCard {
 	return model.Sorcery(face("Drown in Ichor", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -4, Toughness: -4}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -4, Toughness: -4})}}})
 				ctx.Proliferate()
 			})},
 		},
@@ -178,7 +178,7 @@ func toxicDeluge() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				x := ctx.X()
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: creature()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: creature()}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -x, Toughness: -x})}}})
 			})},
 		},
 	}))
@@ -191,7 +191,7 @@ func phyresisOutbreak() *model.OracleCard {
 				ctx.GetCounters(model.CounterKindPoison, 1, ctx.Opponents()...)
 				for _, p := range ctx.Opponents() {
 					n := ctx.PoisonCounters(p)
-					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ctx.Permanents(controlledBy(p, creature()))), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -n, Toughness: -n}}}})
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ctx.Permanents(controlledBy(p, creature()))), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -n, Toughness: -n})}}})
 				}
 			})},
 		},

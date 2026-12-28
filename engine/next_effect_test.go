@@ -19,7 +19,7 @@ func TestCreateRefusesAnEffectForTheNextOccurrenceOfNothingTheEngineUsesUp(t *te
 		c    func(target model.ObjectID) model.Continuous
 	}{
 		{"modifications", func(target model.ObjectID) model.Continuous {
-			return model.Continuous{Objects: model.TheseObjects{target}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}
+			return model.Continuous{Objects: model.TheseObjects{target}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}
 		}},
 		{"no rules", func(model.ObjectID) model.Continuous { return model.Continuous{} }},
 		{"a replacement effect beside a cost effect", func(model.ObjectID) model.Continuous {

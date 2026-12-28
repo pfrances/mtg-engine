@@ -335,7 +335,7 @@ func TestOnlyTheRulesAboutCastingThatCantBeAppliedAreLeftOut(t *testing.T) {
 				instant("Pump And Allow", model.Do(func(ctx model.Ctx) {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.Matching{Filter: creatures},
-						Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+						Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 						Rules: []model.ScopedRulesMod{
 							{Mod: model.CastPermission{From: model.ZoneGraveyard}},
 							{Mod: model.CastProhibition{Spells: model.AnySpell, Text: "You can't cast spells."}},

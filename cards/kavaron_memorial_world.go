@@ -15,7 +15,7 @@ func kavaronMemorialWorld() *model.OracleCard {
 					ctx.CreateTokens(robotToken(), 1)
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{
 						Objects: model.Matching{Filter: creatureYouControl()},
-						Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}, model.AddKeywords{Keywords: keywords(model.KeywordHaste)}},
+						Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}, model.AddKeywords{Keywords: keywords(model.KeywordHaste)}},
 					})
 				}),
 			}}},

@@ -196,7 +196,7 @@ func cumberStone() *model.OracleCard {
 		Name: "Cumber Stone", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3}, Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: -1}}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -1})}},
 		}}},
 	})
 }

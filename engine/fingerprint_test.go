@@ -61,10 +61,10 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 		{
 			name: "modification_of_an_effect",
 			a: func(_ *testing.T, b *board) {
-				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: creature(b.bears), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: creature(b.bears), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 			},
 			b: func(_ *testing.T, b *board) {
-				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: creature(b.bears), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}}})
+				engine.Create(b.g, b.bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: creature(b.bears), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}}})
 			},
 		},
 		{

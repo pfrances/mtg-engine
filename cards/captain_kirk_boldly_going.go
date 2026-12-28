@@ -11,7 +11,7 @@ func captainKirkBoldlyGoing() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: spacecraftCreatures},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 3, Toughness: 3}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})}},
 			}},
 			model.Whenever(model.Enters(model.This()), seek).Paragraph(3),
 			model.Whenever(model.Attacks(model.This()), seek).Paragraph(3),

@@ -20,7 +20,7 @@ func docentOfPerfection() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Wizard"), Controller: model.You()}},
-				Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+				Mods:    []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}, model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 1})}},
 			}},
 			model.Whenever(castSpell, model.Do(createWizard)).Paragraph(3),
 		},

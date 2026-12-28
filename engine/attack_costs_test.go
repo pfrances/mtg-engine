@@ -284,7 +284,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 	watching := model.Permanent(model.CopiableValues{
 		Name: "Always Watching", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1}, Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: nontoken}, Mods: []model.Mod{
-			model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordVigilance)},
+			model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}, model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordVigilance)},
 		}}}},
 	})
 	hellrider := model.Permanent(model.CopiableValues{

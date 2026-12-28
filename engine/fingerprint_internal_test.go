@@ -159,7 +159,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.SetPT":                   "PT Reads Defining",
 	"model.Value[mtg-engine/model.PT]": "fixed -of",
 	"model.PT":                         "Power Toughness",
-	"cardtext.ModifyPT":                "PT",
+	"cardtext.ModifyPT":                "PT Reads",
 	"model.Matching":                   "Zones Filter",
 	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
 	"model.AlternativeCost":            "kind -of becomes replaces",
@@ -454,6 +454,21 @@ func TestFingerprintChangesWithEveryField(t *testing.T) {
 	}
 }
 
+// TestFingerprintTellsAModificationThatReadsFromAFixedOne checks that two modifications of power and toughness that differ in reading the game are told apart, though the code is left out.
+func TestFingerprintTellsAModificationThatReadsFromAFixedOne(t *testing.T) {
+	t.Parallel()
+
+	written := func(pt model.Value[model.PT]) string {
+		w := writer{}
+		w.modelMods([]model.Mod{model.ModifyPT{PT: pt}})
+		return string(w.b)
+	}
+	reads := model.Dynamic(func(model.View, model.Object) model.PT { return model.PT{} })
+	if fixed := written(model.Fixed(model.PT{})); written(reads) == fixed {
+		t.Errorf("modification that reads the game written = %q, want it unlike the fixed one", fixed)
+	}
+}
+
 // mustFingerprintedGame returns a two-player game of its own catalog, which the test may change, in which player 0 controls a Grizzly Bears and a Hill Giant token
 // that got +1/+1 until end of turn, and player 1's Grizzly Bears died. Its caches and fast paths are checked at each read, and what the checks tell fails the test.
 func mustFingerprintedGame(t *testing.T) *Game {
@@ -477,7 +492,7 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	PutTokenOntoBattlefield(g, 0, "Hill Giant")
-	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 	PutIntoGraveyard(g, PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	return g
 }

@@ -8,7 +8,7 @@ func myrGalvanizer() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: another(youControl(myr))},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 			}},
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: cost(1), Tap: true},
