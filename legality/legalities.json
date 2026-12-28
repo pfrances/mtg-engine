@@ -49,6 +49,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Alexander, Ship's Fool": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Amanda Grayson, Logic's Link": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -969,6 +979,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Conquest Mission": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Consider": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1490,6 +1510,16 @@
 		"vintage": "legal"
 	},
 	"Emergency Regeneration": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ensign Harry Kim, Operations": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -2610,6 +2640,16 @@
 		"vintage": "legal"
 	},
 	"Kellogg, Dangerous Mind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kes, Evolving Telepath": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3759,6 +3799,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Right of Vengeance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Risa": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4859,6 +4909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Immortal Sun": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Ninth Doctor": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5263,6 +5323,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Unwinding Clock": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",

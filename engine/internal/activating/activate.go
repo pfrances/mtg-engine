@@ -220,7 +220,7 @@ func mayActivate(g interface {
 		return rules.ErrNoSuchPermanent
 	case !TimingAllows(g, p, id, a):
 		return ErrCantActivateNow // 602.5d, 606.3
-	case !activations.Allows(g, id):
+	case !activations.Allows(g, id, a.Loyalty):
 		return rules.ErrCantActivate // 602.5, 101.2: the timing allows it and a rule prohibits it
 	}
 	return nil

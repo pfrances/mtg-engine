@@ -75,6 +75,7 @@ type untapping interface {
 	untapKeeping
 	controlReading
 	tapping
+	untappingOthers
 	DoesntUntapRules() []rules.Rule[model.DoesntUntap]
 	UseUpFor(effect cardtext.EffectID, kept []model.ObjectID) // the effect of a resolution has done its work for those it kept from untapping
 }
@@ -232,7 +233,7 @@ func (*Permanents) chooseToSacrifice(g sacrificeChoosing, p model.PlayerID, cand
 	return chosen
 }
 
-// Untap untaps the permanents player p controls, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
+// Untap untaps the permanents player p controls, and those others' rules have it untap, as their untap step has them (502.3): the game determines which will untap, then untaps them all simultaneously.
 // The decision reads the board before any of them untaps, each of which starts a generation, so that one untapping changes none of the others'.
 // The step then uses up the effects of resolutions that kept one of them from untapping.
 func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
@@ -241,7 +242,7 @@ func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
 	var used []effectUse // the effects of resolutions that kept one of p's permanents from untapping, each once, with those permanents
 	for _, id := range pm.ControlledBy(g, p) {
 		untaps := true
-		for r := range pm.keepingTapped(g, keeping, id, p) {
+		for r := range pm.keepingTapped(g, keeping, id) {
 			untaps = false
 			if r.Ref.Origin == rules.OriginEffect {
 				used = usedOn(used, r.Ref.Effect, id)
@@ -251,6 +252,7 @@ func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
 			untapped = append(untapped, id)
 		}
 	}
+	untapped = pm.alsoUntapping(g, untapped, p)
 	g.BeginSimultaneous() // they untap at once, and the step uses what kept the others tapped
 	defer g.EndSimultaneous()
 	for _, id := range untapped {
@@ -282,16 +284,13 @@ func usedOn(used []effectUse, e cardtext.EffectID, id model.ObjectID) []effectUs
 	return used
 }
 
-// keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of player step (502.3): every one whose scope covers it, in their order,
-// whether or not it is tapped, and none in a step that isn't its controller's. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// keepingTapped returns the rules in force that keep the permanent from untapping during its controller's untap step (502.3): every one whose scope covers it, in their order,
+// whether or not it is tapped. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
 // The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
 // It allocates nothing only while it and its closure are inlined into [Permanents.Untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game.
-// TODO(#194): Seedborn Muse's untapping in other players' untap steps, which is what step is for, and Winter Orb's choice among the permanents that untap (502.3).
-func (*Permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id model.ObjectID, step model.PlayerID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
+// TODO(#194): Winter Orb's choice among the permanents that untap (502.3).
+func (*Permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id model.ObjectID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
 	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
-		if step != g.Controller(id) {
-			return
-		}
 		obj := g.Lazy(id)
 		for i := range keeping {
 			if r := &keeping[i]; obj.CoveredBy(r.View, r.Scope) && !yield(r) {

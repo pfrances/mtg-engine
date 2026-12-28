@@ -286,4 +286,11 @@ type Ctx interface {
 	// CreateDelayedTrigger creates the delayed triggered ability (603.7a), which triggers once, the next time its trigger condition is met after this resolution (603.7b).
 	// Its source is the spell, or the source of the ability, that creates it, and its controller the player who controlled it as it resolved (603.7d-e).
 	CreateDelayedTrigger(a TriggeredAbility)
+
+	// CreateDelayedTriggerThisTurn creates the delayed triggered ability with the stated duration "this turn" (603.7b): it triggers each time its trigger condition is met
+	// after this resolution, until the cleanup step ends it (514.2).
+	CreateDelayedTriggerThisTurn(a TriggeredAbility)
+
+	// RandomOpponent returns one of your opponents still in the game, chosen at random with the game's random source; false if there is none.
+	RandomOpponent() (PlayerID, bool)
 }

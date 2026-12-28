@@ -3,6 +3,7 @@ Academy Ruins
 Act of Treason
 Adept Watershaper
 Aggravated Assault
+Alexander, Ship's Fool
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ambulatory Reactor
@@ -95,6 +96,7 @@ Commander William Riker
 Commander's Sphere
 Conclave Mentor
 Confiscate
+Conquest Mission
 Consider
 Contagion Engine
 Contaminant Grafter
@@ -148,6 +150,7 @@ Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
 Emergency Regeneration
+Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
 Evolution Sage
@@ -260,6 +263,7 @@ Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
+Kes, Evolving Telepath
 Kess, Dissident Mage
 Khenra Eternal
 Khorvath Brightflame
@@ -374,6 +378,7 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Right of Vengeance
 Risa
 Rite of Ascension
 Rite of Oblivion
@@ -484,6 +489,7 @@ The Best of Both Worlds
 The Borg Queen
 The Eldest Reborn
 The Guardian of Forever
+The Immortal Sun
 The Ninth Doctor
 The Promise of Kahless
 The Sword of Kahless
@@ -525,6 +531,7 @@ U.S.S. Stargazer, Here and There
 Umbral Expanse
 Underground River
 Unification
+Unwinding Clock
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk

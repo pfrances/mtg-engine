@@ -811,11 +811,26 @@ func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
 	r.g.triggers.TriggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
 }
 
+func (r *resolution) RandomOpponent() (model.PlayerID, bool) {
+	opponents := r.Opponents() // none once the resolution is over
+	if len(opponents) == 0 {
+		return 0, false
+	}
+	return opponents[r.g.rng.IntN(len(opponents))], true
+}
+
 func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 	if r.over {
 		return
 	}
 	r.g.triggers.CreateDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
+}
+
+func (r *resolution) CreateDelayedTriggerThisTurn(a model.TriggeredAbility) {
+	if r.over {
+		return
+	}
+	r.g.triggers.CreateDelayedThisTurn((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.IsAbility(id) }

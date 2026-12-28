@@ -25,6 +25,9 @@ func (g *permanentsPort) APNAP(active model.PlayerID, among []model.PlayerID) []
 func (g *permanentsPort) DoesntUntapRules() []rules.Rule[model.DoesntUntap] {
 	return rules.InForce[model.DoesntUntap]((*rulesPort)(g))
 }
+func (g *permanentsPort) UntapsInOtherUntapStepsRules() []rules.Rule[model.UntapsInOtherUntapSteps] {
+	return rules.InForce[model.UntapsInOtherUntapSteps]((*rulesPort)(g))
+}
 func (g *permanentsPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }

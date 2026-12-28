@@ -11,10 +11,12 @@ type Activation struct {
 type ActivationFilter func(v View, a Activation) bool
 
 // ActivationProhibition is "[players] can't activate abilities of [the objects of the Scope]", or "Activated abilities of [the Scope] can't be activated" (602.5),
-// mana abilities too (605.3). Activations says who can't and when: Grand Abolisher's "During your turn, your opponents". Text is the rule as the card words it.
+// mana abilities too (605.3) unless LoyaltyAbilities. Activations says who can't and when: Grand Abolisher's "During your turn, your opponents". Text is the rule as the card words it.
 type ActivationProhibition struct {
 	Activations ActivationFilter
-	Text        string
+	// LoyaltyAbilities has it cover loyalty abilities alone (606.2), as The Immortal Sun's does.
+	LoyaltyAbilities bool
+	Text             string
 }
 
 func (ActivationProhibition) isRulesMod() {} // 602.5, 605.3, 613.11
@@ -24,6 +26,11 @@ func (ActivationProhibition) isRulesMod() {} // 602.5, 605.3, 613.11
 type DoesntUntap struct{}
 
 func (DoesntUntap) isRulesMod() {}
+
+// UntapsInOtherUntapSteps is "Untap [the permanents of the Scope] during each other player's untap step" (502.3), "other" than the controller of the rule's source.
+type UntapsInOtherUntapSteps struct{}
+
+func (UntapsInOtherUntapSteps) isRulesMod() {}
 
 // ActivationCostEffect is "Activated abilities of [the Scope] cost {N} more (or less) to activate" (602.2b, 601.2f). It changes no mana ability's cost, which no card
 // of the catalog can tell: Suppression Field's excludes them, and Training Grounds' reduces no cost below the one mana that is all a mana ability asks.

@@ -109,6 +109,7 @@ type cleanupActs interface {
 	BeginSimultaneous()
 	RemoveDamage()                           // 514.2
 	Cleanup(active model.PlayerID, turn int) // 514.2
+	EndThisTurnAbilities()                   // 514.2
 	EndSimultaneous()
 }
 
@@ -390,6 +391,7 @@ func (t *Turn) turnBasedActions(g interface {
 		g.BeginSimultaneous()
 		g.RemoveDamage()
 		g.Cleanup(t.active, t.number)
+		g.EndThisTurnAbilities()
 		g.EndSimultaneous()
 	case model.StepUpkeep, model.StepBeginningOfCombat, model.StepEndOfCombat, model.StepPostcombatMain, model.StepEnd:
 		// none the engine performs

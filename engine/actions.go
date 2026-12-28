@@ -66,9 +66,9 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	effects := rules.EffectsInForce((*rulesPort)(g)) // the one walk of the rules in force the call makes
 	port := (*activatingPort)(g)
 	activations := activating.RulesFor(port, effects, p)
-	allows := func(id model.ObjectID) bool { return activations.Allows(port, id) }
-	affords := paying.AffordingWith((*payingPort)(g), p, allows) // each offer counts on the same mana to be paid (601.2g)
-	listing := g.casting.List((*castingPort)(g), p, effects)     // the lands each card may be played as and the spells it may be cast as share what they read of it
+	allows := func(id model.ObjectID) bool { return activations.Allows(port, id, false) } // mana abilities
+	affords := paying.AffordingWith((*payingPort)(g), p, allows)                          // each offer counts on the same mana to be paid (601.2g)
+	listing := g.casting.List((*castingPort)(g), p, effects)                              // the lands each card may be played as and the spells it may be cast as share what they read of it
 	if g.turn.CanActAtSorcerySpeed((*turnPort)(g), p) && activating.HasLandPlayLeft(port, effects, p) {
 		g.casting.Lands((*castingPort)(g), listing, func(id model.ObjectID, face model.Form) {
 			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
@@ -83,7 +83,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 		for i, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
-			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !activating.TimingAllows(port, p, id, a) || !activations.Allows(port, id) {
+			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !activating.TimingAllows(port, p, id, a) || !activations.Allows(port, id, a.Loyalty) {
 				continue
 			}
 			cost := activations.Cost(port, id, a, 0)

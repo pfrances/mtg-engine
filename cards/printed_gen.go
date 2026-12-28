@@ -13,6 +13,7 @@ func generatedNames() []string {
 		"Act of Treason",
 		"Adept Watershaper",
 		"Aggravated Assault",
+		"Alexander, Ship's Fool",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ambulatory Reactor",
@@ -105,6 +106,7 @@ func generatedNames() []string {
 		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
+		"Conquest Mission",
 		"Consider",
 		"Contagion Engine",
 		"Contaminant Grafter",
@@ -158,6 +160,7 @@ func generatedNames() []string {
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
 		"Emergency Regeneration",
+		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
 		"Evolution Sage",
@@ -270,6 +273,7 @@ func generatedNames() []string {
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
+		"Kes, Evolving Telepath",
 		"Kess, Dissident Mage",
 		"Khenra Eternal",
 		"Khorvath Brightflame",
@@ -384,6 +388,7 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rest in Peace",
 		"Return to Dust",
+		"Right of Vengeance",
 		"Risa",
 		"Rite of Ascension",
 		"Rite of Oblivion",
@@ -494,6 +499,7 @@ func generatedNames() []string {
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Guardian of Forever",
+		"The Immortal Sun",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
 		"The Sword of Kahless",
@@ -535,6 +541,7 @@ func generatedNames() []string {
 		"Umbral Expanse",
 		"Underground River",
 		"Unification",
+		"Unwinding Clock",
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
 		"Vampire Nighthawk",
@@ -605,6 +612,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
+	case "Alexander, Ship's Fool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Alexander, Ship's Fool",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Human"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Vigilance, haste\n{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way."}, true
 	case "Amanda Grayson, Logic's Link":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Amanda Grayson, Logic's Link",
@@ -1325,6 +1342,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant permanent\nYou control enchanted permanent."}, true
+	case "Conquest Mission":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Conquest Mission",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a nontoken artifact you control enters, put a quest counter on this enchantment. Create a 1/1 colorless Borg artifact creature token. If this enchantment has six or more quest counters on it, create two of those tokens instead."}, true
 	case "Consider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Consider",
@@ -1708,6 +1731,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Artifacts you control gain hexproof and indestructible until end of turn."}, true
+	case "Ensign Harry Kim, Operations":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ensign Harry Kim, Operations",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      1,
+			Toughness:  2,
+		}, Oracle: "Whenever another creature you control enters, if it has greater power than Ensign Kim, put a +1/+1 counter on Ensign Kim.\n{2}, Remove two +1/+1 counters from among creatures you control: Draw a card."}, true
 	case "Eon Hub":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Eon Hub",
@@ -2555,6 +2588,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "First strike, haste\nWhenever Kellogg attacks, create a Treasure token.\nSacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery."}, true
+	case "Kes, Evolving Telepath":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kes, Evolving Telepath",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Ocampa", "Advisor"),
+			Power:      2,
+			Toughness:  6,
+		}, Oracle: "At the beginning of your end step, put a time counter on Kes, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time counters on her, sacrifice her."}, true
 	case "Kess, Dissident Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kess, Dissident Mage",
@@ -3459,6 +3502,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment."}, true
+	case "Right of Vengeance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Right of Vengeance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste."}, true
 	case "Risa":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Risa",
@@ -4266,6 +4315,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Construct"),
 			Toughness:  6,
 		}, Oracle: "Defender\n{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
+	case "The Immortal Sun":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Immortal Sun",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Players can't activate planeswalkers' loyalty abilities.\nAt the beginning of your draw step, draw an additional card.\nSpells you cast cost {1} less to cast.\nCreatures you control get +1/+1."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -4574,6 +4630,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — The owner of up to one target creature draws two cards, then shuffles that creature into their library.\nII — You may put a Spacecraft card from your hand or graveyard onto the battlefield.\nIII — You and target opponent each draw two cards."}, true
+	case "Unwinding Clock":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Unwinding Clock",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Untap all artifacts you control during each other player's untap step."}, true
 	case "Valentin, Dean of the Vein":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Valentin, Dean of the Vein",
@@ -4846,6 +4908,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Aggravated Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Alexander, Ship's Fool":
+		return printed{
+			Name: "Alexander, Ship's Fool", Layout: "normal",
+			Faces:         []string{"Alexander, Ship's Fool"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Vigilance", "Haste"},
 		}, true
 	case "Amanda Grayson, Logic's Link":
 		return printed{
@@ -5510,6 +5580,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Conquest Mission":
+		return printed{
+			Name: "Conquest Mission", Layout: "normal",
+			Faces:         []string{"Conquest Mission"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Consider":
 		return printed{
 			Name: "Consider", Layout: "normal",
@@ -5889,6 +5966,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Emergency Regeneration", Layout: "normal",
 			Faces:         []string{"Emergency Regeneration"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Ensign Harry Kim, Operations":
+		return printed{
+			Name: "Ensign Harry Kim, Operations", Layout: "normal",
+			Faces:         []string{"Ensign Harry Kim, Operations"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
@@ -6694,6 +6778,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"First strike", "Treasure", "Haste"},
+		}, true
+	case "Kes, Evolving Telepath":
+		return printed{
+			Name: "Kes, Evolving Telepath", Layout: "normal",
+			Faces:         []string{"Kes, Evolving Telepath"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Kess, Dissident Mage":
 		return printed{
@@ -7524,6 +7615,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Right of Vengeance":
+		return printed{
+			Name: "Right of Vengeance", Layout: "normal",
+			Faces:         []string{"Right of Vengeance"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Risa":
 		return printed{
 			Name: "Risa", Layout: "normal",
@@ -8310,6 +8408,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 3,
 			Keywords:  []string{"Defender"},
 		}, true
+	case "The Immortal Sun":
+		return printed{
+			Name: "The Immortal Sun", Layout: "normal",
+			Faces:     []string{"The Immortal Sun"},
+			ManaValue: 6,
+		}, true
 	case "The Ninth Doctor":
 		return printed{
 			Name: "The Ninth Doctor", Layout: "normal",
@@ -8614,6 +8718,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Unification"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Unwinding Clock":
+		return printed{
+			Name: "Unwinding Clock", Layout: "normal",
+			Faces:     []string{"Unwinding Clock"},
+			ManaValue: 4,
 		}, true
 	case "Valentin, Dean of the Vein":
 		return printed{

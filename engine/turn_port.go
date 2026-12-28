@@ -59,6 +59,7 @@ func (g *turnPort) TurnBegins(p model.PlayerID) {
 func (g *turnPort) Cleanup(active model.PlayerID, turn int) {
 	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(active, turn))
 }
+func (g *turnPort) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }
 
 func (g *turnPort) PhaseInAfterLeft(left, next model.PlayerID) {
 	g.objects.PhaseInAfterLeft(left, next)

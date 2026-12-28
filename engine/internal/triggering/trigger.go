@@ -183,7 +183,7 @@ func leftLooksBack(e model.LeftZone) bool {
 	}
 }
 
-// delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, with what it was as it was created:
+// delayedTriggeredAbility is a delayed triggered ability (603.7) that was created and hasn't triggered yet, or lasts this turn, with what it was as it was created:
 // its source and its controller, the player who controlled what created it as it resolved (603.7d-e). It is not an ability of any object.
 type delayedTriggeredAbility struct {
 	source     model.ObjectID
@@ -193,6 +193,8 @@ type delayedTriggeredAbility struct {
 	turnedOverAtCreation int
 	// place is greater than that of each delayed triggered ability created before it.
 	place int
+	// thisTurn reports whether it has the stated duration "this turn", so that triggering doesn't end it (603.7b).
+	thisTurn bool
 }
 
 // pending returns what the delayed triggered ability is as it triggers: an ability of no object ([cardtext.NoAbility]), controlled by the player who controlled what created it.
@@ -209,5 +211,8 @@ func (d *delayedTriggeredAbility) fingerprint(w writer) {
 	w.Num(int(d.source))
 	w.Num(int(d.controller))
 	w.Num(d.turnedOverAtCreation)
+	if d.thisTurn {
+		w.Text("thisTurn")
+	}
 	w.TriggeredAbility(&d.ability)
 }

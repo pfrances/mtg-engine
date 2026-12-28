@@ -27,16 +27,20 @@ func mustGameChoosingAt(t *testing.T, chooser engine.Chooser, s engine.Start) *e
 func mustGameOfFormatAt(t *testing.T, format model.Format, chooser engine.Chooser, s engine.Start) *engine.Game {
 	t.Helper()
 
+	return mustGameConfiguredAt(t, engine.Config{Format: format, Chooser: chooser}, s)
+}
+
+// mustGameConfiguredAt is [mustGameAt] for a game configured as given, but for its catalog and checks, which are the helper's.
+func mustGameConfiguredAt(t *testing.T, cfg engine.Config, s engine.Start) *engine.Game {
+	t.Helper()
+
 	catalog, err := engine.NewCatalog(cards.All()...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
-	g, err := engine.NewGameAt(engine.Config{
-		Format:  format,
-		Catalog: catalog,
-		Chooser: chooser,
-		Checks:  engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }},
-	}, s)
+	cfg.Catalog = catalog
+	cfg.Checks = engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: func(err error) { t.Error(err) }}
+	g, err := engine.NewGameAt(cfg, s)
 	if err != nil {
 		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", s, err)
 	}

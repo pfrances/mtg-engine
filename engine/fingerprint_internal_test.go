@@ -96,7 +96,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
-	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place",
+	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",
@@ -190,8 +190,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.SpellCostEffect":            "CostChange -Spells",
 	"model.CostChange":                 "Generic LeastMana",
 	"model.ActivationCostEffect":       "CostChange",
-	"model.ActivationProhibition":      "-Activations Text",
+	"model.ActivationProhibition":      "-Activations LoyaltyAbilities Text",
 	"model.DoesntUntap":                "",
+	"model.UntapsInOtherUntapSteps":    "",
 	"model.TotalCostEffect":            "-Spells Minimum",
 	"model.NoMaximumHandSize":          "Players",
 	"model.SetMaximumHandSize":         "Players N",
@@ -254,7 +255,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
 		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.AttacksOtherPlayerIfAble](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
-		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](),
+		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](),
 	},
 }
 
