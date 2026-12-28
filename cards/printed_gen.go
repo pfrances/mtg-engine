@@ -55,6 +55,7 @@ func generatedNames() []string {
 		"Blood-Sport Champion",
 		"Bloodbraid Elf",
 		"Bloodrock Cyclops",
+		"Bog Wraith",
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
@@ -980,6 +981,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "This creature attacks each combat if able."}, true
+	case "Bog Wraith":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bog Wraith",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wraith"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)"}, true
 	case "Boggart Brute":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Boggart Brute",
@@ -5398,6 +5408,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bloodrock Cyclops"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Bog Wraith":
+		return printed{
+			Name: "Bog Wraith", Layout: "normal",
+			Faces:         []string{"Bog Wraith"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Landwalk", "Swampwalk"},
 		}, true
 	case "Boggart Brute":
 		return printed{

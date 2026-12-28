@@ -18,6 +18,13 @@ func land() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}
 }
 
+// landOfType is a land with the land type, "a Swamp" (305.6).
+func landOfType(subtype string) model.ObjectFilter {
+	f := land()
+	f.Subtypes = model.ListOf(subtype)
+	return f
+}
+
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
 // artifactCreature is "artifact creature": a creature that is an artifact too.

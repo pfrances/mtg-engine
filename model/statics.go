@@ -83,7 +83,11 @@ type ScopedRulesMod struct {
 
 // CantBeBlocked is "[the creatures of the Scope] can't be blocked", "... can't be blocked by [creatures matching By]", or "... can't be blocked except by [creatures not matching By]"
 // (509.1b). A zero By is every creature. By is read as blockers are declared, from the source of the rule, for its "you" (109.5; 611.2c, 611.3a).
-type CantBeBlocked struct{ By ObjectFilter }
+// WhileDefendingPlayerControls, if not nil, is landwalk's condition (702.14c): the restriction applies only as the player whose creature would block controls a permanent that matches it.
+type CantBeBlocked struct {
+	By                           ObjectFilter
+	WhileDefendingPlayerControls *ObjectFilter
+}
 
 func (CantBeBlocked) isRulesMod() {}
 

@@ -304,5 +304,6 @@ func All() []*model.OracleCard {
 		unchartedHaven(),
 		mercifulMandate(),
 		severedLegion(),
+		bogWraith(),
 	}
 }

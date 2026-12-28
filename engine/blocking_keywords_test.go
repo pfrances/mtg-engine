@@ -6,6 +6,7 @@ package engine_test
 // Craw Giant, a 6/4: "Trample. Rampage 2".
 // Khenra Eternal, a 2/2: "Afflict 1".
 // Severed Legion, a 2/2: "Fear".
+// Bog Wraith, a 3/3: "Swampwalk".
 
 import (
 	"errors"
@@ -24,6 +25,7 @@ const (
 	crawGiant       = "Craw Giant"
 	khenraEternal   = "Khenra Eternal"
 	severedLegion   = "Severed Legion"
+	bogWraith       = "Bog Wraith"
 )
 
 func TestRule702_45a_BushidoPumpsTheCreatureOnceAsItBlocksOrBecomesBlocked(t *testing.T) {
@@ -206,6 +208,36 @@ func TestRule702_36b_FearLetsOnlyArtifactAndBlackCreaturesBlock(t *testing.T) {
 
 			if !errors.Is(err, tc.want) {
 				t.Errorf("DeclareBlockers(1, %s) error = %v, want %v", tc.blocker, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestRule702_14c_SwampwalkCantBeBlockedWhileTheDefendingPlayerControlsASwamp(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		defender      []string
+		attackerLands []string // the lands the attacking player controls
+		want          error
+	}{
+		"defending player controls a Swamp":  {defender: []string{"Grizzly Bears", "Swamp"}, want: engine.ErrCantBlock},
+		"defending player controls no Swamp": {defender: []string{"Grizzly Bears", "Forest"}},
+		"only the attacking player does":     {defender: []string{"Grizzly Bears"}, attackerLands: []string{"Swamp"}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g, attackers, blockers := mustAttackedGame(t, []string{bogWraith, "Grizzly Bears"}, tc.defender) // Grizzly Bears gives player 1 a declaration to make (509.1b)
+			for _, land := range tc.attackerLands {
+				engine.PutOntoBattlefield(g, 0, land)
+			}
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
+
+			if !errors.Is(err, tc.want) {
+				t.Errorf("DeclareBlockers(1, Grizzly Bears) error = %v, want %v", err, tc.want)
 			}
 		})
 	}

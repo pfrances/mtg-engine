@@ -184,7 +184,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CastProhibition":            "-Spells -ManaValue Text",
 	"model.AsThoughFlash":              "-Spells",
 	"model.LandPermission":             "From -Lands",
-	"model.CantBeBlocked":              "By",
+	"model.CantBeBlocked":              "By WhileDefendingPlayerControls",
 	"model.CantAttack":                 "",
 	"model.CantAttackYou":              "",
 	"model.CantAttackYouUnlessPaid":    "Mana",

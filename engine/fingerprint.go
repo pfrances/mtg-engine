@@ -733,6 +733,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantBeBlocked:
 		w.text("cantBeBlocked")
 		w.filter(&m.By)
+		w.filter(m.WhileDefendingPlayerControls)
 	case model.CantAttack:
 		w.text("cantAttack")
 	case model.CantAttackYou:

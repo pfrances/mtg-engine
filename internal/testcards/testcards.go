@@ -121,6 +121,7 @@ func All() []*model.OracleCard {
 		bitterTriumph(),
 		creature("Severed Legion", "Zombie", model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 2}}, 2, 2, model.KeywordFear,
 			"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"),
+		bogWraith(),
 	}
 }
 
@@ -161,6 +162,19 @@ func creature(name, subtype string, cost model.ManaCost, power, toughness int, k
 		Oracle:    oracle,
 	}
 	return model.Permanent(c)
+}
+
+func bogWraith() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Bog Wraith",
+		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Wraith"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)",
+		Abilities: []model.Ability{model.Landwalk(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Subtypes: model.ListOf("Swamp")})},
+	})
 }
 
 func darksteelMyr() *model.OracleCard {

@@ -81,6 +81,8 @@ type StaticDef struct {
 	Zones        model.ZoneSet
 	// Protection is the quality of the "protection from [quality]" keyword ability it is (702.16a); nil for another ability.
 	Protection *model.ObjectFilter
+	// Landwalk is the land of the "[type]walk" keyword ability it is (702.14a); nil for another ability.
+	Landwalk *model.ObjectFilter
 	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3): its effect applies first in its layer (613.3), and depends on no other effect but such a one's (613.8a(c)).
 	CharacteristicDefining bool
 }
@@ -94,7 +96,7 @@ func (a *SpellDef) Announcement(*model.Triggering) model.Announcement { return a
 func (a *SpellDef) Effect() *model.Effect { return a.does }
 
 // ParameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality]. Rules read it on the battlefield; no layer applies it.
-// Protection is a [StaticDef] instead, which names its quality ([StaticDef.Protection]).
+// Protection and landwalk are a [StaticDef] instead, which names what they are about ([StaticDef.Protection], [StaticDef.Landwalk]).
 type ParameterizedDef struct{ model.ParameterizedKeyword }
 
 func (*ManaDef) isAbilityDef()          {}
@@ -153,6 +155,9 @@ func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 		if a.Keyword == model.KeywordProtection {
 			return protection(*a.Quality, usual)
 		}
+		if a.Keyword == model.KeywordLandwalk {
+			return landwalk(*a.Quality, usual)
+		}
 		return &ParameterizedDef{a}
 	}
 	return nil
@@ -176,6 +181,9 @@ func KeywordsOf(def AbilityDef) model.KeywordSet {
 		if d.Protection != nil {
 			return model.NewKeywordSet(model.KeywordProtection)
 		}
+		if d.Landwalk != nil {
+			return model.NewKeywordSet(model.KeywordLandwalk)
+		}
 	case *ManaDef, *TriggeredManaDef, *SpellDef:
 	}
 	return 0
@@ -191,6 +199,15 @@ func protection(quality model.ObjectFilter, usual model.ZoneSet) *StaticDef {
 		Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeBlocked{By: quality}}}, // 702.16f
 
 		Replacements: []model.ReplacementEffect{prevent}, // 702.16e
+	}
+}
+
+// landwalk returns "[type]walk" (702.14a) for the land, a static ability of an object whose abilities usually function in the zones: it can't be blocked
+// as long as the defending player controls such a land (702.14c).
+func landwalk(land model.ObjectFilter, usual model.ZoneSet) *StaticDef {
+	return &StaticDef{
+		Zones: usual, Landwalk: &land,
+		Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.CantBeBlocked{WhileDefendingPlayerControls: &land}}},
 	}
 }
 
