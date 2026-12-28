@@ -343,7 +343,7 @@ func checkStaticRule(r ScopedRulesMod) error {
 			return err
 		}
 		return checkPermanentScope(r.Scope)
-	case DoesntUntap:
+	case DoesntUntap, UntapsInOtherUntapSteps:
 		return checkPermanentScope(r.Scope)
 	case CantHaveCountersPut:
 		if m.Kind == 0 {

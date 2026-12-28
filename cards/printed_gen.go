@@ -539,6 +539,7 @@ func generatedNames() []string {
 		"Umbral Expanse",
 		"Underground River",
 		"Unification",
+		"Unwinding Clock",
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
 		"Vampire Nighthawk",
@@ -4611,6 +4612,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — The owner of up to one target creature draws two cards, then shuffles that creature into their library.\nII — You may put a Spacecraft card from your hand or graveyard onto the battlefield.\nIII — You and target opponent each draw two cards."}, true
+	case "Unwinding Clock":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Unwinding Clock",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Untap all artifacts you control during each other player's untap step."}, true
 	case "Valentin, Dean of the Vein":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Valentin, Dean of the Vein",
@@ -8678,6 +8685,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Unification"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Unwinding Clock":
+		return printed{
+			Name: "Unwinding Clock", Layout: "normal",
+			Faces:     []string{"Unwinding Clock"},
+			ManaValue: 4,
 		}, true
 	case "Valentin, Dean of the Vein":
 		return printed{

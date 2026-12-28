@@ -27,6 +27,11 @@ type DoesntUntap struct{}
 
 func (DoesntUntap) isRulesMod() {}
 
+// UntapsInOtherUntapSteps is "Untap [the permanents of the Scope] during each other player's untap step" (502.3), "other" than the controller of the rule's source.
+type UntapsInOtherUntapSteps struct{}
+
+func (UntapsInOtherUntapSteps) isRulesMod() {}
+
 // ActivationCostEffect is "Activated abilities of [the Scope] cost {N} more (or less) to activate" (602.2b, 601.2f). It changes no mana ability's cost, which no card
 // of the catalog can tell: Suppression Field's excludes them, and Training Grounds' reduces no cost below the one mana that is all a mana ability asks.
 // TODO(#158): apply it to mana abilities, with the filter of the activations it covers ("unless they're mana abilities").
