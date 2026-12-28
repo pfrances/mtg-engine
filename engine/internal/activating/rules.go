@@ -53,12 +53,13 @@ func RulesFor(g ruleBuilding, effects []rules.Effect, p model.PlayerID) RuleSet 
 	return RuleSet{prohibitions: kept, costs: rules.Of[model.ActivationCostEffect](g, effects), spend: rules.Spending(rules.Of[model.SpendMana](g, effects), p)}
 }
 
-// Allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3): no prohibition has the source in its scope.
+// Allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3), which is a loyalty ability if loyalty says so (606.2):
+// no prohibition that covers such an ability has the source in its scope.
 // It says nothing of the timing (602.5d), which [TimingAllows] does: 101.2 has the prohibition win where the timing allows.
-func (r *RuleSet) Allows(g lazyReading, source model.ObjectID) bool {
+func (r *RuleSet) Allows(g lazyReading, source model.ObjectID, loyalty bool) bool {
 	obj := r.about(g, source)
 	for i := range r.prohibitions {
-		if p := &r.prohibitions[i]; obj.CoveredBy(p.View, p.Scope) {
+		if p := &r.prohibitions[i]; (loyalty || !p.Mod.LoyaltyAbilities) && obj.CoveredBy(p.View, p.Scope) {
 			return false
 		}
 	}
@@ -107,12 +108,12 @@ func (r *RuleSet) Payable(c cardtext.Cost, source model.ObjectID) payment.Paymen
 	return payment.Of(c, r.spend).For(model.ManaUse{Source: source}) // 106.6
 }
 
-// Allowance returns whether player p may activate an ability of an object now, as [RuleSet.Allows] says, for a caller that has no walk of the rules in force
+// Allowance returns whether player p may activate a mana ability of an object now, as [RuleSet.Allows] says, for a caller that has no walk of the rules in force
 // of its own: it makes the one, and each question reads the rules it collected (602.5, 605.3).
 func Allowance(g interface {
 	ruleFinding
 	lazyReading
 }, p model.PlayerID) func(model.ObjectID) bool {
 	activations := RulesFor(g, g.RulesEffects(), p)
-	return func(source model.ObjectID) bool { return activations.Allows(g, source) }
+	return func(source model.ObjectID) bool { return activations.Allows(g, source, false) } // mana abilities, which no loyalty ability is (606.2)
 }

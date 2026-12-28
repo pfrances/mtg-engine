@@ -497,6 +497,7 @@ func generatedNames() []string {
 		"The Borg Queen",
 		"The Eldest Reborn",
 		"The Guardian of Forever",
+		"The Immortal Sun",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
 		"The Sword of Kahless",
@@ -4295,6 +4296,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Construct"),
 			Toughness:  6,
 		}, Oracle: "Defender\n{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
+	case "The Immortal Sun":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Immortal Sun",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Players can't activate planeswalkers' loyalty abilities.\nAt the beginning of your draw step, draw an additional card.\nSpells you cast cost {1} less to cast.\nCreatures you control get +1/+1."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -8359,6 +8367,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"The Guardian of Forever"},
 			ManaValue: 3,
 			Keywords:  []string{"Defender"},
+		}, true
+	case "The Immortal Sun":
+		return printed{
+			Name: "The Immortal Sun", Layout: "normal",
+			Faces:     []string{"The Immortal Sun"},
+			ManaValue: 6,
 		}, true
 	case "The Ninth Doctor":
 		return printed{

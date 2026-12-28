@@ -176,6 +176,9 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 	return model.AnOpponent().Matches(v, c.Player)
 }
 
+// youCast is "[a spell] you cast".
+func youCast(v model.View, c model.Casting) bool { return c.Player == v.You() }
+
 // noncreatureSpell is "noncreature spells".
 func noncreatureSpell(_ model.View, c model.Casting) bool {
 	return !c.Spell.Types.Has(model.CardTypeCreature)

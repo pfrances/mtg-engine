@@ -190,7 +190,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.SpellCostEffect":            "CostChange -Spells",
 	"model.CostChange":                 "Generic LeastMana",
 	"model.ActivationCostEffect":       "CostChange",
-	"model.ActivationProhibition":      "-Activations Text",
+	"model.ActivationProhibition":      "-Activations LoyaltyAbilities Text",
 	"model.DoesntUntap":                "",
 	"model.TotalCostEffect":            "-Spells Minimum",
 	"model.NoMaximumHandSize":          "Players",

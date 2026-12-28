@@ -751,6 +751,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.ActivationProhibition:
 		w.text("activationProhibition")
 		w.text(m.Text)
+		w.flag(m.LoyaltyAbilities)
 	case model.TotalCostEffect:
 		w.text("totalCostEffect")
 		w.num(m.Minimum)
