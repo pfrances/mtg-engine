@@ -904,6 +904,10 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 		w.num(o.OptionalPaid.Kicked)
 		w.num(o.OptionalPaid.Squad)
 	}
+	if o.ColorsSpent != 0 {
+		w.text("spent")
+		w.num(int(o.ColorsSpent))
+	}
 	w.num(o.X)
 	w.num(int(o.Form))
 	w.flag(o.Transformed)

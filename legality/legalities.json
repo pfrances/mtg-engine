@@ -3609,6 +3609,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Painful Truths": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Patchwork Banner": {
 		"commander": "legal",
 		"legacy": "legal",

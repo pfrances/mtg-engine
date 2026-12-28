@@ -105,8 +105,8 @@ func (g *castingPort) ReadyProposal(p model.PlayerID, id model.ObjectID, cost pa
 	return paying.ReadyProposal((*payingPort)(g), p, id, cost, x)
 }
 
-func (g *castingPort) PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) {
-	paying.PayCost((*payingPort)(g), p, id, cost, x)
+func (g *castingPort) PaySpellCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) {
+	paying.PaySpellCost((*payingPort)(g), p, id, cost, x)
 }
 
 func (g *castingPort) Move(m objects.ZoneChange) model.LeftZone {

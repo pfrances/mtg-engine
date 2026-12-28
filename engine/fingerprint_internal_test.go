@@ -76,7 +76,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace Chosen FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
-	"objects.CastRecord":      "Modes Targets Division X AlternativeCost OptionalPaid Paid LifeSymbols Replacements",
+	"objects.CastRecord":      "Modes Targets Division X AlternativeCost OptionalPaid Paid LifeSymbols ColorsSpent Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
@@ -114,7 +114,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
 	"casting.spellCast":                  "player spell via",
-	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid X Form Transformed FrontCost " +
+	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
 		"AttachedTo Chosen",
 	"rules.Ref":                        "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",

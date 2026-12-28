@@ -65,6 +65,8 @@ type CastRecord struct {
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	LifeSymbols int
+	// ColorsSpent is the colors of the mana its caster spent to cast the spell (601.2h), which converge counts (207.2c).
+	ColorsSpent model.Colors
 	// Replacements are the replacement effects that came with the spell as it was cast, which apply to it while it is that spell (614.1): flashback's, Kess's.
 	Replacements []replacement.Of[model.ProposedZoneChange]
 }
@@ -138,11 +140,11 @@ type Object struct {
 // Cast returns what was chosen and paid as the object was cast, activated or put on the stack.
 func (o *Object) Cast() CastRecord { return o.cast }
 
-// CopiedCast returns the record a copy of the spell has (707.10): every choice and payment, but not the replacement effects that came with the spell as it was cast,
-// such as flashback's, which are no copiable values and apply to that spell alone.
+// CopiedCast returns the record a copy of the spell has (707.10): every choice and cost paid, but no mana, as none was spent on the copy, nor
+// the replacement effects that came with the spell as it was cast, such as flashback's, which are no copiable values and apply to that spell alone.
 func (o *Object) CopiedCast() CastRecord {
 	r := o.cast
-	r.Replacements = nil
+	r.ColorsSpent, r.Replacements = 0, nil
 	return r
 }
 

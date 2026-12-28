@@ -67,7 +67,7 @@ type payableChecking interface {
 type spellPlacing interface {
 	views
 	copiableReading
-	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
+	PaySpellCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id model.ObjectID)
 	Move(m objects.ZoneChange) model.LeftZone
 	RecordTargeted(id model.ObjectID)
@@ -409,7 +409,7 @@ func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, a
 	}
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(g, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.RecordTargeted(spell)                                                                                   // 601.2c
-	g.PayCost(p, spell, cost, announced.X)
+	g.PaySpellCost(p, spell, cost, announced.X)
 	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.permission.Ref})
 	for e := range applied.ids() {
 		g.UseUp(e) // 611.2f

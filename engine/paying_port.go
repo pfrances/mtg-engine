@@ -42,9 +42,12 @@ func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse
 }
 func (g *payingPort) SavePool(p model.PlayerID) (restore func()) { return g.players.SavePool(p) }
 func (g *payingPort) LoseLife(p model.PlayerID, n int)           { g.players.LoseLife((*playersPort)(g), p, n) }
-func (g *payingPort) Battlefield() []model.ObjectID              { return g.objects.Battlefield() }
-func (g *payingPort) Exiled() []model.ObjectID                   { return g.objects.Exiled() }
-func (g *payingPort) Tapped(id model.ObjectID) bool              { return g.objects.Object(id).Tapped() }
+func (g *payingPort) SetColorsSpent(id model.ObjectID, c model.Colors) {
+	g.objects.SetColorsSpent(id, c)
+}
+func (g *payingPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
+func (g *payingPort) Exiled() []model.ObjectID      { return g.objects.Exiled() }
+func (g *payingPort) Tapped(id model.ObjectID) bool { return g.objects.Object(id).Tapped() }
 func (g *payingPort) CountersOn(id model.ObjectID) model.Counters {
 	return g.objects.Object(id).Counters
 }

@@ -514,12 +514,24 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 	return slices.DeleteFunc(options, func(o choosing.Option) bool { return o.Counter != cost.Kind })
 }
 
+// spellPaying is what paying the total cost of a spell asks.
+type spellPaying interface {
+	costPaying
+	SetColorsSpent(id model.ObjectID, c model.Colors)
+}
+
+// PaySpellCost has player p pay the total cost of the spell, as [PayCost] does, and notes on it the colors of the mana spent (601.2h).
+func PaySpellCost(g spellPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
+	g.SetColorsSpent(id, PayCost(g, p, id, pay, x))
+}
+
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
 // What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
 // The object is what it is the cost of: the object whose activated ability it is, or the spell.
-func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) {
+// It returns the colors of the mana spent (105.2).
+func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) model.Colors {
 	cost := pay.Cost()
-	payMana(g, p, id, cost.Mana.WithX(x), pay)
+	spent := payMana(g, p, id, cost.Mana.WithX(x), pay)
 	for _, tapped := range pay.Tapped(id) {
 		g.SetTapped(tapped, true) // 107.5, 118.3
 	}
@@ -536,15 +548,17 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	if cost.ExileFromGraveyard {
 		g.Exile(id) // 701.13a
 	}
+	return spent
 }
 
 // payMana has player p pay the cost from their mana pool, which can pay it (118.3a): each symbol with mana of its own type, the generic part with the mana they choose.
 // The object is what it is the cost of, and the payment says what mana may be spent on it (106.6) and which mana what the cost is paid toward needs: that is offered last.
-func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost, pay payment.Payment) {
+// It returns the colors of the mana spent.
+func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.ManaCost, pay payment.Payment) model.Colors {
 	use := pay.Use()
 	g.SpendMana(p, cost.Symbols, use)
 	if cost.Generic == 0 {
-		return
+		return colorsOf(cost.Symbols)
 	}
 	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
 	pool := g.SpendablePool(p, use)
@@ -563,6 +577,18 @@ func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.Mana
 		generic[o.Color]++
 	}
 	g.SpendMana(p, generic, use)
+	return colorsOf(cost.Symbols) | colorsOf(generic)
+}
+
+// colorsOf returns the colors of the mana, colorless being none (105.2c).
+func colorsOf(m model.Mana) model.Colors {
+	var colors []model.Color
+	for c, n := range m {
+		if n > 0 {
+			colors = append(colors, model.Color(c))
+		}
+	}
+	return model.NewColors(colors...)
 }
 
 // MayPayLife has the player pay n life if they choose to, "you may pay [n] life", the choice being about the object, and reports whether they do (118.12):

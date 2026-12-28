@@ -184,5 +184,9 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	fingerprintOptionalPaid(w, r.OptionalPaid)
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)
+	if r.ColorsSpent != 0 { // only for a spell mana was spent on
+		w.Text("spent")
+		w.Num(int(r.ColorsSpent))
+	}
 	w.ZoneChangeReplacements(r.Replacements)
 }

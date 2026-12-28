@@ -369,6 +369,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Own the Day",
+		"Painful Truths",
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
@@ -3390,6 +3391,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
+	case "Painful Truths":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Painful Truths",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell."}, true
 	case "Patchwork Banner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Patchwork Banner",
@@ -7678,6 +7685,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
+		}, true
+	case "Painful Truths":
+		return printed{
+			Name: "Painful Truths", Layout: "normal",
+			Faces:         []string{"Painful Truths"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Converge"},
 		}, true
 	case "Patchwork Banner":
 		return printed{

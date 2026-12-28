@@ -27,7 +27,10 @@ type Object struct {
 	AlternativeCost AlternativeCostKind
 	// OptionalPaid is the optional additional costs paid to cast it (601.2b), for a spell or the permanent it became, as AlternativeCost is.
 	OptionalPaid OptionalPaid
-	X            int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
+	// ColorsSpent is the colors of the mana spent to cast the spell (601.2h); none for any other object: the permanent it became, which doesn't keep them yet,
+	// and a copy of a spell, which isn't cast (707.10).
+	ColorsSpent Colors
+	X           int // the value announced for X as it was cast or activated, for a spell or ability on the stack (107.3a)
 	// Form is, for a spell or a permanent, which of its card's sets of characteristics it has (601.3e): a half, its Adventure, prototyped, or the face of its
 	// double-faced card that is up (712.6); [FormNormal] for the card's normal ones.
 	Form Form
