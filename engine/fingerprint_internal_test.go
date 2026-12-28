@@ -96,7 +96,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
-	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place",
+	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",

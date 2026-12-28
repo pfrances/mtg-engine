@@ -3789,6 +3789,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Right of Vengeance": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Risa": {
 		"commander": "legal",
 		"legacy": "legal",

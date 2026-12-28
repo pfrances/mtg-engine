@@ -387,6 +387,7 @@ func generatedNames() []string {
 		"Reliquary Tower",
 		"Rest in Peace",
 		"Return to Dust",
+		"Right of Vengeance",
 		"Risa",
 		"Rite of Ascension",
 		"Rite of Oblivion",
@@ -3490,6 +3491,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment."}, true
+	case "Right of Vengeance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Right of Vengeance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste."}, true
 	case "Risa":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Risa",
@@ -7586,6 +7593,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Return to Dust", Layout: "normal",
 			Faces:         []string{"Return to Dust"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Right of Vengeance":
+		return printed{
+			Name: "Right of Vengeance", Layout: "normal",
+			Faces:         []string{"Right of Vengeance"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true

@@ -103,11 +103,11 @@ type stacking interface {
 	putting
 }
 
-// Abilities are the triggered abilities that wait, and the delayed ones that haven't triggered yet.
+// Abilities are the triggered abilities that wait, and the delayed ones that can still trigger.
 type Abilities struct {
 	// pending lists the triggered abilities that have triggered and wait to be put on the stack (603.3), in the order they triggered.
 	pending []pendingTrigger
-	// delayed are the delayed triggered abilities that were created and haven't triggered yet (603.7), in the order they were created.
+	// delayed are the delayed triggered abilities that were created and can still trigger (603.7), in the order they were created.
 	delayed []delayedTriggeredAbility
 	// created counts the delayed triggered abilities that have been created, each of which it gives its place among them.
 	created int
@@ -267,13 +267,21 @@ func (ta *Abilities) TriggerReflexive(g creating, source model.ObjectID, you mod
 
 // CreateDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
 func (ta *Abilities) CreateDelayed(g creating, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
-	if !ta.checkDelayed(g, source, a) {
+	ta.createDelayed(g, delayedTriggeredAbility{source: source, controller: controller, ability: a})
+}
+
+// CreateDelayedThisTurn is [Abilities.CreateDelayed] for an ability with the stated duration "this turn" (603.7b): it triggers each time, until [Abilities.EndThisTurnAbilities].
+func (ta *Abilities) CreateDelayedThisTurn(g creating, source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
+	ta.createDelayed(g, delayedTriggeredAbility{source: source, controller: controller, ability: a, thisTurn: true})
+}
+
+func (ta *Abilities) createDelayed(g creating, d delayedTriggeredAbility) {
+	if !ta.checkDelayed(g, d.source, d.ability) {
 		return
 	}
 	ta.created++
-	ta.delayed = append(ta.delayed, delayedTriggeredAbility{
-		source: source, controller: controller, ability: a, turnedOverAtCreation: g.TurnedOver(source), place: ta.created,
-	})
+	d.turnedOverAtCreation, d.place = g.TurnedOver(d.source), ta.created
+	ta.delayed = append(ta.delayed, d)
 }
 
 // checkDelayed reports whether the delayed triggered ability the source creates as it resolves is one, which no catalog could check, and the game creates it only if it is (603.7),
@@ -287,6 +295,11 @@ func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.Tri
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
 	}
 	return err == nil
+}
+
+// EndThisTurnAbilities ends the delayed triggered abilities that last this turn (514.2).
+func (ta *Abilities) EndThisTurnAbilities() {
+	ta.delayed = slices.DeleteFunc(ta.delayed, func(d delayedTriggeredAbility) bool { return d.thisTurn })
 }
 
 // checkTriggering tells, if the game checks cards (engine's Checks.Cards), why the effect of the triggered ability of the source isn't one that fits it, which no catalog could check.
@@ -388,7 +401,7 @@ func (ta *Abilities) triggersOn(g viewing, t pendingTrigger, a model.TriggeredAb
 	return found
 }
 
-// triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only (603.7b), and forgets them.
+// triggerDelayed returns the delayed triggered abilities the batch triggers, each at its first triggering only, which it then forgets, but for one that lasts this turn (603.7b).
 func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 	var found []foundTrigger
 	remaining := ta.delayed[:0]
@@ -398,13 +411,17 @@ func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 			continue
 		}
 		triggered := ta.triggersOn(g, d.pending(), d.ability, model.Batch{Events: b.events})
-		if len(triggered) == 0 {
+		switch {
+		case d.thisTurn: // 603.7b
+			found = append(found, triggered...)
 			remaining = append(remaining, d)
-			continue
+		case len(triggered) == 0:
+			remaining = append(remaining, d)
+		default:
+			used := d
+			triggered[0].usedUp = &used
+			found = append(found, triggered[0]) // 603.7b
 		}
-		used := d
-		triggered[0].usedUp = &used
-		found = append(found, triggered[0]) // 603.7b
 	}
 	clear(ta.delayed[len(remaining):])
 	ta.delayed = remaining

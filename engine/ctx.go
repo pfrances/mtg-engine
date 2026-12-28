@@ -818,6 +818,13 @@ func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 	r.g.triggers.CreateDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
+func (r *resolution) CreateDelayedTriggerThisTurn(a model.TriggeredAbility) {
+	if r.over {
+		return
+	}
+	r.g.triggers.CreateDelayedThisTurn((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
+}
+
 func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.objects.IsAbility(id) }
 
 // move moves the objects that can be to the zone of their owners at once (608.2f), as one event ([zonechange.MoveAll]), and returns what happened: where each really went,
