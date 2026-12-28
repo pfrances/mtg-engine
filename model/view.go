@@ -265,6 +265,8 @@ type Ctx interface {
 	Damage(source ObjectID, n int, to ...Recipient)
 	// DealDivided has the source deal each recipient its share of the damage divided among them (601.2d), all at once (608.2f).
 	DealDivided(source ObjectID, shares ...Share[Recipient])
+	// Fight has the two creatures fight (701.14a), and reports whether they did: neither does if either is no longer a creature on the battlefield (701.14b).
+	Fight(one, other ObjectID) bool
 	// Tap taps the permanents (701.26a), all at once (608.2f). An object that isn't a permanent, or is tapped already, is left as it is.
 	Tap(ids ...ObjectID)
 	// Untap untaps the permanents (701.26b), all at once (608.2f). An object that isn't a permanent, or is untapped already, is left as it is.

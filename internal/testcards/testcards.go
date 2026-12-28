@@ -1139,9 +1139,8 @@ func libraryOfLeng() *model.OracleCard {
 	})
 }
 
-// surlyBadgersaur is Surly Badgersaur without its third ability, by which it fights a creature (701.14), which the engine can't do.
 func surlyBadgersaur() *model.OracleCard {
-	return model.PartlyWired(model.Permanent(model.CopiableValues{
+	return model.Permanent(model.CopiableValues{
 		Name:      "Surly Badgersaur",
 		ManaCost:  model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 1}},
 		Types:     model.NewTypeSet(model.CardTypeCreature),
@@ -1156,8 +1155,14 @@ func surlyBadgersaur() *model.OracleCard {
 			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)})), model.Do(func(ctx model.Ctx) {
 				ctx.CreateTokens(model.TreasureToken(), 1)
 			})).Paragraph(2),
+			model.Whenever(model.Discards(model.You(), model.A(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature, model.CardTypeLand)})),
+				model.On(model.UpTo(1, model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()})), func(ctx model.Ctx, targets []model.ObjectID) {
+					for _, t := range targets {
+						ctx.Fight(ctx.Source(), t)
+					}
+				})).Paragraph(3),
 		},
-	}), "its third ability, by which it fights a creature: the engine has no fighting (701.14)")
+	})
 }
 
 func fieryTemper() *model.OracleCard {
