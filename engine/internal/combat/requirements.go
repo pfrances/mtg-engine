@@ -20,7 +20,7 @@ type attackingChecks interface {
 
 // checkRequirements returns why player p's declaration of attacks, each legal alone, obeys fewer requirements than it could without paying a cost, if it does (508.1d).
 func (c *Combat) checkRequirements(g attackingChecks, in *combatRules, p model.PlayerID, attacks []Attack) error {
-	if len(in.requirements) == 0 {
+	if len(in.requirements) == 0 && len(in.goads) == 0 {
 		return nil
 	}
 	targets := c.attackTargets(g, p)

@@ -10,7 +10,7 @@ import (
 
 // TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing checks what [model.Ctx] promises (#415): every method of a Ctx a card keeps after the resolution, those of its View included,
 // changes nothing, asks no player anything and returns nothing of the game. Each is called with what it would act on: a creature of each tapped status, one with counters,
-// an Aura that another creature could be attached to, a card in the hand and one in the graveyard, poison counters to proliferate,
+// an Aura that another creature could be attached to, a creature the sorcery goaded, a card in the hand and one in the graveyard, poison counters to proliferate,
 // and Matoya, Archon Elder, whose ability would trigger on a scry or a surveil.
 func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) {
 	t.Parallel()
@@ -23,7 +23,10 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 	var triggerReflexive func(model.Ctx)
 	probe := model.Sorcery(model.CopiableValues{Name: "Probe", Types: model.NewTypeSet(model.CardTypeSorcery),
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Reflexive(func(trigger func(model.Ctx)) model.Effect {
-			return model.Do(func(ctx model.Ctx) { kept, triggerReflexive = ctx, trigger })
+			return model.Do(func(ctx model.Ctx) {
+				kept, triggerReflexive = ctx, trigger
+				ctx.Goad(bears)
+			})
 		}, "When you do", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))}}})
 	var asked int
 	chooser := picker{pick: func(*engine.Game, engine.Choice) []int {

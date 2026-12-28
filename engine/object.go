@@ -2,8 +2,10 @@ package engine
 
 import (
 	"fmt"
+	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
 
@@ -58,10 +60,16 @@ func (g *Game) controller(id model.ObjectID) model.PlayerID {
 	return g.layers.Controller((*layersPort)(g), id)
 }
 
-// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had.
-// The designation of an object that has changed zones is dropped as the batch closes (400.7), so the object itself is asked about.
+// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for what isn't a permanent.
+// Goaded is a designation only a permanent has, given by the rules in force that cover it.
 func (g *Game) IsGoaded(id model.ObjectID) bool {
-	return g.effects.IsGoaded((*effectsPort)(g), id)
+	if g.objects.Permanent(id) == nil {
+		return false
+	}
+	g.tellingGoaded = true
+	defer func() { g.tellingGoaded = false }()
+	o := rules.Lazy((*rulesPort)(g), id)
+	return slices.ContainsFunc(rules.InForce[model.Goaded]((*rulesPort)(g)), func(r rules.Rule[model.Goaded]) bool { return o.CoveredBy(r.View, r.Scope) })
 }
 
 // label returns the object's name for an error message, or its ID if no object has it.

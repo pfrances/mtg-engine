@@ -1,4 +1,4 @@
-// Package continuous keeps the continuous effects that resolving spells and abilities create (611.2), their shields (615.7) and the designations (701.15b):
+// Package continuous keeps the continuous effects that resolving spells and abilities create (611.2) and their shields (615.7):
 // it creates them, ends them, and says what the rules in force about a player come to (613.10, 613.11).
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package continuous
@@ -107,14 +107,12 @@ type manaSpendingRules interface {
 	SpendManaRules() []rules.Rule[model.SpendMana]
 }
 
-// Effects are the continuous effects and designations of a game.
+// Effects are the continuous effects of a game.
 type Effects struct {
 	// effects lists the continuous effects created by resolving spells and abilities that haven't ended (611.2), in the order they were created: their timestamp order (613.7b).
 	effects []effect
 	// unstarted lists the effects of the resolution in progress whose duration hasn't started (611.2b), in the order they were created.
 	unstarted []unstarted
-	// designations lists the designations objects have that haven't ended (701.15b), in the order they were given.
-	designations []designation
 	// effectsMade counts the continuous effects created, for their ids.
 	effectsMade int
 }
@@ -132,7 +130,7 @@ type lines interface {
 	LineOf(part string, index int)
 }
 
-// writer is how the effects and designations are written in the fingerprint of the game.
+// writer is how the effects are written in the fingerprint of the game.
 type writer interface {
 	Num(n int)
 	Flag(v bool)
@@ -145,7 +143,7 @@ type writer interface {
 	ScopedReplacements(rs []model.ScopedReplacement)
 }
 
-// CopyInto returns a copy of the effects and designations, in what the other holds already when it is large enough.
+// CopyInto returns a copy of the effects, in what the other holds already when it is large enough.
 // The slices of an effect are shared, as nothing changes them once it is created: only what is left of its shield, a value, changes.
 func (ce *Effects) CopyInto(into Effects) Effects {
 	c := *ce
@@ -153,15 +151,13 @@ func (ce *Effects) CopyInto(into Effects) Effects {
 	c.effects = into.effects
 	into.unstarted = append(into.unstarted[:0], ce.unstarted...)
 	c.unstarted = into.unstarted
-	into.designations = append(into.designations[:0], ce.designations...)
-	c.designations = into.designations
 	return c
 }
 
-// FingerprintMade writes how many effects have been created. The mechanic is written in two places of the fingerprint: this, and the effects with the designations.
+// FingerprintMade writes how many effects have been created. The mechanic is written in two places of the fingerprint: this, and the effects.
 func (ce *Effects) FingerprintMade(w writer) { w.Num(ce.effectsMade) }
 
-// Fingerprint writes the effects and the designations.
+// Fingerprint writes the effects.
 func (ce *Effects) Fingerprint(w writer) {
 	for i := range ce.effects {
 		w.LineOf("effects", i)
@@ -172,24 +168,6 @@ func (ce *Effects) Fingerprint(w writer) {
 		ce.unstarted[i].effect.fingerprint(w)
 		w.Scope(ce.unstarted[i].scope)
 	}
-	w.Line("designations")
-	sorted := sortedDesignations(ce.designations)
-	for i := range sorted {
-		sorted[i].fingerprint(w)
-	}
-}
-
-// sortedDesignations returns the designations by holder, who gave them, then kind: the order they were given in is no part of the game,
-// so that two histories that come to the same game have the same fingerprint.
-func sortedDesignations(ds []designation) []designation {
-	if len(ds) < 2 {
-		return ds
-	}
-	sorted := slices.Clone(ds)
-	slices.SortFunc(sorted, func(a, b designation) int {
-		return cmp.Or(cmp.Compare(a.holder, b.holder), cmp.Compare(a.by, b.by), cmp.Compare(a.kind, b.kind))
-	})
-	return sorted
 }
 
 // Create is where a resolution's continuous effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
@@ -345,16 +323,13 @@ func (ce *Effects) ShieldLeft(id cardtext.EffectID) int {
 func (ce *Effects) Count() int                   { return len(ce.effects) }
 func (ce *Effects) Layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
-// RulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created, then what the designations have apply (701.15b).
+// RulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
 func (ce *Effects) RulesEffects() []rules.Effect {
 	var rs []rules.Effect
 	for i := range ce.effects {
 		if e := &ce.effects[i]; len(e.rules) > 0 {
 			rs = append(rs, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
 		}
-	}
-	for i := range ce.designations {
-		rs = append(rs, ce.designations[i].rulesEffect())
 	}
 	return rs
 }
@@ -368,24 +343,6 @@ func (ce *Effects) AppendReplacements(dst []replacement.Scoped) []replacement.Sc
 		}
 	}
 	return dst
-}
-
-// Goad has player by goad the creature (701.15a): it is goaded until by's next turn.
-// Goaded by the same player again has no effect (701.15d).
-func (ce *Effects) Goad(creature model.ObjectID, by model.PlayerID) {
-	d := designation{kind: designationGoaded, holder: creature, by: by, until: duration{point: nextTurnOf, player: by}}
-	for _, had := range ce.designations {
-		if had.kind == d.kind && had.holder == d.holder && had.by == d.by {
-			return
-		}
-	}
-	ce.designations = append(ce.designations, d)
-}
-
-// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for an object that has ceased to exist, whose designation
-// is dropped only as the batch closes (400.7).
-func (ce *Effects) IsGoaded(g existing, id model.ObjectID) bool {
-	return g.Exists(id) && slices.ContainsFunc(ce.designations, func(d designation) bool { return d.kind == designationGoaded && d.holder == id })
 }
 
 // BatchCloses is what a batch of events closing does to the effects: those that end then ([Effects.EndAt]), then those waiting for a condition that now holds begin (611.2b).
@@ -406,14 +363,13 @@ func (ce *Effects) DropUnstarted() {
 	ce.unstarted = ce.unstarted[:0]
 }
 
-// EndAt ends the continuous effects created by resolutions (611.2), and the designations, that end at the moment, and is the only place they end.
+// EndAt ends the continuous effects created by resolutions (611.2) that end at the moment, and is the only place they end.
 // An effect ends by its duration ([duration.at]), by a condition that no longer holds as a batch closes (611.2b, momentBatchCloses),
 // by being used up (an effect for the next occurrence only ends once the code that applied it says so, momentUsedUp, which an occurrence that doesn't apply it never does,
 // and a shield once the damage it has prevented leaves nothing of it, 615.7;
 // one used for some of its objects alone ends for those, and goes on for the others, [effect.restOf]),
 // and by its player leaving the game if it gives them control of objects (800.4a, momentLeftGame): what it gave goes back at once.
-// A designation ends by its duration alone: the goad of a player who has left the game lasts until their turn would have begun (701.15a, 800.4m, 800.4k).
-// The layers read no designation, so the end of one doesn't tell them.
+// A duration until a player's turn lasts, once they have left the game, until that turn would have begun (800.4m, 800.4k).
 // It removes an effect whole and never changes one: what is left of an effect used up for some of its objects is a new effect, which takes its place.
 // Every effect it ends starts a new generation, like every effect created ([layers.Layers.Changed]).
 // It brackets itself and tells the layers only when something ended: no caller needs to know about batches, and one inside a batch (a batch closing, leave's bracket,
@@ -421,7 +377,7 @@ func (ce *Effects) DropUnstarted() {
 // The effects apply in timestamp order whatever their condition (613.7): an effect whose condition doesn't hold any longer is ended here before the layers are read again.
 //
 // As a batch closes it first drops the effects that can no longer apply to anything, which no rule ends, as one about objects that have ceased to exist applies to nothing (400.7, 111.7):
-// every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([Effects.noneLeft]). It drops the designations of an object that has ceased to exist too.
+// every object of the effect has ceased to exist, and every rule and replacement effect it has is about objects that have ([Effects.noneLeft]).
 // The layers are told of what it dropped right after, and before a condition reads the table, so that the condition reads the table of the new generation and not a stale one.
 // It runs before anything else that settles the game reads the table of the battlefield ([layers.Layers.BattlefieldLayers]): a creature that dies under an effect that lasts until end of turn
 // would otherwise cost a second table, once the effect is dropped.
@@ -437,7 +393,7 @@ func (ce *Effects) DropUnstarted() {
 //     no batch may close between the two, or this drops the permission before the cost is paid.
 //   - TODO(#216): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
 func (ce *Effects) EndAt(g ending, m Moment) {
-	if len(ce.effects) == 0 && len(ce.designations) == 0 {
+	if len(ce.effects) == 0 {
 		return
 	}
 	g.BeginSimultaneous()
@@ -451,7 +407,6 @@ func (ce *Effects) EndAt(g ending, m Moment) {
 		if dropped {
 			g.LayersChanged()
 		}
-		ce.designations, _ = compact(ce.designations, func(d *designation) bool { return !g.Exists(d.holder) })
 	}
 	var table []layers.Row // taken the first time an effect has a condition to read it by, as the battlefield is after the change that made it false
 	var ended bool
@@ -475,7 +430,6 @@ func (ce *Effects) EndAt(g ending, m Moment) {
 	if ended {
 		g.LayersChanged()
 	}
-	ce.designations, _ = compact(ce.designations, func(d *designation) bool { return d.until.at(m) })
 }
 
 // useUpFor ends the effect for the next occurrence only that has the id, for the objects an occurrence used it for, and reports whether something is left of it:

@@ -9,7 +9,7 @@ import (
 )
 
 // cardsAllowlistLen is the number of tests testdata/cards-allowlist.txt names. It only goes down: a test taken off the list lowers it.
-const cardsAllowlistLen = 1138
+const cardsAllowlistLen = 1136
 
 // TestATestOffTheAllowlistPlaysWithFixturesAlone checks that the catalog of a test holds no card of package cards unless the allowlist names the test (#179).
 func TestATestOffTheAllowlistPlaysWithFixturesAlone(t *testing.T) {

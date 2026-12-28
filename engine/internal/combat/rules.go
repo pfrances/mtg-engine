@@ -14,12 +14,13 @@ type combatRules struct {
 	cantAttack    []rules.Rule[model.CantAttack]
 	cantAttackYou []rules.Rule[model.CantAttackYou]
 	requirements  []rules.Rule[model.AttackRequirement]
+	goads         []rules.Rule[model.Goaded]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
 }
 
-// obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone (701.15c).
+// obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone, goad's included.
 func (in *combatRules) obeyed(attacker model.Object, attacked model.Recipient) int {
-	n := 0
+	n := in.goadsObeyed(attacker, attacked)
 	for i := range in.requirements {
 		if r := &in.requirements[i]; r.Covers(attacker) && r.Mod.ObeyedBy(attacked) {
 			n++

@@ -86,6 +86,10 @@ func (g *combatPort) AttackRequirementRules(effects []rules.Effect) []rules.Rule
 	return rules.Of[model.AttackRequirement]((*rulesPort)(g), effects)
 }
 
+func (g *combatPort) GoadRules(effects []rules.Effect) []rules.Rule[model.Goaded] {
+	return rules.Of[model.Goaded]((*rulesPort)(g), effects)
+}
+
 func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
 	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
 }

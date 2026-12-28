@@ -269,6 +269,7 @@ Julian Bashir, Frontier Doctor
 Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
+Kang, Suspicious Captain
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -279,6 +280,7 @@ Khenra Eternal
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
+Koloth, Tribble Hunter
 Kor, Cause of Vengeance
 Korok, Liberated Rage
 Krosan Drover

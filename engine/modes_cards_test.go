@@ -169,45 +169,6 @@ func TestRule701_15a_AGoadOfAPlayerWhoLeftEndsWhenTheirTurnWouldHaveBegun(t *tes
 	}
 }
 
-// TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoEntry checks 701.15d, #123: a creature goaded by the same player again isn't goaded again, no effect. Grenzo, Havoc Raiser and a Grizzly Bears of player 0
-// both deal combat damage to player 1, so Grenzo triggers twice (603.2c) and both triggers goad the same Hill Giant. The game stores one entry: a second one would end together with the first,
-// so no answer of the game tells it from the first, and the store is the only vantage point on the claim.
-func TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoEntry(t *testing.T) {
-	t.Parallel()
-
-	g := mustNewGameOfThreePlayersInMainPhase(t)
-	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
-
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
-	mustDealCombatDamage(t, g)
-	resolveStack(t, g)
-
-	if got, want := engine.Goads(g, giant), []model.PlayerID{0}; !slices.Equal(got, want) {
-		t.Errorf("players who goaded the Hill Giant, one for each entry = %v, want %v", got, want)
-	}
-}
-
-// TestADesignationWhoseHolderCeasedToExistIsDropped checks 400.7, #123: a goaded creature that changes zones is a new object, which isn't goaded, and the game keeps no designation of the one
-// that ceased to exist. The store is the only vantage point on that claim: the old object is never asked about again. Player 0's Grenzo, Havoc Raiser goads player 1's Hill Giant, which returns
-// to its owner's hand.
-func TestADesignationWhoseHolderCeasedToExistIsDropped(t *testing.T) {
-	t.Parallel()
-
-	g := mustNewGameOfThreePlayersInMainPhase(t)
-	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	attackWithGrenzo(t, g, engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), 1)
-	if got := engine.Goads(g, giant); !slices.Equal(got, []model.PlayerID{0}) {
-		t.Fatalf("players who goaded the Hill Giant = %v, want [0]", got)
-	}
-
-	engine.ReturnToHand(g, giant)
-
-	if got := engine.Goads(g, giant); len(got) != 0 {
-		t.Errorf("players who goaded the Hill Giant that left the battlefield = %v, want none: it has ceased to exist", got)
-	}
-}
-
 // TestHullbreakerHorror checks Hullbreaker Horror, 702.8a, 113.6g, 603.3c: it has flash, can't be countered, and whenever its controller casts a spell
 // returns a spell they don't control or a nonland permanent, or neither.
 func TestHullbreakerHorror(t *testing.T) {

@@ -143,6 +143,21 @@ func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }
 
+func (v *view) Goaded(creature model.ObjectID) bool {
+	if v.over {
+		return false
+	}
+	// Which creatures are goaded is read from the rules in force, which are read after the layers (613.11): read as they apply, or as a goading says which creatures it goads,
+	// it would be read without end.
+	if v.table != nil || v.g.tellingGoaded {
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads whether a creature is goaded as the layers apply or as a goading says which creatures it goads, where the game can't tell", v.source))
+		}
+		return false
+	}
+	return v.g.IsGoaded(creature)
+}
+
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {
@@ -404,6 +419,19 @@ func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, 
 	return r.CreateTokensAs(model.Entering{Under: model.ControlOf(p)}, token, n)
 }
 
+func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players ...model.PlayerID) []model.ObjectID {
+	if r.over || token.Check() != nil {
+		return nil
+	}
+	var each []model.PlayerID
+	for _, p := range players {
+		if r.g.players.InGame(p) {
+			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
+		}
+	}
+	return r.createTokens(cardtext.Compile(token), model.Entering{}, each)
+}
+
 func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
 	p := r.you
 	if control, ok := how.Under.(model.ControlOf); ok {
@@ -584,11 +612,13 @@ func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model
 }
 
 func (r *resolution) Goad(ids ...model.ObjectID) {
-	r.together(ids, func(id model.ObjectID) {
+	var creatures model.TheseObjects
+	for _, id := range ids {
 		if r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature) {
-			r.g.effects.Goad(id, r.you)
+			creatures = append(creatures, id)
 		}
-	})
+	}
+	r.Create(model.UntilYourNextTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.Goaded{}}}}) // 701.15a
 }
 
 func (r *resolution) Attach(attachment, to model.ObjectID) bool {

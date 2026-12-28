@@ -373,6 +373,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.flag(f.Another)
 	w.flag(f.AttachedToSource)
 	w.flag(f.Attacking)
+	w.flag(f.Goaded)
 	w.num(int(f.Controller))
 }
 
@@ -740,9 +741,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.manaCost(&m.Mana)
 	case model.AttacksIfAble:
 		w.text("attacksIfAble")
-	case model.AttacksOtherPlayerIfAble:
-		w.text("attacksOtherPlayerIfAble")
-		w.num(int(m.Than))
+	case model.Goaded:
+		w.text("goaded")
 	case model.AttacksPlayerIfAble:
 		w.text("attacksPlayerIfAble")
 		w.num(int(m.Player))

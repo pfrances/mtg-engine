@@ -26,7 +26,7 @@ import (
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game": "format players turn outcome objects batch layers combat permanents casting stackResolving effects triggers " +
 		"-catalog " +
-		"pcg -rng -driver -checks -sampled waiting",
+		"pcg -rng -driver -checks -sampled waiting -tellingGoaded",
 	"casting.Casting":            "castThisTurn",
 	"resolving.Resolving":        "resolving",
 	"players.Outcome":            "over winner",
@@ -90,7 +90,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors Keywords ExcludedKeywords Token Nontoken This Another " +
-		"AttachedToSource Attacking Controller -Where",
+		"AttachedToSource Attacking Goaded Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by attacker attacked",
@@ -105,12 +105,11 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",
 	"triggering.permanentBefore":         "id controller -abilities",
-	"continuous.Effects":                 "effects unstarted designations effectsMade",
+	"continuous.Effects":                 "effects unstarted effectsMade",
 	"continuous.unstarted":               "effect scope",
 	"continuous.effect":                  "Effect rules replacements shield until",
 	"layers.Effect":                      "ID Timestamp Source You Objects Parts",
 	"continuous.duration":                "point player turn -asLongAs next",
-	"continuous.designation":             "kind holder by until",
 	"model.ScopedRulesMod":               "Scope Mod",
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
@@ -190,7 +189,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CantAttackYou":              "",
 	"model.CantAttackYouUnlessPaid":    "Mana",
 	"model.AttacksIfAble":              "",
-	"model.AttacksOtherPlayerIfAble":   "Than",
+	"model.Goaded":                     "",
 	"model.AttacksPlayerIfAble":        "Player",
 	"model.CantBlock":                  "Attackers",
 	"model.MinimumBlockers":            "N",
@@ -261,7 +260,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
-		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.AttacksOtherPlayerIfAble](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.Goaded](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](),
 	},
 }

@@ -52,6 +52,9 @@ type View interface {
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
+	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
+	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
+	Goaded(creature ObjectID) bool
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
@@ -262,6 +265,9 @@ type Ctx interface {
 	CreateTokens(token *OracleCard, n int) []ObjectID
 	// CreateTokensFor is [Ctx.CreateTokens] for the player in your place: "its controller creates a token". One who has left the game creates none (800.4b).
 	CreateTokensFor(p PlayerID, token *OracleCard, n int) []ObjectID
+	// CreateTokensForEach has each of the players create n tokens under their control, all at once (608.2e): "each player creates two tokens".
+	// A player who has left the game creates none (800.4b).
+	CreateTokensForEach(token *OracleCard, n int, players ...PlayerID) []ObjectID
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID

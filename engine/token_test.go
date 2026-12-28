@@ -276,3 +276,49 @@ func TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist(t *testing.T) {
 		t.Errorf("Stack() = %v, want the ability of Mourner", got)
 	}
 }
+
+// TestRule608_2e_EachPlayersTokensAreCreatedAtOnce checks 608.2e, 603.6a, 800.4b: the tokens each player creates enter at once, so a creature that
+// gains life as another creature enters sees every one of them, and the player who left creates none.
+func TestRule608_2e_EachPlayersTokensAreCreatedAtOnce(t *testing.T) {
+	t.Parallel()
+
+	creature := model.NewTypeSet(model.CardTypeCreature)
+	warden := model.Permanent(model.CopiableValues{
+		Name: "Warden", Types: creature, Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Whenever(model.Enters(model.A(model.ObjectFilter{Types: creature, Another: true})),
+			model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	})
+	var created []model.ObjectID
+	spread := model.Sorcery(model.CopiableValues{
+		Name: "Spread",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			created = ctx.CreateTokensForEach(warden, 1, 0, 3, 1, 2)
+		})}},
+	})
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	g := mustNewGameFrom(t, engine.Config{}, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	mustConcede(t, g, 3)
+	life := g.Life(0)
+
+	if err := g.CastSpell(0, engine.PutCardInHand(g, 0, spread), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	if got := len(g.Permanents(3)); got != 0 {
+		t.Errorf("len(Permanents(3)) = %d, want 0: the player left", got)
+	}
+	if len(created) != 3 || created[1]-created[0] != created[2]-created[1] {
+		t.Errorf("CreateTokensForEach = %v, want three tokens with nothing made for the player who left between them", created)
+	}
+	// Each of the three tokens sees the two others enter.
+	for p := range model.PlayerID(3) {
+		if got, want := g.Life(p), life+2; got != want {
+			t.Errorf("Life(%d) = %d, want %d", p, got, want)
+		}
+	}
+}

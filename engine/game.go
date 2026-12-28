@@ -64,7 +64,7 @@ type Game struct {
 	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving resolving.Resolving
-	// effects are the continuous effects resolutions create and the designations.
+	// effects are the continuous effects resolutions create.
 	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggering.Abilities
@@ -78,6 +78,8 @@ type Game struct {
 	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
 	waiting *Choice
+	// tellingGoaded is whether the game is telling whether a permanent is goaded ([Game.IsGoaded]), which a card's read of it can't start again from inside.
+	tellingGoaded bool
 }
 
 // Config describes how a game is played.

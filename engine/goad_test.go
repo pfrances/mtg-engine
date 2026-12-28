@@ -103,6 +103,26 @@ func TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither(t *testing.T
 	mustDeclareAttackers(t, g, want[1])
 }
 
+// TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoRequirement checks 701.15d, 508.1d: in a game of three players, player 2 goads player 1's Grizzly Bears once and player 0 goads it twice.
+// Attacking either still obeys three requirements, as if each had goaded it once: a second pair for player 0 would have the Bears attack player 2 alone.
+func TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoRequirement(t *testing.T) {
+	t.Parallel()
+
+	s := goadStart(3, permanentOfPlayer(1, "Grizzly Bears"))
+	s.Active = 2
+	g := mustStartAt(t, engine.Config{}, s)
+	bears := model.ObjectID(1)
+	mustGoad(t, g) // player 2, turn 3
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
+	mustGoad(t, g) // player 0
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 5)
+
+	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}; !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
+	}
+}
+
 // TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins checks 701.15a: the Grizzly Bears player 0 goads may stay back on player 1's turn after player 0's next one.
 func TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins(t *testing.T) {
 	t.Parallel()
@@ -132,6 +152,49 @@ func TestRule508_1c_AGoadedCreatureThatCantAttackStaysBack(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
 }
 
+// TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem checks 701.15b: player 1 goads player 0's Grizzly Bears, which may attack player 1
+// or their Liliana, the Last Hope alike, as a planeswalker is no player other than the goader.
+func TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(1, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	s := goadStart(2, permanentOfPlayer(0, "Grizzly Bears"), liliana)
+	s.Active = 1
+	g := mustStartAt(t, engine.Config{}, s)
+	bears, walker := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+
+	want := []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: walker}}
+	if got := g.AttackOptions(0); !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
+	}
+}
+
+// TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded checks 400.7, 701.15b: Rout destroys the Grizzly Bears Disrupt Decorum goaded along with a Darksteel Myr, which
+// is indestructible and keeps the goading going; the Grizzly Bears are no longer goaded.
+func TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), permanentOfPlayer(1, "Darksteel Myr")))
+	bears := g.Permanents(1)[0]
+	mustGoad(t, g)
+	if !g.IsGoaded(bears) {
+		t.Fatal("IsGoaded(Grizzly Bears) = false after Disrupt Decorum, want true")
+	}
+
+	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite)
+	passAll(g)
+
+	if myr := g.Permanents(1)[0]; !g.IsGoaded(myr) {
+		t.Errorf("IsGoaded(%s) = false after Rout, want true", g.Name(myr))
+	}
+	if g.IsGoaded(bears) {
+		t.Error("IsGoaded(Grizzly Bears) = true once they are destroyed, want false")
+	}
+}
+
 // goadStart is a start of player 0's main phase, among players who each have a library to draw from, with the battlefield.
 func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
 	s := startAt(model.StepPrecombatMain, battlefield...)
@@ -139,6 +202,83 @@ func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
 		s.Players = append(s.Players, engine.PlayerStart{Life: 20, Library: []string{"Island", "Island"}})
 	}
 	return s
+}
+
+// TestRule613_11_ACardThatReadsWhatIsGoadedWhereTheGameCantTellIsToldNo checks 613.11: which creatures are goaded is read from the rules in force, which are read after the layers.
+// A card that reads it as the layers apply, or as a goading says which creatures it goads, would have the game read it without end: it is told no, and the checks of the cards tell of it.
+func TestRule613_11_ACardThatReadsWhatIsGoadedWhereTheGameCantTellIsToldNo(t *testing.T) {
+	t.Parallel()
+
+	goaded := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Goaded: true}
+	permanent := func(effect model.Continuous) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: "Reader", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+			Abilities: []model.Ability{model.Static{Effect: effect}}})
+	}
+	tests := map[string]struct {
+		reader *model.OracleCard
+		// cast has player 0 cast the reader rather than start with it on the battlefield.
+		cast       bool
+		goad       bool
+		wantGoaded bool
+		wantPower  int // of player 1's Grizzly Bears
+	}{
+		"a value in the layers": {
+			reader: permanent(model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+				Mods: []model.Mod{model.ModifyPT{PT: model.Dynamic(func(v model.View, _ model.Object) model.PT {
+					return model.PT{Power: len(v.Permanents(goaded))}
+				})}}}),
+			goad: true, wantGoaded: true, wantPower: 2,
+		},
+		"a goading of the creatures that aren't goaded": {
+			reader: permanent(model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.Goaded{}, Scope: model.Matching{Filter: model.ObjectFilter{
+				Controller: model.AnOpponent(),
+				Where:      func(v model.View, o model.Object) bool { return !v.Goaded(o.ID) },
+			}}}}}),
+			wantGoaded: true, wantPower: 2,
+		},
+		"a resolution's goading of the goaded creatures": {
+			reader: model.Instant(model.CopiableValues{Name: "Reader", Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.Goaded{}, Scope: model.Matching{Filter: goaded}}}})
+			})}}}),
+			cast: true, wantPower: 2,
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			for _, checked := range []bool{true, false} {
+				battlefield := []engine.Permanent{permanentOfPlayer(1, "Grizzly Bears")}
+				if !tc.cast {
+					battlefield = append(battlefield, permanentOfPlayer(0, "Reader"))
+				}
+				s := goadStart(2, battlefield...)
+				if tc.cast {
+					s.Players[0].Hand = []string{"Reader"}
+				}
+				told := 0
+				g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, tc.reader), Checks: engine.Checks{Replay: true, Cards: checked, RecomputeEvery: 1, Report: func(error) { told++ }}}, s)
+				bears := model.ObjectID(1)
+				if tc.goad {
+					mustGoad(t, g)
+				}
+				if tc.cast {
+					mustCastWith(t, g, 0, "Reader", engine.CastChoices{})
+					passAll(g)
+				}
+
+				if got := g.IsGoaded(bears); got != tc.wantGoaded {
+					t.Errorf("IsGoaded(Grizzly Bears) = %t, want %t", got, tc.wantGoaded)
+				}
+				if got := g.Power(bears); got != tc.wantPower {
+					t.Errorf("Power(Grizzly Bears) = %d, want %d", got, tc.wantPower)
+				}
+				if (told > 0) != checked {
+					t.Errorf("the checks told %d times with the checks of the cards %t, want some only with them", told, checked)
+				}
+			}
+		})
+	}
 }
 
 // permanentOfPlayer is the card as a permanent of player p's.
