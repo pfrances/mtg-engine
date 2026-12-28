@@ -748,3 +748,76 @@ func TestRule701_15b_AgentAttacksWithAGoadedCreatureWithoutPower(t *testing.T) {
 		t.Errorf("over %d seeds: declarations refused = %d, attackers = %d; want none refused and the Druid in every game, refusing %v", seeds, total.RefusedAttacks, total.Attackers, total.FirstRefusal)
 	}
 }
+
+// TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack checks 508.1c: player 0, who has the least life and a Liliana, the Last Hope, casts Promise of Loyalty, so the Grizzly Bears of player 1
+// keep a vow counter and can't attack them or their planeswalkers; the agent of player 1 attacks another player with the Bears, and the game refuses none of its declarations (#519).
+func TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 0, EnteredUnder: 0, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(1, "Grizzly Bears"), owned(0, times(5, "Plains")...), []engine.Permanent{liliana})...)
+	s.Players[0].Hand = []string{"Promise of Loyalty"}
+	s.Players[0].Life = 10
+	g := agentGame(t, s)
+	sim.CastOnce(g, 0, castAction(t, g, "Promise of Loyalty"))
+	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
+		if p, ok := g.DeclaringPlayer(); ok {
+			t.Fatalf("player %d declares before the turn of player 1", p)
+		}
+		g.PassPriority()
+	}
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 || total.Attackers == 0 || total.AttackersOnWalkers != 0 {
+		t.Errorf("over %d seeds: declarations refused = %d, attackers = %d, on the planeswalker = %d; want none refused, the Bears in some games and never on Liliana, refusing %v",
+			seeds, total.RefusedAttacks, total.Attackers, total.AttackersOnWalkers, total.FirstRefusal)
+	}
+}
+
+// TestAgentAttacksTheNextPlayerInTurnOrderAmongThoseWithTheLeastLife checks #519: players 0 and 2 have the least life, and the Grizzly Bears of player 1 attack player 2, the next of them
+// in turn order, in the games where they attack.
+func TestAgentAttacksTheNextPlayerInTurnOrderAmongThoseWithTheLeastLife(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepDeclareAttackers, owned(1, "Grizzly Bears")...)
+	s.Active = 1
+	s.Players[0].Life, s.Players[2].Life = 10, 10
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds()) {
+		turn := g.Clone()
+		stats := playTurn(t, turn, seed)
+		total.Add(stats)
+		if want := 10 - 2*stats.Attackers; turn.Life(0) != 10 || turn.Life(2) != want {
+			t.Errorf("seed %d: life of players 0 and 2 = %d, %d, want 10, %d", seed, turn.Life(0), turn.Life(2), want)
+		}
+	}
+	if total.Attackers == 0 {
+		t.Error("attackers over every seed = 0, want the Bears in some games")
+	}
+}
+
+// TestAgentAttacksThePlaneswalkerOfAPlayerWithMoreLife checks #519: player 1 has the least life, and the Grizzly Bears of player 0 attack the Liliana, the Last Hope of player 2 in some games.
+func TestAgentAttacksThePlaneswalkerOfAPlayerWithMoreLife(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	liliana := engine.Permanent{Card: "Liliana, the Last Hope", Owner: 2, EnteredUnder: 2, Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+	s := agentStart(model.StepDeclareAttackers, engine.Permanent{Card: "Grizzly Bears"}, liliana)
+	s.Players[1].Life = 10
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedAttacks != 0 || total.AttackersOnWalkers == 0 {
+		t.Errorf("over %d seeds: declarations refused = %d, attackers on the planeswalker = %d; want none refused and some on Liliana, refusing %v",
+			seeds, total.RefusedAttacks, total.AttackersOnWalkers, total.FirstRefusal)
+	}
+}

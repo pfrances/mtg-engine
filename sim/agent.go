@@ -16,7 +16,7 @@ const (
 	actInResponse      = 50 // when the top of the stack is another player's spell or ability
 	actAtInstantSpeed  = 15 // at any other time it has priority
 	attackChance       = 80 // for each creature that can attack; one that doesn't stays back to block
-	attackWalkerChance = 35 // for an attacker, when an opponent controls a planeswalker: to attack one of them rather than a player
+	attackWalkerChance = 35 // for an attacker, when it may attack a planeswalker: to attack one of them rather than a player
 	blockChance        = 50 // for each block the creature it would block with is still free for
 )
 
@@ -28,7 +28,7 @@ const agentStream = 199
 
 // agent plays every player's turns by a seeded policy, so that the game of a seed is the same each time: it plays a land, then, as likely as the policy says, casts a spell or activates an ability
 // it can pay for, chosen at random, at sorcery or at instant speed, with modes, X and targets chosen at random, targeting what isn't the player's where it can, each ability at most once a turn;
-// it attacks with most of its creatures that can attack ([engine.Game.CanAttack]), at the opponent with the least life or at a planeswalker, and blocks with some of its creatures.
+// it attacks with most of its creatures that can attack ([engine.Game.CanAttack]), at the opponent with the least life it may attack or at a planeswalker, and blocks with some of its creatures.
 // It keeps what it saw of the turn and its source of randomness, so a clone of the game needs a copy of it.
 type agent struct {
 	turn      int
@@ -98,27 +98,13 @@ func (a *agent) act(g *engine.Game) bool {
 	return true
 }
 
-// declareAttackers declares attacks with most creatures the player controls that can attack, as [engine.Game.AttackOptions] lists them, and have power,
-// each at the opponent with the least life or at one of their opponents' planeswalkers, and with each creature that must attack, as [engine.Game.MustAttack] says,
-// at one of its options, and reports whether a declaration was made. There is an opponent: the game is over otherwise.
+// declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.Game.MustAttack] says.
+// Each attack is one of the creature's options, as [engine.Game.AttackOptions] lists them: at the opponent with the least life among them, or at a planeswalker among them,
+// and at any of them for a creature that must attack. It reports whether a declaration was made.
 // A creature that must attack does so by one of its free options, as [engine.Game.AttackCost] tells them: no requirement has it pay (508.1d).
 // A declaration the game refuses, or one the player can't pay for, is made again without each of the attackers in turn, then with those that must attack alone,
 // which is free.
 func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
-	var opponents []model.PlayerID
-	var walkers []engine.Attack // the opponents' planeswalkers, as attacks on them
-	for q := range model.PlayerID(g.PlayerCount()) {
-		if q == p || g.HasLost(q) {
-			continue
-		}
-		opponents = append(opponents, q)
-		for _, id := range g.Permanents(q) {
-			if o, _ := g.Object(id); o.Types.Has(model.CardTypePlaneswalker) {
-				walkers = append(walkers, engine.Attack{Defender: q, Planeswalker: id})
-			}
-		}
-	}
-	target := slices.MinFunc(opponents, func(x, y model.PlayerID) int { return g.Life(x) - g.Life(y) })
 	var attacks, musts []engine.Attack
 	for options := g.AttackOptions(p); len(options) > 0; { // those of one creature follow each other
 		id := options[0].Attacker
@@ -137,11 +123,12 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		if g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
 			continue
 		}
-		attack := engine.Attack{Defender: target}
+		// The player comes before their planeswalkers in the options, so is the one attacked among equals.
+		attack := slices.MinFunc(own, func(x, y engine.Attack) int { return g.Life(x.Defender) - g.Life(y.Defender) })
+		walkers := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return at.Planeswalker == 0 })
 		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
 			attack = walkers[a.rng.IntN(len(walkers))]
 		}
-		attack.Attacker = id
 		attacks = append(attacks, attack)
 	}
 	err := g.DeclareAttackers(p, attacks)
