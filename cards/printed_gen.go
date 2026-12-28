@@ -18,6 +18,7 @@ func generatedNames() []string {
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ambulatory Reactor",
+		"Ancient Greenwarden",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -683,6 +684,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 5,
 		}, Oracle: "Artifact creatures you control have \"{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.\""}, true
+	case "Ancient Greenwarden":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ancient Greenwarden",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elemental"),
+			Power:     5,
+			Toughness: 7,
+		}, Oracle: "Reach (This creature can block creatures with flying.)\nYou may play lands from your graveyard.\nIf a land entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -5153,6 +5163,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Ambulatory Reactor"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Ancient Greenwarden":
+		return printed{
+			Name: "Ancient Greenwarden", Layout: "normal",
+			Faces:         []string{"Ancient Greenwarden"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Ancient Tomb":
 		return printed{

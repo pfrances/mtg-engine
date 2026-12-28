@@ -734,6 +734,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("cantBeBlocked")
 		w.filter(&m.By)
 		w.filter(m.WhileDefendingPlayerControls)
+	case model.AdditionalTriggerOnEntering:
+		w.text("additionalTriggerOnEntering")
+		w.filter(&m.Entering)
 	case model.CantAttack:
 		w.text("cantAttack")
 	case model.CantAttackYou:

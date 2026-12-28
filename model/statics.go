@@ -91,6 +91,12 @@ type CantBeBlocked struct {
 
 func (CantBeBlocked) isRulesMod() {}
 
+// AdditionalTriggerOnEntering is "If [an object matching Entering] entering causes a triggered ability of [a permanent of the Scope] to trigger, that ability
+// triggers an additional time" (603.2d): once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+type AdditionalTriggerOnEntering struct{ Entering ObjectFilter }
+
+func (AdditionalTriggerOnEntering) isRulesMod() {}
+
 // CantAttack is "[the creatures of the Scope] can't attack" (508.1c), defender's restriction (702.3b).
 type CantAttack struct{}
 

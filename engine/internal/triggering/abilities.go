@@ -74,6 +74,7 @@ type collecting interface {
 	sourceScanning
 	viewing
 	sourceReading
+	additionalReading
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
@@ -360,6 +361,7 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 // by source then ability: those that can trigger on its kinds of events and function where the source is (113.6). They have yet to be numbered ([Abilities.number]).
 func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 	var found []foundTrigger
+	more := additional{g: g}
 	for _, s := range ta.lookBack.split(b, ta.possibleSources(g, b)) {
 		for i, ab := range s.abilities(g) {
 			a, ok := ab.Def.(*cardtext.TriggeredDef)
@@ -367,7 +369,11 @@ func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(g), ability: a}
-			found = append(found, ta.triggers(g, b, s, t, a.Ability)...)
+			triggered := ta.triggers(g, b, s, t, a.Ability)
+			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)
+				triggered = more.add(triggered)
+			}
+			found = append(found, triggered...)
 		}
 	}
 	return found

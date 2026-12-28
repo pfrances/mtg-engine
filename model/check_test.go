@@ -1071,6 +1071,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "blocking_rule_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantBlock{}})), wantErr: true},
 		{name: "blocking_rule_of_its_source_with_zones", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneBattlefield), Filter: model.ObjectFilter{This: true}}, Mod: model.CantBlock{}})), wantErr: true},
 		{name: "blocking_rule_of_the_creatures_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneGraveyard), Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.CantBlock{}})), wantErr: true},
+		{name: "additional_trigger_of_permanents_in_a_graveyard", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Zones: model.NewZoneSet(model.ZoneGraveyard)}, Mod: model.AdditionalTriggerOnEntering{}})), wantErr: true},
 		{name: "requirement_to_attack_a_player", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{Filter: model.ObjectFilter{This: true}}, Mod: model.AttacksPlayerIfAble{Player: 1}})), wantErr: true},
 		{name: "unpreventable_damage", card: artifact(ruling(model.ScopedRulesMod{Mod: model.DamageCantBePrevented{}}))},
 		{name: "unpreventable_damage_of_the_creatures_that_match", card: artifact(ruling(model.ScopedRulesMod{

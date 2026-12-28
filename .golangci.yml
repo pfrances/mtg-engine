@@ -500,6 +500,7 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/triggering$
         # Phasing writes how a permanent phased out, which its object keeps.
         "phasing mechanic":
