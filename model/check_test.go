@@ -1122,3 +1122,35 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		})
 	}
 }
+
+// TestCheckRejectsOptionalCostsItCantPlay checks that one optional cost at most is paid any number of times, and that it asks mana alone, which bounds how many times (601.2b).
+func TestCheckRejectsOptionalCostsItCantPlay(t *testing.T) {
+	t.Parallel()
+
+	two := model.ManaCost{Generic: 2}
+	tests := []struct {
+		name    string
+		cost    model.ManaCost
+		costs   []model.OptionalCost
+		wantErr bool
+	}{
+		{name: "kicker_and_multikicker", costs: []model.OptionalCost{model.Kicker(two), model.Multikicker(two)}},
+		{name: "two_multikickers", costs: []model.OptionalCost{model.Multikicker(two), model.Multikicker(two)}, wantErr: true},
+		{name: "any_number_of_no_mana", costs: []model.OptionalCost{model.Multikicker(model.ManaCost{})}, wantErr: true},
+		{name: "any_number_of_x", costs: []model.OptionalCost{model.Multikicker(model.ManaCost{Generic: 1, X: 1})}, wantErr: true},
+		{name: "any_number_as_though_flash", costs: []model.OptionalCost{{Extra: two, AsThoughFlash: true, AnyNumber: true}}, wantErr: true},
+		{name: "any_number_of_hybrid", costs: []model.OptionalCost{model.Multikicker(model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWU: 1}})}, wantErr: true},
+		{name: "any_number_on_a_card_with_x", cost: model.ManaCost{X: 1}, costs: []model.OptionalCost{model.Multikicker(two)}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := instant(model.CopiableValues{Name: "Test Spell", ManaCost: tc.cost, OptionalCosts: tc.costs}, model.Do(nothing))
+
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}

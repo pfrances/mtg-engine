@@ -185,12 +185,14 @@ type candidate struct {
 	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x          int
 	xs         pricing.XValues
+	// times is how many times the player pays the face's optional cost paid any number of times, which [candidate.Optional] doesn't list (601.2b); 0 until announced.
+	times int
 }
 
-// subsets returns the sets of indices below n, the empty one first.
-func subsets(n int) [][]int {
+// subsets returns the sets of the indices, the empty one first.
+func subsets(indices []int) [][]int {
 	sets := [][]int{nil}
-	for i := range n {
+	for _, i := range indices {
 		for _, s := range sets {
 			sets = append(sets, append(slices.Clone(s), i))
 		}

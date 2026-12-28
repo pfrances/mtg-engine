@@ -14,8 +14,9 @@ type Way struct {
 }
 
 // Proposal is how a player casts a card, as they choose it (601.2a-b): the way, the permission they cast it through (601.3),
-// the additional cost they pay when the card has them choose one, by index, and the optional costs they pay, by index into the card's: Rout's {2} for flash. engine.Game.Actions lists each a card may be cast with now,
-// and engine.CastChoices hands the one chosen back to engine.Game.CastSpell; the value of X is chosen apart (601.2b).
+// the additional cost they pay when the card has them choose one, by index, and the optional costs they pay once, by index into the card's: Rout's {2} for flash. engine.Game.Actions lists each a card may be cast with now,
+// and engine.CastChoices hands the one chosen back to engine.Game.CastSpell; the value of X, and how many times a cost paid any number of times is paid,
+// are chosen apart (601.2b).
 type Proposal struct {
 	// Way is the zone the card is cast from, the cost and the form. A zero From in engine.CastChoices is the zone the card is in.
 	Way Way

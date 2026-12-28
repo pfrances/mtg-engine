@@ -66,6 +66,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.Chosen":               "CreatureType Color",
+	"model.OptionalPaid":         "Kicked Squad",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
@@ -75,7 +76,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace Chosen FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
-	"objects.CastRecord":      "Modes Targets Division X AlternativeCost Paid LifeSymbols Replacements",
+	"objects.CastRecord":      "Modes Targets Division X AlternativeCost OptionalPaid Paid LifeSymbols Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
@@ -114,7 +115,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
 	"casting.spellCast":                  "player spell via",
-	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost X Form Transformed FrontCost " +
+	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid X Form Transformed FrontCost " +
 		"AttachedTo Chosen",
 	"rules.Ref":                        "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",
@@ -571,6 +572,14 @@ func (c *changer) walk(v reflect.Value, path string) {
 			c.walk(settable(v.Index(i)), path+"["+strconv.Itoa(i)+"]")
 		}
 	case reflect.Struct:
+		if v.Type() == reflect.TypeFor[model.OptionalPaid]() && v.IsZero() { // written only when something was paid: each count is changed from a paid one
+			paid := reflect.New(v.Type()).Elem()
+			for _, count := range paid.Fields() {
+				count.SetInt(1)
+			}
+			c.give(v, paid, func() { c.walk(v, path) })
+			return
+		}
 		marked := strings.Fields(fingerprinted[v.Type().String()])
 		for i, f := range marked {
 			key := v.Type().String() + "." + f

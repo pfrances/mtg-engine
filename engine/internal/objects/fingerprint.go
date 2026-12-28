@@ -100,6 +100,15 @@ func (c *Card) fingerprint(w fingerprintWriter) {
 	w.Num(c.commandZoneCasts)
 }
 
+// fingerprintOptionalPaid writes the optional costs paid, nothing when none was.
+func fingerprintOptionalPaid(w valueWriter, p model.OptionalPaid) {
+	if p != (model.OptionalPaid{}) {
+		w.Text("optional")
+		w.Num(p.Kicked)
+		w.Num(p.Squad)
+	}
+}
+
 // fingerprintChosen writes what the permanent chose, nothing for one that chose nothing.
 func fingerprintChosen(w valueWriter, c model.Chosen) {
 	if c != (model.Chosen{}) {
@@ -172,6 +181,7 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	}
 	w.Num(r.X)
 	w.Num(int(r.AlternativeCost))
+	fingerprintOptionalPaid(w, r.OptionalPaid)
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)
 	w.ZoneChangeReplacements(r.Replacements)

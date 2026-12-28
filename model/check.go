@@ -51,6 +51,9 @@ func (v *CopiableValues) check() error {
 	if err := v.checkAura(); err != nil {
 		return err
 	}
+	if err := v.checkOptionalCosts(); err != nil {
+		return err
+	}
 	if err := v.checkAlternativeCosts(); err != nil {
 		return err
 	}

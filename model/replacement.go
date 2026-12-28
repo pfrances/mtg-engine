@@ -328,23 +328,26 @@ func entersTapped(text string, unless func(v View, m ProposedZoneChange) bool) R
 // EntersWithCounters returns "[This permanent] enters with [n counters of the kind] on it" (614.1c), a card's own ability:
 // they are put on it as it enters ([ProposedZoneChange].Counters), through the replacement effects of counters put (122.6).
 func EntersWithCounters(text string, kind CounterKind, n int) Static {
-	return itsOwn(0, Replacement[ProposedZoneChange]{
-		Text:    text,
-		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
-		Modify: func(_ Replacing, m ProposedZoneChange) ProposedZoneChange {
-			m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+n)
-			return m
-		},
-	})
+	return entersWithCounters(text, kind, func(Replacing) int { return n })
 }
 
 // EntersWithXCounters returns "[This permanent] enters with X counters of the kind on it" (614.1c), X being the value announced for the spell it was (107.3m).
 func EntersWithXCounters(text string, kind CounterKind) Static {
+	return entersWithCounters(text, kind, Replacing.X)
+}
+
+// EntersWithKickerCounters returns "[This permanent] enters with a counter of the kind on it for each time it was kicked" (614.1c, 702.33d).
+func EntersWithKickerCounters(text string, kind CounterKind) Static {
+	return entersWithCounters(text, kind, func(r Replacing) int { return r.Object(r.Source()).OptionalPaid.Kicked })
+}
+
+// entersWithCounters is the replacement effect of "[This permanent] enters with counters of the kind on it", as many as count tells as it applies.
+func entersWithCounters(text string, kind CounterKind, count func(Replacing) int) Static {
 	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
-			m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+r.X())
+			m.Counters = m.Counters.With(kind, m.Counters.Of(kind)+count(r))
 			return m
 		},
 	})

@@ -105,6 +105,9 @@ const (
 	ActionPayHybrid
 	// ActionChooseX is announcing the value of X as a spell is cast or an ability activated (107.3a, 601.2b), for an action engine.Game.Perform does: each option is an engine.OptionKindNumber.
 	ActionChooseX
+	// ActionChooseTimes is announcing how many times an optional cost paid any number of times, as multikicker, is paid as a spell is cast (702.33c, 601.2b),
+	// for a spell a player casts by an action engine.Game.Perform does or is asked to cast: each option is an engine.OptionKindNumber.
+	ActionChooseTimes
 	// ActionAddMana is choosing the color of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
 	// each option is an engine.OptionKindColor.
 	ActionAddMana

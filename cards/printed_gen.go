@@ -52,6 +52,7 @@ func generatedNames() []string {
 		"Blighted Agent",
 		"Bloated Contaminator",
 		"Blood Tyrant",
+		"Blood-Sport Champion",
 		"Bloodbraid Elf",
 		"Bloodrock Cyclops",
 		"Boggart Brute",
@@ -167,6 +168,7 @@ func generatedNames() []string {
 		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
+		"Everflowing Chalice",
 		"Evolution Sage",
 		"Evolving Wilds",
 		"Exotic Orchard",
@@ -255,6 +257,7 @@ func generatedNames() []string {
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
 		"Ichor Rats",
+		"Imperial Hullbreachers",
 		"Impulse",
 		"Indelicate Healer",
 		"Inexorable Tide",
@@ -944,6 +947,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 5,
 		}, Oracle: "Flying, trample\nAt the beginning of your upkeep, each player loses 1 life. Put a +1/+1 counter on this creature for each 1 life lost this way.\nWhenever a player loses the game, put five +1/+1 counters on this creature."}, true
+	case "Blood-Sport Champion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Blood-Sport Champion",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Kicker {2} (You may pay an additional {2} as you cast this spell.)\nDeathtouch\nWhen this creature enters, if it was kicked, other creatures you control gain deathtouch until end of turn."}, true
 	case "Bloodbraid Elf":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bloodbraid Elf",
@@ -1794,6 +1806,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Return all creatures to their owners' hands."}, true
+	case "Everflowing Chalice":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Everflowing Chalice",
+			Types: model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Multikicker {2} (You may pay an additional {2} any number of times as you cast this spell.)\nThis artifact enters with a charge counter on it for each time it was kicked.\n{T}: Add {C} for each charge counter on this artifact."}, true
 	case "Evolution Sage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Evolution Sage",
@@ -2449,6 +2466,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, each player gets a poison counter."}, true
+	case "Imperial Hullbreachers":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Imperial Hullbreachers",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)\nFlying\nBattle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"}, true
 	case "Impulse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Impulse",
@@ -5292,6 +5318,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"Flying", "Trample"},
 		}, true
+	case "Blood-Sport Champion":
+		return printed{
+			Name: "Blood-Sport Champion", Layout: "normal",
+			Faces:         []string{"Blood-Sport Champion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Kicker", "Deathtouch"},
+		}, true
 	case "Bloodbraid Elf":
 		return printed{
 			Name: "Bloodbraid Elf", Layout: "normal",
@@ -6116,6 +6150,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Everflowing Chalice":
+		return printed{
+			Name: "Everflowing Chalice", Layout: "normal",
+			Faces:    []string{"Everflowing Chalice"},
+			Keywords: []string{"Multikicker"},
+		}, true
 	case "Evolution Sage":
 		return printed{
 			Name: "Evolution Sage", Layout: "normal",
@@ -6742,6 +6782,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Infect"},
+		}, true
+	case "Imperial Hullbreachers":
+		return printed{
+			Name: "Imperial Hullbreachers", Layout: "normal",
+			Faces:         []string{"Imperial Hullbreachers"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Battle Cry", "Squad"},
 		}, true
 	case "Impulse":
 		return printed{

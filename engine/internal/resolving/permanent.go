@@ -48,5 +48,5 @@ func (r *Resolving) resolveAura(g auraSpellResolving, id model.ObjectID) {
 func (*Resolving) asPermanent(g permanentSpellMoving, id model.ObjectID) objects.ZoneChange {
 	st, cast := g.State(id), g.Cast(id)
 	st.Zone = model.ZoneBattlefield
-	return objects.ZoneChange{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
+	return objects.ZoneChange{ID: id, Enters: st, Cast: objects.CastRecord{AlternativeCost: cast.AlternativeCost, OptionalPaid: cast.OptionalPaid, Paid: cast.Paid, LifeSymbols: cast.LifeSymbols}}
 }

@@ -42,6 +42,7 @@ Black Knight
 Blighted Agent
 Bloated Contaminator
 Blood Tyrant
+Blood-Sport Champion
 Bloodbraid Elf
 Bloodrock Cyclops
 Boggart Brute
@@ -157,6 +158,7 @@ Emergency Regeneration
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
+Everflowing Chalice
 Evolution Sage
 Evolving Wilds
 Exotic Orchard
@@ -245,6 +247,7 @@ Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
+Imperial Hullbreachers
 Impulse
 Indelicate Healer
 Inexorable Tide
