@@ -288,7 +288,7 @@ func (s Static) checkDefining() error {
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
 		case SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, AddSubtypes, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, AddEnchant, ModifyPT:
+		case SetTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, AddEnchant, ModifyPT:
 			return errors.New("a characteristic-defining ability that defines what isn't subtypes, power or toughness") // 604.3a(1)
 		}
 	}
@@ -475,7 +475,7 @@ func checkMod(m Mod) error {
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case PlayerGainsControl:
 		return errors.New("a static ability that gives a player it names control, which only a resolution's effect can name") // 611.3a
-	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, LoseAll, LoseKeywords, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }
@@ -487,7 +487,7 @@ func checkGrantedStatic(s Static) error {
 	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {
-		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, PlayerGainsControl:
+		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl:
 			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
 		case GrantAbility:
 			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5
@@ -508,13 +508,15 @@ func checkGrantedStatic(s Static) error {
 // check returns why a replacement effect of a card's abilities can't be applied, if it can't: it lacks its text, what it applies to or what it does,
 // or it is a self-replacement effect, which is a resolving spell's or ability's own (614.15), not an ability's continuous effect.
 // Only a zone change's may be of a kind of 616.1b-d, which modify how an object enters the battlefield, only damage's may be a prevention effect (615.1),
-// and one of an event that affects a player only, proliferating or a step beginning, can't watch its own object's events.
+// and one of an event that affects a player only, proliferating, a step beginning, gaining life or drawing, can't watch its own object's events.
 func (r Replacement[E]) check() error {
 	var e E
 	_, zoneChange := any(e).(ProposedZoneChange)
 	_, damage := any(e).(ProposedDamage)
 	_, proliferating := any(e).(ProposedProliferate)
 	_, step := any(e).(ProposedStep)
+	_, lifeGain := any(e).(ProposedLifeGain)
+	_, draw := any(e).(ProposedDraw)
 	switch {
 	case r.Text == "" || r.Applies == nil || r.Modify == nil:
 		return errors.New("a replacement effect without its text, what it applies to or what it does") // 614.1
@@ -524,7 +526,7 @@ func (r Replacement[E]) check() error {
 		return errors.New("a prevention effect of an event other than damage") // 615.1
 	case !zoneChange && r.Kind != ReplacementKindOther && r.Kind != ReplacementKindPrevention:
 		return errors.New("a replacement effect of an event other than a zone change that modifies how an object enters the battlefield") // 616.1b-d
-	case (proliferating || step) && r.This:
+	case (proliferating || step || lifeGain || draw) && r.This:
 		return errors.New("a replacement effect of an event that affects a player that watches its own object's events") // 616.1
 	}
 	return nil

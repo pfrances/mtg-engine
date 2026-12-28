@@ -715,7 +715,7 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 		{"a shield and a modification", func(giant model.ObjectID) model.Continuous {
 			c := model.PreventTheNext(shieldText, 3, model.RecipientObject(giant))
 			c.Objects = model.TheseObjects{giant}
-			c.Mods = []model.Mod{model.ModifyPT{PT: model.PT{Toughness: 3}}}
+			c.Mods = []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Toughness: 3})}}
 			return c
 		}},
 		{"a shield and a rule", func(giant model.ObjectID) model.Continuous {

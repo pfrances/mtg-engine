@@ -98,6 +98,14 @@ func (AddSubtypes) Layer() Layer { return LayerType }
 
 func (AddSubtypes) isMod() {}
 
+// AddChosenType is [model.AddChosenType].
+type AddChosenType struct{}
+
+// Layer returns the type layer (613.1d).
+func (AddChosenType) Layer() Layer { return LayerType }
+
+func (AddChosenType) isMod() {}
+
 // LoseAll is [model.LoseAll].
 type LoseAll struct{}
 
@@ -154,8 +162,11 @@ func (s SetPT) Layer() Layer {
 
 func (SetPT) isMod() {}
 
-// ModifyPT is [model.ModifyPT].
-type ModifyPT struct{ PT model.PT }
+// ModifyPT is [model.ModifyPT]. Reads is as [SetPT]'s.
+type ModifyPT struct {
+	PT    model.Value[model.PT]
+	Reads bool
+}
 
 func (ModifyPT) Layer() Layer { return LayerPTModify }
 
@@ -177,6 +188,8 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		return AddTypes{m.Types}, true
 	case model.AddSubtypes:
 		return AddSubtypes{m.Subtypes}, true
+	case model.AddChosenType:
+		return AddChosenType{}, true
 	case model.LoseAll:
 		return LoseAll{}, true
 	case model.AddKeywords:
@@ -191,16 +204,37 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		_, fixed := m.PT.Fixed()
 		return SetPT{PT: m.PT, Reads: !fixed}, true
 	case model.ModifyPT:
-		return ModifyPT{m.PT}, true
+		_, fixed := m.PT.Fixed()
+		return ModifyPT{PT: m.PT, Reads: !fixed}, true
 	}
 	return nil, false
+}
+
+// Reading returns the value the modification reads for each object it applies to, if it reads one: a [SetPT]'s or a [ModifyPT]'s that is [model.Dynamic].
+func Reading(m Mod) (value model.Value[model.PT], reads bool) {
+	switch m := m.(type) {
+	case SetPT:
+		return m.PT, m.Reads
+	case ModifyPT:
+		return m.PT, m.Reads
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
+	}
+	return value, false
 }
 
 // Bound returns the modification with what it reads fixed: the value read for the object, as the caller read it before any object changed (611.3a, 613.8a).
 // A modification that reads nothing is its own.
 func Bound(m Mod, read model.PT) Mod {
-	if s, ok := m.(SetPT); ok && s.Reads {
-		return SetPT{PT: model.Fixed(read), Defining: s.Defining}
+	switch s := m.(type) {
+	case SetPT:
+		if s.Reads {
+			return SetPT{PT: model.Fixed(read), Defining: s.Defining}
+		}
+	case ModifyPT:
+		if s.Reads {
+			return ModifyPT{PT: model.Fixed(read)}
+		}
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
 	}
 	return m
 }
@@ -211,7 +245,7 @@ type Parts struct {
 	Mods []Mod
 	// Layers are the layers some modification is in: the effect has a part in each.
 	Layers LayerSet
-	// Reads are the layers in which a modification reads the game (see [SetPT]), where the effect may depend on another one once it has started (613.8a).
+	// Reads are the layers in which a modification reads the game (see [Reading]), where the effect may depend on another one once it has started (613.8a).
 	Reads LayerSet
 	// GrantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained.
 	GrantsStatics bool
@@ -226,7 +260,7 @@ func NewParts(mods ...Mod) Parts {
 	p := Parts{Mods: mods}
 	for _, m := range mods {
 		p.Layers |= 1 << m.Layer()
-		if s, ok := m.(SetPT); ok && s.Reads {
+		if _, reads := Reading(m); reads {
 			p.Reads |= 1 << m.Layer()
 		}
 		g, grants := m.(Grant)

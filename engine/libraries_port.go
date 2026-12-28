@@ -4,6 +4,7 @@ import (
 	"math/rand/v2"
 
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/model"
 )
@@ -16,7 +17,13 @@ func (g *librariesPort) IsPlayer(p model.PlayerID) bool              { return g.
 func (g *librariesPort) NoteDrawFromEmpty(p model.PlayerID)          { g.players.NoteDrawFromEmpty(p) }
 func (g *librariesPort) Random() *rand.Rand                          { return g.rng }
 func (g *librariesPort) DrewCard(p model.PlayerID) int               { return g.players.DrewCard(p) }
-func (g *librariesPort) Record(e model.Event)                        { g.batch.Record((*batchPort)(g), e) }
+func (g *librariesPort) FirstOfDrawStep(p model.PlayerID) bool {
+	return g.turn.Step() == model.StepDraw && g.turn.Active() == p && !g.players.DrewInStep(p)
+}
+func (g *librariesPort) ReplaceDraw(e model.ProposedDraw) model.ProposedDraw {
+	return replacement.Event((*replacementPort)(g), e)
+}
+func (g *librariesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 func (g *librariesPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }

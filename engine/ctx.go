@@ -340,12 +340,17 @@ func (r *resolution) ChooseNumber(p model.PlayerID, purpose model.Purpose, least
 }
 
 func (r *resolution) ChooseColor(p model.PlayerID, purpose model.Purpose) model.Color {
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: colorOptions(), Least: 1, Most: 1}))
+	return o.Color
+}
+
+// colorOptions returns the options of choosing one of the five colors (105.4).
+func colorOptions() []Option {
 	var options []Option
 	for _, c := range [...]model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
 		options = append(options, Option{Kind: OptionKindColor, Color: c})
 	}
-	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
-	return o.Color
+	return options
 }
 
 func (r *resolution) ChooseOption(p model.PlayerID, purpose model.Purpose, options ...string) int {
@@ -520,9 +525,7 @@ func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := libraries.Draw((*librariesPort)(r.g), p); ok && left.To == model.ZoneHand {
-					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
-				}
+				drawn = libraries.Draw((*librariesPort)(r.g), p, drawn)
 			}
 		}
 	}

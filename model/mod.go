@@ -60,6 +60,11 @@ type AddSubtypes struct{ Subtypes List[string] }
 
 func (AddSubtypes) isMod() {}
 
+// AddChosenType is "is the chosen type in addition to its other types" (613.1d): the creature type the source of the static ability chose as it entered (607.2d), none if it chose none (607.5a).
+type AddChosenType struct{}
+
+func (AddChosenType) isMod() {}
+
 // GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
 type GainControl struct{}
 
@@ -97,6 +102,7 @@ type SetPT struct{ PT Value[PT] }
 func (SetPT) isMod() {}
 
 // ModifyPT is "gets +N/+M" (613.4c): it adds to the object's power and toughness, whatever they are then.
-type ModifyPT struct{ PT PT }
+// A [Dynamic] value is "gets +1/+1 for each ...", which only a static ability's reads.
+type ModifyPT struct{ PT Value[PT] }
 
 func (ModifyPT) isMod() {}

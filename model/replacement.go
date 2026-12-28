@@ -4,6 +4,7 @@ package model
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedZoneChange]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
 // Eon Hub's "players skip their upkeep steps" for a step that would begin ([ProposedStep]),
+// Alhammarret's Archive's "you gain twice that much life instead" for life that would be gained ([ProposedLifeGain]) and "draw two cards instead" for a draw ([ProposedDraw]),
 // Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
@@ -45,13 +46,17 @@ type Replacing interface {
 	MayChooseObject(p PlayerID, purpose Purpose, among Matching) (chosen ObjectID, ok bool)
 	// MayReveal has the player reveal a card of their hand that matches, if they choose to (701.20a), and reports whether they do; they are asked nothing if none matches.
 	MayReveal(p PlayerID, f ObjectFilter) bool
+	// ChooseCreatureType has the player choose a creature type (205.3m), any of them, and returns it; "" if they make no choice.
+	ChooseCreatureType(p PlayerID) string
+	// ChooseColor has the player choose one of the five colors (105.4).
+	ChooseColor(p PlayerID) Color
 }
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
-// TODO(#428): creating tokens (614.16), destroying (614.8) and drawing (614.11) aren't events a replacement can watch.
+// TODO(#428): creating tokens (614.16) and destroying (614.8) aren't events a replacement can watch.
 type Proposed interface {
-	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep
+	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep | ProposedLifeGain | ProposedDraw
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -98,6 +103,8 @@ type ProposedZoneChange struct {
 	AsCopy *EntersAsCopy
 	// Discard is what has its owner discard it, if moving it from their hand is a discard (701.9a); 0 otherwise.
 	Discard DiscardCause
+	// Chosen is what it chooses as it enters (614.12a), which it has once on the battlefield.
+	Chosen Chosen
 	// ExiledThisWay marks a discard that the card's own replacement effect has exile it, for its linked ability (607.2b): madness's (702.35a).
 	ExiledThisWay bool
 }
@@ -381,3 +388,27 @@ func itsOwn(zones ZoneSet, r Replacement[ProposedZoneChange]) Static {
 	r.This = true
 	return Static{Zones: zones, Effect: Continuous{Replacements: []ScopedReplacement{{Effect: r}}}}
 }
+
+// ProposedLifeGain is a player gaining life (119.3) that would happen, as the replacements that apply to it so far have made it.
+// A player who can't gain life has none (119.7, 614.17c).
+type ProposedLifeGain struct {
+	Player PlayerID
+	Amount int
+}
+
+// Affected returns the player who would gain the life (616.1).
+func (g ProposedLifeGain) Affected() (ObjectID, PlayerID) { return 0, g.Player }
+
+// ProposedDraw is a player drawing that would happen (121.1), as the replacements that apply to it so far have made it (614.11):
+// each card an instruction has a player draw is a draw of its own (121.2).
+type ProposedDraw struct {
+	Player PlayerID
+	// Cards is how many cards the player draws, one at a time: 1 until a replacement has them draw more instead.
+	// TODO(#428): a draw can't be replaced by something other than drawing more cards.
+	Cards int
+	// FirstOfDrawStep reports whether the card would be the first the player draws in a draw step of theirs (504.1).
+	FirstOfDrawStep bool
+}
+
+// Affected returns the player who would draw (616.1).
+func (d ProposedDraw) Affected() (ObjectID, PlayerID) { return 0, d.Player }

@@ -38,7 +38,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"turn.schedule":              "steps phases",
 	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree",
 	"objects.ownedZones":         "library hand graveyard commandZone",
-	"players.player":             "landsPlayed cardsDrawn pool life counters commanderDamage turnBegan drewFromEmpty left passed",
+	"players.player":             "landsPlayed cardsDrawn drewInStep pool life counters commanderDamage turnBegan drewFromEmpty left passed",
 	"players.commanderDamage":    "commander amount",
 	"players.pool":               "plain termed",
 	"players.termedMana":         "mana terms source",
@@ -65,13 +65,14 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
+	"model.Chosen":               "CreatureType Color",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
 	"objects.UntilLeaves":     "Source From",
-	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace FaceDown",
+	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace Chosen FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "Modes Targets Division X AlternativeCost Paid LifeSymbols Replacements",
@@ -82,6 +83,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedStep]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedLifeGain]":    "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedDraw]":        "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
@@ -112,7 +115,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"replacement.Scoped":                 "Affected Players InForce",
 	"casting.spellCast":                  "player spell via",
 	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost X Form Transformed FrontCost " +
-		"AttachedTo",
+		"AttachedTo Chosen",
 	"rules.Ref":                        "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":              "Face Grantor Effect Part Mod",
 	"rand.PCG":                         "hi lo",
@@ -151,6 +154,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.SetCreatureTypes":        "Types",
 	"cardtext.AddTypes":                "Types",
 	"cardtext.AddSubtypes":             "Subtypes",
+	"cardtext.AddChosenType":           "",
 	"cardtext.LoseAll":                 "",
 	"cardtext.AddKeywords":             "Keywords",
 	"cardtext.LoseKeywords":            "Keywords",
@@ -159,7 +163,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.SetPT":                   "PT Reads Defining",
 	"model.Value[mtg-engine/model.PT]": "fixed -of",
 	"model.PT":                         "Power Toughness",
-	"cardtext.ModifyPT":                "PT",
+	"cardtext.ModifyPT":                "PT Reads",
 	"model.Matching":                   "Zones Filter",
 	"model.CastPermission":             "From -Spells -ManaValue Using Instead PerTurn OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
 	"model.AlternativeCost":            "kind -of becomes replaces",
@@ -167,6 +171,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.SetCreatureTypes":           "Types",
 	"model.AddTypes":                   "Types",
 	"model.AddSubtypes":                "Subtypes",
+	"model.AddChosenType":              "",
 	"model.LoseKeywords":               "Keywords",
 	"model.GainControl":                "",
 	"model.PlayerGainsControl":         "Player",
@@ -233,7 +238,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.BecameUnblocked](),
 	},
 	reflect.TypeFor[cardtext.Mod](): {
-		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.LoseKeywords](),
+		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.AddChosenType](), reflect.TypeFor[cardtext.LoseKeywords](),
 		reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](),
 		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
 	},
@@ -241,14 +246,14 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
 		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](), reflect.TypeFor[model.Replacement[model.ProposedStep]](),
-		reflect.TypeFor[model.Replacement[model.ProposedDamage]](),
+		reflect.TypeFor[model.Replacement[model.ProposedDamage]](), reflect.TypeFor[model.Replacement[model.ProposedLifeGain]](), reflect.TypeFor[model.Replacement[model.ProposedDraw]](),
 	},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.TriggeredManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),
 		reflect.TypeFor[model.SpellAbility](), reflect.TypeFor[model.ParameterizedKeyword](),
 	},
 	reflect.TypeFor[model.Mod](): {
-		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](), reflect.TypeFor[model.PlayerGainsControl](),
+		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.AddChosenType](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](), reflect.TypeFor[model.PlayerGainsControl](),
 		reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](),
 		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
 	},
@@ -454,6 +459,21 @@ func TestFingerprintChangesWithEveryField(t *testing.T) {
 	}
 }
 
+// TestFingerprintTellsAModificationThatReadsFromAFixedOne checks that two modifications of power and toughness that differ in reading the game are told apart, though the code is left out.
+func TestFingerprintTellsAModificationThatReadsFromAFixedOne(t *testing.T) {
+	t.Parallel()
+
+	written := func(pt model.Value[model.PT]) string {
+		w := writer{}
+		w.modelMods([]model.Mod{model.ModifyPT{PT: pt}})
+		return string(w.b)
+	}
+	reads := model.Dynamic(func(model.View, model.Object) model.PT { return model.PT{} })
+	if fixed := written(model.Fixed(model.PT{})); written(reads) == fixed {
+		t.Errorf("modification that reads the game written = %q, want it unlike the fixed one", fixed)
+	}
+}
+
 // mustFingerprintedGame returns a two-player game of its own catalog, which the test may change, in which player 0 controls a Grizzly Bears and a Hill Giant token
 // that got +1/+1 until end of turn, and player 1's Grizzly Bears died. Its caches and fast paths are checked at each read, and what the checks tell fails the test.
 func mustFingerprintedGame(t *testing.T) *Game {
@@ -477,7 +497,7 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	PutTokenOntoBattlefield(g, 0, "Hill Giant")
-	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 	PutIntoGraveyard(g, PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	return g
 }

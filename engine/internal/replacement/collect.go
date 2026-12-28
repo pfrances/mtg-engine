@@ -146,7 +146,7 @@ func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, en
 			return nil
 		}
 		st := entering
-		st.Controller = now.Controller
+		st.Controller, st.Chosen = now.Controller, now.Chosen
 		if now.AsCopy != nil {
 			st.CopiedFace = CopiedFace(g, now.AsCopy)
 		}

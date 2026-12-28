@@ -8,7 +8,7 @@ import (
 )
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
-// A [cardtext.SetPT] that reads must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of, as has one a resolution's copy effect gives.
+// A modification that reads ([cardtext.Reading]) must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of, as has one a resolution's copy effect gives.
 func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy) {
 	switch m := m.(type) {
 	case cardtext.CopyOf:
@@ -28,6 +28,10 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		c.Types |= m.Types
 	case cardtext.AddSubtypes:
 		c.Subtypes = subtypesWith(c.Subtypes, m.Subtypes)
+	case cardtext.AddChosenType:
+		if by.chosen.CreatureType != "" {
+			c.Subtypes = subtypesWith(c.Subtypes, model.ListOf(by.chosen.CreatureType))
+		}
 	case cardtext.LoseAll:
 		c.loseAll()
 	case cardtext.AddKeywords:
@@ -45,8 +49,9 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		fixed, _ := m.PT.Fixed()
 		c.Power, c.Toughness = fixed.Power, fixed.Toughness
 	case cardtext.ModifyPT:
-		c.Power += m.PT.Power
-		c.Toughness += m.PT.Toughness
+		fixed, _ := m.PT.Fixed()
+		c.Power += fixed.Power
+		c.Toughness += fixed.Toughness
 	}
 }
 
@@ -101,9 +106,11 @@ func (c *Characteristics) loseKeywords(keywords model.KeywordSet) {
 }
 
 // appliedBy is the effect that applies a modification: the key an ability it grants is an instance of (607.5), the effect's timestamp, which a static ability it grants
-// has if it is later than its object's (613.7a), and you, the player its text calls "you" (109.5), whom a modification of control gives control to (613.1b).
+// has if it is later than its object's (613.7a), you, the player its text calls "you" (109.5), whom a modification of control gives control to (613.1b), and what was chosen
+// for the object whose static ability it is (607.2d).
 type appliedBy struct {
-	key cardtext.AbilityKey
-	at  cardtext.Timestamp
-	you model.PlayerID
+	key    cardtext.AbilityKey
+	at     cardtext.Timestamp
+	you    model.PlayerID
+	chosen model.Chosen
 }

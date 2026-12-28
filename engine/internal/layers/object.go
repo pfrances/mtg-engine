@@ -26,6 +26,8 @@ type ObjectState struct {
 	// nil for a permanent that didn't enter as a copy. The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
 	// before any a resolution creates. A permanent that becomes a copy while it stays on the battlefield has it from a resolution's effect instead (707.4).
 	CopiedFace *cardtext.Face
+	// Chosen is what the permanent chose as it entered (607.2d). It is no copiable value: a copy of it makes its own choices (707.6).
+	Chosen model.Chosen
 	// FaceDown is whether it is a card exiled face down, which has no characteristics (406.3a).
 	// TODO(#125, 708.2): a face-down spell or permanent, which has the characteristics the rule that turned it face down gives it.
 	FaceDown bool

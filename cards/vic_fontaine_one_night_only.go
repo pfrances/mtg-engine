@@ -9,7 +9,7 @@ func vicFontaineOneNightOnly() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.TheseObjects(targets),
 					Mods: []model.Mod{
-						model.ModifyPT{PT: model.PT{Power: 2}},
+						model.ModifyPT{PT: model.Fixed(model.PT{Power: 2})},
 						model.AddKeywords{Keywords: keywords(model.KeywordLifelink)},
 					},
 				})

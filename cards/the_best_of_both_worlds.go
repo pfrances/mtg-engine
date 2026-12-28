@@ -14,7 +14,7 @@ func theBestOfBothWorlds() *model.OracleCard {
 			model.Chapter(2, model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.TheseObjects(ctx.Permanents(artifactCreatureYouControl())),
-					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 				})
 			})).Paragraph(3),
 			model.Chapter(3, model.Do(func(ctx model.Ctx) {

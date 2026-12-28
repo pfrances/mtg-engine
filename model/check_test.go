@@ -683,6 +683,18 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	skip := model.SkipStep("Test text.", model.APlayer(), model.StepDraw)
 	ownSkip := skip
 	ownSkip.This = true
+	ownLifeGain := model.Replacement[model.ProposedLifeGain]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedLifeGain) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedLifeGain) model.ProposedLifeGain { return e },
+		This:    true,
+	}
+	ownDraw := model.Replacement[model.ProposedDraw]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedDraw) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw { return e },
+		This:    true,
+	}
 	damage := model.Replacement[model.ProposedDamage]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedDamage) bool { return true },
@@ -710,6 +722,8 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		{name: "proliferate_of_its_own_object", ability: replacing(ownProliferate), wantErr: true},
 		{name: "skipped_step", ability: replacing(skip)},
 		{name: "skipped_step_of_its_own_object", ability: replacing(ownSkip), wantErr: true},
+		{name: "life_gain_of_its_own_object", ability: replacing(ownLifeGain), wantErr: true},
+		{name: "draw_of_its_own_object", ability: replacing(ownDraw), wantErr: true},
 		{name: "damage", ability: replacing(damage)},
 		{name: "damage_prevented", ability: replacing(preventing)},
 		{name: "counters_prevented", ability: replacing(preventingCounters), wantErr: true},
@@ -838,7 +852,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 	layered := func(c model.Continuous) *model.OracleCard {
 		return artifact(model.CopiableValues{Abilities: []model.Ability{model.Static{Effect: c}}})
 	}
-	anthem := []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}
+	anthem := []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -1031,9 +1045,10 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}}))},
 		{name: "grant_of_a_static_ability_that_gives_a_keyword", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}))},
 		{name: "grant_of_a_static_ability_that_changes_types", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})), wantErr: true},
+		{name: "grant_of_a_static_ability_that_adds_the_chosen_type", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddChosenType{}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_sets_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_modifies_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{
-			model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}},
+			model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
 		}}}))},
 		{name: "grant_of_a_static_ability_that_grants", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GrantAbility{Ability: activated}}}})), wantErr: true},
 		{name: "static_ability_of_a_spell_for_itself", card: artifact(model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), func(model.View) bool { return true }))},
@@ -1046,6 +1061,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "static_ability_in_no_zone_there_is", card: artifact(model.Static{Zones: 1, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 		{name: "characteristic_defining_ability", card: artifact(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
 		{name: "characteristic_defining_ability_of_other_objects", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}}), wantErr: true},
+		{name: "characteristic_defining_ability_of_a_chosen_type", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddChosenType{}}}}), wantErr: true},
 		{name: "characteristic_defining_ability_with_a_condition", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(model.View, model.Object) bool { return true }}}, Mods: setPT,
 		}}), wantErr: true},

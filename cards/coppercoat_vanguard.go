@@ -7,7 +7,7 @@ func coppercoatVanguard() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: another(youControl(model.ObjectFilter{Subtypes: model.ListOf(human)}))},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}, model.GrantAbility{Ability: model.Ward(cost(1))}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}, model.GrantAbility{Ability: model.Ward(cost(1))}},
 			}},
 		},
 	}))

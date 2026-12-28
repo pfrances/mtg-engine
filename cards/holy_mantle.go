@@ -9,7 +9,7 @@ func holyMantle() *model.OracleCard {
 		Enchant: &enchant,
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Objects: enchanted, Mods: []model.Mod{
-				model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}},
+				model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
 				model.GrantAbility{Ability: model.ProtectionFrom(creature())},
 			}}},
 		},

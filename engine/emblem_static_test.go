@@ -27,7 +27,7 @@ func creaturesYouControl() model.Matching {
 // gideon is Gideon, Ally of Zendikar: "−4: You get an emblem with "Creatures you control get +1/+1."".
 func gideon() *model.OracleCard {
 	return emblemWalker("Gideon, Ally of Zendikar", "Creatures you control get +1/+1.", 4,
-		model.Static{Effect: model.Continuous{Objects: creaturesYouControl(), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}})
+		model.Static{Effect: model.Continuous{Objects: creaturesYouControl(), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}})
 }
 
 // koth is Koth of the Hammer: "−5: You get an emblem with "Mountains you control have '{T}: This land deals 1 damage to any target.'"".

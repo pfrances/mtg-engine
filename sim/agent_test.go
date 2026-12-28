@@ -222,7 +222,7 @@ func deathWind() *model.OracleCard {
 		Oracle: "Target creature gets -X/-X until end of turn.",
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}),
 			func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -ctx.X(), Toughness: -ctx.X()}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -ctx.X(), Toughness: -ctx.X()})}}})
 			})}},
 	})
 }

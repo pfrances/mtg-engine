@@ -416,6 +416,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.AddSubtypes:
 		w.text("addSubtypes")
 		w.list(m.Subtypes)
+	case cardtext.AddChosenType:
+		w.text("addChosenType")
 	case cardtext.LoseAll:
 		w.text("loseAll")
 	case cardtext.AddKeywords:
@@ -440,8 +442,12 @@ func (w *writer) mod(m cardtext.Mod) {
 		w.flag(m.Defining)
 	case cardtext.ModifyPT:
 		w.text("modifyPT")
-		w.num(m.PT.Power)
-		w.num(m.PT.Toughness)
+		if m.Reads {
+			w.text("reads")
+		}
+		pt, _ := m.PT.Fixed()
+		w.num(pt.Power)
+		w.num(pt.Toughness)
 	}
 }
 
@@ -492,6 +498,12 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 		writeReplacement(w, &r)
 	case model.Replacement[model.ProposedStep]:
 		w.text("step")
+		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedLifeGain]:
+		w.text("lifeGain")
+		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedDraw]:
+		w.text("draw")
 		writeReplacement(w, &r)
 	}
 }
@@ -827,6 +839,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddSubtypes:
 			w.text("addSubtypes")
 			w.list(m.Subtypes)
+		case model.AddChosenType:
+			w.text("addChosenType")
 		case model.LoseKeywords:
 			w.text("loseKeywords")
 			w.bits(uint64(m.Keywords))
@@ -851,8 +865,12 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.num(pt.Toughness)
 		case model.ModifyPT:
 			w.text("modifyPT")
-			w.num(m.PT.Power)
-			w.num(m.PT.Toughness)
+			pt, fixed := m.PT.Fixed()
+			if !fixed {
+				w.text("reads")
+			}
+			w.num(pt.Power)
+			w.num(pt.Toughness)
 		case model.GrantAbility:
 			w.text("grantAbility")
 		}
@@ -882,6 +900,10 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 	w.flag(o.Transformed)
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
+	if o.Chosen != (model.Chosen{}) {
+		w.text(o.Chosen.CreatureType)
+		w.num(int(o.Chosen.Color))
+	}
 	r := &via
 	w.num(int(r.Origin))
 	w.num(int(r.Source))

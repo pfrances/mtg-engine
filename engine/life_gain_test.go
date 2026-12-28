@@ -179,3 +179,19 @@ func sphereOfLaw() *model.OracleCard {
 		}}}}}},
 	})
 }
+
+// TestRule614_1a_AReplacedLifeGainGainsWhatTheReplacementSays checks 614.1a: with Alhammarret's Archive, the 3 life Exsanguinate has its controller gain,
+// 1 lost by each of three opponents, is 6.
+func TestRule614_1a_AReplacedLifeGainGainsWhatTheReplacementSays(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Alhammarret's Archive")
+	before := g.Life(0)
+	mustCastWith(t, g, 0, "Exsanguinate", engine.CastChoices{X: 1}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	mustResolveStack(t, g)
+
+	if got, want := g.Life(0), before+6; got != want {
+		t.Errorf("Life(0) = %d, want %d", got, want)
+	}
+}

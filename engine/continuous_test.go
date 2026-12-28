@@ -10,7 +10,7 @@ import (
 
 // getsUntilEndOfTurn has the objects get +power/+toughness until end of turn, as a card that creates the effect would (611.2a, 613.4c).
 func getsUntilEndOfTurn(ctx model.Ctx, power, toughness int, ids ...model.ObjectID) {
-	ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ids), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: power, Toughness: toughness}}}})
+	ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(ids), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: power, Toughness: toughness})}}})
 }
 
 // targetGetsMinusOne is the effect of a test-only spell: "Target creature gets -n/-n until end of turn".

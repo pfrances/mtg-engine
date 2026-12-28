@@ -43,6 +43,7 @@ func (g *turnPort) ResetCardsDrawn()                     { g.players.ResetCardsD
 func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttacks() }
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
+	g.players.ForgetStepDraws()
 	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
 }
 
@@ -81,7 +82,7 @@ func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared(
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap((*permanentsPort)(g), p) }
-func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p) }
+func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p, nil) }
 func (g *turnPort) AddLoreCounters(p model.PlayerID) {
 	sagas.AddLoreCounters((*sagasPort)(g), p)
 }

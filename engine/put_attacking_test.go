@@ -189,7 +189,7 @@ func TestRule613_1_AnAttackingFilterAppliesToACreaturePutAttacking(t *testing.T)
 
 	banner := model.Permanent(model.CopiableValues{Name: "Test Banner", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
-			Objects: model.Matching{Filter: model.ObjectFilter{Attacking: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}},
+			Objects: model.Matching{Filter: model.ObjectFilter{Attacking: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
 		}}},
 	})
 	looking := picker{pick: func(g *engine.Game, c engine.Choice) []int {

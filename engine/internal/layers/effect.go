@@ -64,7 +64,7 @@ func (e *layeredEffect) appliedBy(table []Row) appliedBy {
 	if e.effect != 0 || e.source < 0 {
 		return appliedBy{key: cardtext.AbilityKey{Effect: e.effect}, at: e.stamp.at, you: e.you}
 	}
-	return appliedBy{key: cardtext.AbilityKey{Grantor: table[e.source].ID, Part: e.key.Part}, at: e.stamp.at, you: table[e.source].State.Controller}
+	return appliedBy{key: cardtext.AbilityKey{Grantor: table[e.source].ID, Part: e.key.Part}, at: e.stamp.at, you: table[e.source].State.Controller, chosen: table[e.source].State.Chosen}
 }
 
 // applyEffect applies the resolution's effect's parts in the layer to the rows of the table it affects, in the order given (613.6). None reads the game: they are fixed (611.2d).

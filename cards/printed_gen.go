@@ -14,6 +14,7 @@ func generatedNames() []string {
 		"Adept Watershaper",
 		"Aggravated Assault",
 		"Alexander, Ship's Fool",
+		"Alhammarret's Archive",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ambulatory Reactor",
@@ -140,6 +141,7 @@ func generatedNames() []string {
 		"Disrupt Decorum",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
+		"Door of Destinies",
 		"Door to Nothingness",
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragonskull Summit",
@@ -235,6 +237,8 @@ func generatedNames() []string {
 		"Harmonize",
 		"Heartless Act",
 		"Hedron Archive",
+		"Herald's Horn",
+		"Heraldic Banner",
 		"Heroic Intervention",
 		"Hill Giant",
 		"Hinterland Harbor",
@@ -321,6 +325,7 @@ func generatedNames() []string {
 		"Megrim",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
+		"Metallic Mimic",
 		"Metastatic Evangel",
 		"Midgar, City of Mako",
 		"Mind Rot",
@@ -352,6 +357,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Own the Day",
+		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
 		"Perilous Landscape",
@@ -539,6 +545,7 @@ func generatedNames() []string {
 		"U.S.S. Prometheus, Prototype",
 		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
+		"Uncharted Haven",
 		"Underground River",
 		"Unification",
 		"Unwinding Clock",
@@ -546,6 +553,7 @@ func generatedNames() []string {
 		"Valorous Stance",
 		"Vampire Nighthawk",
 		"Vanquish the Horde",
+		"Vanquisher's Banner",
 		"Vault of Champions",
 		"Vedalken Orrery",
 		"Veiled Crocodile",
@@ -622,6 +630,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Vigilance, haste\n{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way."}, true
+	case "Alhammarret's Archive":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Alhammarret's Archive",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."}, true
 	case "Amanda Grayson, Logic's Link":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Amanda Grayson, Logic's Link",
@@ -1591,6 +1606,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature."}, true
+	case "Door of Destinies":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Door of Destinies",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\nWhenever you cast a spell of the chosen type, put a charge counter on this artifact.\nCreatures you control of the chosen type get +1/+1 for each charge counter on this artifact."}, true
 	case "Door to Nothingness":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Door to Nothingness",
@@ -2291,6 +2312,18 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards."}, true
+	case "Herald's Horn":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Herald's Horn",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."}, true
+	case "Heraldic Banner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heraldic Banner",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."}, true
 	case "Heroic Intervention":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Heroic Intervention",
@@ -3021,6 +3054,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: ""}, true
+	case "Metallic Mimic":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Metallic Mimic",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Shapeshifter"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it."}, true
 	case "Metastatic Evangel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Metastatic Evangel",
@@ -3238,6 +3280,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
+	case "Patchwork Banner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Patchwork Banner",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{T}: Add one mana of any color."}, true
 	case "Path of Ancestry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Path of Ancestry",
@@ -4618,6 +4666,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Plains", "Swamp"),
 		}, Oracle: "({T}: Add {W} or {B}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Uncharted Haven":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Uncharted Haven",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color."}, true
 	case "Underground River":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Underground River",
@@ -4667,6 +4720,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 6},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "This spell costs {1} less to cast for each creature on the battlefield.\nDestroy all creatures."}, true
+	case "Vanquisher's Banner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vanquisher's Banner",
+			ManaCost: model.ManaCost{Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card."}, true
 	case "Vault of Champions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Vault of Champions",
@@ -4916,6 +4975,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Vigilance", "Haste"},
+		}, true
+	case "Alhammarret's Archive":
+		return printed{
+			Name: "Alhammarret's Archive", Layout: "normal",
+			Faces:     []string{"Alhammarret's Archive"},
+			ManaValue: 5,
 		}, true
 	case "Amanda Grayson, Logic's Link":
 		return printed{
@@ -5826,6 +5891,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Transform"},
 		}, true
+	case "Door of Destinies":
+		return printed{
+			Name: "Door of Destinies", Layout: "normal",
+			Faces:     []string{"Door of Destinies"},
+			ManaValue: 4,
+		}, true
 	case "Door to Nothingness":
 		return printed{
 			Name: "Door to Nothingness", Layout: "normal",
@@ -6503,6 +6574,18 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Hedron Archive"},
 			ManaValue: 4,
 		}, true
+	case "Herald's Horn":
+		return printed{
+			Name: "Herald's Horn", Layout: "normal",
+			Faces:     []string{"Herald's Horn"},
+			ManaValue: 3,
+		}, true
+	case "Heraldic Banner":
+		return printed{
+			Name: "Heraldic Banner", Layout: "normal",
+			Faces:     []string{"Heraldic Banner"},
+			ManaValue: 3,
+		}, true
 	case "Heroic Intervention":
 		return printed{
 			Name: "Heroic Intervention", Layout: "normal",
@@ -7141,6 +7224,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Metallic Mimic":
+		return printed{
+			Name: "Metallic Mimic", Layout: "normal",
+			Faces:     []string{"Metallic Mimic"},
+			ManaValue: 2,
+		}, true
 	case "Metastatic Evangel":
 		return printed{
 			Name: "Metastatic Evangel", Layout: "normal",
@@ -7359,6 +7448,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
+		}, true
+	case "Patchwork Banner":
+		return printed{
+			Name: "Patchwork Banner", Layout: "normal",
+			Faces:     []string{"Patchwork Banner"},
+			ManaValue: 3,
 		}, true
 	case "Path of Ancestry":
 		return printed{
@@ -8706,6 +8801,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Uncharted Haven":
+		return printed{
+			Name: "Uncharted Haven", Layout: "normal",
+			Faces: []string{"Uncharted Haven"},
+		}, true
 	case "Underground River":
 		return printed{
 			Name: "Underground River", Layout: "normal",
@@ -8754,6 +8854,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Vanquish the Horde"},
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Vanquisher's Banner":
+		return printed{
+			Name: "Vanquisher's Banner", Layout: "normal",
+			Faces:     []string{"Vanquisher's Banner"},
+			ManaValue: 5,
 		}, true
 	case "Vault of Champions":
 		return printed{

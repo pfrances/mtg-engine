@@ -6,7 +6,7 @@ func lilianaTheLastHope() *model.OracleCard {
 	return model.Permanent(face("Liliana, the Last Hope", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.LoyaltyAbility(1, model.On(model.UpTo(1, model.TargetPermanent(creature())), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Create(model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -2, Toughness: -1}}}})
+				ctx.Create(model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -2, Toughness: -1})}}})
 			})),
 			model.LoyaltyAbility(-2, model.Do(func(ctx model.Ctx) {
 				ctx.Mill(2, ctx.You())

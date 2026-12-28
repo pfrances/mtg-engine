@@ -13,7 +13,7 @@ func TestRule114_1_AnEmblemHasAbilitiesTheEnginePlays(t *testing.T) {
 	atEndStep := model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {}))
 	static := func(effect model.Continuous) model.Static { return model.Static{Effect: effect} }
 	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
-	bigger := static(model.Continuous{Objects: creatures, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	bigger := static(model.Continuous{Objects: creatures, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 	activated := func(cost model.Cost) model.ActivatedAbility {
 		return model.ActivatedAbility{Cost: cost, Effect: model.Do(func(model.Ctx) {})}
 	}

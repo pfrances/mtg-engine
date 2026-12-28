@@ -15,7 +15,7 @@ func theBorgQueen() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: artifactCreatureYouControl()},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 			}},
 			model.Whenever(model.Enters(model.This()), collect).Paragraph(2),
 			model.Whenever(model.Attacks(model.This()), collect).Paragraph(2),

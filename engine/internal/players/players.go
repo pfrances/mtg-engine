@@ -13,9 +13,10 @@ type lifeRules interface {
 	CantLoseLife(p model.PlayerID) bool
 }
 
-// gaining is what the players ask as a player gains life: the rules in force, and the events of the game.
+// gaining is what the players ask as a player gains life: the rules in force, the replacement effects (614.1) and the events of the game.
 type gaining interface {
 	lifeRules
+	ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain
 	Record(e model.Event)
 }
 
@@ -35,8 +36,9 @@ type fingerprintWriter interface {
 type Players []player
 
 type player struct {
-	landsPlayed int // lands played this turn
-	cardsDrawn  int // cards drawn this turn
+	landsPlayed int  // lands played this turn
+	cardsDrawn  int  // cards drawn this turn
+	drewInStep  bool // has drawn a card in the current step
 	pool        pool
 	life        int
 	counters    model.Counters
@@ -146,11 +148,12 @@ func (ps Players) Life(p model.PlayerID) int { return ps[p].life }
 // StartWithLife gives the player the life total they start the game with (103.4), which is neither gained nor lost.
 func (ps Players) StartWithLife(p model.PlayerID, life int) { ps[p].life = life }
 
-// GainLife has the player gain n life (119.3), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it, and records it.
+// GainLife has the player gain n life (119.3) as the replacement effects make it (614.1), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it, and records it.
 func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 	if n <= 0 || g.CantGainLife(p) {
 		return 0
 	}
+	n = g.ReplaceLifeGain(model.ProposedLifeGain{Player: p, Amount: n}).Amount
 	ps[p].life += n
 	g.Record(model.GainedLife{Player: p, Amount: n}) // 119.9
 	return n
@@ -228,6 +231,7 @@ func (ps Players) ResetLandsPlayed(p model.PlayerID) { ps[p].landsPlayed = 0 }
 
 // DrewCard counts a card the player has drawn and returns which of the cards they have drawn this turn it is (121.2).
 func (ps Players) DrewCard(p model.PlayerID) int {
+	ps[p].drewInStep = true
 	ps[p].cardsDrawn++
 	return ps[p].cardsDrawn
 }
@@ -236,6 +240,16 @@ func (ps Players) DrewCard(p model.PlayerID) int {
 func (ps Players) ResetCardsDrawn() {
 	for i := range ps {
 		ps[i].cardsDrawn = 0
+	}
+}
+
+// DrewInStep reports whether the player has drawn a card in the current step.
+func (ps Players) DrewInStep(p model.PlayerID) bool { return ps[p].drewInStep }
+
+// ForgetStepDraws forgets the cards every player has drawn in the step, as another one begins.
+func (ps Players) ForgetStepDraws() {
+	for i := range ps {
+		ps[i].drewInStep = false
 	}
 }
 
@@ -305,6 +319,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	pl := &ps[p]
 	w.Num(pl.landsPlayed)
 	w.Num(pl.cardsDrawn)
+	w.Flag(pl.drewInStep)
 	pl.pool.fingerprint(w)
 	w.Num(pl.life)
 	w.Counters(pl.counters)

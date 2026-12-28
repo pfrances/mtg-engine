@@ -35,6 +35,8 @@ type Object struct {
 	FrontCost   ManaCost
 	// AttachedTo is, for a permanent, the object it is attached to (301.5a, 303.4b); 0 for none.
 	AttachedTo ObjectID
+	// Chosen is what the permanent chose as it entered (607.2d).
+	Chosen Chosen
 }
 
 // ObjectKind is what an object is (109.1), which its zone decides, but for an ability on the stack and an emblem: it is the same as long as the object exists (400.7).

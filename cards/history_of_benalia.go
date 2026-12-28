@@ -11,7 +11,7 @@ func historyOfBenalia() *model.OracleCard {
 			model.Chapter(3, model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.Matching{Filter: youControl(model.ObjectFilter{Subtypes: model.ListOf("Knight")})},
-					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 1})}},
 				})
 			})).Paragraph(3),
 		},

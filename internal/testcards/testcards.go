@@ -115,6 +115,9 @@ func All() []*model.OracleCard {
 		portTown(),
 		kurnSonOfMogh(),
 		duelistsHeritage(),
+		vanquishersBanner(),
+		metallicMimic(),
+		alhammarretsArchive(),
 	}
 }
 
@@ -208,7 +211,7 @@ func gloriousAnthem() *model.OracleCard {
 		Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		Oracle:   "Creatures you control get +1/+1.",
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: yours}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}}},
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: yours}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}},
 		},
 	})
 }
@@ -278,7 +281,7 @@ func supernaturalStamina() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 2}}, model.GrantAbility{Ability: returns},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2})}, model.GrantAbility{Ability: returns},
 				}})
 			})},
 		},
@@ -510,7 +513,7 @@ func royalTrooper() *model.OracleCard {
 		Oracle:    "Whenever this creature blocks, it gets +2/+2 until end of turn.",
 		Abilities: []model.Ability{
 			model.Whenever(model.Blocks(model.This()), model.Do(func(ctx model.Ctx) {
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}}})
 			})).Paragraph(1),
 		},
 	})
@@ -575,7 +578,7 @@ func toxicDeluge() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				x := ctx.X()
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
-					Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}}})
+					Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -x, Toughness: -x})}}})
 			})},
 		},
 	})
@@ -599,8 +602,8 @@ func drana() *model.OracleCard {
 				Cost: model.Cost{Mana: model.ManaCost{X: 1, Symbols: model.Mana{black: 2}}},
 				Effect: model.On(model.TargetPermanent(creatures), func(ctx model.Ctx, targets []model.ObjectID) {
 					x := ctx.X()
-					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Toughness: -x}}}})
-					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: x}}}})
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Toughness: -x})}}})
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: x})}}})
 				}),
 			},
 		},
@@ -675,7 +678,7 @@ func lilianaTheLastHope() *model.OracleCard {
 		Oracle:     "+1: Up to one target creature gets -2/-1 until your next turn.\n−2: Mill two cards, then you may return a creature card from your graveyard to your hand.\n−7: You get an emblem with \"At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.\"",
 		Abilities: []model.Ability{
 			model.LoyaltyAbility(1, model.On(model.UpTo(1, model.TargetPermanent(creatures)), func(ctx model.Ctx, targets []model.ObjectID) {
-				ctx.Create(model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: -2, Toughness: -1}}}})
+				ctx.Create(model.UntilYourNextTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -2, Toughness: -1})}}})
 			})),
 			model.LoyaltyAbility(-2, model.Do(func(ctx model.Ctx) {
 				ctx.Mill(2, ctx.You())
@@ -816,7 +819,7 @@ func somberwaldAlpha() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.WheneverThat(model.BecomesBlocked(model.A(yours)), model.DoThat(func(ctx model.Ctx, blocks model.List[model.BlockerDeclared]) {
 				b, _ := blocks.First()
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{b.Attacker}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 			})).Paragraph(1),
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 1}}},
@@ -964,7 +967,7 @@ func serraInquisitors() *model.OracleCard {
 		Oracle:    "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn.",
 		Abilities: []model.Ability{
 			model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.OneOrMore(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Colors: model.NewColors(model.ColorBlack)})), model.Do(func(ctx model.Ctx) {
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2}}}})
+				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{ctx.Source()}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2})}}})
 			})).Paragraph(1),
 		},
 	})
@@ -1423,7 +1426,7 @@ func lumenClassFrigate() *model.OracleCard {
 		Abilities: append([]model.Ability{model.Station()}, model.Stations(
 			model.StationSymbol{N: 2, Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 			}}}},
 			model.StationSymbol{N: 12, Keywords: model.NewKeywordSet(model.KeywordFlying, model.KeywordLifelink), PT: &model.PT{Power: 3, Toughness: 5}},
 		)...),
@@ -1589,7 +1592,7 @@ func historyOfBenalia() *model.OracleCard {
 			model.Chapter(3, model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Knight"), Controller: model.You()}},
-					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 2, Toughness: 1}}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 1})}},
 				})
 			})).Paragraph(3),
 		},
@@ -1642,7 +1645,7 @@ func summonChocoMog() *model.OracleCard {
 	stampede := model.Do(func(ctx model.Ctx) {
 		ctx.Create(model.UntilEndOfTurn, model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true}},
-			Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1}}},
+			Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
 		})
 	})
 	return model.Permanent(model.CopiableValues{
@@ -1715,7 +1718,7 @@ func infinityFormula() *model.OracleCard {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 				Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 1, Toughness: 2}},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 2})},
 					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) }))},
 				},
 			}},
@@ -1821,6 +1824,86 @@ func duelistsHeritage() *model.OracleCard {
 					})
 				}
 			})).Paragraph(1),
+		},
+	})
+}
+
+// ofChosenType is the creatures of the filter that are of the creature type the source chose (607.2d).
+func ofChosenType(f model.ObjectFilter) model.ObjectFilter {
+	f.Where = func(v model.View, o model.Object) bool {
+		chosen := v.Object(v.Source()).Chosen.CreatureType
+		return chosen != "" && o.Subtypes.Has(chosen)
+	}
+	return f
+}
+
+func vanquishersBanner() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	yours := model.ObjectFilter{Types: creatures.Types, Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Vanquisher's Banner",
+		ManaCost: model.ManaCost{Generic: 5},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card.",
+		Abilities: []model.Ability{
+			model.ChooseCreatureTypeAsEnters("As this artifact enters, choose a creature type."),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: ofChosenType(yours)}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}},
+			model.Whenever(model.Cast(model.You(), model.A(ofChosenType(creatures))), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
+		},
+	})
+}
+
+func metallicMimic() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Metallic Mimic",
+		ManaCost:  model.ManaCost{Generic: 2},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Shapeshifter"),
+		Power:     2,
+		Toughness: 1,
+		Oracle:    "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+		Abilities: []model.Ability{
+			model.ChooseCreatureTypeAsEnters("As this creature enters, choose a creature type."),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddChosenType{}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text: "Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
+					return m.To == model.ZoneBattlefield && m.Object != v.Source() && m.Controller == v.You() && ofChosenType(creatures).Matches(v, v.Object(m.Object))
+				},
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.Counters = m.Counters.With(model.CounterKindPlusOnePlusOne, m.Counters.Of(model.CounterKindPlusOnePlusOne)+1)
+					return m
+				},
+			}}}}},
+		},
+	})
+}
+
+func alhammarretsArchive() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Alhammarret's Archive",
+		ManaCost:   model.ManaCost{Generic: 5},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:     "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedLifeGain]{
+				Text:    "If you would gain life, you gain twice that much life instead.",
+				Applies: func(v model.View, e model.ProposedLifeGain) bool { return e.Player == v.You() },
+				Modify: func(_ model.Replacing, e model.ProposedLifeGain) model.ProposedLifeGain {
+					e.Amount *= 2
+					return e
+				},
+			}}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDraw]{
+				Text:    "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+				Applies: func(v model.View, e model.ProposedDraw) bool { return e.Player == v.You() && !e.FirstOfDrawStep },
+				Modify: func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw {
+					e.Cards *= 2
+					return e
+				},
+			}}}}},
 		},
 	})
 }

@@ -38,5 +38,5 @@ func Afflict(n int) TriggeredAbility {
 
 // getsUntilEndOfTurn gives the creature +n/+n until end of turn.
 func getsUntilEndOfTurn(ctx Ctx, creature ObjectID, n int) {
-	ctx.Create(UntilEndOfTurn, Continuous{Objects: TheseObjects{creature}, Mods: []Mod{ModifyPT{PT: PT{Power: n, Toughness: n}}}})
+	ctx.Create(UntilEndOfTurn, Continuous{Objects: TheseObjects{creature}, Mods: []Mod{ModifyPT{PT: Fixed(PT{Power: n, Toughness: n})}}})
 }

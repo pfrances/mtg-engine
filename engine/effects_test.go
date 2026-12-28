@@ -216,7 +216,7 @@ func TestRule611_2b_AForAsLongAsConditionIsReadForThePlayerOfTheEffect(t *testin
 	mine := model.ForAsLongAs(func(v model.View) bool {
 		return len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()})) > 0
 	})
-	engine.Create(g, bears, 1, mine, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}})
+	engine.Create(g, bears, 1, mine, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 	passAll(g)
 
 	wantPower(t, g, bears, 3, 3, "player 1's Grizzly Bears once the game has settled")

@@ -9,7 +9,7 @@ func swordOfLightAndShadow() *model.OracleCard {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: equipped},
 				Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
 					model.GrantAbility{Ability: protectionFromColor(model.ColorWhite)},
 					model.GrantAbility{Ability: protectionFromColor(model.ColorBlack)},
 				},

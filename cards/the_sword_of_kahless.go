@@ -12,7 +12,7 @@ func swordOfKahless() *model.OracleCard {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 				Mods: []model.Mod{
-					model.ModifyPT{PT: model.PT{Power: 2, Toughness: 2}},
+					model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})},
 					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(callToArms))},
 				},
 			}},

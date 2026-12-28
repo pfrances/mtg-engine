@@ -59,6 +59,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Alhammarret's Archive": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Amanda Grayson, Logic's Link": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1319,6 +1329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Door of Destinies": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Door to Nothingness": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2269,6 +2289,26 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Herald's Horn": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Heraldic Banner": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Heroic Intervention": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3129,6 +3169,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Metallic Mimic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Metastatic Evangel": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3437,6 +3487,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Patchwork Banner": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Path of Ancestry": {
@@ -5309,6 +5369,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Uncharted Haven": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Underground River": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5370,6 +5440,16 @@
 		"vintage": "legal"
 	},
 	"Vanquish the Horde": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vanquisher's Banner": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

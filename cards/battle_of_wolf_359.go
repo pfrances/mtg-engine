@@ -10,7 +10,7 @@ func battleOfWolf359() *model.OracleCard {
 				x := len(ctx.Permanents(artifactCreatureYouControl()))
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{
 					Objects: model.TheseObjects(ctx.Permanents(nonartifactCreature)),
-					Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: -x, Toughness: -x}}},
+					Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: -x, Toughness: -x})}},
 				})
 			})},
 		},

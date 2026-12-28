@@ -260,7 +260,7 @@ func swordOfTheParuns() *model.OracleCard {
 					return o.Tapped && v.Object(v.Object(v.Source()).AttachedTo).Tapped
 				},
 			}},
-			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 2}}},
+			Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2})}},
 		}}},
 	}), "what it gives untapped creatures, its {3} ability and its equip ability, which no test uses")
 }
@@ -392,7 +392,7 @@ func juniperOrderAdvocate() *model.OracleCard {
 				Types: model.NewTypeSet(model.CardTypeCreature), Colors: model.NewColors(model.ColorGreen), Controller: model.You(),
 				Where: func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped },
 			}},
-			Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+			Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 		}}},
 	})
 }
@@ -967,7 +967,7 @@ func TestChecksCompareTheSourcesTakenAsAlike(t *testing.T) {
 			var singled model.ObjectID // the Birds the Vigil needs untapped
 			vigil := model.Permanent(model.CopiableValues{Name: "Vigil", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{Subtypes: model.ListOf("Warrior"), Where: func(v model.View, _ model.Object) bool { return singled == 0 || !v.Object(singled).Tapped }}},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}},
+				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
 			}}}})
 			var told []string
 			cfg := engine.Config{

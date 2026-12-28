@@ -122,7 +122,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		model.ObjectFilter{},
 		kind,
 		model.UntilEndOfTurn,
-		model.Continuous{Objects: model.TheseObjects{creature}, Mods: []model.Mod{model.ModifyPT{PT: model.PT{Power: 1, Toughness: 1}}}},
+		model.Continuous{Objects: model.TheseObjects{creature}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}},
 		model.ReflexiveTriggering{},
 		model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(model.Ctx) {})),
 		model.ManaCost{},

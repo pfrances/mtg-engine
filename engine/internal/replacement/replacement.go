@@ -125,6 +125,14 @@ func For[E model.Proposed](g eventReading, e E) []Of[E] {
 	return AppendInForce(rs, before, affected, player)
 }
 
+// Event replaces an event that happens alone, other than a zone change, by the effects that may apply to it ([For], [Replace]), and returns it as it now would happen.
+func Event[E model.Proposed](g interface {
+	replacing
+	eventReading
+}, e E) E {
+	return Replace(g, NewProcess(e, For(g, e)))
+}
+
 // ForEntering is [For] for an event about a permanent that isn't on the battlefield yet, as the counters it enters with being put on it (614.1c, 122.6):
 // it is read as it would exist there (614.12), so that its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"),
 // not its general ones ("on a creature you control"), nor those of the permanents entering with it, which don't exist before the event.

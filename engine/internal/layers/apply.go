@@ -281,11 +281,11 @@ func (l *Layers) dependsOn(g interface {
 		return true // what it does: it gives control to its permanent's controller, "you" (613.8a(b), 109.5)
 	}
 	for _, m := range a.parts.Mods {
-		s, ok := m.(cardtext.SetPT)
-		if !ok || !s.Reads || m.Layer() != layer {
+		value, reads := cardtext.Reading(m)
+		if !reads || m.Layer() != layer {
 			continue
 		}
-		before, after := l.readValues(g, a, s, table, affected, view), l.readValues(g, a, s, hypothetical, affected, view)
+		before, after := l.readValues(g, a, value, table, affected, view), l.readValues(g, a, value, hypothetical, affected, view)
 		for i := range affected {
 			if affected[i] && before[i] != after[i] {
 				return true
@@ -322,12 +322,12 @@ func (l *Layers) reach(g interface {
 func (l *Layers) readValues(g interface {
 	board
 	views
-}, e *layeredEffect, s cardtext.SetPT, table []Row, affected []bool, view *model.View) []model.PT {
+}, e *layeredEffect, value model.Value[model.PT], table []Row, affected []bool, view *model.View) []model.PT {
 	*view = g.View(*view, table[e.source].ID, table[e.source].State.Controller, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = s.PT.At(*view, g.ObjectIn(r.ID, r.Characteristics, r.State))
+			values[i] = value.At(*view, g.ObjectIn(r.ID, r.Characteristics, r.State))
 		}
 	}
 	return values
@@ -364,8 +364,8 @@ func (l *Layers) modify(g interface {
 			continue // control doesn't go to a player who has left the game (800.4a, 800.4b)
 		}
 		var read []model.PT
-		if s, ok := m.(cardtext.SetPT); ok && s.Reads {
-			read = l.readValues(g, e, s, table, affected, view)
+		if value, reads := cardtext.Reading(m); reads {
+			read = l.readValues(g, e, value, table, affected, view)
 		}
 		for i := range target {
 			if !affected[i] {
