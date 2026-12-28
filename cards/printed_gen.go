@@ -105,6 +105,7 @@ func generatedNames() []string {
 		"Commander's Sphere",
 		"Conclave Mentor",
 		"Confiscate",
+		"Conquest Mission",
 		"Consider",
 		"Contagion Engine",
 		"Contaminant Grafter",
@@ -270,6 +271,7 @@ func generatedNames() []string {
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
+		"Kes, Evolving Telepath",
 		"Kess, Dissident Mage",
 		"Khenra Eternal",
 		"Khorvath Brightflame",
@@ -1325,6 +1327,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant permanent\nYou control enchanted permanent."}, true
+	case "Conquest Mission":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Conquest Mission",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a nontoken artifact you control enters, put a quest counter on this enchantment. Create a 1/1 colorless Borg artifact creature token. If this enchantment has six or more quest counters on it, create two of those tokens instead."}, true
 	case "Consider":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Consider",
@@ -2555,6 +2563,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "First strike, haste\nWhenever Kellogg attacks, create a Treasure token.\nSacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery."}, true
+	case "Kes, Evolving Telepath":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kes, Evolving Telepath",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Ocampa", "Advisor"),
+			Power:      2,
+			Toughness:  6,
+		}, Oracle: "At the beginning of your end step, put a time counter on Kes, then draw X cards, where X is the number of time counters on her. Then if she has nine or more time counters on her, sacrifice her."}, true
 	case "Kess, Dissident Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kess, Dissident Mage",
@@ -5510,6 +5528,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Conquest Mission":
+		return printed{
+			Name: "Conquest Mission", Layout: "normal",
+			Faces:         []string{"Conquest Mission"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Consider":
 		return printed{
 			Name: "Consider", Layout: "normal",
@@ -6694,6 +6719,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"First strike", "Treasure", "Haste"},
+		}, true
+	case "Kes, Evolving Telepath":
+		return printed{
+			Name: "Kes, Evolving Telepath", Layout: "normal",
+			Faces:         []string{"Kes, Evolving Telepath"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Kess, Dissident Mage":
 		return printed{

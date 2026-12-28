@@ -49,6 +49,10 @@ const (
 	CounterKindOmen
 	// CounterKindLore is a lore counter, which tracks a Saga's progress: its chapter abilities trigger as their number reaches them (715.2b, 715.3).
 	CounterKindLore
+	// CounterKindTime is a time counter (122.1): what Kes reads. The engine doesn't have the rules of suspend and vanishing, which use it, yet (702.62, 702.63).
+	CounterKindTime
+	// CounterKindQuest is a counter with no rule of its own (122.1): what Conquest Mission reads.
+	CounterKindQuest
 	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads. It is the last kind, where the kinds an effect can put end.
 	CounterKindSlime
 )
@@ -80,7 +84,8 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordTrample, true
 	case CounterKindVigilance:
 		return KeywordVigilance, true
-	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindSlime:
+	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindTime,
+		CounterKindQuest, CounterKindSlime:
 	}
 	return 0, false
 }

@@ -95,6 +95,7 @@ Commander William Riker
 Commander's Sphere
 Conclave Mentor
 Confiscate
+Conquest Mission
 Consider
 Contagion Engine
 Contaminant Grafter
@@ -260,6 +261,7 @@ Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
 Kellogg, Dangerous Mind
+Kes, Evolving Telepath
 Kess, Dissident Mage
 Khenra Eternal
 Khorvath Brightflame
