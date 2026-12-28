@@ -18,6 +18,7 @@ type combatRules struct {
 	requirements  []rules.Rule[model.AttackRequirement]
 	goads         []rules.Rule[model.Goaded]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
+	mayExerts     []rules.Rule[model.MayExert]
 }
 
 // obeyed returns how many of the requirements in force about the attacking creature its attack on the recipient obeys (508.1d), each counted alone, goad's included.

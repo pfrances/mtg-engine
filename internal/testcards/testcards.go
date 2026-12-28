@@ -87,6 +87,7 @@ func All() []*model.OracleCard {
 		seismicAssault(),
 		chameleonMasterOfDisguise(),
 		actOfTreason(),
+		combatCelebrant(),
 		birdsOfParadise(),
 		ancientTomb(),
 		hopeCharm(),
@@ -1319,6 +1320,22 @@ func actOfTreason() *model.OracleCard {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}})
 			})},
 		},
+	})
+}
+
+func combatCelebrant() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Combat Celebrant",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Warrior"),
+		Power:     4,
+		Toughness: 1,
+		Oracle:    "If this creature hasn't been exerted this turn, you may exert it as it attacks. When you do, untap all other creatures you control and after this phase, there is an additional combat phase. (An exerted creature won't untap during your next untap step.)",
+		Abilities: model.ExertAsItAttacks(true, 1, model.Do(func(ctx model.Ctx) {
+			ctx.Untap(ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true})...)
+			ctx.AddPhases(model.PhaseCombat)
+		})),
 	})
 }
 

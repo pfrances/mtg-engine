@@ -17,6 +17,12 @@ func (g *combatPort) Types(id model.ObjectID) model.TypeSet {
 func (g *combatPort) HasKeyword(id model.ObjectID, k model.Keyword) bool {
 	return g.layers.HasKeyword((*layersPort)(g), id, k)
 }
+func (g *combatPort) ExertedThisTurn(id model.ObjectID) bool {
+	return g.objects.ExertedIn(id, g.turn.Number())
+}
+func (g *combatPort) Exert(p model.PlayerID, id model.ObjectID) {
+	g.permanents.Exert((*permanentsPort)(g), p, id)
+}
 func (g *combatPort) Power(id model.ObjectID) int { return (*Game)(g).characteristics(id).Power }
 func (g *combatPort) Toughness(id model.ObjectID) int {
 	return (*Game)(g).characteristics(id).Toughness
@@ -88,6 +94,10 @@ func (g *combatPort) AttackRequirementRules(effects []rules.Effect) []rules.Rule
 
 func (g *combatPort) GoadRules(effects []rules.Effect) []rules.Rule[model.Goaded] {
 	return rules.Of[model.Goaded]((*rulesPort)(g), effects)
+}
+
+func (g *combatPort) MayExertRules(effects []rules.Effect) []rules.Rule[model.MayExert] {
+	return rules.Of[model.MayExert]((*rulesPort)(g), effects)
 }
 
 func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {

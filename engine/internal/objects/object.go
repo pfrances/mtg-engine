@@ -109,6 +109,8 @@ type Object struct {
 	tapped bool
 	// loyaltyActivatedTurn is the turn a loyalty ability of the permanent was last activated (606.3); 0 if none has been.
 	loyaltyActivatedTurn int
+	// exertedTurn is the turn the permanent was last exerted (701.43a); 0 if it never was.
+	exertedTurn int
 	// discardedTurn is the turn in which the card was discarded (701.9a), for the object the discard made (400.7); 0 for any other.
 	discardedTurn int
 	damage        int // the damage marked on it (120.3e), until the cleanup step (120.6)

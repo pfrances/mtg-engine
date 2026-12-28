@@ -102,6 +102,12 @@ type ruling interface {
 	CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked]
 	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
+	attackRuling
+}
+
+// attackRuling is what combat asks of the rules in force about declaring attackers (508.1b-h).
+type attackRuling interface {
+	MayExertRules(effects []rules.Effect) []rules.Rule[model.MayExert]
 	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
 	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
 	GoadRules(effects []rules.Effect) []rules.Rule[model.Goaded]
@@ -336,6 +342,8 @@ func (c *Combat) DeclareAttackers(g interface {
 	status
 	acting
 	tappingAndPaying
+	exertReading
+	exerting
 }, p model.PlayerID, attacks []Attack) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
@@ -360,6 +368,7 @@ func (c *Combat) DeclareAttackers(g interface {
 		c.history.declare(p, a.Attacker, a.recipient())
 	}
 	g.LayersChanged()
+	exert(g, p, declared)
 	for _, a := range declared {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
 	}
@@ -372,6 +381,7 @@ func (c *Combat) DeclareAttackers(g interface {
 func (c *Combat) checkAttacks(g interface {
 	declarationChecks
 	seats
+	exertReading
 }, in *combatRules, p model.PlayerID, attacks []Attack) error {
 	for i, a := range attacks {
 		if !g.Controls(p, a.Attacker) {
@@ -391,6 +401,9 @@ func (c *Combat) checkAttacks(g interface {
 		}
 		if !in.mayAttackPlayer(g.Object(a.Attacker), a.Defender) {
 			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, g.Name(a.Attacker), ErrCantAttack) // 508.1c
+		}
+		if a.Exert && !in.mayExert(g, a.Attacker) {
+			return fmt.Errorf("exerting %s: %w", g.Name(a.Attacker), ErrCantExert) // 701.43d
 		}
 	}
 	return c.checkRequirements(g, in, p, attacks)
@@ -613,6 +626,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		requirements:  g.AttackRequirementRules(effects),
 		goads:         g.GoadRules(effects),
 		attackCosts:   g.CantAttackYouUnlessPaidRules(effects),
+		mayExerts:     g.MayExertRules(effects),
 	}
 }
 

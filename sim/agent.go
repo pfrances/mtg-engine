@@ -19,6 +19,7 @@ const (
 	attackChance       = 80 // for each creature that can attack; one that doesn't stays back to block
 	attackWalkerChance = 35 // for an attacker, when it may attack a planeswalker: to attack one of them rather than a player
 	blockChance        = 50 // for each block the creature it would block with is still free for
+	exertChance        = 50 // for an attacker that may be exerted: to exert it
 )
 
 // chooseTries is how many times the agent makes the choices of a spell before it gives it up, when it can't pay the total cost of what it chose (#222).
@@ -101,7 +102,8 @@ func (a *agent) act(g *engine.Game) bool {
 
 // declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.Game.MustAttack] says.
 // Each attack is one of the creature's options, as [engine.Game.AttackOptions] lists them: at the opponent with the least life among them, or at a planeswalker among them,
-// and at any of them for a creature that must attack. It reports whether a declaration was made.
+// and at any of them for a creature that must attack. The agent exerts a creature that may be exerted half the time ([engine.Game.CanExert]).
+// It reports whether a declaration was made.
 // A creature that must attack does so by one of its free options, as [engine.Game.AttackCost] tells them: no requirement has it pay (508.1d).
 // A declaration the game refuses, or one the player can't pay for, is made again without each of the attackers in turn, then with those that must attack alone,
 // which is free.
@@ -117,7 +119,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		options = options[n:]
 		if g.MustAttack(id) {
 			free := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return g.AttackCost([]engine.Attack{at}) != model.ManaCost{} })
-			attack := free[a.rng.IntN(len(free))]
+			attack := a.mayExert(g, free[a.rng.IntN(len(free))])
 			attacks, musts = append(attacks, attack), append(musts, attack)
 			continue
 		}
@@ -130,7 +132,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
 			attack = walkers[a.rng.IntN(len(walkers))]
 		}
-		attacks = append(attacks, attack)
+		attacks = append(attacks, a.mayExert(g, attack))
 	}
 	err := g.DeclareAttackers(p, attacks)
 	if err == nil {
@@ -155,6 +157,12 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 	}
 	a.attacked(musts)
 	return true
+}
+
+// mayExert returns the attack, exerting its creature half the times it may be.
+func (a *agent) mayExert(g *engine.Game, attack engine.Attack) engine.Attack {
+	attack.Exert = g.CanExert(attack.Attacker) && a.rng.IntN(100) < exertChance
+	return attack
 }
 
 // attacked counts the attackers declared, and those of them that attack a planeswalker.

@@ -174,6 +174,15 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 	return g, attacking, defending
 }
 
+// mustDeclareAttackers has player 0 declare the attacks.
+func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
+	t.Helper()
+
+	if err := g.DeclareAttackers(0, attacks); err != nil {
+		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
+	}
+}
+
 // mustDeclareBlockers has player 1 declare the blocks.
 func mustDeclareBlockers(t *testing.T, g *engine.Game, blocks ...engine.Block) {
 	t.Helper()

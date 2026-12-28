@@ -94,6 +94,7 @@ Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Combat Celebrant
 Command Beacon
 Command Chair
 Command Subadjunct

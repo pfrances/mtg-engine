@@ -68,7 +68,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Chosen":               "CreatureType Color",
 	"model.OptionalPaid":         "Kicked Squad",
 	"model.List[string]":         "elems",
-	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
+	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
@@ -94,7 +94,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by attacker attacked",
-	"combat.Attack":                      "Attacker Defender Planeswalker",
+	"combat.Attack":                      "Attacker Defender Planeswalker -Exert",
 	"combat.Block":                       "Blocker Attacker",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
@@ -198,7 +198,9 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CostChange":                  "Generic LeastMana",
 	"model.ActivationCostEffect":        "CostChange",
 	"model.ActivationProhibition":       "-Activations LoyaltyAbilities Text",
-	"model.DoesntUntap":                 "",
+	"model.DoesntUntap":                 "InYourUntapStep",
+	"model.MayExert":                    "UnlessExerted",
+	"model.Exerted":                     "Object Player",
 	"model.UntapsInOtherUntapSteps":     "",
 	"model.TotalCostEffect":             "-Spells Minimum",
 	"model.NoMaximumHandSize":           "Players",
@@ -235,7 +237,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.Discarded](), reflect.TypeFor[model.Drawn](), reflect.TypeFor[model.GainedLife](),
-		reflect.TypeFor[model.Sacrificed](),
+		reflect.TypeFor[model.Sacrificed](), reflect.TypeFor[model.Exerted](),
 		reflect.TypeFor[model.BlockerDeclared](),
 		reflect.TypeFor[model.BecameUnblocked](),
 	},
@@ -262,7 +264,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](), reflect.TypeFor[model.AdditionalTriggerOnEntering](),
 		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.Goaded](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
-		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](),
+		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](), reflect.TypeFor[model.MayExert](),
 	},
 }
 

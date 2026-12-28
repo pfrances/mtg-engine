@@ -10,6 +10,7 @@ func All() []*model.OracleCard {
 	return []*model.OracleCard{
 		astralCornucopia(), commandChair(), theBeaconOfKahless(), lotusCobra(), qonosQuartermaster(), ambulatoryReactor(), queensDiamond(), pathOfAncestry(),
 		aggravatedAssault(),
+		combatCelebrant(),
 		ferociousColonist(),
 		gloryToTheEmpire(),
 		kurnSonOfMogh(),

@@ -892,3 +892,59 @@ func TestAgentAttacksThePlaneswalkerOfAPlayerWithMoreLife(t *testing.T) {
 			seeds, total.RefusedAttacks, total.AttackersOnWalkers, total.FirstRefusal)
 	}
 }
+
+// TestRule701_43d_AgentExertsAsItAttacks checks 701.43d, 508.1g: player 0's agent, who attacks with Combat Celebrant and two Grizzly Bears, exerts the Celebrant in some games and not in others, the
+// untapped creatures of its additional combat phase attacking again, and the game refuses none of its declarations.
+func TestRule701_43d_AgentExertsAsItAttacks(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, owned(0, "Combat Celebrant", "Grizzly Bears", "Grizzly Bears")...))
+
+	var again, once int
+	for seed := range uint64(seeds) {
+		stats := playTurn(t, g.Clone(), seed)
+		if stats.RefusedAttacks != 0 {
+			t.Fatalf("declarations refused with seed %d = %d, want none, refusing %v", seed, stats.RefusedAttacks, stats.FirstRefusal)
+		}
+		if stats.Attackers > 3 {
+			again++
+		} else {
+			once++
+		}
+	}
+	if again == 0 || once == 0 {
+		t.Errorf("games with more than three attackers over %d seeds = %d, others = %d, want some of each", seeds, again, once)
+	}
+}
+
+// TestRule701_43d_AgentExertsAGoadedAttackerOrNot checks 701.43d: player 0 goads player 1's Combat Celebrant with Disrupt Decorum, and the agent of player 1, whose Celebrant attacks in every
+// game, exerts it in some and not in others, as it stays tapped through their next untap step in some alone.
+func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(1, "Combat Celebrant"), owned(0, times(4, "Mountain")...))...)
+	s.Players[0].Hand = []string{"Disrupt Decorum"}
+	g := agentGame(t, s)
+	celebrant := g.Permanents(1)[0]
+	sim.CastOnce(g, 0, castAction(t, g, "Disrupt Decorum"))
+	for g.Turn() < s.Turn+1 || g.Step() != model.StepDeclareAttackers {
+		g.PassPriority()
+	}
+
+	var exerted int
+	for seed := range uint64(seeds) {
+		turn := g.Clone()
+		playTurn(t, turn, seed)
+		for turn.ActivePlayer() != 1 || turn.Step() != model.StepUpkeep {
+			turn.PassPriority()
+		}
+		if o, _ := turn.Object(celebrant); o.Tapped {
+			exerted++
+		}
+	}
+	if exerted == 0 || exerted == seeds {
+		t.Errorf("games the Celebrant stayed tapped in = %d of %d, want some and not all", exerted, seeds)
+	}
+}

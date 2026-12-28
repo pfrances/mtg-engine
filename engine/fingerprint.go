@@ -578,6 +578,10 @@ func (w *writer) event(e model.Event) {
 	case model.Tapped:
 		w.text("tapped")
 		w.num(int(e.Object))
+	case model.Exerted:
+		w.text("exerted")
+		w.num(int(e.Object))
+		w.num(int(e.Player))
 	case model.Untapped:
 		w.text("untapped")
 		w.num(int(e.Object))
@@ -767,6 +771,10 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.num(m.LeastMana)
 	case model.DoesntUntap:
 		w.text("doesntUntap")
+		w.flag(m.InYourUntapStep)
+	case model.MayExert:
+		w.text("mayExert")
+		w.flag(m.UnlessExerted)
 	case model.UntapsInOtherUntapSteps:
 		w.text("untapsInOtherUntapSteps")
 	case model.ActivationProhibition:

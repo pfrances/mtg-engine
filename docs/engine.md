@@ -45,7 +45,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `libraries` (121, 401.4, 401.7, 701.23-24): imports `choosing`, `layers`, `objects`.
 - `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choosing`, `layers`, `payment`, `rules`; `engine` aliases `ManaChoice` and re-exports its errors.
-- `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`.
+- `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`.
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `resolving` (405.5, 603.4, 608, 701.6a, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.

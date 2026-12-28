@@ -105,6 +105,12 @@ type AttackerDeclared struct {
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
 }
 
+// Exerted is a permanent being exerted (701.43a), by the player who has it not untap during their next untap step.
+type Exerted struct {
+	Object ObjectID
+	Player PlayerID
+}
+
 // BlockerDeclared is a creature being declared as a blocker for an attacking creature (509.1a, 509.1g), which happens to all those declared in a combat at once (101.4, 802.4).
 type BlockerDeclared struct {
 	Blocker  ObjectID
@@ -197,6 +203,7 @@ const (
 	eventKindGainedLife
 	eventKindSacrificed
 	eventKindTapped
+	eventKindExerted
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -224,6 +231,7 @@ func (Drawn) kind() EventKinds           { return eventKindDrawn }
 func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
 func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 func (Tapped) kind() EventKinds          { return eventKindTapped }
+func (Exerted) kind() EventKinds         { return eventKindExerted }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {
