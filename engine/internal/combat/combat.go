@@ -490,13 +490,23 @@ func (c *Combat) BlockOptions(g interface {
 	in := c.rulesInForce(g)
 	var blocks []Block
 	for _, a := range c.attacks {
+		first := len(blocks)
 		for _, id := range g.ControlledBy(p) {
 			if b := (Block{Blocker: id, Attacker: a.Attacker}); c.blockError(g, &in, p, b) == nil {
 				blocks = append(blocks, b)
 			}
 		}
+		if n := len(blocks) - first; n > 0 && n < in.minimumBlockers(g.Object(a.Attacker)) {
+			blocks = blocks[:first] // no legal declaration holds one of them (509.1b, 702.111b)
+		}
 	}
 	return blocks
+}
+
+// MinimumBlockers returns the fewest creatures that can block the attacking creature, if any does; see engine.Game.MinimumBlockers.
+func (c *Combat) MinimumBlockers(g declarationChecks, attacker model.ObjectID) int {
+	in := c.rulesInForce(g)
+	return in.minimumBlockers(g.Object(attacker))
 }
 
 // recordBlocks records the blockers declared in this combat, once the last defending player has declared theirs, or the last one waited on has left the game:

@@ -546,6 +546,64 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 	}
 }
 
+// TestRule509_1b_BlockOptionsListNoBlockOfACreatureTooFewCanBlock checks 509.1b and 702.111b: player 0's Grizzly Bears and their Boggart Brute, which has menace, attack player 1.
+// With one Grizzly Bears, player 1 is listed the block on the Bears and none on the Brute, which no legal declaration could hold; with two, each may block the Brute too.
+func TestRule509_1b_BlockOptionsListNoBlockOfACreatureTooFewCanBlock(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		blockers int
+	}{{name: "one_creature", blockers: 1}, {name: "two_creatures", blockers: 2}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newStockedGameFrom(t, engine.Config{Catalog: mustCatalog(t, boggartBrute())})
+			passAll(g) // upkeep
+			passAll(g) // draw
+			brute, attacker := engine.PutOntoBattlefield(g, 0, "Boggart Brute"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			var blockers []model.ObjectID
+			for range tc.blockers {
+				blockers = append(blockers, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
+			}
+			mustReachDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1}, engine.Attack{Attacker: brute, Defender: 1})
+			passAll(g)
+
+			var want []engine.Block
+			for _, b := range blockers {
+				want = append(want, engine.Block{Blocker: b, Attacker: attacker})
+			}
+			if tc.blockers == 2 {
+				want = append(want, engine.Block{Blocker: blockers[0], Attacker: brute}, engine.Block{Blocker: blockers[1], Attacker: brute})
+			}
+			if got := g.BlockOptions(1); !slices.Equal(got, want) {
+				t.Errorf("BlockOptions(1) = %+v, want %+v", got, want)
+			}
+			if got, want := [2]int{g.MinimumBlockers(brute), g.MinimumBlockers(attacker)}, [2]int{2, 1}; got != want {
+				t.Errorf("MinimumBlockers() of the Brute and the Bears = %v, want %v", got, want)
+			}
+			if got := g.MinimumBlockers(999999); got != 0 {
+				t.Errorf("MinimumBlockers() of an ID no object has had = %d, want 0", got)
+			}
+		})
+	}
+}
+
+// boggartBrute returns the card Boggart Brute, a 3/2 with menace.
+func boggartBrute() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Boggart Brute",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Goblin", "Warrior"),
+		Power:     3,
+		Toughness: 2,
+		Keywords:  model.NewKeywordSet(model.KeywordMenace),
+		Oracle:    "Menace (This creature can't be blocked except by two or more creatures.)",
+	})
+}
+
 // The reads of the ordered zones list them from the bottom up, the last one on top (#248): each test below reads a zone and checks the order against the rule that uses it.
 
 // TestLibraryListsTheTopCardLast checks Game.Library (#248): the card player 1 draws in their draw step (121.1) is the last of their library, and comes last in their hand;

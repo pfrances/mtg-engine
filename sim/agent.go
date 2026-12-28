@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"maps"
 	"math/rand/v2"
@@ -140,6 +141,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		a.stats.UnpaidAttacks++ // no fault: nothing tells the agent what it can pay before it declares
 	} else {
 		a.refused(&a.stats.RefusedAttacks, err)
+		a.stats.FirstRefusedAttack = cmp.Or(a.stats.FirstRefusedAttack, err)
 	}
 	for i := range attacks {
 		without := slices.Delete(slices.Clone(attacks), i, i+1)
@@ -162,7 +164,8 @@ func (a *agent) attacked(attacks []engine.Attack) {
 }
 
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
-// A declaration that gives an attacker too few blockers, as one with menace, is refused, and the player blocks nothing.
+// An attacker given fewer creatures than it needs ([engine.Game.MinimumBlockers]), as one with menace given one, is left unblocked.
+// A declaration the game refuses is made again with no block.
 func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	possible := g.BlockOptions(p)
 	var blocks []engine.Block
@@ -172,8 +175,14 @@ func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 			blocks = append(blocks, b)
 		}
 	}
+	given := map[model.ObjectID]int{}
+	for _, b := range blocks {
+		given[b.Attacker]++
+	}
+	blocks = slices.DeleteFunc(blocks, func(b engine.Block) bool { return given[b.Attacker] < g.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
 		a.refused(&a.stats.RefusedBlocks, err)
+		a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)
 		return g.DeclareBlockers(p, nil) == nil
 	}
 	a.stats.Blockers += len(blocks)

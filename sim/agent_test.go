@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"testing"
@@ -775,6 +776,76 @@ func TestRule508_1c_AgentAttacksNoPlayerItsCreatureCantAttack(t *testing.T) {
 	if total.RefusedAttacks != 0 || total.Attackers == 0 || total.AttackersOnWalkers != 0 {
 		t.Errorf("over %d seeds: declarations refused = %d, attackers = %d, on the planeswalker = %d; want none refused, the Bears in some games and never on Liliana, refusing %v",
 			seeds, total.RefusedAttacks, total.Attackers, total.AttackersOnWalkers, total.FirstRefusal)
+	}
+}
+
+// TestRule702_111b_AgentBlocksACreatureWithMenaceWithTwoCreaturesOrNone checks 509.1b and 702.111b: player 0's Boggart Brute attacks player 1, who has the least life
+// and controls the Grizzly Bears of the case. The agent of player 1 blocks it with both of two, in some games, or with neither, and never with a lone one; the game refuses no declaration.
+func TestRule702_111b_AgentBlocksACreatureWithMenaceWithTwoCreaturesOrNone(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name         string
+		blockers     int
+		wantBlockers bool
+	}{{name: "one_creature", blockers: 1}, {name: "two_creatures", blockers: 2, wantBlockers: true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			seeds := agentSeeds()
+			s := agentStart(model.StepDeclareAttackers, slices.Concat(owned(0, "Boggart Brute"), owned(1, times(tc.blockers, "Grizzly Bears")...))...)
+			s.Players[1].Life = 10
+			g := agentGame(t, s)
+
+			var total sim.Stats
+			for seed := range uint64(seeds) {
+				stats := playTurn(t, g.Clone(), seed)
+				if stats.Blockers != 0 && stats.Blockers != 2 {
+					t.Errorf("seed %d: blockers = %d, want 0 or 2", seed, stats.Blockers)
+				}
+				total.Add(stats)
+			}
+			if total.RefusedBlocks != 0 || (total.Blockers > 0) != tc.wantBlockers {
+				t.Errorf("over %d seeds: declarations refused = %d, blockers = %d; want none refused, and blockers %t, refusing %v",
+					seeds, total.RefusedBlocks, total.Blockers, tc.wantBlockers, total.FirstRefusal)
+			}
+		})
+	}
+}
+
+// TestRule509_1a_AgentBlocksOneAttackerWithTwoCreatures checks that the agent of player 1 gives player 0's attacking Grizzly Bears, which need no more than one blocker,
+// both of its own Grizzly Bears in some games.
+func TestRule509_1a_AgentBlocksOneAttackerWithTwoCreatures(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepDeclareAttackers, slices.Concat(owned(0, "Grizzly Bears"), owned(1, times(2, "Grizzly Bears")...))...)
+	s.Players[1].Life = 10
+	g := agentGame(t, s)
+
+	seeds := agentSeeds()
+	double := false
+	for seed := range uint64(seeds) {
+		double = double || playTurn(t, g.Clone(), seed).Blockers == 2
+	}
+	if !double {
+		t.Errorf("no declaration of two blockers over %d seeds, want one", seeds)
+	}
+}
+
+// TestARefusedDeclarationIsKeptAsTheFirstOfItsKind checks that the agent counts a declaration the game refuses and keeps why, attackers and blockers apart (#521).
+// The game refuses both here as it waits for no declaration.
+func TestARefusedDeclarationIsKeptAsTheFirstOfItsKind(t *testing.T) {
+	t.Parallel()
+
+	g := agentGame(t, agentStart(model.StepPrecombatMain))
+
+	attacks, blocks := sim.DeclareAttackersOnce(g.Clone(), 1), sim.DeclareBlockersOnce(g.Clone(), 1)
+
+	if attacks.RefusedAttacks != 1 || !errors.Is(attacks.FirstRefusedAttack, engine.ErrCantDeclareNow) {
+		t.Errorf("attackers refused = %d, the first %v; want 1, %v", attacks.RefusedAttacks, attacks.FirstRefusedAttack, engine.ErrCantDeclareNow)
+	}
+	if blocks.RefusedBlocks != 1 || !errors.Is(blocks.FirstRefusedBlock, engine.ErrCantDeclareNow) {
+		t.Errorf("blockers refused = %d, the first %v; want 1, %v", blocks.RefusedBlocks, blocks.FirstRefusedBlock, engine.ErrCantDeclareNow)
 	}
 }
 

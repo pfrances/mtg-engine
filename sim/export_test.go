@@ -35,6 +35,20 @@ func ActivateOnce(g *engine.Game, seed uint64, activation engine.Action) Stats {
 	return stats
 }
 
+// DeclareAttackersOnce has the agent of the seed declare attackers for player 0 in the game, and returns what it did.
+func DeclareAttackersOnce(g *engine.Game, seed uint64) Stats {
+	var stats Stats
+	newAgent(seed, &stats).declareAttackers(g, 0)
+	return stats
+}
+
+// DeclareBlockersOnce is [DeclareAttackersOnce] for blockers.
+func DeclareBlockersOnce(g *engine.Game, seed uint64) Stats {
+	var stats Stats
+	newAgent(seed, &stats).declareBlockers(g, 0)
+	return stats
+}
+
 // LookAgain has the agent of the seed, its turn begun, look for something for player 0 to do, then again in the same step, and returns what it did in both
 // and whether it drew from its source of randomness the second time.
 func LookAgain(g *engine.Game, seed uint64) (did Stats, drew bool) {
