@@ -59,6 +59,8 @@ type CastRecord struct {
 	X        int // the value announced for X (107.3a)
 	// AlternativeCost is the alternative cost paid to cast the spell (118.9a, 601.2b); 0 for none.
 	AlternativeCost model.AlternativeCostKind
+	// OptionalPaid is the optional additional costs the caster declared they would pay (601.2b).
+	OptionalPaid model.OptionalPaid
 	// Paid are the objects sacrificed, discarded or chosen as an additional cost (601.2b, 601.2h).
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).

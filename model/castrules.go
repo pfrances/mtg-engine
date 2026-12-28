@@ -127,13 +127,6 @@ type CastPermission struct {
 
 func (CastPermission) isRulesMod() {}
 
-// OptionalCost is an additional cost the caster may choose to pay as they cast the spell (601.2b), and what paying it allows:
-// "You may cast this spell as though it had flash if you pay {2} more to cast it" is {2}, AsThoughFlash (601.3c).
-type OptionalCost struct {
-	Extra         ManaCost
-	AsThoughFlash bool
-}
-
 // CastProhibition is "[players] can't cast [spells]" (101.2, 601.3), or "Cast this spell only ...", which prohibits the rest.
 // The filter says who can't, as the rule names its players: "your opponents" is a caster [AnOpponent] matches.
 type CastProhibition struct {

@@ -158,18 +158,19 @@ func (c *Casting) Cost(g interface {
 func (c *Casting) Perform(g interface {
 	castBeginning
 	proposing
-	costDetermining
 	spellPlacing
 	xListing
 	spellAnnouncing
 	choiceAsking
 	paymentChecking
+	payableChecking
 	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
 }, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal) error {
 	var announced spellcast.Announced
 	if g.HasPriority(p) && g.Exists(id) {
 		cc := newCastCtx(p, id)
 		if begun, _, _ := c.matching(g, cc, proposal, 0); len(begun) > 0 {
+			announced.Times = c.chooseTimes(g, cc, begun[0], id)
 			announced.X = g.ChooseX(p, id, c.announceableX(g, cc, proposal), begun[0].xs.Min())
 			c.chooseAnnounced(g, cc, proposal, &announced, id)
 		}
@@ -198,9 +199,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (ca
 	_, base := c.ownCost(g, cc, cand, casting)
 	additional := def.AdditionalPaid(cand.AdditionalChoice)
 	base.Mana = base.Mana.Plus(additional.Mana)
-	for _, i := range cand.Optional {
-		base.Mana = base.Mana.Plus(def.OptionalCosts[i].Extra)
-	}
+	base.Mana = withOptionalCosts(base.Mana, def, cand)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
@@ -279,6 +278,9 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 	if c.castAs(g, cc, spellcast.Way{Form: way.Form}).Types.Has(model.CardTypeLand) {
 		return candidate{}, spellcast.Announced{}, refused(spellcast.StageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
+	if e := checkTimes(g.Copiable(cc.id, way.Form), announced.Times); e != nil {
+		return candidate{}, spellcast.Announced{}, e
+	}
 	begun, furthest, err := c.matching(g, cc, proposal, announced.X)
 	if len(begun) == 0 {
 		return candidate{}, spellcast.Announced{}, err
@@ -297,6 +299,7 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 			}
 			continue
 		}
+		cand.times = announced.Times
 		legal = append(legal, cand)
 	}
 	switch len(legal) {
@@ -332,7 +335,7 @@ func (c *Casting) castCandidates(g candidateListing, cc *castCtx) []candidate {
 			for _, way := range c.waysThrough(g, id, form, permission.Mod) {
 				def := g.Copiable(id, form)
 				for additional := range max(1, len(def.AdditionalCostChoice)) {
-					for _, opt := range subsets(len(def.OptionalCosts)) {
+					for _, opt := range subsets(onceCosts(def)) {
 						candidates = append(candidates, candidate{Way: way.Way, Via: spellcast.Through(permission.Ref), Optional: opt, AdditionalChoice: additional, id: id, permission: permission, alt: way.alt})
 					}
 				}
@@ -400,7 +403,7 @@ func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, a
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
+		Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, OptionalPaid: optionalPaid(g.Copiable(id, cand.Way.Form), cand), Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForSpell(cand.alt.Replaces(), cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(g, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
@@ -562,7 +565,7 @@ func (c *Casting) Choose(g interface {
 }, begun Begun, resolving model.ObjectID,
 ) (proposal spellcast.Proposal, announced spellcast.Announced, ok bool) {
 	cc, begin := begun.cc, begun.candidates
-	p, id := cc.p, cc.id
+	p := cc.p
 	granted := cc.granted.Ref
 	begin = slices.DeleteFunc(slices.Clone(begin), func(cand candidate) bool {
 		_, options := c.announcing(g, cc, cand.Way, 0)
@@ -575,13 +578,8 @@ func (c *Casting) Choose(g interface {
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != proposal.Way })
 	proposal.AdditionalChoice = c.chooseAdditional(g, cc, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.AdditionalChoice != proposal.AdditionalChoice })
-	for i := range g.Copiable(id, proposal.Way.Form).OptionalCosts {
-		with := append(slices.Clone(proposal.Optional), i)
-		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && c.payableNow(g, cc, begin[j]) &&
-			len(g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []choosing.Option{{Kind: choosing.OptionKindDo, Number: i}}, Most: 1})) > 0 {
-			proposal.Optional = with
-		}
-	}
+	proposal.Optional = c.chooseOptional(g, cc, proposal.Way.Form, begin, resolving)
+	announced.Times = c.chooseTimes(g, cc, begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })], resolving)
 	if !c.chooseAnnounced(g, cc, proposal, &announced, resolving) {
 		return spellcast.Proposal{}, spellcast.Announced{}, false
 	}

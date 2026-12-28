@@ -42,6 +42,7 @@ Black Knight
 Blighted Agent
 Bloated Contaminator
 Blood Tyrant
+Blood-Sport Champion
 Bloodbraid Elf
 Bloodrock Cyclops
 Boggart Brute
@@ -157,6 +158,7 @@ Emergency Regeneration
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
+Everflowing Chalice
 Evolution Sage
 Evolving Wilds
 Exotic Orchard

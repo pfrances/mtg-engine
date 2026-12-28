@@ -24,6 +24,9 @@ var ErrCantActivate = errors.New("a rule in force prohibits activating the abili
 // ErrIllegalX is returned when a player announces a value for X that the cost can't have (107.1b, 107.3): engine.ErrIllegalX, which casting, activation and the payment of costs return.
 var ErrIllegalX = errors.New("illegal value for X")
 
+// ErrIllegalTimes is returned when a player announces a number of times to pay an optional cost that they can't (702.33c): engine.ErrIllegalTimes, which casting and activation return.
+var ErrIllegalTimes = errors.New("illegal number of times to pay an optional cost")
+
 // Origin is who holds a rule in force.
 type Origin int
 

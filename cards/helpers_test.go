@@ -58,6 +58,17 @@ func landsPlayedThisTurn(g *engine.Game) int {
 	return n
 }
 
+// tappedPermanents is how many permanents player 0 controls are tapped.
+func tappedPermanents(g *engine.Game) int {
+	n := 0
+	for _, id := range g.Permanents(0) {
+		if o, _ := g.Object(id); o.Tapped {
+			n++
+		}
+	}
+	return n
+}
+
 // names returns the names of the objects, in their order.
 func names(g *engine.Game, ids []model.ObjectID) []string {
 	var out []string

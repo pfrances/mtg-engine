@@ -485,6 +485,20 @@ func TestRule107_3_NoXForAnAbilityWithoutX(t *testing.T) {
 	}
 }
 
+// TestRule702_33c_NoNumberOfTimesForAnAbility checks 702.33c, 602.2b: a number of times is announced only for a spell's cost paid any number of times,
+// so activating "{1}: Draw a card" with one is illegal.
+func TestRule702_33c_NoNumberOfTimesForAnAbility(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{Mana: model.ManaCost{Generic: 1}}))
+	engine.AddMana(g, 0, model.ColorColorless)
+
+	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{Times: 1}); !errors.Is(err, engine.ErrIllegalTimes) {
+		t.Errorf("ActivateAbility(0, Test Relic, 1 time) error = %v, want %v", err, engine.ErrIllegalTimes)
+	}
+}
+
 // TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing checks 608.2b, 601.2h: an activated ability whose only target is illegal as it tries to resolve
 // doesn't resolve, so its effects do nothing, and its cost stays paid: the mana spent and its source tapped.
 func TestRule608_2b_ActivatedAbilityWithItsTargetIllegalDoesNothing(t *testing.T) {
