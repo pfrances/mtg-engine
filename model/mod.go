@@ -60,6 +60,11 @@ type AddSubtypes struct{ Subtypes List[string] }
 
 func (AddSubtypes) isMod() {}
 
+// AddChosenType is "is the chosen type in addition to its other types" (613.1d): the creature type the source of the static ability chose as it entered (607.2d), none if it chose none (607.5a).
+type AddChosenType struct{}
+
+func (AddChosenType) isMod() {}
+
 // GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
 type GainControl struct{}
 

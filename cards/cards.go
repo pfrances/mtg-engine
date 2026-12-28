@@ -296,5 +296,6 @@ func All() []*model.OracleCard {
 		patchworkBanner(),
 		heraldsHorn(),
 		doorOfDestinies(),
+		metallicMimic(),
 	}
 }

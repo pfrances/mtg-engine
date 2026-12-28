@@ -323,6 +323,7 @@ func generatedNames() []string {
 		"Megrim",
 		"Melira, Sylvok Outcast",
 		"Merfolk of the Pearl Trident",
+		"Metallic Mimic",
 		"Metastatic Evangel",
 		"Midgar, City of Mako",
 		"Mind Rot",
@@ -3037,6 +3038,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: ""}, true
+	case "Metallic Mimic":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Metallic Mimic",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Shapeshifter"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it."}, true
 	case "Metastatic Evangel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Metastatic Evangel",
@@ -7180,6 +7190,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Merfolk of the Pearl Trident"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Metallic Mimic":
+		return printed{
+			Name: "Metallic Mimic", Layout: "normal",
+			Faces:     []string{"Metallic Mimic"},
+			ManaValue: 2,
 		}, true
 	case "Metastatic Evangel":
 		return printed{

@@ -45,3 +45,44 @@ func TestRule607_5a_WithNoChoiceMadeTheValueIsUndefined(t *testing.T) {
 
 	wantPower(t, g, bears, 2, 2, "Grizzly Bears")
 }
+
+// TestRule614_12_ThePermanentIsCheckedAsItWouldExistOnTheBattlefield checks 614.12: a second Metallic Mimic that chooses Bear would be a Bear on the battlefield,
+// by its own static ability, so the first one's replacement effect applies to it.
+func TestRule614_12_ThePermanentIsCheckedAsItWouldExistOnTheBattlefield(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, choosingType("Bear"))
+	colorless := model.ColorColorless
+	mustCastWith(t, g, 0, "Metallic Mimic", engine.CastChoices{}, colorless, colorless)
+	mustResolveStack(t, g)
+	mustCastWith(t, g, 0, "Metallic Mimic", engine.CastChoices{}, colorless, colorless)
+	mustResolveStack(t, g)
+
+	permanents := g.Permanents(0)
+	second := permanents[len(permanents)-1]
+	wantPower(t, g, second, 3, 2, "the second Metallic Mimic")
+}
+
+// TestRule707_6_ACopyMakesItsOwnChoiceAsItEnters checks 707.6: Chameleon entering as a copy of a Metallic Mimic that chose Bear chooses its own type, Goblin.
+func TestRule707_6_ACopyMakesItsOwnChoiceAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	var of model.ObjectID
+	subtype := "Bear"
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+		if c.Purpose.Action == model.ActionCopy {
+			return copyChooser(&of).pick(g, c)
+		}
+		return choosingType(subtype).(picker).pick(g, c)
+	}})
+	colorless := model.ColorColorless
+	mustCastWith(t, g, 0, "Metallic Mimic", engine.CastChoices{}, colorless, colorless)
+	mustResolveStack(t, g)
+	of = g.Permanents(0)[0]
+	subtype = "Goblin"
+	copied := mustEnterChameleon(t, g)
+
+	if !engine.HasSubtype(g, copied, "Goblin") || engine.HasSubtype(g, copied, "Bear") {
+		t.Error("the copy's types don't follow its own choice: want Goblin and not Bear")
+	}
+}

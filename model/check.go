@@ -288,7 +288,7 @@ func (s Static) checkDefining() error {
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
 		case SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, AddSubtypes, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, AddEnchant, ModifyPT:
+		case SetTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, AddEnchant, ModifyPT:
 			return errors.New("a characteristic-defining ability that defines what isn't subtypes, power or toughness") // 604.3a(1)
 		}
 	}
@@ -475,7 +475,7 @@ func checkMod(m Mod) error {
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case PlayerGainsControl:
 		return errors.New("a static ability that gives a player it names control, which only a resolution's effect can name") // 611.3a
-	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, LoseAll, LoseKeywords, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, LoseAll, LoseKeywords, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }
@@ -487,7 +487,7 @@ func checkGrantedStatic(s Static) error {
 	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {
-		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, GainControl, PlayerGainsControl:
+		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl:
 			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
 		case GrantAbility:
 			return errors.New("a grant of a static ability that grants an ability in turn") // 607.5

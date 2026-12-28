@@ -416,6 +416,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.AddSubtypes:
 		w.text("addSubtypes")
 		w.list(m.Subtypes)
+	case cardtext.AddChosenType:
+		w.text("addChosenType")
 	case cardtext.LoseAll:
 		w.text("loseAll")
 	case cardtext.AddKeywords:
@@ -831,6 +833,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddSubtypes:
 			w.text("addSubtypes")
 			w.list(m.Subtypes)
+		case model.AddChosenType:
+			w.text("addChosenType")
 		case model.LoseKeywords:
 			w.text("loseKeywords")
 			w.bits(uint64(m.Keywords))

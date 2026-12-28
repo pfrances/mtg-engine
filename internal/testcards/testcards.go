@@ -116,6 +116,7 @@ func All() []*model.OracleCard {
 		kurnSonOfMogh(),
 		duelistsHeritage(),
 		vanquishersBanner(),
+		metallicMimic(),
 	}
 }
 
@@ -1847,6 +1848,33 @@ func vanquishersBanner() *model.OracleCard {
 			model.ChooseCreatureTypeAsEnters("As this artifact enters, choose a creature type."),
 			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: ofChosenType(yours)}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}},
 			model.Whenever(model.Cast(model.You(), model.A(ofChosenType(creatures))), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
+		},
+	})
+}
+
+func metallicMimic() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Metallic Mimic",
+		ManaCost:  model.ManaCost{Generic: 2},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Shapeshifter"),
+		Power:     2,
+		Toughness: 1,
+		Oracle:    "As this creature enters, choose a creature type.\nThis creature is the chosen type in addition to its other types.\nEach other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+		Abilities: []model.Ability{
+			model.ChooseCreatureTypeAsEnters("As this creature enters, choose a creature type."),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddChosenType{}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Text: "Each other creature you control of the chosen type enters with an additional +1/+1 counter on it.",
+				Applies: func(v model.View, m model.ProposedZoneChange) bool {
+					return m.To == model.ZoneBattlefield && m.Object != v.Source() && m.Controller == v.You() && ofChosenType(creatures).Matches(v, v.Object(m.Object))
+				},
+				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.Counters = m.Counters.With(model.CounterKindPlusOnePlusOne, m.Counters.Of(model.CounterKindPlusOnePlusOne)+1)
+					return m
+				},
+			}}}}},
 		},
 	})
 }
