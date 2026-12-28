@@ -119,17 +119,12 @@ func (AttacksIfAble) isRulesMod() {} // 508.1d, 613.11
 // ObeyedBy implements [AttackRequirement].
 func (AttacksIfAble) ObeyedBy(Recipient) bool { return true }
 
-// AttacksOtherPlayerIfAble is "[the creatures of the Scope] attack a player other than [Than] if able" (701.15b), goad's second requirement: attacking a planeswalker doesn't obey it,
-// as a planeswalker isn't a player. A static ability can't have it, as only the game knows a player.
-type AttacksOtherPlayerIfAble struct{ Than PlayerID }
+// Goaded is "[the creatures of the Scope] are goaded" (701.15b), by the player the effect's "you" is, the controller of the permanent, spell or ability that says so:
+// a goaded creature attacks each combat if able, and a player other than that one if able. Each player who goaded it adds that pair of requirements to attack (701.15c)
+// once, however many effects of theirs goad it (701.15d).
+type Goaded struct{}
 
-func (AttacksOtherPlayerIfAble) isRulesMod() {} // 508.1d, 613.11
-
-// ObeyedBy implements [AttackRequirement].
-func (r AttacksOtherPlayerIfAble) ObeyedBy(attacked Recipient) bool {
-	p, ok := attacked.Player()
-	return ok && p != r.Than
-}
+func (Goaded) isRulesMod() {} // 508.1d, 613.11
 
 // AttacksPlayerIfAble is "[the creatures of the Scope] attack [Player] each combat if able" (508.1d), Silver Surfer's "attacks that player": attacking one of their planeswalkers
 // doesn't obey it, as a planeswalker isn't a player. A static ability can't have it, as only the game knows a player.

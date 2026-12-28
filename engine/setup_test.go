@@ -154,10 +154,10 @@ func TestCloneKeepsTheLastKnownInformationOfItsOwn(t *testing.T) {
 	}
 }
 
-// TestCloneKeepsTheDesignationsOfItsOwn checks #103, #123: what ends a designation in a game doesn't end it in its clones. The list of designations is copied by hand, as every zone is, and it ends
+// TestCloneKeepsTheGoadsOfItsOwn checks #103, #123: what ends a goad in a game doesn't end it in its clones. The list of effects is copied by hand, as every zone is, and it ends
 // by closing up over the entries that end, so a clone that shared it with its original would see them move. In a game of three players, player 1's Grenzo, Havoc Raiser goads player 0's Hill Giant
 // and player 2's goads player 1's, with player 1's Grenzo after it: the game is cloned, then the original reaches turn 5, where the goad of player 1 ends and that of player 2 moves up.
-func TestCloneKeepsTheDesignationsOfItsOwn(t *testing.T) {
+func TestCloneKeepsTheGoadsOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameOfThreePlayersInMainPhase(t)

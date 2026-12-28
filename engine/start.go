@@ -18,7 +18,7 @@ import (
 
 // Start is a game as one of its steps begins (500), which [NewGameAt] begins a game at: whose turn and which step it is, and what each player has.
 // It holds no history, which is reached by playing from it: no spell or ability on the stack, no continuous effect a resolution created and no link one made (611.2, 607.2a),
-// no designation (701.15), no combat, nothing done earlier in the turn (lands played 305.2, spells cast, loyalty abilities activated 606.3), no mana in a pool (500.5),
+// no combat, nothing done earlier in the turn (lands played 305.2, spells cast, loyalty abilities activated 606.3), no mana in a pool (500.5),
 // no player who has left the game (800.4a), no object as it was before it last changed zones (400.7), and no card in exile that an effect keeps a permission or a link for,
 // such as a warped card (702.185b).
 // A start can't state what a timestamp it doesn't hold would make: a keyword counter put on a permanent after a later one entered, or a host that transformed after an Aura became attached to it.

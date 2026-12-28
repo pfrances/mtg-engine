@@ -10,7 +10,6 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
-	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/engine/spellcast"
@@ -458,7 +457,6 @@ func BecomeCopy(g *Game, until model.Duration, permanent, of model.ObjectID) {
 
 // EffectsAbout returns how many of the continuous effects a game stores have the object among their objects, in the scope of one of their rules (611.2c), or among the Affected of one of their replacement effects:
 // the store is the only vantage point on a claim that it keeps no effect about an object that has ceased to exist (400.7).
-// The rules of designations, which no continuous effect stores, aren't counted.
 func EffectsAbout(g *Game, id model.ObjectID) int {
 	about := map[cardtext.EffectID]bool{}
 	for i := range g.effects.Count() {
@@ -467,9 +465,6 @@ func EffectsAbout(g *Game, id model.ObjectID) int {
 		}
 	}
 	for _, e := range g.effects.RulesEffects() {
-		if e.Ref.Origin == rules.OriginDesignation {
-			continue
-		}
 		for _, r := range e.Mods {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
 				about[e.Ref.Effect] = true
@@ -482,21 +477,6 @@ func EffectsAbout(g *Game, id model.ObjectID) int {
 		}
 	}
 	return len(about)
-}
-
-// Goads returns the players of the goaded designations the game stores for the object, one for each entry, so that a duplicate shows (701.15d):
-// a second goad by the same player ends at the same moment as the first, so no answer of the game tells the entry from its twin.
-func Goads(g *Game, id model.ObjectID) []model.PlayerID {
-	w := newWritten()
-	g.effects.Fingerprint(w)
-	var by []model.PlayerID
-	// Each designation is written as six numbers: its kind, goaded being the one there is, its holder, who gave it, and its duration's point, player and turn.
-	for d := range slices.Chunk(w.nums["designations"], 6) {
-		if model.ObjectID(d[1]) == id {
-			by = append(by, model.PlayerID(d[2]))
-		}
-	}
-	return by
 }
 
 // written is a fingerprint writer that keeps the numbers a mechanic writes, by the part whose line they are on: what a test reads of the state the mechanic keeps.

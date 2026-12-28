@@ -13,7 +13,7 @@ import (
 //
 // It leaves out the object's abilities; which of its card's sets of characteristics it has, its form (601.3e: a half of a split card, an Adventure, prototyped, a face);
 // what casting it recorded (the value announced for X, its alternative cost; its targets and modes are [Game.Targets] and [Game.Modes]);
-// and the designations it holds ([Game.IsGoaded]).
+// and whether it is goaded ([Game.IsGoaded]).
 type Object struct {
 	ID   model.ObjectID
 	Kind model.ObjectKind

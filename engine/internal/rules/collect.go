@@ -10,7 +10,7 @@ import (
 
 // inForceReading is what collecting the effects in force that affect the rules asks of the game.
 type inForceReading interface {
-	StoredEffects() []Effect       // those of the effects resolutions created (611.2), in the order they were created, and of the designations they gave (701.15b)
+	StoredEffects() []Effect       // those of the effects resolutions created (611.2), in the order they were created.
 	Battlefield() []model.ObjectID // in the order the permanents entered it
 	Emblems() []model.ObjectID     // in the order they were put into the command zone
 	Characteristics(id model.ObjectID) layers.Characteristics
@@ -38,7 +38,7 @@ func AppliesTo[T model.PlayerRule](g asking, p model.PlayerID) bool {
 // InForce returns the rules of the kind T in force, in the order of [EffectsInForce]: for a question about one kind, as one about several lists the effects once for all of them ([Of]).
 func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInForce(g)) }
 
-// EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order), those of the designations (701.15b),
+// EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
 // then, for each permanent in the order it entered the battlefield, and each emblem in the order it was put into the command zone (114.4), those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
 // one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]. An effect without rules isn't one.
 //

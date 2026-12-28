@@ -740,9 +740,8 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.manaCost(&m.Mana)
 	case model.AttacksIfAble:
 		w.text("attacksIfAble")
-	case model.AttacksOtherPlayerIfAble:
-		w.text("attacksOtherPlayerIfAble")
-		w.num(int(m.Than))
+	case model.Goaded:
+		w.text("goaded")
 	case model.AttacksPlayerIfAble:
 		w.text("attacksPlayerIfAble")
 		w.num(int(m.Player))

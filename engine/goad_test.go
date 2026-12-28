@@ -103,6 +103,26 @@ func TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither(t *testing.T
 	mustDeclareAttackers(t, g, want[1])
 }
 
+// TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoRequirement checks 701.15d, 508.1d: in a game of three players, player 2 goads player 1's Grizzly Bears once and player 0 goads it twice.
+// Attacking either still obeys three requirements, as if each had goaded it once: a second pair for player 0 would have the Bears attack player 2 alone.
+func TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoRequirement(t *testing.T) {
+	t.Parallel()
+
+	s := goadStart(3, permanentOfPlayer(1, "Grizzly Bears"))
+	s.Active = 2
+	g := mustStartAt(t, engine.Config{}, s)
+	bears := model.ObjectID(1)
+	mustGoad(t, g) // player 2, turn 3
+	mustPassUntil(t, g, 4, model.StepPrecombatMain)
+	mustGoad(t, g) // player 0
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 5)
+
+	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}; !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
+	}
+}
+
 // TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins checks 701.15a: the Grizzly Bears player 0 goads may stay back on player 1's turn after player 0's next one.
 func TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins(t *testing.T) {
 	t.Parallel()
@@ -130,6 +150,49 @@ func TestRule508_1c_AGoadedCreatureThatCantAttackStaysBack(t *testing.T) {
 		t.Error("MustAttack(goaded Wall of Omens) = true, want false")
 	}
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+}
+
+// TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem checks 701.15b: player 1 goads player 0's Grizzly Bears, which may attack player 1
+// or their Liliana, the Last Hope alike, as a planeswalker is no player other than the goader.
+func TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(1, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	s := goadStart(2, permanentOfPlayer(0, "Grizzly Bears"), liliana)
+	s.Active = 1
+	g := mustStartAt(t, engine.Config{}, s)
+	bears, walker := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	mustReachTheNextDeclareAttackers(t, g, 4)
+
+	want := []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: walker}}
+	if got := g.AttackOptions(0); !slices.Equal(got, want) {
+		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
+	}
+}
+
+// TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded checks 400.7, 701.15b: Rout destroys the Grizzly Bears Disrupt Decorum goaded along with a Darksteel Myr, which
+// is indestructible and keeps the goading going; the Grizzly Bears are no longer goaded.
+func TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), permanentOfPlayer(1, "Darksteel Myr")))
+	bears := g.Permanents(1)[0]
+	mustGoad(t, g)
+	if !g.IsGoaded(bears) {
+		t.Fatal("IsGoaded(Grizzly Bears) = false after Disrupt Decorum, want true")
+	}
+
+	mustCastWith(t, g, 0, "Rout", engine.CastChoices{}, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite, model.ColorWhite)
+	passAll(g)
+
+	if myr := g.Permanents(1)[0]; !g.IsGoaded(myr) {
+		t.Errorf("IsGoaded(%s) = false after Rout, want true", g.Name(myr))
+	}
+	if g.IsGoaded(bears) {
+		t.Error("IsGoaded(Grizzly Bears) = true once they are destroyed, want false")
+	}
 }
 
 // goadStart is a start of player 0's main phase, among players who each have a library to draw from, with the battlefield.

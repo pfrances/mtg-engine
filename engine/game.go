@@ -64,7 +64,7 @@ type Game struct {
 	casting casting.Casting
 	// stackResolving keeps whether a spell or ability is resolving.
 	stackResolving resolving.Resolving
-	// effects are the continuous effects resolutions create and the designations.
+	// effects are the continuous effects resolutions create.
 	effects continuous.Effects
 	// triggers are the triggered abilities that wait to be put on the stack and the delayed ones.
 	triggers triggering.Abilities

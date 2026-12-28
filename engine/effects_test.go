@@ -1,6 +1,6 @@
 package engine_test
 
-// The continuous effects resolutions create and the designations (611.2, 701.15b): who each is for, how long each lasts and the order they are kept in.
+// The continuous effects resolutions create (611.2), goad among them (701.15): who each is for, how long each lasts and the order they are kept in.
 
 import (
 	"reflect"

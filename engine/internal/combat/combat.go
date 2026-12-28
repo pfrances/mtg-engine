@@ -104,6 +104,7 @@ type ruling interface {
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
 	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
 	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
+	GoadRules(effects []rules.Effect) []rules.Rule[model.Goaded]
 	CantAttackYouRules(effects []rules.Effect) []rules.Rule[model.CantAttackYou]
 	CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid]
 }
@@ -610,6 +611,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		cantAttack:    g.CantAttackRules(effects),
 		cantAttackYou: g.CantAttackYouRules(effects),
 		requirements:  g.AttackRequirementRules(effects),
+		goads:         g.GoadRules(effects),
 		attackCosts:   g.CantAttackYouUnlessPaidRules(effects),
 	}
 }

@@ -584,11 +584,13 @@ func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model
 }
 
 func (r *resolution) Goad(ids ...model.ObjectID) {
-	r.together(ids, func(id model.ObjectID) {
+	var creatures model.TheseObjects
+	for _, id := range ids {
 		if r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature) {
-			r.g.effects.Goad(id, r.you)
+			creatures = append(creatures, id)
 		}
-	})
+	}
+	r.Create(model.UntilYourNextTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.Goaded{}}}}) // 701.15a
 }
 
 func (r *resolution) Attach(attachment, to model.ObjectID) bool {

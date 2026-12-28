@@ -1,15 +1,12 @@
 package engine
 
-// The white-box claims about the effects and designations: what they store, which no answer of the game shows.
+// The white-box claims about the effects: what they store, which no answer of the game shows.
 
 import (
 	"slices"
 	"testing"
 
 	"mtg-engine/engine/internal/counters"
-	"mtg-engine/engine/internal/layers"
-	"mtg-engine/engine/internal/objects"
-	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -90,39 +87,5 @@ func TestRule603_2c_CountersOfTwoKindsPutAtOnceTriggerOneOrMoreOnce(t *testing.T
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d, want 1", got)
-	}
-}
-
-// TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose checks 400.7, 701.15b.
-func TestRule400_7_ACreatureThatHasLeftIsNotGoadedWhileItsDesignationWaitsForTheBatchToClose(t *testing.T) {
-	t.Parallel()
-
-	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	g.effects.Goad(bears, 1)
-	g.batch.Begin()
-	defer g.batch.End((*batchPort)(g))
-	zonechange.Move((*zoneChangesPort)(g), objects.ZoneChange{ID: bears, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-
-	if g.IsGoaded(bears) {
-		t.Error("IsGoaded(Grizzly Bears) = true once it is in the graveyard, want false")
-	}
-}
-
-// TestFingerprintLeavesOutTheOrderDesignationsWereGivenIn checks #277: two games whose creatures were goaded in another order are the same game.
-func TestFingerprintLeavesOutTheOrderDesignationsWereGivenIn(t *testing.T) {
-	t.Parallel()
-
-	g := mustCorpusGame(t, DefaultChooser{}, 2)
-	first := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	second := PutOntoBattlefield(g, 0, "Hill Giant")
-	other := g.Clone()
-	g.effects.Goad(first, 1)
-	g.effects.Goad(second, 1)
-	other.effects.Goad(second, 1)
-	other.effects.Goad(first, 1)
-
-	if got, want := string(appendFingerprint(nil, other)), string(appendFingerprint(nil, g)); got != want {
-		t.Errorf("fingerprints differ:\n%s\n%s", got, want)
 	}
 }

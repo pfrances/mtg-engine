@@ -346,7 +346,7 @@ func (t *Turn) skips(g stepStart, s model.Step) bool {
 }
 
 // beginTurn begins the next turn, an extra turn if one is waiting (500.7), otherwise that of the next player in turn order still in the game. Its player becomes the active player,
-// and the effects and designations that last until it begins end (611.2a, 701.15a). The turns of players who have left the game don't begin (800.4k), and what lasts until them ends
+// and the effects that last until it begins end (611.2a, 701.15a). The turns of players who have left the game don't begin (800.4k), and what lasts until them ends
 // where they would have (800.4m).
 func (t *Turn) beginTurn(g interface {
 	seats
