@@ -545,6 +545,7 @@ func generatedNames() []string {
 		"U.S.S. Prometheus, Prototype",
 		"U.S.S. Stargazer, Here and There",
 		"Umbral Expanse",
+		"Uncharted Haven",
 		"Underground River",
 		"Unification",
 		"Unwinding Clock",
@@ -4665,6 +4666,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Plains", "Swamp"),
 		}, Oracle: "({T}: Add {W} or {B}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Uncharted Haven":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Uncharted Haven",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color."}, true
 	case "Underground River":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Underground River",
@@ -8794,6 +8800,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Umbral Expanse"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Uncharted Haven":
+		return printed{
+			Name: "Uncharted Haven", Layout: "normal",
+			Faces: []string{"Uncharted Haven"},
 		}, true
 	case "Underground River":
 		return printed{

@@ -5369,6 +5369,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Uncharted Haven": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Underground River": {
 		"commander": "legal",
 		"legacy": "legal",
