@@ -134,6 +134,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(o.controlledSinceTurn)
 	w.Num(o.enteredTurn)
 	w.Flag(o.died)
+	w.Num(int(o.became))
 	w.Num(int(o.Timestamp))
 	w.Characteristics(o.LastKnown)
 	w.Num(int(o.LastKnownController))

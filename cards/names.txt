@@ -201,6 +201,7 @@ Grim Monolith
 Grizzly Bears
 Growth Spiral
 Guardian Project
+Guinan, Ancient Advisor
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -258,6 +259,7 @@ Lashwhip Predator
 Lavinia, Azorius Renegade
 Leyline of Sanctity
 Library of Leng
+Lieutenant Nyota Uhura
 Light Up the Stage
 Lightning Greaves
 Liliana, Death's Majesty
@@ -351,6 +353,7 @@ Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
+Return to Dust
 Risa
 Rite of Ascension
 Rite of Oblivion
@@ -456,6 +459,7 @@ The Beacon of Kahless
 The Best of Both Worlds
 The Borg Queen
 The Eldest Reborn
+The Guardian of Forever
 The Ninth Doctor
 The Promise of Kahless
 The Sword of Kahless

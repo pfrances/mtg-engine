@@ -115,6 +115,10 @@ func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }
 
+func (v *view) EnteredThisTurn(id model.ObjectID) bool {
+	return !v.over && v.g.objects.EnteredIn(id, v.g.turn.Number())
+}
+
 func (v *view) DiedThisTurn(card model.ObjectID) bool {
 	return !v.over && v.g.objects.DiedIn(card, v.g.turn.Number())
 }
@@ -124,6 +128,13 @@ func (v *view) Step() model.Step {
 		return 0
 	}
 	return v.g.turn.Step()
+}
+
+func (v *view) ActivePlayer() model.PlayerID {
+	if v.over {
+		return 0
+	}
+	return v.g.turn.Active()
 }
 
 func (v *view) Attacking(creature model.ObjectID) bool {
@@ -277,6 +288,18 @@ func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 		return nil
 	}
 	return r.g.combat.Blockers((*combatPort)(r.g), attacker)
+}
+
+// Became returns the object id became as it left its zone, if in a public zone (400.7j).
+func (r *resolution) Became(id model.ObjectID) (model.ObjectID, bool) {
+	if r.over {
+		return 0, false
+	}
+	became := r.g.objects.Became(id)
+	if became == 0 || r.g.objects.Object(became).Zone.IsHidden() {
+		return 0, false
+	}
+	return became, true
 }
 
 func (r *resolution) Choose(p model.PlayerID, purpose model.Purpose, among []model.ObjectID) (chosen model.ObjectID, ok bool) {

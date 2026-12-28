@@ -119,6 +119,8 @@ type Object struct {
 	enteredTurn int
 	// died reports whether it was put into its graveyard from the battlefield (700.4).
 	died bool
+	// became is the object it became as it left its zone (400.7); 0 while it is there, and for one that became none.
+	became model.ObjectID
 	// turnedOver counts the times the permanent has transformed (701.27g); sourceTurnedOver is, for an ability on the stack, the number its source had when it was put there,
 	// or, for a delayed or reflexive triggered ability, when it was created.
 	turnedOver, sourceTurnedOver int

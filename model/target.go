@@ -157,6 +157,12 @@ func Exactly[R any, N Number](n N, t Targets[R]) Targets[R] {
 // OneOrTwo is "one or two target [something]" (601.2c).
 func OneOrTwo[R any](t Targets[R]) Targets[R] { return several(countOf(1), countOf(2), t) }
 
+// AndUpToOther is "[target something] and up to [a number of] other target [something]": one instance of the word "target",
+// as the targets are all different (601.2c).
+func AndUpToOther[R any](others func(v View) int, t Targets[R]) Targets[R] {
+	return several(countOf(1), countOf(func(v View) int { return 1 + others(v) }), t)
+}
+
 func several[R any](least, most count, t Targets[R]) Targets[R] {
 	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects

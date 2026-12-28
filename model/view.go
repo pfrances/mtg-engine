@@ -36,12 +36,17 @@ type View interface {
 	SpellsCast(p PlayerID) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
+	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
+	ActivePlayer() PlayerID
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
+	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
+	// the permanent that entered this turn.
+	EnteredThisTurn(id ObjectID) bool
 	// DiedThisTurn reports whether the card in a graveyard was put there from the battlefield this turn (700.4, 400.7).
 	DiedThisTurn(card ObjectID) bool
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
@@ -61,6 +66,10 @@ type Ctx interface {
 	// Blockers returns the creatures still blocking the attacking creature, in the order they were declared (509.1a, 506.4): none for a creature that isn't attacking.
 	// It is not on [View], which what the layers make of the objects is read through: combat changes without them.
 	Blockers(attacker ObjectID) []ObjectID
+
+	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
+	// ok is false while id is where it was, and if it went to a hand or a library.
+	Became(id ObjectID) (became ObjectID, ok bool)
 
 	// The choices, which the player makes as the spell or ability resolves (608.2d), or, for a player who has left the game, another opponent that the controller
 	// of the spell or ability chooses (800.4g), so a choice asked of any player of the game has somebody to make it.
@@ -169,6 +178,9 @@ type Ctx interface {
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
 	// MayCastFor is [Ctx.MayCastWithoutPaying] for a card the instruction has you cast for an alternative cost instead (118.9), of any mana value: madness (702.35a).
 	MayCastFor(id ObjectID, instead AlternativeCost) bool
+	// MayCastOneWithoutPaying has you choose one of the cards, or none, among those you can begin to cast as spells the filter covers without paying their mana costs,
+	// then cast it as [Ctx.MayCastWithoutPaying] does: "You may cast an instant or sorcery spell from among them without paying its mana cost". It reports whether you cast one.
+	MayCastOneWithoutPaying(among []ObjectID, spells CastFilter) bool
 	// MayPlayWithoutPaying has you play the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g): a face-down one is turned
 	// face up just before, and down again if you don't play it (406.3a). A spell is cast as [Ctx.MayCastWithoutPaying] has it. A land is played only on your turn (305.3)
 	// and if you have a land play left (305.2b). It reports whether you played it.

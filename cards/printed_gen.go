@@ -211,6 +211,7 @@ func generatedNames() []string {
 		"Grizzly Bears",
 		"Growth Spiral",
 		"Guardian Project",
+		"Guinan, Ancient Advisor",
 		"Hardened Berserker",
 		"Harmless Offering",
 		"Harmonious Grovestrider",
@@ -268,6 +269,7 @@ func generatedNames() []string {
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
 		"Library of Leng",
+		"Lieutenant Nyota Uhura",
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana, Death's Majesty",
@@ -361,6 +363,7 @@ func generatedNames() []string {
 		"Relentless Drednok",
 		"Reliquary Tower",
 		"Rest in Peace",
+		"Return to Dust",
 		"Risa",
 		"Rite of Ascension",
 		"Rite of Oblivion",
@@ -466,6 +469,7 @@ func generatedNames() []string {
 		"The Best of Both Worlds",
 		"The Borg Queen",
 		"The Eldest Reborn",
+		"The Guardian of Forever",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
 		"The Sword of Kahless",
@@ -2079,6 +2083,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card."}, true
+	case "Guinan, Ancient Advisor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Guinan, Ancient Advisor",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("El-Aurian", "Advisor"),
+			Power:      1,
+			Toughness:  4,
+		}, Oracle: "{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If you put two or more +1/+1 counters on creatures this way, draw a card."}, true
 	case "Hardened Berserker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hardened Berserker",
@@ -2535,6 +2549,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You have no maximum hand size.\nIf an effect causes you to discard a card, discard it, but you may put it on top of your library instead of into your graveyard."}, true
+	case "Lieutenant Nyota Uhura":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Lieutenant Nyota Uhura",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Officer"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Strange new worlds — {4}, {T}: Target opponent exiles the top X cards of their library, where X is the number of differently named lands you control. You may cast an instant or sorcery spell from among them without paying its mana cost. Then that player puts the rest on the bottom of their library in a random order."}, true
 	case "Light Up the Stage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Light Up the Stage",
@@ -3258,6 +3282,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
+	case "Return to Dust":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Return to Dust",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment."}, true
 	case "Risa":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Risa",
@@ -4025,6 +4055,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control."}, true
+	case "The Guardian of Forever":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Guardian of Forever",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Construct"),
+			Toughness:  6,
+		}, Oracle: "Defender\n{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
 	case "The Ninth Doctor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Ninth Doctor",
@@ -6009,6 +6048,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Guinan, Ancient Advisor":
+		return printed{
+			Name: "Guinan, Ancient Advisor", Layout: "normal",
+			Faces:         []string{"Guinan, Ancient Advisor"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Hardened Berserker":
 		return printed{
 			Name: "Hardened Berserker", Layout: "normal",
@@ -6424,6 +6470,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Library of Leng", Layout: "normal",
 			Faces:     []string{"Library of Leng"},
 			ManaValue: 1,
+		}, true
+	case "Lieutenant Nyota Uhura":
+		return printed{
+			Name: "Lieutenant Nyota Uhura", Layout: "normal",
+			Faces:         []string{"Lieutenant Nyota Uhura"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Strange new worlds"},
 		}, true
 	case "Light Up the Stage":
 		return printed{
@@ -7098,6 +7152,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Rest in Peace", Layout: "normal",
 			Faces:         []string{"Rest in Peace"},
 			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Return to Dust":
+		return printed{
+			Name: "Return to Dust", Layout: "normal",
+			Faces:         []string{"Return to Dust"},
+			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Risa":
@@ -7850,6 +7911,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"The Eldest Reborn"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "The Guardian of Forever":
+		return printed{
+			Name: "The Guardian of Forever", Layout: "normal",
+			Faces:     []string{"The Guardian of Forever"},
+			ManaValue: 3,
+			Keywords:  []string{"Defender"},
 		}, true
 	case "The Ninth Doctor":
 		return printed{

@@ -89,6 +89,11 @@ type Options struct {
 	X []int
 }
 
+// Announceable reports whether modes can be chosen among the options: there are enough of those that can be (700.2a).
+func (o Options) Announceable() bool {
+	return len(o.Modes) > 0 && (o.MoreThanOnce || len(o.Modes) >= o.Least)
+}
+
 // Legal reports whether the options of the indexes can be chosen.
 func Legal(c *Choice, chosen []int) bool {
 	if len(chosen) < c.Least || len(chosen) > c.Most {

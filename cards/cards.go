@@ -254,5 +254,9 @@ func All() []*model.OracleCard {
 		christineChapelCombatMedic(),
 		tirelessTracker(),
 		sevenOfNineTertiaryAdjunct(),
+		guinanAncientAdvisor(),
+		returnToDust(),
+		lieutenantNyotaUhura(),
+		theGuardianOfForever(),
 	}
 }
