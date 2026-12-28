@@ -335,6 +335,7 @@ func generatedNames() []string {
 		"Mother of Runes",
 		"Mountain",
 		"Mowu, Loyal Companion",
+		"Mutavault",
 		"Mutual Destruction",
 		"Myr Galvanizer",
 		"Mystic Monastery",
@@ -3126,6 +3127,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Vigilance, trample\nIf one or more +1/+1 counters would be put on Mowu, that many plus one +1/+1 counters are put on it instead."}, true
+	case "Mutavault":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Mutavault",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land."}, true
 	case "Mutual Destruction":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mutual Destruction",
@@ -7290,6 +7296,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Vigilance", "Trample"},
+		}, true
+	case "Mutavault":
+		return printed{
+			Name: "Mutavault", Layout: "normal",
+			Faces: []string{"Mutavault"},
 		}, true
 	case "Mutual Destruction":
 		return printed{
