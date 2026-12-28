@@ -117,6 +117,7 @@ func All() []*model.OracleCard {
 		duelistsHeritage(),
 		vanquishersBanner(),
 		metallicMimic(),
+		alhammarretsArchive(),
 	}
 }
 
@@ -1873,6 +1874,34 @@ func metallicMimic() *model.OracleCard {
 				Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 					m.Counters = m.Counters.With(model.CounterKindPlusOnePlusOne, m.Counters.Of(model.CounterKindPlusOnePlusOne)+1)
 					return m
+				},
+			}}}}},
+		},
+	})
+}
+
+func alhammarretsArchive() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Alhammarret's Archive",
+		ManaCost:   model.ManaCost{Generic: 5},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:     "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedLifeGain]{
+				Text:    "If you would gain life, you gain twice that much life instead.",
+				Applies: func(v model.View, e model.ProposedLifeGain) bool { return e.Player == v.You() },
+				Modify: func(_ model.Replacing, e model.ProposedLifeGain) model.ProposedLifeGain {
+					e.Amount *= 2
+					return e
+				},
+			}}}}},
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDraw]{
+				Text:    "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+				Applies: func(v model.View, e model.ProposedDraw) bool { return e.Player == v.You() && !e.FirstOfDrawStep },
+				Modify: func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw {
+					e.Cards *= 2
+					return e
 				},
 			}}}}},
 		},

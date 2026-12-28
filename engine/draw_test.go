@@ -82,3 +82,19 @@ func TestRule121_2c_TheActivePlayerDrawsFirst(t *testing.T) {
 		t.Errorf("player 1 drew object %d and player 0 object %d, want the active player 1's the older", active, other)
 	}
 }
+
+// TestRule614_11_AReplacedDrawDrawsWhatTheReplacementSays checks 614.11 and 121.2: with Alhammarret's Archive, the card Wall of Omens has its controller draw
+// is two cards instead.
+func TestRule614_11_AReplacedDrawDrawsWhatTheReplacementSays(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.PutOntoBattlefield(g, 0, "Alhammarret's Archive")
+	before := len(g.Hand(0))
+	mustCastWithManaInPool(t, g, 0, "Wall of Omens", model.ColorWhite, model.ColorWhite)
+	mustResolveStack(t, g)
+
+	if got, want := len(g.Hand(0)), before+2; got != want {
+		t.Errorf("len(Hand(0)) = %d, want %d", got, want)
+	}
+}

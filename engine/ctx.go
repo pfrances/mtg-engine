@@ -525,9 +525,7 @@ func (r *resolution) Draw(n int, players ...model.PlayerID) []model.LeftZone {
 				continue
 			}
 			for range n {
-				if left, ok := libraries.Draw((*librariesPort)(r.g), p); ok && left.To == model.ZoneHand {
-					drawn = append(drawn, left) // a draw replaced, as by 903.9b, isn't one (121.6c)
-				}
+				drawn = libraries.Draw((*librariesPort)(r.g), p, drawn)
 			}
 		}
 	}

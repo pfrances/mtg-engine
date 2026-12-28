@@ -499,6 +499,12 @@ func (w *writer) replacementEffect(e model.ReplacementEffect) {
 	case model.Replacement[model.ProposedStep]:
 		w.text("step")
 		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedLifeGain]:
+		w.text("lifeGain")
+		writeReplacement(w, &r)
+	case model.Replacement[model.ProposedDraw]:
+		w.text("draw")
+		writeReplacement(w, &r)
 	}
 }
 

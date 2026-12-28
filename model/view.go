@@ -116,7 +116,8 @@ type Ctx interface {
 	// Discard has each of the players discard cards from their hand (701.9a), as how says: the hands are taken in APNAP order of their players, the order of the choices of those
 	// who choose their own (101.4), then all the cards are discarded at once (608.2f). It returns what was discarded, which "the card discarded this way" reads (608.2c).
 	Discard(how Discarding, players ...PlayerID) []LeftZone
-	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c).
+	// Draw has the players draw n cards each, the active player all of theirs first, then the others in turn order (121.2c), and returns what happened to each card drawn.
+	// That includes the cards a replacement effect has them draw instead, which an effect acting on "the card drawn" must not act on (121.6c, 614.11b).
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone

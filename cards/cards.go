@@ -298,5 +298,6 @@ func All() []*model.OracleCard {
 		doorOfDestinies(),
 		metallicMimic(),
 		heraldicBanner(),
+		alhammarretsArchive(),
 	}
 }

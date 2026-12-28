@@ -14,6 +14,7 @@ func generatedNames() []string {
 		"Adept Watershaper",
 		"Aggravated Assault",
 		"Alexander, Ship's Fool",
+		"Alhammarret's Archive",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ambulatory Reactor",
@@ -628,6 +629,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Vigilance, haste\n{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way."}, true
+	case "Alhammarret's Archive":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Alhammarret's Archive",
+			ManaCost:   model.ManaCost{Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."}, true
 	case "Amanda Grayson, Logic's Link":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Amanda Grayson, Logic's Link",
@@ -4961,6 +4969,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Vigilance", "Haste"},
+		}, true
+	case "Alhammarret's Archive":
+		return printed{
+			Name: "Alhammarret's Archive", Layout: "normal",
+			Faces:     []string{"Alhammarret's Archive"},
+			ManaValue: 5,
 		}, true
 	case "Amanda Grayson, Logic's Link":
 		return printed{

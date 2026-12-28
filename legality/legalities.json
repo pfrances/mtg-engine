@@ -59,6 +59,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Alhammarret's Archive": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Amanda Grayson, Logic's Link": {
 		"commander": "legal",
 		"legacy": "legal",

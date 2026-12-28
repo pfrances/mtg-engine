@@ -27,7 +27,9 @@ type reading interface {
 // drawing is what drawing a card asks (121.1).
 type drawing interface {
 	held
-	NoteDrawFromEmpty(p model.PlayerID) // the player loses as state-based actions are next performed (704.5b)
+	FirstOfDrawStep(p model.PlayerID) bool               // 504.1
+	ReplaceDraw(e model.ProposedDraw) model.ProposedDraw // 614.11
+	NoteDrawFromEmpty(p model.PlayerID)                  // the player loses as state-based actions are next performed (704.5b)
 	Move(m objects.ZoneChange) model.LeftZone
 	DrewCard(p model.PlayerID) int // returns which of the cards the player has drawn this turn it is (121.2)
 	Record(e model.Event)          // 603.2
@@ -67,8 +69,20 @@ func Size(g reading, p model.PlayerID) int {
 	return len(g.LibraryOf(p))
 }
 
-// Draw moves the top card of the player's library to their hand (121.1), records that they drew it (603.2) and returns what happened; ok is false if there is none, which the player is noted to have tried (121.4).
-func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
+// Draw has the player draw a card, or as many as the replacement effects have them draw instead (614.11), one at a time (121.2), and appends to drawn what happened to each card they drew.
+func Draw(g drawing, p model.PlayerID, drawn []model.LeftZone) []model.LeftZone {
+	// The draw is replaced even if there is no card to draw (121.6a).
+	for range g.ReplaceDraw(model.ProposedDraw{Player: p, Cards: 1, FirstOfDrawStep: g.FirstOfDrawStep(p)}).Cards {
+		if left, ok := draw(g, p); ok {
+			drawn = append(drawn, left)
+		}
+	}
+	return drawn
+}
+
+// draw moves the top card of the player's library to their hand (121.1), records that they drew it (603.2) and returns what happened;
+// ok is false if they drew none, as with no card there, which the player is noted to have tried (121.4).
+func draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 	library := g.LibraryOf(p)
 	if len(library) == 0 {
 		g.NoteDrawFromEmpty(p)
@@ -76,9 +90,10 @@ func Draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 	}
 	top := library[len(library)-1]
 	left = g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}})
-	if left.To == model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
-		g.Record(model.Drawn{Player: p, Nth: g.DrewCard(p)})
+	if left.To != model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
+		return left, false
 	}
+	g.Record(model.Drawn{Player: p, Nth: g.DrewCard(p)})
 	return left, true
 }
 

@@ -39,3 +39,30 @@ func TestBElannaTorresDrawsForAnArtifactRevealedOrGetsTwoCounters(t *testing.T) 
 		}
 	}
 }
+
+// TestBElannaTorresDidNotDrawTheCommanderPutInTheCommandZoneInstead checks 121.1, 903.9b: an artifact commander revealed, then put into the command zone as it would be drawn,
+// isn't a card drawn this way, so B'Elanna gets the counters.
+func TestBElannaTorresDidNotDrawTheCommanderPutInTheCommandZoneInstead(t *testing.T) {
+	t.Parallel()
+
+	commander := []engine.Commander{{Card: "Data, Exploring Humanity"}}
+	g := mustGameOfFormatAt(t, model.FormatCommander, engine.DefaultChooser{}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 40, Library: []string{"Data, Exploring Humanity"}, Commanders: commander},
+			{Life: 40, Library: []string{"Data, Exploring Humanity"}, Commanders: commander},
+		},
+		Battlefield: permanentsNamed("B'Elanna Torres, Scrapper", "Island", "Island"),
+	})
+	belanna := mustPermanentNamed(t, g, 0, "B'Elanna Torres, Scrapper").ID
+
+	if err := g.ActivateAbility(0, belanna, 0, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, B'Elanna Torres) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	counters := mustPermanentNamed(t, g, 0, "B'Elanna Torres, Scrapper").Counters.Of(model.CounterKindPlusOnePlusOne)
+	if hand := len(g.Hand(0)); hand != 0 || counters != 2 {
+		t.Errorf("hand, +1/+1 counters = %d, %d, want 0, 2", hand, counters)
+	}
+}

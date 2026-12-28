@@ -683,6 +683,18 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 	skip := model.SkipStep("Test text.", model.APlayer(), model.StepDraw)
 	ownSkip := skip
 	ownSkip.This = true
+	ownLifeGain := model.Replacement[model.ProposedLifeGain]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedLifeGain) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedLifeGain) model.ProposedLifeGain { return e },
+		This:    true,
+	}
+	ownDraw := model.Replacement[model.ProposedDraw]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedDraw) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw { return e },
+		This:    true,
+	}
 	damage := model.Replacement[model.ProposedDamage]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedDamage) bool { return true },
@@ -710,6 +722,8 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		{name: "proliferate_of_its_own_object", ability: replacing(ownProliferate), wantErr: true},
 		{name: "skipped_step", ability: replacing(skip)},
 		{name: "skipped_step_of_its_own_object", ability: replacing(ownSkip), wantErr: true},
+		{name: "life_gain_of_its_own_object", ability: replacing(ownLifeGain), wantErr: true},
+		{name: "draw_of_its_own_object", ability: replacing(ownDraw), wantErr: true},
 		{name: "damage", ability: replacing(damage)},
 		{name: "damage_prevented", ability: replacing(preventing)},
 		{name: "counters_prevented", ability: replacing(preventingCounters), wantErr: true},
