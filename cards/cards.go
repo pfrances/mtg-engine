@@ -235,7 +235,7 @@ func All() []*model.OracleCard {
 		korCauseOfVengeance(), indelicateHealer(), gaghSlinger(), gnarlingTarg(), chancellorGorkon(), curzonDaxBoundByBlood(), chaDIchInvestigator(),
 		professionalFaceBreaker(),
 		promiseOfKahless(), warleadersCall(),
-		bloodSportChampion(), everflowingChalice(),
+		bloodSportChampion(), everflowingChalice(), imperialHullbreachers(),
 		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
 		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
 		malfunctioningHolodeck(),

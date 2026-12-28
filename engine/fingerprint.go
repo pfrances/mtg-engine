@@ -900,6 +900,7 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 	if o.OptionalPaid != (model.OptionalPaid{}) {
 		w.text("optional")
 		w.num(o.OptionalPaid.Kicked)
+		w.num(o.OptionalPaid.Squad)
 	}
 	w.num(o.X)
 	w.num(int(o.Form))

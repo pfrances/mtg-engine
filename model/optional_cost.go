@@ -31,6 +31,8 @@ const (
 	OptionalCostKindNone OptionalCostKind = iota
 	// OptionalCostKindKicker is kicker (702.33a).
 	OptionalCostKindKicker
+	// OptionalCostKindSquad is squad (702.157a).
+	OptionalCostKindSquad
 )
 
 // OptionalPaid is what the caster of a spell declared they would pay of its optional additional costs, which it and the permanent it becomes keep (400.7d):
@@ -38,6 +40,8 @@ const (
 type OptionalPaid struct {
 	// Kicked is the number of kicker costs paid: a spell is kicked if it isn't 0 (702.33d).
 	Kicked int
+	// Squad is the number of times the squad cost was paid (702.157a).
+	Squad int
 }
 
 // Pay records that the cost of the kind is paid that many times (601.2b).
@@ -46,6 +50,8 @@ func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 	case OptionalCostKindNone:
 	case OptionalCostKindKicker:
 		p.Kicked += times // 702.33c, 702.33d
+	case OptionalCostKindSquad:
+		p.Squad += times // 702.157a
 	}
 }
 

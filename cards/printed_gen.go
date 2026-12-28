@@ -257,6 +257,7 @@ func generatedNames() []string {
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
 		"Ichor Rats",
+		"Imperial Hullbreachers",
 		"Impulse",
 		"Indelicate Healer",
 		"Inexorable Tide",
@@ -2465,6 +2466,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, each player gets a poison counter."}, true
+	case "Imperial Hullbreachers":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Imperial Hullbreachers",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Klingon", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)\nFlying\nBattle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)"}, true
 	case "Impulse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Impulse",
@@ -6772,6 +6782,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Infect"},
+		}, true
+	case "Imperial Hullbreachers":
+		return printed{
+			Name: "Imperial Hullbreachers", Layout: "normal",
+			Faces:         []string{"Imperial Hullbreachers"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Battle Cry", "Squad"},
 		}, true
 	case "Impulse":
 		return printed{

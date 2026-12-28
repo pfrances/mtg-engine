@@ -75,6 +75,10 @@ const (
 	KeywordMelee
 	// KeywordHideaway is "hideaway N" (702.75a), a triggered ability: a [TriggeredAbility] says it is one, never a [KeywordSet].
 	KeywordHideaway
+	// KeywordBattleCry is battle cry (702.91a), a triggered ability: a [TriggeredAbility] says it is one, never a [KeywordSet].
+	KeywordBattleCry
+	// KeywordSquad is "squad [cost]" (702.157a), whose triggered ability says it is one, never a [KeywordSet].
+	KeywordSquad
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -83,7 +87,7 @@ const (
 func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 
 // listedKeywords are the keywords that are [Keyword.Listed].
-const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway
+const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad
 
 // Rules returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
 // flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
@@ -101,7 +105,7 @@ func (k Keyword) Rules() []ScopedRulesMod {
 	case KeywordDefender:
 		return defenderRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad:
 	}
 	return nil
 }

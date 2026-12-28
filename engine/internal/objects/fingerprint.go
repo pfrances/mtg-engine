@@ -105,6 +105,7 @@ func fingerprintOptionalPaid(w valueWriter, p model.OptionalPaid) {
 	if p != (model.OptionalPaid{}) {
 		w.Text("optional")
 		w.Num(p.Kicked)
+		w.Num(p.Squad)
 	}
 }
 
