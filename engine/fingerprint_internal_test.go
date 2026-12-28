@@ -65,7 +65,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
-	"model.Chosen":               "CreatureType",
+	"model.Chosen":               "CreatureType Color",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",

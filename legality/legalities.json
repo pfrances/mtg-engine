@@ -2289,6 +2289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Heraldic Banner": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Heroic Intervention": {
 		"commander": "legal",
 		"legacy": "legal",

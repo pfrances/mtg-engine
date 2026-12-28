@@ -578,7 +578,7 @@ func CheckTap(g tapChecking, id model.ObjectID) error {
 
 // manaAdded returns the mana the ability of the permanent adds for player p with the choice they made, or why the choice is illegal.
 func manaAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
-	mana, err := manaOfKind(g, p, ability, choice)
+	mana, err := manaOfKind(g, p, id, ability, choice)
 	if err != nil {
 		return model.Mana{}, err
 	}
@@ -598,7 +598,7 @@ func timesAdded(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability
 }
 
 // manaOfKind returns the mana the ability's kind adds once for player p with the choice they made, or why the choice is illegal.
-func manaOfKind(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
+func manaOfKind(g manaAddedReading, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, choice ManaChoice) (model.Mana, error) {
 	switch ability.Kind {
 	case model.ManaAbilityKindFixed:
 		return ability.Mana, nil
@@ -617,6 +617,12 @@ func manaOfKind(g manaAddedReading, p model.PlayerID, ability *cardtext.ManaDef,
 		colors := colorsOpponentsLandsCouldProduce(g, p)
 		if colors == 0 {
 			return model.Mana{}, nil // 106.7: no land could produce a color, so the ability adds nothing
+		}
+		return oneOf(colors, choice.Color)
+	case model.ManaAbilityKindChosenColor:
+		colors := chosenColor(g, p, id)
+		if colors == 0 {
+			return model.Mana{}, nil // 607.5a: it chose no color, so the ability adds nothing
 		}
 		return oneOf(colors, choice.Color)
 	}
@@ -662,9 +668,17 @@ func colorsCouldProduce(g manaAddedReading, id model.ObjectID) (colors colorSet,
 			colors |= commanderIdentityColors(g, g.Controller(id))
 		case model.ManaAbilityKindOpponentLandColor:
 			atOpponents = true
+		case model.ManaAbilityKindChosenColor:
+			colors |= chosenColor(g, g.Controller(id), id)
 		}
 	}
 	return colors, atOpponents
+}
+
+// chosenColor returns the color the permanent player p controls chose, empty if it chose none (607.2d, 607.5a).
+func chosenColor(g conditionReading, p model.PlayerID, id model.ObjectID) colorSet {
+	chosen := g.View(id, p).Object(id).Chosen.Color
+	return colorsWhere(func(c model.Color) bool { return c == chosen })
 }
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).

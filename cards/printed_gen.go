@@ -237,6 +237,7 @@ func generatedNames() []string {
 		"Heartless Act",
 		"Hedron Archive",
 		"Herald's Horn",
+		"Heraldic Banner",
 		"Heroic Intervention",
 		"Hill Giant",
 		"Hinterland Harbor",
@@ -2308,6 +2309,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.\nAt the beginning of your upkeep, look at the top card of your library. If it's a creature card of the chosen type, you may reveal it and put it into your hand."}, true
+	case "Heraldic Banner":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heraldic Banner",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."}, true
 	case "Heroic Intervention":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Heroic Intervention",
@@ -6551,6 +6558,12 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Herald's Horn", Layout: "normal",
 			Faces:     []string{"Herald's Horn"},
+			ManaValue: 3,
+		}, true
+	case "Heraldic Banner":
+		return printed{
+			Name: "Heraldic Banner", Layout: "normal",
+			Faces:     []string{"Heraldic Banner"},
 			ManaValue: 3,
 		}, true
 	case "Heroic Intervention":

@@ -124,4 +124,6 @@ const (
 	ActionExplore
 	// ActionChooseCreatureType is choosing the creature type a permanent enters with (614.1c, 205.3m), with an option of engine.OptionKindText for each type.
 	ActionChooseCreatureType
+	// ActionChooseColor is choosing a color as a permanent enters (607.2d, 105.4).
+	ActionChooseColor
 )

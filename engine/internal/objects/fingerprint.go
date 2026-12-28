@@ -105,6 +105,7 @@ func fingerprintChosen(w valueWriter, c model.Chosen) {
 	if c != (model.Chosen{}) {
 		w.Text("chosen")
 		w.Text(c.CreatureType)
+		w.Num(int(c.Color))
 	}
 }
 

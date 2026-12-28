@@ -65,6 +65,11 @@ func (a *applying) ChooseCreatureType(p model.PlayerID) string {
 	return o.Text
 }
 
+func (a *applying) ChooseColor(p model.PlayerID) model.Color {
+	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseColor}, Options: colorOptions(), Least: 1, Most: 1}))
+	return o.Color
+}
+
 // MayReveal shows nothing: the engine has no hidden information, so the choice is all there is to revealing, and the card stays where it is (701.20b).
 // TODO(#113): show the card revealed, once a player sees only what they may.
 func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {

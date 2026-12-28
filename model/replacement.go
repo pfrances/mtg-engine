@@ -47,6 +47,8 @@ type Replacing interface {
 	MayReveal(p PlayerID, f ObjectFilter) bool
 	// ChooseCreatureType has the player choose a creature type (205.3m), any of them, and returns it; "" if they make no choice.
 	ChooseCreatureType(p PlayerID) string
+	// ChooseColor has the player choose one of the five colors (105.4).
+	ChooseColor(p PlayerID) Color
 }
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,

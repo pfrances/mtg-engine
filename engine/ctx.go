@@ -340,12 +340,17 @@ func (r *resolution) ChooseNumber(p model.PlayerID, purpose model.Purpose, least
 }
 
 func (r *resolution) ChooseColor(p model.PlayerID, purpose model.Purpose) model.Color {
+	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: colorOptions(), Least: 1, Most: 1}))
+	return o.Color
+}
+
+// colorOptions returns the options of choosing one of the five colors (105.4).
+func colorOptions() []Option {
 	var options []Option
 	for _, c := range [...]model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
 		options = append(options, Option{Kind: OptionKindColor, Color: c})
 	}
-	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
-	return o.Color
+	return options
 }
 
 func (r *resolution) ChooseOption(p model.PlayerID, purpose model.Purpose, options ...string) int {
