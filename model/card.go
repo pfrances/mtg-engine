@@ -51,6 +51,9 @@ type CopiableValues struct {
 	Enchant *ObjectFilter
 	// AdditionalCost is what it costs besides its mana cost or alternative cost (118.8): "As an additional cost to cast this spell, ...".
 	AdditionalCost Cost
+	// AdditionalCostChoice are the additional costs of which its caster pays one, choosing which as they cast it (601.2b, 118.8): "discard a card or pay 3 life".
+	// A card with them has no AdditionalCost.
+	AdditionalCostChoice []Cost
 
 	isSpell bool // it is built as an instant or sorcery: the flag, not its Abilities, marks that, as [Permanent] keeps the SpellAbility of the values it is given
 }

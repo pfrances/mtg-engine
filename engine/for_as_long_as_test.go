@@ -103,6 +103,45 @@ func TestRule611_2b_ADurationThatDoesntStartOutsideAResolutionNeverDoes(t *testi
 	}
 }
 
+// TestRule702_26f_ADurationThatTracksAPermanentEndsAsItPhasesOut checks 702.26f, 611.2b: "for as long as" a permanent is so ends as that permanent phases out,
+// which the duration can no longer see.
+func TestRule702_26f_ADurationThatTracksAPermanentEndsAsItPhasesOut(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	seen := model.ForAsLongAs(func(v model.View) bool { return v.Object(giant).Power > 0 })
+	engine.Create(g, giant, 0, seen, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.GainControl{}}})
+
+	mustPhaseOut(t, g, giant)
+
+	if !controls(g, 1, bears) {
+		t.Errorf("Permanents(1) = %q, want Grizzly Bears back, the duration having lost Hill Giant", permanentNames(g, 1))
+	}
+}
+
+// TestRule702_26d_ASpellStillReadsThePermanentItPhasedOut checks 608.2h, 702.26d: phasing out moves a permanent to no other zone, so a spell that isn't
+// tracking it for a duration still reads it afterwards.
+func TestRule702_26d_ASpellStillReadsThePermanentItPhasedOut(t *testing.T) {
+	t.Parallel()
+
+	giant := model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
+	fade := instant("Fade", model.On(giant, func(ctx model.Ctx, targets []model.ObjectID) {
+		ctx.PhaseOut(targets...)
+		ctx.LoseLife(ctx.Object(targets[0]).Power, ctx.Object(targets[0]).Controller)
+	}))
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fade)}, startAt(model.StepPrecombatMain))
+	id := engine.PutOntoBattlefield(g, 1, "Hill Giant")
+
+	mustCastWith(t, g, 0, "Fade", engine.CastChoices{Targets: oneEach(model.TargetObject(id))})
+	resolveStack(t, g)
+
+	if got := g.Life(1); got != 17 {
+		t.Errorf("Life(1) = %d, want 17, its controller having lost life equal to Hill Giant's power", got)
+	}
+}
+
 // stealWhile returns a duration "for as long as" player 0's graveyard holds at least that many cards, and the control effect it lasts.
 func stealWhile(cards int, target model.ObjectID) (model.Duration, model.Continuous) {
 	held := func(v model.View) bool { return len(v.Graveyard(0, model.ObjectFilter{})) >= cards }

@@ -92,6 +92,11 @@ type CantAttack struct{}
 
 func (CantAttack) isRulesMod() {} // 508.1c, 613.11
 
+// CantAttackYou is "[the creatures of the Scope] can't attack you or planeswalkers you control" (508.1c), "you" being the controller of the rule's source.
+type CantAttackYou struct{}
+
+func (CantAttackYou) isRulesMod() {} // 508.1c, 613.11
+
 // CantAttackYouUnlessPaid is "[the creatures of the Scope] can't attack you unless their controller pays [Mana] for each creature they control that's attacking you" (508.1c, 508.1h),
 // "you" being the controller of the rule's source: a player, whom an attack on one of their planeswalkers doesn't attack. Each such rule in force asks for its own payment.
 type CantAttackYouUnlessPaid struct{ Mana ManaCost }

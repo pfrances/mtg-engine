@@ -12,7 +12,7 @@ var (
 	// ErrCantDeclareNow is returned when a player declares attackers or blockers while the game doesn't wait on them to (508.1, 509.1).
 	ErrCantDeclareNow = combat.ErrCantDeclareNow
 	// ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, that's declared twice (508.1a),
-	// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
+	// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b), or from attacking the player or planeswalker it is declared on.
 	ErrCantAttack = combat.ErrCantAttack
 	// ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction or paying a cost (508.1d),
 	// such as "attacks each combat if able".
@@ -73,7 +73,7 @@ func (g *Game) AttackCost(attacks []Attack) model.ManaCost {
 func (g *Game) MustAttack(id model.ObjectID) bool { return g.combat.MustAttack((*combatPort)(g), id) }
 
 // AttackOptions returns the attacks player p may declare while the game waits on them to declare attackers (508.1), none at another time: each creature they can declare ([Game.CanAttack])
-// on each player or planeswalker on which it obeys at least as many requirements to attack as it can without paying (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
+// on each player or planeswalker no restriction keeps it from attacking (508.1c) and on which it obeys at least as many requirements to attack as it can without paying (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
 // each followed by their planeswalkers. A declaration is legal if it holds no more than one of them for each creature, and one for each creature that must attack ([Game.MustAttack]),
 // and if its cost ([Game.AttackCost]) is paid.
 func (g *Game) AttackOptions(p model.PlayerID) []Attack {

@@ -21,6 +21,7 @@ Assassin's Trophy
 Assimilation Assessor
 Astral Cornucopia
 Atraxa, Praetors' Voice
+Augur of Autumn
 Aura Graft
 Austere Command
 Avacyn, Angel of Hope
@@ -36,6 +37,7 @@ Berserk
 Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
+Bitter Triumph
 Black Knight
 Blighted Agent
 Bloated Contaminator
@@ -325,6 +327,7 @@ Mosswort Bridge
 Mother of Runes
 Mountain
 Mowu, Loyal Companion
+Mutavault
 Mutual Destruction
 Myr Galvanizer
 Mystic Monastery
@@ -368,6 +371,7 @@ Praetor's Counsel
 Prairie Stream
 Preordain
 Professional Face-Breaker
+Promise of Loyalty
 Propaganda
 Qo'noS Quartermaster
 Queen's Diamond
@@ -468,6 +472,7 @@ Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
+T'Pring, Never Parted
 Talisman of Conviction
 Talisman of Creativity
 Talisman of Dominance

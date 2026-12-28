@@ -12,7 +12,7 @@ import (
 var ErrCantDeclareNow = errors.New("player can't declare now")
 
 // ErrCantAttack is returned when a declaration of attackers names a permanent that can't attack: one that isn't an untapped creature, that's declared twice (508.1a),
-// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b).
+// or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b), or from attacking the player or planeswalker it is declared on.
 var ErrCantAttack = errors.New("permanent can't attack")
 
 // ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction or paying a cost (508.1d).

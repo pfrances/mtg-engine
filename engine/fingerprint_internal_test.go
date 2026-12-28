@@ -48,8 +48,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.CounterStamp":        "Kind At",
 	"objects.Card":               "entry owner commander token copy emblem triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's or an emblem's as its face too: see writtenWhen
 	"cardtext.Entry":             "Face -Forms -Layout",
-	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
-	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -isSpell",
+	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -Additional -additionalChoice -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -Controls -GrantsTriggers -Becomes",
+	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -isSpell",
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
 	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
@@ -186,6 +186,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.LandPermission":             "From -Lands",
 	"model.CantBeBlocked":              "By",
 	"model.CantAttack":                 "",
+	"model.CantAttackYou":              "",
 	"model.CantAttackYouUnlessPaid":    "Mana",
 	"model.AttacksIfAble":              "",
 	"model.AttacksOtherPlayerIfAble":   "Than",
@@ -259,7 +260,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.RulesMod](): {
 		reflect.TypeFor[model.CastPermission](), reflect.TypeFor[model.CastProhibition](), reflect.TypeFor[model.AsThoughFlash](), reflect.TypeFor[model.LandPermission](),
-		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.AttacksOtherPlayerIfAble](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
+		reflect.TypeFor[model.CantBeBlocked](), reflect.TypeFor[model.CantBlock](), reflect.TypeFor[model.CantAttack](), reflect.TypeFor[model.CantAttackYou](), reflect.TypeFor[model.CantAttackYouUnlessPaid](), reflect.TypeFor[model.AttacksIfAble](), reflect.TypeFor[model.AttacksOtherPlayerIfAble](), reflect.TypeFor[model.AttacksPlayerIfAble](), reflect.TypeFor[model.MinimumBlockers](), reflect.TypeFor[model.SpellCostEffect](), reflect.TypeFor[model.TotalCostEffect](), reflect.TypeFor[model.NoMaximumHandSize](), reflect.TypeFor[model.SetMaximumHandSize](), reflect.TypeFor[model.ModifyMaximumHandSize](), reflect.TypeFor[model.CantGainLife](), reflect.TypeFor[model.CantLoseLife](), reflect.TypeFor[model.CantLoseGame](), reflect.TypeFor[model.CantWinGame](), reflect.TypeFor[model.CantGetCounters](), reflect.TypeFor[model.CantHaveCountersPut](), reflect.TypeFor[model.PlayerKeywords](), reflect.TypeFor[model.PlayerProtection](), reflect.TypeFor[model.SpendMana](), reflect.TypeFor[model.CantBeCountered](), reflect.TypeFor[model.DamageCantBePrevented](), reflect.TypeFor[model.AdditionalLandPlays](),
 		reflect.TypeFor[model.ActivationCostEffect](), reflect.TypeFor[model.ActivationProhibition](), reflect.TypeFor[model.DoesntUntap](), reflect.TypeFor[model.UntapsInOtherUntapSteps](),
 	},
 }

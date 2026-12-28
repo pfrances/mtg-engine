@@ -33,3 +33,23 @@ func TestSurlyBadgersaurSaysWhatWasDiscarded(t *testing.T) {
 		t.Errorf("player 0 has %d Treasure tokens, want 1", len(treasures))
 	}
 }
+
+// TestSurlyBadgersaurFightsWhenANoncreatureNonlandCardIsDiscarded checks "Whenever you discard a noncreature, nonland card, this creature fights up to one target creature you don't control.".
+func TestSurlyBadgersaurFightsWhenANoncreatureNonlandCardIsDiscarded(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameChoosingAt(t, allTargets{}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Delirium Skeins", "Howling Mine"}}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Surly Badgersaur"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}, {Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1}},
+	})
+
+	mustCastFromHandAndResolve(t, g)
+
+	if got := permanentsCount(g, "Grizzly Bears"); got != 0 {
+		t.Errorf("Grizzly Bears on the battlefield = %d, want 0: Surly Badgersaur fought it", got)
+	}
+	if o, _ := g.Object(mustPermanentNamed(t, g, 0, "Surly Badgersaur").ID); o.Damage != 2 {
+		t.Errorf("Surly Badgersaur has %d damage, want the 2 of the Grizzly Bears", o.Damage)
+	}
+}

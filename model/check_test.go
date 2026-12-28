@@ -774,6 +774,36 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 	}
 }
 
+// TestCheckRejectsAChoiceOfAdditionalCostThatIsNone checks 601.2b, 118.8 that a choice of additional cost is between two costs at least, each one a spell can have, and stands alone.
+func TestCheckRejectsAChoiceOfAdditionalCostThatIsNone(t *testing.T) {
+	t.Parallel()
+
+	life, twoLife := model.Cost{Life: 3}, model.Cost{Life: 2}
+	tests := []struct {
+		name    string
+		values  model.CopiableValues
+		wantErr bool
+	}{
+		{name: "two_costs", values: model.CopiableValues{AdditionalCostChoice: []model.Cost{life, twoLife}}},
+		{name: "one_cost", values: model.CopiableValues{AdditionalCostChoice: []model.Cost{life}}, wantErr: true},
+		{name: "besides_another_additional_cost", values: model.CopiableValues{AdditionalCost: life, AdditionalCostChoice: []model.Cost{life, twoLife}}, wantErr: true},
+		{name: "one_only_an_ability_can_have", values: model.CopiableValues{AdditionalCostChoice: []model.Cost{life, {Tap: true}}}, wantErr: true},
+		{name: "one_that_does_not_say_what", values: model.CopiableValues{AdditionalCostChoice: []model.Cost{life, {Discard: model.NamedCost{N: 1}}}}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			values := tc.values
+			values.Name = "Test Spell"
+
+			if err := instant(values, model.Do(nothing)).Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 // TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
 func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 	t.Parallel()

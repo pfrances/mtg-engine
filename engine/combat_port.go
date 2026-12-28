@@ -78,6 +78,10 @@ func (g *combatPort) CantAttackRules(effects []rules.Effect) []rules.Rule[model.
 	return rules.Of[model.CantAttack]((*rulesPort)(g), effects)
 }
 
+func (g *combatPort) CantAttackYouRules(effects []rules.Effect) []rules.Rule[model.CantAttackYou] {
+	return rules.Of[model.CantAttackYou]((*rulesPort)(g), effects)
+}
+
 func (g *combatPort) AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement] {
 	return rules.Of[model.AttackRequirement]((*rulesPort)(g), effects)
 }

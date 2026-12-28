@@ -48,7 +48,7 @@ const (
 	ActionSacrifice
 	// ActionSearch is finding cards in a library (701.23a).
 	ActionSearch
-	// ActionCast is casting a spell as another spell or ability resolves (608.2g): which card, among several, whether to, the form it is cast in and the optional costs paid (601.2b).
+	// ActionCast is casting a spell as another spell or ability resolves (608.2g): which card, among several, whether to, the form it is cast in, the additional cost among those to choose and the optional costs paid (601.2b).
 	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice] or [ActionDiscard].
 	ActionCast
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
@@ -126,4 +126,6 @@ const (
 	ActionChooseCreatureType
 	// ActionChooseColor is choosing a color as a permanent enters (607.2d, 105.4).
 	ActionChooseColor
+	// ActionFight is whether to have creatures fight each other (701.14), when a spell or ability says a player may.
+	ActionFight
 )

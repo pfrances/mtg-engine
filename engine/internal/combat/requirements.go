@@ -59,7 +59,7 @@ func (c *Combat) AttackOptions(g interface {
 		creature := g.Object(id)
 		most := c.mostObeyed(&in, creature, targets)
 		for _, t := range targets {
-			if in.obeyed(creature, t.recipient()) >= most {
+			if in.mayAttackPlayer(creature, t.Defender) && in.obeyed(creature, t.recipient()) >= most {
 				t.Attacker = id
 				attacks = append(attacks, t)
 			}
@@ -103,12 +103,12 @@ func (c *Combat) attackTargets(g interface {
 	return targets
 }
 
-// mostObeyed returns the greatest number of requirements one of the attacks on the targets that asks for no payment obeys for the creature (508.1d),
-// which is able to attack and no restriction keeps from it.
+// mostObeyed returns the greatest number of requirements one of the attacks on the targets obeys for the creature, among those no restriction keeps it from making
+// and that ask for no payment (508.1d). The creature is able to attack.
 func (c *Combat) mostObeyed(in *combatRules, attacker model.Object, targets []Attack) int {
 	most := 0
 	for _, t := range targets {
-		if n := in.obeyed(attacker, t.recipient()); n > most && in.costOf(attacker, t) == (model.ManaCost{}) {
+		if n := in.obeyed(attacker, t.recipient()); n > most && in.mayAttackPlayer(attacker, t.Defender) && in.costOf(attacker, t) == (model.ManaCost{}) {
 			most = n
 		}
 	}
