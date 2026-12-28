@@ -45,6 +45,8 @@ type Replacing interface {
 	MayChooseObject(p PlayerID, purpose Purpose, among Matching) (chosen ObjectID, ok bool)
 	// MayReveal has the player reveal a card of their hand that matches, if they choose to (701.20a), and reports whether they do; they are asked nothing if none matches.
 	MayReveal(p PlayerID, f ObjectFilter) bool
+	// ChooseCreatureType has the player choose a creature type (205.3m), any of them, and returns it; "" if they make no choice.
+	ChooseCreatureType(p PlayerID) string
 }
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
@@ -98,6 +100,8 @@ type ProposedZoneChange struct {
 	AsCopy *EntersAsCopy
 	// Discard is what has its owner discard it, if moving it from their hand is a discard (701.9a); 0 otherwise.
 	Discard DiscardCause
+	// Chosen is what it chooses as it enters (614.12a), which it has once on the battlefield.
+	Chosen Chosen
 	// ExiledThisWay marks a discard that the card's own replacement effect has exile it, for its linked ability (607.2b): madness's (702.35a).
 	ExiledThisWay bool
 }

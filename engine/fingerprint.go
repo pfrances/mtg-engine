@@ -890,6 +890,9 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 	w.flag(o.Transformed)
 	w.manaCost(&o.FrontCost)
 	w.num(int(o.AttachedTo))
+	if o.Chosen != (model.Chosen{}) {
+		w.text(o.Chosen.CreatureType)
+	}
 	r := &via
 	w.num(int(r.Origin))
 	w.num(int(r.Source))

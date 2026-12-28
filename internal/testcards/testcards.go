@@ -115,6 +115,7 @@ func All() []*model.OracleCard {
 		portTown(),
 		kurnSonOfMogh(),
 		duelistsHeritage(),
+		vanquishersBanner(),
 	}
 }
 
@@ -1821,6 +1822,31 @@ func duelistsHeritage() *model.OracleCard {
 					})
 				}
 			})).Paragraph(1),
+		},
+	})
+}
+
+// ofChosenType is the creatures of the filter that are of the creature type the source chose (607.2d).
+func ofChosenType(f model.ObjectFilter) model.ObjectFilter {
+	f.Where = func(v model.View, o model.Object) bool {
+		chosen := v.Object(v.Source()).Chosen.CreatureType
+		return chosen != "" && o.Subtypes.Has(chosen)
+	}
+	return f
+}
+
+func vanquishersBanner() *model.OracleCard {
+	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	yours := model.ObjectFilter{Types: creatures.Types, Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Vanquisher's Banner",
+		ManaCost: model.ManaCost{Generic: 5},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\nWhenever you cast a creature spell of the chosen type, draw a card.",
+		Abilities: []model.Ability{
+			model.ChooseCreatureTypeAsEnters("As this artifact enters, choose a creature type."),
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: ofChosenType(yours)}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}},
+			model.Whenever(model.Cast(model.You(), model.A(ofChosenType(creatures))), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
 		},
 	})
 }

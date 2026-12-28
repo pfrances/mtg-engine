@@ -20,6 +20,14 @@ func mustCast(t *testing.T, g *engine.Game, name string, targets ...model.Target
 	}
 }
 
+// mustCastAndResolve has player 0 cast the card of that name from their hand, and everyone pass until the stack is empty.
+func mustCastAndResolve(t *testing.T, g *engine.Game, name string) {
+	t.Helper()
+
+	mustCast(t, g, name)
+	mustResolveStack(t, g)
+}
+
 // mustInHand returns the card of that name in player 0's hand.
 func mustInHand(t *testing.T, g *engine.Game, name string) model.ObjectID {
 	t.Helper()

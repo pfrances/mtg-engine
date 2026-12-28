@@ -130,6 +130,7 @@ Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
+Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
 Dragonskull Summit
@@ -225,6 +226,7 @@ Harmonious Grovestrider
 Harmonize
 Heartless Act
 Hedron Archive
+Herald's Horn
 Heroic Intervention
 Hill Giant
 Hinterland Harbor
@@ -342,6 +344,7 @@ Open the Vaults
 Opt
 Optimization Annex
 Own the Day
+Patchwork Banner
 Path of Ancestry
 Path to Exile
 Perilous Landscape
@@ -536,6 +539,7 @@ Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
 Vanquish the Horde
+Vanquisher's Banner
 Vault of Champions
 Vedalken Orrery
 Veiled Crocodile

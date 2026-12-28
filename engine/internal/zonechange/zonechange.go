@@ -533,6 +533,7 @@ func settle(g settling, pm proposedZoneChange) settledZoneChange {
 	m.AttachTo = attachTo
 	var counters model.Counters
 	if to == model.ZoneBattlefield {
+		m.Enters.Chosen = p.Chosen
 		if p.AsCopy != nil {
 			m.Enters.CopiedFace = replacement.CopiedFace(g, p.AsCopy)
 		}

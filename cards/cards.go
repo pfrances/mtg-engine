@@ -292,5 +292,9 @@ func All() []*model.OracleCard {
 		belannaTorresScrapper(),
 		unification(),
 		samKirkXenoanthropologist(),
+		vanquishersBanner(),
+		patchworkBanner(),
+		heraldsHorn(),
+		doorOfDestinies(),
 	}
 }

@@ -122,4 +122,6 @@ const (
 	ActionChooseAttacked
 	// ActionExplore is whether an exploring player puts the card they revealed into their graveyard (701.44a): the one option is that card, chosen if they do.
 	ActionExplore
+	// ActionChooseCreatureType is choosing the creature type a permanent enters with (614.1c, 205.3m), with an option of engine.OptionKindText for each type.
+	ActionChooseCreatureType
 )

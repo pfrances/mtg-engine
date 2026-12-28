@@ -100,6 +100,14 @@ func (c *Card) fingerprint(w fingerprintWriter) {
 	w.Num(c.commandZoneCasts)
 }
 
+// fingerprintChosen writes what the permanent chose, nothing for one that chose nothing.
+func fingerprintChosen(w valueWriter, c model.Chosen) {
+	if c != (model.Chosen{}) {
+		w.Text("chosen")
+		w.Text(c.CreatureType)
+	}
+}
+
 // fingerprint writes the object, but not the ability it is on the stack, which its source's abilities, or its triggering, tell.
 func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.SeenBy(id, o.Controller)
@@ -108,6 +116,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(int(o.Controller))
 	w.Parts(o.Becomes)
 	w.Face(o.CopiedFace)
+	fingerprintChosen(w, o.Chosen)
 	w.Flag(o.FaceDown)
 	o.cast.fingerprint(w)
 	w.Num(int(o.card))

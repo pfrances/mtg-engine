@@ -58,6 +58,13 @@ func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m mo
 	return o.Object, ok
 }
 
+// ChooseCreatureType offers every creature type of 205.3m, whether or not an object has it.
+func (a *applying) ChooseCreatureType(p model.PlayerID) string {
+	options := choosing.TextOptions(model.CreatureTypes())
+	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseCreatureType}, Options: options, Least: 1, Most: 1}))
+	return o.Text
+}
+
 // MayReveal shows nothing: the engine has no hidden information, so the choice is all there is to revealing, and the card stays where it is (701.20b).
 // TODO(#113): show the card revealed, once a player sees only what they may.
 func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {
