@@ -36,7 +36,9 @@ func (g *effectsPort) BattlefieldLayers() []layers.Row {
 }
 
 func (g *effectsPort) ViewOfTable(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
-	return (*Game)(g).viewOfTable(nil, source, you, table)
+	v := (*Game)(g).viewValue(source, you)
+	v.table, v.tracking = table, true
+	return &v
 }
 
 func (g *effectsPort) HandSizeRules() []rules.Rule[model.HandSizeRule] {

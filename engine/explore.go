@@ -16,7 +16,7 @@ func (r *resolution) Explore(id model.ObjectID) {
 		r.PutIntoHand(top...)
 		return
 	}
-	r.putCounters(p, model.CounterKindPlusOnePlusOne, 1, id)
+	r.putCounters(putBy(p), model.CounterKindPlusOnePlusOne, 1, id)
 	if chosen, ok := r.MayChoose(p, model.Purpose{Action: model.ActionExplore}, top); ok {
 		r.PutIntoGraveyard(chosen)
 	}

@@ -186,3 +186,25 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfAnOpponentsInfect(t *te
 		t.Errorf("Counters(Hill Giant, -1/-1) = %d, want 2", got)
 	}
 }
+
+// TestRule122_6a_EachControllerPutsTheirOwnCountersAllAtOnce checks 122.6a, 101.4: of an effect that has each controller put a counter on their creature, player 1 puts theirs,
+// which their Vorinclex doubles, and player 0 theirs, which it halves to none, though the spell is player 0's.
+func TestRule122_6a_EachControllerPutsTheirOwnCountersAllAtOnce(t *testing.T) {
+	t.Parallel()
+
+	each := instant("Test Oath", model.Do(func(ctx model.Ctx) {
+		creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), ExcludedSubtypes: model.ListOf("Praetor")}
+		ctx.ControllersPutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Permanents(creatures)...)
+	}))
+	config := engine.Config{Catalog: mustCatalog(t, each)}
+	g := mustStartAt(t, config, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}}})
+	mine, theirs := engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutOntoBattlefield(g, 1, vorinclex)
+
+	mustCastWithManaInPool(t, g, 0, "Test Oath")
+	passAll(g)
+
+	if got := []int{g.Counters(mine, model.CounterKindPlusOnePlusOne), g.Counters(theirs, model.CounterKindPlusOnePlusOne)}; !slices.Equal(got, []int{0, 2}) {
+		t.Errorf("Counters(Hill Giant, +1/+1), Counters(Grizzly Bears, +1/+1) = %d, want [0 2]", got)
+	}
+}

@@ -36,6 +36,8 @@ type view struct {
 	asIf *layers.Row
 	// over is, for the view of a resolution, whether it is over ([resolution.End]): the view then sees nothing of the game.
 	over bool
+	// tracking is whether a "for as long as" condition reads the view, which loses track of a permanent as it phases out (702.26f, 611.2b).
+	tracking bool
 }
 
 var _ model.View = (*view)(nil)
@@ -218,7 +220,7 @@ func (v *view) matching(ids []model.ObjectID, f *model.ObjectFilter) []model.Obj
 }
 
 func (v *view) Object(id model.ObjectID) model.Object {
-	if v.over || !v.g.objects.Known(id) {
+	if v.over || !v.g.objects.Known(id) || v.tracking && v.g.objects.IsPhasedOut(id) {
 		return model.Object{}
 	}
 	if v.asIf != nil && v.asIf.ID == id {
@@ -647,11 +649,20 @@ func (r *resolution) Proliferate() {
 }
 
 func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
-	r.putCounters(r.you, kind, n, ids...)
+	r.putCounters(putBy(r.you), kind, n, ids...)
 }
 
-// putCounters has the putter put n counters of the kind on those of the objects that are permanents (122.6, 122.6a).
-func (r *resolution) putCounters(putter model.PlayerID, kind model.CounterKind, n int, ids ...model.ObjectID) {
+func (r *resolution) ControllersPutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
+	r.putCounters(r.g.controller, kind, n, ids...)
+}
+
+// putBy returns the putter of each object, when one player puts the counters on all of them.
+func putBy(p model.PlayerID) func(model.ObjectID) model.PlayerID {
+	return func(model.ObjectID) model.PlayerID { return p }
+}
+
+// putCounters puts n counters of the kind on those of the objects that are permanents, all at once, each put by the player putter returns for it (122.6, 122.6a).
+func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kind model.CounterKind, n int, ids ...model.ObjectID) {
 	if r.over {
 		return
 	}
@@ -661,7 +672,7 @@ func (r *resolution) putCounters(putter model.PlayerID, kind model.CounterKind, 
 	var proposed []model.ProposedCounters
 	for _, id := range ids {
 		if r.g.objects.Permanent(id) != nil {
-			proposed = append(proposed, model.ProposedCounters{Putter: putter, Object: id, Counters: model.CountersOf(kind, n)})
+			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
 		}
 	}
 	counters.PutAll((*countersPort)(r.g), proposed)

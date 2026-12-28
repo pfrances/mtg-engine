@@ -216,6 +216,8 @@ type Ctx interface {
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
+	// ControllersPutCounters has the controller of each of the permanents put n counters of the kind on it, all of them at once (101.4, 122.6a).
+	ControllersPutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// PutOntoBattlefield puts the cards onto the battlefield, as how says of them; a permanent isn't one that can be. The order of ids doesn't decide
 	// the timestamps of the permanents: they receive them in APNAP order of their controllers, each choosing the order of theirs (613.7m).
 	PutOntoBattlefield(how Entering, ids ...ObjectID) []LeftZone

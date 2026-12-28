@@ -12,6 +12,7 @@ type combatRules struct {
 	cantBlock     []rules.Rule[model.CantBlock]
 	minimums      []rules.Rule[model.MinimumBlockers]
 	cantAttack    []rules.Rule[model.CantAttack]
+	cantAttackYou []rules.Rule[model.CantAttackYou]
 	requirements  []rules.Rule[model.AttackRequirement]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
 }
@@ -31,6 +32,16 @@ func (in *combatRules) obeyed(attacker model.Object, attacked model.Recipient) i
 func (in *combatRules) mayAttack(attacker model.Object) bool {
 	for i := range in.cantAttack {
 		if in.cantAttack[i].Covers(attacker) {
+			return false
+		}
+	}
+	return true
+}
+
+// mayAttackPlayer reports whether no restriction in force says the creature can't attack the player or their planeswalkers (508.1c).
+func (in *combatRules) mayAttackPlayer(attacker model.Object, defender model.PlayerID) bool {
+	for i := range in.cantAttackYou {
+		if r := &in.cantAttackYou[i]; r.View.You() == defender && r.Covers(attacker) {
 			return false
 		}
 	}

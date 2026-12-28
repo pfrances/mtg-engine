@@ -104,6 +104,7 @@ type ruling interface {
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
 	CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack]
 	AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement]
+	CantAttackYouRules(effects []rules.Effect) []rules.Rule[model.CantAttackYou]
 	CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid]
 }
 
@@ -387,6 +388,9 @@ func (c *Combat) checkAttacks(g interface {
 		if a.Planeswalker != 0 && !c.isPlaneswalkerOf(g, a.Defender, a.Planeswalker) {
 			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
 		}
+		if !in.mayAttackPlayer(g.Object(a.Attacker), a.Defender) {
+			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, g.Name(a.Attacker), ErrCantAttack) // 508.1c
+		}
 	}
 	return c.checkRequirements(g, in, p, attacks)
 }
@@ -425,7 +429,7 @@ func (c *Combat) attacked(g board, a Attack) (to choosing.Option, ok bool) {
 
 // CanDeclareAsAttacker reports whether the active player can declare the permanent as an attacker; see engine.Game.CanAttack.
 func (c *Combat) CanDeclareAsAttacker(g interface {
-	declarationChecks
+	attackingChecks
 	turnUnderWay
 }, id model.ObjectID) bool {
 	if !g.Controls(g.Active(), id) {
@@ -436,9 +440,18 @@ func (c *Combat) CanDeclareAsAttacker(g interface {
 }
 
 // canAttack reports whether the active player's permanent is a creature able to attack: untapped (508.1a), not summoning sick (302.6, 702.10b)
-// kept from attacking by no restriction in force (508.1c) and not attacking already (508.4).
-func (c *Combat) canAttack(g declarationChecks, in *combatRules, id model.ObjectID) bool {
-	return g.Types(id).Has(model.CardTypeCreature) && !c.Attacking(id) && !g.Tapped(id) && !g.SummoningSick(id) && in.mayAttack(g.Object(id))
+// no restriction in force keeps it from attacking, or from attacking every player (508.1c), and it isn't attacking already (508.4).
+func (c *Combat) canAttack(g attackingChecks, in *combatRules, id model.ObjectID) bool {
+	return g.Types(id).Has(model.CardTypeCreature) && !c.Attacking(id) && !g.Tapped(id) && !g.SummoningSick(id) && in.mayAttack(g.Object(id)) && c.mayAttackSomeone(g, in, id)
+}
+
+// mayAttackSomeone reports whether the restrictions about the player attacked leave the creature one of the active player's attacks (508.1c).
+func (c *Combat) mayAttackSomeone(g attackingChecks, in *combatRules, id model.ObjectID) bool {
+	if len(in.cantAttackYou) == 0 {
+		return true // without listing the players and planeswalkers it could attack
+	}
+	creature := g.Object(id)
+	return slices.ContainsFunc(c.attackTargets(g, creature.Controller), func(t Attack) bool { return in.mayAttackPlayer(creature, t.Defender) })
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
@@ -585,6 +598,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		cantBlock:     g.CantBlockRules(effects),
 		minimums:      g.MinimumBlockerRules(effects),
 		cantAttack:    g.CantAttackRules(effects),
+		cantAttackYou: g.CantAttackYouRules(effects),
 		requirements:  g.AttackRequirementRules(effects),
 		attackCosts:   g.CantAttackYouUnlessPaidRules(effects),
 	}

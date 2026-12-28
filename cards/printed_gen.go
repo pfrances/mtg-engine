@@ -380,6 +380,7 @@ func generatedNames() []string {
 		"Prairie Stream",
 		"Preordain",
 		"Professional Face-Breaker",
+		"Promise of Loyalty",
 		"Propaganda",
 		"Qo'noS Quartermaster",
 		"Queen's Diamond",
@@ -3442,6 +3443,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Menace\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nSacrifice a Treasure: Exile the top card of your library. You may play that card this turn."}, true
+	case "Promise of Loyalty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Promise of Loyalty",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each player puts a vow counter on a creature they control and sacrifices the rest. Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it."}, true
 	case "Propaganda":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Propaganda",
@@ -7636,6 +7643,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Treasure", "Menace"},
+		}, true
+	case "Promise of Loyalty":
+		return printed{
+			Name: "Promise of Loyalty", Layout: "normal",
+			Faces:         []string{"Promise of Loyalty"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Propaganda":
 		return printed{
