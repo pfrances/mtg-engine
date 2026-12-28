@@ -286,8 +286,14 @@ func newStockedGame(t *testing.T) *engine.Game {
 func newStockedGameWith(t *testing.T, chooser engine.Chooser) *engine.Game {
 	t.Helper()
 
+	return newStockedGameFrom(t, engine.Config{Chooser: chooser})
+}
+
+// newStockedGameFrom is [newStockedGame] for a game of the config.
+func newStockedGameFrom(t *testing.T, cfg engine.Config) *engine.Game {
+	t.Helper()
+
 	islands := []string{"Island", "Island", "Island", "Island", "Island"}
-	cfg := engine.Config{Chooser: chooser}
 	decks := make([]engine.Deck, 4)
 	for p := range decks {
 		decks[p].Library = islands
