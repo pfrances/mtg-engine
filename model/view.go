@@ -208,6 +208,9 @@ type Ctx interface {
 	// Surveil has the player surveil n (701.25a): look at the top n cards of their library, or all of them if there are fewer, then put any number of them into
 	// their graveyard and the rest on top in any order. Nothing happens for 0 (701.25c), and nothing triggers on it.
 	Surveil(p PlayerID, n int)
+	// Explore has the permanent explore (701.44a): its controller reveals the top card of their library and puts it into their hand if it is a land, else puts
+	// a +1/+1 counter on the permanent and may put the card into their graveyard. A permanent that has left the battlefield explores as it last existed (701.44c).
+	Explore(id ObjectID)
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
 	// PutCounters puts n counters of the kind on each of the permanents (122.6).

@@ -120,4 +120,6 @@ const (
 	// ActionChooseAttacked is what a creature put onto the battlefield attacking attacks (508.4), with an option of engine.OptionKindPlayer for each opponent
 	// and of engine.OptionKindObject for each of their planeswalkers.
 	ActionChooseAttacked
+	// ActionExplore is whether an exploring player puts the card they revealed into their graveyard (701.44a): the one option is that card, chosen if they do.
+	ActionExplore
 )

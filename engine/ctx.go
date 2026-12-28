@@ -644,6 +644,11 @@ func (r *resolution) Proliferate() {
 }
 
 func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
+	r.putCounters(r.you, kind, n, ids...)
+}
+
+// putCounters has the putter put n counters of the kind on those of the objects that are permanents (122.6, 122.6a).
+func (r *resolution) putCounters(putter model.PlayerID, kind model.CounterKind, n int, ids ...model.ObjectID) {
 	if r.over {
 		return
 	}
@@ -653,7 +658,7 @@ func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.Obj
 	var proposed []model.ProposedCounters
 	for _, id := range ids {
 		if r.g.objects.Permanent(id) != nil {
-			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Object: id, Counters: model.CountersOf(kind, n)})
+			proposed = append(proposed, model.ProposedCounters{Putter: putter, Object: id, Counters: model.CountersOf(kind, n)})
 		}
 	}
 	counters.PutAll((*countersPort)(r.g), proposed)

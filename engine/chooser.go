@@ -25,14 +25,14 @@ type DefaultChooser struct{}
 var _ Chooser = DefaultChooser{}
 
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
-// no card to put on the bottom or into the graveyard when scrying or surveilling, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
+// no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // when searching, as many cards as it may; and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
 		return d.proliferate(g, c), true
-	case c.Purpose.Action == model.ActionScry || c.Purpose.Action == model.ActionSurveil:
+	case c.Purpose.Action == model.ActionScry || c.Purpose.Action == model.ActionSurveil || c.Purpose.Action == model.ActionExplore:
 		return nil, true // keeps every card on top, which is what choosing none does
 	case c.Purpose.Action == model.ActionMulligan:
 		return nil, true // keeps the hand, which is what choosing none does
