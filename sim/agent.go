@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"cmp"
 	"errors"
 	"maps"
 	"math/rand/v2"
@@ -140,6 +141,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		a.stats.UnpaidAttacks++ // no fault: nothing tells the agent what it can pay before it declares
 	} else {
 		a.refused(&a.stats.RefusedAttacks, err)
+		a.stats.FirstRefusedAttack = cmp.Or(a.stats.FirstRefusedAttack, err)
 	}
 	for i := range attacks {
 		without := slices.Delete(slices.Clone(attacks), i, i+1)
@@ -180,6 +182,7 @@ func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	blocks = slices.DeleteFunc(blocks, func(b engine.Block) bool { return given[b.Attacker] < g.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
 		a.refused(&a.stats.RefusedBlocks, err)
+		a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)
 		return g.DeclareBlockers(p, nil) == nil
 	}
 	a.stats.Blockers += len(blocks)

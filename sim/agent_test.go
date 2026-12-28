@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"errors"
 	"slices"
 	"strconv"
 	"testing"
@@ -828,6 +829,23 @@ func TestRule509_1a_AgentBlocksOneAttackerWithTwoCreatures(t *testing.T) {
 	}
 	if !double {
 		t.Errorf("no declaration of two blockers over %d seeds, want one", seeds)
+	}
+}
+
+// TestARefusedDeclarationIsKeptAsTheFirstOfItsKind checks that the agent counts a declaration the game refuses and keeps why, attackers and blockers apart (#521).
+// The game refuses both here as it waits for no declaration.
+func TestARefusedDeclarationIsKeptAsTheFirstOfItsKind(t *testing.T) {
+	t.Parallel()
+
+	g := agentGame(t, agentStart(model.StepPrecombatMain))
+
+	attacks, blocks := sim.DeclareAttackersOnce(g.Clone(), 1), sim.DeclareBlockersOnce(g.Clone(), 1)
+
+	if attacks.RefusedAttacks != 1 || !errors.Is(attacks.FirstRefusedAttack, engine.ErrCantDeclareNow) {
+		t.Errorf("attackers refused = %d, the first %v; want 1, %v", attacks.RefusedAttacks, attacks.FirstRefusedAttack, engine.ErrCantDeclareNow)
+	}
+	if blocks.RefusedBlocks != 1 || !errors.Is(blocks.FirstRefusedBlock, engine.ErrCantDeclareNow) {
+		t.Errorf("blockers refused = %d, the first %v; want 1, %v", blocks.RefusedBlocks, blocks.FirstRefusedBlock, engine.ErrCantDeclareNow)
 	}
 }
 

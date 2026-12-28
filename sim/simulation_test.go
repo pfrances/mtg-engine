@@ -55,6 +55,7 @@ const (
 	faultError         = "error"          // play returned an error
 	faultTurnLimit     = "turn-limit"     // too many games of a run are draws by the turn limit: the one fault that is the run's and not a game's (see turnLimitFault)
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
+	faultRefusedBlock  = "refused-block"  // the game refused a declaration of blockers the agent chose
 	faultDiverged      = "diverged"       // the game with clones played ahead came to another game than without them
 )
 
@@ -209,9 +210,8 @@ func recovered(simulate func() []simulationFault) (faults []simulationFault) {
 }
 
 // faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
-// otherwise a declaration of attackers refused in either play, and a game with clones that came to another game than alone. A draw by the turn limit is no fault (see simulatedGame.drawByTurnLimit).
-// Menace refuses declarations of blockers, which the agent then makes with none: only a refused declaration of attackers is a fault,
-// and one the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks).
+// otherwise a declaration of attackers or of blockers refused in either play, and a game with clones that came to another game than alone. A draw by the turn limit is no fault (see simulatedGame.drawByTurnLimit).
+// A declaration of attackers the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks).
 func (sg simulatedGame) faults() []simulationFault {
 	for _, run := range []simulatedRun{sg.alone, sg.withClones} {
 		if run.stopped != nil {
@@ -221,7 +221,11 @@ func (sg simulatedGame) faults() []simulationFault {
 	var faults []simulationFault
 	if alone, clones := sg.alone.stats, sg.withClones.stats; alone.RefusedAttacks != 0 || clones.RefusedAttacks != 0 {
 		faults = append(faults, simulationFault{kind: faultRefusedAttack, detail: fmt.Sprintf("declarations of attackers refused = %d alone and %d with clones, want none, the first refusal being %v",
-			alone.RefusedAttacks, clones.RefusedAttacks, cmp.Or(alone.FirstRefusal, clones.FirstRefusal))})
+			alone.RefusedAttacks, clones.RefusedAttacks, cmp.Or(alone.FirstRefusedAttack, clones.FirstRefusedAttack))})
+	}
+	if alone, clones := sg.alone.stats, sg.withClones.stats; alone.RefusedBlocks != 0 || clones.RefusedBlocks != 0 {
+		faults = append(faults, simulationFault{kind: faultRefusedBlock, detail: fmt.Sprintf("declarations of blockers refused = %d alone and %d with clones, want none, the first refusal being %v",
+			alone.RefusedBlocks, clones.RefusedBlocks, cmp.Or(alone.FirstRefusedBlock, clones.FirstRefusedBlock))})
 	}
 	if got, want := sg.withClones.game.Fingerprint(), sg.alone.game.Fingerprint(); got != want {
 		faults = append(faults, simulationFault{kind: faultDiverged, detail: fmt.Sprintf("the game with clones played ahead came to another game than alone on turn %d\n%s\nwant\n%s", sg.withClones.game.Turn(), got, want)})
@@ -254,7 +258,7 @@ func turnLimitFault(seeds []uint64, games uint64) *simulationFault {
 		len(seeds), games, simulationTurnLimit, most, slices.Min(seeds))}
 }
 
-// logFirstRefusals logs the first of what the game refused of the agent's choices in each play, which isn't a fault (see sim.Stats.RefusedCasts) but a lead.
+// logFirstRefusals logs the first of what the game refused of the agent's choices in each play, which may be no fault, as a refused cast (see sim.Stats.RefusedCasts), but is a lead.
 func logFirstRefusals(tb testing.TB, game simulatedGame) {
 	tb.Helper()
 
@@ -486,7 +490,8 @@ func TestSimulatedGameFaults(t *testing.T) {
 		{name: "draw_by_the_turn_limit", alone: going, withClones: going},
 		{name: "refused_attack_alone", alone: won, withClones: won, aloneStats: sim.Stats{RefusedAttacks: 1}, want: []string{faultRefusedAttack}},
 		{name: "refused_attack_with_clones", alone: won, withClones: won, clonesStats: sim.Stats{RefusedAttacks: 2}, want: []string{faultRefusedAttack}},
-		{name: "refused_blocks", alone: won, withClones: won, aloneStats: sim.Stats{RefusedBlocks: 1}},
+		{name: "refused_blocks_alone", alone: won, withClones: won, aloneStats: sim.Stats{RefusedBlocks: 1}, want: []string{faultRefusedBlock}},
+		{name: "refused_blocks_with_clones", alone: won, withClones: won, clonesStats: sim.Stats{RefusedBlocks: 2}, want: []string{faultRefusedBlock}},
 		{name: "diverged", alone: won, withClones: wonWithACreature, want: []string{faultDiverged}},
 		{name: "draw_by_the_turn_limit_and_diverged", alone: going, withClones: won, want: []string{faultDiverged}},
 		{name: "stopped_alone", alone: going, withClones: won, aloneStopped: stopped, want: []string{faultError}},
@@ -505,6 +510,41 @@ func TestSimulatedGameFaults(t *testing.T) {
 			}
 			if !slices.Equal(got, test.want) {
 				t.Errorf("faults() of kinds %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+// TestARefusalFaultQuotesTheFirstRefusalOfItsKind checks that the fault of refused attacks and that of refused blocks each quote what the game refused of their own,
+// though it refused something else first (#521).
+func TestARefusalFaultQuotesTheFirstRefusalOfItsKind(t *testing.T) {
+	t.Parallel()
+
+	stats := sim.Stats{
+		RefusedAttacks: 1, RefusedBlocks: 1,
+		FirstRefusal: errors.New("a cast"), FirstRefusedAttack: errors.New("an attack"), FirstRefusedBlock: errors.New("a block"),
+	}
+	for _, test := range []struct {
+		name          string
+		alone, clones sim.Stats
+	}{
+		{name: "alone", alone: stats},
+		{name: "with_clones", clones: stats},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			run := func(stats sim.Stats) simulatedRun {
+				return simulatedRun{game: agentGame(t, agentStart(model.StepPrecombatMain)), stats: stats}
+			}
+			game := simulatedGame{alone: run(test.alone), withClones: run(test.clones)}
+			var got []string
+			for _, f := range game.faults() {
+				_, first, _ := strings.Cut(f.detail, "the first refusal being ")
+				got = append(got, f.kind+": "+first)
+			}
+			if want := []string{faultRefusedAttack + ": an attack", faultRefusedBlock + ": a block"}; !slices.Equal(got, want) {
+				t.Errorf("faults() quoting %q, want %q", got, want)
 			}
 		})
 	}

@@ -1,5 +1,7 @@
 package sim
 
+import "cmp"
+
 // Stats counts what the agent did in a game.
 type Stats struct {
 	Acts               int   // acts of the agent in the game
@@ -21,9 +23,11 @@ type Stats struct {
 	AttackersOnWalkers int   // of them, those attacking a planeswalker
 	Blockers           int   // creatures declared as blockers
 	FirstRefusal       error // the first of what the game refused of the agent's choices, for the report of the game; nil if it refused none
+	FirstRefusedAttack error // the first refusal counted in RefusedAttacks, nil if none
+	FirstRefusedBlock  error // the first refusal counted in RefusedBlocks, nil if none
 }
 
-// Add adds what the other counts to what s counts, and keeps the first refusal of s, or else of the other.
+// Add adds what the other counts to what s counts, and keeps each first refusal of s, or else of the other.
 func (s *Stats) Add(o Stats) {
 	s.Acts += o.Acts
 	s.Clones += o.Clones
@@ -43,7 +47,7 @@ func (s *Stats) Add(o Stats) {
 	s.Attackers += o.Attackers
 	s.AttackersOnWalkers += o.AttackersOnWalkers
 	s.Blockers += o.Blockers
-	if s.FirstRefusal == nil {
-		s.FirstRefusal = o.FirstRefusal
-	}
+	s.FirstRefusal = cmp.Or(s.FirstRefusal, o.FirstRefusal)
+	s.FirstRefusedAttack = cmp.Or(s.FirstRefusedAttack, o.FirstRefusedAttack)
+	s.FirstRefusedBlock = cmp.Or(s.FirstRefusedBlock, o.FirstRefusedBlock)
 }
