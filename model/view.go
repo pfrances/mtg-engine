@@ -253,6 +253,9 @@ type Ctx interface {
 	CreateTokens(token *OracleCard, n int) []ObjectID
 	// CreateTokensFor is [Ctx.CreateTokens] for the player in your place: "its controller creates a token". One who has left the game creates none (800.4b).
 	CreateTokensFor(p PlayerID, token *OracleCard, n int) []ObjectID
+	// CreateTokensForEach has each of the players create n tokens under their control, all at once (608.2e): "each player creates two tokens".
+	// A player who has left the game creates none (800.4b).
+	CreateTokensForEach(token *OracleCard, n int, players ...PlayerID) []ObjectID
 	// CreateTokensAs is [Ctx.CreateTokens] for tokens that enter as how says of them: "create two tapped Treasure tokens". The player who creates them is
 	// the one [ControlOf] names, you otherwise (111.2).
 	CreateTokensAs(how Entering, token *OracleCard, n int) []ObjectID

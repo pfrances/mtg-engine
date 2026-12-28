@@ -288,6 +288,7 @@ func generatedNames() []string {
 		"Khorvath Brightflame",
 		"Knight Luminary",
 		"Kodama's Reach",
+		"Koloth, Tribble Hunter",
 		"Kor, Cause of Vengeance",
 		"Korok, Liberated Rage",
 		"Krosan Drover",
@@ -2723,6 +2724,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 			Subtypes: model.ListOf("Arcane"),
 		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
+	case "Koloth, Tribble Hunter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Koloth, Tribble Hunter",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Klingon", "Warrior", "Officer"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "At the beginning of your end step, each player creates two 1/1 white Tribble creature tokens with \"This token can't block.\"\nAll Tribbles get +1/+0 and are goaded. (They attack each combat if able and attack a player other than you if able.)"}, true
 	case "Kor, Cause of Vengeance":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kor, Cause of Vengeance",
@@ -7018,6 +7029,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Kodama's Reach"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Koloth, Tribble Hunter":
+		return printed{
+			Name: "Koloth, Tribble Hunter", Layout: "normal",
+			Faces:         []string{"Koloth, Tribble Hunter"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Goad"},
 		}, true
 	case "Kor, Cause of Vengeance":
 		return printed{

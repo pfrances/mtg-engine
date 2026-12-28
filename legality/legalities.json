@@ -2799,6 +2799,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Koloth, Tribble Hunter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kor, Cause of Vengeance": {
 		"commander": "legal",
 		"legacy": "legal",

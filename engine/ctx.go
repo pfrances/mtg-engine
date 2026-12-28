@@ -404,6 +404,19 @@ func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, 
 	return r.CreateTokensAs(model.Entering{Under: model.ControlOf(p)}, token, n)
 }
 
+func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players ...model.PlayerID) []model.ObjectID {
+	if r.over || token.Check() != nil {
+		return nil
+	}
+	var each []model.PlayerID
+	for _, p := range players {
+		if r.g.players.InGame(p) {
+			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
+		}
+	}
+	return r.createTokens(cardtext.Compile(token), model.Entering{}, each)
+}
+
 func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
 	p := r.you
 	if control, ok := how.Under.(model.ControlOf); ok {
