@@ -12,6 +12,8 @@ type ObjectFilter struct {
 	Subtypes, ExcludedSubtypes List[string]
 	// Colors holds the colors an object must have at least one of, as Types does: "red", "white or blue"; a multicolored object has each of its colors (105.2). The empty set allows any.
 	Colors Colors
+	// ExcludedColors holds the colors an object must have none of: "nonblack".
+	ExcludedColors Colors
 	// Keywords holds the keyword abilities an object must have every one of, "with flying", and ExcludedKeywords those it must have none of: "without flying". A variant of a keyword counts as that keyword: "with hexproof" finds "hexproof from [quality]", and "without hexproof" leaves it out (702.11d-e).
 	Keywords, ExcludedKeywords KeywordSet
 	// Token is "token", and Nontoken "nontoken" (111.1).
@@ -37,7 +39,7 @@ type ObjectFilter struct {
 // IsZero reports whether the filter is the zero value, which matches every object.
 func (f ObjectFilter) IsZero() bool {
 	return f.Types == 0 && f.ExcludedTypes == 0 && f.Supertypes == 0 && f.ExcludedSupertypes == 0 && f.Subtypes.Len() == 0 && f.ExcludedSubtypes.Len() == 0 &&
-		f.Colors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
+		f.Colors == 0 && f.ExcludedColors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
 }
 
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
@@ -47,7 +49,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Types != 0 && o.Types&f.Types == 0, o.Types&f.ExcludedTypes != 0,
 		o.Supertypes&f.Supertypes != f.Supertypes, o.Supertypes&f.ExcludedSupertypes != 0,
 		f.Subtypes.Len() > 0 && !o.Subtypes.hasAny(f.Subtypes), o.Subtypes.hasAny(f.ExcludedSubtypes),
-		f.Colors != 0 && o.Colors()&f.Colors == 0,
+		f.Colors != 0 && o.Colors()&f.Colors == 0, o.Colors()&f.ExcludedColors != 0,
 		o.Keywords.withBases()&f.Keywords != f.Keywords, o.Keywords.withBases()&f.ExcludedKeywords != 0, // 702.1d, 702.11e
 		f.Token && !o.Token, f.Nontoken && o.Token,
 		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),

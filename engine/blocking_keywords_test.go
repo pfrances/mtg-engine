@@ -5,8 +5,10 @@ package engine_test
 // Cavalry Master, a 3/3: "Flanking. Other creatures you control with flanking have flanking."
 // Craw Giant, a 6/4: "Trample. Rampage 2".
 // Khenra Eternal, a 2/2: "Afflict 1".
+// Severed Legion, a 2/2: "Fear".
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"testing"
@@ -21,6 +23,7 @@ const (
 	cavalryMaster   = "Cavalry Master"
 	crawGiant       = "Craw Giant"
 	khenraEternal   = "Khenra Eternal"
+	severedLegion   = "Severed Legion"
 )
 
 func TestRule702_45a_BushidoPumpsTheCreatureOnceAsItBlocksOrBecomesBlocked(t *testing.T) {
@@ -178,6 +181,33 @@ func TestRule508_5_AfflictFindsTheDefendingPlayerOfACreatureThatHasLeftCombat(t 
 
 	if got, want := []int{g.Life(1), g.Life(2)}, []int{20, 19}; !slices.Equal(got, want) {
 		t.Errorf("lives of players 1 and 2 are %v, want %v", got, want)
+	}
+}
+
+func TestRule702_36b_FearLetsOnlyArtifactAndBlackCreaturesBlock(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		blocker string
+		want    error
+	}{
+		"artifact":        {blocker: "Darksteel Myr"},
+		"black":           {blocker: "Typhoid Rats"},
+		"neither":         {blocker: "Grizzly Bears", want: engine.ErrCantBlock},
+		"black with fear": {blocker: severedLegion},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g, attackers, blockers := mustAttackedGame(t, []string{severedLegion}, []string{tc.blocker, "Typhoid Rats"})
+
+			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
+
+			if !errors.Is(err, tc.want) {
+				t.Errorf("DeclareBlockers(1, %s) error = %v, want %v", tc.blocker, err, tc.want)
+			}
+		})
 	}
 }
 

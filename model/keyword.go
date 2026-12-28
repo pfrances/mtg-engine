@@ -79,6 +79,8 @@ const (
 	KeywordBattleCry
 	// KeywordSquad is "squad [cost]" (702.157a), whose triggered ability says it is one, never a [KeywordSet].
 	KeywordSquad
+	// KeywordFear has the creature blocked only by artifact creatures and/or black creatures (702.36).
+	KeywordFear
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -90,8 +92,8 @@ func (k Keyword) Listed() bool { return listedKeywords.Has(k) }
 const listedKeywords KeywordSet = 1<<KeywordEquip | 1<<KeywordStation | 1<<KeywordToxic | 1<<KeywordHexproofFrom | 1<<KeywordWard | 1<<KeywordCycling | 1<<KeywordProtection | 1<<KeywordUnearth | 1<<KeywordBushido | 1<<KeywordFlanking | 1<<KeywordRampage | 1<<KeywordAfflict | 1<<KeywordMelee | 1<<KeywordHideaway | 1<<KeywordBattleCry | 1<<KeywordSquad
 
 // Rules returns the rules of the game the keyword ability changes, a keyword being a static ability (113.3d, 604.1), each about the object that has it (a Scope of This):
-// flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
-// One instance is all it takes (702.3c, 702.9c, 702.28c, 702.111c), which a bit of a [KeywordSet] is. The slice is shared: the caller must not modify it.
+// flying's restriction on blocking (702.9b, with reach as its exception, 702.17b), menace's minimum of blockers (702.111b), shadow's two restrictions (702.28b), fear's restriction on blocking (702.36b) and defender's restriction on attacking (702.3b). It is nil for a keyword that changes none.
+// One instance is all it takes (702.3c, 702.9c, 702.28c, 702.36c, 702.111c), which a bit of a [KeywordSet] is. The slice is shared: the caller must not modify it.
 // A walk over every keyword in force asks for these once for each permanent that has one, on each question about the rules; building them anew costs 3 allocations a call,
 // for each keyword in force and each card a player could cast.
 func (k Keyword) Rules() []ScopedRulesMod {
@@ -104,6 +106,8 @@ func (k Keyword) Rules() []ScopedRulesMod {
 		return shadowRules
 	case KeywordDefender:
 		return defenderRules
+	case KeywordFear:
+		return fearRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
 		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad:
 	}
@@ -121,11 +125,13 @@ var (
 		{Scope: itself, Mod: CantBlock{Attackers: ObjectFilter{ExcludedKeywords: NewKeywordSet(KeywordShadow)}}},
 	}
 	defenderRules = []ScopedRulesMod{{Scope: itself, Mod: CantAttack{}}} //nolint:gochecknoglobals // read-only, shared by every question
-	itself        = Matching{Filter: ObjectFilter{This: true}}           //nolint:gochecknoglobals // read-only, shared by every question
+	// fearRules forbid the blockers that are neither artifacts nor black (702.36b).
+	fearRules = []ScopedRulesMod{{Scope: itself, Mod: CantBeBlocked{By: ObjectFilter{ExcludedTypes: NewTypeSet(CardTypeArtifact), ExcludedColors: NewColors(ColorBlack)}}}} //nolint:gochecknoglobals // read-only, shared by every question
+	itself    = Matching{Filter: ObjectFilter{This: true}}                                                                                                                  //nolint:gochecknoglobals // read-only, shared by every question
 )
 
 // KeywordsWithRules are the keywords whose [Keyword.Rules] aren't nil: the cheap filter of the walk over the keywords in force; a test checks that the two agree.
-const KeywordsWithRules KeywordSet = 1<<KeywordFlying | 1<<KeywordMenace | 1<<KeywordShadow | 1<<KeywordDefender
+const KeywordsWithRules KeywordSet = 1<<KeywordFlying | 1<<KeywordMenace | 1<<KeywordShadow | 1<<KeywordDefender | 1<<KeywordFear
 
 // keywordsAPlayerCanHave are the keyword abilities a [PlayerKeywords] rule can give a player (702.11c, 702.18a); protection is its own rule,
 // [PlayerProtection].

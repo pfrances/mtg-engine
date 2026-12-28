@@ -4269,6 +4269,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Severed Legion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shared Animosity": {
 		"commander": "legal",
 		"legacy": "legal",

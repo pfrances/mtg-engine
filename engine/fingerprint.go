@@ -365,6 +365,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.list(f.Subtypes)
 	w.list(f.ExcludedSubtypes)
 	w.bits(uint64(f.Colors))
+	w.bits(uint64(f.ExcludedColors))
 	w.bits(uint64(f.Keywords))
 	w.bits(uint64(f.ExcludedKeywords))
 	w.flag(f.Token)

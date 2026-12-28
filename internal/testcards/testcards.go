@@ -119,6 +119,8 @@ func All() []*model.OracleCard {
 		metallicMimic(),
 		alhammarretsArchive(),
 		bitterTriumph(),
+		creature("Severed Legion", "Zombie", model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 2}}, 2, 2, model.KeywordFear,
+			"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"),
 	}
 }
 

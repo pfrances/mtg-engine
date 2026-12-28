@@ -435,6 +435,7 @@ func generatedNames() []string {
 		"Serum Visions",
 		"Servant of the Scale",
 		"Seven of Nine, Tertiary Adjunct",
+		"Severed Legion",
 		"Shared Animosity",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
@@ -3866,6 +3867,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  4,
 		}, Oracle: "That Is Irrelevant — {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact."}, true
+	case "Severed Legion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Severed Legion",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"}, true
 	case "Shared Animosity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shared Animosity",
@@ -8119,6 +8129,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"That Is Irrelevant"},
+		}, true
+	case "Severed Legion":
+		return printed{
+			Name: "Severed Legion", Layout: "normal",
+			Faces:         []string{"Severed Legion"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Fear"},
 		}, true
 	case "Shared Animosity":
 		return printed{
