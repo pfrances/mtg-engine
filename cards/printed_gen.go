@@ -31,6 +31,7 @@ func generatedNames() []string {
 		"Assimilation Assessor",
 		"Astral Cornucopia",
 		"Atraxa, Praetors' Voice",
+		"Augur of Autumn",
 		"Aura Graft",
 		"Austere Command",
 		"Avacyn, Angel of Hope",
@@ -760,6 +761,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flying, vigilance, deathtouch, lifelink\nAt the beginning of your end step, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Augur of Autumn":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Augur of Autumn",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Druid"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library."}, true
 	case "Aura Graft":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Aura Graft",
@@ -5100,6 +5110,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorGreen),
 			Keywords:      []string{"Deathtouch", "Flying", "Lifelink", "Vigilance", "Proliferate"},
+		}, true
+	case "Augur of Autumn":
+		return printed{
+			Name: "Augur of Autumn", Layout: "normal",
+			Faces:         []string{"Augur of Autumn"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Coven"},
 		}, true
 	case "Aura Graft":
 		return printed{

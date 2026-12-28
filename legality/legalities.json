@@ -229,6 +229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Augur of Autumn": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Aura Graft": {
 		"commander": "legal",
 		"legacy": "legal",
