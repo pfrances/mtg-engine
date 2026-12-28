@@ -9,6 +9,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Academy Ruins": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Act of Treason": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -235,6 +245,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"B'Elanna Torres, Scrapper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -529,6 +549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Captain Janeway, Endgame": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Captain Kirk, Boldly Going": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -587,6 +617,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Chain Reaction": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Chameleon, Master of Disguise": {
@@ -839,6 +879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Command Beacon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Command Chair": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -870,6 +920,16 @@
 		"vintage": "legal"
 	},
 	"Commander Spock": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Commander William Riker": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1009,6 +1069,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cryptic Command": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cultivate": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1119,6 +1189,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Desolate Lighthouse": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Destiny Spinner": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1157,6 +1237,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Disallow": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Dismember": {
@@ -1619,6 +1709,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fevered Visions": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fiery Temper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1704,6 +1804,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Frantic Search": {
+		"commander": "legal",
+		"legacy": "banned",
+		"modern": "not_legal",
+		"pauper": "banned",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -1819,6 +1929,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Geordi La Forge, Innovator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ghostly Prison": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1845,6 +1965,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gift of Perfection": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -1957,6 +2087,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Grand Crescendo": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Gravity Sphere": {
@@ -2185,6 +2325,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Howling Mine": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3169,6 +3319,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"On the Shoulders of Giants": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"One, Borg Evolved": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3359,6 +3519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Pongify": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Porcelain Legionnaire": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3484,6 +3654,26 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Reclamation Specialist": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Reconnaissance Partition": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -3680,6 +3870,16 @@
 		"vintage": "legal"
 	},
 	"S.S. Botany Bay": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Sam Kirk, Xenoanthropologist": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4129,6 +4329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spot, Felis catus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Starship Enterprise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4265,6 +4475,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Supreme Verdict": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4507,6 +4727,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Temple of the False God": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Temporal Tribulation": {
@@ -4949,6 +5179,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"U.S.S. Enterprise-C, Time-Tossed": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"U.S.S. Enterprise-E, Sovereign": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4960,6 +5200,16 @@
 		"vintage": "legal"
 	},
 	"U.S.S. Farragut, Bold Explorer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"U.S.S. Prometheus, Prototype": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4995,6 +5245,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Unification": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

@@ -1,4 +1,5 @@
 Abrade
+Academy Ruins
 Act of Treason
 Adept Watershaper
 Aggravated Assault
@@ -22,6 +23,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
+B'Elanna Torres, Scrapper
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
@@ -51,12 +53,14 @@ Brokers Confluence
 Burning Inquiry
 Canopy Vista
 Canyon Slough
+Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
 Castle Vantress
 Cavalry Master
 Celestial Convergence
 Cha'DIch Investigator
+Chain Reaction
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
@@ -82,10 +86,12 @@ Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Command Beacon
 Command Chair
 Command Subadjunct
 Command Tower
 Commander Spock
+Commander William Riker
 Commander's Sphere
 Conclave Mentor
 Confiscate
@@ -99,6 +105,7 @@ Corrupted Resolve
 Counterspell
 Crashing Tide
 Craw Giant
+Cryptic Command
 Cultivate
 Curiosity Crafter
 Curzon Dax, Bound by Blood
@@ -110,10 +117,12 @@ Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
 Desert
+Desolate Lighthouse
 Destiny Spinner
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
+Disallow
 Dismember
 Dispatch
 Disrupt Decorum
@@ -160,6 +169,7 @@ Fellwar Stone
 Fencing Ace
 Ferocious Colonist
 Fetid Pools
+Fevered Visions
 Fiery Temper
 Fire Whip
 Fleet Captain Christopher Pike
@@ -169,6 +179,7 @@ Forest
 Forsaken Monument
 Fortified Village
 Fractured Identity
+Frantic Search
 Frost Breath
 Frost Titan
 Frostboil Snarl
@@ -180,9 +191,11 @@ Galactic Wayfarer
 Galerider Sliver
 Galvanizing Tenor
 Garruk's Horde
+Geordi La Forge, Innovator
 Ghostly Prison
 Giant Space Amoeba
 Giant Spider
+Gift of Perfection
 Gigastorm Titan
 Glacial Fortress
 Gladecover Scout
@@ -194,6 +207,7 @@ Glory to the Empire!
 Gnarling Targ
 Gnat Miser
 Grand Abolisher
+Grand Crescendo
 Gravity Sphere
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
@@ -217,6 +231,7 @@ Holy Mantle
 Hope Charm
 Horta
 Hostage Taker
+Howling Mine
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
@@ -315,6 +330,7 @@ Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
 Omniscience
+On the Shoulders of Giants
 One, Borg Evolved
 Opalescence
 Open the Vaults
@@ -334,6 +350,7 @@ Planet Killer
 Platinum Angel
 Platinum Emperion
 Ponder
+Pongify
 Porcelain Legionnaire
 Port Town
 Praetor's Counsel
@@ -347,6 +364,8 @@ Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
 Rampant Growth
+Reclamation Specialist
+Reconnaissance Partition
 Reconstructed Thopter
 Reg Barclay, Fidgety Fantasist
 Reject Imperfection
@@ -367,6 +386,7 @@ Ruinous Ultimatum
 Rule of Law
 Rune of Flight
 S.S. Botany Bay
+Sam Kirk, Xenoanthropologist
 Satyr Wayfinder
 Scattered Groves
 Scorched Geyser
@@ -411,6 +431,7 @@ Sophina, Spearsage Deserter
 Spatial Contortion
 Spectacle Mage
 Spire of Industry
+Spot, Felis catus
 Starship Enterprise
 Steady Progress
 Stonespeaker Crystal
@@ -425,6 +446,7 @@ Sunpetal Grove
 Supernatural Stamina
 Supplementation Node
 Suppression Field
+Supreme Verdict
 Surly Badgersaur
 Susan Foreman
 Swamp
@@ -449,6 +471,7 @@ Temple of Enlightenment
 Temple of Malice
 Temple of Mystery
 Temple of Plenty
+Temple of the False God
 Temporal Tribulation
 Terminate
 Terramorphic Expanse
@@ -493,11 +516,14 @@ Type-03 Borg Vessel
 Typhoid Rats
 U.S.S. Defiant, Mirror Migrant
 U.S.S. Defiant, Tough Little Ship
+U.S.S. Enterprise-C, Time-Tossed
 U.S.S. Enterprise-E, Sovereign
 U.S.S. Farragut, Bold Explorer
+U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
 Umbral Expanse
 Underground River
+Unification
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
