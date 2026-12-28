@@ -110,6 +110,7 @@ func generatedNames() []string {
 		"Commander Spock",
 		"Commander William Riker",
 		"Commander's Sphere",
+		"Concerted Effort",
 		"Conclave Mentor",
 		"Confiscate",
 		"Conquest Mission",
@@ -1399,6 +1400,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card."}, true
+	case "Concerted Effort":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Concerted Effort",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance."}, true
 	case "Conclave Mentor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Conclave Mentor",
@@ -5803,6 +5810,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Commander's Sphere", Layout: "normal",
 			Faces:     []string{"Commander's Sphere"},
 			ManaValue: 3,
+		}, true
+	case "Concerted Effort":
+		return printed{
+			Name: "Concerted Effort", Layout: "normal",
+			Faces:         []string{"Concerted Effort"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Conclave Mentor":
 		return printed{

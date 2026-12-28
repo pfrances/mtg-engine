@@ -307,6 +307,15 @@ func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 	return r.g.combat.Blockers((*combatPort)(r.g), attacker)
 }
 
+// ParameterizedKeywords returns the instances the object has (702.1); none once the resolution is over.
+func (r *resolution) ParameterizedKeywords(id model.ObjectID) []model.ParameterizedKeyword {
+	if r.over || !r.g.objects.Known(id) {
+		return nil
+	}
+	c := r.g.characteristics(id)
+	return c.ParameterizedKeywords()
+}
+
 // Became returns the object id became as it left its zone, if in a public zone (400.7j).
 func (r *resolution) Became(id model.ObjectID) (model.ObjectID, bool) {
 	if r.over {

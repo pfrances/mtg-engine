@@ -70,6 +70,9 @@ type Ctx interface {
 	// It is not on [View], which what the layers make of the objects is read through: combat changes without them.
 	Blockers(attacker ObjectID) []ObjectID
 
+	// ParameterizedKeywords returns the static keyword abilities with a parameter the object has (702.1), each instance, for "the same is true for landwalk, protection".
+	ParameterizedKeywords(id ObjectID) []ParameterizedKeyword
+
 	// Became returns the object that id became as it left its zone (400.7), if it went to a public zone: what "that card" finds of a permanent its cost moved (400.7j).
 	// ok is false while id is where it was, and if it went to a hand or a library.
 	Became(id ObjectID) (became ObjectID, ok bool)
