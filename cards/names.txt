@@ -66,6 +66,7 @@ Canyon Slough
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
+Carnage Tyrant
 Castle Vantress
 Cavalry Master
 Celestial Convergence
@@ -164,6 +165,7 @@ Eerie Interference
 Eerie Ultimatum
 Elegy Acolyte
 Elmar, Ulvenwald Informant
+Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
 Endless Atlas
@@ -208,6 +210,7 @@ Frost Breath
 Frost Titan
 Frostboil Snarl
 Furycalm Snarl
+Fyndhorn Elves
 Fynn, the Fangbearer
 Gaddock Teeg
 Gagh Slinger
@@ -220,6 +223,7 @@ Ghostly Prison
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
+Gigantosaurus
 Gigastorm Titan
 Ginger, Queen of Sweets
 Gingerbrute
@@ -267,6 +271,7 @@ Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
+Ilysian Caryatid
 Imperial Hullbreachers
 Impulse
 Indelicate Healer
@@ -319,6 +324,7 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Llanowar Tribe
 Locutus of Borg
 Locutus, the One Who Speaks
 Loran of the Third Path
@@ -386,6 +392,7 @@ Optimization Annex
 Own the Day
 Painful Truths
 Palace Jailer
+Paradise Druid
 Patchwork Banner
 Path of Ancestry
 Path to Exile
@@ -497,6 +504,7 @@ Spot, Felis catus
 Starfleet Communicator
 Starship Enterprise
 Steady Progress
+Steel Leaf Champion
 Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
@@ -539,6 +547,7 @@ Temple of the False God
 Temporal Tribulation
 Terminate
 Terramorphic Expanse
+Terrian, World Tyrant
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
@@ -569,6 +578,7 @@ Toxic Deluge
 Training Center
 Training Grounds
 Tranquil Landscape
+Tranquil Thicket
 Transwarp Hub
 Treasure Nabber
 Tribble Cluster
@@ -629,5 +639,6 @@ Worf, Defiant Commander
 Worf, Son of Mogh
 World at War
 Wrath of God
+Yeva, Nature's Herald
 Youthful Knight
 Zulaport Cutthroat

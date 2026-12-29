@@ -679,6 +679,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Carnage Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Castle Vantress": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1659,6 +1669,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Elvish Mystic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Embrace Oblivion": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2099,6 +2119,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fyndhorn Elves": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fynn, the Fangbearer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2217,6 +2247,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gigantosaurus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Gigastorm Titan": {
@@ -2685,6 +2725,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ilysian Caryatid": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3207,6 +3257,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Llanowar Tribe": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Locutus of Borg": {
@@ -3875,6 +3935,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Paradise Druid": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4989,6 +5059,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Steel Leaf Champion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Stonespeaker Crystal": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5409,6 +5489,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Terrian, World Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Tethered Griffin": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5700,6 +5790,16 @@
 		"vintage": "legal"
 	},
 	"Tranquil Landscape": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tranquil Thicket": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6300,6 +6400,16 @@
 		"vintage": "legal"
 	},
 	"Wrath of God": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Yeva, Nature's Herald": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
