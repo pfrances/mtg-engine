@@ -13,24 +13,25 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 
 ## Commits
 
-- Each commit is one sentence describing the behavior, as `CLAUDE.md` says, and passes `scripts/percommit.sh origin/main..HEAD`.
+- One commit per rule, its message one sentence describing the behavior, as `CLAUDE.md` says.
+- The branch passes `scripts/percommit.sh origin/main..HEAD` once, before its builder's first report; a branch of one commit needs only `task check`.
 - A change to an earlier commit of the branch goes into that commit: `git commit --fixup=<sha>`, then `git rebase --autosquash origin/main`. The branch reads as if each commit had been right the first time.
 - A doc, comment or test name the change makes false is fixed in the same commit.
 
 ## Reviews
 
 - Check out the tip in your worktree (`git checkout --detach <tip>`). Read the diff (`git diff origin/main...<tip>`) and form your own view of it before reading the author's design or PR body; then compare the two.
-- Run the checks yourself, `scripts/percommit.sh origin/main..<tip>` (or `task check` at the tip), then the targeted tests, probes and mutations your findings need. A test that stays slow with the build and test caches warm is a finding.
-- Write the findings to `/tmp/claude/mtg-engine/<topic>/review-<axis>.md`, each one a **Blocker**, **Should-fix** or **Nit**, with `file:line`, the scenario that shows it (a game, a card, a test) and the fix.
+- The author's check and the CI cover the suite: run the targeted tests, probes and mutations your findings need.
+- Write the findings to `/tmp/claude/mtg-engine/<topic>/review-<axis>.md`, each one a **Blocker** or a **Should-fix**, something you would hold the merge for, with `file:line`, the scenario that shows it (a game, a card, a test) and the fix.
 - A finding where the rules leave the answer open goes under **Needs decision**, with the options and your recommendation.
 - The report gives the file's path, the count of each kind, and the needs-decision items.
 - A design review, called before any code, takes the design file's path from its brief and reads that file in place of the diff, against the rules it cites and `docs/engine.md`: it skips the checkout and the checks, and shows each finding with the game (cards, rule text) the design gets wrong. It is done when every rule and every seam the design file names has been read and attacked.
 
 ## Fixes
 
-- A decided `fixes.md` is applied fix by fix, each into the commit it belongs to (Commits above), with the tests and mutation rows it calls for.
+- A decided `fixes.md` is applied fix by fix, each into the commit it belongs to (Commits above), with the tests it calls for.
 - A fix that states a game outcome or a style choice rests on a rule or style-guide section: read the one it cites, or find it when it cites none, before applying the fix. A fix the text contradicts is not applied; it is the report's first line, with the text.
-- Rerun only the mutation rows in files the fixes touch, plus the new rows.
+- Check the fixes with the targeted tests; the CI checks the whole tip. Run new mutation rows only for a fix that changes a rule's code.
 - The report gives the new tip and one line per fix: applied, with its commit, or not applied, with why.
 
 ## Report
