@@ -2519,6 +2519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hugh, First of Many": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hullbreaker Horror": {
 		"commander": "legal",
 		"legacy": "legal",
