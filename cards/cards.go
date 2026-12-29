@@ -345,5 +345,6 @@ func All() []*model.OracleCard {
 		carrionFeeder(), godEternalBontu(),
 		charcoalDiamond(), barrenMoor(), bojukaBog(), memorialToFolly(), witchsCottage(), castleLocthwain(), geierReachSanitarium(),
 		alwaysWatching(), thrabenWatcher(), lyraDawnbringer(), segovianAngel(), angelicFieldMarshal(),
+		bishopOfWings(), dazzlingAngel(), youthfulValkyrie(), seraphSanctuary(), radiantFountain(), inspiringOverseer(), linvalaThePreserver(),
 	}
 }

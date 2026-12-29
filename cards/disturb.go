@@ -8,18 +8,15 @@ func lunarchVeteran() *model.OracleCard {
 	veteran := model.Permanent(face("Lunarch Veteran", model.CopiableValues{
 		Own: model.CastRules{Permissions: []model.CastPermission{model.Disturb(model.Cost{Mana: cost(1, model.ColorWhite)})}},
 		Abilities: []model.Ability{
-			model.Whenever(model.Enters(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(1),
+			model.Whenever(model.Enters(model.A(another(creatureYouControl()))), youGainLife(1)).Paragraph(1),
 		},
 	}))
 	phantom := model.Permanent(face("Luminous Phantom", model.CopiableValues{
 		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
-			model.Whenever(model.LeavesTheBattlefield(model.A(another(creatureYouControl()))), gainOneLife()).Paragraph(2),
+			model.Whenever(model.LeavesTheBattlefield(model.A(another(creatureYouControl()))), youGainLife(1)).Paragraph(2),
 			model.ExileInsteadOfGraveyard(),
 		},
 	}))
 	return model.NonmodalDoubleFaced(veteran, phantom)
 }
-
-// gainOneLife is "you gain 1 life".
-func gainOneLife() model.Effect { return model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }) }

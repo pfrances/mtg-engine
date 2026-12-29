@@ -12,7 +12,7 @@ func infinityFormula() *model.OracleCard {
 				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
 				Mods: []model.Mod{
 					model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 2})},
-					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) }))},
+					model.GrantAbility{Ability: model.Whenever(model.Attacks(model.This()), youGainLife(2))},
 				},
 			}},
 			model.Equip(model.Cost{Mana: cost(2)}),

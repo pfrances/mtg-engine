@@ -45,7 +45,7 @@ func foodToken() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: cost(2), Tap: true, SacrificeSelf: true},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(3, ctx.You()) }),
+				Effect: youGainLife(3),
 			},
 		},
 	})

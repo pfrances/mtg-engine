@@ -59,6 +59,7 @@ func generatedNames() []string {
 		"Beverly Crusher, Ship's Doctor",
 		"Biotransference",
 		"Birds of Paradise",
+		"Bishop of Wings",
 		"Bite Down",
 		"Bitter Triumph",
 		"Black Knight",
@@ -163,6 +164,7 @@ func generatedNames() []string {
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
 		"Dauthi Horror",
+		"Dazzling Angel",
 		"Death Baron",
 		"Delirium Skeins",
 		"Deliver from Chaos",
@@ -334,6 +336,7 @@ func generatedNames() []string {
 		"Infectious Bite",
 		"Infernal Idol",
 		"Infinity Formula",
+		"Inspiring Overseer",
 		"Iron Monger, Sadistic Tycoon",
 		"Irrigated Farmland",
 		"Ishai, Ojutai Dragonspeaker",
@@ -382,6 +385,7 @@ func generatedNames() []string {
 		"Liliana, Death's Majesty",
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
+		"Linvala, the Preserver",
 		"Llanowar Elves",
 		"Llanowar Tribe",
 		"Locutus of Borg",
@@ -497,6 +501,7 @@ func generatedNames() []string {
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
 		"Queen's Diamond",
+		"Radiant Fountain",
 		"Radiant Summit",
 		"Rain-Slicked Copse",
 		"Raised by Giants",
@@ -547,6 +552,7 @@ func generatedNames() []string {
 		"Segovian Angel",
 		"Seifer, Balamb Rival",
 		"Seismic Assault",
+		"Seraph Sanctuary",
 		"Serra Angel",
 		"Serra Inquisitors",
 		"Serum Visions",
@@ -749,6 +755,7 @@ func generatedNames() []string {
 		"Wrath of God",
 		"Yeva, Nature's Herald",
 		"Youthful Knight",
+		"Youthful Valkyrie",
 		"Zul Ashur, Lich Lord",
 		"Zulaport Cutthroat",
 	}
@@ -1159,6 +1166,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Bird"),
 			Toughness: 1,
 		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
+	case "Bishop of Wings":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bishop of Wings",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     1,
+			Toughness: 4,
+		}, Oracle: "Whenever an Angel you control enters, you gain 4 life.\nWhenever an Angel you control dies, create a 1/1 white Spirit creature token with flying."}, true
 	case "Bite Down":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Bite Down",
@@ -1949,6 +1965,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)\nThis creature can't be blocked by white creatures."}, true
+	case "Dazzling Angel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Dazzling Angel",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever another creature you control enters, you gain 1 life."}, true
 	case "Death Baron":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Death Baron",
@@ -3228,6 +3253,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Inspiring Overseer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Inspiring Overseer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Cleric"),
+			Power:     2,
+			Toughness: 1,
+		}, Oracle: "Flying\nWhen this creature enters, you gain 1 life and draw a card."}, true
 	case "Iron Monger, Sadistic Tycoon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Iron Monger, Sadistic Tycoon",
@@ -3647,6 +3681,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Flying\nActivated abilities of creatures your opponents control can't be activated."}, true
+	case "Linvala, the Preserver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Linvala, the Preserver",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Flying\nWhen Linvala enters, if an opponent has more life than you, you gain 5 life.\nWhen Linvala enters, if an opponent controls more creatures than you, create a 3/3 white Angel creature token with flying."}, true
 	case "Lisette, Dean of the Root":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Lisette, Dean of the Root",
@@ -4539,6 +4583,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "{T}: Choose a color. Add one mana of that color for each charge counter on Queen's Diamond. Spend this mana only to cast your commander.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 8+.)\n8+ | Flying, vigilance, haste"}, true
+	case "Radiant Fountain":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Radiant Fountain",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "When this land enters, you gain 2 life.\n{T}: Add {C}."}, true
 	case "Radiant Summit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Radiant Summit",
@@ -4911,6 +4960,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Discard a land card: This enchantment deals 2 damage to any target."}, true
+	case "Seraph Sanctuary":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Seraph Sanctuary",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "When this land enters, you gain 1 life.\nWhenever an Angel you control enters, you gain 1 life.\n{T}: Add {C}."}, true
 	case "Serra Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Serra Angel",
@@ -6436,6 +6490,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "First strike"}, true
+	case "Youthful Valkyrie":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Youthful Valkyrie",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     1,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever another Angel you control enters, put a +1/+1 counter on this creature."}, true
 	case "Zul Ashur, Lich Lord":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Zul Ashur, Lich Lord",
@@ -6829,6 +6892,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Bishop of Wings":
+		return printed{
+			Name: "Bishop of Wings", Layout: "normal",
+			Faces:         []string{"Bishop of Wings"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Bite Down":
 		return printed{
@@ -7581,6 +7651,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Shadow"},
+		}, true
+	case "Dazzling Angel":
+		return printed{
+			Name: "Dazzling Angel", Layout: "normal",
+			Faces:         []string{"Dazzling Angel"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Death Baron":
 		return printed{
@@ -8800,6 +8878,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Equip"},
 		}, true
+	case "Inspiring Overseer":
+		return printed{
+			Name: "Inspiring Overseer", Layout: "normal",
+			Faces:         []string{"Inspiring Overseer"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Iron Monger, Sadistic Tycoon":
 		return printed{
 			Name: "Iron Monger, Sadistic Tycoon", Layout: "normal",
@@ -9156,6 +9242,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Linvala, Keeper of Silence", Layout: "normal",
 			Faces:         []string{"Linvala, Keeper of Silence"},
 			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Linvala, the Preserver":
+		return printed{
+			Name: "Linvala, the Preserver", Layout: "normal",
+			Faces:         []string{"Linvala, the Preserver"},
+			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
 		}, true
@@ -9987,6 +10081,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 5, Toughness: 5},
 		}, true
+	case "Radiant Fountain":
+		return printed{
+			Name: "Radiant Fountain", Layout: "normal",
+			Faces: []string{"Radiant Fountain"},
+		}, true
 	case "Radiant Summit":
 		return printed{
 			Name: "Radiant Summit", Layout: "normal",
@@ -10339,6 +10438,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Seismic Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Seraph Sanctuary":
+		return printed{
+			Name: "Seraph Sanctuary", Layout: "normal",
+			Faces: []string{"Seraph Sanctuary"},
 		}, true
 	case "Serra Angel":
 		return printed{
@@ -11798,6 +11902,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"First strike"},
+		}, true
+	case "Youthful Valkyrie":
+		return printed{
+			Name: "Youthful Valkyrie", Layout: "normal",
+			Faces:         []string{"Youthful Valkyrie"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Zul Ashur, Lich Lord":
 		return printed{

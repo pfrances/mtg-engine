@@ -49,6 +49,7 @@ Berserk
 Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
+Bishop of Wings
 Bite Down
 Bitter Triumph
 Black Knight
@@ -153,6 +154,7 @@ Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
+Dazzling Angel
 Death Baron
 Delirium Skeins
 Deliver from Chaos
@@ -324,6 +326,7 @@ Inexorable Tide
 Infectious Bite
 Infernal Idol
 Infinity Formula
+Inspiring Overseer
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
@@ -372,6 +375,7 @@ Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
+Linvala, the Preserver
 Llanowar Elves
 Llanowar Tribe
 Locutus of Borg
@@ -487,6 +491,7 @@ Prowler, Clawed Thief
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
+Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
@@ -537,6 +542,7 @@ Seat of the Synod
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
+Seraph Sanctuary
 Serra Angel
 Serra Inquisitors
 Serum Visions
@@ -739,5 +745,6 @@ World at War
 Wrath of God
 Yeva, Nature's Herald
 Youthful Knight
+Youthful Valkyrie
 Zul Ashur, Lich Lord
 Zulaport Cutthroat

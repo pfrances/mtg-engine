@@ -11,7 +11,7 @@ func speakerOfTheHeavens() *model.OracleCard {
 				Cost:         model.Cost{Tap: true},
 				SorcerySpeed: true,
 				Condition:    wellAhead,
-				Effect:       model.Do(func(ctx model.Ctx) { ctx.CreateTokens(angelToken(), 1) }),
+				Effect:       model.Do(func(ctx model.Ctx) { ctx.CreateTokens(angelToken(4), 1) }),
 			},
 		},
 	}))
