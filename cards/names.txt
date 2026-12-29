@@ -150,6 +150,7 @@ Cultivator's Caravan
 Curiosity Crafter
 Curious Altisaur
 Curzon Dax, Bound by Blood
+Cut a Deal
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
@@ -402,6 +403,7 @@ Malfunctioning Holodeck
 Mana Leak
 Managorger Hydra
 Marauding Mako
+Marble Diamond
 Marchesa's Decree
 Martok, Hero of the Empire
 Master Biomancer
@@ -539,6 +541,8 @@ Sea of Clouds
 Search the Premises
 Seaside Citadel
 Seat of the Synod
+Secluded Steppe
+Secret Rendezvous
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault

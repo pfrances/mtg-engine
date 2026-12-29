@@ -160,6 +160,7 @@ func generatedNames() []string {
 		"Curiosity Crafter",
 		"Curious Altisaur",
 		"Curzon Dax, Bound by Blood",
+		"Cut a Deal",
 		"Darksteel Myr",
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
@@ -412,6 +413,7 @@ func generatedNames() []string {
 		"Mana Leak",
 		"Managorger Hydra",
 		"Marauding Mako",
+		"Marble Diamond",
 		"Marchesa's Decree",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
@@ -549,6 +551,8 @@ func generatedNames() []string {
 		"Search the Premises",
 		"Seaside Citadel",
 		"Seat of the Synod",
+		"Secluded Steppe",
+		"Secret Rendezvous",
 		"Segovian Angel",
 		"Seifer, Balamb Rival",
 		"Seismic Assault",
@@ -1931,6 +1935,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  3,
 		}, Oracle: "Whenever another Klingon or Warrior you control dies, Curzon Dax deals 1 damage to each opponent.\nWhen Curzon Dax dies, you may put a creature card with mana value 3 or less from your hand onto the battlefield."}, true
+	case "Cut a Deal":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cut a Deal",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Each opponent draws a card, then you draw a card for each opponent who drew a card this way."}, true
 	case "Darksteel Myr":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Darksteel Myr",
@@ -3935,6 +3945,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Marble Diamond":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Marble Diamond",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{T}: Add {W}."}, true
 	case "Marchesa's Decree":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Marchesa's Decree",
@@ -4935,6 +4951,17 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Seat of the Synod",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "{T}: Add {U}."}, true
+	case "Secluded Steppe":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Secluded Steppe",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {W}.\nCycling {W} ({W}, Discard this card: Draw a card.)"}, true
+	case "Secret Rendezvous":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Secret Rendezvous",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "You and target opponent each draw three cards."}, true
 	case "Segovian Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Segovian Angel",
@@ -7622,6 +7649,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
+	case "Cut a Deal":
+		return printed{
+			Name: "Cut a Deal", Layout: "normal",
+			Faces:         []string{"Cut a Deal"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Darksteel Myr":
 		return printed{
 			Name: "Darksteel Myr", Layout: "normal",
@@ -9451,6 +9485,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Marble Diamond":
+		return printed{
+			Name: "Marble Diamond", Layout: "normal",
+			Faces:         []string{"Marble Diamond"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Marchesa's Decree":
 		return printed{
 			Name: "Marchesa's Decree", Layout: "normal",
@@ -10415,6 +10456,20 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Seat of the Synod", Layout: "normal",
 			Faces:         []string{"Seat of the Synod"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Secluded Steppe":
+		return printed{
+			Name: "Secluded Steppe", Layout: "normal",
+			Faces:         []string{"Secluded Steppe"},
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Cycling"},
+		}, true
+	case "Secret Rendezvous":
+		return printed{
+			Name: "Secret Rendezvous", Layout: "normal",
+			Faces:         []string{"Secret Rendezvous"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Segovian Angel":
 		return printed{

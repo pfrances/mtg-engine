@@ -1519,6 +1519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cut a Deal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Darksteel Myr": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4039,6 +4049,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Marble Diamond": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Marchesa's Decree": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5405,6 +5425,26 @@
 		"modern": "banned",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Secluded Steppe": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Secret Rendezvous": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
