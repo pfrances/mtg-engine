@@ -427,7 +427,7 @@ func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID,
 		return g.SpendablePool(p, cost.Use()), checkCost(g, p, source, cost, 0, nil) == nil
 	}
 	options := helpfulMana(want, pool, life, sources, now, namedLimit(g, p, id, pay))
-	if toName(pay.Cost()) > 0 && g.RecomputesTapping() {
+	if namesSomething(pay.Cost()) && g.RecomputesTapping() {
 		if full := helpfulMana(want, pool, life, sources, now, exhaustiveLimit(g, p, id, pay)); !slices.Equal(options, full) {
 			g.Report(fmt.Errorf("%w: the mana sources offered for object %d's cost are %v, want %v", layers.ErrRecomputed, id, options, full))
 		}

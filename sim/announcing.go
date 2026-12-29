@@ -79,6 +79,8 @@ func (n *announcement) Choose(g *engine.Game, c engine.Choice) (chosen []int, no
 		return n.note(c, n.target(g, c)), true
 	case action == model.ActionDivide:
 		return n.note(c, n.divide(c)), true
+	case action == 0 && c.LeastTotal > 0: // the creatures that crew
+		return n.reachTotal(c), true
 	case action == model.ActionSacrifice || action == model.ActionDiscard || action == 0: // the zero Action names what a cost taps or chooses
 		return n.agent.rng.Perm(len(c.Options))[:c.Least], true
 	}
@@ -163,4 +165,16 @@ func mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
 	}
 	o, ok := g.Object(t.Object)
 	return ok && o.Controller == p
+}
+
+// reachTotal chooses options of a positive number at random until their numbers reach the least total (702.122a).
+func (n *announcement) reachTotal(c engine.Choice) []int {
+	var chosen []int
+	total := 0
+	for _, i := range n.agent.rng.Perm(len(c.Options)) {
+		if total < c.LeastTotal && c.Options[i].Number > 0 {
+			chosen, total = append(chosen, i), total+c.Options[i].Number
+		}
+	}
+	return chosen
 }

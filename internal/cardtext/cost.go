@@ -7,7 +7,7 @@ import (
 // Cost is a cost (118.1): an activated ability's activation cost (602.1a), everything before the colon, a spell's additional cost (118.8) or total cost (601.2f),
 // or a cost an effect asks for as it resolves, "unless [a player] pays" (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
 // A spell's additional cost "Sacrifice a [filter]" is SacrificeN with N 1, and "Choose a [filter]" is Choose.
-// What the cost has its controller name, they name as they activate the ability or cast the spell (601.2b, 602.2b): what to tap (TapUntapped), to sacrifice (SacrificeN),
+// What the cost has its controller name, they name as they activate the ability or cast the spell (601.2b, 602.2b): what to tap (TapUntapped, TapPower), to sacrifice (SacrificeN),
 // to discard (Discard), to choose (Choose) or to remove counters from (RemoveCountersAmong).
 type Cost struct {
 	// Mana is the mana in the cost, such as {4}; X is the value its controller announces (107.3a).
@@ -22,9 +22,11 @@ type Cost struct {
 	ExileFromGraveyard bool
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a); engine.Fixed and engine.ValueOfX for a caller of the engine.
 	Life Amount
-	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
-	// unless the filter allows it and the cost has no {T}, which taps that one already (107.5), and whose summoning sickness doesn't matter (302.6). nil for none.
-	TapUntapped *model.ObjectFilter
+	// TapUntapped is "Tap N untapped [filter] you control" (118.3): the permanents its controller names as they activate the ability, none of which is the one whose ability it is
+	// unless the filter allows it and the cost has no {T}, which taps that one already (107.5), and whose summoning sickness doesn't matter (302.6). The zero value is none.
+	TapUntapped model.NamedCost
+	// TapPower is "Tap any number of untapped [filter] you control with total power N or greater" (702.122a): the permanents its controller names as they activate the ability. The zero value is none.
+	TapPower model.PowerCost
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
 	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
@@ -43,7 +45,7 @@ type Cost struct {
 
 // costOf returns the cost the engine pays of what a card says it costs (118.1).
 func costOf(c model.Cost) Cost {
-	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, DiscardSelf: c.DiscardSelf, ExileFromGraveyard: c.ExileFromGraveyard, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, Discard: c.Discard, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
+	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, DiscardSelf: c.DiscardSelf, ExileFromGraveyard: c.ExileFromGraveyard, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, TapPower: c.TapPower, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, Discard: c.Discard, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
 	if c.Sacrifice != nil {
 		cost.SacrificeN = model.NamedCost{N: 1, Filter: c.Sacrifice} // a spell's "sacrifice a [filter]" is sacrificed as "Sacrifice N [filter]" is (118.8)
 	}
@@ -59,6 +61,12 @@ func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 // LegalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 // It is a function, as a method would join the public API through engine.Cost.
 func LegalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
+
+// TapsNamed reports whether paying the cost taps what its controller names (118.3).
+// It is a function, as [LegalX] is.
+func TapsNamed(c Cost) bool {
+	return c.TapPower.Least > 0 || c.TapUntapped.N > 0
+}
 
 // amountKind is how an [Amount] is worked out.
 type amountKind int

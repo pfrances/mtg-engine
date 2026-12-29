@@ -137,8 +137,10 @@ func generatedNames() []string {
 		"Court of Grace",
 		"Crashing Tide",
 		"Craw Giant",
+		"Cryptbreaker",
 		"Cryptic Command",
 		"Cultivate",
+		"Cultivator's Caravan",
 		"Curiosity Crafter",
 		"Curious Altisaur",
 		"Curzon Dax, Bound by Blood",
@@ -511,6 +513,7 @@ func generatedNames() []string {
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
+		"Shimmer Dragon",
 		"Shineshadow Snarl",
 		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
@@ -675,6 +678,7 @@ func generatedNames() []string {
 		"Warleader's Call",
 		"Wayfarer's Bauble",
 		"Whiptongue Hydra",
+		"Whirler Rogue",
 		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
@@ -1693,6 +1697,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 4,
 		}, Oracle: "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)"}, true
+	case "Cryptbreaker":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cryptbreaker",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "{1}{B}, {T}, Discard a card: Create a 2/2 black Zombie creature token.\nTap three untapped Zombies you control: You draw a card and lose 1 life."}, true
 	case "Cryptic Command":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Cryptic Command",
@@ -1705,6 +1718,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
+	case "Cultivator's Caravan":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cultivator's Caravan",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:  model.ListOf("Vehicle"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "{T}: Add one mana of any color.\nCrew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)"}, true
 	case "Curiosity Crafter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Curiosity Crafter",
@@ -4574,6 +4596,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  5,
 		}, Oracle: "Flying, vigilance\nWhen Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost. (A copy of a permanent spell becomes a token.)"}, true
+	case "Shimmer Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Shimmer Dragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 6,
+		}, Oracle: "Flying\nAs long as you control four or more artifacts, this creature has hexproof. (It can't be the target of spells or abilities your opponents control.)\nTap two untapped artifacts you control: Draw a card."}, true
 	case "Shineshadow Snarl":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shineshadow Snarl",
@@ -5798,6 +5829,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Reach\nWhen this creature enters, destroy all creatures with flying. Put a +1/+1 counter on this creature for each creature destroyed this way."}, true
+	case "Whirler Rogue":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Whirler Rogue",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Rogue", "Artificer"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn."}, true
 	case "Whisperer of the Wilds":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Whisperer of the Wilds",
@@ -6847,6 +6887,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample", "Rampage"},
 		}, true
+	case "Cryptbreaker":
+		return printed{
+			Name: "Cryptbreaker", Layout: "normal",
+			Faces:         []string{"Cryptbreaker"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Cryptic Command":
 		return printed{
 			Name: "Cryptic Command", Layout: "normal",
@@ -6860,6 +6907,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cultivate"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Cultivator's Caravan":
+		return printed{
+			Name: "Cultivator's Caravan", Layout: "normal",
+			Faces:     []string{"Cultivator's Caravan"},
+			ManaValue: 3,
+			Keywords:  []string{"Crew"},
 		}, true
 	case "Curiosity Crafter":
 		return printed{
@@ -9540,6 +9594,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance"},
 		}, true
+	case "Shimmer Dragon":
+		return printed{
+			Name: "Shimmer Dragon", Layout: "normal",
+			Faces:         []string{"Shimmer Dragon"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Shineshadow Snarl":
 		return printed{
 			Name: "Shineshadow Snarl", Layout: "normal",
@@ -10717,6 +10779,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
+		}, true
+	case "Whirler Rogue":
+		return printed{
+			Name: "Whirler Rogue", Layout: "normal",
+			Faces:         []string{"Whirler Rogue"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Whisperer of the Wilds":
 		return printed{

@@ -992,5 +992,6 @@ func (w *writer) choice(c *Choice) {
 		w.num(int(owner))
 	}
 	w.close()
+	w.num(c.LeastTotal)
 	w.flag(c.Ordered)
 }

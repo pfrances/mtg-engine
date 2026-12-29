@@ -10,7 +10,7 @@ A mechanic lives in one of three slots; generic code (`objects.Object`, `objects
 
 Goad (701.15) is a rule in force (`model.Goaded`), of a static ability or of the continuous effect a resolution creates, so how long it lasts is how long that effect does. A permanent is goaded while such a rule covers it, and combat adds its requirements to attack once for each player whose rules do (701.15c, 701.15d). The monarch (726) is a designation a player holds, kept by `monarch.Monarch` with the triggered abilities that come with it and have no source (726.2) and when an opponent last became it, which returns what was exiled until then (610.3); the initiative (727) is to come (#110).
 
-Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's zone is `objects.ZonePhasedOut`, and it is out of `objects.Table.Battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's read (`Game.Object`) name it.
+Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's zone is `objects.ZonePhasedOut`, and it is out of `objects.Table.Battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint), the layers, as its characteristics are still a permanent's (702.26d, 208.3), and the referee's read (`Game.Object`) name it.
 
 ## Rules
 

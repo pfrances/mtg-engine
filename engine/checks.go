@@ -100,7 +100,8 @@ func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving (zonechange.KnowTogether);
 //   - the control changes not looked for (permanents.Permanents.NoteControlChanges), and the permanents left out of the search for what triggers (triggering's possibleSources);
-//   - what tapping for mana leaves a cost naming, not asked or asked once of sources alike (paying's namedLimit).
+//   - what tapping for mana leaves a cost naming, not asked or asked once of sources alike (paying's namedLimit);
+//   - what a cost that taps could name and be paid with, searched for with the payment of its mana (paying's payableNaming), compared with each naming tried in turn.
 //
 // A clone copies it, so that it checks the reads its original would.
 type sampleCounts struct {

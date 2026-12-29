@@ -24,6 +24,9 @@ func (l *Layers) applyLayers(g tableGame, table []Row) {
 		// and [model.OracleCard.Check] rejects a granted static ability with a part in layer 7a, 7b or 7d.
 		// TODO(#186): sort the effects again by timestamp once layer 6 has applied (613.7a), when that rejection is lifted.
 		l.applyLayer(g, layer, table, &effects, &view)
+		if layer == cardtext.LayerType {
+			removeNoncreaturePT(table) // 208.3
+		}
 		if layer == cardtext.LayerPTModify {
 			l.applyCounters(g, table)
 		}
@@ -55,6 +58,9 @@ func (l *Layers) applyResolutionLayers(g interface {
 		if layer == cardtext.LayerCopy {
 			turnFaceDown(table)
 		}
+		if layer == cardtext.LayerType {
+			removeNoncreaturePT(table) // 208.3
+		}
 		if layer == cardtext.LayerPTModify {
 			l.applyCounters(g, table)
 		}
@@ -64,6 +70,9 @@ func (l *Layers) applyResolutionLayers(g interface {
 // applyCounters applies the counters that modify power and toughness (613.4c).
 func (l *Layers) applyCounters(g board, table []Row) {
 	for i := range table {
+		if noncreaturePermanent(table[i].State, table[i].Characteristics) {
+			continue // 208.3a: its counters show once it is a creature
+		}
 		c := g.Object(table[i].ID).Counters
 		n := c.Of(model.CounterKindPlusOnePlusOne) - c.Of(model.CounterKindMinusOneMinusOne)
 		table[i].Characteristics.Power += n

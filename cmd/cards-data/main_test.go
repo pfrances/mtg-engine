@@ -11,6 +11,8 @@ import (
 
 // Scryfall's card objects of real cards, with the fields convert reads, as the bulk data words them.
 const (
+	cultivatorsCaravan = `{"name": "Cultivator's Caravan", "layout": "normal", "mana_cost": "{3}", "type_line": "Artifact — Vehicle", "oracle_text": "Crew 3", "power": "5", "toughness": "5",
+		"colors": [], "cmc": 3.0, "color_identity": [], "keywords": ["Crew"]}`
 	dismember = `{"name": "Dismember", "layout": "normal", "mana_cost": "{1}{B/P}{B/P}", "type_line": "Instant", "oracle_text": "Target creature gets -5/-5 until end of turn.",
 		"colors": ["B"], "cmc": 3.0, "color_identity": ["B"], "keywords": []}`
 	ninthDoctor = `{"name": "The Ninth Doctor", "layout": "normal", "mana_cost": "{1}{U}{R}", "type_line": "Legendary Creature — Time Lord Doctor", "oracle_text": "Haste",
@@ -68,7 +70,7 @@ func hybridCost(generic int, hybrid map[string]int) manaCost {
 	return m
 }
 
-// TestConvertReadsWhatTheModelHolds checks the printed data of cards that stress the conversion: Phyrexian symbols, a subtype with a space, a "*" power, a Spacecraft's power and toughness box,
+// TestConvertReadsWhatTheModelHolds checks the printed data of cards that stress the conversion: Phyrexian symbols, a subtype with a space, a "*" power, a Spacecraft's power and toughness box, a Vehicle's power and toughness,
 // a back face's color indicator, a prototype, and hybrid mana.
 func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 	t.Parallel()
@@ -113,6 +115,13 @@ func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 					name: "Lumen-Class Frigate", manaCost: cost(1, map[string]int{"W": 1}, nil), types: []string{"Artifact"}, subtypes: []string{"Spacecraft"},
 					oracle: "Station", box: &[2]int{3, 5},
 				}},
+			},
+		},
+		{
+			name: "Vehicle power and toughness", object: cultivatorsCaravan,
+			want: card{
+				name: "Cultivator's Caravan", layout: "normal", manaValue: 3, keywords: []string{"Crew"},
+				faces: []face{{name: "Cultivator's Caravan", manaCost: cost(3, nil, nil), types: []string{"Artifact"}, subtypes: []string{"Vehicle"}, power: 5, toughness: 5, oracle: "Crew 3"}},
 			},
 		},
 		{

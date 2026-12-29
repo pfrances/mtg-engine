@@ -37,7 +37,7 @@ func TestRule114_1_AnEmblemHasAbilitiesTheEnginePlays(t *testing.T) {
 		{name: "a characteristic-defining ability", emblem: model.NewEmblem("", model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
 		{name: "a static ability without its scope", emblem: model.NewEmblem("", static(model.Continuous{Mods: bigger.Effect.Mods}))},
 		{name: "a rule about casting that isn't one", emblem: model.NewEmblem("", static(model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastProhibition{Spells: model.AnySpell}}}}))},
-		{name: "an activated ability", emblem: model.NewEmblem("", activated(model.Cost{TapUntapped: &model.ObjectFilter{}})), valid: true},
+		{name: "an activated ability", emblem: model.NewEmblem("", activated(model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}})), valid: true},
 		{name: "an activated ability that isn't one", emblem: model.NewEmblem("", model.ActivatedAbility{})},
 		{name: "a loyalty ability", emblem: model.NewEmblem("", model.LoyaltyAbility(0, model.Do(func(model.Ctx) {})))},
 		{name: "a cost that taps the emblem", emblem: model.NewEmblem("", activated(model.Cost{Tap: true}))},

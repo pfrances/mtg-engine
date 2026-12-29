@@ -33,10 +33,13 @@ type Cost struct {
 	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
 	// (113.6j, 113.6m).
 	ExileFromGraveyard bool
-	// TapUntapped is "tap an untapped [filter] you control" (118.3): one permanent its controller controls that matches and is untapped, which they name as they activate the ability
-	// and which is tapped as they pay (602.2b). The permanent's summoning sickness doesn't matter (302.6), and [View.Paid] is it as it resolves.
-	// It isn't the permanent whose ability it is if the cost has Tap too: that one is tapped for {T} (107.5).
-	TapUntapped *ObjectFilter
+	// TapUntapped is "tap N untapped [filter] you control" (118.3): N permanents its controller controls that match and are untapped, which they name as they activate the ability
+	// and which are tapped as they pay (602.2b). Their summoning sickness doesn't matter (302.6), and [View.Paid] is them as it resolves. Its zero value is none.
+	// The permanent whose ability it is isn't one of them if the cost has Tap too: that one is tapped for {T} (107.5).
+	TapUntapped NamedCost
+	// TapPower is "tap any number of untapped [filter] you control with total power N or greater" (702.122a), which crew costs: the permanents its controller names as they activate
+	// the ability, tapped as they pay, as those of TapUntapped. Its zero value is none.
+	TapPower PowerCost
 	// RemoveCounters is "Remove N [kind] counters from [this]" (118.3): the counters its controller removes from the permanent whose ability it is.
 	RemoveCounters CounterCost
 	// PutCounters is "Put N [kind] counters on [this]": the counters its controller puts on the permanent whose ability it is, as a replacement effect may change (122.6, 606.4), and it can't be paid if a rule in force lets none be put (614.17b).
@@ -59,7 +62,9 @@ type CountersAmongCost struct {
 // actsAsAnAbility reports whether the cost is one only an activated ability can have (602.1b): it discards or exiles from a graveyard the card whose ability it is, taps,
 // sacrifices, or puts counters on or removes them from the permanent whose ability it is, or from among permanents.
 func (c Cost) actsAsAnAbility() bool {
-	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.TapUntapped != nil || c.RemoveCountersAmong.N != 0
+	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 ||
+		c.TapPower.Least != 0 ||
+		c.TapUntapped.N != 0
 }
 
 // actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.
@@ -69,13 +74,23 @@ func (c Cost) actsOnItsPermanent() bool {
 
 // checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.
 func (c Cost) checkNamed() error {
-	for _, n := range [...]NamedCost{c.SacrificeN, c.Discard} {
+	for _, n := range [...]NamedCost{c.TapUntapped, c.SacrificeN, c.Discard} {
 		if n.N < 0 || n.N > 0 && n.Filter == nil {
-			return errors.New("a cost that sacrifices or discards a number of objects without saying which")
+			return errors.New("a cost that taps, sacrifices or discards a number of objects without saying which")
 		}
 	}
+	if c.TapPower.Least < 0 || c.TapPower.Least > 0 && c.TapPower.Filter == nil {
+		return errors.New("a cost that taps permanents for their power without saying which, or how much")
+	}
 	parts := 0
-	for _, named := range [...]bool{c.TapUntapped != nil, c.Sacrifice != nil, c.SacrificeN.N > 0, c.Discard.N > 0, c.Choose != nil} {
+	for _, named := range [...]bool{
+		c.TapPower.Least > 0,
+		c.TapUntapped.N > 0,
+		c.Sacrifice != nil,
+		c.SacrificeN.N > 0,
+		c.Discard.N > 0,
+		c.Choose != nil,
+	} {
 		if named {
 			parts++
 		}
@@ -90,6 +105,13 @@ func (c Cost) checkNamed() error {
 type NamedCost struct {
 	N      int
 	Filter *ObjectFilter // seen from the object whose cost it is, for its controller: "Treasures" is any Treasure they control
+}
+
+// PowerCost is what a cost has its payer tap for their power: any number of objects that match a filter, their total power Least or greater (702.122a).
+// Its zero value is none.
+type PowerCost struct {
+	Least  int
+	Filter *ObjectFilter // seen from the object whose cost it is, for its controller
 }
 
 // CounterCost is a number of counters of a kind to remove as a cost; its zero value is none.

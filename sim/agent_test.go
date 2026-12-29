@@ -411,6 +411,35 @@ func TestAgentNamesAtRandomThePermanentACostTaps(t *testing.T) {
 	}
 }
 
+// TestAgentCrewsWithCreaturesDrawnAtRandom checks 702.122a, 602.2b: the agent crews with creatures drawn at random until their power reaches the crew's, so it is never refused.
+func TestAgentCrewsWithCreaturesDrawnAtRandom(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	g := agentGame(t, agentStart(model.StepPrecombatMain, owned(0, "Cultivator's Caravan", "Hill Giant", "Grizzly Bears", "Grizzly Bears")...))
+	crews := slices.DeleteFunc(g.Actions(0), func(a engine.Action) bool { return a.Kind != engine.ActionKindActivate })
+	if len(crews) != 1 {
+		t.Fatalf("activations = %+v, want the Caravan's crew", crews)
+	}
+
+	tapped := map[int]int{}
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		clone := g.Clone()
+		total.Add(sim.ActivateOnce(clone, seed, crews[0]))
+		n := 0
+		for _, id := range clone.Permanents(0) {
+			if o, _ := clone.Object(id); o.Tapped {
+				n++
+			}
+		}
+		tapped[n]++
+	}
+	if total.Activations != seeds || total.RefusedActivations != 0 || len(tapped) != 2 {
+		t.Errorf("over %d seeds: activations = %d, refused = %d, creatures tapped = %v, want all done, with one creature in some and two in others", seeds, total.Activations, total.RefusedActivations, tapped)
+	}
+}
+
 // drum returns an artifact whose ability taps a creature.
 func drum() *model.OracleCard {
 	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
@@ -418,7 +447,7 @@ func drum() *model.OracleCard {
 		Name: "Drum", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Oracle: "Tap an untapped creature you control: You gain 1 life.",
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{TapUntapped: &creature},
+			Cost:   model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &creature}},
 			Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }),
 		}},
 	})

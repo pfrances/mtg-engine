@@ -14,7 +14,7 @@ import (
 type Payment struct {
 	// cost is the cost with its mana as it is paid: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
 	cost cardtext.Cost
-	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanent they tap, those they sacrifice, the cards they discard, or the object they choose (the paying of costs says how many).
+	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanents they tap or sacrifice, the cards they discard, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [choosing.OptionKindCounter] each.
 	removed []choosing.Option
@@ -134,13 +134,13 @@ func (pay Payment) PaysLife(x int) bool {
 // Life returns the life the payment has its controller pay, with the value x announced for X (119.4).
 func (pay Payment) Life(x int) int { return pay.cost.Life.WithX(x) + pay.lifeSymbols*PhyrexianLife }
 
-// Tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, and the one its controller names to tap.
+// Tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, and those its controller names to tap.
 func (pay Payment) Tapped(source model.ObjectID) []model.ObjectID {
 	var ids []model.ObjectID
 	if pay.cost.Tap {
 		ids = append(ids, source)
 	}
-	if pay.cost.TapUntapped != nil {
+	if cardtext.TapsNamed(pay.cost) {
 		ids = append(ids, pay.named...)
 	}
 	return ids

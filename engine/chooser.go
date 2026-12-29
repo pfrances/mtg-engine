@@ -16,7 +16,8 @@ type Chooser interface {
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
-	// and targets of which two have one owner where each is that of a different opponent ([Choice.Owners]); [DefaultChooser]'s are always accepted.
+	// targets of which two have one owner where each is that of a different opponent ([Choice.Owners]),
+	// and creatures that crew whose total power is too low ([Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
 	Choose(g *Game, c Choice) (chosen []int, now bool)
 }
 
@@ -28,7 +29,7 @@ var _ Chooser = DefaultChooser{}
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
 // no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
-// when searching, as many cards as it may; and otherwise the first options, one if it may, or else as few as it must.
+// when searching, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
@@ -43,6 +44,9 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 		return d.preventDamage(c), true
 	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (Option{Kind: OptionKindPlayer, Player: c.Player}):
 		return []int{1}, true
+	}
+	if c.LeastTotal > 0 {
+		return d.reachTotal(c), true
 	}
 	n := max(c.Least, min(c.Most, 1))
 	if c.Purpose.Action == model.ActionSearch {
@@ -64,6 +68,18 @@ func (DefaultChooser) assignDamage(c Choice) []int {
 			n = min(n, o.Number)
 		}
 		chosen = append(chosen, slices.Repeat([]int{i}, n)...)
+	}
+	return chosen
+}
+
+// reachTotal chooses the options of a positive number, in order, until their numbers reach the least total: the first are those of a set the player can pay with, if there is one.
+func (DefaultChooser) reachTotal(c Choice) []int {
+	var chosen []int
+	total := 0
+	for i, o := range c.Options {
+		if total < c.LeastTotal && o.Number > 0 {
+			chosen, total = append(chosen, i), total+o.Number
+		}
 	}
 	return chosen
 }

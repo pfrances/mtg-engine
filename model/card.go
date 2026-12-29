@@ -14,8 +14,9 @@ type Characteristics struct {
 	Subtypes     List[string]
 	Keywords     KeywordSet
 	Restrictions RestrictionSet
-	Power        int
-	Toughness    int
+	// Power and Toughness are 0 both for what is 0 and for what has none, such as a noncreature permanent (208.3).
+	Power     int
+	Toughness int
 	// Loyalty is the loyalty printed on a planeswalker card (209.1, 306.5a), which it enters the battlefield with that many loyalty counters (306.5b); 0 for another card.
 	Loyalty int
 	// ColorIndicator is the colors of its color indicator (204), which a face without a mana cost usually has: the back face of a nonmodal double-faced card.
