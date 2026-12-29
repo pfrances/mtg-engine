@@ -2,13 +2,17 @@
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package monarch
 
-import "mtg-engine/model"
+import (
+	"mtg-engine/internal/cardtext"
+	"mtg-engine/model"
+)
 
 // crowning is what making a player the monarch asks.
 type crowning interface {
 	InGame(p model.PlayerID) bool
-	LayersChanged()     // what says "if you're the monarch" is computed again
-	BeginSimultaneous() // the batch the change is one of, whose close settles the game
+	Tick() cardtext.Timestamp // when the player becomes it, for what lasts until an opponent does (610.3)
+	LayersChanged()           // what says "if you're the monarch" is computed again
+	BeginSimultaneous()       // the batch the change is one of, whose close settles the game
 	EndSimultaneous()
 }
 
@@ -29,6 +33,8 @@ type writer interface {
 type Monarch struct {
 	player model.PlayerID
 	held   bool // whether there is a monarch: PlayerID 0 is a player
+	// since is when player became the monarch and otherSince when anyone else last did, 0 for never: enough to tell, of any player, when an opponent last did.
+	since, otherSince cardtext.Timestamp
 }
 
 // Holder returns the monarch; ok is false while there is none (726.1).
@@ -43,7 +49,17 @@ func (m *Monarch) Become(g crowning, p model.PlayerID) {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
 	m.player, m.held = p, true
+	m.otherSince, m.since = m.since, g.Tick() // the one who was until now is another player
 	g.LayersChanged()
+}
+
+// OpponentBecameSince reports whether an opponent of p has become the monarch after at (610.3).
+func (m *Monarch) OpponentBecameSince(p model.PlayerID, at cardtext.Timestamp) bool {
+	last := m.since
+	if m.player == p {
+		last = m.otherSince
+	}
+	return last > at
 }
 
 // Pass is called as players leave the game, once all those who do at once have: if the monarch is one of them, the active player becomes the monarch,
@@ -60,8 +76,10 @@ func (m *Monarch) Pass(g succeeding) {
 	m.Become(g, next)
 }
 
-// Fingerprint writes who the monarch is.
+// Fingerprint writes who the monarch is, since when, and since when anyone else was.
 func (m *Monarch) Fingerprint(w writer) {
 	w.Flag(m.held)
 	w.Num(int(m.player))
+	w.Num(int(m.since))
+	w.Num(int(m.otherSince))
 }

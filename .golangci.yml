@@ -312,13 +312,14 @@ linters:
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
-        # The monarch is a word of the game's, kept and passed on with nothing but the words of model.
+        # The monarch is a word of the game's, kept and passed on with nothing but the words of model and the timestamps of its changes.
         "monarch mechanic":
           files:
             - "${base-path}/engine/internal/monarch/**"
           list-mode: strict
           allow:
             - $gostd
+            - mtg-engine/internal/cardtext$
             - mtg-engine/model$
             - mtg-engine/engine/internal/monarch$
         "continuous mechanic":

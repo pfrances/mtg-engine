@@ -35,7 +35,10 @@ func (g *zoneChangesPort) IsToken(id model.ObjectID) bool  { return g.objects.Is
 func (g *zoneChangesPort) IsEmblem(id model.ObjectID) bool { return g.objects.IsEmblem(id) }
 func (g *zoneChangesPort) IsCopy(id model.ObjectID) bool   { return g.objects.IsCopy(id) }
 func (g *zoneChangesPort) Exiled() []model.ObjectID        { return g.objects.Exiled() }
-func (g *zoneChangesPort) Until(id model.ObjectID) objects.UntilLeaves {
+func (g *zoneChangesPort) OpponentBecameMonarchSince(p model.PlayerID, at cardtext.Timestamp) bool {
+	return g.monarch.OpponentBecameSince(p, at)
+}
+func (g *zoneChangesPort) Until(id model.ObjectID) objects.Until {
 	return g.objects.Object(id).Until()
 }
 
@@ -123,6 +126,6 @@ func (g *zoneChangesPort) PutEntersWith(id model.ObjectID, c model.Counters) {
 	counters.PutEntering((*countersPort)(g), id, c)
 }
 
-func (g *zoneChangesPort) ReturnAfter(id model.ObjectID, u objects.UntilLeaves) {
+func (g *zoneChangesPort) ReturnAfter(id model.ObjectID, u objects.Until) {
 	g.objects.ReturnAfter(id, u)
 }

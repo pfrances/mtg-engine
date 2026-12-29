@@ -1,6 +1,6 @@
 // Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
 // settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
-// attachments to what left (701.3d), what a player who left controls (800.4c) and what was exiled until something left (610.3), and then has the state triggers checked (603.8). It asks the game for each thing that is another's, through the interfaces it declares.
+// attachments to what left (701.3d), what a player who left controls (800.4c) and what was exiled until an event that has occurred (610.3), and then has the state triggers checked (603.8). It asks the game for each thing that is another's, through the interfaces it declares.
 package eventbatch
 
 import (
@@ -51,7 +51,7 @@ type leaving interface {
 	ExileWhatLeftPlayersControl(changed []objects.Controlled) // changed are the permanents whose controller changed, with who controlled each before
 }
 
-// returning is how what was exiled until something left the battlefield returns (610.3).
+// returning is how what was exiled until an event returns once it has occurred (610.3).
 type returning interface {
 	ReturnWhatLeftUntil()
 }
@@ -200,7 +200,7 @@ func leftTheBattlefield(events []model.Event) []model.ObjectID {
 //   - what changed controllers is noted (permanents.Permanents.NoteControlChanges, 302.6) and leaves combat (506.4);
 //   - what a player who left the game is left controlling is exiled (leaving.ExileWhatLeftPlayersControl), 800.4c;
 //   - what stopped being a creature or a planeswalker leaves combat (506.4);
-//   - what was exiled until a permanent that has left the battlefield did returns (610.3).
+//   - what was exiled until a permanent left the battlefield or an opponent became the monarch returns, that having occurred (610.3).
 //
 // [Batch.close] calls it again while it ended or began an effect, which changes the layers again: another effect's condition may depend on that effect.
 // Each such pass ends or begins one, and an effect does each at most once, so it ends.

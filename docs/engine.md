@@ -8,7 +8,7 @@ A mechanic lives in one of three slots; generic code (`objects.Object`, `objects
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 
-Goad (701.15) is a rule in force (`model.Goaded`), of a static ability or of the continuous effect a resolution creates, so how long it lasts is how long that effect does. A permanent is goaded while such a rule covers it, and combat adds its requirements to attack once for each player whose rules do (701.15c, 701.15d). The monarch (726) is a designation a player holds, kept by `monarch.Monarch` with the triggered abilities that come with it and have no source (726.2); the initiative (727) is to come (#110).
+Goad (701.15) is a rule in force (`model.Goaded`), of a static ability or of the continuous effect a resolution creates, so how long it lasts is how long that effect does. A permanent is goaded while such a rule covers it, and combat adds its requirements to attack once for each player whose rules do (701.15c, 701.15d). The monarch (726) is a designation a player holds, kept by `monarch.Monarch` with the triggered abilities that come with it and have no source (726.2) and when an opponent last became it, which returns what was exiled until then (610.3); the initiative (727) is to come (#110).
 
 Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's zone is `objects.ZonePhasedOut`, and it is out of `objects.Table.Battlefield`: every reader of the battlefield, of its list or of an object's zone, leaves it out without a check of its own (702.26b). Only the rules that mention phased-out permanents, the game's state (clone, fingerprint) and the referee's reads (`Game.IsPhasedOut`, `Game.Object`) name it.
 
@@ -43,7 +43,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `layers`, `objects`.
 - `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choosing`, `layers`, `objects`, `replacement`.
-- `monarch` (726): imports `model` alone.
+- `monarch` (726): imports `internal/cardtext`.
 - `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choosing`, `layers`, `payment`, `rules`; `engine` aliases `ManaChoice` and re-exports its errors.
 - `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`.

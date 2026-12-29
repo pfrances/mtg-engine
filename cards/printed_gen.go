@@ -385,6 +385,7 @@ func generatedNames() []string {
 		"Optimization Annex",
 		"Own the Day",
 		"Painful Truths",
+		"Palace Jailer",
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
@@ -3540,6 +3541,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell."}, true
+	case "Palace Jailer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Palace Jailer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch."}, true
 	case "Patchwork Banner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Patchwork Banner",
@@ -8010,6 +8020,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Converge"},
+		}, true
+	case "Palace Jailer":
+		return printed{
+			Name: "Palace Jailer", Layout: "normal",
+			Faces:         []string{"Palace Jailer"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Patchwork Banner":
 		return printed{

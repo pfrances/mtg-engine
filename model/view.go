@@ -137,6 +137,9 @@ type Ctx interface {
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
 	// Once the source has left, nothing is exiled (610.3a).
 	ExileUntilSourceLeaves(ids ...ObjectID) []LeftZone
+	// ExileUntilOpponentBecomesMonarch exiles the objects until an opponent of you becomes the monarch (610.3): each then returns to the zone it left, under its owner's control.
+	// Once an opponent has become the monarch after the spell or ability was put onto the stack, nothing is exiled (610.3a, 610.3b).
+	ExileUntilOpponentBecomesMonarch(ids ...ObjectID) []LeftZone
 	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
 	Link(ids ...ObjectID)
 	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield.

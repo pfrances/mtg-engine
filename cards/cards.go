@@ -315,6 +315,6 @@ func All() []*model.OracleCard {
 		voxChildOfTheCollective(),
 		throneOfTheHighCity(), heartShapedHerb(), nakiaWakandanOperative(), fightForTheThrone(),
 		courtOfGrace(), skylineDespot(), gingerQueenOfSweets(), gingerbrute(), marchesasDecree(),
-		fallFromFavor(), queenMotherRamonda(), mbakuJabariChieftain(), okoyeMightyAndAdored(), theSpearOfBashenga(),
+		fallFromFavor(), queenMotherRamonda(), mbakuJabariChieftain(), okoyeMightyAndAdored(), theSpearOfBashenga(), palaceJailer(),
 	}
 }
