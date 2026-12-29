@@ -1000,3 +1000,32 @@ func TestAgentSuspendsAndCastsTheSuspendedCard(t *testing.T) {
 		t.Error("games in which the suspended Escape was cast = 0, want some")
 	}
 }
+
+// TestAgentTurnsAManifestedCreatureFaceUp checks that the agent turns face up the creature card its Reality Shift had it manifest (116.2b, 701.40b),
+// and that [sim.Stats.Add] sums what it turned up and what was refused.
+func TestAgentTurnsAManifestedCreatureFaceUp(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, append(owned(0, "Island", "Island", "Mountain", "Mountain", "Mountain", "Mountain"), owned(0, "Grizzly Bears")...)...)
+	for p := range s.Players {
+		s.Players[p].Library = times(20, "Hill Giant")
+	}
+	s.Players[0].Hand = []string{"Reality Shift"}
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(agentSeeds()) {
+		game := g.Clone()
+		if err := sim.Play(game, sim.PlayOptions{Seed: seed, StopAfter: game.Turn() + 6}, &total); err != nil {
+			t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
+		}
+	}
+	if total.TurnedFaceUp == 0 || total.RefusedTurnsFaceUp != 0 {
+		t.Errorf("turned face up = %d, refused = %d, want some and none refused, refusing %v", total.TurnedFaceUp, total.RefusedTurnsFaceUp, total.FirstRefusal)
+	}
+	sum := sim.Stats{TurnedFaceUp: 1, RefusedTurnsFaceUp: 1}
+	sum.Add(sim.Stats{TurnedFaceUp: 2, RefusedTurnsFaceUp: 3})
+	if sum.TurnedFaceUp != 3 || sum.RefusedTurnsFaceUp != 4 {
+		t.Errorf("Add() = %d turned up and %d refused, want 3 and 4", sum.TurnedFaceUp, sum.RefusedTurnsFaceUp)
+	}
+}

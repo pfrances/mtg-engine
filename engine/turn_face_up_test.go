@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -139,6 +140,35 @@ func TestRule701_40b_OnlyItsControllerTurnsAManifestedPermanentFaceUp(t *testing
 	}
 }
 
+// TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority checks that a player who takes the special action keeps priority, and that the passes made before it count
+// no longer (117.3c, 117.4).
+func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 0, nil, manifestSpell())
+	engine.PutOnTopOfLibrary(g, 1, "Hill Giant")
+	mustPassToPlayer(t, g, 1)
+	mustCastWith(t, g, 1, "Test Manifest", engine.CastChoices{})
+	passAll(g)
+	id := g.Permanents(1)[0]
+	mustPassToPlayer(t, g, 1)
+	for _, c := range hillGiantMana() {
+		engine.AddMana(g, 1, c)
+	}
+	step := g.Step()
+
+	if err := g.TurnFaceUp(1, id); err != nil {
+		t.Fatalf("TurnFaceUp(1, %d) returned unexpected error: %v", id, err)
+	}
+	for range g.PlayerCount() - 1 {
+		g.PassPriority()
+	}
+
+	if who, ok := g.PriorityPlayer(); !ok || who != 0 || g.Step() != step {
+		t.Errorf("PriorityPlayer() = %d, %t in step %v, want player 0 with priority still in step %v", who, ok, g.Step(), step)
+	}
+}
+
 // TestRule702_26b_APhasedOutManifestedPermanentIsNotTurnedFaceUp checks that a phased-out permanent, treated as though it doesn't exist, can't be turned face up
 // (702.26b, 701.40b).
 func TestRule702_26b_APhasedOutManifestedPermanentIsNotTurnedFaceUp(t *testing.T) {
@@ -156,5 +186,30 @@ func TestRule702_26b_APhasedOutManifestedPermanentIsNotTurnedFaceUp(t *testing.T
 
 	if err := g.TurnFaceUp(0, id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
 		t.Errorf("TurnFaceUp(0, %d) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
+	}
+}
+
+// TestRule701_40b_TurningFaceUpIsListedAmongTheActions checks that [engine.Game.Actions] lists turning a manifested creature card face up, with its cost, and that
+// performing it turns it up (116.2b, 701.40b).
+func TestRule701_40b_TurningFaceUpIsListedAmongTheActions(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 0, nil, manifestSpell())
+	id := manifest(t, g, "Hill Giant")
+	for _, c := range hillGiantMana() {
+		engine.AddMana(g, 0, c)
+	}
+
+	actions := g.Actions(0)
+	i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Kind == engine.ActionKindTurnFaceUp })
+	if i < 0 || actions[i].Object != id || !actions[i].Payable || actions[i].Cost.Mana.Generic != 3 {
+		t.Fatalf("Actions(0) = %+v, want turning %d face up for {3}{R}, payable", actions, id)
+	}
+	if err := g.Perform(0, actions[i]); err != nil {
+		t.Fatalf("Perform() returned unexpected error: %v", err)
+	}
+
+	if mustObject(t, g, id).FaceDown {
+		t.Errorf("Object(%d) is face down, want face up", id)
 	}
 }
