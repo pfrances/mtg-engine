@@ -241,6 +241,7 @@ Fiery Temper
 Fight for the Throne
 Fire Whip
 Fireblast
+Firemane Commando
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flux Channeler
@@ -429,6 +430,7 @@ Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
 Metastatic Evangel
+Metropolis Reformer
 Midgar, City of Mako
 Midnight Reaper
 Mind Rot
@@ -455,6 +457,7 @@ Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
 Nomad Outpost
+Norn's Choirmaster
 Norn's Decree
 Nova Hellkite
 Noxious Ghoul
@@ -560,6 +563,7 @@ Seifer, Balamb Rival
 Seismic Assault
 Sephara, Sky's Blade
 Seraph Sanctuary
+Seraph of the Sword
 Serra Angel
 Serra Inquisitors
 Serum Visions

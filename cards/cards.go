@@ -352,5 +352,6 @@ func All() []*model.OracleCard {
 		dayOfJudgment(), cleansingNova(), destroyEvil(), exorcise(), invokeTheDivine(),
 		angelOfFinality(), angelOfTheRuins(), sunblastAngel(),
 		defyDeath(), reyaDawnbringer(), emeriaShepherd(), angelicDestiny(),
+		firemaneCommando(), metropolisReformer(), nornsChoirmaster(), seraphOfTheSword(),
 	}
 }
