@@ -28,7 +28,7 @@ func (g *combatPort) Toughness(id model.ObjectID) int {
 	return (*Game)(g).characteristics(id).Toughness
 }
 func (g *combatPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
-func (g *combatPort) Name(id model.ObjectID) string               { return (*Game)(g).Name(id) }
+func (g *combatPort) Name(id model.ObjectID) string               { return (*Game)(g).name(id) }
 
 func (g *combatPort) ControlledBy(p model.PlayerID) []model.ObjectID {
 	return g.permanents.ControlledBy((*permanentsPort)(g), p)

@@ -96,14 +96,6 @@ type enteringAttached interface {
 	Move(m objects.ZoneChange) model.LeftZone
 }
 
-// AttachedTo returns the object the permanent is attached to (303.4b), 0 for one attached to nothing and for an ID that isn't a permanent's, as the engine's Game.AttachedTo does.
-func AttachedTo(g attachedReading, id model.ObjectID) model.ObjectID {
-	if !g.IsPermanent(id) {
-		return 0
-	}
-	return g.AttachedTo(id)
-}
-
 // CanBeAttached reports whether the object, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows (702.5a, 303.4j),
 // unless it is also a creature (303.4d); an Equipment to a creature, unless it is also one (301.5, 301.5c); neither to itself (303.4d, 301.5c),
 // nor to a permanent with protection from it (702.16c-d).

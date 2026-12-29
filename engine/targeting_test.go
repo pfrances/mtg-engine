@@ -249,7 +249,7 @@ func TestOptionsAreNoneForAnAbilityOnTheStack(t *testing.T) {
 	}
 }
 
-// TestTargetsAndModesAreNoneForWhatHasNone checks Game.Targets and Game.Modes (#277): a spell that isn't modal has no modes, and an ID no object has neither.
+// TestTargetsAndModesAreNoneForWhatHasNone checks the reads of targets and modes (#277): a spell that isn't modal has no modes, and an ID no object has neither.
 func TestTargetsAndModesAreNoneForWhatHasNone(t *testing.T) {
 	t.Parallel()
 

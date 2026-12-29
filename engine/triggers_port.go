@@ -14,7 +14,7 @@ import (
 type triggersPort Game
 
 func (g *triggersPort) ChecksCards() bool             { return g.checks.Cards }
-func (g *triggersPort) Name(id model.ObjectID) string { return (*Game)(g).Name(id) }
+func (g *triggersPort) Name(id model.ObjectID) string { return (*Game)(g).name(id) }
 func (g *triggersPort) Report(err error)              { g.checks.Report(err) }
 
 func (g *triggersPort) View(source model.ObjectID, you model.PlayerID) model.View {

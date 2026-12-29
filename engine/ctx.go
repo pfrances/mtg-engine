@@ -86,7 +86,7 @@ func (g *Game) viewOfTable(into model.View, source model.ObjectID, you model.Pla
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id model.ObjectID) *view {
 	cast := g.objects.Object(id).Cast()
-	return &view{g: g, source: g.Source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
+	return &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
 }
 
 func (v *view) You() model.PlayerID    { return v.you }
@@ -168,10 +168,10 @@ func (v *view) Goaded(creature model.ObjectID) bool {
 func (v *view) Paid() []model.ObjectID { return slices.Clone(v.paid) }
 
 func (v *view) Life(p model.PlayerID) int {
-	if v.over {
+	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
-	return v.g.Life(p)
+	return v.g.players.Life(p)
 }
 
 func (v *view) StartingLife() int {
@@ -185,7 +185,7 @@ func (v *view) PoisonCounters(p model.PlayerID) int {
 	if v.over {
 		return 0
 	}
-	return v.g.PoisonCounters(p)
+	return counters.Poison((*countersPort)(v.g), p)
 }
 
 func (v *view) Permanents(f model.ObjectFilter) []model.ObjectID {
@@ -497,7 +497,7 @@ func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
 	}
 	if err := emblem.Check(); err != nil {
 		if r.g.checks.Cards {
-			r.g.checks.Report(fmt.Errorf("creating an emblem of %s: %w", r.g.Name(r.source), err))
+			r.g.checks.Report(fmt.Errorf("creating an emblem of %s: %w", r.g.name(r.source), err))
 		}
 		return
 	}

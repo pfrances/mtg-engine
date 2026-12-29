@@ -24,12 +24,6 @@ type reading interface {
 	CountersOn(id model.ObjectID) model.Counters
 }
 
-// known is what reading the counters on an ID, which may be no object's, asks (122.1).
-type known interface {
-	Known(id model.ObjectID) bool
-	CountersOn(id model.ObjectID) model.Counters
-}
-
 // held is what reading the counters of an ID, which may be no player's, asks (122.1).
 type held interface {
 	IsPlayer(p model.PlayerID) bool
@@ -174,14 +168,6 @@ type proliferating interface {
 	seats
 	recording
 	countersChoosing
-}
-
-// On returns the number of counters of the kind on the object, as it last had them if it has ceased to exist; 0 for an ID no object has had.
-func On(g known, id model.ObjectID, kind model.CounterKind) int {
-	if !g.Known(id) {
-		return 0
-	}
-	return g.CountersOn(id).Of(kind)
 }
 
 // Poison returns the number of poison counters the player has (122.1f), whether or not they have left the game; 0 for an ID no player has.

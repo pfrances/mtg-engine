@@ -54,14 +54,6 @@ func (g *Game) chosen(c Choice) []int {
 	return g.ask(c)
 }
 
-// Causes returns the events that caused the triggered ability on the stack, of a card of a [Catalog], to trigger (603.2d); nil for a state trigger (603.8), which no event causes, or anything else.
-func (g *Game) Causes(id model.ObjectID) []model.Event {
-	if !g.objects.InZone(id, model.ZoneStack, 0) || g.objects.Object(id).Triggering() == nil {
-		return nil
-	}
-	return g.objects.Object(id).Triggering().Causes()
-}
-
 // chooseX has player p announce the value of X of the spell or ability of the object (107.3a, 601.2b) among the values given, and returns it;
 // least, the least value allowed, if none is given, which the cast or activation then refuses.
 func chooseX(choose func(Choice) []Option, p model.PlayerID, id model.ObjectID, values []int, least int) int {

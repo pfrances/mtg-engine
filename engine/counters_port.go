@@ -11,7 +11,6 @@ import (
 // countersPort is the game as its counters ask it.
 type countersPort Game
 
-func (g *countersPort) Known(id model.ObjectID) bool   { return g.objects.Known(id) }
 func (g *countersPort) IsPlayer(p model.PlayerID) bool { return g.players.IsPlayer(p) }
 func (g *countersPort) Battlefield() []model.ObjectID  { return g.objects.Battlefield() }
 func (g *countersPort) CountersOn(id model.ObjectID) model.Counters {

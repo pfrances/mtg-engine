@@ -11,7 +11,6 @@ type phasingPort Game
 
 func (g *phasingPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
 func (g *phasingPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
-func (g *phasingPort) Zone(id model.ObjectID) model.Zone  { return g.objects.Object(id).Zone }
 func (g *phasingPort) Battlefield() []model.ObjectID      { return g.objects.Battlefield() }
 func (g *phasingPort) PhasedOut() []model.ObjectID        { return g.objects.PhasedOut() }
 func (g *phasingPort) PhasedStatus(id model.ObjectID) objects.PhasedOutStatus {

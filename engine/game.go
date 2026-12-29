@@ -242,11 +242,6 @@ func (g *Game) DeclaringPlayer() (p model.PlayerID, ok bool) {
 	return g.combat.DeclaringPlayer((*combatPort)(g))
 }
 
-// LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
-func (g *Game) LibrarySize(p model.PlayerID) int {
-	return libraries.Size((*librariesPort)(g), p)
-}
-
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p model.PlayerID) []model.ObjectID {
@@ -273,30 +268,11 @@ func (g *Game) Graveyard(p model.PlayerID) []model.ObjectID {
 // Exile returns the objects in exile, in the order they were exiled.
 func (g *Game) Exile() []model.ObjectID { return slices.Clone(g.objects.Exiled()) }
 
-// Life returns the player's life total; 0 for an ID no player has.
-func (g *Game) Life(p model.PlayerID) int {
-	if !g.players.IsPlayer(p) {
-		return 0
-	}
-	return g.players.Life(p)
-}
-
-// HasLost reports whether the player has lost the game, so has left it (800.4); false for an ID no player has.
-func (g *Game) HasLost(p model.PlayerID) bool { return g.players.HasLeft(p) }
-
 // IsOver reports whether the game has ended (104.1): somebody has won, or it is a draw.
 func (g *Game) IsOver() bool { return g.outcome.Over() }
 
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
-
-// ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
-func (g *Game) ManaInPool(p model.PlayerID, c model.Color) int {
-	if !g.players.IsPlayer(p) {
-		return 0
-	}
-	return g.players.Pool(p)[c]
-}
 
 // PassPriority passes priority to the next player in turn order (117.3d).
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
