@@ -13,6 +13,10 @@ set -uo pipefail
 # shellcheck disable=SC2046 # git prints one variable name per line.
 unset $(git rev-parse --local-env-vars)
 
+# -trimpath leaves the directory out of what go builds, so that every worktree, the throwaway
+# ones included, shares one build cache.
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
+
 [ $# -eq 1 ] && [[ $1 == *..* ]] || { echo "usage: scripts/percommit.sh <base>..<tip>" >&2; exit 2; }
 shas=$(git rev-list --reverse "$1") || exit 2
 [ -n "$shas" ] || { echo "no commits in $1" >&2; exit 2; }
