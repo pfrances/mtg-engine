@@ -125,6 +125,8 @@ const (
 	ActionChooseAttacked
 	// ActionExplore is whether an exploring player puts the card they revealed into their graveyard (701.44a): the one option is that card, chosen if they do.
 	ActionExplore
+	// ActionConnive is choosing which of the permanents instructed to connive at once connives next (701.50c).
+	ActionConnive
 	// ActionChooseCreatureType is choosing the creature type a permanent enters with (614.1c, 205.3m), with an option of engine.OptionKindText for each type.
 	ActionChooseCreatureType
 	// ActionChooseColor is choosing a color as a permanent enters (607.2d, 105.4).
