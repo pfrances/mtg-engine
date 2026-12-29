@@ -20,6 +20,7 @@ func generatedNames() []string {
 		"Ambulatory Reactor",
 		"Ancient Greenwarden",
 		"Ancient Tomb",
+		"Angelic Sleuth",
 		"Anguished Unmaking",
 		"Anticipate",
 		"Arcane Sanctum",
@@ -195,6 +196,7 @@ func generatedNames() []string {
 		"Fall from Favor",
 		"Far // Away",
 		"Farseek",
+		"Fateful Absence",
 		"Fell Gravship",
 		"Fellwar Stone",
 		"Fencing Ace",
@@ -458,6 +460,7 @@ func generatedNames() []string {
 		"Scourglass",
 		"Scute Swarm",
 		"Sea of Clouds",
+		"Search the Premises",
 		"Seaside Citadel",
 		"Seat of the Synod",
 		"Seifer, Balamb Rival",
@@ -629,6 +632,7 @@ func generatedNames() []string {
 		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
+		"Wojek Investigator",
 		"Wolfsbane, Highland Hero",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
@@ -736,6 +740,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Ancient Tomb",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}{C}. This land deals 2 damage to you."}, true
+	case "Angelic Sleuth":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Angelic Sleuth",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Advisor"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever another permanent you control leaves the battlefield, if it had counters on it, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
 	case "Anguished Unmaking":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Anguished Unmaking",
@@ -2043,6 +2056,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle."}, true
+	case "Fateful Absence":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fateful Absence",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target creature or planeswalker. Its controller investigates. (They create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
 	case "Fell Gravship":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fell Gravship",
@@ -4097,6 +4116,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Sea of Clouds",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {U}."}, true
+	case "Search the Premises":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Search the Premises",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a creature attacks you or a planeswalker you control, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
 	case "Seaside Citadel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Seaside Citadel",
@@ -5369,6 +5394,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Wojek Investigator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Wojek Investigator",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Detective"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Flying, vigilance\nAt the beginning of your upkeep, investigate once for each opponent who has more cards in hand than you. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
 	case "Wolfsbane, Highland Hero":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Wolfsbane, Highland Hero",
@@ -5519,6 +5553,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Ancient Tomb", Layout: "normal",
 			Faces: []string{"Ancient Tomb"},
+		}, true
+	case "Angelic Sleuth":
+		return printed{
+			Name: "Angelic Sleuth", Layout: "normal",
+			Faces:         []string{"Angelic Sleuth"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Investigate"},
 		}, true
 	case "Anguished Unmaking":
 		return printed{
@@ -6777,6 +6819,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Farseek"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Fateful Absence":
+		return printed{
+			Name: "Fateful Absence", Layout: "normal",
+			Faces:         []string{"Fateful Absence"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Investigate"},
 		}, true
 	case "Fell Gravship":
 		return printed{
@@ -8676,6 +8726,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Sea of Clouds"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Search the Premises":
+		return printed{
+			Name: "Search the Premises", Layout: "normal",
+			Faces:         []string{"Search the Premises"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Investigate"},
+		}, true
 	case "Seaside Citadel":
 		return printed{
 			Name: "Seaside Citadel", Layout: "normal",
@@ -9904,6 +9962,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Wojek Investigator":
+		return printed{
+			Name: "Wojek Investigator", Layout: "normal",
+			Faces:         []string{"Wojek Investigator"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Investigate", "Vigilance"},
 		}, true
 	case "Wolfsbane, Highland Hero":
 		return printed{

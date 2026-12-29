@@ -45,11 +45,7 @@ func mustInHand(t *testing.T, g *engine.Game, name string) model.ObjectID {
 func permanentsCount(g *engine.Game, name string) int {
 	n := 0
 	for p := range model.PlayerID(g.PlayerCount()) {
-		for _, id := range g.Permanents(p) {
-			if g.Name(id) == name {
-				n++
-			}
-		}
+		n += countNamed(g, p, name)
 	}
 	return n
 }
