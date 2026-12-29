@@ -13,6 +13,7 @@ Ancient Tomb
 Angelic Sleuth
 Anguished Unmaking
 Anticipate
+Arasta of the Endless Web
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
@@ -33,6 +34,7 @@ B'Elanna Torres, Scrapper
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
+Beast Whisperer
 Beast Within
 Bedrock Tortoise
 Benalish Cavalry
@@ -125,6 +127,7 @@ Craw Giant
 Cryptic Command
 Cultivate
 Curiosity Crafter
+Curious Altisaur
 Curzon Dax, Bound by Blood
 Darksteel Myr
 Darksteel Plate
@@ -163,6 +166,7 @@ Echo of Eons
 Eclipsed Steppe
 Eerie Interference
 Eerie Ultimatum
+Elder Gargaroth
 Elegy Acolyte
 Elmar, Ulvenwald Informant
 Elvish Mystic
@@ -267,6 +271,7 @@ Horta
 Hostage Taker
 Howling Mine
 Hugh, First of Many
+Hulking Raptor
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
@@ -343,6 +348,7 @@ Macetail Hystrodon
 Magnificent End
 Malfunctioning Holodeck
 Mana Leak
+Managorger Hydra
 Marauding Mako
 Marchesa's Decree
 Martok, Hero of the Empire
@@ -431,12 +437,15 @@ Reclamation Specialist
 Reconnaissance Partition
 Reconstructed Thopter
 Reg Barclay, Fidgety Fantasist
+Regal Imperiosaur
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Rhonas's Monument
 Right of Vengeance
+Ripjaw Raptor
 Risa
 Rite of Ascension
 Rite of Oblivion
@@ -519,6 +528,7 @@ Supplementation Node
 Suppression Field
 Supreme Verdict
 Surly Badgersaur
+Surrak and Goreclaw
 Susan Foreman
 Swamp
 Swamp Mosquito
@@ -614,6 +624,7 @@ Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
+Verdant Sun's Avatar
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate

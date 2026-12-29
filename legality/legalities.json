@@ -149,6 +149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Arasta of the Endless Web": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Arcane Sanctum": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -340,6 +350,16 @@
 		"vintage": "legal"
 	},
 	"Battlefield Forge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Beast Whisperer": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -1269,6 +1289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Curious Altisaur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Curzon Dax, Bound by Blood": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1640,6 +1670,16 @@
 		"vintage": "legal"
 	},
 	"Eerie Ultimatum": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Elder Gargaroth": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -2689,6 +2729,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hulking Raptor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Hullbreaker Horror": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3445,6 +3495,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Managorger Hydra": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4329,6 +4389,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Regal Imperiosaur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Reject Imperfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4379,12 +4449,32 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rhonas's Monument": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Right of Vengeance": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ripjaw Raptor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5205,6 +5295,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surrak and Goreclaw": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6157,6 +6257,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Verdant Sun's Avatar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Vic Fontaine, One Night Only": {
