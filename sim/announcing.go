@@ -161,6 +161,6 @@ func mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
 	if t.Object == 0 {
 		return t.Player == p
 	}
-	c, ok := g.Controller(t.Object)
-	return ok && c == p
+	o, ok := g.Object(t.Object)
+	return ok && o.Controller == p
 }

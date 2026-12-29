@@ -24,7 +24,7 @@ func TestRule114_2_AnEmblemIsOwnedAndControlledByThePlayerWhoGetsIt(t *testing.T
 	emblem := mustGetLastHopeEmblem(t, g)
 
 	o, ok := g.Object(emblem)
-	want := engine.Object{ID: emblem, Kind: model.ObjectKindEmblem, Zone: model.ZoneCommand, Owner: 0, Controller: 0}
+	want := engine.Object{ID: emblem, Kind: model.ObjectKindEmblem, Zone: model.ZoneCommand, Owner: 0, Controller: 0, Source: emblem}
 	if diff := cmp.Diff(want, o, cmp.AllowUnexported(model.List[string]{}, model.Counters{})); !ok || diff != "" {
 		t.Errorf("Object(emblem) mismatch (-want +got), want no characteristics:\n%s", diff)
 	}

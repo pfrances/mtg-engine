@@ -81,6 +81,28 @@ func owned(p model.PlayerID, names ...string) []engine.Permanent {
 // times returns the name n times.
 func times(n int, name string) []string { return slices.Repeat([]string{name}, n) }
 
+// mustObject returns what Game.Object reads of the object, which the game has had.
+func mustObject(t *testing.T, g *engine.Game, id model.ObjectID) engine.Object {
+	t.Helper()
+
+	o, ok := g.Object(id)
+	if !ok {
+		t.Fatalf("Object(%d) ok = false, want the object", id)
+	}
+	return o
+}
+
+// mustPlayer returns what Game.Player reads of the player, who is one of the game.
+func mustPlayer(t *testing.T, g *engine.Game, p model.PlayerID) engine.Player {
+	t.Helper()
+
+	player, ok := g.Player(p)
+	if !ok {
+		t.Fatalf("Player(%d) ok = false, want a player of the game", p)
+	}
+	return player
+}
+
 // castAction returns the action of player 0 that casts the card of their hand with the name, and stops the test unless it is payable.
 func castAction(t *testing.T, g *engine.Game, name string) engine.Action {
 	t.Helper()
