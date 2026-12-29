@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -11,6 +12,9 @@ type doubleFacedPort Game
 func (g *doubleFacedPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
 func (g *doubleFacedPort) Entry(id model.ObjectID) *cardtext.Entry {
 	return g.objects.Entry(id)
+}
+func (g *doubleFacedPort) Facing(id model.ObjectID) layers.Facing {
+	return g.objects.Object(id).Facing
 }
 func (g *doubleFacedPort) Form(id model.ObjectID) model.Form          { return g.objects.Object(id).Form }
 func (g *doubleFacedPort) SetForm(id model.ObjectID, form model.Form) { g.objects.SetForm(id, form) }

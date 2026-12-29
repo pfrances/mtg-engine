@@ -494,3 +494,27 @@ func TestRule701_27a_ASpellTransformsThePermanentItTargets(t *testing.T) {
 		t.Errorf("Name = %q, Transform = %v, want %q, %d transformed", got, transformed, finalIteration, id)
 	}
 }
+
+// TestRule712_12a_AManifestedDoubleFacedPermanentCantTransform checks that a double-faced permanent doesn't transform while it is face down, and has its front face up
+// once it is turned face up (712.12a).
+func TestRule712_12a_AManifestedDoubleFacedPermanentCantTransform(t *testing.T) {
+	t.Parallel()
+
+	creature := func(name string, size int) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: name, Types: model.NewTypeSet(model.CardTypeCreature), ManaCost: model.ManaCost{Generic: 1}, Power: size, Toughness: size})
+	}
+	g := newPlayerGame(t, 0, nil, manifestSpell(), model.NonmodalDoubleFaced(creature("Test Front", 1), creature("Test Back", 3)))
+	id := manifest(t, g, "Test Front")
+
+	if got := engine.TransformPermanent(g, id); len(got) != 0 {
+		t.Errorf("Transform(%d) = %v, want nothing transformed", id, got)
+	}
+	engine.AddMana(g, 0, model.ColorColorless)
+	if err := g.TurnFaceUp(0, id); err != nil {
+		t.Fatalf("TurnFaceUp(0, %d) returned unexpected error: %v", id, err)
+	}
+
+	if got := g.Name(id); got != "Test Front" {
+		t.Errorf("Name = %q, want %q", got, "Test Front")
+	}
+}
