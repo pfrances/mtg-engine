@@ -14,7 +14,7 @@ Name each concept with its Comprehensive Rules or Oracle term, from the glossary
 - A rule test is named after its rule: `TestRule704_5c_…`. A test of API behavior with no rule behind it gets a plain name and a comment citing the ADR, PR or issue that decided the behavior.
 - How to reach the code under test: `docs/go-style-guide/tests.md`.
 - Test games run the checks of `engine.Checks` (`testChecks`): each act, as it ends, is done again from the game last kept and must come to the same game, as the fingerprint of each tells (`engine/fingerprint.go`); the cards' data is checked as their abilities create it; every cache and fast path is computed again at each read; and an act must end with the game settled. `engine`'s test games leave out `Checks.Choices`, as some of its tests answer a choice illegally to see what is played instead; those of `cards` and `sim` have it.
-- Targeted and mutation runs use `go test -short`, which skips the whole-game simulation (`task check` runs it), on the packages whose tests reach the changed code: `scripts/mutate.sh t.tsv -short ./engine ./sim` for an engine change, `./cards ./engine ./sim` for a card, `./model ./engine ./sim` for a model change: `sim`'s tests play the engine with real cards, and `TestChecksDontChangeTheGame` is there. A package's tests reach a changed package when `go list -deps -test ./<package>` lists it.
+- Targeted runs use `go test -short`, which skips the whole-game simulation (`task check` runs it), on the packages whose tests reach the changed code: `./engine ./sim` for an engine change, `./cards ./engine ./sim` for a card, `./model ./engine ./sim` for a model change: `sim`'s tests play the engine with real cards, and `TestChecksDontChangeTheGame` is there. A package's tests reach a changed package when `go list -deps -test ./<package>` lists it.
 
 ## Test files
 
@@ -40,7 +40,11 @@ These checks cover `mustCatalog` and the import of `cards`. Review refuses a new
 
 ## Mutation runs
 
-A change ships with a mutation table: one row per decision the change makes, breaking it, run by `scripts/mutate.sh <table.tsv> [go test args]` (its header gives the format). Each row is killed by a test, or `mutate.sh` prints it `UNREACHED`: its `tried` cell names the key of every adversary below with the game tried, and its probe, a test of that game kept in your scratch directory, passes on HEAD and on the mutant and runs the text the mutation changed. A probe that passes on HEAD and fails on the mutant has found a game that reaches it: it joins the tests.
+A change to a rule in `engine/`, `internal/` or `model/` ships with a mutation table of at most 12 rows, each breaking a decision that a red-then-green test leaves unshown: a condition, an order, a "whose". Cards on existing mechanics, moves, docs, tooling and small fixes ship without one. A card whose text says "you control", "an opponent" or "another" has a test of the case left out.
+
+Run the table once, when the code and tests are final: `scripts/mutate.sh <table.tsv> -short <package>` (its header gives the format), on the package that tests the row, then a survivor again on `./cards`. A survivor gets a test, or one sentence saying why no game reaches it. The run stands through rebases and fixes to comments, names or tests.
+
+Games to try when writing a rule's tests or reviewing it, the adversaries:
 
 - `copy`: a copy (Chameleon, Master of Disguise), of a permanent that lost its abilities (Turn to Frog: the copy has them, 707.2);
 - `control`: a change of control (Control Magic, Act of Treason, Hostage Taker);
@@ -49,8 +53,6 @@ A change ships with a mutation table: one row per decision the change makes, bre
 - `phasing`: phasing (Brokers Confluence);
 - `zones`: the other zones and the stack;
 - `batch`: a batch of events against a lone one.
-
-A survivor that puts back origin/main's code shows a behavior change no test asks for, even when `mutate.sh` prints it `UNREACHED`: write the test that tells the two apart, or keep main's code.
 
 ## Simulated games
 
