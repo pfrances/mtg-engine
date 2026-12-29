@@ -209,7 +209,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (ca
 	var fromResolutions appliedEffects
 	for i := range in.costs {
 		if r := &in.costs[i]; r.Mod.Spells(r.View, casting) {
-			effects.Add(r.Mod.CostChange)
+			effects.Add(r.Mod.Change(r.View))
 			if r.Ref.Origin == rules.OriginEffect {
 				fromResolutions.add(r.Ref.Effect)
 			}
@@ -552,7 +552,7 @@ func (*Casting) wayOf(g candidateListing, cc *castCtx, proposal spellcast.Propos
 func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int {
 	n := 0
 	for _, r := range c.rules(g, cc).costs {
-		n += pricing.ReducedBy(r.Mod.CostChange)
+		n += pricing.ReducedBy(r.Mod.Change(r.View))
 	}
 	printed, own := c.ownCost(g, cc, cand, c.casting(g, cc, cand))
 	return n + printed.Mana.Generic - own.Mana.Generic

@@ -308,3 +308,43 @@ func TestRule109_5_YourGraveyardInACostIsTheOneOfThePlayerWhoWouldCastTheSpell(t
 		t.Errorf("CastCost(1, Karador) = %s, want {%d} of generic mana", formatCost(total.Cost), want)
 	}
 }
+
+// TestRule702_125a_ACostLessForEachOpponentCountsThePlayersStillInTheGame checks 702.125a-c: each effect takes {1} off for each opponent there is as the cost is determined,
+// a player who has left not counted, and two effects apply each.
+func TestRule702_125a_ACostLessForEachOpponentCountsThePlayersStillInTheGame(t *testing.T) {
+	t.Parallel()
+
+	rally := func(name string) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{
+			Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
+			Abilities: []model.Ability{
+				model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
+					Spells:          func(v model.View, c model.Casting) bool { return c.Player == v.You() },
+					Generic:         -1,
+					ForEachOpponent: true,
+				}}}}},
+			},
+		})
+	}
+	colossus := model.Permanent(model.CopiableValues{
+		Name: "Test Colossus", ManaCost: model.ManaCost{Generic: 8}, Types: model.NewTypeSet(model.CardTypeArtifact),
+	})
+	blaze := model.Permanent(model.CopiableValues{
+		Name: "Test Blaze", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeArtifact),
+	})
+	g := mustNewTestGameInMainPhase(t, rally("Rallying Horn"), rally("Rallying Drum"), colossus, blaze)
+	engine.PutInHand(g, 0, "Test Colossus")
+	engine.PutOntoBattlefield(g, 0, "Rallying Horn")
+
+	// Three opponents: {8} - {3}.
+	wantOffers(t, g, "Test Colossus", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(5)})
+	mustConcede(t, g, 2)
+	// Two opponents: {8} - {2}.
+	wantOffers(t, g, "Test Colossus", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(6)})
+	engine.PutOntoBattlefield(g, 0, "Rallying Drum")
+	wantOffers(t, g, "Test Colossus", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(4)})
+	// With one mana, {X} is up to 1 + 4.
+	id := engine.PutInHand(g, 0, "Test Blaze")[0]
+	engine.AddMana(g, 0, model.ColorColorless)
+	wantValuesOfX(t, g, id, 0, 1, 2, 3, 4, 5)
+}
