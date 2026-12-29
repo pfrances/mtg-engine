@@ -129,6 +129,7 @@ func All() []*model.OracleCard {
 		creature("Severed Legion", "Zombie", model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 2}}, 2, 2, model.KeywordFear,
 			"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"),
 		bogWraith(),
+		runeOfFlight(),
 	}
 }
 
@@ -2107,6 +2108,30 @@ func whirlerRogue() *model.OracleCard {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlocked{}}}})
 				}),
 			},
+		},
+	})
+}
+
+func runeOfFlight() *model.OracleCard {
+	flying := []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}}
+	enchanted := func(f model.ObjectFilter) model.Matching {
+		f.AttachedToSource = true
+		return model.Matching{Filter: f}
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Rune of Flight",
+		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Subtypes: model.ListOf("Aura", "Rune"),
+		Enchant:  &model.ObjectFilter{},
+		Oracle:   "Enchant permanent\nWhen this Aura enters, draw a card.\nAs long as enchanted permanent is a creature, it has flying.\nAs long as enchanted permanent is an Equipment, it has \"Equipped creature has flying.\"",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Static{Effect: model.Continuous{Objects: enchanted(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), Mods: flying}},
+			model.Static{Effect: model.Continuous{
+				Objects: enchanted(model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeEquipment)}),
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: flying}}}},
+			}},
 		},
 	})
 }

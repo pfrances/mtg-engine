@@ -247,8 +247,9 @@ type Parts struct {
 	Layers LayerSet
 	// Reads are the layers in which a modification reads the game (see [Reading]), where the effect may depend on another one once it has started (613.8a).
 	Reads LayerSet
-	// GrantsStatics reports whether one grants them a static ability that applies in a layer, whose effect is generated as it is gained.
-	GrantsStatics bool
+	// GrantsStatics are the zones of the objects the effects of the static abilities it grants that apply in a layer may affect (613.1f): those their scopes indicate of
+	// objects other than their own, and those they function in (113.6, 113.6b), where each affects the object that has it; none if it grants none.
+	GrantsStatics model.ZoneSet
 	// GrantsTriggers are the kinds of events the triggered abilities it grants can trigger on.
 	GrantsTriggers model.EventKinds
 	// GrantsActivations are the zones in which the activated abilities it grants function (113.6). A static ability it grants grants none in turn (607.5, [model.OracleCard.Check]).
@@ -265,7 +266,7 @@ func NewParts(mods ...Mod) Parts {
 		}
 		g, grants := m.(Grant)
 		if s, ok := g.Def.(*StaticDef); grants && ok && len(s.Effect.Parts.Mods) > 0 {
-			p.GrantsStatics = true
+			p.GrantsStatics |= s.Effect.reaches | s.Zones
 		}
 		if a, ok := g.Def.(*ActivatedDef); grants && ok {
 			p.GrantsActivations |= a.Zones

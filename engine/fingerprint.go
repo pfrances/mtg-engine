@@ -398,7 +398,7 @@ func (w *writer) parts(p *cardtext.Parts) {
 	w.close()
 	w.bits(uint64(p.Layers))
 	w.bits(uint64(p.Reads))
-	w.flag(p.GrantsStatics)
+	w.flag(p.GrantsStatics != 0) // the zones follow from the granted definitions, written as what grants them
 	w.bits(uint64(p.GrantsTriggers))
 }
 

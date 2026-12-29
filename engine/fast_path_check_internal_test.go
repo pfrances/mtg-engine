@@ -136,3 +136,41 @@ func TestChecksSampleNoReadMadeAsATableIsComputed(t *testing.T) {
 		t.Errorf("reading the stale summary outside a table computation told %v, want it told as recomputed, and nothing else", told.all())
 	}
 }
+
+// TestChecksCompareAGrantedReachNarrowedWrongly checks that the checks compare a card computed alone, as the reach of a granted static ability is narrowed to the zones it can affect
+// (613.1f) (#248): the face of a permanent that grants the Grizzly Bears an ability reaching its controller's graveyard, told by hand that it reaches the battlefield alone,
+// leaves a card there computed without it, which the read is told of.
+func TestChecksCompareAGrantedReachNarrowedWrongly(t *testing.T) {
+	t.Parallel()
+
+	creatures := func(z model.Zone) model.Matching {
+		return model.Matching{Zones: model.NewZoneSet(z), Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
+	}
+	boost := model.Static{Effect: model.Continuous{Objects: creatures(model.ZoneGraveyard), Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}}}}
+	granter := model.Permanent(model.CopiableValues{
+		Name: "Probe", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Objects: creatures(model.ZoneBattlefield), Mods: []model.Mod{model.GrantAbility{Ability: boost}}}}},
+		Oracle:    "Creatures have \"Creature cards in graveyards get +1/+0.\"",
+	})
+	catalog, err := NewCatalog(append(testcards.All(), granter)...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	var told reports
+	cfg := Config{Format: model.FormatNoCommander, Catalog: catalog, Checks: Checks{RecomputeEvery: 1, Report: told.add}}
+	g, err := NewGameAt(cfg, Start{
+		Turn: 1, Step: model.StepPrecombatMain, Battlefield: []Permanent{{Card: "Grizzly Bears"}, {Card: "Probe"}},
+		Players: []PlayerStart{{Life: 20, Graveyard: []string{"Severed Legion"}}, {Life: 20}},
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
+	}
+	g.layers.FaceUp((*layersPort)(g), g.Permanents(0)[1]).LayeredReach = model.NewZoneSet(model.ZoneBattlefield)
+	g.layers.Changed() // the summary is deduced again with the face as it is now
+	told.reset()
+
+	g.characteristics(g.Graveyard(0)[0])
+	if !told.recomputed() {
+		t.Errorf("reading the card of the graveyard, as the granted reach isn't counted, told %v, want the characteristics computed alone told, and nothing else", told.all())
+	}
+}
