@@ -194,6 +194,7 @@ func generatedNames() []string {
 		"Embrace Oblivion",
 		"Emergency Regeneration",
 		"Endless Atlas",
+		"Endless Ranks of the Dead",
 		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
@@ -270,6 +271,7 @@ func generatedNames() []string {
 		"Grand Abolisher",
 		"Grand Crescendo",
 		"Grave Titan",
+		"Graveborn Muse",
 		"Gravity Sphere",
 		"Grenzo, Havoc Raiser",
 		"Grilka, Widowed Warrior",
@@ -433,6 +435,7 @@ func generatedNames() []string {
 		"Open the Vaults",
 		"Opt",
 		"Optimization Annex",
+		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
 		"Painful Truths",
@@ -2135,6 +2138,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name."}, true
+	case "Endless Ranks of the Dead":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Endless Ranks of the Dead",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down."}, true
 	case "Ensign Harry Kim, Operations":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ensign Harry Kim, Operations",
@@ -2713,6 +2722,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Deathtouch\nWhenever this creature enters or attacks, create two 2/2 black Zombie creature tokens."}, true
+	case "Graveborn Muse":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Graveborn Muse",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie", "Spirit"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "At the beginning of your upkeep, you draw X cards and lose X life, where X is the number of Zombies you control."}, true
 	case "Gravity Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Gravity Sphere",
@@ -4031,6 +4049,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
+	case "Oversold Cemetery":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Oversold Cemetery",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, if you have four or more creature cards in your graveyard, you may return target creature card from your graveyard to your hand."}, true
 	case "Overwhelming Stampede":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Overwhelming Stampede",
@@ -7467,6 +7491,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Endless Atlas"},
 			ManaValue: 2,
 		}, true
+	case "Endless Ranks of the Dead":
+		return printed{
+			Name: "Endless Ranks of the Dead", Layout: "normal",
+			Faces:         []string{"Endless Ranks of the Dead"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Ensign Harry Kim, Operations":
 		return printed{
 			Name: "Ensign Harry Kim, Operations", Layout: "normal",
@@ -8010,6 +8041,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "Graveborn Muse":
+		return printed{
+			Name: "Graveborn Muse", Layout: "normal",
+			Faces:         []string{"Graveborn Muse"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Gravity Sphere":
 		return printed{
@@ -9194,6 +9232,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Optimization Annex"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Oversold Cemetery":
+		return printed{
+			Name: "Oversold Cemetery", Layout: "normal",
+			Faces:         []string{"Oversold Cemetery"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Overwhelming Stampede":
 		return printed{

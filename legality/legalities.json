@@ -1859,6 +1859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Endless Ranks of the Dead": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ensign Harry Kim, Operations": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2610,6 +2620,16 @@
 		"vintage": "legal"
 	},
 	"Grave Titan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Graveborn Muse": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4240,6 +4260,16 @@
 		"vintage": "legal"
 	},
 	"Optimization Annex": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Oversold Cemetery": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

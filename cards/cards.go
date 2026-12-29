@@ -336,5 +336,6 @@ func All() []*model.OracleCard {
 		badMoon(), deathBaron(), lordOfTheAccursed(), lordOfTheUndead(), undeadWarchief(), lilianasMastery(), cemeteryReaper(),
 		graveTitan(), moanOfTheUnhallowed(), armyOfTheDamned(), josuVessLichKnight(), necroticHex(), syphonFlesh(), ghoulcallerGisa(),
 		headlessRider(), openTheGraves(), midnightReaper(), undeadAugur(), vengefulDead(),
+		endlessRanksOfTheDead(), gravebornMuse(), oversoldCemetery(),
 	}
 }

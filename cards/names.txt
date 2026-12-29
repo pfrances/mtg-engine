@@ -184,6 +184,7 @@ Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
 Endless Atlas
+Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
@@ -260,6 +261,7 @@ Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
 Grave Titan
+Graveborn Muse
 Gravity Sphere
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
@@ -423,6 +425,7 @@ Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
+Oversold Cemetery
 Overwhelming Stampede
 Own the Day
 Painful Truths
