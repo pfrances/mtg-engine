@@ -14,7 +14,7 @@ func TestRoLarenDealsTwoDamageToEachOpponent(t *testing.T) {
 
 	mustCastFromHandAndResolve(t, g)
 
-	if got := []int{g.Life(0), g.Life(1)}; got[0] != 20 || got[1] != 18 {
+	if got := []int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life}; got[0] != 20 || got[1] != 18 {
 		t.Errorf("life totals = %v, want [20 18]", got)
 	}
 }

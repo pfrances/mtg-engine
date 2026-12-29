@@ -64,6 +64,6 @@ func TestTribbleTokenCantBlock(t *testing.T) {
 
 	blocker := g.Permanents(1)[len(g.Permanents(1))-1]
 	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
-		t.Errorf("DeclareBlockers(1, %s) returned error %v, want %v", g.Name(blocker), err, engine.ErrCantBlock)
+		t.Errorf("DeclareBlockers(1, %s) returned error %v, want %v", mustObject(t, g, blocker).Name, err, engine.ErrCantBlock)
 	}
 }

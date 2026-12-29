@@ -15,8 +15,8 @@ func TestMBakuCrownsAnOpponentWhileThereIsNoMonarchAndPumpsWhoAttacksThem(t *tes
 	g := mustGameAt(t, monarchStart(nil, permanentsNamed("M'Baku, Jabari Chieftain")...))
 	mustAttackWithFirstAndResolve(t, g)
 	mbaku := mustPermanentNamed(t, g, 0, "M'Baku, Jabari Chieftain").ID
-	if power := g.Power(mbaku); power != 4 {
-		t.Errorf("Power(M'Baku) attacking with no monarch = %d, want 4", power)
+	if power := mustObject(t, g, mbaku).Power; power != 4 {
+		t.Errorf("Object(M'Baku).Power attacking with no monarch = %d, want 4", power)
 	}
 	mustPassTo(t, g, 3, model.StepEnd)
 	mustResolveStack(t, g)
@@ -26,8 +26,8 @@ func TestMBakuCrownsAnOpponentWhileThereIsNoMonarchAndPumpsWhoAttacksThem(t *tes
 	mustAttackWithFirstAndResolve(t, g)
 
 	o := mustPermanentNamed(t, g, 0, "M'Baku, Jabari Chieftain")
-	if g.Power(o.ID) != 5 || g.Toughness(o.ID) != 4 || !o.Keywords.Has(model.KeywordTrample) {
-		t.Errorf("M'Baku attacking the monarch = %d/%d with trample %v, want a 5/4 with trample", g.Power(o.ID), g.Toughness(o.ID), o.Keywords.Has(model.KeywordTrample))
+	if mustObject(t, g, o.ID).Power != 5 || mustObject(t, g, o.ID).Toughness != 4 || !o.Keywords.Has(model.KeywordTrample) {
+		t.Errorf("M'Baku attacking the monarch = %d/%d with trample %v, want a 5/4 with trample", mustObject(t, g, o.ID).Power, mustObject(t, g, o.ID).Toughness, o.Keywords.Has(model.KeywordTrample))
 	}
 }
 

@@ -29,7 +29,7 @@ func TestRelentlessDrednokIsExiledFromTheGraveyardToDraw(t *testing.T) {
 	if got := names(g, g.Hand(0)); len(got) != 1 || got[0] != "Island" {
 		t.Errorf("hand = %v, want the card drawn, Island", got)
 	}
-	if got := g.Life(0); got != 19 {
-		t.Errorf("Life(0) = %d, want 19", got)
+	if got := mustPlayer(t, g, 0).Life; got != 19 {
+		t.Errorf("Player(0).Life = %d, want 19", got)
 	}
 }

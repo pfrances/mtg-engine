@@ -25,8 +25,8 @@ func TestScavengingOozeExilesACardFromAnyGraveyardAndGrowsForACreatureCard(t *te
 		if got := mustPermanentNamed(t, g, 0, "Scavenging Ooze").Counters.Of(model.CounterKindPlusOnePlusOne); got != want {
 			t.Errorf("counters after exiling %s = %d, want %d", card, got, want)
 		}
-		if got := g.Life(0); got != 20+want {
-			t.Errorf("Life(0) after exiling %s = %d, want %d", card, got, 20+want)
+		if got := mustPlayer(t, g, 0).Life; got != 20+want {
+			t.Errorf("Player(0).Life after exiling %s = %d, want %d", card, got, 20+want)
 		}
 	}
 }

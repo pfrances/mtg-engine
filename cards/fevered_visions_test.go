@@ -24,15 +24,15 @@ func TestFeveredVisionsDrawsAndDamagesAnOpponentWithFourCards(t *testing.T) {
 		})
 
 		mustPassTo(t, g, 4, model.StepUpkeep)
-		if got, want := [2]int{g.Life(0), len(g.Hand(0))}, [2]int{20, 5}; got != want {
+		if got, want := [2]int{mustPlayer(t, g, 0).Life, len(g.Hand(0))}, [2]int{20, 5}; got != want {
 			t.Errorf("player 0's life and cards in hand = %v, want %v: they are not their own opponent", got, want)
 		}
 
 		mustPassTo(t, g, 4, model.StepEnd)
 		mustResolveStack(t, g)
 
-		if got := g.Life(1); got != want {
-			t.Errorf("with %d cards held, Life(1) = %d, want %d", held, got, want)
+		if got := mustPlayer(t, g, 1).Life; got != want {
+			t.Errorf("with %d cards held, Player(1).Life = %d, want %d", held, got, want)
 		}
 	}
 }

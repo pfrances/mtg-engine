@@ -54,8 +54,8 @@ func TestRule614_1c_ARevealLandEntersUntappedWithACardToReveal(t *testing.T) {
 					t.Fatalf("PlayLand(%s) returned unexpected error: %v", land.card, err)
 				}
 
-				if got, _ := g.IsTapped(played); got != tc.tapped {
-					t.Fatalf("IsTapped(%s) = %t, want %t", land.card, got, tc.tapped)
+				if got := mustPermanent(t, g, played).Tapped; got != tc.tapped {
+					t.Fatalf("Object(%s).Tapped = %t, want %t", land.card, got, tc.tapped)
 				}
 				if tc.tapped {
 					return
@@ -63,8 +63,8 @@ func TestRule614_1c_ARevealLandEntersUntappedWithACardToReveal(t *testing.T) {
 				if err := g.TapForMana(0, played, engine.ManaChoice{Ability: tc.ability}); err != nil {
 					t.Fatalf("TapForMana(0, %s, ability %d) returned unexpected error: %v", land.card, tc.ability, err)
 				}
-				if got := g.ManaInPool(0, tc.mana); got != 1 {
-					t.Errorf("ManaInPool(0, %v) = %d, want 1", tc.mana, got)
+				if got := mustPlayer(t, g, 0).ManaPool[tc.mana]; got != 1 {
+					t.Errorf("Player(0).ManaPool[%v] = %d, want 1", tc.mana, got)
 				}
 			})
 		}

@@ -26,13 +26,13 @@ func TestAstralCornucopiaEntersWithXCountersAndAddsThatMuch(t *testing.T) {
 	mustResolveStack(t, g)
 
 	cornucopia := g.Permanents(0)[len(g.Permanents(0))-1]
-	if got := g.Counters(cornucopia, model.CounterKindCharge); got != 2 {
-		t.Fatalf("Counters(Astral Cornucopia, charge) = %d, want 2", got)
+	if got := mustObject(t, g, cornucopia).Counters.Of(model.CounterKindCharge); got != 2 {
+		t.Fatalf("Object(Astral Cornucopia).Counters.Of(charge) = %d, want 2", got)
 	}
 	if err := g.TapForMana(0, cornucopia, engine.ManaChoice{Ability: 1, Color: model.ColorBlue}); err != nil {
 		t.Fatalf("TapForMana(0, Astral Cornucopia, {Color: Blue}) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, model.ColorBlue); got != 2 {
-		t.Errorf("ManaInPool(0, Blue) = %d, want 2", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlue]; got != 2 {
+		t.Errorf("Player(0).ManaPool[Blue] = %d, want 2", got)
 	}
 }

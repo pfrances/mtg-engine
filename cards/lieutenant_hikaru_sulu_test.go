@@ -52,7 +52,7 @@ func TestLieutenantSulusControllerPutsTheCounter(t *testing.T) {
 	passRound(g)
 	mustResolveStack(t, g)
 
-	if got := g.Counters(sulu, model.CounterKindPlusOnePlusOne); got != 2 {
+	if got := mustObject(t, g, sulu).Counters.Of(model.CounterKindPlusOnePlusOne); got != 2 {
 		t.Errorf("+1/+1 counters on Lieutenant Sulu = %d, want 2", got)
 	}
 }

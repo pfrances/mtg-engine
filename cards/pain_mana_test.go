@@ -39,11 +39,11 @@ func TestPainManaDealsDamageForColoredManaAlone(t *testing.T) {
 					t.Fatalf("TapForMana(0, %s, %d) returned unexpected error: %v", tc.name, ability, err)
 				}
 
-				if got := g.ManaInPool(0, want.color); got != 1 {
-					t.Errorf("after ability %d, ManaInPool(0, %v) = %d, want 1", ability, want.color, got)
+				if got := mustPlayer(t, g, 0).ManaPool[want.color]; got != 1 {
+					t.Errorf("after ability %d, Player(0).ManaPool[%v] = %d, want 1", ability, want.color, got)
 				}
-				if got := g.Life(0); got != want.life {
-					t.Errorf("after ability %d, Life(0) = %d, want %d", ability, got, want.life)
+				if got := mustPlayer(t, g, 0).Life; got != want.life {
+					t.Errorf("after ability %d, Player(0).Life = %d, want %d", ability, got, want.life)
 				}
 			}
 		})

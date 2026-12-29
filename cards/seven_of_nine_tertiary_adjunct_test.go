@@ -41,7 +41,7 @@ func TestSevenOfNineChargesAnArtifactAsANonlandCardIsDiscarded(t *testing.T) {
 			}
 			mustResolveStack(t, g)
 
-			if got := g.Counters(seven, model.CounterKindCharge); got != tc.want {
+			if got := mustObject(t, g, seven).Counters.Of(model.CounterKindCharge); got != tc.want {
 				t.Errorf("Seven of Nine has %d charge counters after discarding %s, want %d", got, tc.drawn, tc.want)
 			}
 		})

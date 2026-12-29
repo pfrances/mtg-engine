@@ -21,8 +21,8 @@ func TestVerdantSunsAvatarGainsLifeEqualToTheToughnessOfTheCreatureEntering(t *t
 
 		mustCastFromHandAndResolve(t, g)
 
-		if got := g.Life(0); got != c.want {
-			t.Errorf("Life(0) after %s entered = %d, want %d", card, got, c.want)
+		if got := mustPlayer(t, g, 0).Life; got != c.want {
+			t.Errorf("Player(0).Life after %s entered = %d, want %d", card, got, c.want)
 		}
 	}
 }
@@ -35,7 +35,7 @@ func TestVerdantSunsAvatarSeesNoCreatureOfAnOpponents(t *testing.T) {
 
 	mustCastAt(t, g, mustPermanentNamed(t, g, 1, "Sol Ring").ID)
 
-	if got := g.Life(0); got != 20 {
-		t.Errorf("Life(0) = %d, want 20", got)
+	if got := mustPlayer(t, g, 0).Life; got != 20 {
+		t.Errorf("Player(0).Life = %d, want 20", got)
 	}
 }

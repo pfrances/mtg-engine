@@ -137,8 +137,8 @@ func TestPavelChekovReplacesADrawFromAnEmptyLibrary(t *testing.T) {
 
 	mustCastAndResolve(t, g, "Opt")
 
-	if g.HasLost(0) {
-		t.Errorf("HasLost(0) = true, want false: the draw was replaced")
+	if mustPlayer(t, g, 0).Lost {
+		t.Errorf("Player(0).Lost = true, want false: the draw was replaced")
 	}
 }
 

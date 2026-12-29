@@ -35,8 +35,8 @@ func TestStarshipEnterpriseDrawsAsManyCardsAsItDealsCombatDamage(t *testing.T) {
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
 	mustResolveStack(t, g)
 
-	if got := g.Life(1); got != 16 {
-		t.Errorf("Life(1) = %d, want 16", got)
+	if got := mustPlayer(t, g, 1).Life; got != 16 {
+		t.Errorf("Player(1).Life = %d, want 16", got)
 	}
 	if got := len(g.Hand(0)); got != 4 {
 		t.Errorf("Hand(0) has %d cards, want 4", got)
@@ -58,8 +58,8 @@ func TestStarshipEnterpriseDrawsNothingBelowSixteenChargeCounters(t *testing.T) 
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
 	mustResolveStack(t, g)
 
-	if got := g.Life(1); got != 17 {
-		t.Errorf("Life(1) = %d, want 17", got)
+	if got := mustPlayer(t, g, 1).Life; got != 17 {
+		t.Errorf("Player(1).Life = %d, want 17", got)
 	}
 	if got := len(g.Hand(0)); got != 0 {
 		t.Errorf("Hand(0) has %d cards, want 0", got)

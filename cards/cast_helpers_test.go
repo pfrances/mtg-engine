@@ -33,7 +33,7 @@ func mustInHand(t *testing.T, g *engine.Game, name string) model.ObjectID {
 	t.Helper()
 
 	for _, id := range g.Hand(0) {
-		if g.Name(id) == name {
+		if mustObject(t, g, id).Name == name {
 			return id
 		}
 	}

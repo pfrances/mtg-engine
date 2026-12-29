@@ -52,8 +52,8 @@ func TestHeartShapedHerbPreventsOneDamageFromAnOpponentsSource(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, 0, "Hill Giant").ID, Defender: 1})
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 
-	if got := g.Life(1); got != 18 {
-		t.Errorf("Life(1) = %d, want 18", got)
+	if got := mustPlayer(t, g, 1).Life; got != 18 {
+		t.Errorf("Player(1).Life = %d, want 18", got)
 	}
 }
 
@@ -67,7 +67,7 @@ func TestHeartShapedHerbDealsYourOwnSourcesDamageWhole(t *testing.T) {
 		t.Fatalf("TapForMana(Ancient Tomb) returned unexpected error: %v", err)
 	}
 
-	if got := g.Life(0); got != 18 {
-		t.Errorf("Life(0) = %d, want 18", got)
+	if got := mustPlayer(t, g, 0).Life; got != 18 {
+		t.Errorf("Player(0).Life = %d, want 18", got)
 	}
 }

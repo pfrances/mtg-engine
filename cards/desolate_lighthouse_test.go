@@ -30,7 +30,7 @@ func TestDesolateLighthouseDrawsACardThenDiscardsOne(t *testing.T) {
 	if got := g.Hand(0); len(got) != 0 {
 		t.Errorf("Hand(0) = %q, want empty", names(g, got))
 	}
-	if got := g.LibrarySize(0); got != 0 {
-		t.Errorf("LibrarySize(0) = %d, want the card drawn", got)
+	if got := len(g.Library(0)); got != 0 {
+		t.Errorf("len(Library(0)) = %d, want the card drawn", got)
 	}
 }

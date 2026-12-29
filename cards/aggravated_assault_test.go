@@ -49,7 +49,7 @@ func TestAggravatedAssaultLetsACreatureAttackTwice(t *testing.T) {
 	g := mustGameAt(t, assaultStart(model.StepPrecombatMain))
 	var bears model.ObjectID
 	for _, id := range g.Permanents(0) {
-		if g.Name(id) == "Grizzly Bears" {
+		if mustObject(t, g, id).Name == "Grizzly Bears" {
 			bears = id
 		}
 	}
@@ -61,8 +61,8 @@ func TestAggravatedAssaultLetsACreatureAttackTwice(t *testing.T) {
 	mustAttack(t, g, bears)
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 
-	if got, want := g.Life(1), 16; got != want {
-		t.Errorf("Life(1) after two attacks of Grizzly Bears = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 16; got != want {
+		t.Errorf("Player(1).Life after two attacks of Grizzly Bears = %d, want %d", got, want)
 	}
 }
 
@@ -120,7 +120,7 @@ func mustActivateAssault(t *testing.T, g *engine.Game) {
 
 	var assault model.ObjectID
 	for _, id := range g.Permanents(0) {
-		switch g.Name(id) {
+		switch mustObject(t, g, id).Name {
 		case "Mountain":
 			if err := g.TapForMana(0, id, engine.ManaChoice{}); err != nil {
 				t.Fatalf("TapForMana(0, Mountain) returned unexpected error: %v", err)

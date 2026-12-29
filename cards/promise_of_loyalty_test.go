@@ -30,8 +30,8 @@ func TestPromiseOfLoyaltyKeepsOneCreatureOfEachPlayerWithAVowCounter(t *testing.
 		for _, id := range g.Permanents(p) {
 			if o, _ := g.Object(id); o.Types.Has(model.CardTypeCreature) {
 				vowed = append(vowed, o.Name)
-				if got := g.Counters(id, model.CounterKindVow); got != 1 {
-					t.Errorf("Counters(%s, CounterKindVow) = %d, want 1", o.Name, got)
+				if got := mustObject(t, g, id).Counters.Of(model.CounterKindVow); got != 1 {
+					t.Errorf("Object(%s).Counters.Of(CounterKindVow) = %d, want 1", o.Name, got)
 				}
 			}
 		}
@@ -88,8 +88,8 @@ func TestPromiseOfLoyaltyHasEachPlayerPutTheirOwnVowCounter(t *testing.T) {
 
 	for p, want := range []int{0, 2} {
 		name := []string{"Grizzly Bears", "Vorinclex, Monstrous Raider"}[p]
-		if got := g.Counters(mustPermanentNamed(t, g, model.PlayerID(p), name).ID, model.CounterKindVow); got != want {
-			t.Errorf("Counters(%s, CounterKindVow) = %d, want %d", name, got, want)
+		if got := mustObject(t, g, mustPermanentNamed(t, g, model.PlayerID(p), name).ID).Counters.Of(model.CounterKindVow); got != want {
+			t.Errorf("Object(%s).Counters.Of(CounterKindVow) = %d, want %d", name, got, want)
 		}
 	}
 }

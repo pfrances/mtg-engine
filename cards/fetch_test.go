@@ -42,7 +42,7 @@ func TestFetchLandIsSacrificedForABasicLand(t *testing.T) {
 
 			permanents := g.Permanents(0)
 			forest := permanents[len(permanents)-1]
-			if got := g.Name(forest); got != "Forest" {
+			if got := mustObject(t, g, forest).Name; got != "Forest" {
 				t.Fatalf("the last permanent is %s, want Forest", got)
 			}
 			if o, _ := g.Object(forest); o.Tapped != tc.tapped {

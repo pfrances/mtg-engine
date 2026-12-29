@@ -23,8 +23,8 @@ func TestHiveMindCoprocessorPaysOneLifeToDraw(t *testing.T) {
 
 			g := mustHitWith(t, tc.chooser, "Hive Mind Coprocessor")
 
-			if g.Life(0) != tc.life || len(g.Hand(0)) != tc.hand {
-				t.Errorf("Life(0), len(Hand(0)) = %d, %d, want %d, %d", g.Life(0), len(g.Hand(0)), tc.life, tc.hand)
+			if mustPlayer(t, g, 0).Life != tc.life || len(g.Hand(0)) != tc.hand {
+				t.Errorf("Player(0).Life, len(Hand(0)) = %d, %d, want %d, %d", mustPlayer(t, g, 0).Life, len(g.Hand(0)), tc.life, tc.hand)
 			}
 		})
 	}

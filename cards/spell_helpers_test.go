@@ -35,7 +35,7 @@ func mustCastAt(t *testing.T, g *engine.Game, target model.ObjectID, modes ...in
 
 	choices := engine.CastChoices{Modes: modes, Targets: [][]model.Target{{model.TargetObject(target)}}}
 	if err := g.CastSpell(0, g.Hand(0)[0], choices); err != nil {
-		t.Fatalf("CastSpell(0, %s, %+v) returned unexpected error: %v", g.Name(g.Hand(0)[0]), choices, err)
+		t.Fatalf("CastSpell(0, %s, %+v) returned unexpected error: %v", mustObject(t, g, g.Hand(0)[0]).Name, choices, err)
 	}
 	mustResolveStack(t, g)
 }
@@ -62,7 +62,8 @@ func permanentsNamed(names ...string) []engine.Permanent {
 func lifeOfEach(g *engine.Game) []int {
 	var out []int
 	for p := range model.PlayerID(g.PlayerCount()) {
-		out = append(out, g.Life(p))
+		player, _ := g.Player(p)
+		out = append(out, player.Life)
 	}
 	return out
 }
@@ -73,7 +74,7 @@ func mustAttackPlayerOne(t *testing.T, g *engine.Game, attacker model.ObjectID) 
 
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
 	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
-		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", g.Name(attacker), err)
+		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", mustObject(t, g, attacker).Name, err)
 	}
 	mustResolveStack(t, g)
 }

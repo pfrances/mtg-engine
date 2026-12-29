@@ -27,14 +27,14 @@ func TestGloryToTheEmpireCreatesAWarriorForEachOpponentAndGivesCreaturesMelee(t 
 	}
 	mustResolveStack(t, g)
 
-	if p, q := g.Power(tokens[0]), g.Toughness(tokens[0]); p != 4 || q != 3 {
+	if p, q := mustObject(t, g, tokens[0]).Power, mustObject(t, g, tokens[0]).Toughness; p != 4 || q != 3 {
 		t.Errorf("attacking token = %d/%d, want 4/3", p, q)
 	}
 	// two instances of melee, each triggering (702.121b)
-	if p, q := g.Power(colonist), g.Toughness(colonist); p != 4 || q != 5 {
+	if p, q := mustObject(t, g, colonist).Power, mustObject(t, g, colonist).Toughness; p != 4 || q != 5 {
 		t.Errorf("Ferocious Colonist = %d/%d, want 4/5", p, q)
 	}
-	if p, q := g.Power(tokens[1]), g.Toughness(tokens[1]); p != 2 || q != 1 {
+	if p, q := mustObject(t, g, tokens[1]).Power, mustObject(t, g, tokens[1]).Toughness; p != 2 || q != 1 {
 		t.Errorf("token that didn't attack = %d/%d, want 2/1", p, q)
 	}
 	if o, ok := g.Object(g.Permanents(1)[0]); !ok || o.Keywords.Has(model.KeywordMelee) {
@@ -58,7 +58,7 @@ func mustCastGlory(t *testing.T, g *engine.Game) (tokens []model.ObjectID) {
 	t.Helper()
 
 	for _, id := range g.Permanents(0) {
-		if g.Name(id) == "Mountain" {
+		if mustObject(t, g, id).Name == "Mountain" {
 			if err := g.TapForMana(0, id, engine.ManaChoice{}); err != nil {
 				t.Fatalf("TapForMana(0, Mountain) returned unexpected error: %v", err)
 			}
@@ -66,7 +66,7 @@ func mustCastGlory(t *testing.T, g *engine.Game) (tokens []model.ObjectID) {
 	}
 	mustCastFromHandAndResolve(t, g)
 	for _, id := range g.Permanents(0) {
-		if g.Name(id) == "Klingon Warrior Token" {
+		if mustObject(t, g, id).Name == "Klingon Warrior Token" {
 			tokens = append(tokens, id)
 		}
 	}

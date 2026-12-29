@@ -24,7 +24,7 @@ func TestFaithfulMendingFlashedBackGainsTwoDrawsTwoAndDiscardsTwo(t *testing.T) 
 
 	mustCastWithFlashback(t, g, mending, engine.CastChoices{})
 
-	if life, hand, graveyard, library := g.Life(0), len(g.Hand(0)), len(g.Graveyard(0)), len(g.Library(0)); life != 22 || hand != 1 || graveyard != 2 || library != 1 {
+	if life, hand, graveyard, library := mustPlayer(t, g, 0).Life, len(g.Hand(0)), len(g.Graveyard(0)), len(g.Library(0)); life != 22 || hand != 1 || graveyard != 2 || library != 1 {
 		t.Errorf("life, hand, graveyard, library = %d, %d, %d, %d, want 22, 1, 2, 1", life, hand, graveyard, library)
 	}
 	if got, want := names(g, g.Exile()), []string{mending}; !slices.Equal(got, want) {

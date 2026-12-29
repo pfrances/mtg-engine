@@ -37,7 +37,7 @@ func TestAmbassadorKEhleyrGetsACounterForEachNonlandCardRevealed(t *testing.T) {
 			mustPassTo(t, g, 3, model.StepBeginningOfCombat)
 			mustResolveStack(t, g)
 
-			if got := g.Counters(g.Permanents(0)[0], model.CounterKindPlusOnePlusOne); got != tc.want {
+			if got := mustObject(t, g, g.Permanents(0)[0]).Counters.Of(model.CounterKindPlusOnePlusOne); got != tc.want {
 				t.Errorf("+1/+1 counters on Ambassador K'Ehleyr = %d, want %d", got, tc.want)
 			}
 			for p, library := range tc.libraries {

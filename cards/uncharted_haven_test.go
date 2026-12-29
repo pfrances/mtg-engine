@@ -36,8 +36,8 @@ func TestUnchartedHavenAddsTheColorChosenWhichExoticOrchardCanAddToo(t *testing.
 			if (err == nil) != (tc.want == 1) {
 				t.Errorf("TapForMana(1, Exotic Orchard, {Color: %v}) error = %v, want an error: %t", tc.color, err, tc.want == 0)
 			}
-			if got := g.ManaInPool(1, tc.color); got != tc.want {
-				t.Errorf("ManaInPool(1, %v) = %d, want %d", tc.color, got, tc.want)
+			if got := mustPlayer(t, g, 1).ManaPool[tc.color]; got != tc.want {
+				t.Errorf("Player(1).ManaPool[%v] = %d, want %d", tc.color, got, tc.want)
 			}
 		})
 	}

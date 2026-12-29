@@ -13,7 +13,7 @@ func TestCmdrTroiCopiesTheSpellTheOpponentCastsAndMayChooseNewTargets(t *testing
 
 	g := mustActivateTroiInPlayer1sTurn(t, "Fiery Temper")
 
-	if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{17, 17}; got != want {
+	if got, want := [2]int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life}, [2]int{17, 17}; got != want {
 		t.Errorf("life totals = %v, want %v: the spell deals 3 damage to player 0, its copy to player 1", got, want)
 	}
 	if got := len(g.Hand(0)); got != 0 {

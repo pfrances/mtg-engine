@@ -37,7 +37,7 @@ func TestUnificationShufflesACreatureAwayPutsASpacecraftAndDraws(t *testing.T) {
 		if got := permanentsCount(g, "Grizzly Bears"); got != 0 {
 			t.Errorf("%d Grizzly Bears on the battlefield after chapter I, want none", got)
 		}
-		if got, want := [2]int{len(g.Hand(1)), g.LibrarySize(1)}, [2]int{2, 5}; got != want {
+		if got, want := [2]int{len(g.Hand(1)), len(g.Library(1))}, [2]int{2, 5}; got != want {
 			t.Errorf("player 1's cards in hand and library after chapter I = %v, want %v", got, want)
 		}
 
@@ -47,10 +47,10 @@ func TestUnificationShufflesACreatureAwayPutsASpacecraftAndDraws(t *testing.T) {
 		mustPermanentNamed(t, g, 0, "U.S.S. Prometheus, Prototype")
 
 		mustPassTo(t, g, 7, model.StepPrecombatMain)
-		before := [2]int{g.LibrarySize(0), g.LibrarySize(1)}
+		before := [2]int{len(g.Library(0)), len(g.Library(1))}
 		mustResolveStack(t, g)
 
-		if got, want := [2]int{g.LibrarySize(0), g.LibrarySize(1)}, [2]int{before[0] - 2, before[1] - 2}; got != want {
+		if got, want := [2]int{len(g.Library(0)), len(g.Library(1))}, [2]int{before[0] - 2, before[1] - 2}; got != want {
 			t.Errorf("libraries after chapter III = %v, want %v", got, want)
 		}
 	}

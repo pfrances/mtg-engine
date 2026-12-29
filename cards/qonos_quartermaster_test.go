@@ -19,13 +19,13 @@ func TestQonosQuartermasterKeepsItsManaUntilEndOfTurn(t *testing.T) {
 	mustAttackWithFirstAndResolve(t, g)
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 
-	if got := g.ManaInPool(0, model.ColorRed); got != 1 {
-		t.Errorf("ManaInPool(0, Red) in the postcombat main phase = %d, want 1", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorRed]; got != 1 {
+		t.Errorf("Player(0).ManaPool[Red] in the postcombat main phase = %d, want 1", got)
 	}
 
 	mustPassTo(t, g, 4, model.StepUpkeep)
 
-	if got := g.ManaInPool(0, model.ColorRed); got != 0 {
-		t.Errorf("ManaInPool(0, Red) on the next turn = %d, want 0", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorRed]; got != 0 {
+		t.Errorf("Player(0).ManaPool[Red] on the next turn = %d, want 0", got)
 	}
 }

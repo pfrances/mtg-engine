@@ -40,7 +40,7 @@ func TestGingerbruteIsSacrificedForThreeLife(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(0); got != 23 {
-		t.Errorf("Life(0) = %d, want 23", got)
+	if got := mustPlayer(t, g, 0).Life; got != 23 {
+		t.Errorf("Player(0).Life = %d, want 23", got)
 	}
 }

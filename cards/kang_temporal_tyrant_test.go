@@ -26,7 +26,7 @@ func TestKangConnivesAsHeAttacksAndDrainsOnTheSecondCardDrawn(t *testing.T) {
 	mustAttackWithFirstAndResolve(t, g)
 
 	kang := mustPermanentNamed(t, g, 0, "Kang, Temporal Tyrant")
-	if got := []int{g.Life(0), g.Life(1)}; got[0] != 21 || got[1] != 19 {
+	if got := []int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life}; got[0] != 21 || got[1] != 19 {
 		t.Errorf("life totals = %v, want [21 19]", got)
 	}
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Island"}) || kang.Counters.Of(model.CounterKindPlusOnePlusOne) != 0 {

@@ -76,7 +76,7 @@ func castWithPath(t *testing.T, g *engine.Game, other model.ObjectID) {
 		t.Fatalf("TapForMana(0, Path of Ancestry) returned unexpected error: %v", err)
 	}
 	if err := g.TapForMana(0, other, engine.ManaChoice{}); err != nil {
-		t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", g.Name(other), err)
+		t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", mustObject(t, g, other).Name, err)
 	}
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, the spell) returned unexpected error: %v", err)

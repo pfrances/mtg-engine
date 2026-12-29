@@ -22,7 +22,7 @@ func TestBloodTyrantGrowsFromLifeLostAndPlayersWhoLose(t *testing.T) {
 	passRound(g) // the ability that triggered as they did
 
 	tyrant, ok := g.Object(g.Permanents(0)[0])
-	if got := tyrant.Counters.Of(model.CounterKindPlusOnePlusOne); !ok || got != 8 || g.Life(0) != 19 {
-		t.Errorf("+1/+1 counters, Life(0) = %d, %d, want 8, 19", got, g.Life(0))
+	if got := tyrant.Counters.Of(model.CounterKindPlusOnePlusOne); !ok || got != 8 || mustPlayer(t, g, 0).Life != 19 {
+		t.Errorf("+1/+1 counters, Player(0).Life = %d, %d, want 8, 19", got, mustPlayer(t, g, 0).Life)
 	}
 }

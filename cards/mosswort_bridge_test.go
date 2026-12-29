@@ -23,7 +23,7 @@ func TestMosswortBridgeHidesACardAway(t *testing.T) {
 	if got := names(g, g.Exile()); !slices.Equal(got, []string{""}) {
 		t.Errorf("the names of the cards of Exile() = %q, want one card with none", got)
 	}
-	if got := g.Library(0); len(got) != 4 || g.Name(got[3]) != "Mountain" {
+	if got := g.Library(0); len(got) != 4 || mustObject(t, g, got[3]).Name != "Mountain" {
 		t.Errorf("Library(0) = %v, want Mountain on top of the three other cards looked at", names(g, got))
 	}
 	if o := mustPermanentNamed(t, g, 0, "Mosswort Bridge"); !o.Tapped {

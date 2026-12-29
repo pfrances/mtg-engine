@@ -29,7 +29,7 @@ func TestEzriEntersAsACopyOfACreatureCardOfHersThatDiedThisTurn(t *testing.T) {
 
 	permanents := g.Permanents(0)
 	ezri, _ := g.Object(permanents[len(permanents)-1])
-	if ezri.Name != "Ezri Dax, Newly Joined" || g.Power(ezri.ID) != 3 || !ezri.Supertypes.Has(model.SupertypeLegendary) ||
+	if ezri.Name != "Ezri Dax, Newly Joined" || mustObject(t, g, ezri.ID).Power != 3 || !ezri.Supertypes.Has(model.SupertypeLegendary) ||
 		!ezri.Subtypes.Has("Giant") || !ezri.Subtypes.Has("Trill") {
 		t.Errorf("Ezri is %q %v %v, want a legendary Giant Trill copy of Hill Giant named Ezri Dax, Newly Joined", ezri.Name, ezri.Supertypes, ezri.Subtypes)
 	}

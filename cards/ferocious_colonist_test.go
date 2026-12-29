@@ -14,7 +14,7 @@ func TestFerociousColonistGetsAsMuchAsTheOpponentsAttackedInTheCombat(t *testing
 	mustAttackBoth(t, g)
 
 	colonist := g.Permanents(0)[0]
-	if p, q := g.Power(colonist), g.Toughness(colonist); p != 2 || q != 3 {
+	if p, q := mustObject(t, g, colonist).Power, mustObject(t, g, colonist).Toughness; p != 2 || q != 3 {
 		t.Errorf("Ferocious Colonist = %d/%d, want 2/3", p, q)
 	}
 }
@@ -44,7 +44,7 @@ func TestFerociousColonistCountsNoOpponentOfAnEarlierCombat(t *testing.T) {
 	mustActivateAssault(t, g)
 	attack(engine.Attack{Attacker: colonist, Defender: 2})
 
-	if p, q := g.Power(colonist), g.Toughness(colonist); p != 1 || q != 2 {
+	if p, q := mustObject(t, g, colonist).Power, mustObject(t, g, colonist).Toughness; p != 1 || q != 2 {
 		t.Errorf("Ferocious Colonist = %d/%d, want 1/2", p, q)
 	}
 }

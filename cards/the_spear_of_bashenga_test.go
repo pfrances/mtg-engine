@@ -23,8 +23,8 @@ func TestTheSpearOfBashengaDestroysATappedPermanentOfTheMonarchItsCreatureAttack
 	mustAttackWithFirstAndResolve(t, g)
 
 	bears := mustPermanentNamed(t, g, 0, "Grizzly Bears")
-	if g.Power(bears.ID) != 4 || !bears.Keywords.Has(model.KeywordVigilance) {
-		t.Errorf("Grizzly Bears = power %d with vigilance %t, want 4 with vigilance", g.Power(bears.ID), bears.Keywords.Has(model.KeywordVigilance))
+	if mustObject(t, g, bears.ID).Power != 4 || !bears.Keywords.Has(model.KeywordVigilance) {
+		t.Errorf("Grizzly Bears = power %d with vigilance %t, want 4 with vigilance", mustObject(t, g, bears.ID).Power, bears.Keywords.Has(model.KeywordVigilance))
 	}
 	if n := permanentsCount(g, "Hill Giant"); n != 0 {
 		t.Errorf("there are %d Hill Giants, want the tapped one destroyed", n)

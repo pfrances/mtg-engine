@@ -21,7 +21,7 @@ func TestAcademyRuinsPutsAnArtifactCardOfYourGraveyardOnTopOfYourLibrary(t *test
 	ruins := mustPermanentNamed(t, g, 0, "Academy Ruins")
 	for _, id := range []model.ObjectID{g.Graveyard(0)[0], g.Graveyard(1)[0]} {
 		if err := g.ActivateAbility(0, ruins.ID, 1, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(id)}}}); err == nil {
-			t.Fatalf("ActivateAbility(0, Academy Ruins, %s) returned no error, want the card no target", g.Name(id))
+			t.Fatalf("ActivateAbility(0, Academy Ruins, %s) returned no error, want the card no target", mustObject(t, g, id).Name)
 		}
 	}
 

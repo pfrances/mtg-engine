@@ -22,7 +22,7 @@ func TestPlatinumAngelKeepsItsControllerInTheGameAndItsOpponentsFromWinning(t *t
 
 	passRound(g)
 
-	if g.HasLost(1) || !g.HasLost(2) || g.IsOver() {
-		t.Errorf("HasLost(1), HasLost(2), IsOver() = %t, %t, %t, want false, true, false", g.HasLost(1), g.HasLost(2), g.IsOver())
+	if mustPlayer(t, g, 1).Lost || !mustPlayer(t, g, 2).Lost || g.IsOver() {
+		t.Errorf("Player(1).Lost, Player(2).Lost, IsOver() = %t, %t, %t, want false, true, false", mustPlayer(t, g, 1).Lost, mustPlayer(t, g, 2).Lost, g.IsOver())
 	}
 }

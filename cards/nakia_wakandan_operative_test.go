@@ -47,7 +47,7 @@ func mustInHandOrCommandZone(t *testing.T, g *engine.Game, name string) model.Ob
 	t.Helper()
 
 	for _, id := range g.CommandZone(0) {
-		if g.Name(id) == name {
+		if mustObject(t, g, id).Name == name {
 			return id
 		}
 	}

@@ -31,8 +31,8 @@ func TestSharedAnimosityPumpsEachAttackerByTheOtherAttackersSharingAType(t *test
 	mustResolveStack(t, g)
 
 	for i, want := range []int{4, 4, 4, 3, 2} {
-		if got := g.Power(creatures[i]); got != want {
-			t.Errorf("Power(%s #%d) = %d, want %d", g.Name(creatures[i]), i, got, want)
+		if got := mustObject(t, g, creatures[i]).Power; got != want {
+			t.Errorf("Object(%s #%d).Power = %d, want %d", mustObject(t, g, creatures[i]).Name, i, got, want)
 		}
 	}
 }
@@ -55,8 +55,8 @@ func TestSharedAnimosityLeavesAnOpponentsAttackersAlone(t *testing.T) {
 	mustResolveStack(t, g)
 
 	for _, id := range bears {
-		if got := g.Power(id); got != 2 {
-			t.Errorf("Power(Grizzly Bears) = %d, want 2: player 0 doesn't control it", got)
+		if got := mustObject(t, g, id).Power; got != 2 {
+			t.Errorf("Object(Grizzly Bears).Power = %d, want 2: player 0 doesn't control it", got)
 		}
 	}
 }

@@ -17,11 +17,11 @@ func TestCombatCelebrantExertedUntapsTheOtherCreaturesAndAddsACombatPhase(t *tes
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true}, engine.Attack{Attacker: bears, Defender: 1})
 	mustResolveStack(t, g)
 
-	if tapped, _ := g.IsTapped(bears); tapped {
-		t.Error("IsTapped(Grizzly Bears) = true, want the exert to have untapped it")
+	if mustPermanent(t, g, bears).Tapped {
+		t.Error("Object(Grizzly Bears).Tapped = true, want the exert to have untapped it")
 	}
-	if tapped, _ := g.IsTapped(celebrant); !tapped {
-		t.Error("IsTapped(Combat Celebrant) = false, want it to stay tapped, as only the others untap")
+	if !mustPermanent(t, g, celebrant).Tapped {
+		t.Error("Object(Combat Celebrant).Tapped = false, want it to stay tapped, as only the others untap")
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 	g.PassPriority()
@@ -32,8 +32,8 @@ func TestCombatCelebrantExertedUntapsTheOtherCreaturesAndAddsACombatPhase(t *tes
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
-	if got, want := g.Life(1), 12; got != want { // 4 + 2 in the first combat, 2 in the second
-		t.Errorf("Life(1) after both combats = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 12; got != want { // 4 + 2 in the first combat, 2 in the second
+		t.Errorf("Player(1).Life after both combats = %d, want %d", got, want)
 	}
 }
 
@@ -47,12 +47,12 @@ func TestCombatCelebrantExertedStaysTappedThroughOneUntapStep(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true})
 
 	mustPassTo(t, g, 5, model.StepUpkeep)
-	if tapped, _ := g.IsTapped(celebrant); !tapped {
-		t.Error("IsTapped(Combat Celebrant) = false after its controller's next untap step, want true")
+	if !mustPermanent(t, g, celebrant).Tapped {
+		t.Error("Object(Combat Celebrant).Tapped = false after its controller's next untap step, want true")
 	}
 	mustPassTo(t, g, 7, model.StepUpkeep)
-	if tapped, _ := g.IsTapped(celebrant); tapped {
-		t.Error("IsTapped(Combat Celebrant) = true after the untap step after that one, want false")
+	if mustPermanent(t, g, celebrant).Tapped {
+		t.Error("Object(Combat Celebrant).Tapped = true after the untap step after that one, want false")
 	}
 	mustPassTo(t, g, 7, model.StepDeclareAttackers)
 	if !g.CanExert(celebrant) {
@@ -77,8 +77,8 @@ func TestCombatCelebrantIsExertedOnceEachTurn(t *testing.T) {
 	mustDeclareAttackers(t, g, engine.Attack{Attacker: second, Defender: 1, Exert: true})
 	mustResolveStack(t, g)
 
-	if tapped, _ := g.IsTapped(first); tapped {
-		t.Fatal("IsTapped(the first Combat Celebrant) = true, want the second one's exert to have untapped it")
+	if mustPermanent(t, g, first).Tapped {
+		t.Fatal("Object(the first Combat Celebrant).Tapped = true, want the second one's exert to have untapped it")
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
@@ -108,8 +108,8 @@ func TestCombatCelebrantNotExerted(t *testing.T) {
 		t.Errorf("Stack() = %v, want nothing", names(g, got))
 	}
 	mustPassTo(t, g, 5, model.StepUpkeep)
-	if tapped, _ := g.IsTapped(celebrant); tapped {
-		t.Error("IsTapped(Combat Celebrant) = true after the next untap step, want false")
+	if mustPermanent(t, g, celebrant).Tapped {
+		t.Error("Object(Combat Celebrant).Tapped = true after the next untap step, want false")
 	}
 }
 
@@ -129,8 +129,8 @@ func TestCombatCelebrantExertedByAnotherPlayerUntapsInItsControllersUntapStep(t 
 
 	mustPassTo(t, g, 4, model.StepUpkeep)
 
-	if tapped, _ := g.IsTapped(celebrant); tapped {
-		t.Error("IsTapped(Combat Celebrant) = true after its controller's untap step, want false")
+	if mustPermanent(t, g, celebrant).Tapped {
+		t.Error("Object(Combat Celebrant).Tapped = true after its controller's untap step, want false")
 	}
 }
 

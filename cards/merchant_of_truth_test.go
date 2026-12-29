@@ -28,8 +28,8 @@ func TestMerchantOfTruthInvestigatesAndItsCluesHaveExalted(t *testing.T) {
 	mustResolveStack(t, g)
 
 	// Two Clues from the Merchant's deaths and two from Fateful Absence, whose controller investigates.
-	if clues, power := countNamed(g, 0, "Clue Token"), g.Power(merchant); clues != 4 || power != 6 {
-		t.Errorf("Clue Tokens = %d, Power(Merchant of Truth) = %d, want 4 and 6", clues, power)
+	if clues, power := countNamed(g, 0, "Clue Token"), mustObject(t, g, merchant).Power; clues != 4 || power != 6 {
+		t.Errorf("Clue Tokens = %d, Object(Merchant of Truth).Power = %d, want 4 and 6", clues, power)
 	}
 }
 
@@ -73,7 +73,7 @@ func TestMerchantOfTruthDoesntGiveAnOpponentsCluesExalted(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if clues, power := countNamed(g, 1, "Clue Token"), g.Power(giant); clues != 1 || power != 3 {
-		t.Errorf("player 1's Clue Tokens = %d, Power(Hill Giant) = %d, want 1 and 3", clues, power)
+	if clues, power := countNamed(g, 1, "Clue Token"), mustObject(t, g, giant).Power; clues != 1 || power != 3 {
+		t.Errorf("player 1's Clue Tokens = %d, Object(Hill Giant).Power = %d, want 1 and 3", clues, power)
 	}
 }

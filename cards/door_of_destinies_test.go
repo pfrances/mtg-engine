@@ -19,11 +19,11 @@ func TestDoorOfDestiniesPumpsTheCreaturesOfTheTypeChosenForEachChargeCounter(t *
 	mustCastAndResolve(t, g, "Grizzly Bears")
 	mustCastAndResolve(t, g, "Merfolk of the Pearl Trident")
 	bears, merfolk := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, mustPermanentNamed(t, g, 0, "Merfolk of the Pearl Trident").ID
-	if got := g.Counters(door, model.CounterKindCharge); got != 1 {
-		t.Errorf("Counters(Door of Destinies, charge) = %d, want 1: the Merfolk isn't of the chosen type", got)
+	if got := mustObject(t, g, door).Counters.Of(model.CounterKindCharge); got != 1 {
+		t.Errorf("Object(Door of Destinies).Counters.Of(charge) = %d, want 1: the Merfolk isn't of the chosen type", got)
 	}
-	if p, tough, m := g.Power(bears), g.Toughness(bears), g.Power(merfolk); p != 3 || tough != 3 || m != 1 {
-		t.Errorf("Power(), Toughness() of the Bears, Power() of the Merfolk = %d, %d, %d, want 3, 3, 1", p, tough, m)
+	if p, tough, m := mustObject(t, g, bears).Power, mustObject(t, g, bears).Toughness, mustObject(t, g, merfolk).Power; p != 3 || tough != 3 || m != 1 {
+		t.Errorf("Power, Toughness of the Bears, Power of the Merfolk = %d, %d, %d, want 3, 3, 1", p, tough, m)
 	}
 }
 
@@ -37,7 +37,7 @@ func TestDoorOfDestiniesThatChoseNothingPumpsNothing(t *testing.T) {
 
 	mustCastAndResolve(t, g, "Grizzly Bears")
 	door, bears := mustPermanentNamed(t, g, 0, "Door of Destinies").ID, mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
-	if p, n := g.Power(bears), g.Counters(door, model.CounterKindCharge); p != 2 || n != 2 {
-		t.Errorf("Power(Grizzly Bears), Counters(Door of Destinies, charge) = %d, %d, want 2, 2", p, n)
+	if p, n := mustObject(t, g, bears).Power, mustObject(t, g, door).Counters.Of(model.CounterKindCharge); p != 2 || n != 2 {
+		t.Errorf("Object(Grizzly Bears).Power, Object(Door of Destinies).Counters.Of(charge) = %d, %d, want 2, 2", p, n)
 	}
 }

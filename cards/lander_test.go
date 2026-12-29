@@ -26,7 +26,7 @@ func TestALanderTokenPutsOneBasicLandOntoTheBattlefield(t *testing.T) {
 	lander := g.Permanents(0)[len(g.Permanents(0))-1]
 
 	if err := g.ActivateAbility(0, lander, 0, engine.CastChoices{}); err != nil {
-		t.Fatalf("ActivateAbility(0, %s, 0) returned unexpected error: %v", g.Name(lander), err)
+		t.Fatalf("ActivateAbility(0, %s, 0) returned unexpected error: %v", mustObject(t, g, lander).Name, err)
 	}
 	g.PassPriority()
 	g.PassPriority()

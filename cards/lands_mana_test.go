@@ -61,7 +61,7 @@ func TestLandsAddTheirColorsOfMana(t *testing.T) {
 					continue
 				}
 				for _, c := range []model.Color{white, blue, black, red, green, colorless} {
-					if g.ManaInPool(0, c) == 1 {
+					if mustPlayer(t, g, 0).ManaPool[c] == 1 {
 						got = append(got, c)
 					}
 				}

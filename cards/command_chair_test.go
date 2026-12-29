@@ -39,8 +39,8 @@ func TestCommandChairAddsManaOfOneColor(t *testing.T) {
 			if err != nil {
 				t.Fatalf("TapForMana(0, Command Chair, {Ability: %d}) returned unexpected error: %v", tc.ability, err)
 			}
-			if got := g.ManaInPool(0, model.ColorBlack); got != tc.want {
-				t.Errorf("ManaInPool(0, Black) = %d, want %d", got, tc.want)
+			if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlack]; got != tc.want {
+				t.Errorf("Player(0).ManaPool[Black] = %d, want %d", got, tc.want)
 			}
 		})
 	}
@@ -61,7 +61,7 @@ func TestCommandChairEntersTapped(t *testing.T) {
 	mustCastFromHandAndResolve(t, g)
 
 	chair := g.Permanents(0)[len(g.Permanents(0))-1]
-	if tapped, ok := g.IsTapped(chair); !ok || !tapped {
-		t.Errorf("IsTapped(Command Chair) = %t, %t, want true", tapped, ok)
+	if !mustPermanent(t, g, chair).Tapped {
+		t.Error("Object(Command Chair).Tapped = false, want true")
 	}
 }

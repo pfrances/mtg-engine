@@ -25,7 +25,7 @@ func TestDoorToNothingnessMakesItsTargetLoseTheGame(t *testing.T) {
 	}
 	passRound(g)
 
-	if !g.HasLost(2) || g.HasLost(1) {
-		t.Errorf("HasLost(2), HasLost(1) = %t, %t, want true, false", g.HasLost(2), g.HasLost(1))
+	if !mustPlayer(t, g, 2).Lost || mustPlayer(t, g, 1).Lost {
+		t.Errorf("Player(2).Lost, Player(1).Lost = %t, %t, want true, false", mustPlayer(t, g, 2).Lost, mustPlayer(t, g, 1).Lost)
 	}
 }

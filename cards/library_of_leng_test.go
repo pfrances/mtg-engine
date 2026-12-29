@@ -57,7 +57,7 @@ func TestLibraryOfLengOffersNothingForADiscardThatIsNotItsControllersByAnEffect(
 		t.Fatalf("CastSpell(0, Thrill of Possibility) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	i := slices.IndexFunc(g.Hand(0), func(id model.ObjectID) bool { return g.Name(id) == "Mind Rot" })
+	i := slices.IndexFunc(g.Hand(0), func(id model.ObjectID) bool { return mustObject(t, g, id).Name == "Mind Rot" })
 	if err := g.CastSpell(0, g.Hand(0)[i], engine.CastChoices{Targets: [][]model.Target{{{Player: 1}}}}); err != nil {
 		t.Fatalf("CastSpell(0, Mind Rot) returned unexpected error: %v", err)
 	}

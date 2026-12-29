@@ -38,8 +38,8 @@ func TestTeferisProtectionKeepsItsControllersLifeTotalAsItIs(t *testing.T) {
 	mustResolveStack(t, g)
 
 	for _, p := range []model.PlayerID{0, 1} {
-		if got := g.Life(p); got != 20 {
-			t.Errorf("Life(%d) = %d, want 20", p, got)
+		if got := mustPlayer(t, g, p).Life; got != 20 {
+			t.Errorf("Player(%d).Life = %d, want 20", p, got)
 		}
 	}
 }

@@ -28,7 +28,7 @@ func TestAlhammarretsArchiveDoublesTheLifeGainedAndTheCardsDrawn(t *testing.T) {
 
 	mustCastAndResolve(t, g, "Faithful Mending")
 
-	if got, want := g.Life(0), 24; got != want {
+	if got, want := mustPlayer(t, g, 0).Life, 24; got != want {
 		t.Errorf("life after gaining 2 = %d, want %d", got, want)
 	}
 	if got, want := len(g.Library(0)), 2; got != want {
@@ -46,7 +46,7 @@ func TestAlhammarretsArchiveLeavesAnOpponentsGainsAndDrawsAlone(t *testing.T) {
 
 	mustCastAndResolve(t, g, "Faithful Mending")
 
-	if got, want := g.Life(0), 22; got != want {
+	if got, want := mustPlayer(t, g, 0).Life, 22; got != want {
 		t.Errorf("life after gaining 2 = %d, want %d", got, want)
 	}
 	if got, want := len(g.Library(0)), 4; got != want {
@@ -89,7 +89,7 @@ func TestAlhammarretsArchiveDoublesAGainOfOne(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got, want := g.Life(0), 22; got != want {
+	if got, want := mustPlayer(t, g, 0).Life, 22; got != want {
 		t.Errorf("life after gaining 1 = %d, want %d", got, want)
 	}
 }

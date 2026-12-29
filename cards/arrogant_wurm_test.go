@@ -25,11 +25,11 @@ func TestArrogantWurmDiscardedForHandSizeIsCastForItsMadnessCost(t *testing.T) {
 	mustPassTo(t, g, 3, model.StepUpkeep)
 
 	got := g.Permanents(0)
-	i := slices.IndexFunc(got, func(id model.ObjectID) bool { return g.Name(id) == "Arrogant Wurm" })
+	i := slices.IndexFunc(got, func(id model.ObjectID) bool { return mustObject(t, g, id).Name == "Arrogant Wurm" })
 	if i < 0 {
 		t.Fatalf("Permanents(0) = %q, want Arrogant Wurm among them", names(g, got))
 	}
-	if o, _ := g.Object(got[i]); g.Power(got[i]) != 4 || g.Toughness(got[i]) != 4 || !o.Keywords.Has(model.KeywordTrample) {
-		t.Errorf("Arrogant Wurm = %d/%d with trample %v, want a 4/4 with trample", g.Power(got[i]), g.Toughness(got[i]), o.Keywords.Has(model.KeywordTrample))
+	if o, _ := g.Object(got[i]); mustObject(t, g, got[i]).Power != 4 || mustObject(t, g, got[i]).Toughness != 4 || !o.Keywords.Has(model.KeywordTrample) {
+		t.Errorf("Arrogant Wurm = %d/%d with trample %v, want a 4/4 with trample", mustObject(t, g, got[i]).Power, mustObject(t, g, got[i]).Toughness, o.Keywords.Has(model.KeywordTrample))
 	}
 }

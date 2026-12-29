@@ -23,7 +23,7 @@ func TestAncientGreenwardenPlaysALandFromTheGraveyardAndLandfallTriggersTwice(t 
 
 	mana := 0
 	for _, c := range []model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
-		mana += g.ManaInPool(0, c)
+		mana += mustPlayer(t, g, 0).ManaPool[c]
 	}
 	if mana != 2 {
 		t.Errorf("mana in player 0's pool = %d, want 2, one for each time Lotus Cobra's ability triggered", mana)

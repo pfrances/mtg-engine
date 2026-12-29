@@ -33,8 +33,8 @@ func TestDoctorDoomHasATargetVillainConniveAtTheBeginningOfCombat(t *testing.T) 
 			if got := monger.Counters.Of(model.CounterKindPlusOnePlusOne); got != tc.counters+1 {
 				t.Errorf("+1/+1 counters on the target = %d, want %d", got, tc.counters+1)
 			}
-			if got := g.Life(1); got != tc.life {
-				t.Errorf("Life(1) = %d, want %d", got, tc.life)
+			if got := mustPlayer(t, g, 1).Life; got != tc.life {
+				t.Errorf("Player(1).Life = %d, want %d", got, tc.life)
 			}
 		})
 	}
