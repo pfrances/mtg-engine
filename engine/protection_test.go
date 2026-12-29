@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -421,9 +422,9 @@ func TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs(t *testing.T) 
 	t.Parallel()
 
 	var bears model.ObjectID
-	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		i := slices.IndexFunc(c.Options, func(o engine.Option) bool {
-			return o.Kind == engine.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
+	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
+			return o.Kind == choices.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
 		})
 		if i < 0 {
 			return nil
@@ -492,10 +493,10 @@ func TestRule702_16f_ProtectionRestrictsOnlyTheBlockingOfItsPermanent(t *testing
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mother := engine.PutOntoBattlefield(g, 1, motherOfRunes)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: knight, Defender: 1}, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: mother, Attacker: bears})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: mother, Attacker: bears})
 }
 
 // TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality checks 702.16f, 509.1b: Mother of Runes, white, can't block Black Knight, which has protection
@@ -508,14 +509,14 @@ func TestRule702_16f_AProtectedAttackerCantBeBlockedByACreatureWithTheQuality(t 
 	mother := engine.PutOntoBattlefield(g, 1, motherOfRunes)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: knight, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: knight, Defender: 1})
 	passAll(g)
 
-	err := g.DeclareBlockers(1, []engine.Block{{Blocker: mother, Attacker: knight}})
+	err := g.DeclareBlockers(1, []model.Block{{Blocker: mother, Attacker: knight}})
 	if !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Mother of Runes blocks Black Knight) error = %v, want %v", err, engine.ErrCantBlock)
 	}
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: knight})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: knight})
 }
 
 // TestRule702_16e_DamageFromASourceWithTheQualityIsPrevented checks 702.16e, 615.6, 510.2: Black Knight blocks Pillarfield Ox, white, which deals no damage to it,
@@ -527,9 +528,9 @@ func TestRule702_16e_DamageFromASourceWithTheQualityIsPrevented(t *testing.T) {
 	attacker := engine.PutOntoBattlefield(g, 0, ox)
 	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: knight, Attacker: attacker})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: knight, Attacker: attacker})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if o, _ := g.Object(knight); o.Zone != model.ZoneBattlefield || g.Damage(knight) != 0 {
@@ -549,9 +550,9 @@ func TestRule702_16e_DamageFromASourceWithoutTheQualityIsDealt(t *testing.T) {
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	knight := engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: knight, Attacker: giant})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: knight, Attacker: giant})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if controls(g, 1, knight) {
@@ -572,9 +573,9 @@ func TestRule702_16e_AGrantedProtectionPreventsDamage(t *testing.T) {
 		t.Fatalf("Attach(Holy Mantle, Grizzly Bears) = false, want true")
 	}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: giant})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: giant})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if got := g.Damage(bears); got != 0 || !controls(g, 1, bears) {
@@ -591,7 +592,7 @@ func TestRule702_16e_ProtectionPreventsOnlyTheDamageDealtToItsPermanent(t *testi
 	attacker := engine.PutOntoBattlefield(g, 0, ox)
 	engine.PutOntoBattlefield(g, 1, blackKnight)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1)
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)

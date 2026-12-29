@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/model"
 
@@ -82,7 +83,7 @@ func mustClone(t *testing.T, s state) *side {
 	return c
 }
 
-func (s *side) Choose(g *Game, c Choice) (chosen []int, now bool) {
+func (s *side) Choose(g *Game, c choices.Choice) (chosen []int, now bool) {
 	chosen, now = DefaultChooser{}.Choose(g, c)
 	s.choices = append(s.choices, fmt.Sprintf("%+v: %v", c, chosen))
 	return chosen, now

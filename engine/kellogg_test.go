@@ -156,7 +156,7 @@ func TestRule302_6_ACreatureKelloggGainsIsSummoningSick(t *testing.T) {
 	mustGainControlWithKellogg(t, g, kellogg, tokens, bears)
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}})
 	if err == nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears) = nil, want an error: it came under player 0's control this turn")
 	}
@@ -293,7 +293,7 @@ func TestRule506_4_ACreatureThatLeavesKelloggsControlLeavesCombat(t *testing.T) 
 	engine.PutInHand(g, 0, "Heartless Act")
 	mustGainControlWithKellogg(t, g, kellogg, tokens, culler)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: culler, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: culler, Defender: 1})
 
 	destroyWithHeartlessAct(t, g, kellogg)
 	passAll(g)
@@ -336,7 +336,7 @@ func TestRule603_2_KelloggCreatesATreasureWhenItAttacks(t *testing.T) {
 
 	g, kellogg, _, _ := newKelloggGame(t, 0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: kellogg, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: kellogg, Defender: 1})
 	passAll(g) // the trigger resolves
 
 	got := permanentNames(g, 0)

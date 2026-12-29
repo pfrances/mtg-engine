@@ -21,7 +21,7 @@ func TestGloryToTheEmpireCreatesAWarriorForEachOpponentAndGivesCreaturesMelee(t 
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
 	passRound(g)
 	// the tokens have haste, as the Colonist has been around
-	attacks := []engine.Attack{{Attacker: tokens[0], Defender: 1}, {Attacker: colonist, Defender: 2}}
+	attacks := []model.Attack{{Attacker: tokens[0], Defender: 1}, {Attacker: colonist, Defender: 2}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}

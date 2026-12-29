@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // TestGravecrawlerCantBlock checks "This creature can't block.".
@@ -13,7 +14,7 @@ func TestGravecrawlerCantBlock(t *testing.T) {
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Hill Giant"}, []string{"Gravecrawler", "Grizzly Bears"}) // the Bears can, so the player is asked
 
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}}); !errors.Is(err, engine.ErrCantBlock) {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: blockers[0], Attacker: attackers[0]}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(Gravecrawler) = %v, want %v", err, engine.ErrCantBlock)
 	}
 }

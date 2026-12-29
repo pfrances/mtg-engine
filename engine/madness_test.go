@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -105,7 +106,7 @@ func TestRule702_35a_ACardDiscardedForHandSizeIsCastForItsMadnessCost(t *testing
 		Players:     []engine.PlayerStart{{Life: 20, Hand: hand}, {Life: 20, Library: []string{"Island"}}},
 		Battlefield: []engine.Permanent{{Card: "Forest"}, {Card: "Forest"}, {Card: "Forest"}},
 	}
-	g := mustStartAt(t, engine.Config{Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustStartAt(t, engine.Config{Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionDiscard {
 			return pickNamed("Arrogant Wurm")(g, c)
 		}
@@ -165,14 +166,14 @@ func madnessStart(hand ...string) engine.Start {
 
 // madnessChooser casts the cards it is offered to if cast, and aims them at player 1; it has the replacement effect whose text has first in it apply first.
 func madnessChooser(cast bool, first string) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		switch a := c.Purpose.Action; {
 		case a == model.ActionCast && !cast:
 			return []int{}
 		case a == model.ActionTarget:
-			return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == 1 })}
+			return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == 1 })}
 		case a == model.ActionApplyReplacement:
-			return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return strings.Contains(o.Text, first) })}
+			return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return strings.Contains(o.Text, first) })}
 		}
 		return nil
 	}}

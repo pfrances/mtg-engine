@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -1043,8 +1044,8 @@ func TestRule614_1a_ASpellCastThroughKessIsExiledHoweverItLeavesTheStack(t *test
 func TestRule616_1_TheReplacementThatComesWithKessIsOfferedAsKess(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
-	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c)
 		}

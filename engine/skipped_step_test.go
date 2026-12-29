@@ -30,7 +30,7 @@ func TestRule614_10_ATurnWhoseUntapStepIsSkippedStillBegins(t *testing.T) {
 	passAll(g) // upkeep
 	passAll(g) // draw
 	mustReachDeclareAttackers(t, g)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 }
@@ -48,7 +48,7 @@ func TestRule500_11_ACombatStepWithAttackersCanBeSkipped(t *testing.T) {
 		},
 		Battlefield: []engine.Permanent{{Card: "Combat Damage Skipper"}, {Card: "Grizzly Bears"}},
 	})
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 

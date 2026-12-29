@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -232,11 +233,11 @@ func departureWatcher(name string) *model.OracleCard {
 
 // keepingOtherThan returns a chooser that keeps, under the legend rule, a permanent other than the one of the ID.
 func keepingOtherThan(gone *model.ObjectID) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionKeepLegendary {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object != *gone })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Object != *gone })}
 	}}
 }
 

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -23,7 +24,7 @@ const (
 
 // copyChooser has the player enter as a copy of the permanent *of; none, if *of is 0.
 func copyChooser(of *model.ObjectID) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
 		}
@@ -100,7 +101,7 @@ func TestRule614_1c_YouMayHaveItEnterAsACopy(t *testing.T) {
 		t.Parallel()
 
 		var options []model.ObjectID
-		g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+		g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 			if c.Purpose.Action == model.ActionCopy {
 				for _, o := range c.Options {
 					options = append(options, o.Object)
@@ -189,8 +190,8 @@ func TestRule707_2_ACopyEntersWithWhatTheCopiedTextSaysWhateverItHasLost(t *test
 func TestRule616_1b_TheCopyIsChosenAmongTheCreaturesOfThePlayerItEntersUnder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
-	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
 		}
@@ -263,7 +264,7 @@ func TestRule707_2_BestowIsNotACopiableValue(t *testing.T) {
 
 	var of model.ObjectID
 	var options []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
 		}
@@ -459,7 +460,7 @@ func TestRule614_12_UnderHumilityItDoesntEnterAsACopy(t *testing.T) {
 	t.Parallel()
 
 	var offered bool
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			offered = true
 		}
@@ -538,7 +539,7 @@ func TestRule614_12a_ItCantCopyWhatEntersWithIt(t *testing.T) {
 	t.Parallel()
 
 	var options []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			for _, o := range c.Options {
 				options = append(options, o.Object)
@@ -569,7 +570,7 @@ func TestRule614_12a_ItCantCopyWhatEntersWithItAfterAnotherPermanentLeft(t *test
 	t.Parallel()
 
 	var options []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			for _, o := range c.Options {
 				options = append(options, o.Object)

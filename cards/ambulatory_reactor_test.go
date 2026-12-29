@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -138,7 +139,7 @@ type manaOffered struct {
 	offered *[]model.ObjectID
 }
 
-func (m manaOffered) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (m manaOffered) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionActivateMana && *m.offered == nil {
 		for _, option := range c.Options {
 			*m.offered = append(*m.offered, option.Object)

@@ -24,36 +24,38 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 ## Packages
 
-`engine` is the public API, with `engine/spellcast` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
+`engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias; the aliases `engine` already has stay (#265).
+`engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias; `engine.Cost` and `engine.Amount` are the aliases it has left (#265).
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` re-exports the errors, and makes no new alias for a type its public API shows. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `targeting.Sight`), which its one port in `engine` implements.
+`engine/choices` is public and holds types alone, those of a choice a player makes while the game does something (608.2d) and of what can be chosen as a spell or ability is put on the stack (601.2b-d); `engine` and the packages under it name them directly. It imports only `model`. What reads or builds one of them without the game stays in `engine/internal/choosing`.
 
-- `activating` (113.6, 116.2a, 116.2b, 116.2f, 305, 602, 606.3, 608.2g, 701.40b, 702.62a): activates non-mana abilities, plays lands, as a resolving spell or ability has a player do too (305.3), turns a manifested permanent face up, and suspends cards; imports `internal/cardtext`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
-- `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `replacement`.
-- `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
-- `combat` (506-511): imports `choosing`, `rules`; `engine` aliases `Attack`, `Block`, `DamageStep` and re-exports its errors.
+`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` re-exports the errors, and makes no new alias for a type its public API shows. A type the API shows that one mechanic also names, such as a deck, `engine` defines: the mechanic declares a twin whose doc points to it, and `engine` converts between the two where it passes it in, as `NewGame` does, or out. A mechanic declares what it asks as unexported interfaces with exported methods (exported when a method of its port returns one, as `targeting.Sight`), which its one port in `engine` implements.
+
+- `activating` (113.6, 116.2a, 116.2b, 116.2f, 305, 602, 606.3, 608.2g, 701.40b, 702.62a): activates non-mana abilities, plays lands, as a resolving spell or ability has a player do too (305.3), turns a manifested permanent face up, and suspends cards; imports `internal/cardtext`, `choices`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
+- `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `replacement`.
+- `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
+- `combat` (506-511): imports `choices`, `choosing`, `rules`; `engine` re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
-- `counters` (122, 701.34): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
+- `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `replacement`, `rules`.
 - `damage` (120, 615): imports `layers`, `replacement`, `rules`.
-- `discarding` (514.1, 701.9): imports `choosing`, `layers`, `objects`.
+- `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`.
 - `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.
 - `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `layers`, `objects`.
-- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choosing`, `layers`, `objects`, `replacement`.
+- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `layers`, `objects`, `replacement`.
 - `monarch` (726): imports `internal/cardtext`.
-- `opening` (103): imports `internal/cardtext`, `choosing`, `layers`, `objects`; `engine` aliases `Deck` and re-exports `ErrUnknownCard`.
-- `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choosing`, `layers`, `payment`, `rules`; `engine` aliases `ManaChoice` and re-exports its errors.
-- `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`.
+- `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`; `engine` re-exports `ErrUnknownCard`.
+- `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `payment`, `rules`; `engine` re-exports its errors.
+- `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `rules`.
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `resolving` (405.5, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
-- `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choosing`, `layers`, `objects`.
-- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choosing`, `layers`, `objects`; `engine` re-exports its errors.
-- `triggering` (603): imports `internal/cardtext`, `choosing`, `layers`, `objects`, `rules`; `engine` aliases `TriggeredAbility`.
+- `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
+- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.
+- `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.
 
@@ -61,13 +63,13 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/rules` is no mechanic: it holds what a rule of the game in force is (613.11), which several mechanics apply, so each names it: who holds it, the objects it is about and what it says. It collects the continuous effects in force that affect the rules from the game's permanents, emblems and effects, and tells the rules of one kind among them, as it tells how a player may spend mana by those about it (609.4b). It imports only `model`, `internal/cardtext` and `layers`, whose timestamp order a rule has. The errors that several mechanics return, which can't import each other, are there too: `ErrNoSuchPermanent`, `ErrNoPriority`, `ErrCantActivate` and `ErrIllegalX`.
 
-`engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters, damage, life gain, draws and a turn's steps each ask. It holds the replacement effects in force, what collects them from the game's permanents, emblems and effects, the battlefield and graveyards before an event (614.4, 614.12a), the copiable values a permanent entering as a copy acquires (614.1c, 707.5) and the one process that applies them in the order of 616.1, which has a player choose which damage their shield prevents as it applies (615.7). It imports only `model`, `internal/cardtext`, `layers` and `choosing`.
+`engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters, damage, life gain, draws and a turn's steps each ask. It holds the replacement effects in force, what collects them from the game's permanents, emblems and effects, the battlefield and graveyards before an event (614.4, 614.12a), the copiable values a permanent entering as a copy acquires (614.1c, 707.5) and the one process that applies them in the order of 616.1, which has a player choose which damage their shield prevents as it applies (615.7). It imports only `model`, `internal/cardtext`, `layers`, `choices` and `choosing`.
 
 `engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
-`engine/internal/choosing` is no mechanic: it holds what a choice is (`Choice`, `Option`, `OptionKind`), what reads or builds one without the game, and what can be chosen as a spell or ability is put on the stack (601.2b-d: `Options`, `ModeOption`, `TargetOptions`). It too imports only `model`, and `engine` aliases its types in its public API.
+`engine/internal/choosing` is no mechanic: it holds what reads or builds a choice of `engine/choices` without the game, such as which answers the choice itself allows. It imports only `model` and `choices`.
 
-`engine/internal/payment` is no mechanic: it holds a cost as its controller pays it (601.2h, 602.2b), which casting and activation build, and the paying of costs checks and pays, and the stage a refusal to pay it is at, which casting and activation report alike (107.3, 601.2g-h). It imports only `model`, `internal/cardtext`, `choosing`, whose options name the counters to remove, `rules`, whose error a value of X is refused with, and `spellcast`.
+`engine/internal/payment` is no mechanic: it holds a cost as its controller pays it (601.2h, 602.2b), which casting and activation build, and the paying of costs checks and pays, and the stage a refusal to pay it is at, which casting and activation report alike (107.3, 601.2g-h). It imports only `model`, `internal/cardtext`, `choices`, whose options name the counters to remove, `rules`, whose error a value of X is refused with, and `spellcast`.
 
 `engine/internal/pricing` is no mechanic: it holds what casting and activation work out of a cost alike, the cost changes in force and how they apply to it (601.2f, 613.11), and the values of X that may be announced and paid (107.3, 601.2b, 601.3a). It imports only `model` and `internal/cardtext`.
 
@@ -88,7 +90,7 @@ The package:
 
 3. One package holds the mechanic's code and roles, with a `// Package <pkg>` comment citing its rules, as combat's does.
 4. Its name resists shadowing by a local (`docs/go-style-guide/naming.md`, Package names); the PR body gives the reason for a name that differs from the mechanic's.
-5. It imports `model`, `internal/cardtext` and the shared packages (`layers`, `rules`, `choosing`, `replacement`, `objects`, `payment`, `pricing`) and `engine/spellcast` as it needs. The same commit adds its depguard rule to `.golangci.yml` and its line to Packages above.
+5. It imports `model`, `internal/cardtext` and the shared packages (`layers`, `rules`, `choosing`, `replacement`, `objects`, `payment`, `pricing`), `engine/spellcast` and `engine/choices` as it needs. The same commit adds its depguard rule to `.golangci.yml` and its line to Packages above.
 6. A type named in a role, the public API or another mechanic stays in the one package that alone names it, or moves below the mechanics: into a shared package, keeping its fields unexported, built by its one constructor and read through getters (`payment.Payment`, built by `payment.Of`, with `LifeSymbols()`), or into `model` when it is a word of the rules and keeps no state (`model.Format`), where the methods `engine` calls are exported and so join its public API; a type the public API shows goes in a public package of types (`spellcast.Error`), with no new alias in `engine`. A helper function or constant another package also uses moves below, or stays in one package and the other reaches it through its port. A mechanic's sentinel error is declared once and re-exported by `engine` (`var ErrX = pkg.ErrX`), as combat's are; one of a public package of types is named there.
 7. A mechanic with state is an exported type held in a `Game` field, with `CopyInto` if its state holds memory, writing its fingerprint through an interface it declares. A mechanic without state is the package's exported functions; its `Game` field and the field's comment go.
 8. Each exported identifier has a production caller in `engine`, and each decision the rules name, such as whether a player pays mana as a spell resolves (`MayPayMana`), is one exported function of its mechanic, named without its package's name (`docs/go-style-guide/naming.md`, Don't restate the package name): `opening.DrawHands`.

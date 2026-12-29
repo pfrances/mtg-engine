@@ -33,7 +33,7 @@ func TestRule611_2a_ActOfTreasonGainsControlUntilEndOfTurnUntapsAndGivesHaste(t 
 		t.Fatalf("Permanents(0) = %q, tapped = %v, want an untapped Grizzly Bears under player 0", permanentNames(g, 0), isTapped(g, bears))
 	}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	if !controls(g, 1, bears) {

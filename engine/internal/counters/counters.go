@@ -3,6 +3,7 @@
 package counters
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
@@ -100,7 +101,7 @@ type ruling interface {
 
 // countersChoosing is how a player chooses what to proliferate (701.34a).
 type countersChoosing interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // changing is what changing the counters on an object asks.
@@ -222,12 +223,12 @@ func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymb
 // chosenLore returns the number of lore counters the controller of the Saga with read ahead that would enter chooses, between one and its final chapter number,
 // before it enters (702.155b, 614.12a).
 func chosenLore(g countersChoosing, as *layers.Row) int {
-	c := choosing.Choice{
+	c := choices.Choice{
 		Player: as.State.Controller, Object: as.ID, Purpose: model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore},
 		Least: 1, Most: 1,
 	}
 	for n := range cardtext.FinalChapter(as.Characteristics.Abilities) {
-		c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindNumber, Number: n + 1})
+		c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindNumber, Number: n + 1})
 	}
 	chosen, _ := choosing.First(g.Choose(c))
 	return chosen.Number
@@ -415,13 +416,13 @@ func Remove(g removing, id model.ObjectID, kind model.CounterKind, n int) {
 	}
 }
 
-// Options returns one option of [choosing.OptionKindCounter] for each counter on the objects, for a player to choose those to remove, as a cost (118.3) or as a spell or ability resolves.
-func Options(g reading, ids ...model.ObjectID) []choosing.Option {
-	var options []choosing.Option
+// Options returns one option of [choices.OptionKindCounter] for each counter on the objects, for a player to choose those to remove, as a cost (118.3) or as a spell or ability resolves.
+func Options(g reading, ids ...model.ObjectID) []choices.Option {
+	var options []choices.Option
 	for _, id := range ids {
 		for kind, n := range g.CountersOn(id).All() {
 			for range n {
-				options = append(options, choosing.Option{Kind: choosing.OptionKindCounter, Object: id, Counter: kind})
+				options = append(options, choices.Option{Kind: choices.OptionKindCounter, Object: id, Counter: kind})
 			}
 		}
 	}
@@ -429,7 +430,7 @@ func Options(g reading, ids ...model.ObjectID) []choosing.Option {
 }
 
 // RemoveChosen removes the counters of the options ([Options]), one each, all at once (122.1, 603.10a).
-func RemoveChosen(g removing, chosen []choosing.Option) {
+func RemoveChosen(g removing, chosen []choices.Option) {
 	g.BeginSimultaneous()
 	for _, o := range chosen {
 		Remove(g, o.Object, o.Counter, 1)
@@ -453,22 +454,22 @@ func Proliferate(g interface {
 // proliferateOnce has player p choose any number of permanents and players that have a counter, then gives each one more counter of each kind it has (701.34a),
 // which the player puts (122.6a): through the replacement effects of counters put on each.
 func proliferateOnce(g proliferating, p model.PlayerID, resolving model.ObjectID) {
-	c := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
+	c := choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionProliferate}}
 	for _, id := range g.Battlefield() {
 		if !g.CountersOn(id).IsZero() {
-			c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindObject, Object: id})
+			c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindObject, Object: id})
 		}
 	}
 	for q := range g.Count() {
 		if g.InGame(q) && !g.Counters(q).IsZero() {
-			c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindPlayer, Player: q})
+			c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindPlayer, Player: q})
 		}
 	}
 	c.Most = len(c.Options)
 	chosen := g.Choose(c)
 	proposed := make([]model.ProposedCounters, len(chosen))
 	for i, o := range chosen {
-		if o.Kind == choosing.OptionKindPlayer {
+		if o.Kind == choices.OptionKindPlayer {
 			proposed[i] = model.ProposedCounters{Putter: p, Player: o.Player, Counters: g.Counters(o.Player).OneOfEach()}
 		} else {
 			proposed[i] = model.ProposedCounters{Putter: p, Object: o.Object, Counters: g.CountersOn(o.Object).OneOfEach()}

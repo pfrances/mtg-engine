@@ -23,7 +23,7 @@ func TestRule506_4_AnAttackerThatStopsBeingACreatureIsRemovedFromCombat(t *testi
 	g := mustNewGameInMainPhase(t)
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	becomeTreasure(g, bears)
 	passAll(g)
 
@@ -47,7 +47,7 @@ func TestRule506_4c_AnAttackedPlaneswalkerThatChangedControllersIsNotAttackedWhe
 	g := newPlayerGame(t, 1, nil, gristCard())
 	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putTransformedWalker(g, 0, grist, 3)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	g.PassPriority() // player 1, who attacked, passes priority to player 2
 	gainControlWithCharm(t, g, 2, walker)
 	resolveStack(t, g)
@@ -80,9 +80,9 @@ func TestRule506_4_ABlockerThatStoppedBeingACreatureStaysOutOfCombatWhenItIsOneA
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: bears})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: bears})
 	engine.Create(g, rats, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{rats}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
 	becomeAgain(g, rats, model.TypeLine{Types: model.NewTypeSet(model.CardTypeCreature)})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
@@ -98,7 +98,7 @@ func TestRule506_4_AnAttackedPlaneswalkerThatStoppedBeingOneIsNotAttackedWhenItI
 	t.Parallel()
 
 	g, bears, walker := attackJace(t, 5)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})
 	becomeAgain(g, walker, model.TypeLine{Types: model.NewTypeSet(model.CardTypePlaneswalker)})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
@@ -115,13 +115,13 @@ func attackJaceAndBlockWithIt(t *testing.T) (g *engine.Game, blocked, walker mod
 
 	g, attacker, walker := attackJace(t, 5)
 	blocked = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker}, engine.Attack{Attacker: blocked, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker}, model.Attack{Attacker: blocked, Defender: 0, Planeswalker: walker})
 	engine.Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{
 		model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)},
 		model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})},
 	}})
 	passAll(g)
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: blocked})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: blocked})
 	return g, blocked, walker
 }
 

@@ -16,7 +16,7 @@ func TestGeordiLaForgeCantBeBlockedWithASpacecraft(t *testing.T) {
 	for spacecraft, want := range map[string]error{"U.S.S. Prometheus, Prototype": engine.ErrCantBlock, "Sol Ring": nil} {
 		g, attacking, defending := mustGeordiAttack(t, spacecraft)
 
-		err := g.DeclareBlockers(1, []engine.Block{{Blocker: defending, Attacker: attacking}})
+		err := g.DeclareBlockers(1, []model.Block{{Blocker: defending, Attacker: attacking}})
 
 		if !errors.Is(err, want) {
 			t.Errorf("with %s, DeclareBlockers(1, Grizzly Bears) returned error %v, want %v", spacecraft, err, want)
@@ -50,7 +50,7 @@ func mustGeordiAttack(t *testing.T, other string) (g *engine.Game, geordi, block
 	geordi, blocker = mustPermanentNamed(t, g, 0, "Geordi La Forge, Innovator").ID, mustPermanentNamed(t, g, 1, "Grizzly Bears").ID
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	attacks := []engine.Attack{{Attacker: geordi, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
+	attacks := []model.Attack{{Attacker: geordi, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, Geordi La Forge) returned unexpected error: %v", err)
 	}

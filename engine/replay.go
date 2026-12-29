@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync/atomic"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
@@ -38,7 +39,7 @@ type act func(*Game) error
 
 // answer is how a choice was made: the options chosen, by index, which are legal.
 type answer struct {
-	choice Choice
+	choice choices.Choice
 	chosen []int
 }
 
@@ -149,7 +150,7 @@ func refused(err error) bool { return err != nil && !errors.Is(err, ErrNotRevers
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
 // If the chooser doesn't choose now, the game waits, if it can.
-func (g *Game) ask(c Choice) []int {
+func (g *Game) ask(c choices.Choice) []int {
 	j := &g.driver.journal
 	if j.next < len(j.answers) {
 		a := &j.answers[j.next]
@@ -186,9 +187,9 @@ func (g *Game) ask(c Choice) []int {
 
 // Waiting returns the choice the game waits for: one its [Chooser] didn't make at once, or, in a clone made while a choice was being made, that choice.
 // Until [Game.Answer] answers it, no player has priority and the game doesn't go on. ok is false if the game waits for none.
-func (g *Game) Waiting() (c Choice, ok bool) {
+func (g *Game) Waiting() (c choices.Choice, ok bool) {
 	if g.waiting == nil {
-		return Choice{}, false
+		return choices.Choice{}, false
 	}
 	c = *g.waiting
 	c.Options = slices.Clone(c.Options)
@@ -223,7 +224,7 @@ func (g *Game) Answer(chosen []int) error {
 
 // legalAnswer reports whether the options of the indexes can be chosen: [choosing.Legal], and the rule of what is chosen for, if it has one:
 // the division of combat damage (702.19b), the division among targets (601.2d), and the damage a shield prevents, no more of one than its amount (615.7).
-func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
+func (g *Game) legalAnswer(c *choices.Choice, chosen []int) bool {
 	if !choosing.Legal(c, chosen) {
 		return false
 	}
@@ -237,7 +238,7 @@ func (g *Game) legalAnswer(c *Choice, chosen []int) bool {
 }
 
 // legalPrevention reports whether the options of the indexes, the damage a shield prevents, prevent no more of a damage than its amount (615.7).
-func legalPrevention(c *Choice, chosen []int) bool {
+func legalPrevention(c *choices.Choice, chosen []int) bool {
 	for i, o := range c.Options {
 		if choosing.TimesChosen(chosen, i) > o.Number {
 			return false

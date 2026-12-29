@@ -117,7 +117,7 @@ func TestCloneSharesNoZoneWithTheOriginal(t *testing.T) {
 	striker := g.Permanents(0)[1]
 	engine.PutCounters(g, striker, model.CounterKindPlusOnePlusOne, 1)
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: striker, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: striker, Defender: 1})
 	mustDealCombatDamage(t, g) // the first combat damage step
 	striking := g.Clone()
 	want = striking.Fingerprint()

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -81,7 +82,7 @@ func TestRule701_21a_PlayerChoosesWhatTheySacrifice(t *testing.T) {
 			t.Parallel()
 
 			var purpose model.Action
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 				purpose = c.Purpose.Action
 				return test.chosen
 			}})
@@ -109,7 +110,7 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 
 	var players []model.PlayerID
 	var permanents []int
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		players = append(players, c.Player)
 		count := 0
 		for q := range model.PlayerID(g.PlayerCount()) {
@@ -173,13 +174,13 @@ func TestRule701_21a_ASacrificedPermanentGoesWhereItReallyGoes(t *testing.T) {
 	}
 }
 
-// TestASacrificeIsAskedAboutTheAbilityThatResolves checks that the choice of what to sacrifice names the ability that resolves ([engine.Choice.Object]),
+// TestASacrificeIsAskedAboutTheAbilityThatResolves checks that the choice of what to sacrifice names the ability that resolves ([choices.Choice.Object]),
 // not the permanent whose ability it is (#277).
 func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 	t.Parallel()
 
 	var asked []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionSacrifice {
 			asked = append(asked, c.Object)
 		}

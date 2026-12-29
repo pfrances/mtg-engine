@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -46,7 +47,7 @@ func TestRule119_4_ManaAbilitiesPayNoMoreLifeThanTheirControllerHas(t *testing.T
 
 			var offered []model.Color // the colors the lands are first offered for
 			asked := false
-			cfg := engine.Config{Catalog: mustCatalog(t, conduit, toll), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, conduit, toll), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionActivateMana {
 					return nil
 				}
@@ -66,7 +67,7 @@ func TestRule119_4_ManaAbilitiesPayNoMoreLifeThanTheirControllerHas(t *testing.T
 			g := mustStartAt(t, cfg, s)
 			mustReachDeclareAttackers(t, g)
 
-			err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+			err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, tc.wantErr)
@@ -122,7 +123,7 @@ func TestRule601_2h_ACostIsPaidTheWayThatAsksNoMoreThanItCan(t *testing.T) {
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, own...)}, s)
 			mustReachDeclareAttackers(t, g)
 
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); err != nil {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) returned unexpected error: %v", err)
 			}
 		})
@@ -136,7 +137,7 @@ func TestRule119_4b_APlayerBelowZeroLifeStillActivatesManaAbilitiesThatAskNoLife
 
 	conduit := testSource("Test Conduit", model.ManaAbility{Cost: model.Cost{Tap: true, Life: 1}, Kind: model.ManaAbilityKindAnyColor})
 	var offered []string
-	cfg := engine.Config{Catalog: mustCatalog(t, conduit), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, conduit), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -167,7 +168,7 @@ func TestRule601_2h_ASourceIsNotOfferedForAOneThePoolAlreadyPays(t *testing.T) {
 	})
 	well := testSource("Test Well", model.AddsMana(model.Mana{model.ColorRed: 1}))
 	var offered []string
-	cfg := engine.Config{Catalog: mustCatalog(t, filter, well), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, filter, well), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -204,7 +205,7 @@ func TestRule601_2h_AnotherSourcesFreeWayPaysTheOneASourceAsks(t *testing.T) {
 		engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Test Toll"), engine.Permanent{Card: "Test Sunfilter"}, engine.Permanent{Card: "Test Firefilter"}))
 	mustReachDeclareAttackers(t, g)
 
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) returned unexpected error: %v", err)
 	}
 }
@@ -221,7 +222,7 @@ func TestRule119_4_AnAttackTaxTheLifeCantPayIsRefusedForTheLife(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, conduit, testReliquary(), testToll(model.Generic(2)))}, s)
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 	if !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, engine.ErrNotEnoughLife)
@@ -260,7 +261,7 @@ func TestRule119_4_TheLifeACostAsksIsLeftToPayItsMana(t *testing.T) {
 				Name: "Test Fever", ManaCost: model.Generic(9), Oracle: "Draw nothing.\nMadness—{W}{U}, Pay 2 life.",
 				Abilities: append([]model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}, model.Madness(model.Cost{Mana: tc.mana, Life: 2}, 2)...),
 			})
-			cfg := engine.Config{Catalog: mustCatalog(t, conduit, fever, order, testStone()), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, conduit, fever, order, testStone()), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionPayHybrid {
 					announced = true
 					return []int{0}
@@ -331,11 +332,11 @@ func TestRule601_2h_AManaAbilityIsOfferedOnlyWithItsOwnCostPayable(t *testing.T)
 			t.Parallel()
 
 			offered := false
-			cfg := engine.Config{Catalog: mustCatalog(t, filter, tc.floated), Chooser: picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, filter, tc.floated), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionActivateMana {
 					return nil
 				}
-				offered = offered || slices.ContainsFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == "Test Filter" })
+				offered = offered || slices.ContainsFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == "Test Filter" })
 				return []int{0}
 			}}}
 			battlefield := []engine.Permanent{{Card: tc.floated.Front().Name}, {Card: "Test Filter"}}
@@ -363,7 +364,7 @@ func TestRule601_2h_ACostTheFloatingManaPaysAsksForNoMore(t *testing.T) {
 
 	stone := testStone()
 	filter := testSource("Test Filter", model.ManaAbility{Cost: model.Cost{Tap: true, Mana: model.Generic(3)}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 1}})
-	cfg := engine.Config{Catalog: mustCatalog(t, stone, filter), Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, stone, filter), Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana {
 			t.Errorf("player 0 is asked to activate a mana ability of %v, want their pool to pay", c.Options)
 		}

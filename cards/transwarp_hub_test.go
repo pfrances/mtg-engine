@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -38,7 +39,7 @@ type takingAllIntoHand struct {
 	asked *[][2]int
 }
 
-func (p takingAllIntoHand) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (p takingAllIntoHand) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutIntoHand {
 		return p.DefaultChooser.Choose(g, c)
 	}
@@ -68,12 +69,12 @@ func TestTranswarpHubMakesACreatureUnblockableOnceStationed(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	passRound(g)
 
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: giant, Attacker: bears}}); err == nil {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: giant, Attacker: bears}}); err == nil {
 		t.Error("DeclareBlockers(1) of the targeted creature succeeded, want an error")
 	}
 }

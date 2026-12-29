@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -59,7 +60,7 @@ func TestChiefMilesOBrienIgnoresTheFirstCardDrawn(t *testing.T) {
 // seeingTargets records the targets offered, takes the first, and chooses as [engine.DefaultChooser] does otherwise.
 type seeingTargets struct{ offered *[]string }
 
-func (s seeingTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (s seeingTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		for _, o := range c.Options {
 			*s.offered = append(*s.offered, nameOf(g, o.Object))

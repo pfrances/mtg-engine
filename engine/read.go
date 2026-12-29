@@ -4,7 +4,6 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/targeting"
-	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/model"
 )
 
@@ -109,7 +108,25 @@ func (g *Game) causes(id model.ObjectID) []model.Event {
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.
-func (g *Game) Triggered() []TriggeredAbility { return g.triggers.Waiting() }
+func (g *Game) Triggered() []TriggeredAbility {
+	waiting := g.triggers.Waiting()
+	triggered := make([]TriggeredAbility, len(waiting))
+	for i, t := range waiting {
+		triggered[i] = TriggeredAbility{Source: t.Source, Ability: t.Ability, ID: t.ID, Condition: t.Condition, Causes: t.Causes()}
+	}
+	return triggered
+}
 
-// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3). [triggering.Triggered] documents its fields.
-type TriggeredAbility = triggering.Triggered
+// TriggeredAbility is a triggered ability that has triggered and waits to be put on the stack (603.3).
+// It is controlled by the player who controlled its source as it triggered (603.3a), or,
+// for an ability with no source, by the player who was the monarch then (726.2).
+type TriggeredAbility struct {
+	Source  model.ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a); 0 for an ability with no source (726.2)
+	Ability int            // the index of the ability among the source's abilities as it triggered, static ones included; -1 for one that is none of them: a reflexive (603.12) or delayed (603.7) one, or one with no source (726.2)
+	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
+	ID int
+	// Condition is a short description of the trigger condition of an ability of a card of the [Catalog], for what chooses; empty if it has none.
+	Condition string
+	// Causes are the events that caused it to trigger (603.2d), which tell from each other the times an ability triggers at once; none for a state trigger (603.8) or an ability the engine itself puts on the stack.
+	Causes []model.Event
+}

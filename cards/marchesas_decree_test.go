@@ -18,7 +18,7 @@ func TestMarchesasDecreeCostsTheAttackersControllerALife(t *testing.T) {
 	wantMonarch(t, g, 0)
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -39,7 +39,7 @@ func TestMarchesasDecreeCostsALifeForAnAttackOnYourPlaneswalker(t *testing.T) {
 	g := mustGameAt(t, s)
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0, Planeswalker: mustPermanentNamed(t, g, 0, "Liliana, the Last Hope").ID}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0, Planeswalker: mustPermanentNamed(t, g, 0, "Liliana, the Last Hope").ID}}); err != nil {
 		t.Fatalf("DeclareAttackers(1) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
@@ -57,7 +57,7 @@ func TestMarchesasDecreeCostsNothingForAnAttackOnAnotherPlayer(t *testing.T) {
 	g := mustGameAt(t, s)
 
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1})
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v, want nothing to have triggered", names(g, got))

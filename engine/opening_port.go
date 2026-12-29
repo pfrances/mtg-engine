@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/zonechange"
@@ -34,4 +35,4 @@ func (g *openingPort) PutUnderLibrary(ordered []model.ObjectID) {
 	libraries.PutInOrder((*librariesPort)(g), ordered, model.LibraryPositionBottom)
 }
 
-func (g *openingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *openingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }

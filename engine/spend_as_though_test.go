@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -13,7 +14,7 @@ import (
 func grenzoExiles(t *testing.T, name string) *engine.Game {
 	t.Helper()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1}
 		}
@@ -21,7 +22,7 @@ func grenzoExiles(t *testing.T, name string) *engine.Game {
 	}})
 	grenzo := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser")
 	engine.PutOnTopOfLibrary(g, 1, name)
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grenzo, Defender: 1})
 	mustDealCombatDamage(t, g)
 	mustResolveStack(t, g)
 	mustPassUntil(t, g, 1, model.StepPostcombatMain)

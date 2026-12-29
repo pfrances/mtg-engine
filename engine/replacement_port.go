@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
@@ -63,7 +64,7 @@ func (g *replacementPort) Replacing(source model.ObjectID, you model.PlayerID, a
 	return newApplying((*Game)(g), source, you, affected, entering)
 }
 
-func (g *replacementPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
+func (g *replacementPort) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *replacementPort) HasEffect(id cardtext.EffectID) bool {
 	_, ok := g.effects.Index(id)

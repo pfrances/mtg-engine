@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
@@ -72,7 +73,7 @@ func (g *combatPort) LayersChanged()       { g.layers.Changed() }
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal((*damagePort)(g), dealt)
 }
-func (g *combatPort) Chosen(c Choice) []int { return (*Game)(g).chosen(c) }
+func (g *combatPort) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *combatPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
 

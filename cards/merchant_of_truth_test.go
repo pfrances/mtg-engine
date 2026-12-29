@@ -24,7 +24,7 @@ func TestMerchantOfTruthInvestigatesAndItsCluesHaveExalted(t *testing.T) {
 	mustCastAt(t, g, mustPermanentNamed(t, g, 0, "Grizzly Bears").ID)
 	mustCastAt(t, g, mustPermanentNamed(t, g, 0, "Hill Giant").ID)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: merchant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: merchant, Defender: 1})
 	mustResolveStack(t, g)
 
 	// Two Clues from the Merchant's deaths and two from Fateful Absence, whose controller investigates.
@@ -68,7 +68,7 @@ func TestMerchantOfTruthDoesntGiveAnOpponentsCluesExalted(t *testing.T) {
 	mustCastAt(t, g, mustPermanentNamed(t, g, 1, "Grizzly Bears").ID)
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: giant, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: giant, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Hill Giant) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

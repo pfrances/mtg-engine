@@ -44,7 +44,7 @@ func (in *combatRules) mayAttack(attacker model.Object) bool {
 
 // mayAttackPlayer reports whether no restriction in force says the creature can't make the attack on a player, or on one of their planeswalkers (508.1c):
 // a restriction about the player alone ([model.CantAttackYou.OnlyPlayer]) leaves their planeswalkers.
-func (in *combatRules) mayAttackPlayer(attacker model.Object, attack Attack) bool {
+func (in *combatRules) mayAttackPlayer(attacker model.Object, attack model.Attack) bool {
 	for i := range in.cantAttackYou {
 		if r := &in.cantAttackYou[i]; r.View.You() == attack.Defender && (attack.Planeswalker == 0 || !r.Mod.OnlyPlayer) && r.Covers(attacker) {
 			return false

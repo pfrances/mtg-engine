@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -111,7 +112,7 @@ func TestReplacementEffectsOfResolutionsAreOfferedInTheOrderTheyWereCreated(t *t
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := [][]string{{eerieText, shieldText}}; !reflect.DeepEqual(offered, want) {
@@ -137,9 +138,9 @@ func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			prevent := preventingDamage(&asked)
-			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionApplyReplacement {
 					return []int{tc.first}
 				}
@@ -157,7 +158,7 @@ func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing
 			mustTapForMana(t, g, 0, tomb)
 			castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
 			mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 			var left []int
@@ -252,7 +253,7 @@ func TestRule800_4a_AnEffectThatGivesControlOfNothingOutlastsItsPlayer(t *testin
 	})
 	mustLose(t, g, 1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
 	passAll(g)
 
 	if p, ok := g.DeclaringPlayer(); ok {
@@ -301,7 +302,7 @@ func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 
 	var giant, rats model.ObjectID
 	goaded := 0
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		picked := indexes(c, []model.ObjectID{giant, rats}[min(goaded, 1)])
 		if picked[0] < 0 {
 			return nil
@@ -314,7 +315,7 @@ func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grenzo, Defender: 1}, model.Attack{Attacker: bears, Defender: 1})
 	mustDealCombatDamage(t, g)
 	resolveStack(t, g)
 

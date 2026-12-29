@@ -258,7 +258,7 @@ func TestRule702_10b_AnEquippedCreatureWithHasteAttacksAsItEntered(t *testing.T)
 			mustEquip(t, g, gear, bears, tc.mana...)
 
 			mustReachDeclareAttackers(t, g)
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears equipped with %s) on the turn it entered returned unexpected error: %v", tc.equipment, err)
 			}
 		})
@@ -275,7 +275,7 @@ func TestRule702_10b_AnUnequippedSummoningSickCreatureCantAttack(t *testing.T) {
 	bears := mustCastBears(t, g)
 
 	mustReachDeclareAttackers(t, g)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); !errors.Is(err, engine.ErrCantAttack) {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); !errors.Is(err, engine.ErrCantAttack) {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears that entered this turn) error = %v, want %v", err, engine.ErrCantAttack)
 	}
 }

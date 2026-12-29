@@ -5,16 +5,17 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // choosingType chooses the creature type as a permanent asks for one as it enters.
 func choosingType(subtype string) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseCreatureType {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Text == subtype })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Text == subtype })}
 	}}
 }
 
@@ -69,7 +70,7 @@ func TestRule707_6_ACopyMakesItsOwnChoiceAsItEnters(t *testing.T) {
 
 	var of model.ObjectID
 	subtype := "Bear"
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			return copyChooser(&of).pick(g, c)
 		}

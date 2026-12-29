@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -163,7 +164,7 @@ func TestRule702_56a_TheTimesAreAskedUpToWhatCanBePaid(t *testing.T) {
 
 	var offered []int
 	cfg, decks := testConfig(t, replicating(redMana()), drainReplicated("Drain", model.ManaCost{}))
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseTimes {
 			return nil
 		}

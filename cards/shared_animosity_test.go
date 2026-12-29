@@ -21,9 +21,9 @@ func TestSharedAnimosityPumpsEachAttackerByTheOtherAttackersSharingAType(t *test
 	})
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	creatures := g.Permanents(0)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, id := range creatures[:4] {
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 1})
 	}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
@@ -48,7 +48,7 @@ func TestSharedAnimosityLeavesAnOpponentsAttackersAlone(t *testing.T) {
 	})
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 	bears := g.Permanents(1)
-	attacks := []engine.Attack{{Attacker: bears[0], Defender: 0}, {Attacker: bears[1], Defender: 0}}
+	attacks := []model.Attack{{Attacker: bears[0], Defender: 0}, {Attacker: bears[1], Defender: 0}}
 	if err := g.DeclareAttackers(1, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(1, %+v) returned unexpected error: %v", attacks, err)
 	}

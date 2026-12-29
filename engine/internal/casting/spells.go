@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -432,8 +433,8 @@ type optionListing interface {
 	IsAbility(id model.ObjectID) bool
 	spellReading
 	TargetingIn(c layers.Characteristics) objects.OnStack
-	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choosing.Options // the modes and their legal targets
-	Nameable(p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID                                       // for the additional cost of a spell (118.8)
+	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options // the modes and their legal targets
+	Nameable(p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID                                      // for the additional cost of a spell (118.8)
 }
 
 // xListing is what listing the values of X a player can pay for a spell asks (601.2f-h).
@@ -449,9 +450,9 @@ func (c *Casting) Options(g interface {
 	optionListing
 	xListing
 }, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal, announced spellcast.Announced,
-) choosing.Options {
+) choices.Options {
 	if !g.Exists(id) || g.IsAbility(id) {
-		return choosing.Options{}
+		return choices.Options{}
 	}
 	cc := newCastCtx(p, id)
 	ability := g.TargetingIn(c.castAs(g, cc, proposal.Way))
@@ -572,7 +573,7 @@ func (c *Casting) Choose(g interface {
 	granted := cc.granted.Ref
 	begin = slices.DeleteFunc(slices.Clone(begin), func(cand candidate) bool {
 		_, options := c.announcing(g, cc, cand.Way, 0)
-		return cand.permission.Ref != granted || !options.Announceable()
+		return cand.permission.Ref != granted || !choosing.Announceable(options)
 	})
 	if len(begin) == 0 {
 		return spellcast.Proposal{}, spellcast.Announced{}, false
@@ -596,10 +597,10 @@ func (c *Casting) chooseAdditional(g interface {
 	choiceAsking
 }, cc *castCtx, begin []candidate, resolving model.ObjectID,
 ) int {
-	var options []choosing.Option
+	var options []choices.Option
 	for _, cand := range begin {
 		if len(cand.Optional) == 0 && c.payableNow(g, cc, cand) {
-			options = append(options, choosing.Option{Kind: choosing.OptionKindDo, Number: cand.AdditionalChoice})
+			options = append(options, choices.Option{Kind: choices.OptionKindDo, Number: cand.AdditionalChoice})
 		}
 	}
 	switch len(options) {
@@ -608,7 +609,7 @@ func (c *Casting) chooseAdditional(g interface {
 	case 1:
 		return options[0].Number
 	}
-	chosen := g.Choose(choosing.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
+	chosen := g.Choose(choices.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return chosen[0].Number
 }
 
@@ -616,8 +617,8 @@ func (c *Casting) chooseAdditional(g interface {
 type spellAnnouncing interface {
 	spellReading
 	TargetingIn(c layers.Characteristics) objects.OnStack
-	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choosing.Options
-	ChooseAnnounced(id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
+	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options
+	ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
 	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost cardtext.Cost, object model.ObjectID) []model.ObjectID
 }
 
@@ -640,7 +641,7 @@ func (c *Casting) chooseAnnounced(g spellAnnouncing, cc *castCtx, proposal spell
 }
 
 // announcing returns what the card announces as the spell cast that way, with that X, and what can be chosen for it (601.2b-c).
-func (c *Casting) announcing(g spellAnnouncing, cc *castCtx, way spellcast.Way, x int) (model.Announcement, choosing.Options) {
+func (c *Casting) announcing(g spellAnnouncing, cc *castCtx, way spellcast.Way, x int) (model.Announcement, choices.Options) {
 	announcement := g.TargetingIn(c.castAs(g, cc, way)).Announcement(nil)
 	return announcement, g.SpellOptions(announcement, cc.id, c.castState(g, cc.id, cc.p, way), cc.p, x)
 }

@@ -7,12 +7,13 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // revealing is the chooser of players who reveal the first card they are offered if reveal, and decline otherwise; it records the choices to reveal it is asked.
-func revealing(reveal bool, asked *[]engine.Choice) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func revealing(reveal bool, asked *[]choices.Choice) picker {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReveal {
 			return nil
 		}
@@ -25,7 +26,7 @@ func revealing(reveal bool, asked *[]engine.Choice) picker {
 }
 
 // optionObjects returns the objects the options of the choice are.
-func optionObjects(c engine.Choice) []model.ObjectID {
+func optionObjects(c choices.Choice) []model.ObjectID {
 	var objects []model.ObjectID
 	for _, o := range c.Options {
 		objects = append(objects, o.Object)
@@ -53,7 +54,7 @@ func TestRule701_20a_AsARevealLandEntersItsControllerMayRevealACard(t *testing.T
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustStartAt(t, engine.Config{Chooser: revealing(tc.reveal, &asked)}, engine.Start{Turn: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
 				{Life: 20, Hand: append([]string{"Port Town"}, tc.hand...)},
 				{Life: 20, Hand: []string{"Island"}},
@@ -115,7 +116,7 @@ func TestRule110_2a_ARevealLandsControllerRevealsFromTheirOwnHand(t *testing.T) 
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			cfg := engine.Config{Chooser: revealing(true, &asked), Catalog: mustCatalog(t, seizeLands(tc.how))}
 			g := mustStartAt(t, cfg, engine.Start{Turn: 1, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
 				{Life: 20, Hand: []string{"Plains"}},
@@ -151,7 +152,7 @@ func TestRule614_1c_ARevealLandLeavingTheBattlefieldAsksNothing(t *testing.T) {
 			})},
 		},
 	})
-	var asked []engine.Choice
+	var asked []choices.Choice
 	cfg := engine.Config{Chooser: revealing(true, &asked), Catalog: mustCatalog(t, destroyLands)}
 	g := mustStartAt(t, cfg, engine.Start{
 		Turn: 1, Step: model.StepPrecombatMain,

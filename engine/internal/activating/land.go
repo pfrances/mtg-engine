@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -101,7 +101,7 @@ type instructedLandPlaying interface {
 	landCounting
 	Active() model.PlayerID
 	RulesEffects() []rules.Effect
-	Chosen(c choosing.Choice) []int
+	Chosen(c choices.Choice) []int
 }
 
 // PlayByInstruction has player p choose whether to play the card as a land, and with which face (712.9), as a resolving spell or ability has them do (608.2g), and
@@ -115,12 +115,12 @@ func PlayByInstruction(g instructedLandPlaying, p model.PlayerID, id model.Objec
 	if len(faces) == 0 {
 		return false
 	}
-	options := make([]choosing.Option, len(faces))
+	options := make([]choices.Option, len(faces))
 	for i, f := range faces {
 		name := g.CharacteristicsIn(id, layers.ObjectState{Zone: g.Zone(id), Form: f, Controller: p}).Name
-		options[i] = choosing.Option{Kind: choosing.OptionKindForm, Number: i, Form: f, Text: name}
+		options[i] = choices.Option{Kind: choices.OptionKindForm, Number: i, Form: f, Text: name}
 	}
-	chosen := g.Chosen(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPlayLand}, Options: options, Most: 1})
+	chosen := g.Chosen(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPlayLand}, Options: options, Most: 1})
 	if len(chosen) == 0 {
 		return false
 	}

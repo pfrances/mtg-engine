@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -47,8 +48,8 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 	t.Parallel()
 
 	var original model.ObjectID
-	var asked []engine.Choice
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		switch c.Purpose.Action { //nolint:exhaustive // the other choices are DefaultChooser's
 		case model.ActionCopy:
 			return indexes(c, original)
@@ -82,8 +83,8 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 func TestRule701_34a_EachProliferatingMakesItsOwnChoices(t *testing.T) {
 	t.Parallel()
 
-	var offered [][]engine.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var offered [][]choices.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}

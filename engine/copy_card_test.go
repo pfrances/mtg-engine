@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -20,7 +21,7 @@ func TestRule707_5_ACopyOfAPermanentOffersNoCardInAGraveyard(t *testing.T) {
 			model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, nil)},
 	})
 	var options []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		for _, o := range c.Options {
 			options = append(options, o.Object)
 		}
@@ -42,7 +43,7 @@ func TestRule707_2_ItMayCopyACreatureCardInAnyGraveyard(t *testing.T) {
 	t.Parallel()
 
 	var options []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			return nil
 		}
@@ -119,7 +120,7 @@ func TestRule700_4_AnEffectMayAskWhichCardsDiedThisTurn(t *testing.T) {
 	t.Parallel()
 
 	var offered []string
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCopy {
 			chosen, _ := engine.DefaultChooser{}.Choose(g, c) // the cleanup step's discard
 			return chosen

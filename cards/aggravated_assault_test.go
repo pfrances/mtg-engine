@@ -139,5 +139,5 @@ func mustActivateAssault(t *testing.T, g *engine.Game) {
 func mustAttack(t *testing.T, g *engine.Game, creature model.ObjectID) {
 	t.Helper()
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: creature, Defender: 1})
 }

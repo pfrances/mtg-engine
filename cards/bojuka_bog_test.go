@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -63,7 +64,7 @@ func TestBojukaBogCanTargetEitherPlayer(t *testing.T) {
 // offeredPlayers records the players offered as targets, and chooses as [engine.DefaultChooser] does.
 type offeredPlayers struct{ players *[]model.PlayerID }
 
-func (r offeredPlayers) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r offeredPlayers) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		for _, o := range c.Options {
 			*r.players = append(*r.players, o.Player)

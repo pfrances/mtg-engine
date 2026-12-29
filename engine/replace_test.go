@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -202,8 +203,8 @@ func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 }
 
 // replacementChooser chooses the replacement of the source among those to apply, and records each such choice; it chooses everything else as DefaultChooser does.
-func replacementChooser(source *model.ObjectID, asked *[]engine.Choice) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func replacementChooser(source *model.ObjectID, asked *[]choices.Choice) engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
 		}
@@ -230,7 +231,7 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 			t.Parallel()
 
 			var source model.ObjectID
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 			mustDisturbVeteran(t, g)
 			mustResolveStack(t, g)
@@ -272,8 +273,8 @@ func TestRule616_1_TheAffectedObjectsControllerChoosesTheReplacementToApply(t *t
 func TestReplacementsOfferTheObjectsOwnFirst(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
-	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c)
 		}
@@ -300,7 +301,7 @@ func TestRule614_5_AReplacementAppliesOnceToAnEvent(t *testing.T) {
 	t.Parallel()
 
 	var source model.ObjectID
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 	mustDisturbVeteran(t, g)
 	mustResolveStack(t, g)
@@ -327,7 +328,7 @@ func TestRule616_1b_AControlChangingReplacementIsAppliedBeforeAnyOther(t *testin
 	t.Parallel()
 
 	var source model.ObjectID
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := mustNewReplacementGame(t, replacementChooser(&source, &asked))
 	engine.PutOntoBattlefield(g, 0, testGatekeeper)
 	engine.PutOntoBattlefield(g, 0, testUsurper)

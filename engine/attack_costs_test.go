@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -37,7 +38,7 @@ func TestRule508_1h_EachAttackerIsPaidFor(t *testing.T) {
 			g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, battlefield...))
 			mustReachDeclareAttackers(t, g)
 
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1}, engine.Attack{Attacker: 2, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1})
 
 			if got := tappedPermanents(g, 4, 5, 6, 7, 8); got != 4 {
 				t.Errorf("tapped Forests = %d, want 4", got)
@@ -61,7 +62,7 @@ func TestRule508_1_ADeclarationWhoseCostCantBePaidIsReversed(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda"), engine.Permanent{Card: "Forest"}))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, engine.ErrNotEnoughMana)
@@ -81,7 +82,7 @@ func TestRule734_ADeclarationWhoseManaIsDeclinedIsReversed(t *testing.T) {
 	t.Parallel()
 
 	activations := 0
-	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -95,7 +96,7 @@ func TestRule734_ADeclarationWhoseManaIsDeclinedIsReversed(t *testing.T) {
 	g := mustStartAt(t, cfg, startAt(model.StepPrecombatMain, battlefield...))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 	if !errors.Is(err, engine.ErrNotEnoughMana) || activations != 2 {
 		t.Fatalf("DeclareAttackers error = %v after %d choices of a mana ability, want %v after 2", err, activations, engine.ErrNotEnoughMana)
@@ -129,7 +130,7 @@ func TestRule508_1h_EachTaxIsPaid(t *testing.T) {
 			g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, battlefield...))
 			mustReachDeclareAttackers(t, g)
 
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); !errors.Is(err, tt.want) {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); !errors.Is(err, tt.want) {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, tt.want)
 			}
 		})
@@ -145,7 +146,7 @@ func TestRule508_1h_OnlyAttacksOnThePlayerAreAskedFor(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, goadStart(3, engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda"), liliana))
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1, Planeswalker: 4}, engine.Attack{Attacker: 2, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1, Planeswalker: 4}, model.Attack{Attacker: 2, Defender: 2})
 }
 
 // TestRule508_1h_ACostIsItsControllersToAsk checks 109.5, 508.1h: once Act of Treason has given player 0 the Windborn Muse of player 1, attacking player 1 costs nothing.
@@ -157,7 +158,7 @@ func TestRule508_1h_ACostIsItsControllersToAsk(t *testing.T) {
 	passAll(g)
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1}, engine.Attack{Attacker: 2, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1})
 }
 
 // TestRule508_1f_TheTappedAttackerPaysWithNoManaAbilityOfItsOwn checks 508.1f, 508.1i: Birds of Paradise attacking is tapped before the mana abilities are activated,
@@ -168,7 +169,7 @@ func TestRule508_1f_TheTappedAttackerPaysWithNoManaAbilityOfItsOwn(t *testing.T)
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Birds of Paradise"}, permanentOfPlayer(1, "Propaganda"), engine.Permanent{Card: "Forest"}))
 	mustReachDeclareAttackers(t, g)
 
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); !errors.Is(err, engine.ErrNotEnoughMana) {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Errorf("DeclareAttackers(0, Birds of Paradise on player 1) error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
 }
@@ -177,7 +178,7 @@ func TestRule508_1f_TheTappedAttackerPaysWithNoManaAbilityOfItsOwn(t *testing.T)
 func TestRule508_1d_ARequirementAsksForNoPayment(t *testing.T) {
 	t.Parallel()
 
-	for name, attacks := range map[string][]engine.Attack{"stays_back": nil, "pays": {{Attacker: 1, Defender: 1}}} {
+	for name, attacks := range map[string][]model.Attack{"stays_back": nil, "pays": {{Attacker: 1, Defender: 1}}} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
@@ -188,7 +189,7 @@ func TestRule508_1d_ARequirementAsksForNoPayment(t *testing.T) {
 			if g.MustAttack(1) {
 				t.Error("MustAttack(Bloodrock Cyclops) = true, want false: it can't attack without a payment")
 			}
-			if got, want := g.AttackOptions(0), []engine.Attack{{Attacker: 1, Defender: 1}}; !slices.Equal(got, want) {
+			if got, want := g.AttackOptions(0), []model.Attack{{Attacker: 1, Defender: 1}}; !slices.Equal(got, want) {
 				t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
 			}
 			mustDeclareAttackers(t, g, attacks...)
@@ -202,7 +203,7 @@ func TestRule508_1d_APaidAttackObeysWhatAFreeOneDoes(t *testing.T) {
 	t.Parallel()
 
 	bears := model.ObjectID(1)
-	free, paid := engine.Attack{Attacker: bears, Defender: 2}, engine.Attack{Attacker: bears, Defender: 1}
+	free, paid := model.Attack{Attacker: bears, Defender: 2}, model.Attack{Attacker: bears, Defender: 1}
 	start := func(t *testing.T) *engine.Game {
 		t.Helper()
 		s := goadStart(3, append([]engine.Permanent{{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda")}, forests(2)...)...)
@@ -217,7 +218,7 @@ func TestRule508_1d_APaidAttackObeysWhatAFreeOneDoes(t *testing.T) {
 	if !g.MustAttack(bears) {
 		t.Error("MustAttack(goaded Grizzly Bears) = false, want true")
 	}
-	if got, want := g.AttackOptions(0), []engine.Attack{paid, free}; !slices.Equal(got, want) {
+	if got, want := g.AttackOptions(0), []model.Attack{paid, free}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
 	}
 	if err := g.DeclareAttackers(0, nil); !errors.Is(err, engine.ErrUnobeyedRequirement) {
@@ -236,7 +237,7 @@ func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepPrecombatMain, battlefield...))
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 
 	activations := 0
 	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
@@ -262,7 +263,7 @@ func TestRule508_1h_TheCostIsToldBeforeTheDeclaration(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda"), permanentOfPlayer(1, "Grizzly Bears"), engine.Permanent{Card: "Forest"}))
 	mustReachDeclareAttackers(t, g)
 
-	got := g.AttackCost([]engine.Attack{{Attacker: 1, Defender: 1}, {Attacker: 2, Defender: 1}, {Attacker: 4, Defender: 1}, {Attacker: 5, Defender: 1}})
+	got := g.AttackCost([]model.Attack{{Attacker: 1, Defender: 1}, {Attacker: 2, Defender: 1}, {Attacker: 4, Defender: 1}, {Attacker: 5, Defender: 1}})
 	if want := (model.ManaCost{Generic: 4}); got != want {
 		t.Errorf("AttackCost() = %v, want %v", got, want)
 	}
@@ -300,7 +301,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 		engine.Permanent{Card: "Basal Thrull"}, engine.Permanent{Card: "Always Watching"}, engine.Permanent{Card: "Hellrider"}, permanentOfPlayer(1, "Propaganda")))
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 
 	if got := names(g, g.Graveyard(0)); !slices.Equal(got, []string{"Basal Thrull"}) {
 		t.Errorf("Graveyard(0) = %v, want Basal Thrull", got)
@@ -324,7 +325,7 @@ func TestRule508_1i_AManaAbilityThatCantBeUndoneHelpsPay(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Propaganda"), engine.Permanent{Card: "Ancient Tomb"}))
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 
 	if got := g.Life(0); got != 18 {
 		t.Errorf("Life(0) = %d, want 18", got)
@@ -348,7 +349,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			if waits {
 				cfg.Chooser = waiter{}
 			} else {
-				cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 					if c.Purpose.Action != model.ActionActivateMana {
 						return nil
 					}
@@ -358,7 +359,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			}
 			declare := func(t *testing.T, g *engine.Game) error {
 				t.Helper()
-				err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+				err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 				for _, ok := g.Waiting(); ok && err == nil; _, ok = g.Waiting() {
 					err = g.Answer(answers[asked])
 					asked++

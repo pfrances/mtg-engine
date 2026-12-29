@@ -11,7 +11,7 @@ func TestSomberwaldAlphaGivesPlusOnePlusOneToYourCreatureThatBecomesBlocked(t *t
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears", "Somberwald Alpha"}, []string{"Hill Giant"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, _ := g.Object(attackers[0]); o.Power != 3 || o.Toughness != 3 {

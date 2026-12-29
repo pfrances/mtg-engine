@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -63,7 +64,7 @@ func TestRule510_1e_DefaultChooserDividesALoopLegally(t *testing.T) {
 	t.Parallel()
 
 	first := true
-	chooser := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionAssignDamage && first {
 			first = false
 			return divide(0, 6)
@@ -179,19 +180,19 @@ func mustAttackInALoop(t *testing.T, chooser engine.Chooser, tramplers []loopedT
 	t.Helper()
 
 	g = newPlayerGame(t, 1, chooser)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for i, tr := range tramplers {
 		attacker := engine.PutOntoBattlefield(g, 1, tr.attacker)
 		engine.GiveUntilEndOfTurn(g, attacker, tr.given)
 		walkers = append(walkers, putCreatureWalker(g, "Test Walker "+string(rune('A'+i)), tr.toughness))
-		attacks = append(attacks, engine.Attack{Attacker: attacker, Defender: 0, Planeswalker: walkers[i]})
+		attacks = append(attacks, model.Attack{Attacker: attacker, Defender: 0, Planeswalker: walkers[i]})
 	}
-	var blocks []engine.Block
+	var blocks []model.Block
 	for i, a := range attacks {
-		blocks = append(blocks, engine.Block{Blocker: walkers[(i+1)%len(walkers)], Attacker: a.Attacker})
+		blocks = append(blocks, model.Block{Blocker: walkers[(i+1)%len(walkers)], Attacker: a.Attacker})
 	}
 	for _, name := range beside {
-		blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 0, name), Attacker: attacks[0].Attacker})
+		blocks = append(blocks, model.Block{Blocker: engine.PutOntoBattlefield(g, 0, name), Attacker: attacks[0].Attacker})
 	}
 	mustReachDeclareAttackers(t, g)
 	mustDeclareAttackers(t, g, attacks...)

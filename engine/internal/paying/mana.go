@@ -45,15 +45,10 @@ var ErrColorNotInIdentity = errors.New("color not in the commander's color ident
 // ErrActivationCondition is returned when a player activates a mana ability whose condition isn't met, "Activate only if ..." (602.5b).
 var ErrActivationCondition = errors.New("the ability's condition for activating it isn't met")
 
-// ManaChoice names the mana ability a player activates and holds the choices they make as it resolves (605.3b);
-// its zero value activates the first ability and makes no other choice, which is all a basic land needs.
+// ManaChoice is engine.ManaChoice, which documents it.
 type ManaChoice struct {
-	// Ability is the index, among the permanent's abilities as they are now, static ones included, of the mana ability the player activates; 0, the first, is a basic land's only one.
 	Ability int
-	// Color is the color the player chooses for an ability that adds one mana of a color of their choice,
-	// such as Birds of Paradise's "{T}: Add one mana of any color" or Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4);
-	// an ability that makes no choice ignores it.
-	Color model.Color
+	Color   model.Color
 }
 
 // manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.

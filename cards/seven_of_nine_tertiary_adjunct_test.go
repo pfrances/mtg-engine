@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -51,7 +52,7 @@ func TestSevenOfNineChargesAnArtifactAsANonlandCardIsDiscarded(t *testing.T) {
 // discardingOnTop puts a discarded card on top of the library, and chooses the targets as its targeting does.
 type discardingOnTop struct{ targeting }
 
-func (d discardingOnTop) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (d discardingOnTop) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionPutDiscardOnTop {
 		return []int{0}, true
 	}

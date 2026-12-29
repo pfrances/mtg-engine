@@ -73,7 +73,7 @@ func mustAttackPlayerOne(t *testing.T, g *engine.Game, attacker model.ObjectID) 
 	t.Helper()
 
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", mustObject(t, g, attacker).Name, err)
 	}
 	mustResolveStack(t, g)

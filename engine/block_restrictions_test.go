@@ -31,10 +31,10 @@ func TestRule509_1b_CantBeBlockedExceptByCreaturesWithFlying(t *testing.T) {
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: silhana, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
+			mustDeclareAttackers(t, g, model.Attack{Attacker: silhana, Defender: 1}, model.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: silhana}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: silhana}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking Silhana Ledgewalker) error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
@@ -78,10 +78,10 @@ func TestRule509_1b_AnotherPermanentsStaticAbilityRestrictsBlocking(t *testing.T
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			engine.PutOntoBattlefield(g, 1, "Serra Angel") // so player 1 has a declaration to make (509.1b), in every row
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: bears}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: bears}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking Grizzly Bears) with Champion of Lambholt of %d counters (anthem: %t) controlled by player %d error = %v, want %v",
 					tc.blocker, tc.counters, tc.anthem, tc.championOf, err, tc.wantErr)
@@ -102,10 +102,10 @@ func TestRule509_1b_ChampionOfLambholtRestrictsBlockingOnItsControllersTurn(t *t
 	blocker := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 2, "Serra Angel") // so player 2 has a declaration to make (509.1b)
 	mustPassUntil(t, g, 2, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 	passAll(g)
 
-	err := g.DeclareBlockers(2, []engine.Block{{Blocker: blocker, Attacker: bears}})
+	err := g.DeclareBlockers(2, []model.Block{{Blocker: blocker, Attacker: bears}})
 	if !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(2, Grizzly Bears blocking player 1's Grizzly Bears) on player 1's turn with their Champion of Lambholt of power 3 error = %v, want ErrCantBlock", err)
 	}
@@ -134,10 +134,10 @@ func TestRule509_1b_YourOpponentsCantBlockWithCreaturesWithEvenManaValues(t *tes
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			engine.PutOntoBattlefield(g, 1, "Vampire Nighthawk") // so player 1 has a declaration to make (509.1b), in every row
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacker}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: attacker}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking Grizzly Bears) with Void Winnower of player 0 error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
@@ -156,7 +156,7 @@ func TestRule509_1b_NobodyDeclaresBlockersWhoseCreaturesAllLackThePowerToBlock(t
 	engine.PutCounters(g, champion, model.CounterKindPlusOnePlusOne, 2)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 
 	if p, ok := g.DeclaringPlayer(); ok {
@@ -178,10 +178,10 @@ func TestRule613_1f_ACreatureThatLostAStaticRestrictionOnBlockingCanBeBlocked(t 
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			engine.PutOntoBattlefield(g, 1, "Dress Down")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacking, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacking, Defender: 1})
 			passAll(g)
 
-			if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
+			if err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
 				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Dress Down returned unexpected error: %v", attacker, err)
 			}
 		})
@@ -232,10 +232,10 @@ func TestRule702_9b_ACreatureThatLostFlyingOrMenaceCanBeBlockedByASingleCreature
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			engine.PutOntoBattlefield(g, 1, "Dress Down")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacking, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacking, Defender: 1})
 			passAll(g)
 
-			if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
+			if err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: attacking}}); err != nil {
 				t.Errorf("DeclareBlockers(1, Grizzly Bears blocking %s) under Dress Down returned unexpected error: %v", attacker, err)
 			}
 		})
@@ -264,10 +264,10 @@ func TestRule702_28b_ShadowCanBeBlockedOnlyByCreaturesWithShadow(t *testing.T) {
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: dauthi, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
+			mustDeclareAttackers(t, g, model.Attack{Attacker: dauthi, Defender: 1}, model.Attack{Attacker: bears, Defender: 1}) // so player 1 has a declaration to make (509.1b)
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: dauthi}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: dauthi}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking Dauthi Horror) error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
@@ -284,10 +284,10 @@ func TestRule702_28b_ShadowCantBlockACreatureWithoutShadow(t *testing.T) {
 	dauthi := engine.PutOntoBattlefield(g, 1, "Dauthi Horror")
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears") // so player 1 has a declaration to make (509.1b)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 
-	err := g.DeclareBlockers(1, []engine.Block{{Blocker: dauthi, Attacker: bears}})
+	err := g.DeclareBlockers(1, []model.Block{{Blocker: dauthi, Attacker: bears}})
 	if !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Dauthi Horror blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
 	}
@@ -315,10 +315,10 @@ func TestRule509_1b_EvasionAbilitiesAreCumulative(t *testing.T) {
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			engine.PutOntoBattlefield(g, 1, "Dauthi Horror") // so player 1 has a declaration to make (509.1b), in every row
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: dauthi, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: dauthi, Defender: 1})
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: dauthi}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: dauthi}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking Dauthi Horror) error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
@@ -347,14 +347,14 @@ func TestRule509_1b_EachKeywordOfACreatureRestrictsItsBlockers(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			brute := engine.PutOntoBattlefield(g, 0, "Boggart Brute")
 			mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Rune of Flight"), brute)
-			var blocks []engine.Block
+			var blocks []model.Block
 			for _, name := range tc.blockers {
-				blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, name), Attacker: brute})
+				blocks = append(blocks, model.Block{Blocker: engine.PutOntoBattlefield(g, 1, name), Attacker: brute})
 			}
 			engine.PutOntoBattlefield(g, 1, "Serra Angel") // with a second, so player 1 has a declaration to make (509.1b), in every row
 			engine.PutOntoBattlefield(g, 1, "Serra Angel")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: brute, Defender: 1})
 			passAll(g)
 
 			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {

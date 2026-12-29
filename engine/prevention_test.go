@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -22,7 +23,7 @@ const (
 // replacementChoices returns a chooser that records the players asked which replacement or prevention effect applies next, with the texts of the effects offered,
 // and has each choose the one pick returns, by index.
 func replacementChoices(asked *[]model.PlayerID, offered *[][]string, pick func(texts []string) int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
 		}
@@ -54,9 +55,9 @@ func TestRule615_1_EerieInterferencePreventsTheDamageCreaturesWouldDealToItsCast
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	castEerieInterference(t, g, 0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: bears})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: bears})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if !controls(g, 0, bears) || g.Damage(bears) != 0 {
@@ -83,9 +84,9 @@ func TestRule611_2c_EerieInterferenceCoversTheCreaturesItsCasterControlsAsDamage
 	mustPassToPlayer(t, g, 0)
 	castEerieInterference(t, g, 0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
 	passAll(g)
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: giant, Attacker: bears})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: giant, Attacker: bears})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Grizzly Bears") {
@@ -111,7 +112,7 @@ func TestRule615_6_PreventedDamageHasNoResults(t *testing.T) {
 	castEerieInterference(t, g, 0)
 	lives := [2]int{g.Life(0), g.Life(1)}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: elf, Defender: 0}, engine.Attack{Attacker: syphoner, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: nighthawk, Defender: 0}, model.Attack{Attacker: elf, Defender: 0}, model.Attack{Attacker: syphoner, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := [2]int{g.Life(0), g.Life(1)}; got != lives {
@@ -184,7 +185,7 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageAndItsResults(t *testing.T) {
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	lives := [2]int{g.Life(0), g.Life(1)}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1}, engine.Attack{Attacker: elf, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: nighthawk, Defender: 1}, model.Attack{Attacker: elf, Defender: 1})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got, want := [2]int{g.Life(0), g.Life(1)}, [2]int{lives[0] + 4, lives[1] - 4}; got != want {
@@ -211,7 +212,7 @@ func TestRule616_1e_TheAffectedPlayerOrdersPreventionWithTheOtherReplacementEffe
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := []model.PlayerID{0}; !slices.Equal(asked, want) {
@@ -244,7 +245,7 @@ func TestRule616_1_TheDefendingPlayersOrderTheEffectsOnTheirCombatDamageInAPNAPO
 	}
 	lives := [2]int{g.Life(1), g.Life(2)}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2}, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2}, model.Attack{Attacker: giant, Defender: 1})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if want := []model.PlayerID{1, 2}; !slices.Equal(asked, want) {
@@ -297,7 +298,7 @@ func TestRule120_8_ZeroDamageIsNoEventToReplace(t *testing.T) {
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if len(asked) != 0 || g.Life(0) != life {
@@ -321,7 +322,7 @@ func TestRule615_12_StompMakesDamageUnpreventableForTheTurn(t *testing.T) {
 		model.ColorColorless, R)
 	resolveStack(t, g)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got, want := g.Life(0), life-4; got != want {
@@ -346,7 +347,7 @@ func TestRule615_6_NoEffectIsLeftToApplyOnceAllTheDamageIsPrevented(t *testing.T
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := [][]string{{doubleText, doubleText, eerieText}}; !reflect.DeepEqual(offered, want) {
@@ -384,7 +385,7 @@ func TestRule614_2_TwinflameTyrantDoublesTheDamageOfWhatItsControllerControls(t 
 			resolveStack(t, g)
 			life := g.Life(1)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: taken, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: taken, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got, want := g.Life(1), life-6; got != want {

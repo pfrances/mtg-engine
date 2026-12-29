@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // choosing returns a chooser that has every choice of a color be that color, and the others be the default.
 func choosing(color model.Color) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		for i, o := range c.Options {
-			if o.Kind == engine.OptionKindColor && o.Color == color {
+			if o.Kind == choices.OptionKindColor && o.Color == color {
 				return []int{i}
 			}
 		}
@@ -71,7 +72,7 @@ func TestRule702_164c_SkrelvGivesToxic1ToTheCreatureItTargets(t *testing.T) {
 
 			g, target := mustResolveSkrelv(t, W, tc.creature)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 			if got := g.PoisonCounters(1); got != tc.want {
@@ -87,7 +88,7 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	var second model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, second)
 		}
@@ -105,7 +106,7 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 		passAll(g) // the ability resolves
 	}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: rotpriest, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: rotpriest, Defender: 1})
 	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got := g.PoisonCounters(1); got != 3 {
@@ -144,7 +145,7 @@ func TestRule113_10b_AnEffectRemovingToxicRemovesEveryInstanceFromItsCreatureAlo
 				Objects: model.TheseObjects{losing}, Mods: []model.Mod{model.LoseKeywords{Keywords: model.NewKeywordSet(model.KeywordToxic)}},
 			})
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: losing, Defender: 1}, engine.Attack{Attacker: keeping, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: losing, Defender: 1}, model.Attack{Attacker: keeping, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 			if got := g.PoisonCounters(1); got != 1 {
@@ -193,7 +194,7 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 
 	color := W
 	var skrelvID model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, skrelvID)
 		}
@@ -253,10 +254,10 @@ func TestRule509_1b_SkrelvMakesTheCreatureUnblockableByCreaturesOfTheColor(t *te
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1}) // so player 1 has a declaration to make
+			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1}) // so player 1 has a declaration to make
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking the creature) with %v chosen error = %v, want %v", tc.blocker, tc.color, err, tc.wantErr)
 			}
@@ -286,10 +287,10 @@ func TestRule509_1b_TwoEffectsThatMakeACreatureUnblockableByColorsStopBothColors
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking the creature) with green chosen and red from another effect error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}
@@ -308,11 +309,11 @@ func TestRule514_2_SkrelvsGrantsEndInCleanup(t *testing.T) {
 			g, target := mustResolveSkrelv(t, G, "Grizzly Bears")
 			blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 			mustPassUntil(t, g, g.PlayerCount()+1, model.StepDeclareAttackers) // player 0 again
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1})
 			passAll(g)
 
 			if blocked {
-				mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: target})
+				mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: target})
 			} else {
 				mustDeclareBlockers(t, g, 1)
 				passAll(g) // combat damage
@@ -345,7 +346,7 @@ func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBl
 
 		g, target := setup(t)
 		mustReachDeclareAttackers(t, g)
-		mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1})
+		mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1})
 		mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 		if got := g.PoisonCounters(1); got != 0 {
@@ -368,10 +369,10 @@ func TestRule613_1f_AnEffectRemovingAllAbilitiesTakesToxicAndHexproofButNotTheBl
 		blocker := engine.PutOntoBattlefield(g, 1, "Necrogen Rotpriest")
 		other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		mustReachDeclareAttackers(t, g)
-		mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+		mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
 		passAll(g)
 
-		err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+		err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 		if !errors.Is(err, engine.ErrCantBlock) {
 			t.Errorf("DeclareBlockers(1, a black creature blocking the creature) under Humility error = %v, want %v", err, engine.ErrCantBlock)
 		}
@@ -443,10 +444,10 @@ func TestRule509_1b_SkrelvsRestrictionStopsMulticolorBlockersOfTheColorOnly(t *t
 			blocker := engine.PutOntoBattlefield(g, 1, tc.blocker)
 			other := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: target, Defender: 1}, engine.Attack{Attacker: other, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: target, Defender: 1}, model.Attack{Attacker: other, Defender: 1})
 			passAll(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: target}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: target}})
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %s blocking the creature) with green chosen error = %v, want %v", tc.blocker, err, tc.wantErr)
 			}

@@ -10,7 +10,7 @@ import (
 	"math"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
@@ -58,7 +58,7 @@ type board interface {
 
 // costChoosing is what having a player make a choice while paying a cost asks.
 type costChoosing interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // counterReading is what reading the counters on an object asks (122.1).
@@ -91,7 +91,7 @@ type staticsReading interface {
 type countersAmongListing interface {
 	Battlefield() []model.ObjectID
 	sighting
-	CounterOptions(ids ...model.ObjectID) []choosing.Option
+	CounterOptions(ids ...model.ObjectID) []choices.Option
 }
 
 // counterAnnouncing is what having a player name the counters a cost removes asks (602.2b).
@@ -103,7 +103,7 @@ type counterAnnouncing interface {
 // counterRemoving is what removing counters as a cost asks (118.3): those of a kind from the permanent, or those named from among several, all at once.
 type counterRemoving interface {
 	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
-	RemoveChosenCounters(chosen []choosing.Option)
+	RemoveChosenCounters(chosen []choices.Option)
 }
 
 // sacrificing is what sacrificing permanents all at once as a cost asks (701.21a, 601.2h).
@@ -273,7 +273,7 @@ func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 }
 
 // hasEach reports whether the available options include every one of the wanted, each as many times as it is wanted.
-func hasEach(available, wanted []choosing.Option) bool {
+func hasEach(available, wanted []choices.Option) bool {
 	left := slices.Clone(available)
 	for _, w := range wanted {
 		i := slices.Index(left, w)
@@ -296,12 +296,12 @@ func AnnounceCounters(g counterAnnouncing, p model.PlayerID, id model.ObjectID, 
 	if len(options) < ra.N {
 		return pay
 	}
-	return pay.Removing(g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N}))
+	return pay.Removing(g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Options: options, Least: ra.N, Most: ra.N}))
 }
 
 // countersAmong returns the counters on the permanents that match what the cost has player p remove them from, for the ability of the source (118.3), one option for each counter
 // of the cost's kind that is on them, which is every counter they could name.
-func countersAmong(g countersAmongListing, p model.PlayerID, source model.ObjectID, cost model.CountersAmongCost) []choosing.Option {
+func countersAmong(g countersAmongListing, p model.PlayerID, source model.ObjectID, cost model.CountersAmongCost) []choices.Option {
 	matches := g.Matcher(source, p)
 	var ids []model.ObjectID
 	for _, id := range g.Battlefield() {
@@ -313,7 +313,7 @@ func countersAmong(g countersAmongListing, p model.PlayerID, source model.Object
 	if cost.Kind == 0 {
 		return options
 	}
-	return slices.DeleteFunc(options, func(o choosing.Option) bool { return o.Counter != cost.Kind })
+	return slices.DeleteFunc(options, func(o choices.Option) bool { return o.Counter != cost.Kind })
 }
 
 // spellPaying is what paying the total cost of a spell asks.
@@ -362,7 +362,7 @@ func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.Mana
 	if cost.Generic == 0 {
 		return colorsOf(cost.Symbols)
 	}
-	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
+	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayMana}, Least: cost.Generic, Most: cost.Generic}
 	pool := g.SpendablePool(p, use)
 	var kept, spare model.Mana
 	for color, n := range pool {
@@ -371,7 +371,7 @@ func payMana(g manaPayment, p model.PlayerID, id model.ObjectID, cost model.Mana
 	}
 	for _, mana := range [...]model.Mana{spare, kept} {
 		for _, color := range [...]model.Color{model.ColorColorless, model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
-			c.Options = append(c.Options, slices.Repeat([]choosing.Option{{Kind: choosing.OptionKindMana, Color: color}}, mana[color])...)
+			c.Options = append(c.Options, slices.Repeat([]choices.Option{{Kind: choices.OptionKindMana, Color: color}}, mana[color])...)
 		}
 	}
 	var generic model.Mana
@@ -449,5 +449,5 @@ func PayDeclaration(g declarationPayment, p model.PlayerID, cost model.ManaCost)
 
 // choosesTo reports whether the player chooses to pay what they may (118.12), the action being how they pay it, the choice about the object.
 func choosesTo(g costChoosing, p model.PlayerID, action model.Action, about model.ObjectID) bool {
-	return len(g.Choose(choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1})) > 0
+	return len(g.Choose(choices.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: action}, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1})) > 0
 }

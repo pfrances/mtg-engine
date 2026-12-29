@@ -37,7 +37,7 @@ func TestRule702_90b_InfectDamageToAPlayerGivesPoisonCounters(t *testing.T) {
 	g := mustNewGameInMainPhase(t)
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 2})
 	mustPassUntil(t, g, 1, model.StepCombatDamage)
 
 	if got := g.PoisonCounters(2); got != 1 {
@@ -57,9 +57,9 @@ func TestRule702_90c_InfectDamageToACreatureGivesMinusOneCounters(t *testing.T) 
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: elf})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if !controls(g, 1, giant) {
@@ -81,9 +81,9 @@ func TestRule704_5f_ZeroToughnessCreatureDies(t *testing.T) {
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	blocker := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: elf})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: elf})
 	passAll(g)
 
 	for p := range model.PlayerID(2) {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +16,7 @@ type decliner struct {
 	declined []model.Action
 }
 
-func (d decliner) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (d decliner) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if slices.Contains(d.declined, c.Purpose.Action) {
 		return nil, true
 	}
@@ -89,7 +90,7 @@ func TestCommanderSpockOffersTheSpellOfALandCardWithAnAdventure(t *testing.T) {
 	})
 
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Commander Spock) returned unexpected error: %v", err)
 	}
 	passRound(g)

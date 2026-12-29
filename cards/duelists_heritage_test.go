@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // targetRecorder chooses the last of the targets, keeping the names of those it could choose, and does what else it may.
 type targetRecorder struct{ offered *[]string }
 
-func (r targetRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r targetRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return []int{0}, true
 	}
@@ -37,7 +38,7 @@ func TestDuelistsHeritageTargetsAnAttackingCreature(t *testing.T) {
 	g := mustGameChoosingAt(t, targetRecorder{&offered}, s)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	creatures := g.Permanents(0)
-	attacks := []engine.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
+	attacks := []model.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}
@@ -62,7 +63,7 @@ func TestDuelistsHeritageMayLeaveTheTargetWithoutDoubleStrike(t *testing.T) {
 	})
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	bears := g.Permanents(0)[0]
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

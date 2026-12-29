@@ -35,11 +35,11 @@ func TestGrilkaTakesACreatureThatMakesTreasures(t *testing.T) {
 			mustCastFromHandAndResolve(t, g)
 
 			mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 				t.Fatalf("DeclareAttackers returned unexpected error: %v", err)
 			}
 			mustPassTo(t, g, g.Turn(), model.StepDeclareBlockers)
-			mustDeclareBlockers(t, g, []engine.Block{{Blocker: elves, Attacker: bears}}[:tc.blockers]...)
+			mustDeclareBlockers(t, g, []model.Block{{Blocker: elves, Attacker: bears}}[:tc.blockers]...)
 			mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
 			mustResolveStack(t, g)
 

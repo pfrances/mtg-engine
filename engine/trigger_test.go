@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -114,7 +115,7 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 
 	var clones []*engine.Game
 	cloning := true
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if cloning && c.Purpose.Action == model.ActionOrderTriggers {
 			clones = append(clones, g.Clone())
 		}
@@ -169,7 +170,7 @@ func TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce(t *testing.T)
 
 	var died []model.ObjectID
 	for _, waiting := range g.Triggered() {
-		for _, e := range waiting.Causes() {
+		for _, e := range waiting.Causes {
 			left, ok := e.(model.LeftZone)
 			if !ok {
 				t.Fatalf("Causes() holds %+v, want the deaths", e)
@@ -183,7 +184,7 @@ func TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce(t *testing.T)
 }
 
 // reversing puts the triggered abilities each player controls on the stack in the reverse of the order it is given them.
-func reversing(_ *engine.Game, c engine.Choice) []int {
+func reversing(_ *engine.Game, c choices.Choice) []int {
 	if c.Purpose.Action != model.ActionOrderTriggers {
 		return nil
 	}
@@ -313,7 +314,7 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	bird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
 	engine.GivePoisonCounters(g, 1, 1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bird, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bird, Defender: 1})
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: nobody could block
 
@@ -335,8 +336,8 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var offered []choices.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		offered = c.Options
 		return []int{len(c.Options) - 1}
 	}})
@@ -349,7 +350,7 @@ func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T
 	if len(stack) != 2 || g.Source(stack[1]) != rotpriest {
 		t.Fatalf("Stack() = %q, want Infectious Bite under Venerated Rotpriest's ability: only the creature player 0 controls triggers it", names(g, stack))
 	}
-	opponents := []engine.Option{{Kind: engine.OptionKindPlayer, Player: 1}, {Kind: engine.OptionKindPlayer, Player: 2}, {Kind: engine.OptionKindPlayer, Player: 3}}
+	opponents := []choices.Option{{Kind: choices.OptionKindPlayer, Player: 1}, {Kind: choices.OptionKindPlayer, Player: 2}, {Kind: choices.OptionKindPlayer, Player: 3}}
 	if !slices.Equal(offered, opponents) {
 		t.Errorf("targets offered %+v, want %+v", offered, opponents)
 	}
@@ -391,7 +392,7 @@ func TestRule603_3d_IllegalChoiceOfTargetsIsntOne(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int { return chosen }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int { return chosen }})
 			rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
@@ -459,7 +460,7 @@ func TestRule734_1_ARefusedCastKeepsWhatTriggeredBeforeIt(t *testing.T) {
 // tapsOnly is the chooser of a player who, as they pay, activates the mana ability of the permanent and no other, and chooses everything else as DefaultChooser does.
 // The permanent is read as the choice is made, as the game it is put into starts after the chooser is made.
 func tapsOnly(permanent *model.ObjectID) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -484,7 +485,7 @@ func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCr
 		}, model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))},
 	})
 	var waiting []engine.TriggeredAbility
-	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, _ engine.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, _ choices.Choice) []int {
 		if got := g.Triggered(); len(got) > 0 {
 			waiting = got
 		}

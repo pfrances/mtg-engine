@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -147,7 +148,7 @@ func TestRule103_5_MulligansAreTakenOnceEachPlayerHasDeclared(t *testing.T) {
 	for p := range decks {
 		decks[p].Library = distinctCards()
 	}
-	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionMulligan {
 			return nil
 		}
@@ -373,7 +374,7 @@ func state(g *engine.Game) string {
 }
 
 // objectsOf returns the objects of the options.
-func objectsOf(options []engine.Option) []model.ObjectID {
+func objectsOf(options []choices.Option) []model.ObjectID {
 	ids := make([]model.ObjectID, len(options))
 	for i, o := range options {
 		ids[i] = o.Object
@@ -392,10 +393,10 @@ type openingGame struct {
 
 	mulligans []model.PlayerID              // the players asked whether to take a mulligan, in order
 	hands     map[model.PlayerID][][]string // the names of the cards of each player's hand each time they were asked whether to take a mulligan
-	bottoms   []engine.Choice               // the choices of the cards to put on the bottom of a library
+	bottoms   []choices.Choice              // the choices of the cards to put on the bottom of a library
 	handsThen [][]model.ObjectID            // the hand of the player of each of those choices as it was asked
 	chosen    [][]string                    // the names of the cards each of those choices puts on the bottom
-	orderings []engine.Choice               // the choices of the order of the cards put on the bottom of a library
+	orderings []choices.Choice              // the choices of the order of the cards put on the bottom of a library
 	ordered   [][]string                    // the names of the cards each of those choices orders, the first one the highest
 }
 
@@ -420,7 +421,7 @@ func newOpeningGameOf(t *testing.T, format model.Format, libraries [][]string, w
 	}
 	og := &openingGame{hands: map[model.PlayerID][][]string{}}
 	taken := map[model.PlayerID]int{}
-	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		action := c.Purpose.Action
 		if action == model.ActionMulligan {
 			og.mulligans = append(og.mulligans, c.Player)

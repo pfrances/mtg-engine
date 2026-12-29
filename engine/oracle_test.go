@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -14,7 +15,7 @@ import (
 
 // mustAttackUnblocked has the active player attack from their precombat main phase, and nobody block, until the combat damage has been dealt
 // and the abilities it triggered are on the stack.
-func mustAttackUnblocked(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
+func mustAttackUnblocked(t *testing.T, g *engine.Game, attacks ...model.Attack) {
 	t.Helper()
 
 	mustReachDeclareAttackers(t, g)
@@ -54,7 +55,7 @@ func TestRule603_2c_AbilityTriggersOnceForEachOccurrence(t *testing.T) {
 	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: fynn, Defender: 1}, engine.Attack{Attacker: rats, Defender: 2}, engine.Attack{Attacker: bears, Defender: 3})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: fynn, Defender: 1}, model.Attack{Attacker: rats, Defender: 2}, model.Attack{Attacker: bears, Defender: 3})
 	mustDealCombatDamage(t, g)
 
 	if got := len(g.Stack()); got != 2 {
@@ -76,9 +77,9 @@ func TestRule603_2c_OneOrMoreTriggersOnce(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 1, "Norn's Decree")
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for range 3 {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: 1})
 	}
 
 	mustAttackUnblocked(t, g, attacks...)
@@ -111,7 +112,7 @@ func TestRule603_4_InterveningIfKeepsTheAbilityFromTriggering(t *testing.T) {
 			hand := len(g.Hand(0))
 
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 
 			if got := len(g.Stack()); got != test.want {
 				t.Fatalf("len(Stack()) = %d, want %d", got, test.want)
@@ -133,7 +134,7 @@ func TestRule603_4_InterveningIfIsCheckedAgainOnResolution(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.GivePoisonCounters(g, 2, 1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 	hand := len(g.Hand(0))
 
 	engine.GivePoisonCounters(g, 2, -1)
@@ -269,7 +270,7 @@ func TestRule508_3a_WheneverThisAttacks(t *testing.T) {
 	passAll(g)
 	passAll(g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: attacker, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1}, model.Attack{Attacker: attacker, Defender: 2})
 
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1", got)
@@ -298,7 +299,7 @@ func TestRule603_2c_EachTriggeringKeepsWhatItDetermined(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "General")
 	first, second := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: second, Defender: 2}, engine.Attack{Attacker: first, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: second, Defender: 2}, model.Attack{Attacker: first, Defender: 1})
 
 	clone := g.Clone()
 	passAll(clone)
@@ -729,9 +730,9 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 	attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustDealCombatDamage(t, g)
 
 	if got := len(g.Stack()); got != 0 {
@@ -741,7 +742,7 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 
 // conditionsRecorder records the trigger conditions of the abilities ordered, and chooses as DefaultChooser does.
 func conditionsRecorder(conditions *[]string) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionOrderTriggers {
 			for _, o := range c.Options {
 				*conditions = append(*conditions, o.Text)
@@ -760,7 +761,7 @@ func TestRule603_3b_WhoOrdersTriggersKnowsTheirConditions(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 	thrummingbird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: thrummingbird, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: thrummingbird, Defender: 1})
 	mustDealCombatDamage(t, g)
 
 	want := []string{
@@ -964,7 +965,7 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 	t.Parallel()
 
 	var asked, opponents []model.PlayerID
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
 	}}

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
@@ -72,8 +73,8 @@ func (g *countersPort) CantHaveCountersPutRules() []rules.Rule[model.CantHaveCou
 	return rules.InForce[model.CantHaveCountersPut]((*rulesPort)(g))
 }
 
-func (g *countersPort) Object(id model.ObjectID) model.Object { return (*Game)(g).objectOf(id) }
-func (g *countersPort) Choose(c Choice) []Option              { return (*Game)(g).choose(c) }
+func (g *countersPort) Object(id model.ObjectID) model.Object    { return (*Game)(g).objectOf(id) }
+func (g *countersPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *countersPort) Copiable(id model.ObjectID, form model.Form) *cardtext.Face {
 	return g.layers.Copiable((*layersPort)(g), id, form)
 }

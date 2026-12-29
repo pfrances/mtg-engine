@@ -6,7 +6,7 @@ import (
 	"iter"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
@@ -170,21 +170,21 @@ func ActivateChoosing(g manaTapping, p model.PlayerID, id model.ObjectID, index 
 // colorChoosing is what having a player choose the color a mana ability adds asks (605.3b).
 type colorChoosing interface {
 	manaAddedReading
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // chooseColor has player p choose the color the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
 func chooseColor(g colorChoosing, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) model.Color {
-	var options []choosing.Option
+	var options []choices.Option
 	for _, way := range appendWays(nil, g, p, id, ability, 0) {
 		if way.mana != (model.Mana{}) { // none without a commander or with a colorless identity (903.4f)
-			options = append(options, choosing.Option{Kind: choosing.OptionKindColor, Color: way.color})
+			options = append(options, choices.Option{Kind: choices.OptionKindColor, Color: way.color})
 		}
 	}
 	if len(options) == 0 {
 		return 0
 	}
-	return g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionAddMana}, Options: options, Least: 1, Most: 1})[0].Color
+	return g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionAddMana}, Options: options, Least: 1, Most: 1})[0].Color
 }
 
 // readyToActivate returns the mana ability of the index of the permanent, with its characteristics, or why player p can't activate it now (605.3a).
@@ -335,11 +335,11 @@ func announceHybrid(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay
 	for symbol := model.HybridSymbolWU; symbol <= model.HybridSymbolGU; symbol++ {
 		halves := symbol.Halves()
 		for pay.Cost().Mana.Hybrid[symbol] > 0 {
-			options := []choosing.Option{{Kind: choosing.OptionKindMana, Color: halves[0]}, {Kind: choosing.OptionKindMana, Color: halves[1]}}
+			options := []choices.Option{{Kind: choices.OptionKindMana, Color: halves[0]}, {Kind: choices.OptionKindMana, Color: halves[1]}}
 			if !canPayAnyWay(pool, pay.PayingHybrid(symbol, halves[0]), x, life, sources, tapLimit{}) {
 				slices.Reverse(options)
 			}
-			chosen := g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayHybrid}, Options: options, Least: 1, Most: 1})
+			chosen := g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayHybrid}, Options: options, Least: 1, Most: 1})
 			pay = pay.PayingHybrid(symbol, chosen[0].Color)
 		}
 	}
@@ -360,13 +360,13 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 	for color := model.ColorWhite; color <= model.ColorGreen; color++ {
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
-			options := []choosing.Option{{Kind: choosing.OptionKindMana, Color: color}, {Kind: choosing.OptionKindNumber, Number: payment.PhyrexianLife}}
+			options := []choices.Option{{Kind: choices.OptionKindMana, Color: color}, {Kind: choices.OptionKindNumber, Number: payment.PhyrexianLife}}
 			if !canPayAnyWay(pool, withMana, x, life, sources, tapLimit{}) {
 				slices.Reverse(options)
 			}
-			chosen := g.Choose(choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
+			chosen := g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayPhyrexian}, Options: options, Least: 1, Most: 1})
 			pay = withMana
-			if chosen[0].Kind == choosing.OptionKindNumber {
+			if chosen[0].Kind == choices.OptionKindNumber {
 				pay = withLife
 			}
 		}
@@ -400,7 +400,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 	for want := cost.Cost().Mana.WithX(x); unpaid(want, g.SpendablePool(p, cost.Use())) != (model.ManaCost{}); {
 		sources := usableSources(g, p, manaSources(g, p), spell, cost)
 		options := offeredMana(g, p, spell, cost, want, sources)
-		c := choosing.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}
+		c := choices.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {
 			return undo
@@ -417,7 +417,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 
 // offeredMana returns the ways player p could activate a mana ability of the sources toward what they want for the cost ([helpfulMana], within [namedLimit]),
 // which the game's checks compare with those found in full.
-func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choosing.Option {
+func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choices.Option {
 	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)-pay.Life(0)
 	now := func(source model.ObjectID, o manaOption) (payable model.Mana, can bool) {
 		if o.generic == 0 && o.life == 0 {
@@ -438,10 +438,10 @@ func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID,
 // helpfulMana returns the ways a player could activate now a mana ability of the sources, among those the game could activate for them (see [manaSources]),
 // whose mana brings the pool closer to paying the cost, or is mana another of them asks first, and leaves the rest of it payable with the other sources, within the limit
 // of what the cost names. The life given is what they may pay for the mana (119.4). A way that asks mana is paid from the pool with what may pay it, as now says (106.6).
-func helpfulMana(cost model.ManaCost, pool funds, life int, sources []manaSource, now func(model.ObjectID, manaOption) (model.Mana, bool), limit tapLimit) []choosing.Option {
-	var options []choosing.Option
+func helpfulMana(cost model.ManaCost, pool funds, life int, sources []manaSource, now func(model.ObjectID, manaOption) (model.Mana, bool), limit tapLimit) []choices.Option {
+	var options []choices.Option
 	like := limit.firstAlike(sources)
-	of := make(map[model.ObjectID][]choosing.Option, len(like)) // the helpful ways of the sources that others are alike
+	of := make(map[model.ObjectID][]choices.Option, len(like)) // the helpful ways of the sources that others are alike
 	for i, s := range sources {
 		if first, ok := like[s.id]; ok {
 			for _, o := range of[first] {
@@ -465,7 +465,7 @@ func helpfulMana(cost model.ManaCost, pool funds, life int, sources []manaSource
 			if payable, can := now(s.id, o); o.life > life || !can || !anyPaying(pool.open, payable, o.generic, helps) {
 				continue
 			}
-			options = append(options, choosing.Option{Kind: choosing.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
+			options = append(options, choices.Option{Kind: choices.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
 		}
 		if limit.stays != nil {
 			of[s.id] = options[before:len(options):len(options)]

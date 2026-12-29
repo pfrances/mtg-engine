@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -229,11 +230,11 @@ func TestRule903_9b_ACommanderNotDrawnIsNotCounted(t *testing.T) {
 
 // pingPlayer1 aims every ability that asks for a target at player 1.
 func pingPlayer1() picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionTarget {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == 1 })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == 1 })}
 	}}
 }
 

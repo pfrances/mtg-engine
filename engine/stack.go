@@ -63,10 +63,10 @@ func (c CastChoices) clone() CastChoices {
 // A refusal at one of the stages of casting is a [*spellcast.Error] that says its [spellcast.Stage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*spellcast.ProhibitedError], [ErrIllegalX], [ErrIllegalTimes],
 // [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].
-func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, choices CastChoices) error {
-	choices = choices.clone()
+func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, chosen CastChoices) error {
+	chosen = chosen.clone()
 	return g.act(func(g *Game) error {
-		_, err := g.casting.Cast((*castingPort)(g), p, id, nil, choices.Proposal, choices.Announced)
+		_, err := g.casting.Cast((*castingPort)(g), p, id, nil, chosen.Proposal, chosen.Announced)
 		return err
 	})
 }
@@ -82,11 +82,11 @@ type TotalCost struct {
 // and checked as [Game.CastSpell] does them (601.2a-e), which they may change, as a cost effect for the spells that target a permanent does,
 // and whether p can pay it as [Action.Payable] says (601.2g-h): Diplomatic Relations listed payable at {2}{G} may not be when it targets Charix, the Raging Isle, then {4}{G}.
 // It is exact where [Action.Cost], determined before any target, is an estimate. It doesn't check that p has priority,
-// nor that what choices.Paid names for the spell's additional cost is legal, which [Game.CastSpell] refuses with [ErrIllegalPaid],
+// nor that what chosen.Paid names for the spell's additional cost is legal, which [Game.CastSpell] refuses with [ErrIllegalPaid],
 // and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return before payment: up to 601.2e,
 // or a value of X for a total cost without X (107.3, 118.9d).
-func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, choices CastChoices) (TotalCost, error) {
-	proposed := choices.clone()
+func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, chosen CastChoices) (TotalCost, error) {
+	proposed := chosen.clone()
 	cost, payable, err := g.casting.Cost((*castingPort)(g), p, id, proposed.Proposal, proposed.Announced)
 	if err != nil {
 		return TotalCost{}, err

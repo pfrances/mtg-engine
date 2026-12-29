@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -16,8 +17,8 @@ type permanentsPort Game
 func (g *permanentsPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }
-func (g *permanentsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *permanentsPort) Active() model.PlayerID   { return g.turn.Active() }
+func (g *permanentsPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
+func (g *permanentsPort) Active() model.PlayerID                   { return g.turn.Active() }
 func (g *permanentsPort) APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID {
 	return g.players.APNAP(active, among)
 }

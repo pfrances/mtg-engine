@@ -21,7 +21,7 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 	})
 	bears, surfer := model.ObjectID(1), model.ObjectID(2)
 	mustReachDeclareAttackersOfTurn(t, g, 4)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: surfer, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: surfer, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Silver Surfer) returned unexpected error: %v", err)
 	}
 	for g.Step() != model.StepPostcombatMain {
@@ -35,11 +35,11 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 	}
 
 	mustReachDeclareAttackersOfTurn(t, g, 6) // player 2's
-	want := []engine.Attack{{Attacker: bears, Defender: 1}}
+	want := []model.Attack{{Attacker: bears, Defender: 1}}
 	if got := g.AttackOptions(2); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(2) = %+v, want %+v", got, want)
 	}
-	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 0}}} {
+	for _, attacks := range [][]model.Attack{nil, {{Attacker: bears, Defender: 0}}} {
 		if err := g.DeclareAttackers(2, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
 			t.Errorf("DeclareAttackers(2, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
 		}

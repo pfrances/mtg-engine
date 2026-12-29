@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -124,7 +125,7 @@ func TestRule616_1_ThePlayerAPermanentEntersUnderOrdersTheReplacementsOfItsCount
 	var servant model.ObjectID
 	var asked []model.PlayerID
 	cfg, decks := testConfig(t, instant("Probe", model.Do(func(ctx model.Ctx) { ctx.PutOntoBattlefield(model.Entering{Under: model.ControlOf(1)}, servant) })))
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c.Player)
 			return []int{0}
@@ -222,7 +223,7 @@ func TestRule614_12a_ACopiedPlaneswalkerEntersWithItsLoyalty(t *testing.T) {
 	t.Parallel()
 
 	cfg, decks := testConfig(t, cleverImpersonator())
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
 			return []int{0}
 		}

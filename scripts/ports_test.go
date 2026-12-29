@@ -124,7 +124,7 @@ func (src *portSource) mustGroup(t *testing.T) map[string]map[string][]portMetho
 	return groups
 }
 
-// mustSignature returns the method's name and the types it takes and returns, an alias as the type it names, so that Choice and choosing.Choice are one.
+// mustSignature returns the method's name and the types it takes and returns, an alias as the type it names, so that Cost and cardtext.Cost are one.
 func (src *portSource) mustSignature(t *testing.T, m *ast.FuncDecl) string {
 	t.Helper()
 	list := func(fields *ast.FieldList) string {

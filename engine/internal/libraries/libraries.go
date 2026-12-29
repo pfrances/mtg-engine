@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -68,7 +69,7 @@ type randomlyArranging interface {
 type searching interface {
 	held
 	viewing
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // Cards returns the objects in the player's library, the top one last (401.2); nil for an ID no player has.
@@ -153,7 +154,7 @@ func Search(g searching, p model.PlayerID, n int, f model.ObjectFilter, resolvin
 		}
 	}
 	most := min(len(matching), max(n, 0))
-	c := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(matching), Least: most, Most: most}
+	c := choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSearch}, Options: choosing.ObjectOptions(matching), Least: most, Most: most}
 	if !f.IsZero() {
 		c.Least = 0
 	}

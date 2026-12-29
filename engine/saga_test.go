@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -302,7 +303,7 @@ func TestRule704_5s_ATriggeredAbilityThatIsNoChapterAbilityDoesNotKeepASaga(t *t
 	g := mustStartAt(t, engine.Config{Chooser: proliferatingEverything()}, s)
 	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: saga, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: saga, Defender: 1})
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 0}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 	passAll(g) // Brokers Confluence resolves, and chapter IV is put on the stack
 
@@ -523,7 +524,7 @@ type choosingLore struct {
 	asked   *model.PlayerID
 }
 
-func (c choosingLore) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c choosingLore) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose != (model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore}) {
 		return proliferatingEverything().Choose(g, choice)
 	}

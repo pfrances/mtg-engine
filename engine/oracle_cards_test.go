@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,16 +16,16 @@ func TestBreenaTheDemagogue(t *testing.T) {
 
 	var chosen model.ObjectID
 	var asked []model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return indexes(c, chosen)
 	}})
 	engine.PutOntoBattlefield(g, 1, "Breena, the Demagogue")
 	chosen = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.SetLife(g, 3, 30)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, defender := range []model.PlayerID{1, 2, 2, 3} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	mustReachDeclareAttackers(t, g)
 	hand := len(g.Hand(0))
@@ -55,7 +56,7 @@ func TestBreenaTheDemagogueChecksHerConditionAgain(t *testing.T) {
 	breena := engine.PutOntoBattlefield(g, 0, "Breena, the Demagogue")
 	engine.SetLife(g, 3, 39)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: breena, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: breena, Defender: 2})
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: her controller's attacks count too", got)
 	}
@@ -77,7 +78,7 @@ func TestContaminantGrafterProliferates(t *testing.T) {
 	grafter := engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grafter, Defender: 1}, engine.Attack{Attacker: bears, Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grafter, Defender: 1}, model.Attack{Attacker: bears, Defender: 2})
 	mustDealCombatDamage(t, g)
 
 	if got := len(g.Stack()); got != 1 {
@@ -96,22 +97,22 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 
 	for name, test := range map[string]struct {
 		poison int
-		choose func(c engine.Choice) []int
+		choose func(c choices.Choice) []int
 		drawn  int
 		lands  int
 	}{
-		"land": {poison: 3, choose: func(engine.Choice) []int { return []int{0} }, drawn: 1, lands: 1},
-		"none": {poison: 3, choose: func(engine.Choice) []int { return []int{} }, drawn: 1},
-		"options changed": {poison: 3, choose: func(c engine.Choice) []int {
+		"land": {poison: 3, choose: func(choices.Choice) []int { return []int{0} }, drawn: 1, lands: 1},
+		"none": {poison: 3, choose: func(choices.Choice) []int { return []int{} }, drawn: 1},
+		"options changed": {poison: 3, choose: func(c choices.Choice) []int {
 			c.Options[0].Object = 1
 			return []int{0}
 		}, drawn: 1, lands: 1},
-		"not poisoned": {poison: 2, choose: func(engine.Choice) []int { return []int{0} }},
+		"not poisoned": {poison: 2, choose: func(choices.Choice) []int { return []int{0} }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int { return test.choose(c) }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int { return test.choose(c) }})
 			engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 			engine.PutInHand(g, 0, "Grizzly Bears")
 			engine.GivePoisonCounters(g, 2, test.poison)
@@ -233,9 +234,9 @@ func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Elegy Acolyte")
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, defender := range []model.PlayerID{1, 1, 2} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	hand, life := len(g.Hand(0)), g.Life(0)
 
@@ -283,7 +284,7 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 func TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToHand {
 			return nil
 		}

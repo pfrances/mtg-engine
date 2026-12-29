@@ -19,15 +19,15 @@ func TestGingerbruteCantBeBlockedExceptByCreaturesWithHaste(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: brute, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: brute, Defender: 1})
 	mustPassTo(t, g, 3, model.StepDeclareBlockers)
 
-	err := g.DeclareBlockers(1, []engine.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: brute}})
+	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: brute}})
 
 	if !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Grizzly Bears blocking Gingerbrute) returned error %v, want %v", err, engine.ErrCantBlock)
 	}
-	mustDeclareBlockers(t, g, engine.Block{Blocker: mustPermanentNamed(t, g, 1, "Bloodbraid Elf").ID, Attacker: brute})
+	mustDeclareBlockers(t, g, model.Block{Blocker: mustPermanentNamed(t, g, 1, "Bloodbraid Elf").ID, Attacker: brute})
 }
 
 // TestGingerbruteIsSacrificedForThreeLife checks "{2}, {T}, Sacrifice this creature: You gain 3 life.".

@@ -42,7 +42,7 @@ func TestPromiseOfLoyaltyKeepsOneCreatureOfEachPlayerWithAVowCounter(t *testing.
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 	angel := mustPermanentNamed(t, g, 1, "Serra Angel").ID
-	if want := []engine.Attack{{Attacker: angel, Defender: 2}}; !slices.Equal(g.AttackOptions(1), want) {
+	if want := []model.Attack{{Attacker: angel, Defender: 2}}; !slices.Equal(g.AttackOptions(1), want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v: Serra Angel can't attack player 0", g.AttackOptions(1), want)
 	}
 }
@@ -67,7 +67,7 @@ func TestPromiseOfLoyaltyLetsACreatureAttackYouOnceItsVowCounterIsRemoved(t *tes
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 
-	if want := []engine.Attack{{Attacker: angel, Defender: 0}}; !slices.Equal(g.AttackOptions(1), want) {
+	if want := []model.Attack{{Attacker: angel, Defender: 0}}; !slices.Equal(g.AttackOptions(1), want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", g.AttackOptions(1), want)
 	}
 }

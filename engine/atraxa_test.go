@@ -27,7 +27,7 @@ func TestAtraxaProliferatesTheToxicPoisonOfAnOpponent(t *testing.T) {
 	}
 
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: syphoner, Defender: 1})
 	mustPassUntil(t, g, 1, model.StepEnd)
 
 	if got := g.PoisonCounters(1); got != 1 {

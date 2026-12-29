@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -108,10 +109,10 @@ func TestAssimilateTheWoundedAssimilatesItsTargetsAtOnce(t *testing.T) {
 // the owners it was told of, which changes nothing of what is legal.
 type twoOfOneOpponent struct {
 	names []string
-	asked *engine.Choice
+	asked *choices.Choice
 }
 
-func (ch twoOfOneOpponent) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (ch twoOfOneOpponent) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -137,7 +138,7 @@ func TestAssimilateTheWoundedRefusesAChoosersTwoCardsOfOneOpponent(t *testing.T)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
-	var asked engine.Choice
+	var asked choices.Choice
 	var told []error
 	g, err := engine.NewGameAt(engine.Config{
 		Format: model.FormatNoCommander, Catalog: catalog,
@@ -168,14 +169,14 @@ type copyingAtPlayerOne struct {
 	offered *[][]string
 }
 
-func (ch copyingAtPlayerOne) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (ch copyingAtPlayerOne) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	switch {
 	case c.Purpose.Action == model.ActionCast:
 		if c.Player != 1 {
 			return nil, true
 		}
 		return []int{0}, true
-	case c.Purpose.Action != model.ActionTarget || c.Options[0].Kind == engine.OptionKindPlayer:
+	case c.Purpose.Action != model.ActionTarget || c.Options[0].Kind == choices.OptionKindPlayer:
 		return engine.DefaultChooser{}.Choose(g, c)
 	case c.Player == 1:
 		var chosen []int

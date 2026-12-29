@@ -109,7 +109,7 @@ func (a *agent) act(g *engine.Game) bool {
 // A declaration the game refuses, or one the player can't pay for, is made again without each of the attackers in turn, then with those that must attack alone,
 // which is free.
 func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
-	var attacks, musts []engine.Attack
+	var attacks, musts []model.Attack
 	for options := g.AttackOptions(p); len(options) > 0; { // those of one creature follow each other
 		id := options[0].Attacker
 		n := 1
@@ -119,7 +119,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		own := options[:n]
 		options = options[n:]
 		if g.MustAttack(id) {
-			free := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return g.AttackCost([]engine.Attack{at}) != model.ManaCost{} })
+			free := slices.DeleteFunc(slices.Clone(own), func(at model.Attack) bool { return g.AttackCost([]model.Attack{at}) != model.ManaCost{} })
 			attack := a.mayExert(g, free[a.rng.IntN(len(free))])
 			attacks, musts = append(attacks, attack), append(musts, attack)
 			continue
@@ -128,8 +128,8 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 			continue
 		}
 		// The player comes before their planeswalkers in the options, so is the one attacked among equals.
-		attack := slices.MinFunc(own, func(x, y engine.Attack) int { return life(g, x.Defender) - life(g, y.Defender) })
-		walkers := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return at.Planeswalker == 0 })
+		attack := slices.MinFunc(own, func(x, y model.Attack) int { return life(g, x.Defender) - life(g, y.Defender) })
+		walkers := slices.DeleteFunc(slices.Clone(own), func(at model.Attack) bool { return at.Planeswalker == 0 })
 		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
 			attack = walkers[a.rng.IntN(len(walkers))]
 		}
@@ -161,7 +161,7 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 }
 
 // mayExert returns the attack, exerting its creature half the times it may be.
-func (a *agent) mayExert(g *engine.Game, attack engine.Attack) engine.Attack {
+func (a *agent) mayExert(g *engine.Game, attack model.Attack) model.Attack {
 	attack.Exert = g.CanExert(attack.Attacker) && a.rng.IntN(100) < exertChance
 	return attack
 }
@@ -173,9 +173,9 @@ func life(g *engine.Game, p model.PlayerID) int {
 }
 
 // attacked counts the attackers declared, and those of them that attack a planeswalker.
-func (a *agent) attacked(attacks []engine.Attack) {
+func (a *agent) attacked(attacks []model.Attack) {
 	a.stats.Attackers += len(attacks)
-	a.stats.AttackersOnWalkers += len(slices.DeleteFunc(slices.Clone(attacks), func(at engine.Attack) bool { return at.Planeswalker == 0 }))
+	a.stats.AttackersOnWalkers += len(slices.DeleteFunc(slices.Clone(attacks), func(at model.Attack) bool { return at.Planeswalker == 0 }))
 }
 
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
@@ -183,10 +183,10 @@ func (a *agent) attacked(attacks []engine.Attack) {
 // A declaration the game refuses is made again with no block.
 func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	possible := g.BlockOptions(p)
-	var blocks []engine.Block
+	var blocks []model.Block
 	for _, i := range a.rng.Perm(len(possible)) {
 		b := possible[i]
-		if a.rng.IntN(100) < blockChance && !slices.ContainsFunc(blocks, func(o engine.Block) bool { return o.Blocker == b.Blocker }) {
+		if a.rng.IntN(100) < blockChance && !slices.ContainsFunc(blocks, func(o model.Block) bool { return o.Blocker == b.Blocker }) {
 			blocks = append(blocks, b)
 		}
 	}
@@ -194,7 +194,7 @@ func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	for _, b := range blocks {
 		given[b.Attacker]++
 	}
-	blocks = slices.DeleteFunc(blocks, func(b engine.Block) bool { return given[b.Attacker] < g.MinimumBlockers(b.Attacker) })
+	blocks = slices.DeleteFunc(blocks, func(b model.Block) bool { return given[b.Attacker] < g.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
 		a.refused(&a.stats.RefusedBlocks, err)
 		a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)

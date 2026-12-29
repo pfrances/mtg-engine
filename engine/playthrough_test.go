@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -18,7 +19,7 @@ type arbitrary struct {
 	watches func(g *engine.Game) // is given the game as each choice is made
 }
 
-func (a *arbitrary) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (a *arbitrary) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if a.waits {
 		return nil, false
 	}
@@ -29,7 +30,7 @@ func (a *arbitrary) Choose(g *engine.Game, c engine.Choice) (chosen []int, now b
 }
 
 // arbitraryAnswer returns legal options of the choice, the same ones for the same choice.
-func arbitraryAnswer(c engine.Choice) []int {
+func arbitraryAnswer(c choices.Choice) []int {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%+v", c)
 	r := rand.New(rand.NewPCG(h.Sum64(), 1))
@@ -117,10 +118,10 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 // actArbitrarily has the player the game waits for do something arbitrary, the same thing in the same game with the same randomness.
 func actArbitrarily(g *engine.Game, r *rand.Rand) {
 	if p, ok := g.DeclaringPlayer(); ok {
-		var attacks []engine.Attack
+		var attacks []model.Attack
 		for _, id := range g.Permanents(p) {
 			if d := model.PlayerID(r.IntN(3)); r.IntN(2) == 0 && d != p && !g.HasLost(d) {
-				attacks = append(attacks, engine.Attack{Attacker: id, Defender: d})
+				attacks = append(attacks, model.Attack{Attacker: id, Defender: d})
 			}
 		}
 		if g.Step() != model.StepDeclareAttackers {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -111,7 +112,7 @@ func mustAttackWithACommunicator(t *testing.T, c engine.Chooser) *engine.Game {
 // mostLands is a Chooser that puts as many cards onto the battlefield as it may, and chooses as [engine.DefaultChooser] does otherwise.
 type mostLands struct{}
 
-func (mostLands) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (mostLands) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -125,7 +126,7 @@ func (mostLands) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 // noLands is a Chooser that puts no card onto the battlefield when it may, and chooses as [engine.DefaultChooser] does otherwise.
 type noLands struct{}
 
-func (noLands) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (noLands) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

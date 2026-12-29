@@ -1,6 +1,10 @@
 package engine
 
-import "testing"
+import (
+	"testing"
+
+	"mtg-engine/engine/choices"
+)
 
 // TestChecksTellAnUnsettledAct checks that a game with a report is told of an act that ends with a change to what the layers read that closed no batch (#248):
 // as the act ends, whether the game keeps what it takes to do it again or not, and as the act is answered when it waited for a choice in the middle of its batch,
@@ -27,7 +31,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 			if err := g.act(func(g *Game) error {
 				g.layers.Changed()
 				if test.waits {
-					g.ask(Choice{Player: 0, Options: []Option{{Kind: OptionKindNumber, Number: 1}, {Kind: OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
+					g.ask(choices.Choice{Player: 0, Options: []choices.Option{{Kind: choices.OptionKindNumber, Number: 1}, {Kind: choices.OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
 				}
 				return nil
 			}); err != nil {

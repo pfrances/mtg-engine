@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -40,7 +41,7 @@ func TestTuvokReselectsWhomAnAttackingCreatureAttacks(t *testing.T) {
 // reselectingNothing is a Chooser that takes every target and reselects what none of them attacks.
 type reselectingNothing struct{}
 
-func (reselectingNothing) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (reselectingNothing) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionChooseAttacked {
 		return nil, true
 	}
@@ -59,7 +60,7 @@ func mustFlashInTuvok(t *testing.T, chooser engine.Chooser, step model.Step) *en
 	})
 	if step != model.StepPrecombatMain {
 		mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-		if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: g.Permanents(1)[0], Defender: 0}}); err != nil {
+		if err := g.DeclareAttackers(1, []model.Attack{{Attacker: g.Permanents(1)[0], Defender: 0}}); err != nil {
 			t.Fatalf("DeclareAttackers returned unexpected error: %v", err)
 		}
 		mustPassTo(t, g, g.Turn(), step)

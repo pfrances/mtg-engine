@@ -261,7 +261,7 @@ func TestWordingOfTriggerConditions(t *testing.T) {
 				engine.PutOntoBattlefield(g, 1, "Watcher") // whose controller is attacked
 				attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 				mustReachDeclareAttackers(t, g)
-				mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+				mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 			},
 			want: 1, // player 0's
 		},

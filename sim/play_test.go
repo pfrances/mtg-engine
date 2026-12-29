@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -11,7 +12,7 @@ import (
 // panickingChooser is a chooser that panics on the first choice it is asked for, as an engine that breaks while it plays.
 type panickingChooser struct{}
 
-func (panickingChooser) Choose(*engine.Game, engine.Choice) ([]int, bool) {
+func (panickingChooser) Choose(*engine.Game, choices.Choice) ([]int, bool) {
 	panic("a chooser that breaks") //nolint:forbidigo // the panic of a broken engine is what the test plays
 }
 

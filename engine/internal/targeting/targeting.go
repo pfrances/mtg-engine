@@ -8,6 +8,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -113,7 +114,7 @@ type announcing interface {
 
 // choiceAsking is what having a player choose modes, targets and divisions asks.
 type choiceAsking interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // targetsReading is what reading the targets of what is on the stack asks.
@@ -313,18 +314,18 @@ func AnnounceAsPut(g announcingAsPut, id model.ObjectID, a model.Announcement, p
 
 // Options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source, read in the state as ([Announce]), and you, its controller,
 // see it with the value of X (601.2b-c, 602.2b).
-func Options(g offering, a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choosing.Options {
+func Options(g offering, a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options {
 	return optionsFor(g, a, g.Sight(source, as, you, x), 0)
 }
 
 // optionsFor returns what can be chosen for a spell or ability, as its source and controller see it: the modes that can be, with the legal targets for each.
 // The spell or ability is the one on the stack, or 0 if it isn't there yet.
-func optionsFor(g finding, a model.Announcement, v Sight, spell model.ObjectID) choosing.Options {
+func optionsFor(g finding, a model.Announcement, v Sight, spell model.ObjectID) choices.Options {
 	least, most := a.Number(v.Cards())
-	o := choosing.Options{Least: least, Most: most, MoreThanOnce: a.MoreThanOnce}
+	o := choices.Options{Least: least, Most: most, MoreThanOnce: a.MoreThanOnce}
 modes:
 	for i, m := range a.Modes {
-		option := choosing.ModeOption{Mode: i, Text: m.Text}
+		option := choices.ModeOption{Mode: i, Text: m.Text}
 		for _, instance := range m.Targets {
 			candidates := legalTargets(g, instance, v, spell)
 			least, most := number(instance, v.Cards())
@@ -332,7 +333,7 @@ modes:
 				continue modes // 700.2a-b
 			}
 			divide, _ := instance.Divided(v.Cards())
-			t := choosing.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide}
+			t := choices.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide}
 			if instance.ForEachOpponent {
 				t = oneForEachOwner(v.Cards(), t)
 			}
@@ -377,24 +378,24 @@ func legalTargets(g finding, instance model.TargetInstance, v Sight, spell model
 
 // ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack, then announce the divisions
 // among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if no mode is chosen, or none can be.
-func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
-	if !o.Announceable() {
+func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
+	if !choosing.Announceable(o) {
 		return nil, nil, nil, false
 	}
 	most := o.Most
 	if !o.MoreThanOnce {
 		most = min(most, len(o.Modes))
 	}
-	chosen := []choosing.Option{{}}
+	chosen := []choices.Option{{}}
 	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
-		c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
+		c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
 		for i, m := range o.Modes {
-			c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindText, Number: i, Text: m.Text})
+			c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindText, Number: i, Text: m.Text})
 		}
 		chosen = g.Choose(c)
 	}
-	slices.SortFunc(chosen, func(a, b choosing.Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
-	var instances []choosing.TargetOptions
+	slices.SortFunc(chosen, func(a, b choices.Option) int { return cmp.Compare(a.Number, b.Number) }) // the order printed
+	var instances []choices.TargetOptions
 	var texts []string // of the mode of each instance
 	for _, m := range chosen {
 		mode := o.Modes[m.Number]
@@ -423,7 +424,7 @@ func chooseDivision(g choiceAsking, id model.ObjectID, amount int, targets []mod
 	if len(targets) == amount {
 		return slices.Repeat([]int{1}, amount)
 	}
-	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionDivide}, Text: text, Least: amount, Most: amount, MoreThanOnce: true}
+	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionDivide}, Text: text, Least: amount, Most: amount, MoreThanOnce: true}
 	for _, t := range targets {
 		c.Options = append(c.Options, choosing.TargetOption(t))
 	}
@@ -435,7 +436,7 @@ func chooseDivision(g choiceAsking, id model.ObjectID, amount int, targets []mod
 }
 
 // LegalDivision reports whether the options of the indexes, the targets an amount is divided among, give each at least 1 (601.2d).
-func LegalDivision(c *choosing.Choice, chosen []int) bool {
+func LegalDivision(c *choices.Choice, chosen []int) bool {
 	for i := range c.Options {
 		if !slices.Contains(chosen, i) {
 			return false
@@ -445,8 +446,8 @@ func LegalDivision(c *choosing.Choice, chosen []int) bool {
 }
 
 // chooseTargets has the player choose the targets for an instance of the word "target" of the spell or ability they put on the stack, in the mode with the text.
-func chooseTargets(g choiceAsking, id model.ObjectID, t choosing.TargetOptions, text string, p model.PlayerID) []model.Target {
-	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates)), Owners: t.Owners}
+func chooseTargets(g choiceAsking, id model.ObjectID, t choices.TargetOptions, text string, p model.PlayerID) []model.Target {
+	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates)), Owners: t.Owners}
 	for _, candidate := range t.Candidates {
 		c.Options = append(c.Options, choosing.TargetOption(candidate))
 	}

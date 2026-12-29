@@ -28,13 +28,13 @@ const (
 	ActionOrderTriggers
 	// ActionPayLife is paying life (119.4).
 	ActionPayLife
-	// ActionPayMana is whether and how to pay mana: paying a cost an effect asks for as it resolves (118.12a), with an option of [OptionKindDo],
+	// ActionPayMana is whether and how to pay mana: paying a cost an effect asks for as it resolves (118.12a), with an option of choices.OptionKindDo,
 	// and spending mana on the generic part of a cost (107.4b, 601.2h).
 	ActionPayMana
 	// ActionProliferate is proliferating (701.34a).
 	ActionProliferate
 	// ActionPutCounters is putting counters on an object or giving a player some (122.6). It also asks how many lore counters a Saga with read ahead enters with (702.155b):
-	// the options are [OptionKindNumber], as [ActionChooseX]'s.
+	// the options are choices.OptionKindNumber, as [ActionChooseX]'s.
 	ActionPutCounters
 	// ActionPutOntoBattlefield is putting cards onto the battlefield (403.3).
 	ActionPutOntoBattlefield
@@ -61,7 +61,7 @@ const (
 	// ActionKeepLegendary is choosing which of the legendary permanents with the same name a player controls stays on the battlefield (704.5j), the rest being put into their owners' graveyards.
 	ActionKeepLegendary
 	// ActionPayPhyrexian is announcing how a Phyrexian mana symbol of a cost is paid (107.4f, 601.2b, 602.2b), once for each symbol: the options are one mana of its color
-	// and 2 life (an [OptionKindNumber] of 2), both always, the one that can be paid first if only one can. Announcing what can't be paid makes the cast or activation illegal (601.2h).
+	// and 2 life (a choices.OptionKindNumber of 2), both always, the one that can be paid first if only one can. Announcing what can't be paid makes the cast or activation illegal (601.2h).
 	ActionPayPhyrexian
 	// ActionScry is scrying (701.22a): the options are the cards looked at, and those chosen are put on the bottom of the library, the rest on top.
 	ActionScry
@@ -98,18 +98,18 @@ const (
 	ActionPreventDamage
 	// ActionChoosePlayer is the controller of a resolving spell or ability choosing the player who makes a choice required of one who has left the game (800.4g).
 	ActionChoosePlayer
-	// ActionChooseLibraryPosition is choosing where in a library a card is put (608.2d, 401.4): each option is an [OptionKindLibraryPosition].
+	// ActionChooseLibraryPosition is choosing where in a library a card is put (608.2d, 401.4): each option is a choices.OptionKindLibraryPosition.
 	ActionChooseLibraryPosition
 	// ActionPayHybrid is announcing which half of a hybrid mana symbol of a cost is paid (107.4e, 601.2b, 602.2b), once for each symbol: the options are one mana of each of its
 	// two colors, both always, the one whose mana can be paid first if only one's can, what else the cost names apart. Announcing what can't be paid makes the cast or activation illegal (601.2h).
 	ActionPayHybrid
-	// ActionChooseX is announcing the value of X as a spell is cast or an ability activated (107.3a, 601.2b), for an action engine.Game.Perform does: each option is an engine.OptionKindNumber.
+	// ActionChooseX is announcing the value of X as a spell is cast or an ability activated (107.3a, 601.2b), for an action engine.Game.Perform does: each option is a choices.OptionKindNumber.
 	ActionChooseX
 	// ActionChooseTimes is announcing how many times an optional cost paid any number of times, as multikicker, is paid as a spell is cast (702.33c, 601.2b),
-	// for a spell a player casts by an action engine.Game.Perform does or is asked to cast: each option is an engine.OptionKindNumber.
+	// for a spell a player casts by an action engine.Game.Perform does or is asked to cast: each option is a choices.OptionKindNumber.
 	ActionChooseTimes
 	// ActionAddMana is choosing the color of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
-	// each option is an engine.OptionKindColor.
+	// each option is a choices.OptionKindColor.
 	ActionAddMana
 	// ActionDivide is announcing how what a spell or ability divides among its targets is divided (601.2d), after its targets are chosen:
 	// each option is a target, as for [ActionTarget], and each time one is chosen gives it 1; each must be chosen at least once.
@@ -118,21 +118,21 @@ const (
 	ActionPutDiscardOnTop
 	// ActionReveal is revealing a card (701.20a): a choice of none reveals nothing.
 	ActionReveal
-	// ActionPlayLand is whether a player plays a land as a spell or ability resolves (305.1), with an option of engine.OptionKindForm for each of its faces that is one (712.9).
+	// ActionPlayLand is whether a player plays a land as a spell or ability resolves (305.1), with an option of choices.OptionKindForm for each of its faces that is one (712.9).
 	ActionPlayLand
-	// ActionChooseAttacked is what a creature put onto the battlefield attacking attacks (508.4), with an option of engine.OptionKindPlayer for each opponent
-	// and of engine.OptionKindObject for each of their planeswalkers.
+	// ActionChooseAttacked is what a creature put onto the battlefield attacking attacks (508.4), with an option of choices.OptionKindPlayer for each opponent
+	// and of choices.OptionKindObject for each of their planeswalkers.
 	ActionChooseAttacked
 	// ActionExplore is whether an exploring player puts the card they revealed into their graveyard (701.44a): the one option is that card, chosen if they do.
 	ActionExplore
 	// ActionConnive is choosing which of the permanents instructed to connive at once connives next (701.50c).
 	ActionConnive
-	// ActionChooseCreatureType is choosing the creature type a permanent enters with (614.1c, 205.3m), with an option of engine.OptionKindText for each type.
+	// ActionChooseCreatureType is choosing the creature type a permanent enters with (614.1c, 205.3m), with an option of choices.OptionKindText for each type.
 	ActionChooseCreatureType
 	// ActionChooseColor is choosing a color as a permanent enters (607.2d, 105.4).
 	ActionChooseColor
 	// ActionFight is whether to have creatures fight each other (701.14), when a spell or ability says a player may.
 	ActionFight
-	// ActionChooseCardKind is choosing a kind of card, as "land or nonland", with an option of engine.OptionKindText for each.
+	// ActionChooseCardKind is choosing a kind of card, as "land or nonland", with an option of choices.OptionKindText for each.
 	ActionChooseCardKind
 )

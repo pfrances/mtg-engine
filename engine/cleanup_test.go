@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -13,12 +14,12 @@ const activePlayer = model.PlayerID(1)
 
 // discardRecorder is a chooser that picks the cards its function returns for a discard, records every discard it is asked, and chooses everything else as DefaultChooser does.
 type discardRecorder struct {
-	asked  *[]engine.Choice
-	pick   func(g *engine.Game, c engine.Choice) []int // nil for DefaultChooser's
-	during func(g *engine.Game)                        // what the test looks at in the game as a discard is asked
+	asked  *[]choices.Choice
+	pick   func(g *engine.Game, c choices.Choice) []int // nil for DefaultChooser's
+	during func(g *engine.Game)                         // what the test looks at in the game as a discard is asked
 }
 
-func (d discardRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (d discardRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionDiscard {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -58,9 +59,9 @@ func endTurn(t *testing.T, g *engine.Game) {
 func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	var hand []model.ObjectID
-	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ *engine.Game, c choices.Choice) []int {
 		return indexes(c, hand[2], hand[5])
 	}}, [2]int{3, 9})
 	hand = g.Hand(activePlayer)
@@ -103,7 +104,7 @@ func TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer(t *testing.T)
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := cleanupGame(t, discardRecorder{asked: &asked}, tc.cards)
 			endTurn(t, g)
 
@@ -126,7 +127,7 @@ func TestRule514_1_NoDiscardWithSevenCardsOrWhenNotTheActivePlayer(t *testing.T)
 func TestRule514_1_TheNextActivePlayerDiscardsAtTheirOwnCleanupStep(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{9, 7})
 	endTurn(t, g)
 	mustPassUntil(t, g, 4, model.StepUpkeep)
@@ -150,7 +151,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 
 	var bears model.ObjectID
 	var controllers []model.PlayerID
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := cleanupGame(t, discardRecorder{asked: &asked, during: func(g *engine.Game) {
 		p, _ := g.Controller(bears)
 		controllers = append(controllers, p)
@@ -178,7 +179,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
-	atOnce := cleanupGame(t, discardRecorder{asked: new([]engine.Choice), pick: func(*engine.Game, engine.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
+	atOnce := cleanupGame(t, discardRecorder{asked: new([]choices.Choice), pick: func(*engine.Game, choices.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
 	endTurn(t, atOnce)
 
 	g := cleanupGame(t, waiter{}, [2]int{3, 9})
@@ -234,7 +235,7 @@ func TestRule402_2_NoMaximumHandSizeOfThePermanentsOfTheActivePlayer(t *testing.
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
 			engine.PutOntoBattlefield(g, tc.controller, tc.card)
 			endTurn(t, g)
@@ -274,7 +275,7 @@ func TestRule613_1f_NoMaximumHandSizeEndsWithThePermanentOrItsAbilities(t *testi
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
 			tc.setUp(g)
 			endTurn(t, g)
@@ -302,7 +303,7 @@ func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsTh
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	before, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: token, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); got != life-4 {
@@ -328,7 +329,7 @@ func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerCont
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	crafter, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(activePlayer)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: activePlayer})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: token, Defender: activePlayer})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if got := g.Life(activePlayer); got != life-2 {
@@ -347,7 +348,7 @@ func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerCont
 func TestRule514_1_TheCardsDiscardedAreDiscardedAtOnce(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := cleanupGame(t, discardRecorder{asked: &asked}, [2]int{3, 9})
 	discarded := model.OncePer(func(_ model.View, e model.LeftZone) (struct{}, bool) {
 		return struct{}{}, e.From == model.ZoneHand && e.To == model.ZoneGraveyard

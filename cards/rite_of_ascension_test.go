@@ -21,7 +21,7 @@ func TestRiteOfAscensionCreatesAnAttackingWarriorForEachOpponentAttacked(t *test
 	bears, elves := g.Permanents(0)[1], g.Permanents(0)[2]
 
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: elves, Defender: 2}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: elves, Defender: 2}}); err != nil {
 		t.Fatalf("DeclareAttackers returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

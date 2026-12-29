@@ -34,7 +34,7 @@ func TestRule119_8_PlatinumEmperionsControllerLosesNoLifeToCombatDamageNorGainsA
 			engine.PutOntoBattlefield(g, tc.emperion, "Platinum Emperion")
 			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: nighthawk, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.Life(0); got != tc.attacker {
@@ -73,7 +73,7 @@ func TestRule119_7_APlayerWhoCantGainLifeLosesItAndOneWhoCantLoseItGainsIt(t *te
 			}))
 			nighthawk := engine.PutOntoBattlefield(g, 0, "Vampire Nighthawk")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: nighthawk, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: nighthawk, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.Life(0); got != tc.attacker {

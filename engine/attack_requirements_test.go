@@ -21,12 +21,12 @@ func TestRule508_1d_ACreatureThatAttacksIfAbleCantBeLeftOut(t *testing.T) {
 	if !g.MustAttack(cyclops) || g.MustAttack(bears) {
 		t.Errorf("MustAttack(Bloodrock Cyclops), MustAttack(Grizzly Bears) = %t, %t, want true, false", g.MustAttack(cyclops), g.MustAttack(bears))
 	}
-	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 1}}} {
+	for _, attacks := range [][]model.Attack{nil, {{Attacker: bears, Defender: 1}}} {
 		if err := g.DeclareAttackers(0, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
 			t.Errorf("DeclareAttackers(0, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
 		}
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: cyclops, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: cyclops, Defender: 1})
 }
 
 // TestRule508_1d_ACreatureThatAttacksIfAbleMayAttackAPlaneswalker checks 508.1b, 508.1d: "attacks each combat if able" is obeyed by attacking a planeswalker,
@@ -44,7 +44,7 @@ func TestRule508_1d_ACreatureThatAttacksIfAbleMayAttackAPlaneswalker(t *testing.
 	passAll(g)
 	passAll(g)
 
-	want := []engine.Attack{{Attacker: cyclops, Defender: 2}, {Attacker: cyclops, Defender: 0}, {Attacker: cyclops, Defender: 0, Planeswalker: walker}}
+	want := []model.Attack{{Attacker: cyclops, Defender: 2}, {Attacker: cyclops, Defender: 0}, {Attacker: cyclops, Defender: 0, Planeswalker: walker}}
 	if got := g.AttackOptions(1); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
 	}
@@ -119,7 +119,7 @@ func TestRule508_1_AttackOptionsAreThoseOfTheCreaturesThatCanAttack(t *testing.T
 	wantNone(0)
 	mustReachDeclareAttackers(t, g)
 
-	want := []engine.Attack{{Attacker: bears, Defender: 1}}
+	want := []model.Attack{{Attacker: bears, Defender: 1}}
 	if got := g.AttackOptions(0); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
 	}
@@ -138,7 +138,7 @@ func TestRule508_1b_APlayerWhoLeftTheGameIsNotAttacked(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, s)
 	mustReachDeclareAttackers(t, g)
 
-	want := []engine.Attack{{Attacker: 1, Defender: 1}}
+	want := []model.Attack{{Attacker: 1, Defender: 1}}
 	if got := g.AttackOptions(0); !g.HasLost(2) || !slices.Equal(got, want) {
 		t.Errorf("HasLost(2) = %t, AttackOptions(0) = %+v, want true, %+v", g.HasLost(2), got, want)
 	}

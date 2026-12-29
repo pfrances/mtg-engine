@@ -26,9 +26,9 @@ func TestCaptainJanewayDrawsAndCreatesAnOfficerOnceForAllOfficersThatHit(t *test
 		g := mustGameAt(t, s)
 		passRound(g) // precombat main
 		passRound(g) // beginning of combat
-		var attacks []engine.Attack
+		var attacks []model.Attack
 		for _, name := range c.attackers {
-			attacks = append(attacks, engine.Attack{Attacker: mustPermanentNamed(t, g, 0, name).ID, Defender: 1})
+			attacks = append(attacks, model.Attack{Attacker: mustPermanentNamed(t, g, 0, name).ID, Defender: 1})
 		}
 		if err := g.DeclareAttackers(0, attacks); err != nil {
 			t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
@@ -63,13 +63,13 @@ func TestCaptainJanewayCantBeBlockedAfterTappingACreature(t *testing.T) {
 	mustResolveStack(t, g)
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	attacks := []engine.Attack{{Attacker: janeway, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
+	attacks := []model.Attack{{Attacker: janeway, Defender: 1}, {Attacker: mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}
 	passRound(g)
 
-	err := g.DeclareBlockers(1, []engine.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: janeway}})
+	err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: janeway}})
 
 	if !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Grizzly Bears blocking Janeway) returned error %v, want %v", err, engine.ErrCantBlock)

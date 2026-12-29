@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -28,15 +29,15 @@ func ashenmoorGouger() *model.OracleCard {
 }
 
 // announcing announces the half of the color for every hybrid mana symbol and records what is asked, and leaves the other choices to the DefaultChooser.
-func announcing(half model.Color, asked *[][]engine.Option) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func announcing(half model.Color, asked *[][]choices.Option) engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayHybrid {
 			return nil
 		}
 		if asked != nil {
 			*asked = append(*asked, c.Options)
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Color == half })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Color == half })}
 	}}
 }
 
@@ -109,7 +110,7 @@ func TestRule107_4e_EachHybridManaSymbolIsPaidApart(t *testing.T) {
 func TestRule601_2b_ThePlayerAnnouncesTheHalfOfEachHybridManaSymbolThatTheyIntendToPay(t *testing.T) {
 	t.Parallel()
 
-	var asked [][]engine.Option
+	var asked [][]choices.Option
 	g := mustNewGameInMainPhaseWith(t, announcing(R, &asked))
 	gouger := engine.PutCardInHand(g, 0, ashenmoorGouger())
 	for range 3 {
@@ -119,8 +120,8 @@ func TestRule601_2b_ThePlayerAnnouncesTheHalfOfEachHybridManaSymbolThatTheyInten
 	if err := g.CastSpell(0, gouger, engine.CastChoices{}); err != nil {
 		t.Fatalf("CastSpell(0, Ashenmoor Gouger) with {R}{R}{R} returned unexpected error: %v", err)
 	}
-	want := []engine.Option{{Kind: engine.OptionKindMana, Color: R}, {Kind: engine.OptionKindMana, Color: B}}
-	if !slices.EqualFunc(asked, [][]engine.Option{want, want, want}, slices.Equal) {
+	want := []choices.Option{{Kind: choices.OptionKindMana, Color: R}, {Kind: choices.OptionKindMana, Color: B}}
+	if !slices.EqualFunc(asked, [][]choices.Option{want, want, want}, slices.Equal) {
 		t.Errorf("announcements = %v, want three of %v", asked, want)
 	}
 }
@@ -197,7 +198,7 @@ func TestRule601_2h_ACastIsOfferedAsPayableWithManaOfEitherHalf(t *testing.T) {
 func TestRule609_4b_AnyColorPaysAHybridManaSymbolWithNothingToAnnounce(t *testing.T) {
 	t.Parallel()
 
-	var asked [][]engine.Option
+	var asked [][]choices.Option
 	g := mustNewGameInMainPhaseWith(t, announcing(W, &asked))
 	engine.Tap(g, engine.PutOntoBattlefield(g, 0, "Chromatic Orrery")) // its own mana would pay it
 	recruit := engine.PutCardInHand(g, 0, borosRecruit())

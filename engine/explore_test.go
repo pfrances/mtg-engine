@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -186,7 +187,7 @@ type exploreChoice struct {
 	asked *[]model.PlayerID
 }
 
-func (e exploreChoice) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (e exploreChoice) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action != model.ActionExplore {
 		return e.DefaultChooser.Choose(g, c)
 	}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -174,7 +175,7 @@ func plowshares() *model.OracleCard {
 func TestRule601_2d_WhatCanBeChosenSaysTheAmountDivided(t *testing.T) {
 	t.Parallel()
 
-	for x, want := range map[int]engine.TargetOptions{0: {Most: 0, Divide: 0}, 1: {Most: 1, Divide: 1}, 6: {Most: 2, Divide: 12}} {
+	for x, want := range map[int]choices.TargetOptions{0: {Most: 0, Divide: 0}, 1: {Most: 1, Divide: 1}, 6: {Most: 2, Divide: 12}} {
 		g := smashing(t, nil, 0, "Grizzly Bears", "Ancient Brontodon")
 
 		got := g.CastOptions(0, g.Hand(0)[0], engine.CastChoices{X: x}).Modes[0].Targets[0]
@@ -202,7 +203,7 @@ func TestRule601_2d_APerformedCastAnnouncesTheDivision(t *testing.T) {
 
 			chooser := divides([]int{0, 1}, tc.division...)
 			x3 := chooser.pick
-			chooser.pick = func(g *engine.Game, c engine.Choice) []int {
+			chooser.pick = func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseX {
 					return []int{3}
 				}
@@ -216,7 +217,7 @@ func TestRule601_2d_APerformedCastAnnouncesTheDivision(t *testing.T) {
 			passAll(g)
 
 			c := chooser.about(model.ActionDivide)
-			want := []engine.Option{{Kind: engine.OptionKindObject, Object: theirs[0]}, {Kind: engine.OptionKindObject, Object: theirs[1]}}
+			want := []choices.Option{{Kind: choices.OptionKindObject, Object: theirs[0]}, {Kind: choices.OptionKindObject, Object: theirs[1]}}
 			if c.Player != 0 || c.Object != card || c.Least != 3 || c.Most != 3 || !c.MoreThanOnce || !slices.Equal(c.Options, want) {
 				t.Errorf("Choice of the division = %+v, want player 0 dividing 3 among %v for %d", c, want, card)
 			}
@@ -246,7 +247,7 @@ func TestRule601_2d_ADivisionThatCanBeMadeOnlyOneWayIsAskedOfNoOne(t *testing.T)
 
 			chooser := divides(tc.targets)
 			pick := chooser.pick
-			chooser.pick = func(g *engine.Game, c engine.Choice) []int {
+			chooser.pick = func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseX {
 					return []int{tc.x}
 				}
@@ -353,7 +354,7 @@ func TestRule602_2b_AnActivatedAbilityHasItsDivisionAnnounced(t *testing.T) {
 
 // divides returns a chooser that targets the given options and divides as told.
 func divides(targets []int, division ...int) *asked {
-	return &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return targets
 		}
@@ -392,9 +393,9 @@ func objectTargets(ids []model.ObjectID) []model.Target {
 func TestRule601_2d_ADivisionIsOfTheInstanceThatDivides(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		switch {
-		case c.Purpose.Action == model.ActionTarget && c.Options[0].Kind == engine.OptionKindObject:
+		case c.Purpose.Action == model.ActionTarget && c.Options[0].Kind == choices.OptionKindObject:
 			return []int{0, 1}
 		case c.Purpose.Action == model.ActionDivide:
 			return []int{0, 0, 0, 1}

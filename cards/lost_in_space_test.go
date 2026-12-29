@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -14,14 +15,14 @@ type positionPicker struct {
 	engine.DefaultChooser
 
 	at    model.LibraryPosition
-	asked *[]engine.Choice
+	asked *[]choices.Choice
 }
 
-func (p positionPicker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p positionPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionChooseLibraryPosition {
 		*p.asked = append(*p.asked, c)
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool {
-			return o.Kind == engine.OptionKindLibraryPosition && model.LibraryPosition(o.Number) == p.at
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
+			return o.Kind == choices.OptionKindLibraryPosition && model.LibraryPosition(o.Number) == p.at
 		})}, true
 	}
 	if c.Purpose.Action == model.ActionSurveil {
@@ -47,7 +48,7 @@ func TestLostInSpaceOwnerChoosesTheTopOrBottom(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			asked := new([]engine.Choice)
+			asked := new([]choices.Choice)
 			g := mustGameChoosingAt(t, positionPicker{at: tc.at, asked: asked}, engine.Start{
 				Turn: 3, Step: model.StepPrecombatMain,
 				Players: []engine.PlayerStart{

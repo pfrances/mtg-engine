@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/targeting"
@@ -51,7 +52,7 @@ func (g *targetingPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *targetingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 func (g *targetingPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
 
-func (g *targetingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *targetingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
 func (g *targetingPort) ChosenTargets(id model.ObjectID) [][]model.Target {
 	return g.objects.Object(id).Cast().Targets

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -37,7 +38,7 @@ func TestRule508_1f_AttackingTapsSoTheAttackerBecomesTapped(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, fallowsage())}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Fallowsage"}))
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: 1, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 
 	if got := len(g.Stack()); got != 1 {
 		t.Errorf("len(Stack()) = %d, want Fallowsage's ability", got)
@@ -53,7 +54,7 @@ func TestRule734_1_AReversedDeclarationOfAttackersTriggersNothingFromTappingOrUn
 		startAt(model.StepPrecombatMain, engine.Permanent{Card: "Fallowsage"}, engine.Permanent{Card: "Oreskos Sun Guide"}, permanentOfPlayer(1, "Propaganda")))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}, {Attacker: 2, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}, {Attacker: 2, Defender: 1}})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("DeclareAttackers error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
@@ -74,7 +75,7 @@ func TestRule734_1_AReversedDeclarationOfAttackersLeavesNoTraceOfWhatItsManaAbil
 		append([]engine.Permanent{{Card: "Fallowsage"}, permanentOfPlayer(1, "Propaganda"), permanentOfPlayer(1, "Manabarbs")}, forests(2)...)...))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 	if !errors.Is(err, engine.ErrNotEnoughMana) || errors.Is(err, engine.ErrNotReversed) {
 		t.Fatalf("DeclareAttackers error = %v, want %v alone", err, engine.ErrNotEnoughMana)
 	}
@@ -96,7 +97,7 @@ func TestRule734_1_TheAbilitiesAnIrreversibleManaAbilityTriggeredStayThroughARev
 		engine.Permanent{Card: "Ancient Tomb"}, engine.Permanent{Card: "Ancient Tomb"}))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 	if !errors.Is(err, engine.ErrNotReversed) {
 		t.Fatalf("DeclareAttackers error = %v, want %v", err, engine.ErrNotReversed)
 	}
@@ -132,7 +133,7 @@ func TestRule603_7b_AReversedDeclarationOfAttackersUsesUpNoDelayedAbility(t *tes
 	}
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}})
 	if !errors.Is(err, engine.ErrNotEnoughMana) {
 		t.Fatalf("DeclareAttackers error = %v, want %v", err, engine.ErrNotEnoughMana)
 	}
@@ -205,7 +206,7 @@ func manabarbs() *model.OracleCard {
 // stopsPayingAfterOne has the player activate the first mana ability offered to them, then stop paying.
 func stopsPayingAfterOne() engine.Chooser {
 	asked := 0
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}

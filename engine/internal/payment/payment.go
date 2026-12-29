@@ -3,7 +3,7 @@
 package payment
 
 import (
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -16,8 +16,8 @@ type Payment struct {
 	cost cardtext.Cost
 	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanents they tap or sacrifice, the cards they discard, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
-	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [choosing.OptionKindCounter] each.
-	removed []choosing.Option
+	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [choices.OptionKindCounter] each.
+	removed []choices.Option
 	// lifeSymbols is how many Phyrexian mana symbols its controller announced paying with life (601.2b, 107.4f).
 	lifeSymbols int
 	// spend is how its controller may spend mana to pay it (609.4b).
@@ -109,7 +109,7 @@ func (pay Payment) Naming(named []model.ObjectID) Payment {
 }
 
 // Removing returns the payment with the counters its controller names to remove from among the permanents (602.2b), which the paying of costs checks.
-func (pay Payment) Removing(counters []choosing.Option) Payment {
+func (pay Payment) Removing(counters []choices.Option) Payment {
 	pay.removed = counters
 	return pay
 }
@@ -120,8 +120,8 @@ func (pay Payment) Cost() cardtext.Cost { return pay.cost }
 // Named returns what its controller named for the cost besides counters (601.2b, 602.2b).
 func (pay Payment) Named() []model.ObjectID { return pay.named }
 
-// Removed returns the counters its controller named to remove from among the permanents (602.2b), one option of [choosing.OptionKindCounter] each.
-func (pay Payment) Removed() []choosing.Option { return pay.removed }
+// Removed returns the counters its controller named to remove from among the permanents (602.2b), one option of [choices.OptionKindCounter] each.
+func (pay Payment) Removed() []choices.Option { return pay.removed }
 
 // LifeSymbols returns how many Phyrexian mana symbols of the cost are paid with life (107.4f), which compleated counts (702.150a).
 func (pay Payment) LifeSymbols() int { return pay.lifeSymbols }

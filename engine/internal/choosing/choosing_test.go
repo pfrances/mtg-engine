@@ -3,6 +3,7 @@ package choosing_test
 import (
 	"testing"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
@@ -12,7 +13,7 @@ import (
 func TestSameTellsChoicesApartByTheOwnersOfTheirOptions(t *testing.T) {
 	t.Parallel()
 
-	of := func(owners ...model.PlayerID) *choosing.Choice { return &choosing.Choice{Owners: owners} }
+	of := func(owners ...model.PlayerID) *choices.Choice { return &choices.Choice{Owners: owners} }
 
 	if !choosing.Same(of(1, 2), of(1, 2)) {
 		t.Error("Same(owners [1 2], owners [1 2]) = false, want true")
@@ -26,7 +27,7 @@ func TestSameTellsChoicesApartByTheOwnersOfTheirOptions(t *testing.T) {
 func TestRule702_122a_OptionsAreLegalOnlyIfTheirNumbersReachTheLeastTotal(t *testing.T) {
 	t.Parallel()
 
-	c := &choosing.Choice{Least: 1, Most: 3, LeastTotal: 3, Options: []choosing.Option{{Number: 2}, {Number: 1}, {Number: -1}}}
+	c := &choices.Choice{Least: 1, Most: 3, LeastTotal: 3, Options: []choices.Option{{Number: 2}, {Number: 1}, {Number: -1}}}
 	for name, tc := range map[string]struct {
 		chosen []int
 		want   bool
@@ -39,7 +40,7 @@ func TestRule702_122a_OptionsAreLegalOnlyIfTheirNumbersReachTheLeastTotal(t *tes
 			t.Errorf("%s: Legal(%v) = %t, want %t", name, tc.chosen, got, tc.want)
 		}
 	}
-	if choosing.Same(c, &choosing.Choice{Least: 1, Most: 3, LeastTotal: 2, Options: c.Options}) {
+	if choosing.Same(c, &choices.Choice{Least: 1, Most: 3, LeastTotal: 2, Options: c.Options}) {
 		t.Error("Same() of choices with another least total = true, want false")
 	}
 }

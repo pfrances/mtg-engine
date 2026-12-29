@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -29,12 +30,12 @@ func TestLibraryOfLengKeepsAHandOfEight(t *testing.T) {
 // onTop is a chooser whose players put every card they may on top of their library instead of into their graveyard, and aim at player 1.
 type onTop struct{ engine.DefaultChooser }
 
-func (p onTop) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p onTop) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionPutDiscardOnTop {
 		return []int{0}, true
 	}
 	if c.Purpose.Action == model.ActionTarget {
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == 1 })}, true
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == 1 })}, true
 	}
 	return p.DefaultChooser.Choose(g, c)
 }

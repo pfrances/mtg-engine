@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -100,10 +101,10 @@ func mustDeclare(t *testing.T, g *Game, p model.PlayerID) {
 	if last := g.players.Count() - 1; p != last && g.players.InGame(last) {
 		defender = last
 	}
-	var attacks []Attack
+	var attacks []model.Attack
 	for _, id := range g.Permanents(p) {
 		if g.CanAttack(id) {
-			attacks = append(attacks, Attack{Attacker: id, Defender: defender})
+			attacks = append(attacks, model.Attack{Attacker: id, Defender: defender})
 		}
 	}
 	if err := g.DeclareAttackers(p, attacks); err != nil {
@@ -303,7 +304,7 @@ func mustCorpus(t *testing.T) []state {
 	for lone.turn.Step() != model.StepDeclareAttackers {
 		lone.PassPriority()
 	}
-	if err := lone.DeclareAttackers(0, []Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+	if err := lone.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	add("a lone attacker", lone)
@@ -517,7 +518,7 @@ func combatStates(t *testing.T) []state {
 	add("attackers to declare", g)
 
 	// The blockers of the attacks to declare, by two players in turn (802.4), on a flyer (702.9b), a creature with menace (702.111b), one with first strike and one with double strike.
-	if err := g.DeclareAttackers(0, []Attack{
+	if err := g.DeclareAttackers(0, []model.Attack{
 		{Attacker: bears, Defender: 1},
 		{Attacker: angel, Defender: 2},
 		{Attacker: dreadmaw, Defender: 1, Planeswalker: walker},
@@ -532,10 +533,10 @@ func combatStates(t *testing.T) []state {
 	add("blockers to declare", g)
 
 	// The blockers declared: two on an attacker with trample and deathtouch, two on the one with menace, one on the one with first strike.
-	if err := g.DeclareBlockers(1, []Block{{Blocker: spider, Attacker: dreadmaw}, {Blocker: first, Attacker: dreadmaw}, {Blocker: second, Attacker: brute}, {Blocker: fourth, Attacker: brute}}); err != nil {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: spider, Attacker: dreadmaw}, {Blocker: first, Attacker: dreadmaw}, {Blocker: second, Attacker: brute}, {Blocker: fourth, Attacker: brute}}); err != nil {
 		t.Fatalf("DeclareBlockers(1) returned unexpected error: %v", err)
 	}
-	if err := g.DeclareBlockers(2, []Block{{Blocker: third, Attacker: knight}}); err != nil {
+	if err := g.DeclareBlockers(2, []model.Block{{Blocker: third, Attacker: knight}}); err != nil {
 		t.Fatalf("DeclareBlockers(2) returned unexpected error: %v", err)
 	}
 	add("blockers declared", g)
@@ -841,7 +842,7 @@ func pump(g *Game, id model.ObjectID, you model.PlayerID, until model.Duration) 
 // cloningStates chooses as [DefaultChooser] does, once it has added the game, as it is then, to the states.
 type cloningStates func(name string, g *Game)
 
-func (add cloningStates) Choose(g *Game, c Choice) (chosen []int, now bool) {
+func (add cloningStates) Choose(g *Game, c choices.Choice) (chosen []int, now bool) {
 	add(fmt.Sprintf("choosing %v", c.Purpose.Action), g)
 	return DefaultChooser{}.Choose(g, c)
 }

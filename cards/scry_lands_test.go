@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // bottomer puts every card it scries on the bottom, and chooses as [engine.DefaultChooser] does otherwise.
 type bottomer struct{}
 
-func (bottomer) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (bottomer) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionScry {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

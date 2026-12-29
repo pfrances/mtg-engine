@@ -3,7 +3,6 @@ package cards_test
 import (
 	"testing"
 
-	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
@@ -22,8 +21,8 @@ func TestSeiferBalambRivalGivesDeathtouchToACreatureTwoCreaturesBlock(t *testing
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Seifer, Balamb Rival", "Grizzly Bears"}, []string{"Hill Giant", "Hill Giant", "Hill Giant"})
 	passRound(g) // Seifer's goad has resolved, as its controller attacks a player
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]},
-		engine.Block{Blocker: blockers[1], Attacker: attackers[1]}, engine.Block{Blocker: blockers[2], Attacker: attackers[1]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]},
+		model.Block{Blocker: blockers[1], Attacker: attackers[1]}, model.Block{Blocker: blockers[2], Attacker: attackers[1]})
 	mustResolveStack(t, g)
 
 	for i, want := range []bool{false, true} {
@@ -38,7 +37,7 @@ func TestSeiferBalambRivalGivesNoDeathtouchToACreatureAttackingItsController(t *
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears"}, []string{"Seifer, Balamb Rival", "Hill Giant"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]}, engine.Block{Blocker: blockers[1], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]}, model.Block{Blocker: blockers[1], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, ok := g.Object(attackers[0]); !ok || o.Keywords.Has(model.KeywordDeathtouch) {

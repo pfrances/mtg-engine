@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -88,7 +89,7 @@ func TestHeraldicBannerPaysWithTheColorChosen(t *testing.T) {
 // countingColorChoices counts the times a player is asked for a color.
 type countingColorChoices struct{ asked int }
 
-func (c *countingColorChoices) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c *countingColorChoices) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionChooseColor {
 		c.asked++
 	}

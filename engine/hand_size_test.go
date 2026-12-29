@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -26,7 +27,7 @@ func TestRule402_2_GnatMiserReducesEachOpponentsMaximumHandSizeByOne(t *testing.
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 7})
+			g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{3, 7})
 			engine.PutOntoBattlefield(g, tc.controller, "Gnat Miser")
 			endTurn(t, g)
 
@@ -55,7 +56,7 @@ func TestRule107_1b_JinGitaxiasLeavesEachOpponentAMaximumHandSizeOfZero(t *testi
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			asked := new([]engine.Choice)
+			asked := new([]choices.Choice)
 			g := cleanupGame(t, discardRecorder{asked: asked}, [2]int{3, 5})
 			for _, name := range tc.permanents {
 				engine.PutOntoBattlefield(g, 0, name)
@@ -84,7 +85,7 @@ func TestRule107_1b_JinGitaxiasLeavesEachOpponentAMaximumHandSizeOfZero(t *testi
 func TestRule603_2_JinGitaxiasDrawsSevenAtTheBeginningOfItsControllersEndStep(t *testing.T) {
 	t.Parallel()
 
-	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 3})
+	g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{3, 3})
 	engine.PutOnTopOfLibrary(g, activePlayer, "Plains", "Island", "Swamp", "Mountain", "Forest", "Plains", "Island")
 	engine.PutOntoBattlefield(g, activePlayer, "Jin-Gitaxias, Core Augur")
 	mustPassUntil(t, g, 2, model.StepEnd)
@@ -128,7 +129,7 @@ func TestRule613_11_RulesAboutTheMaximumHandSizeApplyInTimestampOrder(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 9})
+			g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{3, 9})
 			tc.first(t, g)
 			tc.second(t, g)
 			endTurn(t, g)
@@ -145,7 +146,7 @@ func TestRule613_11_RulesAboutTheMaximumHandSizeApplyInTimestampOrder(t *testing
 func TestRule109_5_YourMaximumHandSizeIsThatOfTheControllerOfThePermanent(t *testing.T) {
 	t.Parallel()
 
-	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 9})
+	g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{3, 9})
 	profusion := engine.PutOntoBattlefield(g, activePlayer, "Null Profusion")
 	mustAttach(t, g, engine.PutOntoBattlefield(g, 0, "Confiscate"), profusion)
 	endTurn(t, g)
@@ -161,7 +162,7 @@ func TestRule109_5_YourMaximumHandSizeIsThatOfTheControllerOfThePermanent(t *tes
 func TestRule613_7a_AGrantedRuleAboutTheMaximumHandSizeHasTheTimestampOfItsGrant(t *testing.T) {
 	t.Parallel()
 
-	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{3, 9})
+	g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{3, 9})
 	engine.PutOntoBattlefield(g, activePlayer, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, activePlayer, "Null Profusion")
 	noMaximum := model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}}}
@@ -184,7 +185,7 @@ func TestRule613_7a_AGrantedRuleAboutTheMaximumHandSizeHasTheTimestampOfItsGrant
 func TestRule608_2n_PraetorsCounselReturnsTheGraveyardToTheHandAndExilesItself(t *testing.T) {
 	t.Parallel()
 
-	g := cleanupGame(t, discardRecorder{asked: new([]engine.Choice)}, [2]int{0, 0})
+	g := cleanupGame(t, discardRecorder{asked: new([]choices.Choice)}, [2]int{0, 0})
 	engine.PutInGraveyard(g, activePlayer, "Grizzly Bears")
 	engine.PutInGraveyard(g, activePlayer, "Island")
 	engine.PutInGraveyard(g, 0, "Swamp")

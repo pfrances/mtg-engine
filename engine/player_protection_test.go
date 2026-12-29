@@ -67,7 +67,7 @@ func TestRule702_16e_DamageToAPlayerWithProtectionFromEverythingIsPrevented(t *t
 	g.PassPriority()
 	mustResolveTeferisProtection(t, g, 0)
 	mustPassUntil(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: 0}, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: commander, Defender: 0}, model.Attack{Attacker: bears, Defender: 1})
 	mustPassUntil(t, g, 3, model.StepPostcombatMain)
 
 	if got := g.CommanderDamage(0, commanderOf(g, 2)); got != 0 {
@@ -93,9 +93,9 @@ func TestRule702_16e_ProtectionOfAPlayerPreventsNoDamageToPermanents(t *testing.
 	g.PassPriority()
 	mustResolveTeferisProtection(t, g, 0)
 	mustPassUntil(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
 	mustPassUntil(t, g, 3, model.StepDeclareBlockers)
-	if err := g.DeclareBlockers(2, []engine.Block{{Blocker: blocker, Attacker: attacker}}); err != nil {
+	if err := g.DeclareBlockers(2, []model.Block{{Blocker: blocker, Attacker: attacker}}); err != nil {
 		t.Fatalf("DeclareBlockers(2) returned unexpected error: %v", err)
 	}
 	mustPassUntil(t, g, 3, model.StepPostcombatMain)

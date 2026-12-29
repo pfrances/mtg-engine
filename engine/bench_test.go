@@ -355,9 +355,9 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 				b.Fatalf("NewGame(%+v) returned unexpected error: %v", cfg, err)
 			}
 			engine.PutOntoBattlefield(g, 0, "Glorious Anthem")
-			var attacks []engine.Attack
+			var attacks []model.Attack
 			for _, name := range test.attackers {
-				attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, name), Defender: 1})
+				attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, name), Defender: 1})
 			}
 			var blocking []model.ObjectID
 			for _, name := range test.blockers {
@@ -370,9 +370,9 @@ func BenchmarkDeclareBlockers(b *testing.B) {
 			if got := g.Step(); got != model.StepDeclareAttackers {
 				b.Fatalf("Step() = %v, want %v", got, model.StepDeclareAttackers)
 			}
-			var blocks []engine.Block
+			var blocks []model.Block
 			for _, bl := range test.blocks {
-				blocks = append(blocks, engine.Block{Blocker: blocking[bl[0]], Attacker: attacks[bl[1]].Attacker})
+				blocks = append(blocks, model.Block{Blocker: blocking[bl[0]], Attacker: attacks[bl[1]].Attacker})
 			}
 			declare := func() error {
 				c := g.Clone()

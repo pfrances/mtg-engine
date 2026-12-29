@@ -29,7 +29,7 @@ func TestFerociousColonistCountsNoOpponentOfAnEarlierCombat(t *testing.T) {
 	g := mustGameAt(t, s)
 	creatures := g.Permanents(0)
 	colonist, bears := creatures[len(creatures)-2], creatures[len(creatures)-1]
-	attack := func(attacks ...engine.Attack) {
+	attack := func(attacks ...model.Attack) {
 		t.Helper()
 
 		mustPassTo(t, g, g.Turn(), model.StepBeginningOfCombat)
@@ -39,10 +39,10 @@ func TestFerociousColonistCountsNoOpponentOfAnEarlierCombat(t *testing.T) {
 		}
 		mustResolveStack(t, g)
 	}
-	attack(engine.Attack{Attacker: bears, Defender: 1})
+	attack(model.Attack{Attacker: bears, Defender: 1})
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 	mustActivateAssault(t, g)
-	attack(engine.Attack{Attacker: colonist, Defender: 2})
+	attack(model.Attack{Attacker: colonist, Defender: 2})
 
 	if p, q := mustObject(t, g, colonist).Power, mustObject(t, g, colonist).Toughness; p != 1 || q != 2 {
 		t.Errorf("Ferocious Colonist = %d/%d, want 1/2", p, q)

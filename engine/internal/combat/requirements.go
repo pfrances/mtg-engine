@@ -19,7 +19,7 @@ type attackingChecks interface {
 }
 
 // checkRequirements returns why player p's declaration of attacks, each legal alone, obeys fewer requirements than it could without paying a cost, if it does (508.1d).
-func (c *Combat) checkRequirements(g attackingChecks, in *combatRules, p model.PlayerID, attacks []Attack) error {
+func (c *Combat) checkRequirements(g attackingChecks, in *combatRules, p model.PlayerID, attacks []model.Attack) error {
 	if len(in.requirements) == 0 && len(in.goads) == 0 {
 		return nil
 	}
@@ -30,8 +30,8 @@ func (c *Combat) checkRequirements(g attackingChecks, in *combatRules, p model.P
 		}
 		creature := g.Object(id)
 		obeyed := 0
-		if i := slices.IndexFunc(attacks, func(a Attack) bool { return a.Attacker == id }); i >= 0 {
-			obeyed = in.obeyed(creature, attacks[i].recipient())
+		if i := slices.IndexFunc(attacks, func(a model.Attack) bool { return a.Attacker == id }); i >= 0 {
+			obeyed = in.obeyed(creature, recipientOf(attacks[i]))
 		}
 		if obeyed < c.mostObeyed(in, creature, targets) {
 			return fmt.Errorf("declaring %s otherwise than it is required: %w", g.Name(id), ErrUnobeyedRequirement) // 508.1d
@@ -45,13 +45,13 @@ func (c *Combat) AttackOptions(g interface {
 	attackingChecks
 	turnUnderWay
 	status
-}, p model.PlayerID) []Attack {
+}, p model.PlayerID) []model.Attack {
 	if q, ok := c.DeclaringPlayer(g); !ok || q != p || g.Step() != model.StepDeclareAttackers {
 		return nil
 	}
 	in := c.rulesInForce(g)
 	targets := c.attackTargets(g, p)
-	var attacks []Attack
+	var attacks []model.Attack
 	for _, id := range g.ControlledBy(p) {
 		if !c.canAttack(g, &in, id) {
 			continue
@@ -59,7 +59,7 @@ func (c *Combat) AttackOptions(g interface {
 		creature := g.Object(id)
 		most := c.mostObeyed(&in, creature, targets)
 		for _, t := range targets {
-			if in.mayAttackPlayer(creature, t) && in.obeyed(creature, t.recipient()) >= most {
+			if in.mayAttackPlayer(creature, t) && in.obeyed(creature, recipientOf(t)) >= most {
 				t.Attacker = id
 				attacks = append(attacks, t)
 			}
@@ -86,17 +86,17 @@ func (c *Combat) MustAttack(g interface {
 func (c *Combat) attackTargets(g interface {
 	board
 	seats
-}, p model.PlayerID) []Attack {
-	var targets []Attack
+}, p model.PlayerID) []model.Attack {
+	var targets []model.Attack
 	for i := model.PlayerID(1); i < g.Count(); i++ {
 		q := (p + i) % g.Count()
 		if !g.InGame(q) {
 			continue
 		}
-		targets = append(targets, Attack{Defender: q})
+		targets = append(targets, model.Attack{Defender: q})
 		for _, id := range g.ControlledBy(q) {
 			if c.isPlaneswalkerOf(g, q, id) {
-				targets = append(targets, Attack{Defender: q, Planeswalker: id})
+				targets = append(targets, model.Attack{Defender: q, Planeswalker: id})
 			}
 		}
 	}
@@ -105,10 +105,10 @@ func (c *Combat) attackTargets(g interface {
 
 // mostObeyed returns the greatest number of requirements one of the attacks on the targets obeys for the creature, among those no restriction keeps it from making
 // and that ask for no payment (508.1d). The creature is able to attack.
-func (c *Combat) mostObeyed(in *combatRules, attacker model.Object, targets []Attack) int {
+func (c *Combat) mostObeyed(in *combatRules, attacker model.Object, targets []model.Attack) int {
 	most := 0
 	for _, t := range targets {
-		if n := in.obeyed(attacker, t.recipient()); n > most && in.mayAttackPlayer(attacker, t) && in.costOf(attacker, t) == (model.ManaCost{}) {
+		if n := in.obeyed(attacker, recipientOf(t)); n > most && in.mayAttackPlayer(attacker, t) && in.costOf(attacker, t) == (model.ManaCost{}) {
 			most = n
 		}
 	}

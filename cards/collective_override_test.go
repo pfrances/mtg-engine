@@ -43,7 +43,7 @@ func TestCollectiveOverrideDoesBothForAPlayerWhoControlsACommander(t *testing.T)
 			})
 			mustPassTo(t, g, 3, model.StepDeclareAttackers)
 			creatures := g.Permanents(0)
-			attacks := []engine.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
+			attacks := []model.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
 			if err := g.DeclareAttackers(0, attacks); err != nil {
 				t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 			}

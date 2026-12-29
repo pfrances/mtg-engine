@@ -27,33 +27,14 @@ var (
 	ErrCantBlock = combat.ErrCantBlock
 )
 
-// The values of [DamageStep].
-const (
-	DamageStepNone        = combat.DamageStepNone        // not in a combat damage step
-	DamageStepFirstStrike = combat.DamageStepFirstStrike // the first of two, for creatures with first strike or double strike (702.7b, 702.4b)
-	DamageStepRegular     = combat.DamageStepRegular     // the only one, or the second of two
-)
-
-type (
-	// DamageStep tells the combat damage steps apart: when an attacking or blocking creature has first strike or double strike as the combat damage step begins,
-	// a first one is for those creatures only, and a second one for the others follows (510.4); otherwise there is only one.
-	// The one that is only or second is the regular one: no rule names both, and Oracle does, in the reminder text of double strike, "first-strike and regular combat damage".
-	DamageStep = combat.DamageStep
-	// Attack is an attacking creature, or one to declare as an attacker, with the player or planeswalker it attacks (508.1b, 508.4).
-	// In Commander, the active player may attack any opponent, so every opponent is a defending player (802.1, 802.2).
-	Attack = combat.Attack
-	// Block is a creature declared as a blocker, with the attacking creature it blocks (509.1a).
-	Block = combat.Block
-)
-
-// DamageStep reports which combat damage step the game is in (510.4), or DamageStepNone outside a combat damage step.
-func (g *Game) DamageStep() DamageStep { return g.combat.DamageStep((*combatPort)(g)) }
+// DamageStep reports which combat damage step the game is in (510.4), or [model.DamageStepNone] outside a combat damage step.
+func (g *Game) DamageStep() model.DamageStep { return g.combat.DamageStep((*combatPort)(g)) }
 
 // DeclareAttackers has the active player declare which creatures attack and which player each attacks, as the declare attackers step begins (508.1).
 // An empty declaration attacks with nothing, which is legal only if no creature is required to attack ([Game.MustAttack]). The active player then receives priority (508.2).
 // A declaration that asks for a payment ([Game.AttackCost]) has the player activate mana abilities and pay it (508.1h-j): if they don't, it is refused and reversed (508.1, 734.1),
 // but for the mana abilities that can't be, which [ErrNotReversed] tells of.
-func (g *Game) DeclareAttackers(p model.PlayerID, attacks []Attack) error {
+func (g *Game) DeclareAttackers(p model.PlayerID, attacks []model.Attack) error {
 	attacks = slices.Clone(attacks)
 	return g.act(func(g *Game) error { return g.combat.DeclareAttackers((*combatPort)(g), p, attacks) })
 }
@@ -64,7 +45,7 @@ func (g *Game) CanAttack(id model.ObjectID) bool {
 	return g.combat.CanDeclareAsAttacker((*combatPort)(g), id)
 }
 
-// CanExert reports whether the active player may exert the permanent as they declare it attacking ([Attack].Exert, 508.1g): a creature they can declare ([Game.CanAttack])
+// CanExert reports whether the active player may exert the permanent as they declare it attacking ([model.Attack].Exert, 508.1g): a creature they can declare ([Game.CanAttack])
 // that a rule in force lets them exert (701.43d).
 func (g *Game) CanExert(id model.ObjectID) bool {
 	return g.combat.CanExert((*combatPort)(g), id)
@@ -72,7 +53,7 @@ func (g *Game) CanExert(id model.ObjectID) bool {
 
 // AttackCost returns what the active player has to pay to declare the attacks, the zero cost for attacks that are free (508.1h), such as {2} for each creature attacking
 // the controller of a Propaganda. It counts the attacks of their creatures alone.
-func (g *Game) AttackCost(attacks []Attack) model.ManaCost {
+func (g *Game) AttackCost(attacks []model.Attack) model.ManaCost {
 	return g.combat.AttackCost((*combatPort)(g), attacks)
 }
 
@@ -84,7 +65,7 @@ func (g *Game) MustAttack(id model.ObjectID) bool { return g.combat.MustAttack((
 // on each player or planeswalker no restriction keeps it from attacking (508.1c) and on which it obeys at least as many requirements to attack as it can without paying (508.1d), in the order of the permanents as they entered the battlefield, then of the players in turn order,
 // each followed by their planeswalkers. A declaration is legal if it holds no more than one of them for each creature, and one for each creature that must attack ([Game.MustAttack]),
 // and if its cost ([Game.AttackCost]) is paid. Any of them may also exert its creature if [Game.CanExert] says so.
-func (g *Game) AttackOptions(p model.PlayerID) []Attack {
+func (g *Game) AttackOptions(p model.PlayerID) []model.Attack {
 	return g.combat.AttackOptions((*combatPort)(g), p)
 }
 
@@ -92,7 +73,7 @@ func (g *Game) AttackOptions(p model.PlayerID) []Attack {
 // on a creature attacking them or a planeswalker they control that the rules in force let it block (509.1a-b), in the order of the attacks, then of the permanents as they entered the battlefield.
 // It lists none on an attacker they can't block with as many creatures as it needs ([Game.MinimumBlockers]). A declaration is legal if it holds no more than one of them for each creature,
 // and for each attacker it blocks, as many as that attacker needs (509.1a, 702.111b).
-func (g *Game) BlockOptions(p model.PlayerID) []Block {
+func (g *Game) BlockOptions(p model.PlayerID) []model.Block {
 	return g.combat.BlockOptions((*combatPort)(g), p)
 }
 
@@ -108,7 +89,7 @@ func (g *Game) MinimumBlockers(attacker model.ObjectID) int {
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
-func (g *Game) DeclareBlockers(p model.PlayerID, blocks []Block) error {
+func (g *Game) DeclareBlockers(p model.PlayerID, blocks []model.Block) error {
 	blocks = slices.Clone(blocks)
 	return g.act(func(g *Game) error { return g.combat.DeclareBlockers((*combatPort)(g), p, blocks) })
 }

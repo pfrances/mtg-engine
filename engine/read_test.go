@@ -647,7 +647,7 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 	bears, spider, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	engine.Tap(g, giant)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: angel, Defender: 1}, engine.Attack{Attacker: attacker, Defender: 1}, engine.Attack{Attacker: other, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: angel, Defender: 1}, model.Attack{Attacker: attacker, Defender: 1}, model.Attack{Attacker: other, Defender: 2})
 
 	if got := g.BlockOptions(1); len(got) != 0 {
 		t.Errorf("BlockOptions(1) in the declare attackers step = %+v, want none: blockers are declared in the next step", got)
@@ -657,7 +657,7 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 		t.Fatalf("DeclaringPlayer() = %d, %t in step %v, want player 1 declaring blockers", p, ok, g.Step())
 	}
 
-	want := []engine.Block{{Blocker: spider, Attacker: angel}, {Blocker: bears, Attacker: attacker}, {Blocker: spider, Attacker: attacker}}
+	want := []model.Block{{Blocker: spider, Attacker: angel}, {Blocker: bears, Attacker: attacker}, {Blocker: spider, Attacker: attacker}}
 	if got := g.BlockOptions(1); !slices.Equal(got, want) {
 		t.Errorf("BlockOptions(1) = %+v, want %+v", got, want)
 	}
@@ -687,15 +687,15 @@ func TestRule509_1b_BlockOptionsListNoBlockOfACreatureTooFewCanBlock(t *testing.
 				blockers = append(blockers, engine.PutOntoBattlefield(g, 1, "Grizzly Bears"))
 			}
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1}, engine.Attack{Attacker: brute, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1}, model.Attack{Attacker: brute, Defender: 1})
 			passAll(g)
 
-			var want []engine.Block
+			var want []model.Block
 			for _, b := range blockers {
-				want = append(want, engine.Block{Blocker: b, Attacker: attacker})
+				want = append(want, model.Block{Blocker: b, Attacker: attacker})
 			}
 			if tc.blockers == 2 {
-				want = append(want, engine.Block{Blocker: blockers[0], Attacker: brute}, engine.Block{Blocker: blockers[1], Attacker: brute})
+				want = append(want, model.Block{Blocker: blockers[0], Attacker: brute}, model.Block{Blocker: blockers[1], Attacker: brute})
 			}
 			if got := g.BlockOptions(1); !slices.Equal(got, want) {
 				t.Errorf("BlockOptions(1) = %+v, want %+v", got, want)

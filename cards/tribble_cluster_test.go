@@ -57,13 +57,13 @@ func TestTribbleTokenCantBlock(t *testing.T) {
 		t.Errorf("Tribble Token = %d/%d, colors %v, subtypes %v, want a 1/1 white Tribble", token.Power, token.Toughness, token.Colors, token.Subtypes)
 	}
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	passRound(g)
 
 	blocker := g.Permanents(1)[len(g.Permanents(1))-1]
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blocker, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: blocker, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, %s) returned error %v, want %v", mustObject(t, g, blocker).Name, err, engine.ErrCantBlock)
 	}
 }

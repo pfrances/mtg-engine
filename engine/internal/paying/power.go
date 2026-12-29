@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
@@ -98,7 +99,7 @@ func announcePower(g namedPaying, p model.PlayerID, id model.ObjectID, pay payme
 		options[i].Number = left.power[options[i].Object]
 	}
 	var named []model.ObjectID
-	for _, o := range g.Choose(choosing.Choice{Player: p, Object: id, Options: options, Least: len(fewest), Most: len(options), LeastTotal: least}) {
+	for _, o := range g.Choose(choices.Choice{Player: p, Object: id, Options: options, Least: len(fewest), Most: len(options), LeastTotal: least}) {
 		named = append(named, o.Object)
 	}
 	return named

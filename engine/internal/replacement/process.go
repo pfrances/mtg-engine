@@ -1,7 +1,7 @@
 package replacement
 
 import (
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -250,11 +250,11 @@ func (r *Process[E]) ended(g replacing, i int) bool {
 // chooseEffect has the player who chooses for the event (616.1) choose which of the replacement effects, by index, to apply next, and returns the index chosen.
 // Each option is the text of an effect, with its source; the choice is about the affected object, 0 for none.
 func chooseEffect[E model.Proposed](g asking, chooser model.PlayerID, affected model.ObjectID, rs []Of[E], among []int) int {
-	options := make([]choosing.Option, len(among))
+	options := make([]choices.Option, len(among))
 	for k, i := range among {
-		options[k] = choosing.Option{Kind: choosing.OptionKindText, Object: rs[i].Source, Number: k, Text: rs[i].Replacement.Text}
+		options[k] = choices.Option{Kind: choices.OptionKindText, Object: rs[i].Source, Number: k, Text: rs[i].Replacement.Text}
 	}
-	c := choosing.Choice{Player: chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
+	c := choices.Choice{Player: chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionApplyReplacement}, Options: options, Least: 1, Most: 1}
 	return among[g.Chosen(c)[0]]
 }
 

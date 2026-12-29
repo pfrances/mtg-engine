@@ -251,6 +251,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/attaching$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -265,7 +266,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/activating$
-            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/payment$
@@ -293,6 +294,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/casting$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -309,6 +311,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/combat$
             - mtg-engine/engine/internal/rules$
@@ -344,6 +347,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/counters$
             - mtg-engine/engine/internal/layers$
@@ -369,6 +373,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/discarding$
             - mtg-engine/engine/internal/layers$
@@ -392,6 +397,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/libraries$
@@ -406,6 +412,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -419,6 +426,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/paying$
@@ -460,6 +468,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -473,6 +482,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -484,6 +494,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
@@ -508,7 +519,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
-            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/rules$
@@ -551,6 +562,14 @@ linters:
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/layers$
+        # The public types of a choice, which the engine's API shows: types alone, over model.
+        "choices":
+          files:
+            - "${base-path}/engine/choices/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
         # What the engine and the mechanics share of a choice, under the same terms as a mechanic.
         "choosing":
           files:
@@ -559,6 +578,7 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
         # What the mechanics share of a cost as it is paid, under the same terms: the cost is the compiled card's, and the counters it removes are options of a choice.
         "payment":
@@ -569,7 +589,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
-            - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/payment$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/spellcast$
@@ -613,6 +633,7 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/replacement$

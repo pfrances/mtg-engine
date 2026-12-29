@@ -96,7 +96,7 @@ func TestImperialHullbreachers_BattleCry(t *testing.T) {
 	})
 	source, elves, merfolk := g.Permanents(0)[0], g.Permanents(0)[1], g.Permanents(0)[2]
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: source, Defender: 1}, {Attacker: elves, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: source, Defender: 1}, {Attacker: elves, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

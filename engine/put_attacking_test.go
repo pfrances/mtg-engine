@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -19,7 +20,7 @@ func TestRule508_4_ACreaturePutAttackingStaysAttackingThroughTheDeclaration(t *t
 	passAll(g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	passAll(g) // beginning of combat
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
 	if got, want := lives(g), []int{40, 38, 38, 40}; !slices.Equal(got, want) {
@@ -51,7 +52,7 @@ func TestRule508_4d_ACreaturePutAttackingOnceBlockersAreDeclaredIsUnblocked(t *t
 	g := newPlayerGame(t, 0, attackingChooser(2, false, &asked), ambush())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g) // declare attackers
 	mustResolveAmbush(t, g, 0, "Test Ambush")
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
@@ -155,10 +156,10 @@ func TestRule508_4_ACreaturePutAttackingIsNotDeclared(t *testing.T) {
 	passAll(g) // beginning of combat
 
 	put := mustPermanentNamed(t, g, "Test Raider")
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: put, Defender: 1}}); err == nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: put, Defender: 1}}); err == nil {
 		t.Error("DeclareAttackers(0, Test Raider) returned no error, want one")
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustCastWith(t, g, 0, "Test Tally", engine.CastChoices{})
 	mustPassUntil(t, g, g.Turn(), model.StepPostcombatMain)
 
@@ -171,7 +172,7 @@ func TestRule508_4_ACreaturePutAttackingIsNotDeclared(t *testing.T) {
 func TestRule508_4_ACreaturePutAttackingAttacksEvenIfItsControllerChoosesNothing(t *testing.T) {
 	t.Parallel()
 
-	nothing := picker{pick: func(*engine.Game, engine.Choice) []int { return []int{} }}
+	nothing := picker{pick: func(*engine.Game, choices.Choice) []int { return []int{} }}
 	g := newPlayerGame(t, 0, nothing, ambush())
 	passAll(g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
@@ -192,7 +193,7 @@ func TestRule613_1_AnAttackingFilterAppliesToACreaturePutAttacking(t *testing.T)
 			Objects: model.Matching{Filter: model.ObjectFilter{Attacking: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
 		}}},
 	})
-	looking := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	looking := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		g.Object(c.Object)
 		return []int{0}
 	}}
@@ -217,7 +218,7 @@ func TestRule508_4_ACreaturePutAttackingDealsDamageToAPlaneswalkerThatLeftCombat
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := putWalker(g, 2, jace, 5)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	mustResolveAmbush(t, g, 0, "Test Ambush")
@@ -237,16 +238,16 @@ func ambush() *model.OracleCard {
 
 // attackingChooser chooses what a creature put onto the battlefield attacking attacks, the player or else their planeswalker, and counts the times it is asked.
 func attackingChooser(p model.PlayerID, planeswalker bool, asked *int) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseAttacked {
 			return nil
 		}
 		*asked++
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool {
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
 			if planeswalker {
-				return o.Kind == engine.OptionKindObject && slices.Contains(g.Permanents(p), o.Object)
+				return o.Kind == choices.OptionKindObject && slices.Contains(g.Permanents(p), o.Object)
 			}
-			return o.Kind == engine.OptionKindPlayer && o.Player == p
+			return o.Kind == choices.OptionKindPlayer && o.Player == p
 		})}
 	}}
 }

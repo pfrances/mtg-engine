@@ -3,7 +3,6 @@ package cards_test
 import (
 	"testing"
 
-	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
@@ -32,7 +31,7 @@ func TestCuriousAltisaurDrawsNothingForAnOpponentsDinosaur(t *testing.T) {
 	s.Active = 1
 	g := mustGameAt(t, s)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: g.Permanents(1)[0], Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: g.Permanents(1)[0], Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Gigantosaurus) returned unexpected error: %v", err)
 	}
 

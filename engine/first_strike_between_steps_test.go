@@ -15,24 +15,24 @@ func attackThenCastBetweenDamageSteps(t *testing.T, g *engine.Game, cast func(),
 	t.Helper()
 
 	mustReachDeclareAttackers(t, g)
-	attacks := make([]engine.Attack, len(attackers))
+	attacks := make([]model.Attack, len(attackers))
 	for i, id := range attackers {
-		attacks[i] = engine.Attack{Attacker: id, Defender: 1}
+		attacks[i] = model.Attack{Attacker: id, Defender: 1}
 	}
 	mustDeclareAttackers(t, g, attacks...)
 	mustPassUntil(t, g, 1, model.StepCombatDamage)
-	if got := g.DamageStep(); got != engine.DamageStepFirstStrike {
-		t.Fatalf("DamageStep() = %v, want %v", got, engine.DamageStepFirstStrike)
+	if got := g.DamageStep(); got != model.DamageStepFirstStrike {
+		t.Fatalf("DamageStep() = %v, want %v", got, model.DamageStepFirstStrike)
 	}
 	cast()
 	for range 3 { // the spell and what it triggers resolve, then the second combat damage step begins and its damage is dealt
-		if g.DamageStep() == engine.DamageStepRegular {
+		if g.DamageStep() == model.DamageStepRegular {
 			break
 		}
 		passAll(g)
 	}
-	if got := g.DamageStep(); got != engine.DamageStepRegular {
-		t.Fatalf("DamageStep() = %v, want %v", got, engine.DamageStepRegular)
+	if got := g.DamageStep(); got != model.DamageStepRegular {
+		t.Fatalf("DamageStep() = %v, want %v", got, model.DamageStepRegular)
 	}
 }
 

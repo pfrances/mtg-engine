@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -95,7 +96,7 @@ func mustActivateTroiInPlayer1sTurn(t *testing.T, hand ...string) *engine.Game {
 // atTheOtherPlayer is a Chooser with which player 1 alone casts when they may, and each player targets the other of two.
 type atTheOtherPlayer struct{}
 
-func (atTheOtherPlayer) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (atTheOtherPlayer) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionCast {
 		if c.Player != 1 {
 			return nil, true
@@ -103,7 +104,7 @@ func (atTheOtherPlayer) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 		return []int{0}, true
 	}
 	if c.Purpose.Action == model.ActionTarget {
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player != c.Player })}, true
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player != c.Player })}, true
 	}
 	return engine.DefaultChooser{}.Choose(g, c)
 }

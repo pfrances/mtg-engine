@@ -3,6 +3,7 @@ package engine
 import (
 	"math/rand/v2"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/zonechange"
@@ -27,7 +28,7 @@ func (g *librariesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), 
 func (g *librariesPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
-func (g *librariesPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *librariesPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *librariesPort) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll((*zoneChangesPort)(g), ms)
 }

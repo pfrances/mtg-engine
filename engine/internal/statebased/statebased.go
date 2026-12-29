@@ -6,6 +6,7 @@ package statebased
 import (
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -88,7 +89,7 @@ type legendReading interface {
 // legendKeeping is what the legend rule asks.
 type legendKeeping interface {
 	legendReading
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // commanderReading is what telling which commanders may return to the command zone asks (903.9a).
@@ -103,7 +104,7 @@ type commanderReading interface {
 // commanderReturning is what having owners return their commanders asks (903.9a).
 type commanderReturning interface {
 	commanderReading
-	Chosen(c choosing.Choice) []int
+	Chosen(c choices.Choice) []int
 	SetStayedOutOfCommandZone(id model.ObjectID)
 }
 
@@ -341,7 +342,7 @@ func commandersToReturn(g commanderReturning, p model.PlayerID) []model.ObjectID
 		if !g.IsCommander(id) || g.Owner(id) != p || g.StayedOutOfCommandZone(id) {
 			continue
 		}
-		returns := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1}
+		returns := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1}
 		if len(g.Chosen(returns)) > 0 {
 			commanders = append(commanders, id)
 		} else {
@@ -359,7 +360,7 @@ func legendRuleLosers(g legendKeeping, p model.PlayerID, groups []legends) []mod
 		if group.controller != p {
 			continue
 		}
-		keep := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
+		keep := choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionKeepLegendary}, Options: choosing.ObjectOptions(group.ids), Least: 1, Most: 1}
 		kept := g.Choose(keep)[0].Object
 		losers = slices.Concat(losers, slices.DeleteFunc(slices.Clone(group.ids), func(id model.ObjectID) bool { return id == kept }))
 	}

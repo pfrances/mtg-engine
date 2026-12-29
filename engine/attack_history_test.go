@@ -16,8 +16,8 @@ func TestRule508_6_AttackingAPlaneswalkerIsNotAttackingItsController(t *testing.
 	kurn, bears, walker := engine.PutOntoBattlefield(g, 1, "Kurn, Son of Mogh"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, 5)
 	mustReachDeclareAttackers(t, g)
 	others := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: kurn, Defender: 0, Planeswalker: walker},
-		engine.Attack{Attacker: bears, Defender: 2}, engine.Attack{Attacker: others, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: kurn, Defender: 0, Planeswalker: walker},
+		model.Attack{Attacker: bears, Defender: 2}, model.Attack{Attacker: others, Defender: 2})
 	passAll(g) // Kurn's trigger
 
 	if got := g.Life(1); got != 39 {
@@ -36,7 +36,7 @@ func TestRule611_3a_AStaticAbilityReadsTheAttacksDeclared(t *testing.T) {
 	if got := g.Power(id); got != 0 {
 		t.Errorf("Power() before attacking = %d, want 0", got)
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: id, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: id, Defender: 2})
 
 	if got := g.Power(id); got != 1 {
 		t.Errorf("Power() once it attacked = %d, want 1", got)
@@ -53,7 +53,7 @@ func TestRule611_3a_AStaticAbilityForgetsTheCombatThatEnded(t *testing.T) {
 	g := newPlayerGame(t, 1, nil, chronicler(model.View.PlayersAttackedThisCombat))
 	id := engine.PutOntoBattlefield(g, 1, "Chronicler")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: id, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: id, Defender: 2})
 	if got := g.Power(id); got != 1 {
 		t.Errorf("Power() once it attacked = %d, want 1", got)
 	}

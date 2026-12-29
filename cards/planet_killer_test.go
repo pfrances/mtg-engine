@@ -21,7 +21,7 @@ func TestPlanetKillerGrowsWithTheLandsOfThePlayerItDealsDamageTo(t *testing.T) {
 
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: killer, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: killer, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)

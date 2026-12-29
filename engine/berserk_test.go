@@ -47,7 +47,7 @@ func TestRule601_3_BerserkIsCastBeforeTheCombatDamageStep(t *testing.T) {
 			g := mustNewGameInMainPhase(t)
 			bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 			mustPassUntil(t, g, 1, step.step)
 			berserk := engine.PutInHand(g, 0, "Berserk")[0]
 			engine.AddMana(g, 0, model.ColorGreen)

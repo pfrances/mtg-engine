@@ -193,7 +193,7 @@ func TestRule506_4_ACreatureWhoseControlTwoEmblemsChangeLeavesCombat(t *testing.
 	attacker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
 	mustCastWith(t, g, 0, "Test Usurpation", engine.CastChoices{})
 	resolveStack(t, g)
 	life := g.Life(2)

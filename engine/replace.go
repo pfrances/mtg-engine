@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/paying"
@@ -54,24 +55,24 @@ func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m mo
 	if len(among) == 0 {
 		return 0, false
 	}
-	o, ok := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.ObjectOptions(among), Most: 1}))
+	o, ok := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.ObjectOptions(among), Most: 1}))
 	return o.Object, ok
 }
 
 // ChooseCreatureType offers every creature type of 205.3m, whether or not an object has it.
 func (a *applying) ChooseCreatureType(p model.PlayerID) string {
 	options := choosing.TextOptions(model.CreatureTypes())
-	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseCreatureType}, Options: options, Least: 1, Most: 1}))
+	o, _ := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseCreatureType}, Options: options, Least: 1, Most: 1}))
 	return o.Text
 }
 
 func (a *applying) ChooseColor(p model.PlayerID) model.Color {
-	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseColor}, Options: colorOptions(), Least: 1, Most: 1}))
+	o, _ := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionChooseColor}, Options: colorOptions(), Least: 1, Most: 1}))
 	return o.Color
 }
 
 func (a *applying) ChooseOption(p model.PlayerID, purpose model.Purpose, options ...string) int {
-	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
+	o, _ := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
 	return o.Number
 }
 
@@ -79,6 +80,6 @@ func (a *applying) ChooseOption(p model.PlayerID, purpose model.Purpose, options
 // TODO(#113): show the card revealed, once a player sees only what they may.
 func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {
 	options := choosing.ObjectOptions(a.Hand(p, f))
-	_, revealed := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
+	_, revealed := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
 	return revealed
 }

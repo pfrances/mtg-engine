@@ -18,7 +18,7 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
 		g.PassPriority()
 	}
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{

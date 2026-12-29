@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"strconv"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
@@ -963,7 +964,7 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 	w.num(int(r.Form))
 }
 
-func (w *writer) choice(c *Choice) {
+func (w *writer) choice(c *choices.Choice) {
 	if absent(w, c) {
 		return
 	}

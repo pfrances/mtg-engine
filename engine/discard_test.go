@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -25,11 +26,11 @@ func discardStart(spell string, hand, library, opponentHand, opponentLibrary []s
 }
 
 // pickNamed is the pick of a [discardRecorder] that discards one card of each name.
-func pickNamed(wanted ...string) func(g *engine.Game, c engine.Choice) []int {
-	return func(g *engine.Game, c engine.Choice) []int {
+func pickNamed(wanted ...string) func(g *engine.Game, c choices.Choice) []int {
+	return func(g *engine.Game, c choices.Choice) []int {
 		var chosen []int
 		for _, name := range wanted {
-			i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == name })
+			i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == name })
 			chosen = append(chosen, i)
 		}
 		return chosen
@@ -58,7 +59,7 @@ func sorted(g *engine.Game, ids []model.ObjectID) []string {
 func TestRule701_9b_ThePlayerWhoDiscardsChoosesWhichCards(t *testing.T) {
 	t.Parallel()
 
-	asked := new([]engine.Choice)
+	asked := new([]choices.Choice)
 	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: asked, pick: pickNamed("Hill Giant", "Forest")}},
 		discardStart("Mind Rot", nil, nil, []string{"Grizzly Bears", "Hill Giant", "Forest"}, nil))
 
@@ -87,7 +88,7 @@ func TestRule101_4_EachPlayerChoosesInAPNAPOrderBeforeAnyCardIsDiscarded(t *test
 
 	held := []string{"Grizzly Bears", "Hill Giant", "Forest", "Island"}
 	swamp := engine.Permanent{Card: "Swamp", Owner: 1, EnteredUnder: 1}
-	asked := new([]engine.Choice)
+	asked := new([]choices.Choice)
 	chooser := discardRecorder{asked: asked, during: func(g *engine.Game) {
 		c := (*asked)[len(*asked)-1]
 		if stack := g.Stack(); len(stack) != 1 || c.Object != stack[0] {
@@ -131,7 +132,7 @@ func TestRule609_3_APlayerWhoHoldsFewerCardsThanTheyAreToDiscardDiscardsThemAll(
 	t.Parallel()
 
 	for _, hand := range [][]string{{"Forest"}, nil} {
-		asked := new([]engine.Choice)
+		asked := new([]choices.Choice)
 		g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: asked}}, discardStart("Mind Rot", nil, nil, hand, nil))
 
 		mustCastDiscardSpell(t, g, engine.CastChoices{Targets: oneEach(model.Target{Player: 1})})
@@ -147,7 +148,7 @@ func TestRule609_3_APlayerWhoHoldsFewerCardsThanTheyAreToDiscardDiscardsThemAll(
 func TestRule608_2c_ACardDrawnCanBeDiscardedByTheSameSpell(t *testing.T) {
 	t.Parallel()
 
-	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]engine.Choice), pick: pickNamed("Hill Giant", "Grizzly Bears")}},
+	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]choices.Choice), pick: pickNamed("Hill Giant", "Grizzly Bears")}},
 		discardStart("Careful Study", []string{"Grizzly Bears"}, []string{"Forest", "Hill Giant"}, nil, nil))
 
 	mustCastDiscardSpell(t, g, engine.CastChoices{})
@@ -168,7 +169,7 @@ func TestRule701_9b_CardsDiscardedAtRandomAreChosenByNoPlayer(t *testing.T) {
 	library := []string{"Grizzly Bears", "Hill Giant", "Forest"}
 	held := []string{"Island", "Swamp", "Mountain"}
 	discardsOf := func(seed uint64) []string {
-		asked := new([]engine.Choice)
+		asked := new([]choices.Choice)
 		g := mustStartAt(t, engine.Config{Seed: seed, Chooser: discardRecorder{asked: asked}}, discardStart("Burning Inquiry", held, library, held, library))
 		mustCastDiscardSpell(t, g, engine.CastChoices{})
 		if len(*asked) != 0 || len(g.Hand(0)) != 3 || len(g.Hand(1)) != 3 || len(g.Graveyard(0)) != 4 || len(g.Graveyard(1)) != 3 {
@@ -219,7 +220,7 @@ func TestRule609_3_ADiscardAtRandomOfEveryCardHeldPicksNothingAtRandom(t *testin
 func TestRule701_9b_AnotherPlayerChoosesWhichCardIsDiscarded(t *testing.T) {
 	t.Parallel()
 
-	asked := new([]engine.Choice)
+	asked := new([]choices.Choice)
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, thoughtseize()), Chooser: discardRecorder{asked: asked, pick: pickNamed("Hill Giant")}},
 		discardStart("Thoughtseize", nil, nil, []string{"Grizzly Bears", "Forest", "Hill Giant"}, nil))
 	hand := g.Hand(1)
@@ -252,7 +253,7 @@ func TestRule609_3_AHandWithNoMoreCardsThatMayBeChosenThanAskedIsAskedNothing(t 
 		{hand: []string{"Forest", "Hill Giant"}, discarded: []string{"Hill Giant"}},
 		{hand: []string{"Forest", "Island"}},
 	} {
-		asked := new([]engine.Choice)
+		asked := new([]choices.Choice)
 		g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, thoughtseize()), Chooser: discardRecorder{asked: asked}},
 			discardStart("Thoughtseize", nil, nil, tc.hand, nil))
 

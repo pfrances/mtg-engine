@@ -8,20 +8,21 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // atPostcombatMain returns a game with a permanent whose ability with the effect triggers as player 0's postcombat main phase begins, player 1 controlling the permanents named,
 // passed until that phase, along with the choices of the action asked of a player on the way.
-func atPostcombatMain(t *testing.T, action model.Action, pick []int, effect model.Effect, others ...string) (*engine.Game, *[]engine.Choice) {
+func atPostcombatMain(t *testing.T, action model.Action, pick []int, effect model.Effect, others ...string) (*engine.Game, *[]choices.Choice) {
 	t.Helper()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	bell := model.Permanent(model.CopiableValues{
 		Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), effect)},
 	})
-	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != action {
 			return nil
 		}

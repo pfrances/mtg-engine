@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -65,7 +66,7 @@ type takingMost struct {
 	asked *[][2]int
 }
 
-func (p takingMost) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p takingMost) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
 		return p.DefaultChooser.Choose(g, c)
 	}

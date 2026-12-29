@@ -46,7 +46,7 @@ func TestRule122_1_MeliraKeepsItsControllerFromGettingPoisonCounters(t *testing.
 			}
 			syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: syphoner, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: syphoner, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 			if got := g.PoisonCounters(1); got != tc.want {
@@ -107,7 +107,7 @@ func TestRule613_1f_MeliraMakesTheCreaturesItsControllersOpponentsControlLoseInf
 			engine.HasKeyword(g, elf, model.KeywordInfect), engine.HasKeyword(g, own, model.KeywordInfect))
 	}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.PoisonCounters(1); got != 0 {

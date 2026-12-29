@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -96,8 +97,8 @@ func TestRule701_34a_ProliferateGivesAnotherCounterOfEachKind(t *testing.T) {
 func TestRule701_34a_ProliferateAmongWhatHasACounter(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var offered []choices.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		offered = c.Options
 		return []int{1}
 	}})
@@ -116,7 +117,7 @@ func TestRule701_34a_ProliferateAmongWhatHasACounter(t *testing.T) {
 
 	passAll(g) // it resolves
 
-	if want := []engine.Option{{Kind: engine.OptionKindObject, Object: countered}, {Kind: engine.OptionKindPlayer, Player: 1}}; !slices.Equal(offered, want) {
+	if want := []choices.Option{{Kind: choices.OptionKindObject, Object: countered}, {Kind: choices.OptionKindPlayer, Player: 1}}; !slices.Equal(offered, want) {
 		t.Errorf("options = %+v, want %+v", offered, want)
 	}
 	if got := g.PoisonCounters(1); got != 2 {

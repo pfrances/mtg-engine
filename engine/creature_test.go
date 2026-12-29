@@ -31,7 +31,7 @@ func TestRule302_6_SummoningSickCreatureCantAttack(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears") // controlled since before this turn, so the game waits on a declaration
 	newBears := mustCastCreature(t, g, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	attacks := []engine.Attack{{Attacker: newBears, Defender: 1}}
+	attacks := []model.Attack{{Attacker: newBears, Defender: 1}}
 
 	if err := g.DeclareAttackers(0, attacks); !errors.Is(err, engine.ErrCantAttack) {
 		t.Errorf("DeclareAttackers(0, %+v) with a creature cast this turn error = %v, want %v", attacks, err, engine.ErrCantAttack)
@@ -46,7 +46,7 @@ func TestRule302_6_CreatureCanAttackOnItsControllersNextTurn(t *testing.T) {
 	bears := mustCastCreature(t, g, "Grizzly Bears")
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers) // player 0's next turn
 
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears attacking 1) on player 0's next turn returned unexpected error: %v", err)
 	}
 }

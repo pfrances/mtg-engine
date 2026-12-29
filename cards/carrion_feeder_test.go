@@ -15,7 +15,7 @@ func TestCarrionFeederCantBlock(t *testing.T) {
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Hill Giant"}, []string{"Carrion Feeder", "Grizzly Bears"}) // the Bears can, so the player is asked
 
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}}); !errors.Is(err, engine.ErrCantBlock) {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: blockers[0], Attacker: attackers[0]}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(Carrion Feeder) = %v, want %v", err, engine.ErrCantBlock)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -13,8 +14,8 @@ import (
 func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testing.T) {
 	t.Parallel()
 
-	var offered []engine.Option
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var offered []choices.Option
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseAttacked {
 			offered = c.Options
 		}
@@ -24,7 +25,7 @@ func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testin
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker, other := putWalker(g, 2, jace, 5), putWalker(g, 3, jace, 5)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 
@@ -32,12 +33,12 @@ func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testin
 	mustCastWith(t, g, 1, "Test Redirect", engine.CastChoices{})
 	passAll(g)
 
-	want := []engine.Option{
-		{Kind: engine.OptionKindPlayer, Player: 1},
-		{Kind: engine.OptionKindPlayer, Player: 2},
-		{Kind: engine.OptionKindObject, Object: walker},
-		{Kind: engine.OptionKindPlayer, Player: 3},
-		{Kind: engine.OptionKindObject, Object: other},
+	want := []choices.Option{
+		{Kind: choices.OptionKindPlayer, Player: 1},
+		{Kind: choices.OptionKindPlayer, Player: 2},
+		{Kind: choices.OptionKindObject, Object: walker},
+		{Kind: choices.OptionKindPlayer, Player: 3},
+		{Kind: choices.OptionKindObject, Object: other},
 	}
 	if !slices.Equal(offered, want) {
 		t.Errorf("player 1 is offered %+v, want %+v", offered, want)
@@ -50,17 +51,17 @@ func TestRule508_7_ACreatureWhosePlaneswalkerLeftCombatDealsDamageToTheOneResele
 	t.Parallel()
 
 	var walker model.ObjectID
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseAttacked {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object == walker })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Object == walker })}
 	}}
 	g := newPlayerGame(t, 0, chooser, redirect(), jaceBeleren())
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker = putWalker(g, 2, jace, 5)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 

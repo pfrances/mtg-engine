@@ -103,7 +103,7 @@ func TestRule506_4_PhasedOutAttackerIsRemovedFromCombat(t *testing.T) {
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	life := g.Life(1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
 
 	mustPhaseOut(t, g, giant)
 	mustPassUntil(t, g, 1, model.StepEnd)

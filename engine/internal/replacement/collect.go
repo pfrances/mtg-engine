@@ -3,7 +3,7 @@ package replacement
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
 )
@@ -61,7 +61,7 @@ type zoneChangeCollecting interface {
 
 // asking is how a player makes a choice.
 type asking interface {
-	Chosen(c choosing.Choice) []int
+	Chosen(c choices.Choice) []int
 }
 
 // BeforeEvent returns the battlefield as it was before the event the batch of events being recorded is: what the first event of the batch that has replacement effects
@@ -185,6 +185,6 @@ func commandZone() model.Replacement[model.ProposedZoneChange] {
 
 // MayApply has the controller of the optional replacement effect, you, choose whether to do what may does as it would apply to the event about the affected object, and reports whether they do.
 func MayApply(g asking, affected model.ObjectID, you model.PlayerID, may model.Action) bool {
-	c := choosing.Choice{Player: you, Object: affected, Purpose: model.Purpose{Action: may}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1}
+	c := choices.Choice{Player: you, Object: affected, Purpose: model.Purpose{Action: may}, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1}
 	return len(g.Chosen(c)) > 0
 }

@@ -82,7 +82,7 @@ func TestRule302_6_ACreatureThatChangesControllerCantAttackUntilItsNewController
 	}
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: rats, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: rats, Defender: 1})
 }
 
 // TestRule302_6_APermanentThatIsntACreatureTapsForManaAtOnceUnderItsNewController checks 302.6, 605.3b: the rule is about creatures, so Sol Ring taps for mana as soon as
@@ -135,7 +135,7 @@ func TestRule506_4_AnAttackerThatChangesControllerIsRemovedFromCombat(t *testing
 	g := mustNewGameInMainPhase(t)
 	rats := engine.PutOntoBattlefield(g, 0, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: rats, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: rats, Defender: 1})
 	g.PassPriority()
 	gainControlWithCharm(t, g, 1, rats)
 	passAll(g)
@@ -158,9 +158,9 @@ func TestRule506_4_ABlockerThatChangesControllerIsRemovedFromCombat(t *testing.T
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	rats := engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: bears})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: bears})
 	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	if !controls(g, 0, rats) {

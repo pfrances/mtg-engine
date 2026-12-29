@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -16,16 +17,16 @@ func newFrostTitanGame(t *testing.T, titans int) (*engine.Game, model.ObjectID) 
 	t.Helper()
 
 	var giant model.ObjectID
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if chosen := indexes(c, giant); chosen[0] >= 0 {
 			return chosen // the target of each trigger
 		}
 		return nil
 	}})
 	giant = engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for range titans {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Frost Titan"), Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Frost Titan"), Defender: 1})
 	}
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
@@ -111,7 +112,7 @@ func TestRule502_3_FrostTitansEffectIsUsedUpByItsNextUntapStepEvenIfThePermanent
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 2")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0})
 	wantTapped(t, g, giant, true, "after attacking in turn 2")
 
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
@@ -160,7 +161,7 @@ func TestRule502_3_FrostTitanTapsAPermanentAsItEnters(t *testing.T) {
 	t.Parallel()
 
 	var giant model.ObjectID
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if chosen := indexes(c, giant); chosen[0] >= 0 {
 			return chosen // the target of the trigger
 		}

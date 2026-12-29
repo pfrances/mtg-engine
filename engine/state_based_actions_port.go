@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
@@ -124,8 +125,10 @@ func (g *stateBasedActionsPort) Unattach(id model.ObjectID) {
 	attaching.Unattach((*attachingPort)(g), id)
 }
 
-func (g *stateBasedActionsPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
-func (g *stateBasedActionsPort) Chosen(c Choice) []int    { return (*Game)(g).chosen(c) }
+func (g *stateBasedActionsPort) Choose(c choices.Choice) []choices.Option {
+	return (*Game)(g).choose(c)
+}
+func (g *stateBasedActionsPort) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *stateBasedActionsPort) BeginSimultaneous() { g.batch.Begin() }
 func (g *stateBasedActionsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }

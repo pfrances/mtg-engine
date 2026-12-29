@@ -18,12 +18,12 @@ func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []model.Objec
 	t.Helper()
 
 	g := newThreePlayerGame(t, nil)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	var ids []model.ObjectID
 	for range berserkers {
 		id := engine.PutOntoBattlefield(g, 0, "Hardened Berserker")
 		ids = append(ids, id)
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 1})
 	}
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)

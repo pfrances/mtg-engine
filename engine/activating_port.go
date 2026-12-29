@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -16,7 +17,7 @@ import (
 // activatingPort is the game as the activation of abilities, the playing of lands, the suspending of cards and the turning of permanents face up ask it.
 type activatingPort Game
 
-func (g *activatingPort) Chosen(c Choice) []int             { return (*Game)(g).chosen(c) }
+func (g *activatingPort) Chosen(c choices.Choice) []int     { return (*Game)(g).chosen(c) }
 func (g *activatingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *activatingPort) LoyaltyActivatedTurn(id model.ObjectID) int {
 	return g.objects.Object(id).LoyaltyActivatedTurn()
@@ -84,7 +85,7 @@ func (g *activatingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }
 
-func (g *activatingPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) Options {
+func (g *activatingPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options {
 	return targeting.Options((*targetingPort)(g), a, source, layers.ObjectState{}, you, x)
 }
 
@@ -149,7 +150,7 @@ func (g *activatingPort) ChooseX(p model.PlayerID, id model.ObjectID, values []i
 	return chooseX((*Game)(g).choose, p, id, values, least)
 }
 
-func (g *activatingPort) ChooseAnnounced(id model.ObjectID, o Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
+func (g *activatingPort) ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
 }
 

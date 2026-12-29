@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -100,9 +101,9 @@ func TestRule701_23d_DemonicTutorFindsTheCardItsCasterChooses(t *testing.T) {
 	t.Parallel()
 
 	var mayFindNone []bool
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		mayFindNone = append(mayFindNone, c.Least == 0)
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == "Sol Ring" })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == "Sol Ring" })}
 	}})
 	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Island")
 	before := g.LibrarySize(0)
@@ -226,7 +227,7 @@ func mustResolveASearch(t *testing.T, chooser engine.Chooser, name string, mana 
 
 // searchBounds chooses, of a search, the options given, nil being those [engine.DefaultChooser] would, and adds to bounds at least and at most how many the search lets it find.
 func searchBounds(bounds *[][2]int, chosen []int) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionSearch {
 			return nil
 		}
