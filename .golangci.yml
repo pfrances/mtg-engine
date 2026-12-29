@@ -386,6 +386,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/libraries$
             - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/replacement$
         # The opening puts the compiled cards of a deck in their zones, moves hands and names the choice of a mulligan.
         "opening mechanic":
           files:

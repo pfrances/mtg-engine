@@ -190,6 +190,7 @@ func All() []*model.OracleCard {
 		tuvokChiefTacticalOfficer(),
 		ambassadorKEhleyr(),
 		theBorgQueen(),
+		pavelChekovFirstPosting(),
 		commanderSpock(),
 		canopyVista(), soddenVerdure(), rainSlickedCopse(), scatteredGroves(), hinterlandHarbor(), sunpetalGrove(),
 		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),

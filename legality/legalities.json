@@ -3669,6 +3669,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Pavel Chekov, First Posting": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Perilous Landscape": {
 		"commander": "legal",
 		"legacy": "legal",

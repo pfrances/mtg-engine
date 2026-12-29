@@ -50,6 +50,8 @@ type Replacing interface {
 	ChooseCreatureType(p PlayerID) string
 	// ChooseColor has the player choose one of the five colors (105.4).
 	ChooseColor(p PlayerID) Color
+	// ChooseOption has the player choose one of the options, of which there is at least one, and returns its index, as [Ctx.ChooseOption] does.
+	ChooseOption(p PlayerID, purpose Purpose, options ...string) int
 }
 
 // Proposed is an event that would happen, as the replacement effects that watch for it see it (614.1): the type of event a [Replacement] replaces,
@@ -406,12 +408,17 @@ func (g ProposedLifeGain) Affected() (ObjectID, PlayerID) { return 0, g.Player }
 // each card an instruction has a player draw is a draw of its own (121.2).
 type ProposedDraw struct {
 	Player PlayerID
-	// Cards is how many cards the player draws, one at a time: 1 until a replacement has them draw more instead.
-	// TODO(#428): a draw can't be replaced by something other than drawing more cards.
+	// Cards is how many cards the player draws, one at a time (121.2): 1 until a replacement has them draw more instead, each of which is then a draw of its own.
 	Cards int
+	// Instead is what the player does instead of drawing (614.6), nil while they draw.
+	Instead *RevealUntil
 	// FirstOfDrawStep reports whether the card would be the first the player draws in a draw step of theirs (504.1).
 	FirstOfDrawStep bool
 }
+
+// RevealUntil is revealing cards from the top of your library until you reveal one the filter matches, putting that card into your hand and the other cards
+// revealed this way on the bottom of your library in a random order (701.20a). The card isn't drawn (121.5).
+type RevealUntil struct{ Card ObjectFilter }
 
 // Affected returns the player who would draw (616.1).
 func (d ProposedDraw) Affected() (ObjectID, PlayerID) { return 0, d.Player }

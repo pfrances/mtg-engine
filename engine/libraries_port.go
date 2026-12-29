@@ -20,8 +20,8 @@ func (g *librariesPort) DrewCard(p model.PlayerID) int               { return g.
 func (g *librariesPort) FirstOfDrawStep(p model.PlayerID) bool {
 	return g.turn.Step() == model.StepDraw && g.turn.Active() == p && !g.players.DrewInStep(p)
 }
-func (g *librariesPort) ReplaceDraw(e model.ProposedDraw) model.ProposedDraw {
-	return replacement.Event((*replacementPort)(g), e)
+func (g *librariesPort) ReplaceDraw(e model.ProposedDraw, had replacement.Opportunities) (model.ProposedDraw, replacement.Opportunities) {
+	return replacement.Draw((*replacementPort)(g), e, had)
 }
 func (g *librariesPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
 func (g *librariesPort) Move(m objects.ZoneChange) model.LeftZone {

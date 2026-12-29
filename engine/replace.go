@@ -70,6 +70,11 @@ func (a *applying) ChooseColor(p model.PlayerID) model.Color {
 	return o.Color
 }
 
+func (a *applying) ChooseOption(p model.PlayerID, purpose model.Purpose, options ...string) int {
+	o, _ := choosing.First(a.g.choose(Choice{Player: p, Object: a.affected, Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
+	return o.Number
+}
+
 // MayReveal shows nothing: the engine has no hidden information, so the choice is all there is to revealing, and the card stays where it is (701.20b).
 // TODO(#113): show the card revealed, once a player sees only what they may.
 func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {

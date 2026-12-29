@@ -1,4 +1,5 @@
-// Package libraries draws cards from libraries (121), puts cards into them at a position (401.4, 401.7), searches them for cards (701.23) and shuffles them (701.24).
+// Package libraries draws cards from libraries (121), replaced draws included (614.11), puts cards into them at a position (401.4, 401.7), reveals them until a card
+// is found (701.20a), searches them for cards (701.23) and shuffles them (701.24).
 // It keeps nothing: the libraries are the objects', and the random source is the game's.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package libraries
@@ -10,6 +11,7 @@ import (
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/model"
 )
 
@@ -26,19 +28,24 @@ type reading interface {
 
 // drawing is what drawing a card asks (121.1).
 type drawing interface {
-	held
-	FirstOfDrawStep(p model.PlayerID) bool               // 504.1
-	ReplaceDraw(e model.ProposedDraw) model.ProposedDraw // 614.11
-	NoteDrawFromEmpty(p model.PlayerID)                  // the player loses as state-based actions are next performed (704.5b)
-	Move(m objects.ZoneChange) model.LeftZone
-	DrewCard(p model.PlayerID) int // returns which of the cards the player has drawn this turn it is (121.2)
-	Record(e model.Event)          // 603.2
+	revealing
+	FirstOfDrawStep(p model.PlayerID) bool // 504.1
+	// ReplaceDraw returns the draw as the replacement effects make it (614.11), had being the opportunities of the draw it is one of (616.1g).
+	ReplaceDraw(e model.ProposedDraw, had replacement.Opportunities) (model.ProposedDraw, replacement.Opportunities)
+	NoteDrawFromEmpty(p model.PlayerID) // the player loses as state-based actions are next performed (704.5b)
+	DrewCard(p model.PlayerID) int      // returns which of the cards the player has drawn this turn it is (121.2)
+	Record(e model.Event)               // 603.2
+}
+
+// shuffler is the randomness of an order.
+type shuffler interface {
+	Random() *rand.Rand // the game's random source
 }
 
 // shuffling is what shuffling a library asks (701.24a).
 type shuffling interface {
 	held
-	Random() *rand.Rand // the game's random source
+	shuffler
 }
 
 // arranging is what putting cards into libraries asks (401.4).
@@ -46,10 +53,21 @@ type arranging interface {
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
+// viewing is reading the game as a source sees it.
+type viewing interface {
+	View(source model.ObjectID, you model.PlayerID) model.View // the game as the source sees it for the player
+}
+
+// randomlyArranging is what putting cards into libraries in a random order asks (401.4).
+type randomlyArranging interface {
+	arranging
+	shuffler
+}
+
 // searching is what searching a library asks (701.23a).
 type searching interface {
 	held
-	View(source model.ObjectID, you model.PlayerID) model.View // the game as the source sees it for the player
+	viewing
 	Choose(c choosing.Choice) []choosing.Option
 }
 
@@ -69,12 +87,25 @@ func Size(g reading, p model.PlayerID) int {
 	return len(g.LibraryOf(p))
 }
 
-// Draw has the player draw a card, or as many as the replacement effects have them draw instead (614.11), one at a time (121.2), and appends to drawn what happened to each card they drew.
+// Draw has the player draw a card, or do what the replacement effects have them do instead (614.11), and appends to drawn what happened to each card they drew.
 func Draw(g drawing, p model.PlayerID, drawn []model.LeftZone) []model.LeftZone {
+	return propose(g, p, drawn, replacement.Opportunities{})
+}
+
+// propose proposes a draw of one card to the replacement effects that haven't had their opportunity, and does what it becomes, each card of several being proposed in turn (121.2).
+func propose(g drawing, p model.PlayerID, drawn []model.LeftZone, had replacement.Opportunities) []model.LeftZone {
 	// The draw is replaced even if there is no card to draw (121.6a).
-	for range g.ReplaceDraw(model.ProposedDraw{Player: p, Cards: 1, FirstOfDrawStep: g.FirstOfDrawStep(p)}).Cards {
+	e, had := g.ReplaceDraw(model.ProposedDraw{Player: p, Cards: 1, FirstOfDrawStep: g.FirstOfDrawStep(p)}, had)
+	switch {
+	case e.Instead != nil:
+		revealUntil(g, p, e.Instead.Card)
+	case e.Cards == 1:
 		if left, ok := draw(g, p); ok {
 			drawn = append(drawn, left)
+		}
+	default:
+		for range e.Cards {
+			drawn = propose(g, p, drawn, had)
 		}
 	}
 	return drawn
@@ -110,6 +141,12 @@ func PutInOrder(g arranging, ordered []model.ObjectID, at model.LibraryPosition)
 		ms[i] = objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneLibrary}, Position: at}
 	}
 	return g.MoveAll(ms)
+}
+
+// PutInRandomOrder is [PutInOrder] for cards a text has put there in a random order, rather than one their owner chooses (401.4). It reorders the cards given.
+func PutInRandomOrder(g randomlyArranging, cards []model.ObjectID, at model.LibraryPosition) []model.LeftZone {
+	g.Random().Shuffle(len(cards), func(i, j int) { cards[i], cards[j] = cards[j], cards[i] })
+	return PutInOrder(g, cards, at)
 }
 
 // Search has player p search their library for n cards matching the filter (701.23a) and returns those they find.

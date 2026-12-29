@@ -131,4 +131,6 @@ const (
 	ActionChooseColor
 	// ActionFight is whether to have creatures fight each other (701.14), when a spell or ability says a player may.
 	ActionFight
+	// ActionChooseCardKind is choosing a kind of card, as "land or nonland", with an option of engine.OptionKindText for each.
+	ActionChooseCardKind
 )

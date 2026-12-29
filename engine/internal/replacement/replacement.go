@@ -125,11 +125,14 @@ func For[E model.Proposed](g eventReading, e E) []Of[E] {
 	return AppendInForce(rs, before, affected, player)
 }
 
-// Event replaces an event that happens alone, other than a zone change, by the effects that may apply to it ([For], [Replace]), and returns it as it now would happen.
-func Event[E model.Proposed](g interface {
+// replacingAlone is what replacing an event that happens alone asks: collecting the effects that may apply to it and applying them.
+type replacingAlone interface {
 	replacing
 	eventReading
-}, e E) E {
+}
+
+// Event replaces an event that happens alone, other than a zone change, by the effects that may apply to it ([For], [Replace]), and returns it as it now would happen.
+func Event[E model.Proposed](g replacingAlone, e E) E {
 	return Replace(g, NewProcess(e, For(g, e)))
 }
 
