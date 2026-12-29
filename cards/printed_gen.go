@@ -405,6 +405,7 @@ func generatedNames() []string {
 		"Rain-Slicked Copse",
 		"Raised by Giants",
 		"Rampant Growth",
+		"Reality Shift",
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
 		"Reconstructed Thopter",
@@ -3662,6 +3663,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 			Subtypes: model.ListOf("Adventure"),
 		}, Oracle: "You may sacrifice an artifact or creature. If you do, draw two cards. (Then exile this card. You may play the land later from exile.)"}, true
+	case "Reality Shift":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Reality Shift",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target creature. Its controller manifests the top card of their library. (That player puts the top card of their library onto the battlefield face down as a 2/2 creature. If it's a creature card, it can be turned face up any time for its mana cost.)"}, true
 	case "Reclamation Specialist":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Reclamation Specialist",
@@ -8018,6 +8025,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rampant Growth"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Reality Shift":
+		return printed{
+			Name: "Reality Shift", Layout: "normal",
+			Faces:         []string{"Reality Shift"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Manifest"},
 		}, true
 	case "Reclamation Specialist":
 		return printed{
