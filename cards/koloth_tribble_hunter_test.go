@@ -35,7 +35,7 @@ func TestKolothsTribblesAreGoaded(t *testing.T) {
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 	tribbles := g.Permanents(1)[len(g.Permanents(1))-2:]
-	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: tribbles[0], Defender: 2}, {Attacker: tribbles[1], Defender: 2}}; !slices.Equal(got, want) {
+	if got, want := g.AttackOptions(1), []model.Attack{{Attacker: tribbles[0], Defender: 2}, {Attacker: tribbles[1], Defender: 2}}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v: they attack a player other than player 0", got, want)
 	}
 

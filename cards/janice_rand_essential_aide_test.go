@@ -31,7 +31,7 @@ func TestJaniceRandPutsACounterOnAnAttackingCommanderAndALandOntoTheBattlefield(
 
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: andrion, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: andrion, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

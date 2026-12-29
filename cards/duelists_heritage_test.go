@@ -37,7 +37,7 @@ func TestDuelistsHeritageTargetsAnAttackingCreature(t *testing.T) {
 	g := mustGameChoosingAt(t, targetRecorder{&offered}, s)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	creatures := g.Permanents(0)
-	attacks := []engine.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
+	attacks := []model.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 1}}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
 	}
@@ -62,7 +62,7 @@ func TestDuelistsHeritageMayLeaveTheTargetWithoutDoubleStrike(t *testing.T) {
 	})
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	bears := g.Permanents(0)[0]
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

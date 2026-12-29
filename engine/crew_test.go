@@ -169,7 +169,7 @@ func TestRule302_6_SummoningSickCreaturesCrewAndACrewedVehicleThatJustEnteredCan
 		t.Fatalf("the Caravan is no creature once crewed")
 	}
 	mustPassUntil(t, g, 1+g.PlayerCount(), model.StepDeclareAttackers)
-	if got := g.AttackOptions(0); slices.ContainsFunc(got, func(a engine.Attack) bool { return a.Attacker == vehicle }) {
+	if got := g.AttackOptions(0); slices.ContainsFunc(got, func(a model.Attack) bool { return a.Attacker == vehicle }) {
 		t.Errorf("AttackOptions(0) = %v, want none of the Caravan, which entered this turn", got)
 	}
 }

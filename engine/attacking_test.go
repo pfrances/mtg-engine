@@ -29,7 +29,7 @@ func newAttackedUnderOriflamme(t *testing.T) (*engine.Game, model.ObjectID) {
 	if got := g.Power(bears); got != 2 {
 		t.Fatalf("Power(Grizzly Bears) = %d before it attacks, want 2", got)
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	if got := g.Power(bears); got != 3 {
 		t.Fatalf("Power(Grizzly Bears) = %d as it attacks, want 3 (508.1k)", got)
 	}
@@ -73,7 +73,7 @@ func TestRule608_2b_ATargetThatStoppedAttackingIsIllegal(t *testing.T) {
 	engine.PutOntoBattlefield(g, 0, "Duelist's Heritage")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	if len(g.Stack()) != 1 {
 		t.Fatalf("Stack() holds %d abilities, want Duelist's Heritage's", len(g.Stack()))
 	}

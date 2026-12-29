@@ -23,7 +23,7 @@ func attackController(t *testing.T, card string, forests int) error {
 	g := mustGameAt(t, s)
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	return g.DeclareAttackers(0, []engine.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}})
+	return g.DeclareAttackers(0, []model.Attack{{Attacker: g.Permanents(0)[0], Defender: 1}})
 }
 
 func TestPropagandaAsksTwoForEachAttacker(t *testing.T) {

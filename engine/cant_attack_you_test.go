@@ -42,12 +42,12 @@ func TestRule508_1c_ACreatureThatCantAttackYouMayAttackAnotherPlayer(t *testing.
 	liliana := putWalker(g, 1, "Liliana, the Last Hope", 3)
 	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 
-	other := engine.Attack{Attacker: bears, Defender: 2}
-	if got, want := g.AttackOptions(0), []engine.Attack{other}; !slices.Equal(got, want) {
+	other := model.Attack{Attacker: bears, Defender: 2}
+	if got, want := g.AttackOptions(0), []model.Attack{other}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
 	}
-	for _, barred := range []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: liliana}} {
-		if err := g.DeclareAttackers(0, []engine.Attack{barred}); !errors.Is(err, engine.ErrCantAttack) {
+	for _, barred := range []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: liliana}} {
+		if err := g.DeclareAttackers(0, []model.Attack{barred}); !errors.Is(err, engine.ErrCantAttack) {
 			t.Errorf("DeclareAttackers(0, %+v) = %v, want ErrCantAttack", barred, err)
 		}
 	}
@@ -87,7 +87,7 @@ func TestRule508_1c_ARestrictionOnAttackingYouLeavesTheCreaturesItDoesntCover(t 
 	engine.PutOntoBattlefield(g, 1, "Green Sanctuary")
 	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
 
-	if got, want := g.AttackOptions(0), []engine.Attack{{Attacker: giant, Defender: 1}}; !slices.Equal(got, want) {
+	if got, want := g.AttackOptions(0), []model.Attack{{Attacker: giant, Defender: 1}}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(0) = %+v, want %+v: Grizzly Bears %d are green", got, want, bears)
 	}
 }
@@ -116,5 +116,5 @@ func TestRule508_1d_ARequirementNeverAsksForAnAttackARestrictionForbids(t *testi
 	if !g.MustAttack(bears) {
 		t.Errorf("MustAttack(Grizzly Bears) = false, want true")
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 }

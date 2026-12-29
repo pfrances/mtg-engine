@@ -24,15 +24,15 @@ func TestRule701_15b_AGoadedCreatureAttacksAPlayerOtherThanTheGoader(t *testing.
 	if !g.MustAttack(bears) {
 		t.Error("MustAttack(goaded Grizzly Bears) = false, want true")
 	}
-	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: bears, Defender: 2}}; !slices.Equal(got, want) {
+	if got, want := g.AttackOptions(1), []model.Attack{{Attacker: bears, Defender: 2}}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
 	}
-	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2, Planeswalker: walker}}} {
+	for _, attacks := range [][]model.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2, Planeswalker: walker}}} {
 		if err := g.DeclareAttackers(1, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
 			t.Errorf("DeclareAttackers(1, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
 		}
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 }
 
 // TestRule701_15b_AGoadedCreatureWithOnlyTheGoaderToAttackAttacks checks 701.15b: in a two-player game the goaded Grizzly Bears can attack no player but the goader, so attacks,
@@ -47,7 +47,7 @@ func TestRule701_15b_AGoadedCreatureWithOnlyTheGoaderToAttackAttacks(t *testing.
 	mustGoad(t, g)
 	mustReachTheNextDeclareAttackers(t, g, 4)
 
-	want := []engine.Attack{{Attacker: bears, Defender: 0}, {Attacker: bears, Defender: 0, Planeswalker: walker}}
+	want := []model.Attack{{Attacker: bears, Defender: 0}, {Attacker: bears, Defender: 0, Planeswalker: walker}}
 	if got := g.AttackOptions(1); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
 	}
@@ -71,12 +71,12 @@ func TestRule701_15c_ACreatureGoadedByTwoPlayersAttacksOneWhoDidNotGoadIt(t *tes
 	mustGoad(t, g) // player 0
 	mustReachTheNextDeclareAttackers(t, g, 6)
 
-	for _, attacks := range [][]engine.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2}}} {
+	for _, attacks := range [][]model.Attack{nil, {{Attacker: bears, Defender: 0}}, {{Attacker: bears, Defender: 2}}} {
 		if err := g.DeclareAttackers(1, attacks); !errors.Is(err, engine.ErrUnobeyedRequirement) {
 			t.Errorf("DeclareAttackers(1, %+v) = %v, want ErrUnobeyedRequirement", attacks, err)
 		}
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 3})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 3})
 }
 
 // TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither checks 701.15c, 508.1d: in a game of three players, players 2 and 0 each goad player 1's Grizzly Bears:
@@ -93,7 +93,7 @@ func TestRule701_15c_ACreatureGoadedByBothItsOpponentsAttacksEither(t *testing.T
 	mustGoad(t, g) // player 0
 	mustReachTheNextDeclareAttackers(t, g, 5)
 
-	want := []engine.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}
+	want := []model.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}
 	if got := g.AttackOptions(1); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
 	}
@@ -118,7 +118,7 @@ func TestRule701_15d_AGoadAgainByTheSamePlayerAddsNoRequirement(t *testing.T) {
 	mustGoad(t, g)
 	mustReachTheNextDeclareAttackers(t, g, 5)
 
-	if got, want := g.AttackOptions(1), []engine.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}; !slices.Equal(got, want) {
+	if got, want := g.AttackOptions(1), []model.Attack{{Attacker: bears, Defender: 2}, {Attacker: bears, Defender: 0}}; !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, want)
 	}
 }
@@ -131,7 +131,7 @@ func TestRule701_15a_AGoadedCreatureIsAskedNothingOnceTheGoadersNextTurnBegins(t
 	bears := model.ObjectID(1)
 	mustGoad(t, g)
 	mustReachTheNextDeclareAttackers(t, g, 4)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
 	mustReachTheNextDeclareAttackers(t, g, 6)
 
 	mustDeclareAttackers(t, g)
@@ -149,7 +149,7 @@ func TestRule508_1c_AGoadedCreatureThatCantAttackStaysBack(t *testing.T) {
 	if g.MustAttack(wall) {
 		t.Error("MustAttack(goaded Wall of Omens) = true, want false")
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0})
 }
 
 // TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem checks 701.15b: player 1 goads player 0's Grizzly Bears, which may attack player 1
@@ -166,7 +166,7 @@ func TestRule701_15b_AttackingTheGoadersPlaneswalkerObeysNoMoreThanAttackingThem
 	mustGoad(t, g)
 	mustReachTheNextDeclareAttackers(t, g, 4)
 
-	want := []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: walker}}
+	want := []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: bears, Defender: 1, Planeswalker: walker}}
 	if got := g.AttackOptions(0); !slices.Equal(got, want) {
 		t.Errorf("AttackOptions(0) = %+v, want %+v", got, want)
 	}

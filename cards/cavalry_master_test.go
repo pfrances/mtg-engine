@@ -3,14 +3,14 @@ package cards_test
 import (
 	"testing"
 
-	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 func TestCavalryMasterGivesTheOtherFlankersAnotherInstanceOfFlanking(t *testing.T) {
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Benalish Cavalry", "Cavalry Master"}, []string{"Hill Giant"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, _ := g.Object(blockers[0]); o.Power != 1 || o.Toughness != 1 {
@@ -22,7 +22,7 @@ func TestCavalryMasterGivesItselfNoSecondInstanceOfFlanking(t *testing.T) {
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Cavalry Master"}, []string{"Hill Giant"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, _ := g.Object(blockers[0]); o.Power != 2 || o.Toughness != 2 {
@@ -34,7 +34,7 @@ func TestCavalryMasterGivesACreatureWithoutFlankingNone(t *testing.T) {
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears", "Cavalry Master"}, []string{"Hill Giant"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, _ := g.Object(blockers[0]); o.Power != 3 || o.Toughness != 3 {
@@ -46,7 +46,7 @@ func TestCavalryMasterGivesAnOpponentsFlankerNone(t *testing.T) {
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{"Benalish Cavalry"}, []string{"Hill Giant", "Cavalry Master"})
-	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
 	if o, _ := g.Object(blockers[0]); o.Power != 2 || o.Toughness != 2 {

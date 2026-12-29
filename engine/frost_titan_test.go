@@ -23,9 +23,9 @@ func newFrostTitanGame(t *testing.T, titans int) (*engine.Game, model.ObjectID) 
 		return nil
 	}})
 	giant = engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for range titans {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Frost Titan"), Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Frost Titan"), Defender: 1})
 	}
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	mustReachDeclareAttackers(t, g)
@@ -111,7 +111,7 @@ func TestRule502_3_FrostTitansEffectIsUsedUpByItsNextUntapStepEvenIfThePermanent
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	wantTapped(t, g, giant, false, "in turn 2")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0})
 	wantTapped(t, g, giant, true, "after attacking in turn 2")
 
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)

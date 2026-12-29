@@ -14,7 +14,7 @@ func TestCombatCelebrantExertedUntapsTheOtherCreaturesAndAddsACombatPhase(t *tes
 	g := mustGameAt(t, celebrantStart("Combat Celebrant", "Grizzly Bears"))
 	celebrant, bears := g.Permanents(0)[0], g.Permanents(0)[1]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true}, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 1, Exert: true}, model.Attack{Attacker: bears, Defender: 1})
 	mustResolveStack(t, g)
 
 	if mustPermanent(t, g, bears).Tapped {
@@ -30,7 +30,7 @@ func TestCombatCelebrantExertedUntapsTheOtherCreaturesAndAddsACombatPhase(t *tes
 		t.Fatalf("Step() after the combat = %v, want the beginning of the added combat", got)
 	}
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 	if got, want := mustPlayer(t, g, 1).Life, 12; got != want { // 4 + 2 in the first combat, 2 in the second
 		t.Errorf("Player(1).Life after both combats = %d, want %d", got, want)
@@ -44,7 +44,7 @@ func TestCombatCelebrantExertedStaysTappedThroughOneUntapStep(t *testing.T) {
 	g := mustGameAt(t, celebrantStart("Combat Celebrant"))
 	celebrant := g.Permanents(0)[0]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 1, Exert: true})
 
 	mustPassTo(t, g, 5, model.StepUpkeep)
 	if !mustPermanent(t, g, celebrant).Tapped {
@@ -67,14 +67,14 @@ func TestCombatCelebrantIsExertedOnceEachTurn(t *testing.T) {
 	g := mustGameAt(t, celebrantStart("Combat Celebrant", "Combat Celebrant"))
 	first, second := g.Permanents(0)[0], g.Permanents(0)[1]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1, Exert: true}, engine.Attack{Attacker: second, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: first, Defender: 1, Exert: true}, model.Attack{Attacker: second, Defender: 1})
 	if got := g.Stack(); len(got) != 1 {
 		t.Fatalf("Stack() after exerting one of the two = %v, want its ability alone", names(g, got))
 	}
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepEndOfCombat)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: second, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: second, Defender: 1, Exert: true})
 	mustResolveStack(t, g)
 
 	if mustPermanent(t, g, first).Tapped {
@@ -85,11 +85,11 @@ func TestCombatCelebrantIsExertedOnceEachTurn(t *testing.T) {
 	if g.CanExert(first) {
 		t.Error("CanExert(the Celebrant exerted this turn) = true, want false")
 	}
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: first, Defender: 1, Exert: true}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: first, Defender: 1, Exert: true}})
 	if err == nil {
 		t.Fatal("DeclareAttackers exerting it again succeeded, want an error")
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: first, Defender: 1})
 }
 
 // Attacking without exerting does nothing more: no ability triggers, and the creature untaps as usual.
@@ -102,7 +102,7 @@ func TestCombatCelebrantNotExerted(t *testing.T) {
 	if !g.CanExert(celebrant) {
 		t.Fatal("CanExert(Combat Celebrant) = false, want true")
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 1})
 
 	if got := g.Stack(); len(got) != 0 {
 		t.Errorf("Stack() = %v, want nothing", names(g, got))
@@ -125,7 +125,7 @@ func TestCombatCelebrantExertedByAnotherPlayerUntapsInItsControllersUntapStep(t 
 	mustCast(t, g, "Act of Treason", model.TargetObject(celebrant))
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 1, Exert: true})
 
 	mustPassTo(t, g, 4, model.StepUpkeep)
 

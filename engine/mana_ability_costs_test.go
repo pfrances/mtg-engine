@@ -66,7 +66,7 @@ func TestRule119_4_ManaAbilitiesPayNoMoreLifeThanTheirControllerHas(t *testing.T
 			g := mustStartAt(t, cfg, s)
 			mustReachDeclareAttackers(t, g)
 
-			err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+			err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, tc.wantErr)
@@ -122,7 +122,7 @@ func TestRule601_2h_ACostIsPaidTheWayThatAsksNoMoreThanItCan(t *testing.T) {
 			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, own...)}, s)
 			mustReachDeclareAttackers(t, g)
 
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); err != nil {
 				t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) returned unexpected error: %v", err)
 			}
 		})
@@ -204,7 +204,7 @@ func TestRule601_2h_AnotherSourcesFreeWayPaysTheOneASourceAsks(t *testing.T) {
 		engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Test Toll"), engine.Permanent{Card: "Test Sunfilter"}, engine.Permanent{Card: "Test Firefilter"}))
 	mustReachDeclareAttackers(t, g)
 
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) returned unexpected error: %v", err)
 	}
 }
@@ -221,7 +221,7 @@ func TestRule119_4_AnAttackTaxTheLifeCantPayIsRefusedForTheLife(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, conduit, testReliquary(), testToll(model.Generic(2)))}, s)
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 	if !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, want %v", err, engine.ErrNotEnoughLife)

@@ -390,9 +390,9 @@ func TestBloatedContaminatorTramplesPoisonsAndProliferates(t *testing.T) {
 	contaminator := engine.PutOntoBattlefield(g, 0, "Bloated Contaminator")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: contaminator, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: contaminator, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: bears, Attacker: contaminator})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: bears, Attacker: contaminator})
 
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 

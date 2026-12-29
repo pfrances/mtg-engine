@@ -43,9 +43,9 @@ func TestRule702_45a_BushidoPumpsTheCreatureOnceAsItBlocksOrBecomesBlocked(t *te
 			t.Parallel()
 
 			g, attackers, blockers := mustAttackedGame(t, tc.attackers, tc.blockers)
-			blocks := make([]engine.Block, len(blockers))
+			blocks := make([]model.Block, len(blockers))
 			for i, id := range blockers {
-				blocks[i] = engine.Block{Blocker: id, Attacker: attackers[0]}
+				blocks[i] = model.Block{Blocker: id, Attacker: attackers[0]}
 			}
 			avenger := g.Permanents(tc.avengerController)[0]
 
@@ -128,9 +128,9 @@ func TestRule702_23b_RampageCountsTheBlockersAsItResolves(t *testing.T) {
 
 	g, attackers, blockers := mustAttackedGame(t, []string{crawGiant}, []string{"Grizzly Bears", "Grizzly Bears", "Hill Giant"})
 	mustDeclareBlockers(t, g, 1,
-		engine.Block{Blocker: blockers[0], Attacker: attackers[0]},
-		engine.Block{Blocker: blockers[1], Attacker: attackers[0]},
-		engine.Block{Blocker: blockers[2], Attacker: attackers[0]})
+		model.Block{Blocker: blockers[0], Attacker: attackers[0]},
+		model.Block{Blocker: blockers[1], Attacker: attackers[0]},
+		model.Block{Blocker: blockers[2], Attacker: attackers[0]})
 
 	engine.ExilePermanent(g, blockers[0])
 	resolveStack(t, g)
@@ -144,7 +144,7 @@ func TestRule702_23a_RampagePumpsNothingWhenNoCreatureStillBlocksIt(t *testing.T
 	t.Parallel()
 
 	g, attackers, blockers := mustAttackedGame(t, []string{crawGiant}, []string{"Grizzly Bears"})
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 
 	engine.ExilePermanent(g, blockers[0])
 	resolveStack(t, g)
@@ -174,9 +174,9 @@ func TestRule508_5_AfflictFindsTheDefendingPlayerOfACreatureThatHasLeftCombat(t 
 	g := mustStartAt(t, engine.Config{}, s)
 	mustReachDeclareAttackers(t, g)
 	khenra, bears := g.Permanents(0)[0], g.Permanents(2)[0]
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: khenra, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: khenra, Defender: 2})
 	passAll(g)
-	mustDeclareBlockers(t, g, 2, engine.Block{Blocker: bears, Attacker: khenra})
+	mustDeclareBlockers(t, g, 2, model.Block{Blocker: bears, Attacker: khenra})
 
 	engine.ExilePermanent(g, khenra)
 	resolveStack(t, g)
@@ -204,7 +204,7 @@ func TestRule702_36b_FearLetsOnlyArtifactAndBlackCreaturesBlock(t *testing.T) {
 
 			g, attackers, blockers := mustAttackedGame(t, []string{severedLegion}, []string{tc.blocker, "Typhoid Rats"})
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
 
 			if !errors.Is(err, tc.want) {
 				t.Errorf("DeclareBlockers(1, %s) error = %v, want %v", tc.blocker, err, tc.want)
@@ -234,7 +234,7 @@ func TestRule702_14c_SwampwalkCantBeBlockedWhileTheDefendingPlayerControlsASwamp
 				engine.PutOntoBattlefield(g, 0, land)
 			}
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: blockers[0], Attacker: attackers[0]}})
 
 			if !errors.Is(err, tc.want) {
 				t.Errorf("DeclareBlockers(1, Grizzly Bears) error = %v, want %v", err, tc.want)
@@ -247,9 +247,9 @@ func TestRule702_14c_SwampwalkCantBeBlockedWhileTheDefendingPlayerControlsASwamp
 func mustBlockFirstAttackerAndResolve(t *testing.T, g *engine.Game, attackers, blockers []model.ObjectID) {
 	t.Helper()
 
-	blocks := make([]engine.Block, len(blockers))
+	blocks := make([]model.Block, len(blockers))
 	for i, id := range blockers {
-		blocks[i] = engine.Block{Blocker: id, Attacker: attackers[0]}
+		blocks[i] = model.Block{Blocker: id, Attacker: attackers[0]}
 	}
 	mustDeclareBlockers(t, g, 1, blocks...)
 	resolveStack(t, g)

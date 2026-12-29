@@ -30,7 +30,7 @@ func TestKangAndItsTargetAreGoadedWhileYouControlKang(t *testing.T) {
 	}
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
-	attack := []engine.Attack{{Attacker: bears, Defender: 2}}
+	attack := []model.Attack{{Attacker: bears, Defender: 2}}
 	if got := g.AttackOptions(1); !slices.Equal(got, attack) {
 		t.Errorf("AttackOptions(1) = %+v, want %+v", got, attack)
 	}
@@ -66,7 +66,7 @@ func TestKangPutsOneCounterForAllTheGoadedCreaturesThatAttack(t *testing.T) {
 
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 	tribbles := g.Permanents(1)
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: tribbles[0], Defender: 2}, {Attacker: tribbles[1], Defender: 2}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: tribbles[0], Defender: 2}, {Attacker: tribbles[1], Defender: 2}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, both Tribbles) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

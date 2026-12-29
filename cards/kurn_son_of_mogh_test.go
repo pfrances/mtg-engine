@@ -34,7 +34,7 @@ func TestKurnCountsTheOpponentsAttackedInEveryCombatOfTheTurnAndNoEarlierOne(t *
 
 		mustPassTo(t, g, g.Turn(), model.StepBeginningOfCombat)
 		passRound(g)
-		if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: kurn, Defender: p}}); err != nil {
+		if err := g.DeclareAttackers(0, []model.Attack{{Attacker: kurn, Defender: p}}); err != nil {
 			t.Fatalf("DeclareAttackers(0, Kurn on %d) returned unexpected error: %v", p, err)
 		}
 		mustResolveStack(t, g)
@@ -62,7 +62,7 @@ func TestKurnCountsAnAttackedOpponentWhoHasLeft(t *testing.T) {
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
 	passRound(g)
 	creatures := g.Permanents(0)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 2}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: creatures[0], Defender: 1}, {Attacker: creatures[1], Defender: 2}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	if err := g.Concede(2); err != nil {

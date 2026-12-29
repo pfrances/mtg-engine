@@ -19,7 +19,7 @@ func TestRule702_3b_ACreatureWithDefenderCantAttack(t *testing.T) {
 	if g.CanAttack(wall) || !g.CanAttack(bears) {
 		t.Errorf("CanAttack(Wall of Omens), CanAttack(Grizzly Bears) = %t, %t, want false, true", g.CanAttack(wall), g.CanAttack(bears))
 	}
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: wall, Defender: 1}}); !errors.Is(err, engine.ErrCantAttack) {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: wall, Defender: 1}}); !errors.Is(err, engine.ErrCantAttack) {
 		t.Errorf("DeclareAttackers(0, Wall of Omens) = %v, want ErrCantAttack", err)
 	}
 }
@@ -47,5 +47,5 @@ func TestRule702_3b_ACreatureThatLostDefenderCanAttack(t *testing.T) {
 	passAll(g)
 	mustReachDeclareAttackers(t, g)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: wall, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: wall, Defender: 1})
 }

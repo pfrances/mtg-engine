@@ -108,7 +108,7 @@ func TestRule613_1_CharacteristicsFollowEachChangeUnderAStaticAbility(t *testing
 		engine.PutOntoBattlefield(g, 0, "Adept Watershaper")
 		bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 		mustReachDeclareAttackers(t, g)
-		mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+		mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 		wantKeyword(t, g, bears, model.KeywordIndestructible, true, "Grizzly Bears tapped to attack (508.1f)")
 	})
 

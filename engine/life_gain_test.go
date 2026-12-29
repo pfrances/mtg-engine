@@ -15,7 +15,7 @@ func TestRule119_9_GainingLifeTriggersForEachLifeGainEventOfThatPlayerOnly(t *te
 	g := mustNewGameInMainPhase(t)
 	mine := engine.PutCardOntoBattlefield(g, 0, pridemate())
 	theirs := engine.PutCardOntoBattlefield(g, 1, pridemate())
-	attackers := []engine.Attack{
+	attackers := []model.Attack{
 		{Attacker: engine.PutOntoBattlefield(g, 0, "Relentless Drednok"), Defender: 1},
 		{Attacker: engine.PutOntoBattlefield(g, 0, "Relentless Drednok"), Defender: 1},
 	}
@@ -47,9 +47,9 @@ func TestRule119_9_OneLifelinkSourceDealingDamageToSeveralAtOnceIsOneLifeGainEve
 	engine.GiveUntilEndOfTurn(g, attacker, model.NewKeywordSet(model.KeywordLifelink))
 	blockers := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blockers[0], Attacker: attacker}, engine.Block{Blocker: blockers[1], Attacker: attacker})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blockers[0], Attacker: attacker}, model.Block{Blocker: blockers[1], Attacker: attacker})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(0); got != 43 {
@@ -71,9 +71,9 @@ func TestRule120_8_DamageLeftBelowZeroTakesNothingFromTheLifeGainedWithLifelink(
 	engine.GiveUntilEndOfTurn(g, attacker, model.NewKeywordSet(model.KeywordLifelink, model.KeywordTrample))
 	blocker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Life(1); got != 40 {

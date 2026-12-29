@@ -54,7 +54,7 @@ func TestJulianBashirReturnsACreatureCardOfManaValueUpToHisPower(t *testing.T) {
 			passRound(g) // beginning of combat
 
 			julian := mustPermanentNamed(t, g, 0, julianBashir)
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: julian.ID, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: julian.ID, Defender: 1}}); err != nil {
 				t.Fatalf("DeclareAttackers(Julian Bashir) returned unexpected error: %v", err)
 			}
 			mustResolveStack(t, g)

@@ -70,7 +70,7 @@ func TestRule725_2d_CreaturesAreRemovedFromCombatAsTheCombatPhaseEnds(t *testing
 	end := testInstant("Test Sudden End", func(ctx model.Ctx) { ctx.EndCombatPhase() })
 	g := mustStartInCombat(t, model.Permanent(model.CopiableValues{Name: "Test Relic", Types: model.NewTypeSet(model.CardTypeArtifact)}))
 	bears := mustPermanentNamed(t, g, "Grizzly Bears")
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	engine.AddMana(g, 0, model.ColorWhite)

@@ -55,9 +55,9 @@ func TestRule120_3c_DamageDealtToAPlaneswalkerThatIsntACreatureOnlyRemovesLoyalt
 	giant, blocker := engine.PutOntoBattlefield(g, 0, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	bears, agent := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Blighted Agent")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1, Planeswalker: walker}, engine.Attack{Attacker: agent, Defender: 1, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1}, model.Attack{Attacker: bears, Defender: 1, Planeswalker: walker}, model.Attack{Attacker: agent, Defender: 1, Planeswalker: walker})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: giant})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: giant})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 
 	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2 {
@@ -210,12 +210,12 @@ func attackWithKaitoBlockedBy(t *testing.T, g *engine.Game, blockers []string) m
 	t.Helper()
 
 	walker := putWalker(g, 0, kaito, 1)
-	blocks := make([]engine.Block, len(blockers))
+	blocks := make([]model.Block, len(blockers))
 	for i, name := range blockers {
-		blocks[i] = engine.Block{Blocker: engine.PutOntoBattlefield(g, 1, name), Attacker: walker}
+		blocks[i] = model.Block{Blocker: engine.PutOntoBattlefield(g, 1, name), Attacker: walker}
 	}
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: walker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: walker, Defender: 1})
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, blocks...)
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)

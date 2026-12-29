@@ -31,12 +31,12 @@ func TestRoguesPassageMakesTheTargetCreatureUnblockableThisTurn(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: attackingGiant, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: attackingGiant, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	passRound(g)
 
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: giant, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: giant, Attacker: bears}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Hill Giant blocking Grizzly Bears) error = %v, want %v", err, engine.ErrCantBlock)
 	}
 }

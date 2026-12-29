@@ -177,9 +177,9 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfAnOpponentsInfect(t *te
 	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
 	elf := engine.PutOntoBattlefield(g, 1, "Glistener Elf")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: elf, Attacker: giant})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: elf, Attacker: giant})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 2 {

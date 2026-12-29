@@ -33,7 +33,7 @@ func TestRule701_43b_TheExertersUntapStepEndsTheExertOfAPermanentTheyDontControl
 	g, celebrant := mustExertAndGiveAway(t, naturalize())
 	aura := g.Permanents(1)[1]
 	mustPassUntil(t, g, 6, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 0})
 	g.PassPriority()
 	mustCastWith(t, g, 0, "Naturalize", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(aura)}}}, model.ColorGreen, model.ColorGreen)
 	passAll(g)
@@ -56,13 +56,13 @@ func TestRule701_43b_APermanentExertedTwiceUntapsAfterOneUntapStep(t *testing.T)
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, testExerter())}, goadStart(2, permanentOfPlayer(0, "Test Exerter")))
 	exerter := g.Permanents(0)[0]
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: exerter, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: exerter, Defender: 1, Exert: true})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 	mustPassUntil(t, g, 3, model.StepDeclareAttackers) // of the added combat phase
 	if !g.CanExert(exerter) {
 		t.Fatalf("CanExert(Test Exerter) = false at %v, want true", g.Step())
 	}
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: exerter, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: exerter, Defender: 1, Exert: true})
 
 	mustPassUntil(t, g, 5, model.StepUpkeep)
 	if !isTapped(g, exerter) {
@@ -91,7 +91,7 @@ func TestRule701_43d_OnlyAnAttackingCreatureThatSaysSoMayBeExerted(t *testing.T)
 			t.Errorf("CanExert(%d) = %t, want %t", id, got, want)
 		}
 	}
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1, Exert: true}}); !errors.Is(err, engine.ErrCantExert) {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1, Exert: true}}); !errors.Is(err, engine.ErrCantExert) {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears exerted) = %v, want ErrCantExert", err)
 	}
 }
@@ -105,7 +105,7 @@ func mustExertAndGiveAway(t *testing.T, card *model.OracleCard, permanents ...en
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, card)}, goadStart(2, battlefield...))
 	celebrant := model.ObjectID(1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: celebrant, Defender: 1, Exert: true})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: celebrant, Defender: 1, Exert: true})
 	mustPassUntil(t, g, 4, model.StepPrecombatMain)
 	mustCastWith(t, g, 1, "Control Magic", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(celebrant)}}},
 		model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)

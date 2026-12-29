@@ -157,7 +157,7 @@ func TestRule726_2_CombatDamageToTheMonarchMakesTheAttackersControllerTheMonarch
 
 	g := mustCrownGame(t, crownStart(2, permanentOfPlayer(0, "Grizzly Bears")))
 	mustCrown(t, g, 1)
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
 	mustDealCombatDamage(t, g)
 	passAll(g)
 
@@ -189,7 +189,7 @@ func mustHaveTheCrownAbilityWaiting(t *testing.T) (*engine.Game, model.ObjectID)
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, crown(), thief())}, s)
 	mustCrown(t, g, 1)
 	bears := mustPermanentNamed(t, g, "Grizzly Bears")
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: bears, Defender: 1})
 	mustDealCombatDamage(t, g)
 	return g, bears
 }
@@ -237,7 +237,7 @@ func TestRule726_2_CombatDamageToAnotherPlayerLeavesTheMonarchAsTheyAre(t *testi
 
 	g := mustCrownGame(t, crownStart(3, permanentOfPlayer(0, "Grizzly Bears")))
 	mustCrown(t, g, 1)
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 2})
 	mustDealCombatDamage(t, g)
 
 	if got := g.Stack(); len(got) != 0 {
@@ -273,7 +273,7 @@ func TestRule800_4a_AnAttackersControllerWhoHasLeftDoesntBecomeTheMonarch(t *tes
 
 	g := mustCrownGame(t, crownStart(3, permanentOfPlayer(0, "Grizzly Bears")))
 	mustCrown(t, g, 1)
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, "Grizzly Bears"), Defender: 1})
 	mustDealCombatDamage(t, g)
 	mustConcede(t, g, 0)
 	passAll(g)

@@ -37,7 +37,7 @@ func TestRule702_164c_NecrogenRotpriestGivesAnAdditionalPoisonCounterForEachCrea
 				attacker = engine.PutOntoBattlefield(g, 0, tc.attacker)
 			}
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 			mustPassUntil(t, g, 1, model.StepCombatDamage)
 			passAll(g) // the ability, if it triggered, resolves
 

@@ -198,7 +198,7 @@ func TestRule603_2_InfinityFormulaGivesItsCreatureAnAttackTrigger(t *testing.T) 
 	life := g.Life(0)
 
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 
 	stack := g.Stack()
 	if len(stack) != 1 {
@@ -223,7 +223,7 @@ func TestRule613_7_DressDownRemovesTheAttackTriggerInfinityFormulaGives(t *testi
 	engine.PutOntoBattlefield(g, 1, "Dress Down")
 
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 
 	if stack := g.Stack(); len(stack) != 0 {
 		t.Errorf("Stack() = %q, want nothing: Grizzly Bears have lost the ability", names(g, stack))

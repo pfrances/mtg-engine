@@ -87,9 +87,9 @@ func TestACtxWhoseResolutionIsOverSeesNoBlockers(t *testing.T) {
 	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, probe), Unreplayable: true}, s)
 	mustReachDeclareAttackers(t, g)
 	attacker, blocker := g.Permanents(0)[0], g.Permanents(1)[0]
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: attacker})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: attacker})
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	resolveStack(t, g)
 

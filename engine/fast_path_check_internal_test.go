@@ -50,7 +50,7 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
 		g.PassPriority()
 	}
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	if !told.recomputed() {

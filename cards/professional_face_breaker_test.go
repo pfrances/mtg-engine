@@ -59,7 +59,7 @@ func TestProfessionalFaceBreakerExiledCardCantBePlayedAfterTheTurn(t *testing.T)
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
 	breaker := g.Permanents(0)[0]
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: breaker, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: breaker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Professional Face-Breaker) returned unexpected error: %v", err)
 	}
 	mustPassTo(t, g, 3, model.StepEndOfCombat)

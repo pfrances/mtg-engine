@@ -842,7 +842,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 		engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	}
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: id, Defender: 1})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: id, Defender: 1})
 	mustDealCombatDamage(t, g)
 	passAll(g)
 
@@ -923,7 +923,7 @@ func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
 func attackWithGrenzo(t *testing.T, g *engine.Game, grenzo model.ObjectID, defender model.PlayerID) {
 	t.Helper()
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: defender})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grenzo, Defender: defender})
 	mustDealCombatDamage(t, g)
 	resolveStack(t, g)
 }

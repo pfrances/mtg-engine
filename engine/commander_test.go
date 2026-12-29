@@ -485,9 +485,9 @@ func mustLoseInCombat(t *testing.T, g *engine.Game, creature model.ObjectID) {
 
 	spiders := []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Giant Spider"), engine.PutOntoBattlefield(g, 1, "Giant Spider")}
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: creature, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: spiders[0], Attacker: creature}, engine.Block{Blocker: spiders[1], Attacker: creature})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: spiders[0], Attacker: creature}, model.Block{Blocker: spiders[1], Attacker: creature})
 	passAll(g)
 	if got := g.Step(); got != model.StepCombatDamage {
 		t.Fatalf("Step() after blocking = %v, want %v", got, model.StepCombatDamage)
@@ -502,7 +502,7 @@ func mustHitWithCommander(t *testing.T, g *engine.Game, defender model.PlayerID)
 	addManaToPlayer0(g, atraxaCost()...)
 	commander := mustCastCommander(t, g)
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: commander, Defender: defender})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: commander, Defender: defender})
 	mustPassUntil(t, g, 5, model.StepCombatDamage)
 }
 

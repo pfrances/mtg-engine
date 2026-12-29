@@ -22,9 +22,9 @@ func TestBreenaTheDemagogue(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Breena, the Demagogue")
 	chosen = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.SetLife(g, 3, 30)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, defender := range []model.PlayerID{1, 2, 2, 3} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	mustReachDeclareAttackers(t, g)
 	hand := len(g.Hand(0))
@@ -55,7 +55,7 @@ func TestBreenaTheDemagogueChecksHerConditionAgain(t *testing.T) {
 	breena := engine.PutOntoBattlefield(g, 0, "Breena, the Demagogue")
 	engine.SetLife(g, 3, 39)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: breena, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: breena, Defender: 2})
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: her controller's attacks count too", got)
 	}
@@ -77,7 +77,7 @@ func TestContaminantGrafterProliferates(t *testing.T) {
 	grafter := engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grafter, Defender: 1}, engine.Attack{Attacker: bears, Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grafter, Defender: 1}, model.Attack{Attacker: bears, Defender: 2})
 	mustDealCombatDamage(t, g)
 
 	if got := len(g.Stack()); got != 1 {
@@ -233,9 +233,9 @@ func TestElegyAcolyteTriggersOnceForEachPlayerDealtDamage(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	engine.PutOntoBattlefield(g, 0, "Elegy Acolyte")
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, defender := range []model.PlayerID{1, 1, 2} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: defender})
 	}
 	hand, life := len(g.Hand(0)), g.Life(0)
 

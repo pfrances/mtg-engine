@@ -30,10 +30,10 @@ func TestColdBloodedCrewIsBlockedOnlyByPower3OrMore(t *testing.T) {
 
 	g, attacking, defending := mustAttackedGame(t, []string{"Cold-Blooded Crew"}, []string{"Grizzly Bears", "Hill Giant"})
 
-	if err := g.DeclareBlockers(1, []engine.Block{{Blocker: defending[0], Attacker: attacking[0]}}); !errors.Is(err, engine.ErrCantBlock) {
+	if err := g.DeclareBlockers(1, []model.Block{{Blocker: defending[0], Attacker: attacking[0]}}); !errors.Is(err, engine.ErrCantBlock) {
 		t.Errorf("DeclareBlockers(1, Grizzly Bears) returned error %v, want %v", err, engine.ErrCantBlock)
 	}
-	mustDeclareBlockers(t, g, engine.Block{Blocker: defending[1], Attacker: attacking[0]})
+	mustDeclareBlockers(t, g, model.Block{Blocker: defending[1], Attacker: attacking[0]})
 }
 
 // TestColdBloodedCrewBasicLandcycles checks "Basic landcycling {2}".

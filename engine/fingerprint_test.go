@@ -127,12 +127,12 @@ func TestFingerprintTellsGamesApart(t *testing.T) {
 			a: func(t *testing.T, b *board) {
 				t.Helper()
 				mustReachDeclareAttackers(t, b.g)
-				mustDeclareAttackers(t, b.g, engine.Attack{Attacker: b.bears, Defender: 1})
+				mustDeclareAttackers(t, b.g, model.Attack{Attacker: b.bears, Defender: 1})
 			},
 			b: func(t *testing.T, b *board) {
 				t.Helper()
 				mustReachDeclareAttackers(t, b.g)
-				mustDeclareAttackers(t, b.g, engine.Attack{Attacker: b.bears, Defender: 2})
+				mustDeclareAttackers(t, b.g, model.Attack{Attacker: b.bears, Defender: 2})
 			},
 		},
 	}

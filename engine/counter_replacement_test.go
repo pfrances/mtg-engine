@@ -79,7 +79,7 @@ func TestRule614_1a_VorinclexDoublesThePoisonCountersOfItsControllersCreatures(t
 	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: syphoner, Defender: 1}, engine.Attack{Attacker: elf, Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: syphoner, Defender: 1}, model.Attack{Attacker: elf, Defender: 2})
 	mustDealCombatDamage(t, g)
 
 	for p, want := range []int{0, 2, 2, 0} {
@@ -99,9 +99,9 @@ func TestRule614_1a_VorinclexDoublesTheMinusOneCountersOfInfect(t *testing.T) {
 	elf := engine.PutOntoBattlefield(g, 0, "Glistener Elf")
 	giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: elf, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: elf, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: giant, Attacker: elf})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: giant, Attacker: elf})
 	mustPassUntil(t, g, 2, model.StepUpkeep)
 
 	if got := g.Counters(giant, model.CounterKindMinusOneMinusOne); got != 2 {
@@ -122,7 +122,7 @@ func TestRule614_1a_VorinclexHalvesTheCountersAnOpponentPutsRoundedDown(t *testi
 	fynn := engine.PutOntoBattlefield(g, 0, "Fynn, the Fangbearer")
 	mustDestroyBears(t, g, bears)
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: syphoner, Defender: 2}, engine.Attack{Attacker: fynn, Defender: 3})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: syphoner, Defender: 2}, model.Attack{Attacker: fynn, Defender: 3})
 	mustDealCombatDamage(t, g)
 	passAll(g) // Fynn's ability
 
@@ -272,7 +272,7 @@ func TestRule616_1_TheAffectedPlayerOrdersTheCounterReplacements(t *testing.T) {
 	first = engine.PutOntoBattlefield(g, 1, vorinclex)
 	syphoner := engine.PutOntoBattlefield(g, 0, "Pestilent Syphoner")
 
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: syphoner, Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: syphoner, Defender: 2})
 	mustDealCombatDamage(t, g)
 
 	if len(asked) != 1 || asked[0].Player != 2 {

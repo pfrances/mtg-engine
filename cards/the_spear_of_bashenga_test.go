@@ -69,7 +69,7 @@ func TestTheSpearOfBashengaDoesntTriggerWhileThereIsNoMonarch(t *testing.T) {
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 
 	bears := mustPermanentNamed(t, g, 1, "Grizzly Bears").ID
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: bears, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Grizzly Bears) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

@@ -302,7 +302,7 @@ func TestRule704_5s_ATriggeredAbilityThatIsNoChapterAbilityDoesNotKeepASaga(t *t
 	g := mustStartAt(t, engine.Config{Chooser: proliferatingEverything()}, s)
 	saga, _ := hasCardNamed(g, g.Permanents(0), choco)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: saga, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: saga, Defender: 1})
 	mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, 0}}, model.ColorWhite, model.ColorBlue, model.ColorGreen, model.ColorGreen, model.ColorGreen)
 	passAll(g) // Brokers Confluence resolves, and chapter IV is put on the stack
 

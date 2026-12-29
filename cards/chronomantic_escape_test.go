@@ -26,11 +26,11 @@ func TestChronomanticEscapeKeepsCreaturesFromAttackingItsCaster(t *testing.T) {
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 
 	for _, attacker := range []model.ObjectID{bears, culler} {
-		if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: attacker, Defender: 0}}); err == nil {
+		if err := g.DeclareAttackers(1, []model.Attack{{Attacker: attacker, Defender: 0}}); err == nil {
 			t.Errorf("DeclareAttackers(%s on the caster) succeeded, want an error", mustObject(t, g, attacker).Name)
 		}
 	}
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0, Planeswalker: liliana}, {Attacker: culler, Defender: 0, Planeswalker: liliana}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: bears, Defender: 0, Planeswalker: liliana}, {Attacker: culler, Defender: 0, Planeswalker: liliana}}); err != nil {
 		t.Errorf("DeclareAttackers(on the caster's planeswalker) returned unexpected error: %v", err)
 	}
 }
@@ -44,7 +44,7 @@ func TestChronomanticEscapeEndsAtItsCastersNextTurn(t *testing.T) {
 	mustCastAndResolve(t, g, escape)
 	mustPassTo(t, g, 6, model.StepDeclareAttackers)
 
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: bears, Defender: 0}}); err != nil {
 		t.Errorf("DeclareAttackers after the caster's next turn returned unexpected error: %v", err)
 	}
 }

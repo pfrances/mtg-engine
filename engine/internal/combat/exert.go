@@ -31,7 +31,7 @@ func (in *combatRules) mayExert(g exertReading, creature model.ObjectID) bool {
 }
 
 // exert exerts the creatures of the attacks declared to exert.
-func exert(g exerting, p model.PlayerID, declared []Attack) {
+func exert(g exerting, p model.PlayerID, declared []model.Attack) {
 	for _, a := range declared {
 		if a.Exert {
 			g.Exert(p, a.Attacker)

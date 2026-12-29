@@ -26,7 +26,7 @@ func TestRule510_1b_AnUnblockedAttackerDamagesThePlaneswalkerItAttacks(t *testin
 	t.Parallel()
 
 	g, bears, walker := attackJace(t, 5)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: player 0 has no creature
 
@@ -48,14 +48,14 @@ func TestRule508_1b_OnlyAPlaneswalkerOfTheDefendingPlayerCanBeAttacked(t *testin
 	g, bears, walker := attackJace(t, 5)
 	mine := putWalker(g, 1, vraska, vraskaLoyalty)
 	island := engine.PutOntoBattlefield(g, 0, "Island")
-	tests := map[string]engine.Attack{
+	tests := map[string]model.Attack{
 		"another player's planeswalker": {Attacker: bears, Defender: 2, Planeswalker: walker},
 		"the attacker's own":            {Attacker: bears, Defender: 1, Planeswalker: mine},
 		"a land":                        {Attacker: bears, Defender: 0, Planeswalker: island},
 		"no permanent":                  {Attacker: bears, Defender: 0, Planeswalker: 9999},
 	}
 	for name, attack := range tests {
-		if err := g.DeclareAttackers(1, []engine.Attack{attack}); !errors.Is(err, engine.ErrNotDefending) {
+		if err := g.DeclareAttackers(1, []model.Attack{attack}); !errors.Is(err, engine.ErrNotDefending) {
 			t.Errorf("DeclareAttackers(1, bears attacking %s) = %v, want %v", name, err, engine.ErrNotDefending)
 		}
 	}
@@ -71,16 +71,16 @@ func TestRule509_1a_OnlyTheControllerOfAPlaneswalkerAttackedBlocksItsAttackers(t
 
 	g, bears, walker := attackJace(t, 5)
 	blocker, bystander := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
 	if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
 		t.Fatalf("DeclaringPlayer() = %d, %t, want player 0, the planeswalker's controller, alone", p, ok)
 	}
 
-	if err := g.DeclareBlockers(2, []engine.Block{{Blocker: bystander, Attacker: bears}}); !errors.Is(err, engine.ErrCantDeclareNow) {
+	if err := g.DeclareBlockers(2, []model.Block{{Blocker: bystander, Attacker: bears}}); !errors.Is(err, engine.ErrCantDeclareNow) {
 		t.Errorf("DeclareBlockers(2, their creature blocking an attacker of player 0's planeswalker) = %v, want %v", err, engine.ErrCantDeclareNow)
 	}
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: blocker, Attacker: bears})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: blocker, Attacker: bears})
 	passAll(g) // combat damage
 
 	if got := g.Counters(walker, model.CounterKindLoyalty); got != 5 {
@@ -97,7 +97,7 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatLeftTheBattlefieldDealsNoCombat
 	t.Parallel()
 
 	g, bears, walker := attackJace(t, 3)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	mustCastWith(t, g, 1, lightningStrike, engine.CastChoices{Targets: oneEach(model.TargetObject(walker))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 	if got := permanentNames(g, 0); len(got) != 0 {
@@ -129,9 +129,9 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	dreadmaw, blocker := engine.PutOntoBattlefield(g, 1, "Colossal Dreadmaw"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := putWalker(g, 0, jace, 6)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: dreadmaw, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: blocker, Attacker: dreadmaw})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: blocker, Attacker: dreadmaw})
 	passAll(g) // combat damage
 
 	if got := g.Counters(walker, model.CounterKindLoyalty); got != 2 {
@@ -168,9 +168,9 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			engine.PutOntoBattlefield(g, 0, "Opalescence")
 			engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 0, Planeswalker: walker})
 			passAll(g) // declare attackers
-			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: attacker}, engine.Block{Blocker: bears, Attacker: attacker})
+			mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: attacker}, model.Block{Blocker: bears, Attacker: attacker})
 			passAll(g) // combat damage
 			c, ok := g.Waiting()
 			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker, Number: 3}, {Kind: engine.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
@@ -214,14 +214,14 @@ func mustBlockTramplerWithAttackedJace(t *testing.T, chooser engine.Chooser, oth
 	if card != nil {
 		engine.PutCardOntoBattlefield(g, 0, card)
 	}
-	blocks := []engine.Block{{Blocker: walker, Attacker: dreadmaw}}
+	blocks := []model.Block{{Blocker: walker, Attacker: dreadmaw}}
 	for _, name := range blockers {
-		blocks = append(blocks, engine.Block{Blocker: engine.PutOntoBattlefield(g, 0, name), Attacker: second})
+		blocks = append(blocks, model.Block{Blocker: engine.PutOntoBattlefield(g, 0, name), Attacker: second})
 	}
 	engine.PutOntoBattlefield(g, 0, "Opalescence")
 	engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: dreadmaw, Defender: 0}, engine.Attack{Attacker: second, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: dreadmaw, Defender: 0}, model.Attack{Attacker: second, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
 	mustDeclareBlockers(t, g, 0, blocks...)
 	passAll(g) // combat damage
@@ -306,10 +306,10 @@ func TestRule510_1e_DamageToABlockerCountsThoughItsAttackersBlockerStoppedBeingA
 			opalescence := engine.PutOntoBattlefield(g, 0, "Opalescence")
 			engine.PutCardOntoBattlefield(g, 0, enchantedEvening())
 			mustReachDeclareAttackers(t, g)
-			attacks := []engine.Attack{{Attacker: atOther, Defender: 0, Planeswalker: other}, {Attacker: atJace, Defender: 0, Planeswalker: walker}}
+			attacks := []model.Attack{{Attacker: atOther, Defender: 0, Planeswalker: other}, {Attacker: atJace, Defender: 0, Planeswalker: walker}}
 			mustDeclareAttackers(t, g, attacks[order[0]], attacks[order[1]])
 			passAll(g) // declare attackers
-			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: walker, Attacker: atOther}, engine.Block{Blocker: other, Attacker: atJace})
+			mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: atOther}, model.Block{Blocker: other, Attacker: atJace})
 			engine.ExilePermanent(g, opalescence)
 			passAll(g) // combat damage
 
@@ -335,10 +335,10 @@ func TestRule510_1e_AnAttackerThatCantDamageWhatItAttacksIsNotCountedOn(t *testi
 			giant := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 			first, second, third := putCreatureWalker(g, "Test First", 3), putCreatureWalker(g, "Test Second", 3), putCreatureWalker(g, "Test Third", 30)
 			mustReachDeclareAttackers(t, g)
-			attacks := []engine.Attack{{Attacker: atSecond, Defender: 0, Planeswalker: second}, {Attacker: atThird, Defender: 0, Planeswalker: third}}
-			mustDeclareAttackers(t, g, attacks[order[0]], attacks[order[1]], engine.Attack{Attacker: giant, Defender: 0, Planeswalker: first})
+			attacks := []model.Attack{{Attacker: atSecond, Defender: 0, Planeswalker: second}, {Attacker: atThird, Defender: 0, Planeswalker: third}}
+			mustDeclareAttackers(t, g, attacks[order[0]], attacks[order[1]], model.Attack{Attacker: giant, Defender: 0, Planeswalker: first})
 			passAll(g) // declare attackers
-			mustDeclareBlockers(t, g, 0, engine.Block{Blocker: first, Attacker: atSecond}, engine.Block{Blocker: second, Attacker: atThird}, engine.Block{Blocker: third, Attacker: giant})
+			mustDeclareBlockers(t, g, 0, model.Block{Blocker: first, Attacker: atSecond}, model.Block{Blocker: second, Attacker: atThird}, model.Block{Blocker: third, Attacker: giant})
 			passAll(g) // combat damage
 
 			if got := g.Counters(third, model.CounterKindLoyalty); got != 11 {
@@ -415,7 +415,7 @@ func TestRule508_1m_AnAttackerIsDeclaredAsAttackingThePlaneswalker(t *testing.T)
 			engine.PutOntoBattlefield(g, 0, oathOfKaya)
 			bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putWalker(g, 0, jace, 5)
 			mustReachDeclareAttackers(t, g)
-			attack := engine.Attack{Attacker: bears, Defender: 0}
+			attack := model.Attack{Attacker: bears, Defender: 0}
 			if tc.attackWalker {
 				attack.Planeswalker = walker
 			}
@@ -441,7 +441,7 @@ func TestRule506_4c_AnAttackerOfAPlaneswalkerThatChangedControllersDealsNoCombat
 	g := newPlayerGame(t, 1, nil, gristCard())
 	bears, walker := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), putTransformedWalker(g, 0, grist, 3)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	g.PassPriority() // player 1, who attacked, passes priority to player 2
 	gainControlWithCharm(t, g, 2, walker)
 	resolveStack(t, g)

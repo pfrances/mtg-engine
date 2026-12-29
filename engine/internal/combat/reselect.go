@@ -11,7 +11,7 @@ import (
 // of theirs (508.7c), whatever the requirements and restrictions that apply to a declaration (508.7b). It stays in combat and nothing is recorded, as it
 // doesn't attack a second time (508.7a).
 func (c *Combat) Reselect(g choosingAttacked, p model.PlayerID, creature model.ObjectID) {
-	i := slices.IndexFunc(c.attacks, func(a Attack) bool { return a.Attacker == creature })
+	i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == creature })
 	if i < 0 {
 		return
 	}

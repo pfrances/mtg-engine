@@ -25,7 +25,7 @@ func TestDesertDamagesAnAttackingCreatureOnlyDuringTheEndOfCombatStep(t *testing
 		return g.ActivateAbility(1, desert, 1, engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(attacker)}}})
 	}
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 	mustPassTo(t, g, 3, model.StepDeclareBlockers)
 	g.PassPriority()
 

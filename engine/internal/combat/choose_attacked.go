@@ -15,7 +15,7 @@ type choosingAttacked interface {
 
 // chooseAttacked asks which of the targets the creature, the object of the choice, attacks: its player chooses at least its least, none or one; ok is false
 // if they choose none.
-func (c *Combat) chooseAttacked(g choosingAttacked, ask choosing.Choice, targets []Attack) (Attack, bool) {
+func (c *Combat) chooseAttacked(g choosingAttacked, ask choosing.Choice, targets []model.Attack) (model.Attack, bool) {
 	ask.Purpose, ask.Most = model.Purpose{Action: model.ActionChooseAttacked}, 1
 	ask.Options = make([]choosing.Option, len(targets))
 	for i, t := range targets {
@@ -23,7 +23,7 @@ func (c *Combat) chooseAttacked(g choosingAttacked, ask choosing.Choice, targets
 	}
 	chosen := g.Chosen(ask)
 	if len(chosen) == 0 {
-		return Attack{}, false
+		return model.Attack{}, false
 	}
 	a := targets[chosen[0]]
 	a.Attacker = ask.Object

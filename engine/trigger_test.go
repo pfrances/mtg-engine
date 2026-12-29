@@ -313,7 +313,7 @@ func TestRule603_2_CombatDamageToAPlayerTriggers(t *testing.T) {
 	bird := engine.PutOntoBattlefield(g, 0, "Thrummingbird")
 	engine.GivePoisonCounters(g, 1, 1)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bird, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bird, Defender: 1})
 	passAll(g) // declare attackers
 	passAll(g) // declare blockers: nobody could block
 

@@ -24,7 +24,7 @@ func TestSearchThePremisesInvestigatesForEachCreatureAttackingYouOrYourPlaneswal
 	bears, giant, walker := g.Permanents(0)[0], g.Permanents(0)[1], mustPermanentNamed(t, g, 1, "Vraska, Betrayal's Sting").ID
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1}, model.Attack{Attacker: giant, Defender: 1, Planeswalker: walker})
 	mustResolveStack(t, g)
 
 	if got := countNamed(g, 1, "Clue Token"); got != 2 {
@@ -44,7 +44,7 @@ func TestSearchThePremisesDoesntInvestigateForAnAttackOnAnotherPlayer(t *testing
 	bears := g.Permanents(0)[0]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2})
 	mustResolveStack(t, g)
 
 	if got := countNamed(g, 1, "Clue Token"); got != 0 {

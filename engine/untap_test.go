@@ -100,7 +100,7 @@ func TestRule701_26a_StopColdTapsTheEnchantedPermanent(t *testing.T) {
 		t.Error("Grizzly Bears enchanted by Stop Cold is untapped once its trigger resolved, want tapped")
 	}
 	mustReachDeclareAttackers(t, g)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err == nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err == nil {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears) enchanted by Stop Cold returned no error, want one: it is tapped")
 	}
 }

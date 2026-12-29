@@ -170,7 +170,7 @@ func TestRule701_50d_ConniveNDrawsAndDiscardsNCards(t *testing.T) {
 			seer, bears := g.Permanents(0)[0], g.Permanents(0)[1]
 			passAll(g)
 
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: seer, Defender: 1}, engine.Attack{Attacker: bears, Defender: 1})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: seer, Defender: 1}, model.Attack{Attacker: bears, Defender: 1})
 			mustResolveStack(t, g)
 
 			if got := g.Counters(seer, model.CounterKindPlusOnePlusOne); got != tc.counters || len(g.Graveyard(0)) != len(tc.library) || len(g.Hand(0)) != 0 {

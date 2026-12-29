@@ -113,7 +113,7 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	}})
 	grenzo, bears := engine.PutOntoBattlefield(g, 0, "Grenzo, Havoc Raiser"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	first, second := engine.PutOntoBattlefield(g, 1, "Hill Giant"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
-	mustAttackUnblocked(t, g, engine.Attack{Attacker: grenzo, Defender: 1}, engine.Attack{Attacker: bears, Defender: 2})
+	mustAttackUnblocked(t, g, model.Attack{Attacker: grenzo, Defender: 1}, model.Attack{Attacker: bears, Defender: 2})
 	engine.PutOnTopOfLibrary(g, 2, "Sol Ring")
 	library := g.LibrarySize(2)
 	mustDealCombatDamage(t, g)

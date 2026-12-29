@@ -24,7 +24,7 @@ func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testin
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker, other := putWalker(g, 2, jace, 5), putWalker(g, 3, jace, 5)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 
@@ -60,7 +60,7 @@ func TestRule508_7_ACreatureWhosePlaneswalkerLeftCombatDealsDamageToTheOneResele
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker = putWalker(g, 2, jace, 5)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 2, Planeswalker: walker})
 	engine.Create(g, walker, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 	engine.Create(g, walker, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}})
 

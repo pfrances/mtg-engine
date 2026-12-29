@@ -122,7 +122,7 @@ func TestRule611_2b_AnEffectEndsBeforeTheChangeOfControlItLeavesBehindIsNoted(t 
 	})
 
 	mustReachDeclareAttackers(t, g)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
 		t.Errorf("DeclareAttackers(Grizzly Bears) returned unexpected error: %v", err)
 	}
 }

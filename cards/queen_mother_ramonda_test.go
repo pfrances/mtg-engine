@@ -21,10 +21,10 @@ func TestQueenMotherRamondaKeepsSmallCreaturesFromAttackingYouWhileYoureTheMonar
 
 	bears, giant := mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, mustPermanentNamed(t, g, 1, "Hill Giant").ID
 	planeswalker := mustPermanentNamed(t, g, 0, "Liliana, the Last Hope").ID
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0}}); !errors.Is(err, engine.ErrCantAttack) {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: bears, Defender: 0}}); !errors.Is(err, engine.ErrCantAttack) {
 		t.Errorf("DeclareAttackers(Grizzly Bears at you) error = %v, want %v", err, engine.ErrCantAttack)
 	}
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0, Planeswalker: planeswalker}, {Attacker: giant, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: bears, Defender: 0, Planeswalker: planeswalker}, {Attacker: giant, Defender: 0}}); err != nil {
 		t.Errorf("DeclareAttackers(Grizzly Bears at your planeswalker, Hill Giant at you) returned unexpected error: %v", err)
 	}
 }
@@ -36,7 +36,7 @@ func TestQueenMotherRamondaKeepsNobodyFromAttackingWhileYoureNotTheMonarch(t *te
 	g := mustGameAt(t, monarchStart(nil, append(permanentsNamed("Queen Mother Ramonda"), theirs("Grizzly Bears")...)...))
 	mustPassTo(t, g, 4, model.StepDeclareAttackers)
 
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Defender: 0}}); err != nil {
 		t.Errorf("DeclareAttackers(Grizzly Bears at you) returned unexpected error: %v", err)
 	}
 }

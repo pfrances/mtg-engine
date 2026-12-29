@@ -49,7 +49,7 @@ func TestHeartShapedHerbPreventsOneDamageFromAnOpponentsSource(t *testing.T) {
 	g := mustGameAt(t, monarchStart(nil, herb, engine.Permanent{Card: "Hill Giant"}))
 
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: mustPermanentNamed(t, g, 0, "Hill Giant").ID, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: mustPermanentNamed(t, g, 0, "Hill Giant").ID, Defender: 1})
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 
 	if got := mustPlayer(t, g, 1).Life; got != 18 {

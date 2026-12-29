@@ -237,11 +237,11 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 	t.Helper()
 
 	first, second := PutOntoBattlefield(g, 0, "Colossal Dreadmaw"), PutOntoBattlefield(g, 0, "Colossal Dreadmaw")
-	blocks := []Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
+	blocks := []model.Block{{Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: first}, {Blocker: PutOntoBattlefield(g, 1, "Grizzly Bears"), Attacker: second}}
 	for g.turn.Step() != model.StepDeclareAttackers {
 		g.PassPriority()
 	}
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: first, Defender: 1}, {Attacker: second, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	for g.turn.Step() != model.StepDeclareBlockers {
@@ -311,7 +311,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		g.PassPriority()
 	}
 	compare("declaring attackers")
-	if err := g.DeclareAttackers(0, []Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: taken, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: grenzo, Defender: 1}, {Attacker: knight, Defender: 1, Planeswalker: walker}, {Attacker: taken, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
 	Create(g, walker, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{walker}, Mods: []model.Mod{model.GainControl{}}}) // the Knight's planeswalker changes controllers
@@ -319,9 +319,9 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 		g.PassPriority()
 	}
 	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
-		var blocks []Block
+		var blocks []model.Block
 		if p == 1 {
-			blocks = []Block{{Blocker: blocker, Attacker: taken}}
+			blocks = []model.Block{{Blocker: blocker, Attacker: taken}}
 		}
 		if err := g.DeclareBlockers(p, blocks); err != nil {
 			t.Fatalf("DeclareBlockers(%d) returned unexpected error: %v", p, err)

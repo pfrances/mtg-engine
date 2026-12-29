@@ -72,9 +72,9 @@ func TestRightOfVengeanceIgnoresCombatDamageToAnotherPlayer(t *testing.T) {
 	mustResolveStack(t, g)
 
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, id := range g.Permanents(1) {
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 2})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 2})
 	}
 	if err := g.DeclareAttackers(1, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(1, %+v) returned unexpected error: %v", attacks, err)
@@ -108,9 +108,9 @@ func mustAttackPlayerZeroWithAll(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, id := range g.Permanents(1) {
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 0})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 0})
 	}
 	if err := g.DeclareAttackers(1, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(1, %+v) returned unexpected error: %v", attacks, err)

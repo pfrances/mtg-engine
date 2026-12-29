@@ -45,7 +45,7 @@ func TestIronMongerDoesntTriggerAsAnOpponentsCreatureConnives(t *testing.T) {
 	})
 	kang := g.Permanents(0)[0]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: kang, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: kang, Defender: 1})
 	mustResolveStack(t, g)
 
 	if got := mustPermanentNamed(t, g, 1, "Iron Monger, Sadistic Tycoon").Counters.Of(model.CounterKindPlusOnePlusOne); got != 0 {

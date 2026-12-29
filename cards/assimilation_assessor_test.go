@@ -30,7 +30,7 @@ func TestAssimilationAssessorAssimilatesACreatureCardExiledWithIt(t *testing.T) 
 
 	assessor := g.Permanents(0)[5]
 	mustPassTo(t, g, 5, model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: assessor, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: assessor, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, Assimilation Assessor) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

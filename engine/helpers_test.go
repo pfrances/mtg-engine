@@ -391,11 +391,11 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 }
 
 // requiredAttacks returns the first attack player p may make with each of their creatures that must attack (508.1d), none with the others.
-func requiredAttacks(g *engine.Game, p model.PlayerID) []engine.Attack {
-	var attacks []engine.Attack
+func requiredAttacks(g *engine.Game, p model.PlayerID) []model.Attack {
+	var attacks []model.Attack
 	options := g.AttackOptions(p)
 	for _, id := range g.Permanents(p) {
-		if i := slices.IndexFunc(options, func(a engine.Attack) bool { return a.Attacker == id }); i >= 0 && g.MustAttack(id) {
+		if i := slices.IndexFunc(options, func(a model.Attack) bool { return a.Attacker == id }); i >= 0 && g.MustAttack(id) {
 			attacks = append(attacks, options[i])
 		}
 	}
@@ -441,7 +441,7 @@ func mustReachDeclareAttackers(t *testing.T, g *engine.Game) {
 }
 
 // mustDeclareAttackers has the active player declare the attacks.
-func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
+func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...model.Attack) {
 	t.Helper()
 
 	if err := g.DeclareAttackers(g.ActivePlayer(), attacks); err != nil {
@@ -450,7 +450,7 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 }
 
 // mustDeclareBlockers has the defending player declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, p model.PlayerID, blocks ...engine.Block) {
+func mustDeclareBlockers(t *testing.T, g *engine.Game, p model.PlayerID, blocks ...model.Block) {
 	t.Helper()
 
 	if err := g.DeclareBlockers(p, blocks); err != nil {
@@ -646,7 +646,7 @@ func attackedByBears(t *testing.T) *engine.Game {
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: first, Defender: 1}, engine.Attack{Attacker: second, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: first, Defender: 1}, model.Attack{Attacker: second, Defender: 2})
 	passAll(g)
 	return g
 }

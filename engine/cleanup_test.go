@@ -302,7 +302,7 @@ func TestRule603_2_CuriosityCrafterDrawsForACreatureTokenItsControllerControlsTh
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	before, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: token, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); got != life-4 {
@@ -328,7 +328,7 @@ func TestRule603_2_CuriosityCrafterDoesNotDrawForACreatureTokenAnotherPlayerCont
 	mustPassUntil(t, g, 3, model.StepPrecombatMain)
 	crafter, opponent, life := len(g.Hand(activePlayer)), len(g.Hand(0)), g.Life(activePlayer)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: token, Defender: activePlayer})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: token, Defender: activePlayer})
 	mustPassUntil(t, g, 3, model.StepEndOfCombat)
 
 	if got := g.Life(activePlayer); got != life-2 {

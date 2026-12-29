@@ -45,12 +45,12 @@ func TestConcertedEffortSharesLandwalkAndProtection(t *testing.T) {
 			late := mustPermanentNamed(t, g, 0, "Commander William Riker").ID
 			mustPassTo(t, g, 4, model.StepDeclareAttackers)
 			bears := mine[0]
-			if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: bears, Defender: 1}, {Attacker: late, Defender: 1}}); err != nil {
+			if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}, {Attacker: late, Defender: 1}}); err != nil {
 				t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 			}
 			passRound(g)
 
-			err := g.DeclareBlockers(1, []engine.Block{{Blocker: theirs[0], Attacker: bears}})
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: theirs[0], Attacker: bears}})
 
 			if !errors.Is(err, engine.ErrCantBlock) {
 				t.Errorf("DeclareBlockers(1, %s blocking Grizzly Bears) error = %v, want %v", tc.blocker, err, engine.ErrCantBlock)

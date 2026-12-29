@@ -137,7 +137,7 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 
 	attacker := g.Permanents(0)[0]
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
 		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", mustObject(t, g, attacker).Name, err)
 	}
 	mustResolveStack(t, g)
@@ -167,9 +167,9 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
 	attacking, defending = g.Permanents(0), g.Permanents(1)
-	attacks := make([]engine.Attack, len(attacking))
+	attacks := make([]model.Attack, len(attacking))
 	for i, id := range attacking {
-		attacks[i] = engine.Attack{Attacker: id, Defender: 1}
+		attacks[i] = model.Attack{Attacker: id, Defender: 1}
 	}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
@@ -179,7 +179,7 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 }
 
 // mustDeclareAttackers has player 0 declare the attacks.
-func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack) {
+func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...model.Attack) {
 	t.Helper()
 
 	if err := g.DeclareAttackers(0, attacks); err != nil {
@@ -188,7 +188,7 @@ func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...engine.Attack
 }
 
 // mustDeclareBlockers has player 1 declare the blocks.
-func mustDeclareBlockers(t *testing.T, g *engine.Game, blocks ...engine.Block) {
+func mustDeclareBlockers(t *testing.T, g *engine.Game, blocks ...model.Block) {
 	t.Helper()
 
 	if err := g.DeclareBlockers(1, blocks); err != nil {
@@ -316,9 +316,9 @@ func mustHitWith(t *testing.T, chooser engine.Chooser, creatures ...string) *eng
 	g := mustGameChoosingAt(t, chooser, s)
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, id := range g.Permanents(0) {
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 1})
 	}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)

@@ -47,7 +47,7 @@ func TestRule506_4_ControlMagicMovedByAuraGraftTakesBothCreaturesOutOfCombat(t *
 
 	g, bears, avacyn, controlMagic := newAuraGraftGame(t, 2)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: avacyn, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: avacyn, Defender: 0})
 	g.PassPriority() // player 2 receives priority
 
 	castAuraGraft(t, g, 2, controlMagic)

@@ -41,7 +41,7 @@ func TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft(t *testing.T) {
 	engine.PutOntoBattlefield(g, 3, "Grizzly Bears")
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: attacker, Defender: 3})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 3})
 	passRound(g)
 
 	if p, ok := g.DeclaringPlayer(); !ok || p != 3 {

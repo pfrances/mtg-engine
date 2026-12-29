@@ -96,7 +96,7 @@ func TestGloriousPurposeDoesntCountAnOpponentsCreatureConniving(t *testing.T) {
 	kang := g.Permanents(1)[0]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 
-	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: kang, Defender: 0}}); err != nil {
+	if err := g.DeclareAttackers(1, []model.Attack{{Attacker: kang, Defender: 0}}); err != nil {
 		t.Fatalf("DeclareAttackers(1, Kang) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)

@@ -117,10 +117,10 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 // actArbitrarily has the player the game waits for do something arbitrary, the same thing in the same game with the same randomness.
 func actArbitrarily(g *engine.Game, r *rand.Rand) {
 	if p, ok := g.DeclaringPlayer(); ok {
-		var attacks []engine.Attack
+		var attacks []model.Attack
 		for _, id := range g.Permanents(p) {
 			if d := model.PlayerID(r.IntN(3)); r.IntN(2) == 0 && d != p && !g.HasLost(d) {
-				attacks = append(attacks, engine.Attack{Attacker: id, Defender: d})
+				attacks = append(attacks, model.Attack{Attacker: id, Defender: d})
 			}
 		}
 		if g.Step() != model.StepDeclareAttackers {

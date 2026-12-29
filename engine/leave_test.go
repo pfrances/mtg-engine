@@ -603,7 +603,7 @@ func TestRule800_4a_CreaturesOfAPlayerWhoLeftLeaveCombat(t *testing.T) {
 	tomb := engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
 	engine.SetLife(g, 0, 2)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 
 	mustTapForMana(t, g, 0, tomb) // Ancient Tomb deals player 0 their last 2 life
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
@@ -662,9 +662,9 @@ func TestRule704_3_StateBasedActionsAreSimultaneous(t *testing.T) {
 	blocker := engine.PutOntoBattlefieldOwnedBy(g, 2, 1, "Grizzly Bears")
 	engine.SetLife(g, 1, 2)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 1}, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1}, model.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: blocker, Attacker: bears})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blocker, Attacker: bears})
 	passAll(g) // combat damage: Hill Giant deals player 1 their last 2 life, and Grizzly Bears deal lethal damage to the blocker
 
 	if !g.HasLost(1) {

@@ -22,9 +22,9 @@ func TestSophinaInvestigatesOnceForEachNontokenAttackingCreature(t *testing.T) {
 	attackers := g.Permanents(0)[:3]
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, id := range attackers {
-		attacks = append(attacks, engine.Attack{Attacker: id, Defender: 1})
+		attacks = append(attacks, model.Attack{Attacker: id, Defender: 1})
 	}
 	if err := g.DeclareAttackers(0, attacks); err != nil {
 		t.Fatalf("DeclareAttackers(0, %q) returned unexpected error: %v", names(g, attackers), err)

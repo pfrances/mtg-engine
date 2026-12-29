@@ -22,7 +22,7 @@ func TestRhonasAttacksOnlyWithAnotherCreatureWithPower4OrGreater(t *testing.T) {
 		g := mustGameAt(t, mainPhase(nil, with(c.other, "Rhonas the Indomitable")...))
 		mustPassTo(t, g, 3, model.StepDeclareAttackers)
 
-		err := g.DeclareAttackers(0, []engine.Attack{{Attacker: mustPermanentNamed(t, g, 0, "Rhonas the Indomitable").ID, Defender: 1}})
+		err := g.DeclareAttackers(0, []model.Attack{{Attacker: mustPermanentNamed(t, g, 0, "Rhonas the Indomitable").ID, Defender: 1}})
 
 		if got := err == nil; got != c.want {
 			t.Errorf("%s: Rhonas attacks = %v, want %v", name, got, c.want)
@@ -67,12 +67,12 @@ func TestRhonasBlocksOnlyWithAnotherCreatureWithPower4OrGreater(t *testing.T) {
 		g := mustGameAt(t, s)
 		mustPassTo(t, g, 3, model.StepDeclareAttackers)
 		attacker := g.Permanents(1)[0]
-		if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: attacker, Defender: 0}}); err != nil {
+		if err := g.DeclareAttackers(1, []model.Attack{{Attacker: attacker, Defender: 0}}); err != nil {
 			t.Fatalf("DeclareAttackers(1, Grizzly Bears) returned unexpected error: %v", err)
 		}
 		passRound(g)
 
-		err := g.DeclareBlockers(0, []engine.Block{{Blocker: mustPermanentNamed(t, g, 0, "Rhonas the Indomitable").ID, Attacker: attacker}})
+		err := g.DeclareBlockers(0, []model.Block{{Blocker: mustPermanentNamed(t, g, 0, "Rhonas the Indomitable").ID, Attacker: attacker}})
 
 		if got := err == nil; got != c.want {
 			t.Errorf("%s: Rhonas blocks = %v, want %v", name, got, c.want)

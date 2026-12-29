@@ -252,7 +252,7 @@ func TestRule106_6_RestrictedManaPaysNoAttackTax(t *testing.T) {
 		engine.Permanent{Card: "Grizzly Bears"}, permanentOfPlayer(1, "Test Toll"), engine.Permanent{Card: "Test Reliquary"}, engine.Permanent{Card: "Mountain"}))
 	mustReachDeclareAttackers(t, g)
 
-	err := g.DeclareAttackers(0, []engine.Attack{{Attacker: 1, Defender: 1}})
+	err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
 
 	if !errors.Is(err, engine.ErrNotEnoughMana) || asked {
 		t.Errorf("DeclareAttackers(0, Grizzly Bears on player 1) error = %v, asking for mana %t, want %v, asking nothing", err, asked, engine.ErrNotEnoughMana)

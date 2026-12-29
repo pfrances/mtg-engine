@@ -17,7 +17,7 @@ func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) b
 	}
 	// The attacks still to assign, and those DealCombatDamage passed over without assigning anything, as they attack nothing or are blocked and have no blocker to assign to:
 	// [Combat.mostToAttacked] leaves the latter out, as they can assign nothing to what they attack (510.1b, 510.1c).
-	pending := slices.DeleteFunc(c.assigning(g), func(a Attack) bool {
+	pending := slices.DeleteFunc(c.assigning(g), func(a model.Attack) bool {
 		return a.Attacker == choice.Object || slices.ContainsFunc(c.assigned, func(d model.ProposedDamage) bool { return d.Source == a.Attacker })
 	})
 	total := slices.Concat(assigned, c.mostToAttacked(g, assigned, pending))
@@ -36,7 +36,7 @@ func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) b
 // mostToAttacked returns the most damage each of the attacks can assign to what it attacks, the others assigning theirs after those assigned: all of its power,
 // less, if it is blocked, what is lethal to its blockers (702.19b). Attackers of planeswalkers that block can count on each other in a loop (510.1e),
 // so each starts at its power and is lowered until what all assign is enough for each. What is left may be less than none, which counts for nothing.
-func (c *Combat) mostToAttacked(g board, assigned []model.ProposedDamage, attacks []Attack) []model.ProposedDamage {
+func (c *Combat) mostToAttacked(g board, assigned []model.ProposedDamage, attacks []model.Attack) []model.ProposedDamage {
 	var most []model.ProposedDamage
 	for _, a := range attacks {
 		if to, ok := c.attacked(g, a); ok && c.canDamageAttacked(g, a) {

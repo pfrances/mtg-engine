@@ -84,7 +84,7 @@ func TestRule615_7_TheShieldCountsOnlyTheDamageDealtAtOnce(t *testing.T) {
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got, want := g.Life(0), life-2; got != want {
@@ -120,9 +120,9 @@ func shieldedGiantBlockedByRatsAndAGiant(t *testing.T, chooser engine.Chooser) (
 	blocker := engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 1})
 	passAll(g)
-	mustDeclareBlockers(t, g, 1, engine.Block{Blocker: rats, Attacker: giant}, engine.Block{Blocker: blocker, Attacker: giant})
+	mustDeclareBlockers(t, g, 1, model.Block{Blocker: rats, Attacker: giant}, model.Block{Blocker: blocker, Attacker: giant})
 	mustPassUntil(t, g, 1, model.StepEndOfCombat)
 	return g, giant
 }
@@ -140,7 +140,7 @@ func shieldedPlayerAttackedByBears(t *testing.T, chooser engine.Chooser, other s
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: second, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: second, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 	return g
 }
@@ -238,7 +238,7 @@ func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); len(asked) != 0 || got != 37 {
@@ -265,8 +265,8 @@ func TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAP
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(2))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0},
-		engine.Attack{Attacker: giant, Defender: 2}, engine.Attack{Attacker: rats, Defender: 2})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: nighthawk, Defender: 0},
+		model.Attack{Attacker: giant, Defender: 2}, model.Attack{Attacker: rats, Defender: 2})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	var got []model.PlayerID
@@ -299,9 +299,9 @@ func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0}, model.Attack{Attacker: nighthawk, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
 	passAll(g)
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: left, Attacker: giant}, engine.Block{Blocker: right, Attacker: giant})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: left, Attacker: giant}, model.Block{Blocker: right, Attacker: giant})
 	mustPassUntil(t, g, 5, model.StepEndOfCombat)
 
 	var got []model.PlayerID
@@ -354,7 +354,7 @@ func TestRule616_1e_ThePlayerOrdersTheShieldAndTheDoubling(t *testing.T) {
 			castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 			life := g.Life(0)
 			mustReachDeclareAttackers(t, g)
-			mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
+			mustDeclareAttackers(t, g, model.Attack{Attacker: tyrant, Defender: 0})
 			mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 			if want := []model.PlayerID{0}; !slices.Equal(asked, want) {
@@ -384,7 +384,7 @@ func TestRule615_3_AShieldUsedUpByDamageDealtAtOnceNoLongerApplies(t *testing.T)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: tyrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0}, model.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if want := [][]string{{doubleText, shieldText}, {doubleText, shieldText}}; !reflect.DeepEqual(offered, want) {
@@ -437,10 +437,10 @@ func TestRule615_7_TheShieldIsSplitOnceAmongAllTheDamageWaitingForIt(t *testing.
 	var asked []engine.Choice
 	g := newThreePlayerGame(t, orderingThenPreventing(&asked, doubleText, nil, []int{1, 2, 0}))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	var sources []model.ObjectID
 	for _, name := range []string{"Typhoid Rats", "Grizzly Bears", "Vampire Nighthawk"} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
 	}
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
@@ -485,7 +485,7 @@ func TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept(t *testing.T) {
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); len(asked) != 1 || got != 40 {
@@ -519,7 +519,7 @@ func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *te
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetPlayer(0))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got, want := offeredAmounts(asked), [][]int{{2, 3}}; !reflect.DeepEqual(got, want) {
@@ -538,9 +538,9 @@ func TestRule615_6_DamageAlreadyPreventedIsNotOfferedToTheShield(t *testing.T) {
 	var asked []engine.Choice
 	g := newThreePlayerGame(t, orderingThenPreventing(&asked, eerieText, []int{0, 2}))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, name := range []string{"Grizzly Bears", "Hill Giant", "Vampire Nighthawk"} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
 	}
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)
@@ -584,9 +584,9 @@ func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects
 	mustPassToPlayer(t, g, 0)
 	castShieldmatesBlessing(t, g, model.TargetObject(giant))
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: giant, Defender: 0}, engine.Attack{Attacker: nighthawk, Defender: 0}, engine.Attack{Attacker: bears, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 0}, model.Attack{Attacker: nighthawk, Defender: 0}, model.Attack{Attacker: bears, Defender: 0})
 	passAll(g)
-	mustDeclareBlockers(t, g, 0, engine.Block{Blocker: left, Attacker: giant}, engine.Block{Blocker: right, Attacker: giant})
+	mustDeclareBlockers(t, g, 0, model.Block{Blocker: left, Attacker: giant}, model.Block{Blocker: right, Attacker: giant})
 	mustPassUntil(t, g, 5, model.StepEndOfCombat)
 
 	if want := []model.PlayerID{1, 0, 0, 0}; !slices.Equal(asked, want) {
@@ -617,7 +617,7 @@ func TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented(t *testing.T
 	resolveStack(t, g)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: bears, Defender: 0}, engine.Attack{Attacker: giant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0}, model.Attack{Attacker: giant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if got := g.Life(0); len(asked) != 0 || got != life-5 {
@@ -633,9 +633,9 @@ func TestRule615_9_DamageTheShieldDoesntApplyToIsNotOfferedToIt(t *testing.T) {
 	var asked []engine.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	var attacks []engine.Attack
+	var attacks []model.Attack
 	for _, name := range []string{"Grizzly Bears", "Vampire Nighthawk", "Vampire Nighthawk"} {
-		attacks = append(attacks, engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
+		attacks = append(attacks, model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0})
 	}
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	bears := attacks[0].Attacker
@@ -687,7 +687,7 @@ func TestRule615_6_TheShieldIsNotOfferedOnceAllTheDamageIsPrevented(t *testing.T
 	castEerieInterference(t, g, 0)
 	life := g.Life(0)
 	mustReachDeclareAttackers(t, g)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: tyrant, Defender: 0})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: tyrant, Defender: 0})
 	mustPassUntil(t, g, 2, model.StepEndOfCombat)
 
 	if len(offered) != 1 || g.Life(0) != life {
@@ -782,9 +782,9 @@ func shieldedPlayerAttackedUnderATyrant(t *testing.T, chooser engine.Chooser, cr
 	g := newThreePlayerGame(t, chooser)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
-	attacks := make([]engine.Attack, len(creatures))
+	attacks := make([]model.Attack, len(creatures))
 	for i, name := range creatures {
-		attacks[i] = engine.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0}
+		attacks[i] = model.Attack{Attacker: engine.PutOntoBattlefield(g, 1, name), Defender: 0}
 	}
 	mustPassUntil(t, g, 2, model.StepPrecombatMain)
 	mustPassToPlayer(t, g, 0)

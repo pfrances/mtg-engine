@@ -140,15 +140,15 @@ type Combat struct {
 	// declaring lists the players the game waits on to declare attackers or blockers, the next one first (508.1, 509.1, 802.4).
 	// No player has priority while it isn't empty.
 	declaring []model.PlayerID
-	attacks   []Attack // the attacking creatures, in the order they started attacking
-	blocks    []Block  // the blocking creatures, in the order they were declared
+	attacks   []model.Attack // the attacking creatures, in the order they started attacking
+	blocks    []model.Block  // the blocking creatures, in the order they were declared
 	// removedBlockers lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a creature.
 	removedBlockers []model.ObjectID
 	// attackingNothing lists the attacking creatures whose planeswalker was removed from combat while it stayed on the battlefield (506.4): one that changed controllers
 	// or stopped being a planeswalker. They don't attack it again if it returns to its first controller (506.4c), where a creature that starts attacking it then does.
 	attackingNothing []model.ObjectID
 	// damageStep is the combat damage step under way, or the last one begun in this combat (510.4).
-	damageStep DamageStep
+	damageStep model.DamageStep
 	// attackersDeclared tells that a creature was declared as an attacker this combat, or put onto the battlefield attacking (508.8), which stays true once none of them
 	// is attacking anymore.
 	attackersDeclared bool
@@ -222,7 +222,7 @@ func (c *Combat) AwaitsDeclaration() bool { return len(c.declaring) > 0 }
 func (c *Combat) AttackersDeclared() bool { return c.attackersDeclared }
 
 // InFirstDamageStep reports whether the combat damage step under way, or the last one, is the first of two (510.4).
-func (c *Combat) InFirstDamageStep() bool { return c.damageStep == DamageStepFirstStrike }
+func (c *Combat) InFirstDamageStep() bool { return c.damageStep == model.DamageStepFirstStrike }
 
 // PlayersAttackedThisTurn returns how many players p attacked this turn (508.6).
 func (c *Combat) PlayersAttackedThisTurn(p model.PlayerID) int {
@@ -250,7 +250,7 @@ func (c *Combat) End() {
 
 // Attacking reports whether the creature is attacking (508.1k).
 func (c *Combat) Attacking(id model.ObjectID) bool {
-	return slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
+	return slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id })
 }
 
 // RemoveFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
@@ -264,13 +264,13 @@ func (c *Combat) RemoveFromCombat(g recompute, id model.ObjectID) {
 	if c.Attacking(id) {
 		g.LayersChanged()
 	}
-	c.attacks = slices.DeleteFunc(c.attacks, func(a Attack) bool { return a.Attacker == id })
-	c.blocks = slices.DeleteFunc(c.blocks, func(b Block) bool { return b.Attacker == id })
+	c.attacks = slices.DeleteFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id })
+	c.blocks = slices.DeleteFunc(c.blocks, func(b model.Block) bool { return b.Attacker == id })
 }
 
 // removeBlocker removes the permanent from combat as a blocking creature, if it is one (506.4).
 func (c *Combat) removeBlocker(id model.ObjectID) {
-	if !slices.Contains(c.removedBlockers, id) && slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Blocker == id }) {
+	if !slices.Contains(c.removedBlockers, id) && slices.ContainsFunc(c.blocks, func(b model.Block) bool { return b.Blocker == id }) {
 		c.removedBlockers = append(c.removedBlockers, id)
 	}
 }
@@ -285,9 +285,9 @@ func (c *Combat) removeAttacked(id model.ObjectID) {
 }
 
 // DamageStep reports which combat damage step the game is in (510.4), or DamageStepNone outside a combat damage step.
-func (c *Combat) DamageStep(g turnUnderWay) DamageStep {
+func (c *Combat) DamageStep(g turnUnderWay) model.DamageStep {
 	if g.Step() != model.StepCombatDamage {
-		return DamageStepNone
+		return model.DamageStepNone
 	}
 	return c.damageStep
 }
@@ -344,7 +344,7 @@ func (c *Combat) DeclareAttackers(g interface {
 	tappingAndPaying
 	exertReading
 	exerting
-}, p model.PlayerID, attacks []Attack) error {
+}, p model.PlayerID, attacks []model.Attack) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
@@ -360,17 +360,17 @@ func (c *Combat) DeclareAttackers(g interface {
 	}
 	g.BeginSimultaneous() // the attackers are declared as one (508.1k)
 	// Each creature still controlled by the active player becomes an attacking creature (508.1k): one may have been sacrificed for mana (508.1i).
-	declared := slices.DeleteFunc(slices.Clone(attacks), func(a Attack) bool { return !g.Controls(p, a.Attacker) })
+	declared := slices.DeleteFunc(slices.Clone(attacks), func(a model.Attack) bool { return !g.Controls(p, a.Attacker) })
 	c.attacks = append(c.attacks, declared...) // after those put onto the battlefield attacking (508.4)
 	c.attackersDeclared = len(c.attacks) > 0
 	c.declaring = nil
 	for _, a := range declared {
-		c.history.declare(p, a.Attacker, a.recipient())
+		c.history.declare(p, a.Attacker, recipientOf(a))
 	}
 	g.LayersChanged()
 	exert(g, p, declared)
 	for _, a := range declared {
-		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: a.recipient(), Defending: a.Defender}) // 508.1m
+		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: recipientOf(a), Defending: a.Defender}) // 508.1m
 	}
 	g.EndSimultaneous()
 	g.GivePriority(g.Active()) // 508.2
@@ -382,7 +382,7 @@ func (c *Combat) checkAttacks(g interface {
 	declarationChecks
 	seats
 	exertReading
-}, in *combatRules, p model.PlayerID, attacks []Attack) error {
+}, in *combatRules, p model.PlayerID, attacks []model.Attack) error {
 	for i, a := range attacks {
 		if !g.Controls(p, a.Attacker) {
 			return fmt.Errorf("attacking with %d: %w", a.Attacker, rules.ErrNoSuchPermanent)
@@ -390,7 +390,7 @@ func (c *Combat) checkAttacks(g interface {
 		if !c.canAttack(g, in, a.Attacker) {
 			return fmt.Errorf("attacking with %s: %w", g.Name(a.Attacker), ErrCantAttack) // 506.3, 508.1a, 508.1c
 		}
-		if slices.ContainsFunc(attacks[:i], func(b Attack) bool { return b.Attacker == a.Attacker }) {
+		if slices.ContainsFunc(attacks[:i], func(b model.Attack) bool { return b.Attacker == a.Attacker }) {
 			return fmt.Errorf("attacking twice with %s: %w", g.Name(a.Attacker), ErrCantAttack)
 		}
 		if a.Defender == p || !g.InGame(a.Defender) {
@@ -414,7 +414,7 @@ func (c *Combat) setTapped(g interface {
 	characteristics
 	tapping
 	events
-}, attacks []Attack, tapped bool) {
+}, attacks []model.Attack, tapped bool) {
 	g.BeginSimultaneous()
 	for _, a := range attacks {
 		if !g.HasKeyword(a.Attacker, model.KeywordVigilance) {
@@ -431,7 +431,7 @@ func (c *Combat) isPlaneswalkerOf(g board, p model.PlayerID, id model.ObjectID) 
 
 // attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
 // control, still a planeswalker. ok is false for an attack whose planeswalker has left combat: the creature keeps attacking but it isn't attacking anything (506.4, 506.4c).
-func (c *Combat) attacked(g board, a Attack) (to choosing.Option, ok bool) {
+func (c *Combat) attacked(g board, a model.Attack) (to choosing.Option, ok bool) {
 	switch {
 	case a.Planeswalker == 0:
 		return choosing.Option{Kind: choosing.OptionKindPlayer, Player: a.Defender}, true
@@ -465,7 +465,7 @@ func (c *Combat) mayAttackSomeone(g attackingChecks, in *combatRules, id model.O
 		return true // without listing the players and planeswalkers it could attack
 	}
 	creature := g.Object(id)
-	return slices.ContainsFunc(c.attackTargets(g, creature.Controller), func(t Attack) bool { return in.mayAttackPlayer(creature, t) })
+	return slices.ContainsFunc(c.attackTargets(g, creature.Controller), func(t model.Attack) bool { return in.mayAttackPlayer(creature, t) })
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.
@@ -497,16 +497,16 @@ func (c *Combat) BlockOptions(g interface {
 	declarationChecks
 	turnUnderWay
 	status
-}, p model.PlayerID) []Block {
+}, p model.PlayerID) []model.Block {
 	if !c.waitsOnBlockers(g, p) {
 		return nil
 	}
 	in := c.rulesInForce(g)
-	var blocks []Block
+	var blocks []model.Block
 	for _, a := range c.attacks {
 		first := len(blocks)
 		for _, id := range g.ControlledBy(p) {
-			if b := (Block{Blocker: id, Attacker: a.Attacker}); c.blockError(g, &in, p, b) == nil {
+			if b := (model.Block{Blocker: id, Attacker: a.Attacker}); c.blockError(g, &in, p, b) == nil {
 				blocks = append(blocks, b)
 			}
 		}
@@ -531,7 +531,7 @@ func (c *Combat) recordBlocks(g events) {
 	g.BeginSimultaneous()
 	for _, b := range c.blocks {
 		a := c.attackOf(b.Attacker)
-		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker, Attacked: a.recipient(), Defending: a.Defender})
+		g.Record(model.BlockerDeclared{Blocker: b.Blocker, Attacker: b.Attacker, Attacked: recipientOf(a), Defending: a.Defender})
 	}
 	for _, a := range c.attacks {
 		if !c.blocked(a) {
@@ -542,10 +542,10 @@ func (c *Combat) recordBlocks(g events) {
 }
 
 // attackOf returns the attack of the attacking creature, or the zero Attack for a creature that isn't attacking.
-func (c *Combat) attackOf(attacker model.ObjectID) Attack {
-	i := slices.IndexFunc(c.attacks, func(a Attack) bool { return a.Attacker == attacker })
+func (c *Combat) attackOf(attacker model.ObjectID) model.Attack {
+	i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == attacker })
 	if i < 0 {
-		return Attack{}
+		return model.Attack{}
 	}
 	return c.attacks[i]
 }
@@ -558,7 +558,7 @@ func (c *Combat) DeclareBlockers(g interface {
 	status
 	acting
 	events
-}, p model.PlayerID, blocks []Block) error {
+}, p model.PlayerID, blocks []model.Block) error {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err)
 	}
@@ -587,18 +587,18 @@ func (c *Combat) waitsOnBlockers(g interface {
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
-func (c *Combat) checkBlocks(g declarationChecks, p model.PlayerID, blocks []Block) error {
+func (c *Combat) checkBlocks(g declarationChecks, p model.PlayerID, blocks []model.Block) error {
 	in := c.rulesInForce(g)
 	for i, b := range blocks {
 		if err := c.blockError(g, &in, p, b); err != nil {
 			return err
 		}
-		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Blocker == b.Blocker }) {
+		if slices.ContainsFunc(blocks[:i], func(o model.Block) bool { return o.Blocker == b.Blocker }) {
 			return fmt.Errorf("blocking twice with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 509.1a: one creature for it to block
 		}
 	}
 	for i, b := range blocks {
-		if slices.ContainsFunc(blocks[:i], func(o Block) bool { return o.Attacker == b.Attacker }) {
+		if slices.ContainsFunc(blocks[:i], func(o model.Block) bool { return o.Attacker == b.Attacker }) {
 			continue // counted with the first creature that blocks it
 		}
 		n := 0
@@ -632,14 +632,14 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 
 // blockError returns why player p may not have the creature of the block block the attacking creature of it, whatever else they block with, if they may not:
 // the blocker is an untapped creature they control (506.3, 509.1a), the attacker attacks them (802.4a), and the rules in force let the one block the other (509.1b).
-func (c *Combat) blockError(g board, in *combatRules, p model.PlayerID, b Block) error {
+func (c *Combat) blockError(g board, in *combatRules, p model.PlayerID, b model.Block) error {
 	if !g.Controls(p, b.Blocker) {
 		return fmt.Errorf("blocking with %d: %w", b.Blocker, rules.ErrNoSuchPermanent)
 	}
 	if !c.isUntappedCreature(g, b.Blocker) {
 		return fmt.Errorf("blocking with %s: %w", g.Name(b.Blocker), ErrCantBlock) // 506.3, 509.1a
 	}
-	if !slices.ContainsFunc(c.attacks, func(a Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
+	if !slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == b.Attacker && a.Defender == p }) {
 		return fmt.Errorf("blocking %d with %s: %w", b.Attacker, g.Name(b.Blocker), ErrCantBlock) // 802.4a
 	}
 	if !in.mayBlock(g.Object(b.Blocker), g.Object(b.Attacker)) {
@@ -717,12 +717,12 @@ func (c *Combat) isUntappedCreature(g board, id model.ObjectID) bool {
 // has first strike or double strike, and the regular one otherwise.
 func (c *Combat) BeginDamageStep(g board) {
 	switch {
-	case c.damageStep == DamageStepFirstStrike:
-		c.damageStep = DamageStepRegular
+	case c.damageStep == model.DamageStepFirstStrike:
+		c.damageStep = model.DamageStepRegular
 	case slices.ContainsFunc(c.creaturesInCombat(g), func(id model.ObjectID) bool { return c.strikesFirst(g, id) }):
-		c.damageStep = DamageStepFirstStrike
+		c.damageStep = model.DamageStepFirstStrike
 	default:
-		c.damageStep = DamageStepRegular
+		c.damageStep = model.DamageStepRegular
 	}
 }
 
@@ -737,7 +737,7 @@ func (c *Combat) DealCombatDamage(g interface {
 	// 506.4: an attacker that left the battlefield is no longer listed (RemoveFromCombat)
 	pending := c.assigning(g)
 	for len(pending) > 0 {
-		next := max(slices.IndexFunc(pending, func(a Attack) bool { return !c.waitsForAnother(g, a, pending) }), 0)
+		next := max(slices.IndexFunc(pending, func(a model.Attack) bool { return !c.waitsForAnother(g, a, pending) }), 0)
 		a := pending[next]
 		pending = slices.Delete(pending, next, next+1)
 		if c.blocked(a) {
@@ -754,40 +754,40 @@ func (c *Combat) DealCombatDamage(g interface {
 		}
 		dealt = append(dealt, model.ProposedDamage{Source: b.Blocker, Amount: g.Power(b.Blocker), To: model.RecipientObject(b.Attacker), Combat: true}) // 510.1d: it blocks exactly one creature
 	}
-	if c.damageStep == DamageStepFirstStrike {
+	if c.damageStep == model.DamageStepFirstStrike {
 		c.assignedInFirstStep = slices.DeleteFunc(c.creaturesInCombat(g), func(id model.ObjectID) bool { return !c.assignsCombatDamage(g, id) })
 	}
 	g.DealDamage(dealt)
 }
 
 // assigning returns the attacks whose creature assigns combat damage in the combat damage step under way, in the order they were declared.
-func (c *Combat) assigning(g characteristics) []Attack {
-	return slices.DeleteFunc(slices.Clone(c.attacks), func(a Attack) bool { return !c.assignsCombatDamage(g, a.Attacker) })
+func (c *Combat) assigning(g characteristics) []model.Attack {
+	return slices.DeleteFunc(slices.Clone(c.attacks), func(a model.Attack) bool { return !c.assignsCombatDamage(g, a.Attacker) })
 }
 
 // waitsForAnother reports whether the damage of one of the pending attacks is to be assigned before that of this one, as it can count toward the lethal damage of a creature
 // that blocks this one (702.19b): the pending one can be assigned to the planeswalker it attacks, which blocks this one. An attack whose planeswalker blocks it waits for itself,
 // so is made once no other is left to make first; none waits for it, as that planeswalker blocks no other.
 // Attacks that wait for each other in a loop are made in the order declared, each counting on what those after it can still assign ([Combat.mostToAttacked]).
-func (c *Combat) waitsForAnother(g board, a Attack, pending []Attack) bool {
+func (c *Combat) waitsForAnother(g board, a model.Attack, pending []model.Attack) bool {
 	blockers := c.Blockers(g, a.Attacker)
-	return slices.ContainsFunc(pending, func(other Attack) bool {
+	return slices.ContainsFunc(pending, func(other model.Attack) bool {
 		return slices.Contains(blockers, other.Planeswalker) && c.canDamageAttacked(g, other)
 	})
 }
 
 // canDamageAttacked reports whether the attacker can assign combat damage to what it attacks: unblocked (510.1b), or with trample (702.19b, 702.19d).
-func (c *Combat) canDamageAttacked(g board, a Attack) bool {
+func (c *Combat) canDamageAttacked(g board, a model.Attack) bool {
 	return g.HasKeyword(a.Attacker, model.KeywordTrample) || !c.blocked(a)
 }
 
 // blocked reports whether the attacker is blocked, which it stays though the creatures that block it leave combat (509.1h).
-func (c *Combat) blocked(a Attack) bool {
-	return slices.ContainsFunc(c.blocks, func(b Block) bool { return b.Attacker == a.Attacker })
+func (c *Combat) blocked(a model.Attack) bool {
+	return slices.ContainsFunc(c.blocks, func(b model.Block) bool { return b.Attacker == a.Attacker })
 }
 
 // blocking reports whether the block's creature is still a blocker in combat: on the battlefield and not removed from it (506.4).
-func (c *Combat) blocking(g permanents, b Block) bool {
+func (c *Combat) blocking(g permanents, b model.Block) bool {
 	return g.OnBattlefield(b.Blocker) && !slices.Contains(c.removedBlockers, b.Blocker)
 }
 
@@ -806,11 +806,11 @@ func (c *Combat) Blockers(g permanents, attacker model.ObjectID) []model.ObjectI
 // in a first one, only creatures with first strike or double strike do; in the regular one, those that didn't in a first one, and those with double strike.
 func (c *Combat) assignsCombatDamage(g characteristics, id model.ObjectID) bool {
 	switch c.damageStep {
-	case DamageStepFirstStrike:
+	case model.DamageStepFirstStrike:
 		return c.strikesFirst(g, id) // 702.7b, 702.4b
-	case DamageStepRegular:
+	case model.DamageStepRegular:
 		return !slices.Contains(c.assignedInFirstStep, id) || g.HasKeyword(id, model.KeywordDoubleStrike) // 702.4b
-	case DamageStepNone: // no creature assigns combat damage outside a combat damage step
+	case model.DamageStepNone: // no creature assigns combat damage outside a combat damage step
 		return false
 	}
 	return false
@@ -842,7 +842,7 @@ func (c *Combat) creaturesInCombat(g permanents) []model.ObjectID {
 func (c *Combat) assignToBlockers(g interface {
 	board
 	choices
-}, a Attack, pending []Attack) []model.ProposedDamage {
+}, a model.Attack, pending []model.Attack) []model.ProposedDamage {
 	blockers := c.Blockers(g, a.Attacker)
 	power := g.Power(a.Attacker)
 	switch {

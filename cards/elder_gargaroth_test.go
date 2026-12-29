@@ -3,7 +3,6 @@ package cards_test
 import (
 	"testing"
 
-	"mtg-engine/engine"
 	"mtg-engine/model"
 )
 
@@ -18,7 +17,7 @@ func TestElderGargarothChoosesAsItAttacksOrBlocks(t *testing.T) {
 	}
 
 	blocking, attackers, blockers := mustAttackedGame(t, []string{"Grizzly Bears"}, []string{"Elder Gargaroth"})
-	mustDeclareBlockers(t, blocking, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
+	mustDeclareBlockers(t, blocking, model.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, blocking)
 	if got := len(blocking.Permanents(model.PlayerID(1))); got != 2 {
 		t.Errorf("permanents of player 1 as it blocked = %d, want 2", got)

@@ -425,7 +425,7 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Charger", model.Whenever(model.Attacks(model.A(model.ObjectFilter{})), gainTarget())))
 	charger := engine.PutOntoBattlefield(g, 0, "Charger")
 	mustPassUntil(t, g, 1, model.StepDeclareAttackers)
-	mustDeclareAttackers(t, g, engine.Attack{Attacker: charger, Defender: 1})
+	mustDeclareAttackers(t, g, model.Attack{Attacker: charger, Defender: 1})
 	mustAnswer(t, g, 1)
 
 	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
