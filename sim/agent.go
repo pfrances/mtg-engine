@@ -42,7 +42,7 @@ type agent struct {
 	stats     *Stats
 }
 
-// playable is a card to play, cast or suspend, whose ability is -1, or an ability of an object to activate. Casting and suspending a card share their key,
+// playable is a card to play, cast or suspend, or a permanent to turn face up, whose ability is -1, or an ability of an object to activate. Casting and suspending a card share their key,
 // so a cast given up also leaves its suspension aside for the rest of the step.
 type playable struct {
 	object  model.ObjectID
@@ -213,7 +213,8 @@ func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 	return actAtInstantSpeed
 }
 
-// playOrCastOrActivate has the player play a land, or else cast a spell, suspend a card or activate an ability they can pay for, chosen at random, and reports whether one was.
+// playOrCastOrActivate has the player play a land, or else cast a spell, suspend a card, turn a permanent face up or activate an ability they can pay for, chosen at random,
+// and reports whether one was.
 func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
@@ -239,7 +240,9 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 		case engine.ActionKindActivate:
 			done = a.activate(g, p, act)
 		case engine.ActionKindSuspend:
-			done = a.suspend(g, p, act)
+			done = a.special(g, p, act, &a.stats.Suspends, &a.stats.RefusedSuspends)
+		case engine.ActionKindTurnFaceUp:
+			done = a.special(g, p, act, &a.stats.TurnedFaceUp, &a.stats.RefusedTurnsFaceUp)
 		case engine.ActionKindCast:
 			done = a.cast(g, p, act)
 		case engine.ActionKindPass, engine.ActionKindPlayLand, engine.ActionKindMana: // not among those left
@@ -272,14 +275,14 @@ func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bo
 	return true
 }
 
-// suspend has the player suspend the card as the action says, and reports whether it was suspended.
-func (a *agent) suspend(g *engine.Game, p model.PlayerID, act engine.Action) bool {
+// special has the player take the special action as the action says, counted in done, or in refused if the game refuses it, and reports whether it was taken.
+func (a *agent) special(g *engine.Game, p model.PlayerID, act engine.Action, done, refused *int) bool {
 	if err := g.Perform(p, act); err != nil {
 		a.failed[playable{act.Object, -1}] = true
-		a.refused(&a.stats.RefusedSuspends, err)
+		a.refused(refused, err)
 		return false
 	}
-	a.stats.Suspends++
+	*done++
 	return true
 }
 

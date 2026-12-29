@@ -23,13 +23,6 @@ type suspendReading interface {
 	CanBeginFromHand(p model.PlayerID, id model.ObjectID) error // why they couldn't begin to cast it (601.3, 702.62c)
 }
 
-// suspendPaying is what paying the cost to suspend a card asks (116.2f, 702.62a).
-type suspendPaying interface {
-	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
-	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
-	PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
-}
-
 // suspendExiling is what exiling the suspended card with its time counters asks (702.62a).
 type suspendExiling interface {
 	Move(m objects.ZoneChange) model.LeftZone
@@ -40,7 +33,7 @@ type suspendExiling interface {
 type suspending interface {
 	suspendReading
 	RulesEffects() []rules.Effect
-	suspendPaying
+	specialPaying
 	suspendExiling
 	CheckInGame(p model.PlayerID) error
 	HasPriority(p model.PlayerID) bool
@@ -64,7 +57,7 @@ func Suspend(g suspending, p model.PlayerID, id model.ObjectID) error {
 	if err := g.CanBeginFromHand(p, id); err != nil {
 		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
 	}
-	_, pay := suspendCost(g, g.RulesEffects(), p, suspend)
+	_, pay := specialCost(g, g.RulesEffects(), p, suspend.Cost)
 	if err := g.CheckAffordable(p, id, pay, 0); err != nil {
 		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
 	}
@@ -83,17 +76,10 @@ func Suspend(g suspending, p model.PlayerID, id model.ObjectID) error {
 func Suspensions(g suspendReading, effects []rules.Effect, p model.PlayerID, hand []model.ObjectID, yield func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment)) {
 	for _, id := range hand {
 		if suspend, ok := suspendOf(g, p, id); ok && g.CanBeginFromHand(p, id) == nil {
-			cost, pay := suspendCost(g, effects, p, suspend)
+			cost, pay := specialCost(g, effects, p, suspend.Cost)
 			yield(id, cost, pay)
 		}
 	}
-}
-
-// suspendCost returns the cost to suspend a card with the ability and how it is paid. Suspending is neither casting a spell nor activating an ability,
-// so no mana restricted to either pays it (106.6).
-func suspendCost(g ruleViews, effects []rules.Effect, p model.PlayerID, suspend *cardtext.ParameterizedDef) (cardtext.Cost, payment.Payment) {
-	cost := cardtext.Cost{Mana: suspend.Cost}
-	return cost, payment.Of(cost, rules.Spending(rules.Of[model.SpendMana](g, effects), p)) // 609.4b
 }
 
 // suspendOf returns the suspend ability of the card, if it is in the hand of player p and has one.

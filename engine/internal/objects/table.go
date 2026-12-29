@@ -412,7 +412,7 @@ func (t *Table) CommandZoneCasts(id model.ObjectID) int {
 	return t.cards[t.byID[id].card].commandZoneCasts
 }
 
-// SetTimestamp gives the object a new timestamp (613.7e, 613.7g). The effects of its static abilities have it as well, or keep the later one of the effect that granted each,
+// SetTimestamp gives the object a new timestamp (613.7e-g). The effects of its static abilities have it as well, or keep the later one of the effect that granted each,
 // in the same relative order (613.7a): see [layers.StaticStamp]. Its caller has opened the bracket of a change of what the layers read.
 func (t *Table) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) { t.byID[id].Timestamp = at }
 
@@ -453,8 +453,8 @@ func (t *Table) SetPhased(id model.ObjectID, s PhasedOutStatus) { t.byID[id].pha
 // SetForm has the permanent have the face or form up (701.27a).
 func (t *Table) SetForm(id model.ObjectID, form model.Form) { t.byID[id].Form = form }
 
-// SetFaceDown has the card in exile be face down, or face up (406.3, 406.3a).
-func (t *Table) SetFaceDown(id model.ObjectID, down bool) { t.byID[id].FaceDown = down }
+// SetFacing has the card in exile, or the permanent, be face down or face up (110.5, 406.3, 406.3a).
+func (t *Table) SetFacing(id model.ObjectID, f layers.Facing) { t.byID[id].Facing = f }
 
 // CountTransformation notes that the permanent has transformed once more (701.27g).
 func (t *Table) CountTransformation(id model.ObjectID) { t.byID[id].turnedOver++ }

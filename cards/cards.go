@@ -135,6 +135,7 @@ func All() []*model.OracleCard {
 		skycloudExpanse(), spireOfIndustry(), forsakenMonument(),
 		counterspell(),
 		pathToExile(),
+		realityShift(),
 		assassinsTrophy(),
 		anguishedUnmaking(),
 		farseek(), cultivate(), kodamasReach(),

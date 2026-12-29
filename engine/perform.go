@@ -50,6 +50,8 @@ func (g *Game) perform(p model.PlayerID, a Action) error {
 		return activating.Perform((*activatingPort)(g), p, a.Object, a.Ability)
 	case ActionKindSuspend:
 		return activating.Suspend((*activatingPort)(g), p, a.Object)
+	case ActionKindTurnFaceUp:
+		return activating.TurnFaceUp((*activatingPort)(g), p, a.Object)
 	case ActionKindMana:
 		return paying.ActivateChoosing((*payingPort)(g), p, a.Object, a.Ability)
 	}

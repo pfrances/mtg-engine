@@ -16,6 +16,7 @@ func (l *Layers) applyLayers(g tableGame, table []Row) {
 	// The game as a card sees it, made by the first static ability read and filled again for each one after: each reads it and keeps nothing of it.
 	var view model.View
 	l.applyLayer(g, cardtext.LayerCopy, table, &effects, &view)
+	turnFaceDown(table)
 	effects = l.addStatics(g, table, effects)
 	slices.SortStableFunc(effects, byStamp)
 	for layer := cardtext.LayerControl; layer <= cardtext.LayerPTSwitch; layer++ {
@@ -50,6 +51,9 @@ func (l *Layers) applyResolutionLayers(g interface {
 			if e.Parts.In(layer) {
 				applyEffect(e, layer, table)
 			}
+		}
+		if layer == cardtext.LayerCopy {
+			turnFaceDown(table)
 		}
 		if layer == cardtext.LayerPTModify {
 			l.applyCounters(g, table)

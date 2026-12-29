@@ -199,9 +199,11 @@ func Poison(g held, p model.PlayerID) int {
 // For a Saga, they include a lore counter (715.3a), unless it has lost all its abilities (613.1f), the one that gives it that counter among them.
 // With read ahead, their number is the one its controller chooses (702.155b, 715.3b).
 func EnteringWith(g entering, id model.ObjectID, st layers.ObjectState, lifeSymbols int, c model.Counters) model.Counters {
-	f := st.CopiedFace
-	if f == nil {
-		f = g.Copiable(id, st.Form)
+	f, down := st.Facing.DownFace() // one that enters face down is turned before it enters (708.3): the card's text is not its own
+	if !down {
+		if f = st.CopiedFace; f == nil {
+			f = g.Copiable(id, st.Form)
+		}
 	}
 	planeswalker, saga := f.Types.Has(model.CardTypePlaneswalker), f.Subtypes.Has(model.SubtypeSaga)
 	if !planeswalker && !saga && c.IsZero() {

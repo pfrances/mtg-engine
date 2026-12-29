@@ -13,6 +13,7 @@ import (
 type reading interface {
 	Entry(id model.ObjectID) *cardtext.Entry // the card of the object
 	Form(id model.ObjectID) model.Form       // the face or form it has up
+	Facing(id model.ObjectID) layers.Facing  // whether it is face down
 }
 
 // turningOver is what turning a permanent over to a face asks (701.27c).
@@ -35,9 +36,9 @@ type transforming interface {
 }
 
 // OtherFace returns the form the permanent turns over to when it transforms (701.27a): the back face of its double-faced card if its front face is up,
-// the front one, [model.FormNormal], if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d).
+// the front one, [model.FormNormal], if the back face is. ok is false for a permanent that isn't a double-faced one (701.27d), or that is face down (712.12a).
 func OtherFace(g reading, id model.ObjectID) (face model.Form, ok bool) {
-	if _, ok := g.Entry(id).Form(model.FormBackFace); !ok {
+	if _, ok := g.Entry(id).Form(model.FormBackFace); !ok || g.Facing(id) != layers.FaceUp {
 		return model.FormNormal, false
 	}
 	switch g.Form(id) {
@@ -52,7 +53,7 @@ func OtherFace(g reading, id model.ObjectID) (face model.Form, ok bool) {
 
 // SetFace turns the permanent over to the face, [model.FormNormal] for the front one: the object is the same, only the face it starts from in the layers (613.1) is another (701.27c, 712.15).
 // What the layers read of the battlefield has changed, so the static abilities of the face now up apply and those of the one down no longer do,
-// with the new timestamp the permanent receives (613.7g; 613.7f once face-down permanents exist, #125).
+// with the new timestamp the permanent receives (613.7g).
 func SetFace(g turningOver, id model.ObjectID, face model.Form) {
 	g.BeginSimultaneous() // the change and what it has the layers read are one event
 	defer g.EndSimultaneous()
@@ -62,7 +63,7 @@ func SetFace(g turningOver, id model.ObjectID, face model.Form) {
 }
 
 // Transform transforms the permanent (701.27a), and reports whether it did: nothing happens to what isn't a double-faced permanent (701.27d),
-// or whose other face is an instant or sorcery face (701.27e).
+// one that is face down (712.12a), or whose other face is an instant or sorcery face (701.27e).
 func Transform(g transforming, id model.ObjectID) bool {
 	if !g.IsPermanent(id) {
 		return false

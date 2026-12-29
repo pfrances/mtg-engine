@@ -55,6 +55,19 @@ func pathToExile() *model.OracleCard {
 	}))
 }
 
+func realityShift() *model.OracleCard {
+	return model.Instant(face("Reality Shift", model.CopiableValues{
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Exile(targets...)
+				for _, target := range targets {
+					ctx.Manifest(ctx.Object(target).Controller) // as it last was (608.2h)
+				}
+			})},
+		},
+	}))
+}
+
 func assassinsTrophy() *model.OracleCard {
 	return model.Instant(face("Assassin's Trophy", model.CopiableValues{
 		Abilities: []model.Ability{
