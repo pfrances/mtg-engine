@@ -9,15 +9,11 @@ import (
 	"mtg-engine/model"
 )
 
-// Triggered is a triggered ability that has triggered and waits to be put on the stack (603.3).
-// It is controlled by the player who controlled its source as it triggered (603.3a), or,
-// for an ability with no source, by the player who was the monarch then (726.2).
+// Triggered is engine.TriggeredAbility, which documents it, with what its triggering determined.
 type Triggered struct {
-	Source  model.ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a); 0 for an ability with no source (726.2)
-	Ability int            // the index of the ability among the source's abilities as it triggered, static ones included
-	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
-	ID int
-	// Condition is a short description of the trigger condition of an ability of a card of engine's Catalog, for what chooses; empty if it has none.
+	Source    model.ObjectID
+	Ability   int
+	ID        int
 	Condition string
 
 	triggering *model.Triggering // what this triggering determined; nil for an ability the engine itself puts on the stack

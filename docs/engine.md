@@ -26,7 +26,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, a continuous effect's modifications by layer, and the costs the engine pays (118.1). It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. `engine.Cost` and `engine.Amount` are aliases of cardtext's, so the public API is unchanged (#265 redesigns it).
 
-`engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias; `engine.TriggeredAbility`, `Cost` and `Amount` are the aliases it has left (#265).
+`engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias; `engine.Cost` and `engine.Amount` are the aliases it has left (#265).
 
 `engine/choices` is public and holds types alone, those of a choice a player makes while the game does something (608.2d) and of what can be chosen as a spell or ability is put on the stack (601.2b-d); `engine` and the packages under it name them directly. It imports only `model`. What reads or builds one of them without the game stays in `engine/internal/choosing`.
 
@@ -55,7 +55,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.
-- `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`; `engine` aliases `TriggeredAbility`.
+- `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `layers`, `objects`, `replacement`.
 

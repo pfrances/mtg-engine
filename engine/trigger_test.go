@@ -170,7 +170,7 @@ func TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce(t *testing.T)
 
 	var died []model.ObjectID
 	for _, waiting := range g.Triggered() {
-		for _, e := range waiting.Causes() {
+		for _, e := range waiting.Causes {
 			left, ok := e.(model.LeftZone)
 			if !ok {
 				t.Fatalf("Causes() holds %+v, want the deaths", e)
