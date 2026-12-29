@@ -413,6 +413,7 @@ func generatedNames() []string {
 		"Professional Face-Breaker",
 		"Promise of Loyalty",
 		"Propaganda",
+		"Proteus Staff",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
 		"Queen's Diamond",
@@ -3744,6 +3745,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Proteus Staff":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Proteus Staff",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}{U}, {T}: Put target creature on the bottom of its owner's library. That creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and the rest on the bottom of their library in any order. Activate only as a sorcery."}, true
 	case "Qo'noS Quartermaster":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Qo'noS Quartermaster",
@@ -8272,6 +8279,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Propaganda", Layout: "normal",
 			Faces:         []string{"Propaganda"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Proteus Staff":
+		return printed{
+			Name: "Proteus Staff", Layout: "normal",
+			Faces:         []string{"Proteus Staff"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true

@@ -176,6 +176,7 @@ func All() []*model.OracleCard {
 		speakerOfTheHeavens(),
 		loyalRetainers(),
 		wolfsbaneHighlandHero(),
+		proteusStaff(),
 		relentlessDrednok(),
 		reconstructedThopter(),
 		horta(),
