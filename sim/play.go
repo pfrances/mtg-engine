@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"mtg-engine/engine"
+	"mtg-engine/model"
 )
 
 // PlayOptions are how [Play] plays a game.
@@ -14,11 +15,15 @@ type PlayOptions struct {
 	// A loop with an optional action in it isn't a draw (104.4b), and a player who skips their draws or puts cards back into their library needn't lose by drawing (704.5b).
 	// A game left there isn't at fault: it may be a long one.
 	StopAfter int
+	// MostPermanents is how many permanents the game is played with: with more on the battlefield, it is left as it is, before the turn StopAfter says; 0 for no limit.
+	// A board that grows without end, as of tokens that copy themselves on each land drop, makes every act slower than the last, so that the turns to stop after are never reached.
+	// A game left there isn't at fault either.
+	MostPermanents int
 	// RolloutEvery has the game cloned as every turn that many begins, and the clone played to the end of the turn by a copy of the agent, as a simulator that looks ahead does; 0 for never.
 	RolloutEvery int
 }
 
-// Play has the agent play every player of the game until it ends or the turn after StopAfter begins, answering as [engine.DefaultChooser] would the choices the game waits for,
+// Play has the agent play every player of the game until it ends, the turn after StopAfter begins or more permanents than MostPermanents are on the battlefield, answering as [engine.DefaultChooser] would the choices the game waits for,
 // and adds to stats what the agent did, up to an error or a panic of the game too; a nil stats counts nothing. A game that neither ends nor lets a player act is an error, in a clone as in the game,
 // and so is a StopAfter less than 1, before anything is played.
 func Play(g *engine.Game, o PlayOptions, stats *Stats) error {
@@ -26,6 +31,7 @@ func Play(g *engine.Game, o PlayOptions, stats *Stats) error {
 		return fmt.Errorf("playing a game with StopAfter %d, want the turn to stop after, 1 or later", o.StopAfter)
 	}
 	s := newSimulation(o.Seed, o.StopAfter, o.RolloutEvery)
+	s.mostPermanents = o.MostPermanents
 	defer func() { // as the game panics too, what was done before is kept
 		if stats != nil {
 			stats.Add(s.stats)
@@ -36,10 +42,11 @@ func Play(g *engine.Game, o PlayOptions, stats *Stats) error {
 
 // simulation plays a game by its agent, and counts what was done in stats.
 type simulation struct {
-	agent        *agent
-	stopAfter    int // the turn after which the game is left as it is
-	rolloutEvery int // the game is cloned as every turn that many begins, and the clone played to the end of the turn; 0 for never
-	stats        Stats
+	agent          *agent
+	stopAfter      int // the turn after which the game is left as it is
+	mostPermanents int // with more permanents on the battlefield, the game is left as it is; 0 for no limit
+	rolloutEvery   int // the game is cloned as every turn that many begins, and the clone played to the end of the turn; 0 for never
+	stats          Stats
 }
 
 // newSimulation returns a simulation whose agent's choices are those of the seed.
@@ -49,12 +56,12 @@ func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 	return s
 }
 
-// play has the agent play the game until it ends or the turn is past stopAfter; a game that neither ends nor lets a player act is an error, in a clone as in the game.
+// play has the agent play the game until it ends, the turn is past stopAfter or the battlefield holds more than mostPermanents; a game that neither ends nor lets a player act is an error, in a clone as in the game.
 func (s *simulation) play(g *engine.Game) error {
 	if err := s.answerAll(g); err != nil {
 		return err
 	}
-	for !g.IsOver() && g.Turn() <= s.stopAfter {
+	for !g.IsOver() && g.Turn() <= s.stopAfter && !s.crowded(g) {
 		if s.agent.beginTurn(g) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
 			if err := s.rollout(g); err != nil {
 				return err
@@ -69,6 +76,18 @@ func (s *simulation) play(g *engine.Game) error {
 		}
 	}
 	return nil
+}
+
+// crowded reports whether the battlefield holds more permanents than the game is played with.
+func (s *simulation) crowded(g *engine.Game) bool {
+	if s.mostPermanents == 0 {
+		return false
+	}
+	permanents := 0
+	for p := range g.PlayerCount() {
+		permanents += len(g.Permanents(model.PlayerID(p)))
+	}
+	return permanents > s.mostPermanents
 }
 
 // answerAll answers the choices the game waits for, as the default chooser would.
@@ -87,6 +106,7 @@ func (s *simulation) answerAll(g *engine.Game) error {
 // The clone's agent starts as a copy of the game's, its source of randomness included, so the game goes on as it would have without the rollout.
 func (s *simulation) rollout(g *engine.Game) error {
 	ahead := newSimulation(0, g.Turn(), 0)
+	ahead.mostPermanents = s.mostPermanents
 	ahead.agent.copyFrom(s.agent)
 	if err := ahead.play(g.Clone()); err != nil {
 		return fmt.Errorf("playing a clone: %v", err)
