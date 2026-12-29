@@ -22,3 +22,12 @@ func mayReturnACreatureCardFromYourGraveyard() model.Effect {
 		}
 	})
 }
+
+// mayPutOntoTheBattlefield is "you may return target [card] ... to the battlefield".
+func mayPutOntoTheBattlefield(card model.Targets[model.ObjectID]) model.Effect {
+	return model.On(card, func(ctx model.Ctx, cards []model.ObjectID) {
+		if ctx.May(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}) {
+			ctx.PutOntoBattlefield(model.Entering{}, cards...)
+		}
+	})
+}

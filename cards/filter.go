@@ -44,6 +44,11 @@ func thisOr(f model.ObjectFilter) model.ObjectFilter {
 	return where(model.ObjectFilter{}, func(v model.View, o model.Object) bool { return o.ID == v.Source() || f.Matches(v, o) })
 }
 
+// permanentCard is what the filter says of a card, that is a permanent card (110.4a).
+func permanentCard(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Types.IsPermanent() })
+}
+
 // enchantment is "enchantment".
 func enchantment() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment)}

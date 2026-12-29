@@ -14,6 +14,7 @@ Ancient Greenwarden
 Ancient Tomb
 Angel of Finality
 Angel of the Ruins
+Angelic Destiny
 Angelic Field Marshal
 Angelic Sleuth
 Anguished Unmaking
@@ -161,6 +162,7 @@ Dauthi Horror
 Day of Judgment
 Dazzling Angel
 Death Baron
+Defy Death
 Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
@@ -204,6 +206,7 @@ Elmar, Ulvenwald Informant
 Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
+Emeria Shepherd
 Endless Atlas
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
@@ -517,6 +520,7 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Reya Dawnbringer
 Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
