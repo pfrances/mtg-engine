@@ -124,11 +124,11 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 			attacks, musts = append(attacks, attack), append(musts, attack)
 			continue
 		}
-		if g.Power(id) <= 0 || a.rng.IntN(100) >= attackChance {
+		if creature, _ := g.Object(id); creature.Power <= 0 || a.rng.IntN(100) >= attackChance {
 			continue
 		}
 		// The player comes before their planeswalkers in the options, so is the one attacked among equals.
-		attack := slices.MinFunc(own, func(x, y engine.Attack) int { return g.Life(x.Defender) - g.Life(y.Defender) })
+		attack := slices.MinFunc(own, func(x, y engine.Attack) int { return life(g, x.Defender) - life(g, y.Defender) })
 		walkers := slices.DeleteFunc(slices.Clone(own), func(at engine.Attack) bool { return at.Planeswalker == 0 })
 		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
 			attack = walkers[a.rng.IntN(len(walkers))]
@@ -164,6 +164,12 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 func (a *agent) mayExert(g *engine.Game, attack engine.Attack) engine.Attack {
 	attack.Exert = g.CanExert(attack.Attacker) && a.rng.IntN(100) < exertChance
 	return attack
+}
+
+// life returns the life total of player p, 0 for none.
+func life(g *engine.Game, p model.PlayerID) int {
+	player, _ := g.Player(p)
+	return player.Life
 }
 
 // attacked counts the attackers declared, and those of them that attack a planeswalker.
@@ -206,7 +212,7 @@ func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 	case main && g.ActivePlayer() == p && len(stack) == 0:
 		return actAtSorcerySpeed
 	case len(stack) > 0:
-		if c, ok := g.Controller(stack[len(stack)-1]); ok && c != p {
+		if top, ok := g.Object(stack[len(stack)-1]); ok && top.Controller != p {
 			return actInResponse
 		}
 	}

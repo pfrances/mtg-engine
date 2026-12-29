@@ -440,7 +440,7 @@ func TestChecksDontChangeTheGame(t *testing.T) {
 // alive returns the players who haven't lost.
 func alive(g *engine.Game) (n int) {
 	for p := range model.PlayerID(g.PlayerCount()) {
-		if !g.HasLost(p) {
+		if player, _ := g.Player(p); !player.Lost {
 			n++
 		}
 	}
@@ -450,7 +450,7 @@ func alive(g *engine.Game) (n int) {
 // lostByDamage reports whether a player has lost the game with no life left.
 func lostByDamage(g *engine.Game) bool {
 	for p := range model.PlayerID(g.PlayerCount()) {
-		if g.HasLost(p) && g.Life(p) <= 0 {
+		if player, _ := g.Player(p); player.Lost && player.Life <= 0 {
 			return true
 		}
 	}

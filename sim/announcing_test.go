@@ -164,7 +164,7 @@ func TestAgentTargetsOneCardOfEachOpponentAtMost(t *testing.T) {
 			t.Fatalf("seed %d: casts = %d, want Assimilate the Wounded cast, refusing %v", seed, stats.Casts, stats.FirstRefusal)
 		}
 		stack := c.Stack()
-		if len(c.Targets(stack[len(stack)-1])) == 2 {
+		if len(mustObject(t, c, stack[len(stack)-1]).Targets) == 2 {
 			both++
 		}
 	}

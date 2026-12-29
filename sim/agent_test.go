@@ -249,14 +249,14 @@ func TestAgentDividesDamage(t *testing.T) {
 			for seed := range uint64(seeds) {
 				clone := g.Clone()
 				total.Add(sim.CastOnce(clone, seed, cast))
-				if stack := clone.Stack(); len(stack) == 1 && len(clone.Targets(stack[0])) == 2 {
+				if stack := clone.Stack(); len(stack) == 1 && len(mustObject(t, clone, stack[0]).Targets) == 2 {
 					between++
-					targets := clone.Targets(stack[0])
+					targets := mustObject(t, clone, stack[0]).Targets
 					for len(clone.Stack()) > 0 {
 						clone.PassPriority()
 					}
 					for i, target := range targets {
-						if clone.Damage(target.Object) > 1 {
+						if mustObject(t, clone, target.Object).Damage > 1 {
 							larger[i]++
 						}
 					}
@@ -288,7 +288,7 @@ func TestAgentTargetsAsManyAsAnInstanceAllows(t *testing.T) {
 		clone := g.Clone()
 		sim.CastOnce(clone, seed, cast)
 		if stack := clone.Stack(); len(stack) == 1 {
-			targeted[len(clone.Targets(stack[0]))]++
+			targeted[len(mustObject(t, clone, stack[0]).Targets)]++
 		}
 	}
 	if targeted[1] == 0 || targeted[2] == 0 || targeted[1]+targeted[2] != seeds {
@@ -334,23 +334,29 @@ func TestAgentNamesAtRandomWhatACostHasItName(t *testing.T) {
 	t.Parallel()
 
 	// graveyard is what a cost put in the player's graveyard, the spell being on the stack.
-	graveyard := func(g *engine.Game) string { return g.Name(g.Graveyard(0)[0]) }
+	graveyard := func(t *testing.T, g *engine.Game) string {
+		t.Helper()
+
+		return mustObject(t, g, g.Graveyard(0)[0]).Name
+	}
 	for _, tc := range []struct {
 		name, spell string
 		lands       []string
 		others      []string // the cards of player 0's besides the lands, on the battlefield
 		hand        []string // the cards besides the spell
-		named       func(g *engine.Game) string
+		named       func(t *testing.T, g *engine.Game) string
 	}{
 		{name: "sacrificed", spell: "Embrace Oblivion", lands: times(1, "Swamp"), others: []string{"Grizzly Bears", "Llanowar Elves"}, named: graveyard},
 		{name: "discarded", spell: "Thrill of Possibility", lands: times(2, "Mountain"), hand: []string{"Forest", "Island"}, named: graveyard},
 		// Close Encounter deals damage equal to the power of the creature chosen.
-		{name: "chosen", spell: "Close Encounter", lands: times(2, "Forest"), others: []string{"Grizzly Bears", "Llanowar Elves"}, named: func(g *engine.Game) string {
-			target := g.Targets(g.Stack()[0])[0].Object
+		{name: "chosen", spell: "Close Encounter", lands: times(2, "Forest"), others: []string{"Grizzly Bears", "Llanowar Elves"}, named: func(t *testing.T, g *engine.Game) string {
+			t.Helper()
+
+			target := mustObject(t, g, g.Stack()[0]).Targets[0].Object
 			for len(g.Stack()) > 0 {
 				g.PassPriority()
 			}
-			return strconv.Itoa(g.Damage(target))
+			return strconv.Itoa(mustObject(t, g, target).Damage)
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -366,7 +372,7 @@ func TestAgentNamesAtRandomWhatACostHasItName(t *testing.T) {
 			for seed := range uint64(seeds) {
 				clone := g.Clone()
 				sim.CastOnce(clone, seed, cast)
-				named[tc.named(clone)]++
+				named[tc.named(t, clone)]++
 			}
 			if len(named) != 2 {
 				t.Errorf("what %s's cost named over %d seeds = %v, want each of the two in some game", tc.spell, seeds, named)
@@ -864,8 +870,9 @@ func TestAgentAttacksTheNextPlayerInTurnOrderAmongThoseWithTheLeastLife(t *testi
 		turn := g.Clone()
 		stats := playTurn(t, turn, seed)
 		total.Add(stats)
-		if want := 10 - 2*stats.Attackers; turn.Life(0) != 10 || turn.Life(2) != want {
-			t.Errorf("seed %d: life of players 0 and 2 = %d, %d, want 10, %d", seed, turn.Life(0), turn.Life(2), want)
+		first, third := mustPlayer(t, turn, 0).Life, mustPlayer(t, turn, 2).Life
+		if want := 10 - 2*stats.Attackers; first != 10 || third != want {
+			t.Errorf("seed %d: life of players 0 and 2 = %d, %d, want 10, %d", seed, first, third, want)
 		}
 	}
 	if total.Attackers == 0 {
@@ -989,7 +996,7 @@ func TestAgentSuspendsAndCastsTheSuspendedCard(t *testing.T) {
 		if err := sim.Play(game, sim.PlayOptions{Seed: seed, StopAfter: game.Turn() + 12}, &total); err != nil {
 			t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
 		}
-		if exile := game.Exile(); len(exile) == 1 && exile[0] != suspended && game.Counters(exile[0], model.CounterKindTime) > 0 {
+		if exile := game.Exile(); len(exile) == 1 && exile[0] != suspended && mustObject(t, game, exile[0]).Counters.Of(model.CounterKindTime) > 0 {
 			recast++
 		}
 	}
