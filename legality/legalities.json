@@ -5539,6 +5539,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sephara, Sky's Blade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Seraph Sanctuary": {
 		"commander": "legal",
 		"legacy": "legal",

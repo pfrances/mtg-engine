@@ -29,6 +29,11 @@ type Cost struct {
 	// pay (601.2h, 602.2b). The card being cast, or whose ability it is, isn't one of them. [View.Paid] is those discarded as it resolves. Its zero value is none.
 	Discard NamedCost
 
+	// TapUntapped is "tap N untapped [filter] you control" (118.3): N permanents its controller controls that match and are untapped, which they name as they activate the ability or cast the spell
+	// and which are tapped as they pay (601.2h, 602.2b). Their summoning sickness doesn't matter (302.6), and [View.Paid] is them as it resolves. Its zero value is none.
+	// The permanent whose ability it is isn't one of them if the cost has Tap too: that one is tapped for {T} (107.5).
+	TapUntapped NamedCost
+
 	// The rest are parts the cost of a spell can't have: those of the permanent or card whose ability it is, which only an activated ability's cost has (602.1b), and,
 	// a limit of the engine rather than a rule, those that tap permanents or remove counters from among them.
 
@@ -41,10 +46,6 @@ type Cost struct {
 	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
 	// (113.6j, 113.6m).
 	ExileFromGraveyard bool
-	// TapUntapped is "tap N untapped [filter] you control" (118.3): N permanents its controller controls that match and are untapped, which they name as they activate the ability
-	// and which are tapped as they pay (602.2b). Their summoning sickness doesn't matter (302.6), and [View.Paid] is them as it resolves. Its zero value is none.
-	// The permanent whose ability it is isn't one of them if the cost has Tap too: that one is tapped for {T} (107.5).
-	TapUntapped NamedCost
 	// TapPower is "tap any number of untapped [filter] you control with total power N or greater" (702.122a), which crew costs: the permanents its controller names as they activate
 	// the ability, tapped as they pay, as those of TapUntapped. Its zero value is none.
 	TapPower PowerCost
@@ -109,9 +110,7 @@ func (c Cost) Plus(d Cost) (Cost, error) {
 // sacrifices, or puts counters on or removes them from the permanent whose ability it is (602.1b); or, a limit of the engine, it taps permanents or removes counters from among them
 // in a way the engine has no spell pay.
 func (c Cost) actsAsAnAbility() bool {
-	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 ||
-		c.TapPower.Least != 0 ||
-		c.TapUntapped.N != 0
+	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 || c.TapPower.Least != 0
 }
 
 // actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.

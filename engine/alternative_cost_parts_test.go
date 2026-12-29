@@ -191,6 +191,54 @@ func TestRule601_3_ASpellThePermissionDoesntCoverIsRefusedForThat(t *testing.T) 
 	}
 }
 
+// TestRule601_2b_WhatIsOfferedToTapLeavesThePayerOfTheOptionalCostPaid checks 601.2b, 601.2g: a spell cast by tapping a creature, kicked for {G} once or any number of times,
+// has Birds of Paradise make the {G}, so they aren't offered to tap; unkicked, both creatures are.
+func TestRule601_2b_WhatIsOfferedToTapLeavesThePayerOfTheOptionalCostPaid(t *testing.T) {
+	t.Parallel()
+
+	green := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}
+	tapACreature := model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}}
+	const birds, bears = 0, 1
+	tests := []struct {
+		name     string
+		kicker   model.OptionalCost
+		optional []int
+		times    int
+		want     []int
+	}{
+		{name: "unkicked", kicker: model.Kicker(green), want: []int{birds, bears}},
+		{name: "kicked", kicker: model.Kicker(green), optional: []int{0}, want: []int{bears}},
+		{name: "kicked once of any number", kicker: model.Multikicker(green), times: 1, want: []int{bears}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			offering := model.Sorcery(model.CopiableValues{
+				Name: "Offering", OptionalCosts: []model.OptionalCost{tc.kicker},
+				Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+			})
+			s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Altar"}, engine.Permanent{Card: "Birds of Paradise"}, engine.Permanent{Card: "Grizzly Bears"})
+			s.Players[0].Library = []string{"Island", "Offering"}
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, altarOf(tapACreature), offering), Unreplayable: true}, s)
+			library := g.Library(0)
+			creatures := g.Permanents(0)[1:]
+			chosen := throughAltar()
+			chosen.Optional, chosen.Times = tc.optional, tc.times
+
+			got := g.CastOptions(0, library[len(library)-1], chosen).Paid
+
+			want := make([]model.ObjectID, len(tc.want))
+			for i, c := range tc.want {
+				want[i] = creatures[c]
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("CastOptions(Offering).Paid = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 // payableCasts returns the casts of the object that the player's actions list as payable.
 func payableCasts(g *engine.Game, p model.PlayerID, id model.ObjectID) []engine.Action {
 	return slices.DeleteFunc(g.Actions(p), func(a engine.Action) bool { return a.Kind != engine.ActionKindCast || a.Object != id || !a.Payable })

@@ -795,7 +795,8 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
 		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
 		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
-		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
+		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}},
+		{name: "taps_permanents_for_their_power", cost: model.Cost{TapPower: model.PowerCost{Least: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
