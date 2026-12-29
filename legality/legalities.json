@@ -329,6 +329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bad Moon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Balance of Terror": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -743,6 +753,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Cemetery Reaper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -1397,6 +1417,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Death Baron": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Delirium Skeins": {
@@ -3379,6 +3409,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Liliana's Mastery": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Liliana, Death's Majesty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3465,6 +3505,26 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Lord of the Accursed": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Lord of the Undead": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6377,6 +6437,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Undead Warchief": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Underground River": {

@@ -41,6 +41,7 @@ func generatedNames() []string {
 		"Avacyn, Angel of Hope",
 		"Azusa, Lost but Seeking",
 		"B'Elanna Torres, Scrapper",
+		"Bad Moon",
 		"Balance of Terror",
 		"Battle of Wolf 359",
 		"Battlefield Forge",
@@ -83,6 +84,7 @@ func generatedNames() []string {
 		"Castle Vantress",
 		"Cavalry Master",
 		"Celestial Convergence",
+		"Cemetery Reaper",
 		"Cha'DIch Investigator",
 		"Chain Reaction",
 		"Chameleon, Master of Disguise",
@@ -148,6 +150,7 @@ func generatedNames() []string {
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
 		"Dauthi Horror",
+		"Death Baron",
 		"Delirium Skeins",
 		"Deliver from Chaos",
 		"Demonic Tutor",
@@ -346,6 +349,7 @@ func generatedNames() []string {
 		"Lieutenant Nyota Uhura",
 		"Light Up the Stage",
 		"Lightning Greaves",
+		"Liliana's Mastery",
 		"Liliana, Death's Majesty",
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
@@ -355,6 +359,8 @@ func generatedNames() []string {
 		"Locutus, the One Who Speaks",
 		"Loot, Exuberant Explorer",
 		"Loran of the Third Path",
+		"Lord of the Accursed",
+		"Lord of the Undead",
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
@@ -646,6 +652,7 @@ func generatedNames() []string {
 		"Ultron, Unlimited",
 		"Umbral Expanse",
 		"Uncharted Haven",
+		"Undead Warchief",
 		"Underground River",
 		"Unification",
 		"Unnatural Growth",
@@ -972,6 +979,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Vigilance, trample\n{2}, {T}: Surveil 2, then you may reveal the top card of your library. If an artifact card is revealed this way, draw a card. If you don't draw a card this way, put two +1/+1 counters on B'Elanna Torres."}, true
+	case "Bad Moon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Bad Moon",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Black creatures get +1/+1."}, true
 	case "Balance of Terror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Balance of Terror",
@@ -1286,6 +1299,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "This enchantment enters with seven omen counters on it.\nAt the beginning of your upkeep, remove an omen counter from this enchantment. If there are no omen counters on this enchantment, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw."}, true
+	case "Cemetery Reaper":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cemetery Reaper",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Other Zombie creatures you control get +1/+1.\n{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token."}, true
 	case "Cha'DIch Investigator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Cha'DIch Investigator",
@@ -1789,6 +1811,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)\nThis creature can't be blocked by white creatures."}, true
+	case "Death Baron":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Death Baron",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie", "Wizard"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Skeletons you control and other Zombies you control get +1/+1 and have deathtouch. (Any amount of damage they deal to a creature is enough to destroy it.)"}, true
 	case "Delirium Skeins":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Delirium Skeins",
@@ -3309,6 +3340,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature has haste and shroud. (It can't be the target of spells or abilities.)\nEquip {0}"}, true
+	case "Liliana's Mastery":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Liliana's Mastery",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Zombies you control get +1/+1.\nWhen this enchantment enters, create two 2/2 black Zombie creature tokens."}, true
 	case "Liliana, Death's Majesty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Liliana, Death's Majesty",
@@ -3405,6 +3442,24 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  1,
 		}, Oracle: "Vigilance\nWhen Loran enters, destroy up to one target artifact or enchantment.\n{T}: You and target opponent each draw a card."}, true
+	case "Lord of the Accursed":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Lord of the Accursed",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Other Zombies you control get +1/+1.\n{1}{B}, {T}: All Zombies gain menace until end of turn."}, true
+	case "Lord of the Undead":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Lord of the Undead",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Other Zombie creatures get +1/+1.\n{1}{B}, {T}: Return target Zombie card from your graveyard to your hand."}, true
 	case "Lost in Space":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lost in Space",
@@ -5593,6 +5648,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Uncharted Haven",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped. As it enters, choose a color.\n{T}: Add one mana of the chosen color."}, true
+	case "Undead Warchief":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Undead Warchief",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Zombie spells you cast cost {1} less to cast.\nZombie creatures you control get +2/+1."}, true
 	case "Underground River":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Underground River",
@@ -6190,6 +6254,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Surveil", "Vigilance", "Trample"},
 		}, true
+	case "Bad Moon":
+		return printed{
+			Name: "Bad Moon", Layout: "normal",
+			Faces:         []string{"Bad Moon"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Balance of Terror":
 		return printed{
 			Name: "Balance of Terror", Layout: "saga",
@@ -6496,6 +6567,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Celestial Convergence"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Cemetery Reaper":
+		return printed{
+			Name: "Cemetery Reaper", Layout: "normal",
+			Faces:         []string{"Cemetery Reaper"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Cha'DIch Investigator":
 		return printed{
@@ -6967,6 +7045,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Shadow"},
+		}, true
+	case "Death Baron":
+		return printed{
+			Name: "Death Baron", Layout: "normal",
+			Faces:         []string{"Death Baron"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Delirium Skeins":
 		return printed{
@@ -8393,6 +8478,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 2,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Liliana's Mastery":
+		return printed{
+			Name: "Liliana's Mastery", Layout: "normal",
+			Faces:         []string{"Liliana's Mastery"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Liliana, Death's Majesty":
 		return printed{
 			Name: "Liliana, Death's Majesty", Layout: "normal",
@@ -8460,6 +8552,20 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Vigilance"},
+		}, true
+	case "Lord of the Accursed":
+		return printed{
+			Name: "Lord of the Accursed", Layout: "normal",
+			Faces:         []string{"Lord of the Accursed"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Lord of the Undead":
+		return printed{
+			Name: "Lord of the Undead", Layout: "normal",
+			Faces:         []string{"Lord of the Undead"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Lost in Space":
 		return printed{
@@ -10556,6 +10662,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Uncharted Haven", Layout: "normal",
 			Faces: []string{"Uncharted Haven"},
+		}, true
+	case "Undead Warchief":
+		return printed{
+			Name: "Undead Warchief", Layout: "normal",
+			Faces:         []string{"Undead Warchief"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Underground River":
 		return printed{

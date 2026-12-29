@@ -31,6 +31,7 @@ Austere Command
 Avacyn, Angel of Hope
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
+Bad Moon
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
@@ -73,6 +74,7 @@ Carnage Tyrant
 Castle Vantress
 Cavalry Master
 Celestial Convergence
+Cemetery Reaper
 Cha'DIch Investigator
 Chain Reaction
 Chameleon, Master of Disguise
@@ -138,6 +140,7 @@ Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
+Death Baron
 Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
@@ -336,6 +339,7 @@ Lieutenant Hikaru Sulu
 Lieutenant Nyota Uhura
 Light Up the Stage
 Lightning Greaves
+Liliana's Mastery
 Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
@@ -345,6 +349,8 @@ Locutus of Borg
 Locutus, the One Who Speaks
 Loot, Exuberant Explorer
 Loran of the Third Path
+Lord of the Accursed
+Lord of the Undead
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
@@ -636,6 +642,7 @@ U.S.S. Stargazer, Here and There
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
+Undead Warchief
 Underground River
 Unification
 Unnatural Growth

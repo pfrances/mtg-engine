@@ -362,7 +362,14 @@ func mustAnimatedArtifactsGame(t *testing.T, start engine.Start) *engine.Game {
 			Mods:    []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 3})}},
 		}}},
 	})
-	catalog, err := engine.NewCatalog(append(cards.All(), animator)...)
+	return mustGameWith(t, start, animator)
+}
+
+// mustGameWith is [mustGameAt] for a game whose catalog has the test's own cards beside those of the catalog.
+func mustGameWith(t *testing.T, start engine.Start, extra ...*model.OracleCard) *engine.Game {
+	t.Helper()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), extra...)...)
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}

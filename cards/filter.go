@@ -10,6 +10,13 @@ func creature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 }
 
+// blackCreature is "black creature".
+func blackCreature() model.ObjectFilter {
+	f := creature()
+	f.Colors = model.NewColors(black)
+	return f
+}
+
 // diedThisTurn is what the filter says that was put into a graveyard from the battlefield this turn (700.4).
 func diedThisTurn(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(v model.View, o model.Object) bool { return v.DiedThisTurn(o.ID) })
@@ -100,7 +107,7 @@ func nonAngel(f model.ObjectFilter) model.ObjectFilter {
 
 // nonZombie is "non-Zombie" and what the filter says.
 func nonZombie(f model.ObjectFilter) model.ObjectFilter {
-	f.ExcludedSubtypes = model.ListOf("Zombie")
+	f.ExcludedSubtypes = model.ListOf(subtypeZombie)
 	return f
 }
 
