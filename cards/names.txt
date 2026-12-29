@@ -187,6 +187,7 @@ Ferocious Colonist
 Fetid Pools
 Fevered Visions
 Fiery Temper
+Fight for the Throne
 Fire Whip
 Fleet Captain Christopher Pike
 Flux Channeler
@@ -236,6 +237,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Heart-Shaped Herb
 Heartless Act
 Hedron Archive
 Herald's Horn
@@ -345,6 +347,7 @@ Mutavault
 Mutual Destruction
 Myr Galvanizer
 Mystic Monastery
+Nakia, Wakandan Operative
 Nature's Lore
 Necrogen Rotpriest
 Negate
@@ -529,6 +532,7 @@ Thoughtcast
 Thoughtseize
 Three Visits
 Thrill of Possibility
+Throne of the High City
 Thrummingbird
 Time Warp
 Timeline Culler

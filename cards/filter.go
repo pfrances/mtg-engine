@@ -42,7 +42,12 @@ func artifactCreatureYouControl() model.ObjectFilter { return youControl(artifac
 
 // commanderYouControl is "a commander you control" (903.3).
 func commanderYouControl() model.ObjectFilter {
-	return youControl(where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.Commander }))
+	return youControl(commander())
+}
+
+// commander is "commander" (903.3); "your commander" is one you own, whoever controls it.
+func commander() model.ObjectFilter {
+	return where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool { return o.Commander })
 }
 
 // attackingCreature is "attacking creature".

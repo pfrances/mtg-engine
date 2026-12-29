@@ -197,6 +197,7 @@ func generatedNames() []string {
 		"Fetid Pools",
 		"Fevered Visions",
 		"Fiery Temper",
+		"Fight for the Throne",
 		"Fire Whip",
 		"Fleet Captain Christopher Pike",
 		"Flux Channeler",
@@ -246,6 +247,7 @@ func generatedNames() []string {
 		"Harmless Offering",
 		"Harmonious Grovestrider",
 		"Harmonize",
+		"Heart-Shaped Herb",
 		"Heartless Act",
 		"Hedron Archive",
 		"Herald's Horn",
@@ -355,6 +357,7 @@ func generatedNames() []string {
 		"Mutual Destruction",
 		"Myr Galvanizer",
 		"Mystic Monastery",
+		"Nakia, Wakandan Operative",
 		"Nature's Lore",
 		"Necrogen Rotpriest",
 		"Negate",
@@ -539,6 +542,7 @@ func generatedNames() []string {
 		"Thoughtseize",
 		"Three Visits",
 		"Thrill of Possibility",
+		"Throne of the High City",
 		"Thrummingbird",
 		"Time Warp",
 		"Timeline Culler",
@@ -2027,6 +2031,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Fiery Temper deals 3 damage to any target.\nMadness {R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)"}, true
+	case "Fight for the Throne":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fight for the Throne",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Put a +1/+1 counter on target creature you control. Then it fights target creature an opponent controls. When the creature an opponent controls dies this turn, if you control your commander, you become the monarch."}, true
 	case "Final Iteration":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Final Iteration",
@@ -2410,6 +2420,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw three cards."}, true
+	case "Heart-Shaped Herb":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Heart-Shaped Herb",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "If a source an opponent controls would deal damage to you, prevent 1 of that damage.\n{2}, {T}, Sacrifice this artifact: You may sacrifice a creature. If you do, return that card to the battlefield under its owner's control with three +1/+1 counters on it and you become the monarch."}, true
 	case "Heartless Act":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Heartless Act",
@@ -3306,6 +3322,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Mystic Monastery",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\n{T}: Add {U}, {R}, or {W}."}, true
+	case "Nakia, Wakandan Operative":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Nakia, Wakandan Operative",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Warrior", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Reach\nWhenever your commander enters, you become the monarch.\n{2}, {T}: Put two +1/+1 counters on target creature or Vehicle. Activate only as a sorcery."}, true
 	case "Nature's Lore":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Nature's Lore",
@@ -4644,6 +4670,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards."}, true
+	case "Throne of the High City":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Throne of the High City",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{4}, {T}, Sacrifice this land: You become the monarch."}, true
 	case "Thrummingbird":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Thrummingbird",
@@ -6525,6 +6556,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Madness"},
 		}, true
+	case "Fight for the Throne":
+		return printed{
+			Name: "Fight for the Throne", Layout: "normal",
+			Faces:         []string{"Fight for the Throne"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Fight"},
+		}, true
 	case "Fire Whip":
 		return printed{
 			Name: "Fire Whip", Layout: "normal",
@@ -6874,6 +6913,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Harmonize"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Heart-Shaped Herb":
+		return printed{
+			Name: "Heart-Shaped Herb", Layout: "normal",
+			Faces:     []string{"Heart-Shaped Herb"},
+			ManaValue: 4,
 		}, true
 	case "Heartless Act":
 		return printed{
@@ -7666,6 +7711,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Mystic Monastery", Layout: "normal",
 			Faces:         []string{"Mystic Monastery"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
+		}, true
+	case "Nakia, Wakandan Operative":
+		return printed{
+			Name: "Nakia, Wakandan Operative", Layout: "normal",
+			Faces:         []string{"Nakia, Wakandan Operative"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Nature's Lore":
 		return printed{
@@ -8982,6 +9035,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Thrill of Possibility"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Throne of the High City":
+		return printed{
+			Name: "Throne of the High City", Layout: "normal",
+			Faces: []string{"Throne of the High City"},
 		}, true
 	case "Thrummingbird":
 		return printed{

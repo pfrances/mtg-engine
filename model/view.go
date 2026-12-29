@@ -55,6 +55,8 @@ type View interface {
 	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
 	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
 	Goaded(creature ObjectID) bool
+	// Monarch returns the player who is the monarch (726.1); ok is false while there is none.
+	Monarch() (p PlayerID, ok bool)
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
@@ -324,6 +326,9 @@ type Ctx interface {
 	// CreateDelayedTriggerThisTurn creates the delayed triggered ability with the stated duration "this turn" (603.7b): it triggers each time its trigger condition is met
 	// after this resolution, until the cleanup step ends it (514.2).
 	CreateDelayedTriggerThisTurn(a TriggeredAbility)
+
+	// BecomeMonarch makes the player the monarch, so the player who was is no longer (726.3).
+	BecomeMonarch(p PlayerID)
 
 	// RandomOpponent returns one of your opponents still in the game, chosen at random with the game's random source; false if there is none.
 	RandomOpponent() (PlayerID, bool)

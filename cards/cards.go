@@ -313,5 +313,6 @@ func All() []*model.OracleCard {
 		ancientGreenwarden(),
 		hughFirstOfMany(),
 		voxChildOfTheCollective(),
+		throneOfTheHighCity(), heartShapedHerb(), nakiaWakandanOperative(), fightForTheThrone(),
 	}
 }
