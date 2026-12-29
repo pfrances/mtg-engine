@@ -3,7 +3,7 @@
 // A fault's title is its kind, the first word of the test's message, and the rest of the message's first line, its numbers made N so that the same fault in other games has the same title.
 // A seed whose game was still played when `go test -timeout` stopped the test has a fault of kind timeout, and a seed that failed without a message, as on a panic the test didn't recover,
 // the fault of the first panic the output reports out of the seeds' tests.
-// A message TestSimulatedGames itself fails with, if it played games, is a fault of the run as a whole, as too many draws by the turn limit: it has one action, whatever its seeds did.
+// A message TestSimulatedGames itself fails with, if it played games, is a fault of the run as a whole, as too many draws by a limit: it has one action, whatever its seeds did.
 // Output with no such fault and no failed seed, as that of a build that failed, makes no action: the workflow fails on the test's exit status alone.
 //
 // Usage:

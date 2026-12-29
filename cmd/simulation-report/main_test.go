@@ -99,7 +99,7 @@ func TestReadFailuresOfAPanicOutOfAGame(t *testing.T) {
 	}
 }
 
-// TestPlanOfAFaultOfTheRun checks that a fault TestSimulatedGames reports itself, as too many draws by the turn limit, has one action whatever the number of seeds,
+// TestPlanOfAFaultOfTheRun checks that a fault TestSimulatedGames reports itself, as too many draws by a limit, has one action whatever the number of seeds,
 // whose body has the message and the command that plays the whole run again, beside the actions of the faults of its seeds.
 // testdata/turn-limit.json is recorded from Go 1.27.3 on a test whose 3 games, from seed 11, are draws by the turn limit, which it fails for as they end, and whose seed 12 also diverges.
 func TestPlanOfAFaultOfTheRun(t *testing.T) {
