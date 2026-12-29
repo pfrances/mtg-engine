@@ -353,3 +353,14 @@ func (names targeting) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 	}
 	return chosen, true
 }
+
+// countNamed returns how many permanents of the name the player controls.
+func countNamed(g *engine.Game, p model.PlayerID, name string) int {
+	n := 0
+	for _, got := range names(g, g.Permanents(p)) {
+		if got == name {
+			n++
+		}
+	}
+	return n
+}

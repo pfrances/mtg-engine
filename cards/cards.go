@@ -8,6 +8,10 @@ const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types 
 // All returns every card, built anew by each call.
 func All() []*model.OracleCard {
 	return []*model.OracleCard{
+		doctorDoomKingOfLatveria(), ironMongerSadisticTycoon(), kangTemporalTyrant(), prowlerClawedThief(), ultronUnlimited(), villainousHideout(),
+		gloriousPurpose(),
+		angelicSleuth(), fatefulAbsence(), searchThePremises(), wojekInvestigator(),
+		merchantOfTruth(),
 		astralCornucopia(), commandChair(), theBeaconOfKahless(), lotusCobra(), qonosQuartermaster(), ambulatoryReactor(), queensDiamond(), pathOfAncestry(),
 		aggravatedAssault(),
 		combatCelebrant(),

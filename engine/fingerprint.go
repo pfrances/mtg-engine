@@ -624,6 +624,9 @@ func (w *writer) event(e model.Event) {
 	case model.Proliferated:
 		w.text("proliferated")
 		w.num(int(e.Player))
+	case model.Connived:
+		w.text("connived")
+		w.num(int(e.Object))
 	case model.Scried:
 		w.text("scried")
 		w.num(int(e.Player))

@@ -10,6 +10,7 @@ Ambassador K'Ehleyr
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
+Angelic Sleuth
 Anguished Unmaking
 Anticipate
 Arcane Sanctum
@@ -143,6 +144,7 @@ Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
+Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
@@ -184,6 +186,7 @@ Faithful Mending
 Fall from Favor
 Far // Away
 Farseek
+Fateful Absence
 Fell Gravship
 Fellwar Stone
 Fencing Ace
@@ -226,6 +229,7 @@ Glistener Elf
 Glittering Massif
 Gloom Sower
 Glorious Anthem
+Glorious Purpose
 Glory to the Empire!
 Gnarling Targ
 Gnat Miser
@@ -269,6 +273,7 @@ Indelicate Healer
 Inexorable Tide
 Infectious Bite
 Infinity Formula
+Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
@@ -285,6 +290,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kang, Suspicious Captain
+Kang, Temporal Tyrant
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -340,6 +346,7 @@ Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
+Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
@@ -404,6 +411,7 @@ Professional Face-Breaker
 Promise of Loyalty
 Propaganda
 Proteus Staff
+Prowler, Clawed Thief
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
@@ -443,6 +451,7 @@ Scorching Dragonfire
 Scourglass
 Scute Swarm
 Sea of Clouds
+Search the Premises
 Seaside Citadel
 Seat of the Synod
 Seifer, Balamb Rival
@@ -579,6 +588,7 @@ U.S.S. Enterprise-E, Sovereign
 U.S.S. Farragut, Bold Explorer
 U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
+Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
 Underground River
@@ -595,6 +605,7 @@ Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
 Vic Fontaine, One Night Only
+Villainous Hideout
 Vindicate
 Vineglimmer Snarl
 Void Winnower
@@ -612,6 +623,7 @@ Wayfarer's Bauble
 Whisperer of the Wilds
 Windborn Muse
 Windfall
+Wojek Investigator
 Wolfsbane, Highland Hero
 Worf, Defiant Commander
 Worf, Son of Mogh

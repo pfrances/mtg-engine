@@ -381,6 +381,15 @@ func Proliferate(who Players) TriggerCondition[List[Proliferated]] {
 	}, who)
 }
 
+// Connives is "[permanents] connive" (701.50f), once the process is complete. Each connive is its own event, as permanents connive one at a time (701.50c):
+// "one or more" triggers once for each too.
+func Connives(permanents Objects) TriggerCondition[List[Connived]] {
+	return occurrences(func(v View, e Connived) (k key, _ Connived, ok bool) {
+		k[0], ok = permanents.object(v, e.Object)
+		return k, e, ok
+	}, permanents)
+}
+
 // Scry is "[players] scry" (701.22a), once the process is complete (701.22d).
 func Scry(who Players) TriggerCondition[List[Scried]] {
 	return occurrences(func(v View, e Scried) (k key, _ Scried, ok bool) {
