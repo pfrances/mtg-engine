@@ -992,3 +992,117 @@ func TestChecksCompareTheSourcesTakenAsAlike(t *testing.T) {
 		})
 	}
 }
+
+// spellRite is Cryptolith Rite whose mana is spent only to cast spells.
+func spellRite() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Spell Rite", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
+			Mods: []model.Mod{model.GrantAbility{Ability: model.ManaAbility{
+				Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor,
+				Terms: model.ManaTerms{Only: func(_ model.View, use model.ManaUse) bool { return use.Spell != nil }},
+			}}},
+		}}},
+	})
+}
+
+// musterCall is a {R} sorcery with "As an additional cost to cast this spell, sacrifice an untapped creature".
+func musterCall() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name: "Muster Call", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+		AdditionalCost: model.Cost{Sacrifice: &model.ObjectFilter{
+			Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return !o.Tapped },
+		}},
+		Types:     model.NewTypeSet(model.CardTypeSorcery),
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+	})
+}
+
+// filterLand is a land with "{1}, {T}: Add {W}{U}".
+func filterLand() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Filter Land", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{model.ManaAbility{
+			Cost: model.Cost{Mana: model.ManaCost{Generic: 1}, Tap: true}, Kind: model.ManaAbilityKindFixed,
+			Mana: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1},
+		}},
+	})
+}
+
+// spellLand is a land with "{T}: Add {C}. Spend this mana only to cast spells".
+func spellLand() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Spell Land", Types: model.NewTypeSet(model.CardTypeLand),
+		Abilities: []model.Ability{model.ManaAbility{
+			Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 1},
+			Terms: model.ManaTerms{Only: func(_ model.View, use model.ManaUse) bool { return use.Spell != nil }},
+		}},
+	})
+}
+
+// TestRule106_6_ManaNoManaAbilityMayBePaidWithStillTapsItsSourceFromWhatIsNamed checks 106.6, 601.2g-h, 118.3: Juniper Order Advocate's mana casts spells only, so a land's mana ability
+// can't be paid with it, and Savage Order, paid with it, two Forests and the land, still leaves Centaur Courser a 3/3 to sacrifice for "power 4 or greater": the cost can't be paid.
+func TestRule106_6_ManaNoManaAbilityMayBePaidWithStillTapsItsSourceFromWhatIsNamed(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{savageOrder(), juniperOrderAdvocate(), centaurCourser(), spellRite(), filterLand()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Juniper Order Advocate", "Spell Rite", "Forest", "Forest", "Filter Land")
+	courser := ids[0]
+	engine.Tap(g, courser)
+	order := engine.PutInHand(g, 0, "Savage Order")[0]
+
+	if mustPayable(t, g, order) {
+		t.Error("Actions(0) lists casting Savage Order Payable true, want false")
+	}
+	if err := g.CastSpell(0, order, naming(courser)); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Errorf("CastSpell(0, Savage Order) sacrificing Centaur Courser = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+}
+
+// TestRule106_6_ManaSourcesAlikeThatReserveManaEachPay checks 106.6, 601.2g-h: two Centaur Coursers, whose mana from Spell Rite casts spells only and is alike, pay a spell
+// of two mana, whichever colors each has to be tapped for, and one of them pays beside a land whose {C} casts spells only too, unlike them.
+func TestRule106_6_ManaSourcesAlikeThatReserveManaEachPay(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		symbols model.Mana
+		beside  []string
+	}{
+		{symbols: model.Mana{model.ColorGreen: 2}, beside: []string{"Centaur Courser", "Centaur Courser", "Filter Land"}},
+		{symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}, beside: []string{"Centaur Courser", "Centaur Courser", "Filter Land"}},
+		{symbols: model.Mana{model.ColorColorless: 1, model.ColorGreen: 1}, beside: []string{"Centaur Courser", "Spell Land", "Filter Land"}},
+	} {
+		spell := model.Sorcery(model.CopiableValues{
+			Name: "Two Mana", ManaCost: model.ManaCost{Symbols: tc.symbols},
+			Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+		})
+		own := []*model.OracleCard{spell, centaurCourser(), spellRite(), filterLand(), spellLand()}
+		g, _ := newNamedCostGame(t, own, append([]string{"Spell Rite"}, tc.beside...)...)
+		card := engine.PutInHand(g, 0, "Two Mana")[0]
+
+		if !mustPayable(t, g, card) {
+			t.Errorf("Actions(0) lists casting the spell of %v Payable false, want true", tc.symbols)
+		}
+		if err := g.CastSpell(0, card, engine.CastChoices{}); err != nil {
+			t.Errorf("CastSpell(0, the spell of %v) returned unexpected error: %v", tc.symbols, err)
+		}
+	}
+}
+
+// TestRule106_6_ManaSourcesThatReserveTheSameManaAreNotAlikeToWhatIsNamed checks 106.6, 601.2g-h: two Centaur Coursers have the same mana from Spell Rite, but the one
+// sacrificed to Muster Call, which asks an untapped creature, pays none of it, so the other one does.
+func TestRule106_6_ManaSourcesThatReserveTheSameManaAreNotAlikeToWhatIsNamed(t *testing.T) {
+	t.Parallel()
+
+	own := []*model.OracleCard{musterCall(), centaurCourser(), spellRite(), filterLand()}
+	g, ids := newNamedCostGame(t, own, "Centaur Courser", "Centaur Courser", "Spell Rite", "Filter Land")
+	call := engine.PutInHand(g, 0, "Muster Call")[0]
+
+	if !mustPayable(t, g, call) {
+		t.Error("Actions(0) lists casting Muster Call Payable false, want true")
+	}
+	if err := g.CastSpell(0, call, naming(ids[0])); err != nil {
+		t.Errorf("CastSpell(0, Muster Call) sacrificing the first Centaur Courser returned unexpected error: %v", err)
+	}
+}
