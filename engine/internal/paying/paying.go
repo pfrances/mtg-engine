@@ -14,7 +14,6 @@ import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -181,7 +180,7 @@ func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	if !namesSomething(cost) {
 		return canPayNaming(g, p, id, pay, x, sources) == nil
 	}
-	if cardtext.TapsNamed(cost) {
+	if payment.TapsNamed(cost) {
 		_, ok := payableNaming(g, p, id, pay, x, sources, 0)
 		if g.RecomputesTapping() {
 			compareNaming(g, p, id, pay, x, sources, 0, ok)
@@ -210,7 +209,7 @@ func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 // The mana is paid from their pool and the mana abilities of the sources, which the game would activate for them (601.2g): none once they have activated those they chose.
 func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) error {
 	cost := pay.Cost()
-	if !cardtext.LegalX(cost, x) {
+	if !cost.LegalX(x) {
 		return rules.ErrIllegalX // 107.1b, 107.3
 	}
 	if err := checkNamed(g, p, id, pay); err != nil {
@@ -415,7 +414,7 @@ func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, abou
 	if !g.InGame(p) {
 		return false
 	}
-	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
+	pay := payment.Of(model.Cost{Mana: cost}, g.SpendAsThough(p))
 	if checkCost(g, p, about, pay, 0, usableSources(g, p, manaSources(g, p), about, pay)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}
@@ -432,7 +431,7 @@ func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, abou
 // If they can't be, as one is [irreversible], they stay activated, and the error is [ErrNotReversed] too.
 // They are asked for no choice if their pool and the mana abilities they can activate don't pay it.
 func PayDeclaration(g declarationPayment, p model.PlayerID, cost model.ManaCost) error {
-	pay := payment.Of(cardtext.Cost{Mana: cost}, g.SpendAsThough(p))
+	pay := payment.Of(model.Cost{Mana: cost}, g.SpendAsThough(p))
 	if err := checkCost(g, p, 0, pay, 0, usableSources(g, p, manaSources(g, p), 0, pay)); err != nil {
 		return err
 	}

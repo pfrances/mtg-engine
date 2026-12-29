@@ -35,7 +35,7 @@ func newBerserkerGame(t *testing.T, berserkers int) (*engine.Game, []model.Objec
 }
 
 // wantCastCost fails the test unless player 0 would pay the cost to cast the card.
-func wantCastCost(t *testing.T, g *engine.Game, card model.ObjectID, want engine.Cost) {
+func wantCastCost(t *testing.T, g *engine.Game, card model.ObjectID, want model.Cost) {
 	t.Helper()
 
 	total, err := g.CastCost(0, card, engine.CastChoices{})

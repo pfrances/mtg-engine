@@ -543,7 +543,7 @@ func TestCostHasXReportsAnXInTheManaOrTheLife(t *testing.T) {
 
 	tests := []struct {
 		name string
-		cost engine.Cost
+		cost model.Cost
 		want bool
 	}{
 		{name: "Drana's ability", cost: mustActionOn(t, g, engine.ActionKindActivate, drana).Cost, want: true},

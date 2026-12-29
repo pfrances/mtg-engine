@@ -4,7 +4,6 @@ package payment
 
 import (
 	"mtg-engine/engine/choices"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -13,7 +12,7 @@ import (
 // [Of] makes one; a method that changes the payment returns the changed one.
 type Payment struct {
 	// cost is the cost with its mana as it is paid: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
-	cost cardtext.Cost
+	cost model.Cost
 	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanents they tap or sacrifice, the cards they discard, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
 	// removed is the counters the cost has its controller remove from among the permanents, as they named them (602.2b): one option of [choices.OptionKindCounter] each.
@@ -36,7 +35,7 @@ const PhyrexianLife = 2
 // Every check and payment of the cost reads it, from the check that the player can afford it to the mana they pay.
 // Only the symbols [model.SpendAsThough.AnyManaPays] names are converted: never {S} (107.4h), and a restriction on how mana may be spent would still apply to the generic mana
 // (Mycosynth Lattice's ruling of 2004-12-01).
-func Of(c cardtext.Cost, s model.SpendAsThough) Payment {
+func Of(c model.Cost, s model.SpendAsThough) Payment {
 	pay := Payment{cost: c, spend: s}
 	if s == 0 {
 		return pay
@@ -115,7 +114,7 @@ func (pay Payment) Removing(counters []choices.Option) Payment {
 }
 
 // Cost returns the cost with its mana as it is paid.
-func (pay Payment) Cost() cardtext.Cost { return pay.cost }
+func (pay Payment) Cost() model.Cost { return pay.cost }
 
 // Named returns what its controller named for the cost besides counters (601.2b, 602.2b).
 func (pay Payment) Named() []model.ObjectID { return pay.named }
@@ -132,7 +131,13 @@ func (pay Payment) PaysLife(x int) bool {
 }
 
 // Life returns the life the payment has its controller pay, with the value x announced for X (119.4).
-func (pay Payment) Life(x int) int { return pay.cost.Life.WithX(x) + pay.lifeSymbols*PhyrexianLife }
+func (pay Payment) Life(x int) int { return pay.cost.LifeFor(x) + pay.lifeSymbols*PhyrexianLife }
+
+// TapsNamed reports whether paying the cost taps what its controller names (118.3).
+// It is a function, as a method would join the public API through [model.Cost].
+func TapsNamed(c model.Cost) bool {
+	return c.TapPower.Least > 0 || c.TapUntapped.N > 0
+}
 
 // Tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, and those its controller names to tap.
 func (pay Payment) Tapped(source model.ObjectID) []model.ObjectID {
@@ -140,7 +145,7 @@ func (pay Payment) Tapped(source model.ObjectID) []model.ObjectID {
 	if pay.cost.Tap {
 		ids = append(ids, source)
 	}
-	if cardtext.TapsNamed(pay.cost) {
+	if TapsNamed(pay.cost) {
 		ids = append(ids, pay.named...)
 	}
 	return ids

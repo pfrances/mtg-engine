@@ -256,7 +256,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/replacement$
-        # Activating reads compiled costs, asks what the rules in force let a player do, and builds the payment of an ability.
+        # Activating reads the costs of compiled abilities, asks what the rules in force let a player do, and builds the payment of an ability.
         "activating mechanic":
           files:
             - "${base-path}/engine/internal/activating/**"
@@ -284,7 +284,7 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/resolving$
             - mtg-engine/engine/internal/rules$
-        # Casting compiles nothing: it reads compiled costs, asks what the rules in force let a player cast, and builds the proposal and payment of a spell.
+        # Casting compiles nothing: it reads the costs of compiled cards, asks what the rules in force let a player cast, and builds the proposal and payment of a spell.
         "casting mechanic":
           files:
             - "${base-path}/engine/internal/casting/**"
@@ -417,7 +417,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/opening$
-        # The paying of costs checks and pays the payments of compiled costs, reads mana abilities among characteristics, names the choices it has a player make and returns the errors shared.
+        # The paying of costs checks and pays the payments of costs, reads mana abilities among characteristics, names the choices it has a player make and returns the errors shared.
         "paying mechanic":
           files:
             - "${base-path}/engine/internal/paying/**"
@@ -580,7 +580,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
-        # What the mechanics share of a cost as it is paid, under the same terms: the cost is the compiled card's, and the counters it removes are options of a choice.
+        # What the mechanics share of a cost as it is paid, under the same terms: the counters it removes are options of a choice.
         "payment":
           files:
             - "${base-path}/engine/internal/payment/**"
@@ -588,7 +588,6 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
-            - mtg-engine/internal/cardtext$
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/payment$
             - mtg-engine/engine/internal/rules$
@@ -603,7 +602,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/spellcast$
-        # What casting and activation work out of a cost alike, under the same terms: the cost is the compiled card's.
+        # What casting and activation work out of a cost alike, under the same terms.
         "pricing":
           files:
             - "${base-path}/engine/internal/pricing/**"
@@ -611,7 +610,6 @@ linters:
           allow:
             - $gostd
             - mtg-engine/model$
-            - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/pricing$
         # What the mechanics share of a rule in force, under the same terms as a mechanic: a rule's filters and keys are the compiled card's.
         "rules in force":

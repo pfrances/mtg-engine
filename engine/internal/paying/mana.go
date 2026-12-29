@@ -142,7 +142,7 @@ func freeWaysFirst(sources []manaSource) []manaSource {
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, paying life, such as Spire of Industry's,
 // or sacrificing its permanent, such as a Treasure's. With priority the game never activates one, and for a payment asked while no player has priority it does (see [manaSources]).
 func irreversible(a *cardtext.ManaDef) bool {
-	return a.Damage > 0 || a.Cost.SacrificeSelf || a.Cost.Life.WithX(0) > 0
+	return a.Damage > 0 || a.Cost.SacrificeSelf || a.Cost.LifeFor(0) > 0
 }
 
 // abilityPayment returns the payment of the cost of the mana ability of the permanent (605.3a), which mana restricted to other uses can't pay (106.6).

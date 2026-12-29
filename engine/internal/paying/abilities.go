@@ -234,7 +234,7 @@ func activateWithPriority(g manaTapping, p model.PlayerID, id model.ObjectID, ab
 type ListedManaAbility struct {
 	Object        model.ObjectID
 	Ability       int
-	Cost          cardtext.Cost
+	Cost          model.Cost
 	Payable       bool
 	AutoActivated bool
 }
@@ -539,7 +539,7 @@ func appendWays(ways []manaOption, g manaAddedReading, p model.PlayerID, id mode
 		if err != nil {
 			continue
 		}
-		way := manaOption{ability: index, color: color, mana: added, generic: a.Cost.Mana.Generic, life: a.Cost.Life.WithX(0), sacrifice: a.Cost.SacrificeSelf}
+		way := manaOption{ability: index, color: color, mana: added, generic: a.Cost.Mana.Generic, life: a.Cost.LifeFor(0), sacrifice: a.Cost.SacrificeSelf}
 		if !a.Terms.IsZero() {
 			way.terms = &a.Terms
 		}

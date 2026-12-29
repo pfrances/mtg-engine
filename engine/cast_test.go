@@ -320,7 +320,7 @@ func TestRule601_3_PermissionDuringEachOfYourTurnsOnly(t *testing.T) {
 
 	for _, tc := range []struct {
 		permits, card string
-		cost          engine.Cost
+		cost          model.Cost
 	}{
 		{"Lurrus of the Dream-Den", "Grizzly Bears", manaCost(1, G)},
 		{"Kess, Dissident Mage", "Opt", manaCost(0, U)},

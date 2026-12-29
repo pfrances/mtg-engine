@@ -333,7 +333,7 @@ func TestRule601_2f_CastCostIsTheTotalCostForTheChoices(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		target model.ObjectID
-		want   engine.Cost
+		want   model.Cost
 	}{
 		{name: "Kopala", target: merfolk, want: manaCost(2, W)},
 		{name: "Grizzly Bears", target: bears, want: manaCost(0, W)},

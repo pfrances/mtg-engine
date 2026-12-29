@@ -2,13 +2,19 @@ package model
 
 import "errors"
 
-// Cost is what a card says it costs besides, or instead of, its mana cost (118.8, 118.9): a mana cost, life to pay, and objects to sacrifice, discard or choose.
-// It has no function of the game in it, so that the engine can read what a spell needs, and list what a player can cast, before a spell is on the stack.
+// Cost is a cost (118.1): a mana cost, life to pay, and objects to tap, sacrifice, discard or choose. A card writes what it costs besides, or instead of, its mana cost
+// (118.8, 118.9), an activated ability's activation cost (602.1a), or a cost an effect asks for as it resolves (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
+// The engine's reads show a total cost too (601.2f, engine.Action.Cost, engine.Game.CastCost): the mana cost, or the alternative one, with every other cost and change.
+// X isn't replaced by the value announced for it there: Mana.X and XLife say the cost has it ([Cost.HasX]), and Mana.Generic may then be below 0,
+// as a reduction may take off what X adds. It has no function of the game in it, so that the engine can read what a spell needs, and list what a player can cast,
+// before a spell is on the stack. Its filters are the card's: a reader doesn't modify them.
 type Cost struct {
+	// Mana is the mana in the cost, such as {4}; X is the value its payer announces (107.3a).
 	Mana ManaCost
-	Life int // "pay N life" (119.4)
-	// XLife is "pay X life" (107.3a, 119.4), X being the value announced as the spell is cast; Life is then 0.
-	XLife bool
+	Life int // "pay N life" (119.4); [Cost.LifeFor] adds X life
+	// XLife is how many times the cost says "pay X life" (107.3a, 119.4), X being the value announced, one for all of them (107.3i); 0 for a cost without it.
+	// Life is paid besides, as when an alternative cost of N life is added to it (118.9, 601.2f).
+	XLife int
 	// Choose is "choose a [filter]" among the permanents and the cards in exile: nothing is paid, but what the spell does may use the one chosen, [View.Paid].
 	Choose *ObjectFilter
 
@@ -45,6 +51,17 @@ type Cost struct {
 	// RemoveCountersAmong is "Remove N [kind] counters from among [filter]" (118.3): the counters its controller names as they activate the ability, from the permanents
 	// that match, which are removed as they pay (602.2b). Its zero value is none.
 	RemoveCountersAmong CountersAmongCost
+}
+
+// HasX reports whether the cost has X in it, whose value its payer announces (107.3a): {X} in its mana, or X life to pay.
+func (c Cost) HasX() bool { return c.Mana.X > 0 || c.XLife > 0 }
+
+// LegalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
+func (c Cost) LegalX(x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
+
+// LifeFor returns the life the cost has its payer pay with the value x announced for X (107.3a, 119.4).
+func (c Cost) LifeFor(x int) int {
+	return c.Life + c.XLife*x
 }
 
 // CountersAmongCost is a number of counters to remove as a cost from among the permanents that match a filter; its zero value is none.

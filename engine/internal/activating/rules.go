@@ -69,7 +69,7 @@ func (r *RuleSet) Allows(g lazyReading, source model.ObjectID, loyalty bool) boo
 // Cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
 // cover the source add and take (Suppression Field, Training Grounds), in the order [pricing.Changes] says, X being generic mana while they apply.
 // TODO(#158): this is asked for a [cardtext.ActivatedDef] only, so no effect changes a mana ability's cost: see [model.ActivationCostEffect].
-func (r *RuleSet) Cost(g lazyReading, source model.ObjectID, a *cardtext.ActivatedDef, x int) cardtext.Cost {
+func (r *RuleSet) Cost(g lazyReading, source model.ObjectID, a *cardtext.ActivatedDef, x int) model.Cost {
 	var effects pricing.Changes
 	obj := r.about(g, source)
 	for i := range r.costs {
@@ -104,7 +104,7 @@ func (r *RuleSet) about(g lazyReading, source model.ObjectID) *rules.LazyObject 
 
 // Payable returns the cost of an activation of an ability of the source as the player pays it (601.2h, 602.2b): with the mana the rules in force about them let them spend (609.4b), Chromatic Orrery's.
 // engine.Game.Actions, [Options] and [Activate] all read it, so an activation listed as payable is one the player can pay.
-func (r *RuleSet) Payable(c cardtext.Cost, source model.ObjectID) payment.Payment {
+func (r *RuleSet) Payable(c model.Cost, source model.ObjectID) payment.Payment {
 	return payment.Of(c, r.spend).For(model.ManaUse{Source: source}) // 106.6
 }
 

@@ -11,7 +11,6 @@ import (
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -80,7 +79,7 @@ func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
 	nameable := Nameable(g, p, id, cost)
-	if !cardtext.TapsNamed(cost) {
+	if !payment.TapsNamed(cost) {
 		return nameable
 	}
 	sources := manaSources(g, p)
@@ -115,7 +114,7 @@ func payableNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.
 	now := Nameable(g, p, id, cost)
 	found.named, ok = namingAmong(cost, stillToName(g, p, id, cost, now, nil, false), must) // what they name if nothing is tapped for the mana
 	sources = usableSources(g, p, sources, id, pay)
-	if !ok || !cardtext.LegalX(cost, x) || checkUnnamed(g, p, id, pay, x, sources) != nil {
+	if !ok || !cost.LegalX(x) || checkUnnamed(g, p, id, pay, x, sources) != nil {
 		return foundNaming{}, false
 	}
 	if len(sources) > 0 && !canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, g.PayableLife(p), sources, openLimit(g, p, id, pay, now, must, &found)) {
@@ -132,7 +131,7 @@ type leftToName struct {
 }
 
 // namingAmong returns a naming of the cost among what is left to name, holding must if it isn't 0; ok is false if there is none.
-func namingAmong(cost cardtext.Cost, left leftToName, must model.ObjectID) (named []model.ObjectID, ok bool) {
+func namingAmong(cost model.Cost, left leftToName, must model.ObjectID) (named []model.ObjectID, ok bool) {
 	if cost.TapPower.Least > 0 {
 		return powerfulNaming(cost.TapPower.Least, left, must)
 	}
@@ -171,7 +170,7 @@ func openLimit(g stayChecking, p model.PlayerID, id model.ObjectID, pay payment.
 }
 
 // stillToName returns what of the nameable is left to name once the permanents are tapped: the others, and, if tapping can disqualify one, those still nameable then.
-func stillToName(g stayChecking, p model.PlayerID, id model.ObjectID, cost cardtext.Cost, now, tapped []model.ObjectID, disqualifies bool) leftToName {
+func stillToName(g stayChecking, p model.PlayerID, id model.ObjectID, cost model.Cost, now, tapped []model.ObjectID, disqualifies bool) leftToName {
 	left := leftToName{ids: slices.DeleteFunc(slices.Clone(now), func(o model.ObjectID) bool { return slices.Contains(tapped, o) })}
 	if cost.TapPower.Least > 0 {
 		left.power = powersOf(g, left.ids)
@@ -208,7 +207,7 @@ func compareNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.
 }
 
 // allNamings returns each naming of the cost among the nameable.
-func allNamings(cost cardtext.Cost, nameable []model.ObjectID) iter.Seq[[]model.ObjectID] {
+func allNamings(cost model.Cost, nameable []model.ObjectID) iter.Seq[[]model.ObjectID] {
 	if cost.TapPower.Least > 0 {
 		return func(yield func([]model.ObjectID) bool) {
 			for n := 1; n <= len(nameable); n++ {
@@ -226,7 +225,7 @@ func allNamings(cost cardtext.Cost, nameable []model.ObjectID) iter.Seq[[]model.
 // payableInFull reports whether player p can pay the cost naming what the payment does, with the limit on the sources tapped computed in full ([exhaustiveLimit]).
 func payableInFull(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	sources = usableSources(g, p, sources, id, pay)
-	if !cardtext.LegalX(pay.Cost(), x) || checkNamed(g, p, id, pay) != nil || checkUnnamed(g, p, id, pay, x, sources) != nil {
+	if !pay.Cost().LegalX(x) || checkNamed(g, p, id, pay) != nil || checkUnnamed(g, p, id, pay, x, sources) != nil {
 		return false
 	}
 	return len(sources) == 0 || canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, g.PayableLife(p), sources, exhaustiveLimit(g, p, id, pay))
@@ -241,12 +240,12 @@ func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 // Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
 // the permanents they control that match what they sacrifice (701.21a), the cards of their hand but the source that match what they discard (701.9a), or the permanents and cards
 // in exile that match what they choose (118.8); none for a cost that has them name nothing.
-func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID {
+func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
 	among := g.Battlefield()
 	filter := namedFilter(cost)
 	var pays func(id model.ObjectID) bool
 	switch {
-	case cardtext.TapsNamed(cost):
+	case payment.TapsNamed(cost):
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
 	case cost.SacrificeN.N > 0:
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p }
@@ -259,7 +258,7 @@ func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost c
 	default:
 		return nil
 	}
-	if cardtext.TapsNamed(cost) && cost.Tap || cost.SacrificeN.N > 0 && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or sacrificed twice
+	if payment.TapsNamed(cost) && cost.Tap || cost.SacrificeN.N > 0 && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or sacrificed twice
 		among = slices.DeleteFunc(slices.Clone(among), func(id model.ObjectID) bool { return id == source })
 	}
 	matches := g.Matcher(source, p)
@@ -308,15 +307,15 @@ func exhaustiveLimit(g stayChecking, p model.PlayerID, id model.ObjectID, pay pa
 // tappingCanDisqualify reports whether tapping permanents can change whether an object is one the cost may name: what its filter says beyond the object's characteristics,
 // controller and attachment can read a permanent being tapped, and a static ability that applies in a layer can change those with it (613.1, 611.3a).
 // So can a resolution's effect lasting "for as long as" a permanent is untapped (611.2b), which neither this nor [tapSupposing] ends, and no card of the catalog has one.
-func tappingCanDisqualify(g staticsReading, cost cardtext.Cost) bool {
+func tappingCanDisqualify(g staticsReading, cost model.Cost) bool {
 	return namedFilter(cost).Where != nil || g.StaticsApply()
 }
 
 // namesSomething reports whether the cost has its controller name objects besides counters (601.2b, 602.2b).
-func namesSomething(cost cardtext.Cost) bool { return namedFilter(cost) != nil }
+func namesSomething(cost model.Cost) bool { return namedFilter(cost) != nil }
 
 // namedFilter returns what the cost has its controller name objects by, nil for a cost that has them name none.
-func namedFilter(cost cardtext.Cost) *model.ObjectFilter {
+func namedFilter(cost model.Cost) *model.ObjectFilter {
 	switch {
 	case cost.TapPower.Least > 0:
 		return cost.TapPower.Filter
@@ -353,7 +352,7 @@ func checkNamed(g nameableListing, p model.PlayerID, id model.ObjectID, pay paym
 
 // AnnounceNamed has player p name what the cost of the object has them name besides counters (601.2b), as the object resolving asks them to, and returns it: none if there isn't enough
 // for them to name, which [checkCost] refuses (118.3, 118.8).
-func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost cardtext.Cost, resolving model.ObjectID) []model.ObjectID {
+func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost model.Cost, resolving model.ObjectID) []model.ObjectID {
 	return announceAmong(g, p, cost, Nameable(g, p, id, cost), resolving)
 }
 
@@ -372,7 +371,7 @@ func AnnounceNamedToPay(g namedPaying, p model.PlayerID, id model.ObjectID, pay 
 }
 
 // announceAmong has player p name, among the nameable, as many as the cost has them name, asked about the object; none if there are fewer.
-func announceAmong(g namedAnnouncing, p model.PlayerID, cost cardtext.Cost, nameable []model.ObjectID, about model.ObjectID) []model.ObjectID {
+func announceAmong(g namedAnnouncing, p model.PlayerID, cost model.Cost, nameable []model.ObjectID, about model.ObjectID) []model.ObjectID {
 	n := namedCount(cost)
 	if !namesSomething(cost) || len(nameable) < n {
 		return nil
@@ -393,7 +392,7 @@ func announceAmong(g namedAnnouncing, p model.PlayerID, cost cardtext.Cost, name
 
 // namedCount returns how many objects a cost that counts them has its controller name besides counters (601.2b, 602.2b): the number they tap, sacrifice or discard,
 // or the one they choose; 0 for none. A cost has one such part at most, as what they name is one list ([model.OracleCard.Check]).
-func namedCount(c cardtext.Cost) int {
+func namedCount(c model.Cost) int {
 	switch {
 	case c.TapUntapped.N > 0:
 		return c.TapUntapped.N

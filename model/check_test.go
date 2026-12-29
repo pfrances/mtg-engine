@@ -758,7 +758,7 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		wantErr bool
 	}{
 		{name: "pays_2_life", cost: model.Cost{Life: 2}},
-		{name: "pays_x_life", cost: model.Cost{XLife: true}},
+		{name: "pays_x_life", cost: model.Cost{XLife: 1}},
 		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
 		{name: "discards_itself", cost: model.Cost{DiscardSelf: true}, wantErr: true},
 		{name: "exiles_itself_from_a_graveyard", cost: model.Cost{ExileFromGraveyard: true}, wantErr: true},

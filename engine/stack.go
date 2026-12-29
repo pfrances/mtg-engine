@@ -73,7 +73,7 @@ func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, chosen CastChoices
 
 // TotalCost is the total cost of a spell for the choices it would be cast with (601.2f), and whether the player can pay it.
 type TotalCost struct {
-	Cost Cost
+	Cost model.Cost
 	// Payable is [Action.Payable] for Cost: the one check of whether the player has the mana and the rest of the cost, which [Game.Actions] makes of the estimate.
 	Payable bool
 }

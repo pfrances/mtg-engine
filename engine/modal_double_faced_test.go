@@ -310,7 +310,7 @@ func TestRule712_6e_OnlyTheFaceThatIsUpHasItsStaticAbilities(t *testing.T) {
 		name       string
 		face       model.Form
 		wantPower  int
-		wantSwords engine.Cost
+		wantSwords model.Cost
 	}{
 		{name: "front face", face: model.FormNormal, wantPower: 3, wantSwords: manaCost(0, W)},
 		{name: "back face", face: model.FormBackFace, wantPower: 2, wantSwords: manaCost(1, W)},

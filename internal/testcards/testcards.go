@@ -598,7 +598,7 @@ func toxicDeluge() *model.OracleCard {
 		ManaCost:       model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 		Types:          model.NewTypeSet(model.CardTypeSorcery),
 		Oracle:         "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn.",
-		AdditionalCost: model.Cost{XLife: true},
+		AdditionalCost: model.Cost{XLife: 1},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				x := ctx.X()
