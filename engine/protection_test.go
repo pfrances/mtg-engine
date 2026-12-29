@@ -97,14 +97,6 @@ func protectionCards() []*model.OracleCard {
 			})}},
 		}),
 		model.Permanent(model.CopiableValues{
-			Name:     rollicker,
-			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
-			Types:    model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
-			Subtypes: model.ListOf("Satyr"),
-			Power:    1, Toughness: 1,
-			AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}})},
-		}),
-		model.Permanent(model.CopiableValues{
 			Name:     "Mistmeadow Skulk",
 			ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeCreature),

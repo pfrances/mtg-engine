@@ -107,6 +107,8 @@ func All() []*model.OracleCard {
 		tetheredGriffin(),
 		brokersConfluence(),
 		cryptbreaker(),
+		nyxbornRollicker(),
+		vraskaBetrayalsSting(),
 		historyOfBenalia(),
 		summonChocoMog(),
 		theEldestReborn(),
@@ -2010,6 +2012,56 @@ func cryptbreaker() *model.OracleCard {
 					ctx.LoseLife(1, ctx.You())
 				}),
 			},
+		},
+	})
+}
+
+func nyxbornRollicker() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:             "Nyxborn Rollicker",
+		ManaCost:         model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+		Types:            model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+		Subtypes:         model.ListOf("Satyr"),
+		Power:            1,
+		Toughness:        1,
+		Oracle:           "Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nEnchanted creature gets +1/+1.",
+		AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}})},
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}}},
+		},
+	})
+}
+
+func vraskaBetrayalsSting() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Vraska, Betrayal's Sting",
+		ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Phyrexian: model.Mana{model.ColorBlack: 1}, Generic: 4},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+		Subtypes:   model.ListOf("Vraska"),
+		Loyalty:    6,
+		Keywords:   model.NewKeywordSet(model.KeywordCompleated),
+		Oracle:     "Compleated ({B/P} can be paid with {B} or 2 life. If life was paid, this planeswalker enters with two fewer loyalty counters.)\n0: You draw a card and lose 1 life. Proliferate.\n−2: Target creature becomes a Treasure artifact with \"{T}, Sacrifice this artifact: Add one mana of any color\" and loses all other card types and abilities.\n−9: If target player has fewer than nine poison counters, they get a number of poison counters equal to the difference.",
+		Abilities: []model.Ability{
+			model.LoyaltyAbility(0, model.Do(func(ctx model.Ctx) {
+				ctx.Draw(1, ctx.You())
+				ctx.LoseLife(1, ctx.You())
+				ctx.Proliferate()
+			})),
+			model.LoyaltyAbility(-2, model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
+					model.SetTypes{Types: model.TypeLine{Types: model.NewTypeSet(model.CardTypeArtifact), Subtypes: model.ListOf("Treasure")}},
+					model.LoseAll{},
+					model.GrantAbility{Ability: model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor}},
+				}})
+			})),
+			model.LoyaltyAbility(-9, model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
+				for _, p := range players {
+					if poison := ctx.PoisonCounters(p); poison < 9 {
+						ctx.GetCounters(model.CounterKindPoison, 9-poison, p)
+					}
+				}
+			})),
 		},
 	})
 }
