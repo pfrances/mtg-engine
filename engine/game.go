@@ -105,8 +105,13 @@ type Config struct {
 	Checks Checks
 }
 
-// Deck is a player's deck as the game starts (100.2): their commanders and the cards that become their library (103.3). [opening.Deck] documents its fields.
-type Deck = opening.Deck
+// Deck is a player's deck as the game starts (100.2): their commanders and the cards that become their library (103.3).
+type Deck struct {
+	// Commanders names the player's commander, or two when a partner ability allows it (702.124a), which start in their command zone (903.6); none for a game without commanders (903.4f).
+	Commanders []string
+	// Library names the cards of the player's library, which is shuffled as the game starts (103.3).
+	Library []string
+}
 
 // NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
 // Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
@@ -140,7 +145,7 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	for p := range g.players.Count() {
 		g.players.StartWithLife(p, cfg.Format.StartingLife(len(decks)))
-		if err := opening.PutDeck((*openingPort)(g), p, decks[p]); err != nil {
+		if err := opening.PutDeck((*openingPort)(g), p, opening.Deck(decks[p])); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}

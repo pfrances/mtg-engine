@@ -19,12 +19,10 @@ import (
 // ErrUnknownCard is returned when a card the game's catalog doesn't hold enters the game, so whose characteristics it doesn't know (109.3).
 var ErrUnknownCard = errors.New("card not in the catalog")
 
-// Deck is a player's deck as the game starts (100.2): their commanders and the cards that become their library (103.3).
+// Deck is engine.Deck, which documents it.
 type Deck struct {
-	// Commanders names the player's commander, or two when a partner ability allows it (702.124a), which start in their command zone (903.6); none for a game without commanders (903.4f).
 	Commanders []string
-	// Library names the cards of the player's library, which is shuffled as the game starts (103.3).
-	Library []string
+	Library    []string
 }
 
 // deckPutting is what putting a deck in its zones asks (103.2c, 103.3).
