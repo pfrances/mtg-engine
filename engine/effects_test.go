@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -137,9 +138,9 @@ func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			prevent := preventingDamage(&asked)
-			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionApplyReplacement {
 					return []int{tc.first}
 				}
@@ -301,7 +302,7 @@ func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 
 	var giant, rats model.ObjectID
 	goaded := 0
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		picked := indexes(c, []model.ObjectID{giant, rats}[min(goaded, 1)])
 		if picked[0] < 0 {
 			return nil

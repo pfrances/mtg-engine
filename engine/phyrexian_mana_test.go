@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -14,11 +15,11 @@ const tezzeretsGambit = "Tezzeret's Gambit"
 
 // payWithLife chooses to pay every Phyrexian mana symbol with 2 life when it can, and the DefaultChooser's choices otherwise.
 func payWithLife() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindNumber })}
 	}}
 }
 
@@ -90,11 +91,11 @@ func TestRule107_4f_PlayerChoosesHowToPayAPhyrexianManaSymbol(t *testing.T) {
 
 // payWithMana announces that every Phyrexian mana symbol is paid with mana, whatever the player has, and leaves the other choices to the DefaultChooser.
 func payWithMana() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindMana })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindMana })}
 	}}
 }
 
@@ -103,8 +104,8 @@ func payWithMana() engine.Chooser {
 func TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid(t *testing.T) {
 	t.Parallel()
 
-	var asked [][]engine.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked [][]choices.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayPhyrexian {
 			asked = append(asked, c.Options)
 		}
@@ -118,7 +119,7 @@ func TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid(t *testing.T
 	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
 		t.Fatalf("CastSpell(0, Dismember) with 20 life and no {B} returned unexpected error: %v", err)
 	}
-	want := []engine.Option{{Kind: engine.OptionKindMana, Color: B}, {Kind: engine.OptionKindNumber, Number: 2}}
+	want := []choices.Option{{Kind: choices.OptionKindMana, Color: B}, {Kind: choices.OptionKindNumber, Number: 2}}
 	if len(asked) != 2 {
 		t.Fatalf("the player announced %d times how to pay, want 2: one for each {B/P}", len(asked))
 	}
@@ -676,7 +677,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 		if !ok {
 			t.Fatalf("Waiting() = none, want the choice of how to pay a {B/P}")
 		}
-		return g.Answer([]int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })})
+		return g.Answer([]int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindNumber })})
 	}
 
 	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); err != nil {
@@ -705,7 +706,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 
 // waitingForHowToPay has the game wait for the choices of how to pay a Phyrexian mana symbol, and pay generic mana with the colorless mana first, as the options are in order.
 func waitingForHowToPay() engine.Chooser {
-	return waiter{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayMana {
 			return nil
 		}
@@ -727,7 +728,7 @@ func answerPhyrexianWithLife(t *testing.T, g *engine.Game) error {
 	if !ok || c.Purpose.Action != model.ActionPayPhyrexian {
 		t.Fatalf("Waiting() = %+v, %t, want the choice of how to pay a Phyrexian mana symbol", c, ok)
 	}
-	return g.Answer([]int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })})
+	return g.Answer([]int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindNumber })})
 }
 
 // castLegionnaireWithLife has player 0 cast the Porcelain Legionnaire, whose {W/P} the game waits for, and pay the {W/P} with 2 life.

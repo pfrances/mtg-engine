@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -144,7 +145,7 @@ func TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters(t *tes
 func TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToHand {
 			return nil
 		}

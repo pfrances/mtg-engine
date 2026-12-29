@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -45,7 +46,7 @@ func TestRule712_9_PerformingALandPlayPlaysTheListedFace(t *testing.T) {
 func TestRule601_2b_PerformingACastAsksXAmongThoseAllowed(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{1}
 		}
@@ -61,7 +62,7 @@ func TestRule601_2b_PerformingACastAsksXAmongThoseAllowed(t *testing.T) {
 	}
 	passAll(g)
 
-	want := []engine.Option{{Kind: engine.OptionKindNumber, Number: 0}, {Kind: engine.OptionKindNumber, Number: 2}, {Kind: engine.OptionKindNumber, Number: 4}, {Kind: engine.OptionKindNumber, Number: 6}}
+	want := []choices.Option{{Kind: choices.OptionKindNumber, Number: 0}, {Kind: choices.OptionKindNumber, Number: 2}, {Kind: choices.OptionKindNumber, Number: 4}, {Kind: choices.OptionKindNumber, Number: 6}}
 	if got := chooser.about(model.ActionChooseX).Options; !slices.Equal(got, want) {
 		t.Errorf("X was asked among %+v, want %+v", got, want)
 	}
@@ -76,7 +77,7 @@ func TestRule601_2c_PerformingACastAsksTheTargetsAndWhatItsAdditionalCostNames(t
 	t.Parallel()
 
 	var giant, theirs model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, theirs)
 		}
@@ -108,7 +109,7 @@ func TestRule601_2c_PerformingACastAsksTheTargetsAndWhatItsAdditionalCostNames(t
 func TestRule601_2b_PerformingAModalCastAsksItsModes(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1}
 		}
@@ -146,7 +147,7 @@ func TestRule602_2b_PerformingAnActivationAsksXAndTargets(t *testing.T) {
 	t.Parallel()
 
 	var theirs model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{2}
 		}
@@ -177,8 +178,8 @@ func TestRule602_2b_PerformingAnActivationAsksWhatItsCostNames(t *testing.T) {
 	t.Parallel()
 
 	var giant model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action == 0 && c.Options[0].Kind == engine.OptionKindObject {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action == 0 && c.Options[0].Kind == choices.OptionKindObject {
 			return indexes(c, giant)
 		}
 		return nil
@@ -190,7 +191,7 @@ func TestRule602_2b_PerformingAnActivationAsksWhatItsCostNames(t *testing.T) {
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, spacecraft))
 
-	if got, want := chooser.about(0).Options, []engine.Option{{Kind: engine.OptionKindObject, Object: bears}, {Kind: engine.OptionKindObject, Object: giant}}; !slices.Equal(got, want) {
+	if got, want := chooser.about(0).Options, []choices.Option{{Kind: choices.OptionKindObject, Object: bears}, {Kind: choices.OptionKindObject, Object: giant}}; !slices.Equal(got, want) {
 		t.Errorf("the creature to tap was asked among %+v, want %+v", got, want)
 	}
 	if tapped, _ := g.IsTapped(giant); !tapped {
@@ -373,7 +374,7 @@ func TestRule601_2b_APerformedCastWithNoPayableXTakesTheLeastAllowed(t *testing.
 func TestRule601_2c_TheTargetsAskedAreThoseOfTheXAnnounced(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{2}
 		}
@@ -393,7 +394,7 @@ func TestRule601_2c_TheTargetsAskedAreThoseOfTheXAnnounced(t *testing.T) {
 func TestRule602_2b_TheTargetsOfAnActivationAreThoseOfTheXAnnounced(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{2}
 		}
@@ -413,7 +414,7 @@ func TestRule602_2b_TheTargetsOfAnActivationAreThoseOfTheXAnnounced(t *testing.T
 func TestRule601_2f_TheCreaturesToTapArePaidForAtTheReducedCostWithX(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{3}
 		}
@@ -435,7 +436,7 @@ func TestRule601_2f_TheCreaturesToTapArePaidForAtTheReducedCostWithX(t *testing.
 func TestRule602_2b_PerformingAModalActivationAsksItsMode(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1}
 		}
@@ -456,7 +457,7 @@ func TestRule602_2b_PerformingAModalActivationAsksItsMode(t *testing.T) {
 func TestRule602_2b_TheCreaturesToTapAreThoseThatPayWithTheXAnnounced(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{1}
 		}
@@ -468,7 +469,7 @@ func TestRule602_2b_TheCreaturesToTapAreThoseThatPayWithTheXAnnounced(t *testing
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, mine[0]))
 
-	want := []engine.Option{{Kind: engine.OptionKindObject, Object: mine[2]}, {Kind: engine.OptionKindObject, Object: mine[3]}}
+	want := []choices.Option{{Kind: choices.OptionKindObject, Object: mine[2]}, {Kind: choices.OptionKindObject, Object: mine[3]}}
 	if got := chooser.about(0).Options; !slices.Equal(got, want) {
 		t.Errorf("the creature to tap was asked among %+v, want %+v", got, want)
 	}
@@ -499,15 +500,15 @@ func TestRule117_1d_ActionsListsTheManaAbilities(t *testing.T) {
 func TestRule605_3b_PerformingAManaAbilityAsksTheColorItAdds(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int { return []int{3} }}
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int { return []int{3} }}
 	g := mustPerformStart(t, mustCatalog(t), chooser, nil, []string{"Birds of Paradise"}, nil)
 	birds := g.Permanents(0)[0]
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, birds))
 
-	var want []engine.Option
+	var want []choices.Option
 	for c := model.ColorWhite; c <= model.ColorGreen; c++ {
-		want = append(want, engine.Option{Kind: engine.OptionKindColor, Color: c})
+		want = append(want, choices.Option{Kind: choices.OptionKindColor, Color: c})
 	}
 	if got := chooser.about(model.ActionAddMana).Options; !slices.Equal(got, want) {
 		t.Errorf("the color was asked among %+v, want %+v", got, want)
@@ -522,7 +523,7 @@ func TestRule605_3b_TheColorIsChosenAsTheAbilityResolves(t *testing.T) {
 	t.Parallel()
 
 	var permanentsWhenAsked []int
-	chooser := &asked{pick: func(g *engine.Game, _ engine.Choice) []int {
+	chooser := &asked{pick: func(g *engine.Game, _ choices.Choice) []int {
 		permanentsWhenAsked = append(permanentsWhenAsked, len(g.Permanents(0)))
 		return []int{0}
 	}}
@@ -628,7 +629,7 @@ func TestRule605_3a_AProhibitedOrUnentitledManaAbilityIsRefusedUnasked(t *testin
 func TestRule601_2f_APerformedCastAnnouncesAnXThatItsTargetsMakePayable(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseX {
 			return []int{3}
 		}
@@ -744,11 +745,11 @@ func karnArgentDefender() *model.OracleCard {
 
 // asked is a Chooser that keeps every choice it is asked, and answers as pick says, by default as DefaultChooser does.
 type asked struct {
-	choices []engine.Choice
-	pick    func(g *engine.Game, c engine.Choice) []int
+	choices []choices.Choice
+	pick    func(g *engine.Game, c choices.Choice) []int
 }
 
-func (a *asked) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (a *asked) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	a.choices = append(a.choices, c)
 	if a.pick != nil {
 		if chosen = a.pick(g, c); chosen != nil {
@@ -759,10 +760,10 @@ func (a *asked) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool)
 }
 
 // about returns the choice asked for the action, the zero Choice if none was.
-func (a *asked) about(action model.Action) engine.Choice {
-	i := slices.IndexFunc(a.choices, func(c engine.Choice) bool { return c.Purpose.Action == action })
+func (a *asked) about(action model.Action) choices.Choice {
+	i := slices.IndexFunc(a.choices, func(c choices.Choice) bool { return c.Purpose.Action == action })
 	if i < 0 {
-		return engine.Choice{}
+		return choices.Choice{}
 	}
 	return a.choices[i]
 }
@@ -807,7 +808,7 @@ func mustPerform(t *testing.T, g *engine.Game, a engine.Action) {
 // later is a Chooser that makes no choice at once.
 type later struct{}
 
-func (later) Choose(*engine.Game, engine.Choice) ([]int, bool) { return nil, false }
+func (later) Choose(*engine.Game, choices.Choice) ([]int, bool) { return nil, false }
 
 // manaListed describes the mana abilities player 0 is listed, in the order listed.
 func manaListed(g *engine.Game) []string {

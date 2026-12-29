@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -741,7 +742,7 @@ func TestRule120_1_DamageToAPermanentIsDealtToNoPlayer(t *testing.T) {
 
 // conditionsRecorder records the trigger conditions of the abilities ordered, and chooses as DefaultChooser does.
 func conditionsRecorder(conditions *[]string) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionOrderTriggers {
 			for _, o := range c.Options {
 				*conditions = append(*conditions, o.Text)
@@ -964,7 +965,7 @@ func TestRule800_4g_AnotherPlayerChoosesForOneWhoLeft(t *testing.T) {
 	t.Parallel()
 
 	var asked, opponents []model.PlayerID
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
 	}}

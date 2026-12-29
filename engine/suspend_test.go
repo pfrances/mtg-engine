@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -210,7 +211,7 @@ func TestRule116_2f_SuspendingAsksForACardInHandWithSuspendAndItsCost(t *testing
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			asked := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			asked := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 				t.Errorf("Choose(%v) was asked, want the refusal before any choice (601.2g-h)", c.Purpose)
 				return nil
 			}}
@@ -278,7 +279,7 @@ func TestRule116_2f_ACostThatCannotBePaidIsRefusedBeforeAnyChoice(t *testing.T) 
 
 	hybrid := model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWU: 1}}
 	card := model.Sorcery(model.CopiableValues{Name: "Delay", Oracle: "Suspend", Abilities: append(model.Suspend(1, hybrid, 1), model.SpellAbility{Effect: model.Do(func(model.Ctx) {})})})
-	asked := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	asked := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		t.Errorf("Choose(%v) was asked, want none", c.Purpose)
 		return nil
 	}}

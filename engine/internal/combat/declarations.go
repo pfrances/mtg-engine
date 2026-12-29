@@ -3,6 +3,7 @@ package combat
 import (
 	"errors"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
@@ -37,6 +38,6 @@ func recipientOf(a model.Attack) model.Recipient {
 }
 
 // damageTo returns the combat damage the source would deal the option, a player or a permanent.
-func damageTo(source model.ObjectID, amount int, to choosing.Option) model.ProposedDamage {
+func damageTo(source model.ObjectID, amount int, to choices.Option) model.ProposedDamage {
 	return model.ProposedDamage{Source: source, Amount: amount, To: choosing.RecipientOf(to), Combat: true}
 }

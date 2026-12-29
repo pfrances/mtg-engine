@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -81,7 +82,7 @@ func TestRule734_ADeclarationWhoseManaIsDeclinedIsReversed(t *testing.T) {
 	t.Parallel()
 
 	activations := 0
-	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -348,7 +349,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			if waits {
 				cfg.Chooser = waiter{}
 			} else {
-				cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+				cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 					if c.Purpose.Action != model.ActionActivateMana {
 						return nil
 					}

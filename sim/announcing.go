@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -23,9 +24,9 @@ type announcement struct {
 }
 
 // newAnnouncement returns the announcement of the action of player p, among its options. ok is false if they hold fewer modes than it needs, as for a spell with nothing
-// to target (601.2c), which [engine.Action.Payable] doesn't tell. The X its cost may have, among the values the player can pay ([engine.Options].X),
+// to target (601.2c), which [engine.Action.Payable] doesn't tell. The X its cost may have, among the values the player can pay ([choices.Options].X),
 // is drawn up to half the permanents they control above the least one, the least being taken where the one drawn isn't among them.
-func (a *agent) newAnnouncement(g *engine.Game, p model.PlayerID, action engine.Action, options engine.Options) (n *announcement, ok bool) {
+func (a *agent) newAnnouncement(g *engine.Game, p model.PlayerID, action engine.Action, options choices.Options) (n *announcement, ok bool) {
 	if len(options.Modes) < max(options.Least, 1) {
 		return nil, false
 	}
@@ -67,12 +68,12 @@ func (n *announcement) count() {
 }
 
 // Choose makes the choices announced for the action, and has the chooser it stands in for make the others.
-func (n *announcement) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	switch action := c.Purpose.Action; {
 	case c.Object != n.action.Object: // of another spell or ability, or of a permanent activated to pay for this one
 	case action == model.ActionChooseX:
 		// The least value where the one drawn can't be announced, or none can be paid.
-		return []int{max(slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Number == n.x }), 0)}, true
+		return []int{max(slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Number == n.x }), 0)}, true
 	case action == model.ActionChooseMode:
 		return n.note(c, n.modes(c)), true
 	case action == model.ActionTarget:
@@ -88,7 +89,7 @@ func (n *announcement) Choose(g *engine.Game, c engine.Choice) (chosen []int, no
 }
 
 // modes chooses as many modes as are needed or more, at random.
-func (n *announcement) modes(c engine.Choice) []int {
+func (n *announcement) modes(c choices.Choice) []int {
 	need := max(c.Least, 1)
 	most := min(max(c.Most, need), len(c.Options))
 	chosen := n.agent.rng.Perm(len(c.Options))[:need+n.agent.rng.IntN(most-need+1)]
@@ -103,7 +104,7 @@ func (n *announcement) modes(c engine.Choice) []int {
 // target chooses a number of targets at random for an instance of the word "target", at least 1 where it may have one, among the candidates at random:
 // those that aren't the player's, of those the ones not to avoid first, one of each owner at most where the choice says so (601.2c),
 // then any it still needs, of which a choice that says so needs none.
-func (n *announcement) target(g *engine.Game, c engine.Choice) []int {
+func (n *announcement) target(g *engine.Game, c choices.Choice) []int {
 	order := n.agent.rng.Perm(len(c.Options))
 	slices.SortStableFunc(order, func(i, j int) int { // the ones to avoid last
 		switch x, y := n.avoid[targetOf(c.Options[i])], n.avoid[targetOf(c.Options[j])]; {
@@ -134,12 +135,12 @@ func (n *announcement) target(g *engine.Game, c engine.Choice) []int {
 }
 
 // ownerTaken reports whether an option of the owner of option i is chosen, in a choice of which one of each owner is chosen at most.
-func ownerTaken(c engine.Choice, chosen []int, i int) bool {
+func ownerTaken(c choices.Choice, chosen []int, i int) bool {
 	return c.Owners != nil && slices.ContainsFunc(chosen, func(o int) bool { return c.Owners[o] == c.Owners[i] })
 }
 
 // divide divides an amount among the targets, the options, 1 to each and the rest at random (601.2d).
-func (n *announcement) divide(c engine.Choice) []int {
+func (n *announcement) divide(c choices.Choice) []int {
 	chosen := make([]int, 0, c.Least)
 	for i := range c.Options {
 		chosen = append(chosen, i)
@@ -151,8 +152,8 @@ func (n *announcement) divide(c engine.Choice) []int {
 }
 
 // targetOf returns what the option of a choice of targets targets.
-func targetOf(o engine.Option) model.Target {
-	if o.Kind == engine.OptionKindPlayer {
+func targetOf(o choices.Option) model.Target {
+	if o.Kind == choices.OptionKindPlayer {
 		return model.TargetPlayer(o.Player)
 	}
 	return model.TargetObject(o.Object)
@@ -168,7 +169,7 @@ func mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
 }
 
 // reachTotal chooses options of a positive number at random until their numbers reach the least total (702.122a).
-func (n *announcement) reachTotal(c engine.Choice) []int {
+func (n *announcement) reachTotal(c choices.Choice) []int {
 	var chosen []int
 	total := 0
 	for _, i := range n.agent.rng.Perm(len(c.Options)) {

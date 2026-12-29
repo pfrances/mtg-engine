@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -63,7 +64,7 @@ func TestRule614_1a_VorinclexDoublesTheCountersItsControllerGivesAnOpponent(t *t
 func TestRule701_34a_VorinclexDoublesTheCountersProliferateGivesAnOpponentsPermanent(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}
@@ -123,7 +124,7 @@ func TestRule616_1_TheControllerOfAnOpponentsPermanentOrdersTheCounterReplacemen
 			t.Parallel()
 
 			var first model.ObjectID
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 			own := engine.PutOntoBattlefield(g, 0, vorinclex)
 			opponents := engine.PutOntoBattlefield(g, 1, vorinclex)
@@ -135,7 +136,7 @@ func TestRule616_1_TheControllerOfAnOpponentsPermanentOrdersTheCounterReplacemen
 
 			mustContagionEngineWeakensPlayer1(t, g)
 
-			var forGiant []engine.Choice
+			var forGiant []choices.Choice
 			for _, c := range asked {
 				if c.Object == giant {
 					forGiant = append(forGiant, c)

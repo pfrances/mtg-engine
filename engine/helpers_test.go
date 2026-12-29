@@ -10,6 +10,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/internal/testcards"
 	"mtg-engine/model"
 )
@@ -240,10 +241,10 @@ func mustNewAtraxaGameInTurn1(t *testing.T, chooser engine.Chooser) *engine.Game
 type picker struct {
 	engine.DefaultChooser
 
-	pick func(g *engine.Game, c engine.Choice) []int
+	pick func(g *engine.Game, c choices.Choice) []int
 }
 
-func (p picker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p picker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if chosen = p.pick(g, c); chosen != nil {
 		return chosen, true
 	}
@@ -251,10 +252,10 @@ func (p picker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool)
 }
 
 // indexes returns the indexes of the objects among the options of the choice, and -1 for one that isn't one.
-func indexes(c engine.Choice, objects ...model.ObjectID) []int {
+func indexes(c choices.Choice, objects ...model.ObjectID) []int {
 	chosen := []int{}
 	for _, id := range objects {
-		chosen = append(chosen, slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Object == id }))
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Object == id }))
 	}
 	return chosen
 }
@@ -508,10 +509,10 @@ func fillHand(g *engine.Game, p model.PlayerID, n int) {
 }
 
 // objectOptions returns the options that offer the objects, as the engine offers them to a choice of objects.
-func objectOptions(ids []model.ObjectID) []engine.Option {
-	options := make([]engine.Option, len(ids))
+func objectOptions(ids []model.ObjectID) []choices.Option {
+	options := make([]choices.Option, len(ids))
 	for i, id := range ids {
-		options[i] = engine.Option{Kind: engine.OptionKindObject, Object: id}
+		options[i] = choices.Option{Kind: choices.OptionKindObject, Object: id}
 	}
 	return options
 }
@@ -668,7 +669,7 @@ func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
 
 // proliferatingEverything chooses every permanent and player a proliferate offers (701.34a).
 func proliferatingEverything() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}

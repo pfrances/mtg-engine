@@ -7,6 +7,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -293,7 +294,7 @@ func mustPermanentNamed(t *testing.T, g *engine.Game, p model.PlayerID, name str
 // allTargets chooses as many targets as may be, and as [engine.DefaultChooser] does otherwise.
 type allTargets struct{}
 
-func (allTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (allTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -343,11 +344,13 @@ func tappedOf(t *testing.T, g *engine.Game, name string) []bool {
 // attacks is a Chooser that has a creature attack the player, when it is asked whom the creature attacks.
 type attacks model.PlayerID
 
-func (a attacks) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (a attacks) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseAttacked {
 		return allTargets{}.Choose(g, c)
 	}
-	return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == model.PlayerID(a) })}, true
+	return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
+		return o.Kind == choices.OptionKindPlayer && o.Player == model.PlayerID(a)
+	})}, true
 }
 
 // mustAnimatedArtifactsGame is the game at the start, whose catalog has the test's Probe Animator, an enchantment that makes each artifact a 3/3 creature, which
@@ -386,14 +389,14 @@ func mustGameWith(t *testing.T, start engine.Start, extra ...*model.OracleCard) 
 // targeting chooses the targets the objects of its names are, one of each name, and as [engine.DefaultChooser] does otherwise.
 type targeting []string
 
-func (names targeting) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (names targeting) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
 	var chosen []int
 	for _, name := range names {
-		i := slices.IndexFunc(c.Options, func(o engine.Option) bool {
-			return o.Kind == engine.OptionKindObject && nameOf(g, o.Object) == name
+		i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
+			return o.Kind == choices.OptionKindObject && nameOf(g, o.Object) == name
 		})
 		if i >= 0 && len(chosen) < c.Most {
 			chosen = append(chosen, i)

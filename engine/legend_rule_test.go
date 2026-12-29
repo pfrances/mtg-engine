@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +16,7 @@ const (
 
 // keepChooser keeps the permanent *keep when the legend rule asks which one stays; the others of a choice are left to DefaultChooser.
 func keepChooser(keep *model.ObjectID) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionKeepLegendary {
 			return nil
 		}
@@ -67,11 +68,11 @@ func TestRule704_5j_AllOfThreeAreOneChoice(t *testing.T) {
 	t.Parallel()
 
 	var keep model.ObjectID
-	choices := 0
+	asked := 0
 	keeping := keepChooser(&keep)
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
-			choices++
+			asked++
 		}
 		return keeping.pick(g, c)
 	}})
@@ -87,8 +88,8 @@ func TestRule704_5j_AllOfThreeAreOneChoice(t *testing.T) {
 	if got := g.Permanents(0); !slices.Equal(got, []model.ObjectID{first}) {
 		t.Errorf("Permanents(0) = %v, want only %d, the one chosen", got, first)
 	}
-	if choices != 1 {
-		t.Errorf("asked %d times which to keep, want once", choices)
+	if asked != 1 {
+		t.Errorf("asked %d times which to keep, want once", asked)
 	}
 }
 
@@ -241,7 +242,7 @@ func TestRule101_4_PlayersChooseWhichLegendToKeepInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
 	var asked []model.PlayerID
-	g := newStockedGameWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newStockedGameWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			asked = append(asked, c.Player)
 		}
@@ -267,7 +268,7 @@ func TestRule101_4_APlayerMakesAllTheirStateBasedActionChoicesBeforeTheNextPlaye
 	t.Parallel()
 
 	var asked []model.PlayerID
-	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
 	}})

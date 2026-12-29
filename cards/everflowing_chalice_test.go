@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -91,9 +92,9 @@ type numberChooser struct {
 	offered []int
 }
 
-func (c *numberChooser) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c *numberChooser) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action != model.ActionChooseTimes {
-		if len(choice.Options) == 1 && choice.Options[0].Kind == engine.OptionKindDo {
+		if len(choice.Options) == 1 && choice.Options[0].Kind == choices.OptionKindDo {
 			return []int{0}, true
 		}
 		return c.DefaultChooser.Choose(g, choice)

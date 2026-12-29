@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +16,7 @@ type decliner struct {
 	declined []model.Action
 }
 
-func (d decliner) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (d decliner) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if slices.Contains(d.declined, c.Purpose.Action) {
 		return nil, true
 	}

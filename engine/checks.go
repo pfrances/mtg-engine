@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+
+	"mtg-engine/engine/choices"
 )
 
 // Checks are checks a game runs as it is played: each tells Report of what it finds as it finds it. Those of the engine itself compare what it did by a cache, a fast path or once only
@@ -95,7 +97,7 @@ func (g *Game) replay() {
 // unanswering has the game wait for every choice.
 type unanswering struct{}
 
-func (unanswering) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
+func (unanswering) Choose(*Game, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving (zonechange.KnowTogether);

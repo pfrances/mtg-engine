@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -184,8 +185,8 @@ func TestRule903_9b_CommanderReturnedToHandGoesToTheCommandZone(t *testing.T) {
 func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
-	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToCommandZone {
 			return nil
 		}

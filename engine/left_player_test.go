@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -58,7 +59,7 @@ func TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft(t *tes
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, engine.Config{Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameFrom(t, engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToCommandZone {
 			return nil
 		}
@@ -111,7 +112,7 @@ func TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft(t *testing
 	t.Parallel()
 
 	var offered []model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionProliferate {
 			for _, o := range c.Options {
 				offered = append(offered, o.Player)
@@ -351,13 +352,13 @@ func TestRule603_3b_TheActivePlayerPutsTheirTriggersOnTheStackFirst(t *testing.T
 func TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt(t *testing.T) {
 	t.Parallel()
 
-	var first []engine.OptionKind
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var first []choices.OptionKind
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
 		first = append(first, c.Options[0].Kind)
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindNumber })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindNumber })}
 	}})
 	engine.PutOntoBattlefield(g, 0, "Platinum Emperion")
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -369,7 +370,7 @@ func TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt(t *t
 	if err := g.CastSpell(0, spell, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Errorf("CastSpell(0, Dismember) announcing life under Platinum Emperion error = %v, want %v", err, engine.ErrNotEnoughLife)
 	}
-	if want := []engine.OptionKind{engine.OptionKindMana, engine.OptionKindNumber}; !slices.Equal(first, want) {
+	if want := []choices.OptionKind{choices.OptionKindMana, choices.OptionKindNumber}; !slices.Equal(first, want) {
 		t.Errorf("first option of each announcement = %v, want %v", first, want)
 	}
 }

@@ -7,6 +7,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -14,7 +15,7 @@ import (
 // recordingChooser makes choices as [engine.DefaultChooser] does, and keeps what each was for.
 type recordingChooser struct{ asked []model.Action }
 
-func (r *recordingChooser) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (r *recordingChooser) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	r.asked = append(r.asked, c.Purpose.Action)
 	return engine.DefaultChooser{}.Choose(g, c)
 }
@@ -47,7 +48,7 @@ func TestAgentLeavesTheOtherChoicesToTheGamesChooser(t *testing.T) {
 // noMana makes choices as [engine.DefaultChooser] does, but activates no mana ability.
 type noMana struct{}
 
-func (noMana) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (noMana) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionActivateMana {
 		return nil, true
 	}

@@ -3,7 +3,7 @@ package targeting
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/model"
@@ -44,7 +44,7 @@ func ChooseNewTargets(g retargeting, id model.ObjectID, p model.PlayerID) {
 						instance.ForEachOpponent && ownedByOneOf(v.Cards(), t, slices.Delete(slices.Clone(chosen[i]), j, j+1))
 				})
 				// With no other legal target the choice is forced, and nothing is asked.
-				options := choosing.TargetOptions{Least: 1, Most: 1, Candidates: append([]model.Target{chosen[i][j]}, others...)}
+				options := choices.TargetOptions{Least: 1, Most: 1, Candidates: append([]model.Target{chosen[i][j]}, others...)}
 				chosen[i][j] = chooseTargets(g, id, options, announcement.Modes[m].Text, p)[0]
 			}
 			i++

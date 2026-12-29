@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // discardRecorder records the discards it is asked, and picks the last of the cards offered.
-type discardRecorder struct{ asked *[]engine.Choice }
+type discardRecorder struct{ asked *[]choices.Choice }
 
-func (r discardRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r discardRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionDiscard {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -24,7 +25,7 @@ func (r discardRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 func TestThoughtseizeHasItsCasterDiscardANonlandCardOfTheTargetAndLoseTwoLife(t *testing.T) {
 	t.Parallel()
 
-	asked := new([]engine.Choice)
+	asked := new([]choices.Choice)
 	g := mustGameChoosingAt(t, discardRecorder{asked: asked}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{

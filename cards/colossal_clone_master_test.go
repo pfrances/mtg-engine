@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -62,7 +63,7 @@ func TestColossalCloneMasterKeepsTheAbilitiesOfTheCreatureCopied(t *testing.T) {
 // copying chooses to copy the first permanent offered, and as [engine.DefaultChooser] does otherwise.
 type copying struct{ engine.DefaultChooser }
 
-func (c copying) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c copying) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action != model.ActionCopy {
 		return c.DefaultChooser.Choose(g, choice)
 	}

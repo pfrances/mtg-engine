@@ -15,6 +15,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -421,9 +422,9 @@ func TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs(t *testing.T) 
 	t.Parallel()
 
 	var bears model.ObjectID
-	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		i := slices.IndexFunc(c.Options, func(o engine.Option) bool {
-			return o.Kind == engine.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
+	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
+			return o.Kind == choices.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
 		})
 		if i < 0 {
 			return nil

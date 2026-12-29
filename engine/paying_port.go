@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
@@ -120,11 +121,11 @@ func (g *payingPort) RemoveCounters(id model.ObjectID, kind model.CounterKind, n
 	counters.Remove((*countersPort)(g), id, kind, n)
 }
 
-func (g *payingPort) CounterOptions(ids ...model.ObjectID) []Option {
+func (g *payingPort) CounterOptions(ids ...model.ObjectID) []choices.Option {
 	return counters.Options((*countersPort)(g), ids...)
 }
 
-func (g *payingPort) RemoveChosenCounters(chosen []Option) {
+func (g *payingPort) RemoveChosenCounters(chosen []choices.Option) {
 	counters.RemoveChosen((*countersPort)(g), chosen)
 }
 
@@ -132,11 +133,11 @@ func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
 	damage.Deal((*damagePort)(g), dealt)
 }
 
-func (g *payingPort) WaitingTriggers() int               { return g.triggers.WaitingCount() }
-func (g *payingPort) ForgetTriggersSince(n int)          { g.triggers.ForgetSince(n) }
-func (g *payingPort) Label(id model.ObjectID) string     { return label((*Game)(g), id) }
-func (g *payingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
-func (g *payingPort) Choose(c Choice) []Option           { return (*Game)(g).choose(c) }
+func (g *payingPort) WaitingTriggers() int                     { return g.triggers.WaitingCount() }
+func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince(n) }
+func (g *payingPort) Label(id model.ObjectID) string           { return label((*Game)(g), id) }
+func (g *payingPort) CheckInGame(p model.PlayerID) error       { return (*Game)(g).checkInGame(p) }
+func (g *payingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
 func (g *payingPort) ActivationAllowance(p model.PlayerID) func(model.ObjectID) bool {
 	return activating.Allowance((*activatingPort)(g), p)

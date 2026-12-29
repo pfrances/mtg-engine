@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -87,10 +88,10 @@ type battlefieldPicker struct {
 	asked *[][3]int
 }
 
-func (p battlefieldPicker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p battlefieldPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionPutOntoBattlefield {
 		*p.asked = append(*p.asked, [3]int{int(c.Player), c.Least, c.Most})
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return nameOf(g, o.Object) == p.name })}, true
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return nameOf(g, o.Object) == p.name })}, true
 	}
 	return p.DefaultChooser.Choose(g, c)
 }

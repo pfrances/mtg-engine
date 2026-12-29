@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -15,8 +16,8 @@ import (
 func TestHeartlessAct(t *testing.T) {
 	t.Parallel()
 
-	var options []engine.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var options []choices.Option
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		options = c.Options
 		return []int{0, 3, 4}
 	}})
@@ -95,8 +96,8 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	t.Parallel()
 
 	damaged := map[model.PlayerID]bool{}
-	candidates := map[model.PlayerID][]engine.Option{}
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	candidates := map[model.PlayerID][]choices.Option{}
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionOrderTriggers {
 			return nil
 		}
@@ -121,7 +122,7 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 	if len(damaged) != 1 || !damaged[1] {
 		t.Errorf("players damaged by what caused the choices = %v, want player 1: player 2 controls no creature to goad", damaged)
 	}
-	if want := []engine.Option{{Kind: engine.OptionKindObject, Object: first}, {Kind: engine.OptionKindObject, Object: second}}; !slices.Equal(candidates[1], want) {
+	if want := []choices.Option{{Kind: choices.OptionKindObject, Object: first}, {Kind: choices.OptionKindObject, Object: second}}; !slices.Equal(candidates[1], want) {
 		t.Errorf("targets offered = %v, want %v", candidates[1], want)
 	}
 	passAll(g)
@@ -175,7 +176,7 @@ func TestHullbreakerHorror(t *testing.T) {
 	t.Parallel()
 
 	var pick [][]int
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int {
 		chosen := pick[0]
 		pick = pick[1:]
 		return chosen
@@ -216,7 +217,7 @@ func TestDiabolicEdict(t *testing.T) {
 	t.Parallel()
 
 	var chooser model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		chooser = c.Player
 		return []int{1}
 	}})
@@ -310,8 +311,8 @@ func TestReactorRaid(t *testing.T) {
 			t.Parallel()
 
 			asked := false
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-				if len(c.Options) != 1 || c.Options[0].Kind != engine.OptionKindDo {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+				if len(c.Options) != 1 || c.Options[0].Kind != choices.OptionKindDo {
 					return nil
 				}
 				asked = true

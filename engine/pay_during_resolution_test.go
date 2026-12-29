@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -46,8 +47,8 @@ func manaInPool(g *engine.Game) model.Mana {
 
 // asksToPayMana returns a chooser that answers whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
 func asksToPayMana(pays bool, asked *int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action != model.ActionPayMana || len(c.Options) == 0 || c.Options[0].Kind != engine.OptionKindDo {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionPayMana || len(c.Options) == 0 || c.Options[0].Kind != choices.OptionKindDo {
 			return nil
 		}
 		*asked++
@@ -190,8 +191,8 @@ func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing
 	t.Parallel()
 
 	activated := 0
-	stops := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action == model.ActionPayMana && len(c.Options) > 0 && c.Options[0].Kind == engine.OptionKindDo {
+	stops := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionPayMana && len(c.Options) > 0 && c.Options[0].Kind == choices.OptionKindDo {
 			return []int{0} // pays
 		}
 		if c.Purpose.Action == model.ActionActivateMana {
@@ -232,7 +233,7 @@ func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testin
 	}))
 	pays := asksToPayMana(true, &asked)
 	var about []model.ObjectID
-	chooser := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		about = append(about, c.Object)
 		chosen, _ := pays.Choose(g, c)
 		return chosen

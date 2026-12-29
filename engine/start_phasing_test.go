@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -77,7 +78,7 @@ func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testi
 
 	const bears, hammer = 1, 2
 	var hosts []model.ObjectID // what the Hammer is attached to, at each choice of the legend rule
-	reading := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	reading := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			hosts = append(hosts, g.AttachedTo(hammer))
 		}

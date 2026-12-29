@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -118,7 +119,7 @@ func recast() *model.OracleCard {
 func TestRule608_2d_ACasterDuringAResolutionChoosesWhichAdditionalCostTheyPay(t *testing.T) {
 	t.Parallel()
 
-	paysLife := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	paysLife := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCast && len(c.Options) == 2 {
 			return []int{pay3Life}
 		}

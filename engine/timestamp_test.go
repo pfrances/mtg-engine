@@ -6,17 +6,18 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // newTimestampGame returns a game of two players in player 0's precombat main phase, whose players order the timestamps of their objects as order names them,
 // and the choices of that order they were asked.
-func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) (*engine.Game, *[]engine.Choice) {
+func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) (*engine.Game, *[]choices.Choice) {
 	t.Helper()
 
-	asked := new([]engine.Choice)
+	asked := new([]choices.Choice)
 	cfg, decks := testConfig(t, cards...)
-	cfg.Chooser = picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionOrderTimestamps {
 			return nil
 		}

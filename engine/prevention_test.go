@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -22,7 +23,7 @@ const (
 // replacementChoices returns a chooser that records the players asked which replacement or prevention effect applies next, with the texts of the effects offered,
 // and has each choose the one pick returns, by index.
 func replacementChoices(asked *[]model.PlayerID, offered *[][]string, pick func(texts []string) int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
 		}

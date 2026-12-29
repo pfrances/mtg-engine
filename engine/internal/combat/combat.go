@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
@@ -91,9 +92,9 @@ type damaging interface {
 	DealDamage(dealt []model.ProposedDamage)
 }
 
-// choices is how a player divides combat damage (510.1c).
-type choices interface {
-	Chosen(c choosing.Choice) []int
+// damageDividing is how a player divides combat damage (510.1c).
+type damageDividing interface {
+	Chosen(c choices.Choice) []int
 }
 
 // ruling is what combat asks of the rules in force (613.11).
@@ -431,14 +432,14 @@ func (c *Combat) isPlaneswalkerOf(g board, p model.PlayerID, id model.ObjectID) 
 
 // attacked returns what the attack is on, as an option to assign combat damage to (510.1b, 702.19b): the player, or the planeswalker while it is still on the battlefield under its controller's
 // control, still a planeswalker. ok is false for an attack whose planeswalker has left combat: the creature keeps attacking but it isn't attacking anything (506.4, 506.4c).
-func (c *Combat) attacked(g board, a model.Attack) (to choosing.Option, ok bool) {
+func (c *Combat) attacked(g board, a model.Attack) (to choices.Option, ok bool) {
 	switch {
 	case a.Planeswalker == 0:
-		return choosing.Option{Kind: choosing.OptionKindPlayer, Player: a.Defender}, true
+		return choices.Option{Kind: choices.OptionKindPlayer, Player: a.Defender}, true
 	case c.isPlaneswalkerOf(g, a.Defender, a.Planeswalker) && !slices.Contains(c.attackingNothing, a.Attacker):
-		return choosing.Option{Kind: choosing.OptionKindObject, Object: a.Planeswalker}, true
+		return choices.Option{Kind: choices.OptionKindObject, Object: a.Planeswalker}, true
 	}
-	return choosing.Option{}, false
+	return choices.Option{}, false
 }
 
 // CanDeclareAsAttacker reports whether the active player can declare the permanent as an attacker; see engine.Game.CanAttack.
@@ -731,7 +732,7 @@ func (c *Combat) BeginDamageStep(g board) {
 // (510.4, 702.7b, 702.4b).
 func (c *Combat) DealCombatDamage(g interface {
 	board
-	choices
+	damageDividing
 	damaging
 }) {
 	// 506.4: an attacker that left the battlefield is no longer listed (RemoveFromCombat)
@@ -841,7 +842,7 @@ func (c *Combat) creaturesInCombat(g permanents) []model.ObjectID {
 // the number of each blocker's option is the damage lethal to it ([Combat.lethalDamage]), less what those can assign to it at most ([Combat.mostToAttacked]).
 func (c *Combat) assignToBlockers(g interface {
 	board
-	choices
+	damageDividing
 }, a model.Attack, pending []model.Attack) []model.ProposedDamage {
 	blockers := c.Blockers(g, a.Attacker)
 	power := g.Power(a.Attacker)
@@ -854,7 +855,7 @@ func (c *Combat) assignToBlockers(g interface {
 	case len(blockers) == 0:
 		return nil // 510.1c: no damage at all if no creature is blocking it anymore
 	}
-	choice := choosing.Choice{
+	choice := choices.Choice{
 		Player: g.Controller(a.Attacker), Object: a.Attacker, Purpose: model.Purpose{Action: model.ActionAssignDamage},
 		Options: choosing.ObjectOptions(blockers), Least: max(power, 0), Most: max(power, 0), MoreThanOnce: true,
 	}

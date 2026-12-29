@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -31,7 +32,7 @@ func cascadeFrom(t *testing.T, chooser engine.Chooser, set func(*engine.Game), l
 
 // declines is the chooser of a player who doesn't cast what an effect has them cast, and chooses everything else as DefaultChooser does.
 func declines() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCast {
 			return []int{}
 		}
@@ -66,7 +67,7 @@ func TestRule608_2g_NoPlayerReceivesPriorityAfterASpellIsCastDuringAResolution(t
 	t.Parallel()
 
 	var exiled [][]string // the cards in exile at each choice of a target for an ability
-	watching := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	watching := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if o, _ := g.Object(c.Object); c.Purpose.Action == model.ActionTarget && o.Name == "Venerated Rotpriest" {
 			exiled = append(exiled, names(g, g.Exile()))
 		}
@@ -225,7 +226,7 @@ func TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChoos
 	t.Parallel()
 
 	var second model.ObjectID
-	pickSecond := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	pickSecond := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, second)
 		}
@@ -254,7 +255,7 @@ func TestRule601_2c_SpellCastDuringAResolutionHasItsTargetsChosenThroughTheChoos
 func TestRule601_2b_SpellCastDuringAResolutionHasItsModeChosenThroughTheChooser(t *testing.T) {
 	t.Parallel()
 
-	secondMode := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	secondMode := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1}
 		}
@@ -272,7 +273,7 @@ func TestRule601_2b_SpellCastDuringAResolutionHasItsModeChosenThroughTheChooser(
 func TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose(t *testing.T) {
 	t.Parallel()
 
-	stomp := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	stomp := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCast {
 			for i, o := range c.Options {
 				if o.Form == model.FormAdventure {
@@ -293,17 +294,17 @@ func TestRule601_2b_SpellCastDuringAResolutionIsCastInTheFormTheChooserChose(t *
 func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
 	t.Parallel()
 
-	var got []engine.Option
-	recording := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var got []choices.Option
+	recording := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCast {
 			got = c.Options
 		}
 		return nil
 	}}
 	cascadeFrom(t, recording, nil, "Bonecrusher Giant")
-	want := []engine.Option{
-		{Kind: engine.OptionKindForm, Number: 0, Form: model.FormNormal, Text: "Bonecrusher Giant"},
-		{Kind: engine.OptionKindForm, Number: 1, Form: model.FormAdventure, Text: "Stomp"},
+	want := []choices.Option{
+		{Kind: choices.OptionKindForm, Number: 0, Form: model.FormNormal, Text: "Bonecrusher Giant"},
+		{Kind: choices.OptionKindForm, Number: 1, Form: model.FormAdventure, Text: "Stomp"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("the options to cast Bonecrusher Giant in = %+v, want %+v", got, want)
@@ -311,14 +312,14 @@ func TestRule601_2b_AFormOptionSaysItsFormAndName(t *testing.T) {
 }
 
 // TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility checks that the choice of the form Bonecrusher Giant is cast in by cascade names the cascade ability resolving,
-// the top of the stack, and not the card cast: [engine.Choice]'s Object is "the spell or ability resolving", as #61 decided when it had a spell cast during
+// the top of the stack, and not the card cast: [choices.Choice]'s Object is "the spell or ability resolving", as #61 decided when it had a spell cast during
 // a resolution make its choices through the Chooser.
 func TestAChoiceMadeAsAnAbilityResolvesIsForThatAbility(t *testing.T) {
 	t.Parallel()
 
 	var object, resolving model.ObjectID
-	recording := picker{pick: func(g *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action == model.ActionCast && len(c.Options) > 0 && c.Options[0].Kind == engine.OptionKindForm {
+	recording := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionCast && len(c.Options) > 0 && c.Options[0].Kind == choices.OptionKindForm {
 			object, resolving = c.Object, lastIn(g.Stack())
 		}
 		return nil
@@ -339,7 +340,7 @@ func TestRule601_2h_SpellCastDuringAResolutionHasItsAdditionalCostPaid(t *testin
 
 	var mine, theirs model.ObjectID
 	var purposes []model.Purpose // of the choices of what to sacrifice: player 0's creatures, without player 1's, which Embrace Oblivion may target
-	sacrificing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	sacrificing := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if at := indexes(c, mine, theirs); at[0] >= 0 && at[1] < 0 {
 			purposes = append(purposes, c.Purpose)
 			return at[:1]
@@ -374,7 +375,7 @@ func TestRule601_2b_TheCreatureChosenForAnAdditionalCostIsNotSacrificed(t *testi
 
 	var mine []model.ObjectID
 	var purposes []model.Purpose
-	choosing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	choosing := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if len(mine) == 2 && len(c.Options) == 2 && !slices.Contains(indexes(c, mine...), -1) && c.Purpose.Action != model.ActionTarget {
 			purposes = append(purposes, c.Purpose)
 		}
@@ -400,7 +401,7 @@ func TestRule601_2c_SpellCastDuringAResolutionWithoutALegalTargetHasNothingElseC
 	t.Parallel()
 
 	asked := 0
-	watching := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	watching := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionSacrifice {
 			asked++
 		}
@@ -495,7 +496,7 @@ func TestRule601_2b_OptionalCostIsOfferedOnlyIfItCanBePaid(t *testing.T) {
 			t.Parallel()
 
 			asked := 0
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionCast {
 					asked++ // whether to cast it, then whether to pay the optional cost
 				}
@@ -526,7 +527,7 @@ func TestRule608_2d_ADeclinedOptionalCostIsNotPaid(t *testing.T) {
 	t.Parallel()
 
 	asked := 0
-	declining := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	declining := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionCast {
 			return nil
 		}
@@ -626,8 +627,8 @@ func TestRule702_85a_CascadeSeesTheCombinedManaValueOfASplitCard(t *testing.T) {
 func TestRule702_85a_CascadeDoesNotCastAFaceWhoseManaValueIsNotLess(t *testing.T) {
 	t.Parallel()
 
-	backFace := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Form == model.FormBackFace }); i >= 0 {
+	backFace := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Form == model.FormBackFace }); i >= 0 {
 			return []int{i}
 		}
 		return nil

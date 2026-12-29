@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -17,7 +18,7 @@ const (
 // choosingAll chooses, in a choice of a card to put onto the battlefield, the first of those offered, as long as there is one, and everything else as DefaultChooser does:
 // Eerie Ultimatum's caster then returns every card it may, in the order of their graveyard.
 func choosingAll() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPutOntoBattlefield || len(c.Options) == 0 {
 			return nil
 		}
@@ -198,7 +199,7 @@ func TestRule616_1_TheAffectedPermanentsControllerOrdersTheCounterReplacements(t
 			t.Parallel()
 
 			var first model.ObjectID
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 			own := engine.PutOntoBattlefield(g, 0, vorinclex)
 			opponents := engine.PutOntoBattlefield(g, 1, vorinclex)
@@ -266,7 +267,7 @@ func TestRule616_1_TheAffectedPlayerOrdersTheCounterReplacements(t *testing.T) {
 	t.Parallel()
 
 	var first model.ObjectID
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := mustNewGameInMainPhaseWith(t, replacementChooser(&first, &asked))
 	engine.PutOntoBattlefield(g, 0, vorinclex)
 	first = engine.PutOntoBattlefield(g, 1, vorinclex)

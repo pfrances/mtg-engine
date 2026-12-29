@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -228,7 +229,7 @@ type conniveLast struct {
 	offered *[][]string
 }
 
-func (c conniveLast) Choose(g *engine.Game, choice engine.Choice) (chosen []int, now bool) {
+func (c conniveLast) Choose(g *engine.Game, choice choices.Choice) (chosen []int, now bool) {
 	if choice.Purpose.Action != model.ActionConnive {
 		return c.DefaultChooser.Choose(g, choice)
 	}

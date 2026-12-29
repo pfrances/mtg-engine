@@ -32,10 +32,10 @@ var ErrCantActivate = rules.ErrCantActivate
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [spellcast.Error]
 // of [spellcast.StagePayment], as a spell is (601.2h, 602.2b).
-func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) error {
-	choices = choices.clone()
+func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, chosen CastChoices) error {
+	chosen = chosen.clone()
 	return g.act(func(g *Game) error {
-		return activating.Activate((*activatingPort)(g), p, id, ability, choices.Announced)
+		return activating.Activate((*activatingPort)(g), p, id, ability, chosen.Announced)
 	})
 }
 

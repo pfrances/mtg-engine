@@ -9,12 +9,13 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // payingLife is the chooser of players who pay life when asked to if pay, and decline otherwise; it records the choices to pay life it is asked.
-func payingLife(pay bool, asked *[]engine.Choice) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func payingLife(pay bool, asked *[]choices.Choice) picker {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayLife {
 			return nil
 		}
@@ -47,7 +48,7 @@ func TestRule614_12a_AsTheLandEntersItsControllerMayPayLife(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustNewGameInMainPhaseWith(t, payingLife(tc.pay, &asked))
 			id := engine.PutInHand(g, 0, tc.card)[0]
 			life := g.Life(0)
@@ -95,11 +96,11 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			paying := payingLife(tc.pay, &asked)
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionSearch {
-					return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == "Breeding Pool" })}
+					return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == "Breeding Pool" })}
 				}
 				return paying.pick(g, c)
 			}})
@@ -142,7 +143,7 @@ func TestRule614_1c_TheShockLandAsksOnlyAsItEnters(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := mustNewGameInMainPhaseWith(t, payingLife(true, &asked))
 			pool := engine.PutOntoBattlefield(g, 0, "Breeding Pool")
 			life := g.Life(0)
@@ -164,7 +165,7 @@ func TestRule614_1c_TheShockLandAsksOnlyAsItEnters(t *testing.T) {
 func TestRule119_4_APlayerWithLessLifeThanThePaymentCantPayAsTheLandEnters(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := mustNewGameInMainPhaseWith(t, payingLife(true, &asked))
 	id := engine.PutInHand(g, 0, "Sink into Stupor")[0]
 	engine.SetLife(g, 0, 2)

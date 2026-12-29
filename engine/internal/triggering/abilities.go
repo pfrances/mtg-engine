@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
@@ -107,7 +107,7 @@ type putting interface {
 // ordering is what having the players put their abilities on the stack in order asks (603.3b).
 type ordering interface {
 	InGame(p model.PlayerID) bool
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // stacking is what putting the waiting abilities on the stack asks.
@@ -222,10 +222,10 @@ func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put
 	}
 	triggered := ta.triggerings // those with a later ID trigger meanwhile
 	for _, p := range order {
-		c := choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
+		c := choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionOrderTriggers}, Ordered: true}
 		for _, t := range ta.pending {
 			if t.controller == p && t.ID <= triggered {
-				c.Options = append(c.Options, choosing.Option{Kind: choosing.OptionKindTriggered, Object: t.Source, Number: t.ID, Text: t.Condition})
+				c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindTriggered, Object: t.Source, Number: t.ID, Text: t.Condition})
 			}
 		}
 		c.Least, c.Most = len(c.Options), len(c.Options)

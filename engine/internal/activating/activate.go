@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
@@ -70,8 +70,8 @@ type costPaying interface {
 // announcing is what having the player choose the modes, targets and divisions of an ability they activate, and what they name for its cost, asks (601.2b-d, 602.2b).
 type announcing interface {
 	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
-	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choosing.Options
-	ChooseAnnounced(id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
+	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options
+	ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
 	AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 	CheckTap(id model.ObjectID) error
 }
@@ -241,7 +241,7 @@ type listing interface {
 	Exists(id model.ObjectID) bool
 	Zone(id model.ObjectID) model.Zone
 	Characteristics(id model.ObjectID) layers.Characteristics
-	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choosing.Options // the modes and their legal targets
+	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options // the modes and their legal targets
 }
 
 // Options returns what player p can choose as they activate the ability of the index among the object's abilities, whatever the moment (601.2b-d, 602.2b): none for an ID
@@ -255,13 +255,13 @@ func Options(g interface {
 	restrictionReading
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 }, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced,
-) choosing.Options {
+) choices.Options {
 	if !g.Exists(id) {
-		return choosing.Options{}
+		return choices.Options{}
 	}
 	a, key := activatedAt(g.Characteristics(id), ability)
 	if a == nil || !a.Zones.Has(g.Zone(id)) {
-		return choosing.Options{}
+		return choices.Options{}
 	}
 	o := g.Options(a.Announcement(nil), id, p, announced.X)
 	activations := RulesFor(g, g.RulesEffects(), p)

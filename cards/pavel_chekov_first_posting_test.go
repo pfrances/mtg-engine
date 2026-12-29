@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -18,7 +19,7 @@ type chekovChoices struct {
 	asked int // how many times they were asked whether to reveal
 }
 
-func (c *chekovChoices) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c *chekovChoices) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionReveal {
 		c.asked++
 		if len(c.may) >= c.asked && !c.may[c.asked-1] {
@@ -30,7 +31,7 @@ func (c *chekovChoices) Choose(g *engine.Game, choice engine.Choice) ([]int, boo
 		return []int{c.kind}, true
 	}
 	if choice.Purpose.Action == model.ActionApplyReplacement {
-		return []int{slices.IndexFunc(choice.Options, func(o engine.Option) bool { return strings.Contains(o.Text, c.first) })}, true
+		return []int{slices.IndexFunc(choice.Options, func(o choices.Option) bool { return strings.Contains(o.Text, c.first) })}, true
 	}
 	return engine.DefaultChooser{}.Choose(g, choice)
 }

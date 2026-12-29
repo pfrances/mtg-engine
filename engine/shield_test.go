@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -94,8 +95,8 @@ func TestRule615_7_TheShieldCountsOnlyTheDamageDealtAtOnce(t *testing.T) {
 
 // preventingDamage returns a chooser that records the choices of which damage a shield prevents, and has each prevent, from the damage of the option of each index,
 // the amount of the same index among amounts; with no amounts, it makes the default choice.
-func preventingDamage(asked *[]engine.Choice, amounts ...int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func preventingDamage(asked *[]choices.Choice, amounts ...int) engine.Chooser {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPreventDamage {
 			return nil
 		}
@@ -163,7 +164,7 @@ func TestRule615_7_TheShieldedControllerChoosesWhichDamageTheShieldPrevents(t *t
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g, giant := shieldedGiantBlockedByRatsAndAGiant(t, preventingDamage(&asked, tt.amounts...))
 
 			if len(asked) != 1 || asked[0].Player != 0 || asked[0].Object != giant || asked[0].Least != 3 || asked[0].Most != 3 || !asked[0].MoreThanOnce {
@@ -200,7 +201,7 @@ func TestRule615_7_TheShieldedPlayerChoosesWhichDamageTheShieldPrevents(t *testi
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := shieldedPlayerAttackedByBears(t, preventingDamage(&asked, tt.amounts...), "Vampire Nighthawk")
 
 			if len(asked) != 1 || asked[0].Player != 0 || asked[0].Object != 0 {
@@ -217,7 +218,7 @@ func TestRule615_7_TheShieldedPlayerChoosesWhichDamageTheShieldPrevents(t *testi
 func TestRule615_7_NoChoiceIsAskedWhenTheShieldCoversTheDamage(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := shieldedPlayerAttackedByBears(t, preventingDamage(&asked), "Typhoid Rats")
 
 	if got := g.Life(0); len(asked) != 0 || got != 40 {
@@ -230,7 +231,7 @@ func TestRule615_7_NoChoiceIsAskedWhenTheShieldCoversTheDamage(t *testing.T) {
 func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	tyrant := engine.PutOntoBattlefield(g, 1, "Twinflame Tyrant")
@@ -252,7 +253,7 @@ func TestRule615_7_NoChoiceIsAskedForTheDamageOfOneSource(t *testing.T) {
 func TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -284,7 +285,7 @@ func TestRule101_4_TheShieldedPlayersChooseWhichDamageTheirShieldsPreventInAPNAP
 func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	left := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
@@ -318,7 +319,7 @@ func TestRule101_4_TheActivePlayerChoosesFirstWhatTheirShieldPrevents(t *testing
 func TestRule615_7_AnAnswerPreventingMoreThanADamageFallsBackToTheDefault(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g, giant := shieldedGiantBlockedByRatsAndAGiant(t, preventingDamage(&asked, 3))
 
 	if got := g.Damage(giant); !controls(g, 0, giant) || got != 1 {
@@ -416,7 +417,7 @@ func TestRule615_7_TheShieldPreventsOfEachDamageWhatItIsAsTheShieldApplies(t *te
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked []engine.Choice
+			var asked []choices.Choice
 			g := shieldedPlayerAttackedUnderATyrant(t, orderingThenPreventing(&asked, doubleText, tc.shieldFirst, tc.amounts), "Grizzly Bears", "Vampire Nighthawk")
 
 			if got, want := offeredAmounts(asked), [][]int{tc.offered}; !reflect.DeepEqual(got, want) {
@@ -434,7 +435,7 @@ func TestRule615_7_TheShieldPreventsOfEachDamageWhatItIsAsTheShieldApplies(t *te
 func TestRule615_7_TheShieldIsSplitOnceAmongAllTheDamageWaitingForIt(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, orderingThenPreventing(&asked, doubleText, nil, []int{1, 2, 0}))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	var attacks []model.Attack
@@ -474,7 +475,7 @@ func TestRule615_7_TheShieldIsSplitOnceAmongAllTheDamageWaitingForIt(t *testing.
 func TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked, 0, 3))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -499,10 +500,10 @@ func TestRule615_7_TheSplitBindsSoASecondShieldIsNotKept(t *testing.T) {
 func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	var ordered int
 	prevent := preventingDamage(&asked, 2, 1)
-	g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			ordered++
 			return []int{min(ordered-1, len(c.Options)-1)}
@@ -535,7 +536,7 @@ func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *te
 func TestRule615_6_DamageAlreadyPreventedIsNotOfferedToTheShield(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, orderingThenPreventing(&asked, eerieText, []int{0, 2}))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	var attacks []model.Attack
@@ -564,7 +565,7 @@ func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects
 
 	var asked []model.PlayerID
 	var purposes []model.Action
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if a := c.Purpose.Action; a == model.ActionPreventDamage || a == model.ActionApplyReplacement {
 			asked, purposes = append(asked, c.Player), append(purposes, a)
 		}
@@ -603,7 +604,7 @@ func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects
 func TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
@@ -630,7 +631,7 @@ func TestRule615_12_NoDamageIsChosenForAShieldWhenItCantBePrevented(t *testing.T
 func TestRule615_9_DamageTheShieldDoesntApplyToIsNotOfferedToIt(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newThreePlayerGame(t, preventingDamage(&asked))
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	var attacks []model.Attack
@@ -748,16 +749,16 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 
 // orderingThenPreventing returns a chooser that orders the other effect first on every damage but those of shieldFirst, by the order they are asked, where it orders the shield first,
 // and records the choices of which damage a shield prevents, each answered with the amounts of the same index among answers: with none left, the default choice.
-func orderingThenPreventing(asked *[]engine.Choice, other string, shieldFirst []int, answers ...[]int) engine.Chooser {
+func orderingThenPreventing(asked *[]choices.Choice, other string, shieldFirst []int, answers ...[]int) engine.Chooser {
 	var ordered int
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			first := other
 			if slices.Contains(shieldFirst, ordered) {
 				first = shieldText
 			}
 			ordered++
-			return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Text == first })}
+			return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Text == first })}
 		}
 		if c.Purpose.Action != model.ActionPreventDamage {
 			return nil
@@ -796,7 +797,7 @@ func shieldedPlayerAttackedUnderATyrant(t *testing.T, chooser engine.Chooser, cr
 }
 
 // offeredAmounts returns the amounts of the options of each choice.
-func offeredAmounts(asked []engine.Choice) [][]int {
+func offeredAmounts(asked []choices.Choice) [][]int {
 	amounts := make([][]int, len(asked))
 	for i, c := range asked {
 		for _, o := range c.Options {

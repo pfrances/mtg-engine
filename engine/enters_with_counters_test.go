@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -81,7 +82,7 @@ func TestRule122_6a_APermanentsControllerNotItsOwnerPutsTheCountersItEntersWith(
 func TestRule614_1c_EntersWithAppliesOnlyAsItEnters(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	var none model.ObjectID
 	g := mustNewReplacementGame(t, replacementChooser(&none, &asked))
 	engine.PutOntoBattlefield(g, 0, leylineOfTheVoidName)

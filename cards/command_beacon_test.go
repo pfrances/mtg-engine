@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -69,7 +70,7 @@ func TestCommandBeaconLeavesACommanderOnTheBattlefield(t *testing.T) {
 // leavingCommandersWhereTheyGo declines to put a commander into the command zone instead of where it goes (903.9b), and chooses as [engine.DefaultChooser] does otherwise.
 type leavingCommandersWhereTheyGo struct{ engine.DefaultChooser }
 
-func (l leavingCommandersWhereTheyGo) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (l leavingCommandersWhereTheyGo) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionReturnToCommandZone {
 		return nil, true
 	}

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -323,11 +324,11 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 func TestRule702_124j_PartnerWithSearchesTheLibraryForTheOtherCardWhenItEnters(t *testing.T) {
 	t.Parallel()
 
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		switch {
 		case c.Purpose.Action == model.ActionTarget:
-			return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindPlayer && o.Player == pairedPlayer })}
-		case c.Purpose.Action == model.ActionSearch && len(c.Options) == 1 && c.Options[0].Kind == engine.OptionKindDo:
+			return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == pairedPlayer })}
+		case c.Purpose.Action == model.ActionSearch && len(c.Options) == 1 && c.Options[0].Kind == choices.OptionKindDo:
 			return []int{0}
 		}
 		return nil

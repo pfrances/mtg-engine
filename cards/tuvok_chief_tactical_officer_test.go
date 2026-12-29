@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -40,7 +41,7 @@ func TestTuvokReselectsWhomAnAttackingCreatureAttacks(t *testing.T) {
 // reselectingNothing is a Chooser that takes every target and reselects what none of them attacks.
 type reselectingNothing struct{}
 
-func (reselectingNothing) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (reselectingNothing) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionChooseAttacked {
 		return nil, true
 	}

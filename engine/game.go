@@ -11,6 +11,7 @@ import (
 	"math/rand/v2"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
@@ -81,7 +82,7 @@ type Game struct {
 	// sampled counts the reads of the game's own fast paths that [Checks.RecomputeEvery] samples.
 	sampled sampleCounts
 	// waiting is the choice being made, or waited for; nil if there is none.
-	waiting *Choice
+	waiting *choices.Choice
 	// tellingGoaded is whether the game is telling whether a permanent is goaded ([Game.IsGoaded]), which a card's read of it can't start again from inside.
 	tellingGoaded bool
 }

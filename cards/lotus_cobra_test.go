@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -14,9 +15,9 @@ type colorPicker struct {
 	color model.Color
 }
 
-func (p colorPicker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (p colorPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	for i, o := range c.Options {
-		if o.Kind == engine.OptionKindColor && o.Color == p.color {
+		if o.Kind == choices.OptionKindColor && o.Color == p.color {
 			return []int{i}, true
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -14,7 +15,7 @@ type sacrificeRecorder struct {
 	offered *[]model.ObjectID
 }
 
-func (r sacrificeRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r sacrificeRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionSacrifice {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

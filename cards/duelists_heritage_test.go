@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // targetRecorder chooses the last of the targets, keeping the names of those it could choose, and does what else it may.
 type targetRecorder struct{ offered *[]string }
 
-func (r targetRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r targetRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return []int{0}, true
 	}

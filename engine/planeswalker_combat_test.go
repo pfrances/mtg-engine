@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -120,7 +121,7 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	t.Parallel()
 
 	assigned := []int{0, 0, 1, 1, 1, 1} // the options are the Grizzly Bears, then the planeswalker
-	g := newPlayerGame(t, 1, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newPlayerGame(t, 1, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}
@@ -173,7 +174,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: attacker}, model.Block{Blocker: bears, Attacker: attacker})
 			passAll(g) // combat damage
 			c, ok := g.Waiting()
-			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker, Number: 3}, {Kind: engine.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
+			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: 3}, {Kind: choices.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
 			mustAnswer(t, g, tt.answer...)
@@ -251,7 +252,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 
 			g, walker := mustBlockTramplerWithAttackedJace(t, waiter{}, tt.other, tt.dreadmaw, tt.stone)
 			c, ok := g.Waiting()
-			if want := []engine.Option{{Kind: engine.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: engine.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
+			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: choices.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
 			mustAnswer(t, g, append(slices.Repeat([]int{0}, tt.lethal), slices.Repeat([]int{1}, tt.power-tt.lethal)...)...)

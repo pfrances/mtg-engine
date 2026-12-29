@@ -7,6 +7,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -16,8 +17,8 @@ func TestRule800_4a_APlayerWhoLeftSearchesNoLibrary(t *testing.T) {
 	t.Parallel()
 
 	var found, foundByNobody []model.ObjectID
-	var asked []engine.Choice
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	var asked []choices.Choice
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c)
 		return nil
 	}}
@@ -26,7 +27,7 @@ func TestRule800_4a_APlayerWhoLeftSearchesNoLibrary(t *testing.T) {
 		foundByNobody = ctx.Search(9, 1, model.ObjectFilter{}) // an ID no player has
 	}, 1)
 
-	if len(found) > 0 || len(foundByNobody) > 0 || slices.ContainsFunc(asked, func(c engine.Choice) bool { return c.Purpose.Action == model.ActionSearch }) {
+	if len(found) > 0 || len(foundByNobody) > 0 || slices.ContainsFunc(asked, func(c choices.Choice) bool { return c.Purpose.Action == model.ActionSearch }) {
 		t.Errorf("Search(1) by a player who left found %v, Search(9) %v, choices asked %+v, want nothing found and no search", found, foundByNobody, asked)
 	}
 }
@@ -38,13 +39,13 @@ func TestRule800_4g_TheControllerChoosesWhoChoosesForAPlayerWhoLeft(t *testing.T
 
 	var asked []question
 	standIns := []int{1, 0} // player 3, then player 2
-	chooser := asking(&asked, func(c engine.Choice) []int {
+	chooser := asking(&asked, func(c choices.Choice) []int {
 		switch {
 		case c.Purpose.Action == model.ActionChoosePlayer:
 			i := standIns[0]
 			standIns = standIns[1:]
 			return []int{i}
-		case c.Options[0].Kind == engine.OptionKindColor:
+		case c.Options[0].Kind == choices.OptionKindColor:
 			return []int{4}
 		}
 		return nil
@@ -76,7 +77,7 @@ func TestRule800_4g_TheOneOpponentLeftChoosesForAnother(t *testing.T) {
 
 	var asked []question
 	var chosen []model.ObjectID
-	mustResolveWithoutPlayers(t, asking(&asked, func(engine.Choice) []int { return nil }), func(ctx model.Ctx) {
+	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		chosen = ctx.ChooseSome(1, model.Purpose{}, 1, 1, []model.ObjectID{1, 2})
 	}, 1, 2)
 
@@ -94,7 +95,7 @@ func TestRule800_4g_NobodyChoosesWhoMakesAChoiceThatIsNone(t *testing.T) {
 	t.Parallel()
 
 	var asked []question
-	mustResolveWithoutPlayers(t, asking(&asked, func(engine.Choice) []int { return nil }), func(ctx model.Ctx) {
+	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		ctx.Choose(1, model.Purpose{}, nil)
 	}, 1)
 
@@ -110,7 +111,7 @@ func TestRule800_4g_NobodyChoosesWhoMakesAChoiceWithOneOutcome(t *testing.T) {
 
 	var asked []question
 	var chosen []model.ObjectID
-	mustResolveWithoutPlayers(t, asking(&asked, func(engine.Choice) []int { return nil }), func(ctx model.Ctx) {
+	mustResolveWithoutPlayers(t, asking(&asked, func(choices.Choice) []int { return nil }), func(ctx model.Ctx) {
 		chosen = ctx.ChooseSome(1, model.Purpose{}, 1, 1, []model.ObjectID{1})
 	}, 1)
 
@@ -151,11 +152,11 @@ type question struct {
 }
 
 // asking answers with what answer returns, nil being DefaultChooser's choice, and records the questions.
-func asking(asked *[]question, answer func(c engine.Choice) []int) picker {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+func asking(asked *[]question, answer func(c choices.Choice) []int) picker {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		q := question{player: c.Player, action: c.Purpose.Action, options: len(c.Options)}
 		for _, o := range c.Options {
-			if o.Kind == engine.OptionKindPlayer {
+			if o.Kind == choices.OptionKindPlayer {
 				q.players = append(q.players, o.Player)
 			}
 		}

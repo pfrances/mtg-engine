@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // atLastPlayer chooses the last player offered as a target.
 type atLastPlayer struct{ engine.DefaultChooser }
 
-func (a atLastPlayer) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (a atLastPlayer) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		return []int{len(c.Options) - 1}, true
 	}

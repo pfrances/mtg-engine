@@ -1,7 +1,7 @@
 package engine
 
 import (
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -51,7 +51,7 @@ func (g *castingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).ch
 func (g *castingPort) Label(id model.ObjectID) string {
 	return label((*Game)(g), id)
 }
-func (g *castingPort) Choose(c choosing.Choice) []choosing.Option { return (*Game)(g).choose(c) }
+func (g *castingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
 func (g *castingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, cost cardtext.Cost, resolving model.ObjectID) []model.ObjectID {
 	return paying.AnnounceNamed((*payingPort)(g), p, id, cost, resolving)
@@ -67,7 +67,7 @@ func (g *castingPort) AnnounceSpell(id model.ObjectID, as layers.ObjectState, ab
 	return targeting.Announce((*targetingPort)(g), id, as, ability, x, modes, targets, division, p)
 }
 
-func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choosing.Options {
+func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options {
 	return targeting.Options((*targetingPort)(g), a, source, as, you, x)
 }
 
@@ -77,7 +77,7 @@ func (g *castingPort) Nameable(p model.PlayerID, source model.ObjectID, cost car
 	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 
-func (g *castingPort) ChooseAnnounced(id model.ObjectID, o choosing.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
+func (g *castingPort) ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	return targeting.ChooseAnnounced((*targetingPort)(g), id, o, p)
 }
 

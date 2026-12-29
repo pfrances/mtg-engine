@@ -3,7 +3,7 @@ package combat
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +15,7 @@ func (c *Combat) Reselect(g choosingAttacked, p model.PlayerID, creature model.O
 	if i < 0 {
 		return
 	}
-	if a, ok := c.chooseAttacked(g, choosing.Choice{Player: p, Object: creature}, c.attackTargets(g, g.Controller(creature))); ok {
+	if a, ok := c.chooseAttacked(g, choices.Choice{Player: p, Object: creature}, c.attackTargets(g, g.Controller(creature))); ok {
 		c.attacks[i] = a
 		c.attackingNothing = slices.DeleteFunc(c.attackingNothing, func(id model.ObjectID) bool { return id == creature })
 	}

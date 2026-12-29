@@ -1,7 +1,7 @@
 package combat
 
 import (
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -17,7 +17,7 @@ func (c *Combat) PutAttacking(g choosingAttacked, ids []model.ObjectID) {
 		if !g.Types(id).Has(model.CardTypeCreature) || !g.Controls(p, id) {
 			continue
 		}
-		a, ok := c.chooseAttacked(g, choosing.Choice{Player: p, Object: id, Least: 1}, c.attackTargets(g, p))
+		a, ok := c.chooseAttacked(g, choices.Choice{Player: p, Object: id, Least: 1}, c.attackTargets(g, p))
 		if !ok {
 			continue
 		}

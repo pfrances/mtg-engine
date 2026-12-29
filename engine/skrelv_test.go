@@ -9,14 +9,15 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // choosing returns a chooser that has every choice of a color be that color, and the others be the default.
 func choosing(color model.Color) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		for i, o := range c.Options {
-			if o.Kind == engine.OptionKindColor && o.Color == color {
+			if o.Kind == choices.OptionKindColor && o.Color == color {
 				return []int{i}
 			}
 		}
@@ -87,7 +88,7 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	var second model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, second)
 		}
@@ -193,7 +194,7 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 
 	color := W
 	var skrelvID model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, skrelvID)
 		}

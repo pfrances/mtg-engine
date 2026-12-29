@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -97,7 +98,7 @@ func TestAlhammarretsArchiveDoublesAGainOfOne(t *testing.T) {
 // returningCommanders has a commander that would be put into a hand or a library go to the command zone instead (903.9b).
 type returningCommanders struct{}
 
-func (returningCommanders) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (returningCommanders) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionReturnToCommandZone {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

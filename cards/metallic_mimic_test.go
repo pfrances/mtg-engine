@@ -5,13 +5,14 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // namingInTurn chooses the creature types of the list, one after the other, as permanents ask for them as they enter, and as [engine.DefaultChooser] does otherwise.
 type namingInTurn []string
 
-func (n *namingInTurn) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (n *namingInTurn) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseCreatureType {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
@@ -146,7 +147,7 @@ func TestMetallicMimicLeavesAnOpponentsCreaturesAlone(t *testing.T) {
 // countingReplacementOrders names the Bear type, and counts the times a player is asked for a creature type, and which replacement effect to apply next.
 type countingReplacementOrders struct{ types, asked int }
 
-func (c *countingReplacementOrders) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c *countingReplacementOrders) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionApplyReplacement {
 		c.asked++
 	}

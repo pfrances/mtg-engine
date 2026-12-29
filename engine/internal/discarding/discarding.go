@@ -6,6 +6,7 @@ package discarding
 import (
 	"math/rand/v2"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -36,7 +37,7 @@ func Cards(g cardDiscarding, cause model.DiscardCause, ids ...model.ObjectID) []
 
 // choosingCards is what a player's choosing the cards to discard asks (701.9b).
 type choosingCards interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // picking is what picking the cards an instruction has a player discard asks.
@@ -100,7 +101,7 @@ func arrange(g arranging, players []model.PlayerID, discarded []model.LeftZone, 
 		if len(theirs) < 2 {
 			continue
 		}
-		order := choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionPutOnTop}, Options: choosing.ObjectOptions(theirs), Least: len(theirs), Most: len(theirs), Ordered: true}
+		order := choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionPutOnTop}, Options: choosing.ObjectOptions(theirs), Least: len(theirs), Most: len(theirs), Ordered: true}
 		for i, o := range g.Choose(order) {
 			theirs[i] = o.Object
 		}
@@ -129,7 +130,7 @@ func pick(g picking, instr instruction, p model.PlayerID, how model.Discarding, 
 
 // choose has the player choose n of the cards to discard (701.9b).
 func choose(g choosingCards, p model.PlayerID, among []model.ObjectID, n int, about model.ObjectID) []model.ObjectID {
-	discard := choosing.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(among), Least: n, Most: n}
+	discard := choices.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionDiscard}, Options: choosing.ObjectOptions(among), Least: n, Most: n}
 	ids := make([]model.ObjectID, 0, n)
 	for _, o := range g.Choose(discard) {
 		ids = append(ids, o.Object)

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -523,7 +524,7 @@ type choosingLore struct {
 	asked   *model.PlayerID
 }
 
-func (c choosingLore) Choose(g *engine.Game, choice engine.Choice) ([]int, bool) {
+func (c choosingLore) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose != (model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore}) {
 		return proliferatingEverything().Choose(g, choice)
 	}

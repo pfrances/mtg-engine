@@ -3,7 +3,7 @@ package targeting
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -20,7 +20,7 @@ func ownedByOneOf(v model.View, t model.Target, others []model.Target) bool {
 }
 
 // oneForEachOwner returns what can be chosen with each candidate's owner, at most one of each being chosen.
-func oneForEachOwner(v model.View, t choosing.TargetOptions) choosing.TargetOptions {
+func oneForEachOwner(v model.View, t choices.TargetOptions) choices.TargetOptions {
 	t.Owners = make([]model.PlayerID, len(t.Candidates))
 	owners := 0
 	for i, c := range t.Candidates {

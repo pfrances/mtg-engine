@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -335,7 +336,7 @@ func TestCollectiveUnconsciousCostsFourAndTwoGreen(t *testing.T) {
 func TestContagionEngineWeakensEachCreatureOfTheTargetPlayerAsItEnters(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, engine.Choice) []int { return []int{1} }})
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int { return []int{1} }})
 	bears, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Hill Giant")
 	solRing := engine.PutOntoBattlefield(g, 1, "Sol Ring")
 	other := engine.PutOntoBattlefield(g, 2, "Grizzly Bears")

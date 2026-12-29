@@ -5,14 +5,15 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // lastCard is [engine.DefaultChooser], which casts the last of the cards it may cast rather than the first.
 type lastCard struct{ engine.DefaultChooser }
 
-func (l lastCard) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
-	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == engine.OptionKindObject {
+func (l lastCard) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject {
 		return []int{len(c.Options) - 1}, true
 	}
 	return l.DefaultChooser.Choose(g, c)
@@ -25,8 +26,8 @@ type offering struct {
 	offered *[]string
 }
 
-func (o offering) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
-	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == engine.OptionKindObject && *o.offered == nil {
+func (o offering) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject && *o.offered == nil {
 		for _, option := range c.Options {
 			card, _ := g.Object(option.Object)
 			*o.offered = append(*o.offered, card.Name)

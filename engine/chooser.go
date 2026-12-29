@@ -3,10 +3,11 @@ package engine
 import (
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
-// Chooser makes the choices players make while the game does something; see [Choice]. It looks at the game it receives, and must not change it.
+// Chooser makes the choices players make while the game does something; see [choices.Choice]. It looks at the game it receives, and must not change it.
 //
 // [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects its answers,
 // or what is chosen in one game would depend on what was chosen in the other: a randomized policy should be stateless (drawing from nothing it owns), or be created per game.
@@ -16,9 +17,9 @@ type Chooser interface {
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
-	// targets of which two have one owner where each is that of a different opponent ([Choice.Owners]),
-	// and creatures that crew whose total power is too low ([Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
-	Choose(g *Game, c Choice) (chosen []int, now bool)
+	// targets of which two have one owner where each is that of a different opponent ([choices.Choice.Owners]),
+	// and creatures that crew whose total power is too low ([choices.Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
+	Choose(g *Game, c choices.Choice) (chosen []int, now bool)
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -30,7 +31,7 @@ var _ Chooser = DefaultChooser{}
 // no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // when searching, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
-func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
+func (d DefaultChooser) Choose(g *Game, c choices.Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
 		return d.proliferate(g, c), true
@@ -42,7 +43,7 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 		return d.assignDamage(c), true
 	case c.Purpose.Action == model.ActionPreventDamage:
 		return d.preventDamage(c), true
-	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (Option{Kind: OptionKindPlayer, Player: c.Player}):
+	case c.Purpose.Action == model.ActionTarget && c.Most == 1 && len(c.Options) > 1 && c.Options[0] == (choices.Option{Kind: choices.OptionKindPlayer, Player: c.Player}):
 		return []int{1}, true
 	}
 	if c.LeastTotal > 0 {
@@ -60,7 +61,7 @@ func (d DefaultChooser) Choose(g *Game, c Choice) (chosen []int, now bool) {
 
 // assignDamage assigns lethal damage to each blocker in turn, and the rest to the last option: what is attacked, for an attacker with trample (702.19b), unless it is one of the blockers, or else the last blocker;
 // lethal damage is the number of the blocker's option, which counts on what the attackers not yet asked can assign, as this division lets them.
-func (DefaultChooser) assignDamage(c Choice) []int {
+func (DefaultChooser) assignDamage(c choices.Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		n := c.Most - len(chosen)
@@ -73,7 +74,7 @@ func (DefaultChooser) assignDamage(c Choice) []int {
 }
 
 // reachTotal chooses the options of a positive number, in order, until their numbers reach the least total: the first are those of a set the player can pay with, if there is one.
-func (DefaultChooser) reachTotal(c Choice) []int {
+func (DefaultChooser) reachTotal(c choices.Choice) []int {
 	var chosen []int
 	total := 0
 	for i, o := range c.Options {
@@ -85,7 +86,7 @@ func (DefaultChooser) reachTotal(c Choice) []int {
 }
 
 // preventDamage has the shield prevent each damage in turn, the options in order, as much of it as the shield has left.
-func (DefaultChooser) preventDamage(c Choice) []int {
+func (DefaultChooser) preventDamage(c choices.Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		chosen = append(chosen, slices.Repeat([]int{i}, min(o.Number, c.Most-len(chosen)))...)
@@ -96,10 +97,10 @@ func (DefaultChooser) preventDamage(c Choice) []int {
 // proliferate chooses what gains the player from one more counter of each kind: the permanents they control that have a +1/+1 counter and no -1/-1 counter,
 // the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents who have a poison counter.
 // It never chooses the player, whose only counters can be poison counters.
-func (DefaultChooser) proliferate(g *Game, c Choice) []int {
+func (DefaultChooser) proliferate(g *Game, c choices.Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
-		if o.Kind == OptionKindPlayer {
+		if o.Kind == choices.OptionKindPlayer {
 			if o.Player != c.Player && g.players.Counters(o.Player).Of(model.CounterKindPoison) > 0 {
 				chosen = append(chosen, i)
 			}

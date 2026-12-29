@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/counters"
@@ -352,27 +353,27 @@ func (r *resolution) MayChoose(p model.PlayerID, purpose model.Purpose, among []
 
 func (r *resolution) ChooseSome(p model.PlayerID, purpose model.Purpose, least, most int, among []model.ObjectID) []model.ObjectID {
 	var objects []model.ObjectID
-	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: choosing.ObjectOptions(among), Least: least, Most: most}) {
+	for _, o := range r.choose(p, choices.Choice{Purpose: purpose, Options: choosing.ObjectOptions(among), Least: least, Most: most}) {
 		objects = append(objects, o.Object)
 	}
 	return objects
 }
 
 func (r *resolution) ChoosePlayer(p model.PlayerID, purpose model.Purpose, among []model.PlayerID) (chosen model.PlayerID, ok bool) {
-	var options []Option
+	var options []choices.Option
 	for _, q := range among {
-		options = append(options, Option{Kind: OptionKindPlayer, Player: q})
+		options = append(options, choices.Option{Kind: choices.OptionKindPlayer, Player: q})
 	}
-	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, choices.Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	return o.Player, ok
 }
 
 func (r *resolution) ChooseNumber(p model.PlayerID, purpose model.Purpose, least, most int) int {
-	var options []Option
+	var options []choices.Option
 	for n := least; n <= most; n++ {
-		options = append(options, Option{Kind: OptionKindNumber, Number: n})
+		options = append(options, choices.Option{Kind: choices.OptionKindNumber, Number: n})
 	}
-	o, ok := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
+	o, ok := choosing.First(r.choose(p, choices.Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
 	if !ok {
 		return least
 	}
@@ -380,34 +381,34 @@ func (r *resolution) ChooseNumber(p model.PlayerID, purpose model.Purpose, least
 }
 
 func (r *resolution) ChooseColor(p model.PlayerID, purpose model.Purpose) model.Color {
-	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: colorOptions(), Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, choices.Choice{Purpose: purpose, Options: colorOptions(), Least: 1, Most: 1}))
 	return o.Color
 }
 
 // colorOptions returns the options of choosing one of the five colors (105.4).
-func colorOptions() []Option {
-	var options []Option
+func colorOptions() []choices.Option {
+	var options []choices.Option
 	for _, c := range [...]model.Color{model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen} {
-		options = append(options, Option{Kind: OptionKindColor, Color: c})
+		options = append(options, choices.Option{Kind: choices.OptionKindColor, Color: c})
 	}
 	return options
 }
 
 func (r *resolution) ChooseOption(p model.PlayerID, purpose model.Purpose, options ...string) int {
-	o, _ := choosing.First(r.choose(p, Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
+	o, _ := choosing.First(r.choose(p, choices.Choice{Purpose: purpose, Options: choosing.TextOptions(options), Least: 1, Most: 1}))
 	return o.Number
 }
 
 func (r *resolution) Order(p model.PlayerID, purpose model.Purpose, ids []model.ObjectID) []model.ObjectID {
 	var objects []model.ObjectID
-	for _, o := range r.choose(p, Choice{Purpose: purpose, Options: choosing.ObjectOptions(ids), Least: len(ids), Most: len(ids), Ordered: true}) {
+	for _, o := range r.choose(p, choices.Choice{Purpose: purpose, Options: choosing.ObjectOptions(ids), Least: len(ids), Most: len(ids), Ordered: true}) {
 		objects = append(objects, o.Object)
 	}
 	return objects
 }
 
 func (r *resolution) May(p model.PlayerID, purpose model.Purpose) bool {
-	return len(r.choose(p, Choice{Purpose: purpose, Options: []Option{{Kind: OptionKindDo}}, Most: 1})) > 0
+	return len(r.choose(p, choices.Choice{Purpose: purpose, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1})) > 0
 }
 
 func (r *resolution) MayPay(p model.PlayerID, purpose model.Purpose) bool {
@@ -415,7 +416,7 @@ func (r *resolution) MayPay(p model.PlayerID, purpose model.Purpose) bool {
 }
 
 // choose returns the options the player chooses, or for one who has left the game the player the controller chooses (800.4g); none if the ID is no player's.
-func (r *resolution) choose(p model.PlayerID, c Choice) []Option {
+func (r *resolution) choose(p model.PlayerID, c choices.Choice) []choices.Option {
 	if r.over || !r.g.players.IsPlayer(p) {
 		return nil
 	}
@@ -811,7 +812,7 @@ func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
 	if r.g.objects.Permanent(id) == nil {
 		return 0
 	}
-	c := Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
+	c := choices.Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
 	c.Options = counters.Options((*countersPort)(r.g), id)
 	removed := r.choose(r.you, c)
 	counters.RemoveChosen((*countersPort)(r.g), removed)

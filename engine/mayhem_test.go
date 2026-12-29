@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -36,7 +37,7 @@ func mayhemCast() engine.CastChoices {
 func mustDiscardChameleon(t *testing.T) (*engine.Game, model.ObjectID) {
 	t.Helper()
 
-	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]engine.Choice), pick: pickNamed(chameleon, "Forest")}},
+	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]choices.Choice), pick: pickNamed(chameleon, "Forest")}},
 		mayhemStart(model.StepPrecombatMain, []string{"Careful Study", chameleon}, nil))
 	mustCastDiscardSpell(t, g, engine.CastChoices{})
 	return g, mustFindChameleon(t, g)
@@ -125,7 +126,7 @@ func TestRule400_7_ACardThatComesBackToTheGraveyardWasNotDiscarded(t *testing.T)
 
 	s := mayhemStart(model.StepPrecombatMain, []string{"Careful Study", chameleon, "Embrace Oblivion"}, nil)
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Swamp"}, engine.Permanent{Card: "Grizzly Bears", Owner: 1, EnteredUnder: 1})
-	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]engine.Choice), pick: pickNamed(chameleon, "Forest")}}, s)
+	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]choices.Choice), pick: pickNamed(chameleon, "Forest")}}, s)
 	mustCastDiscardSpell(t, g, engine.CastChoices{})
 	if err := g.CastSpell(0, mustFindChameleon(t, g), mayhemCast()); err != nil {
 		t.Fatalf("CastSpell(0, Chameleon) with mayhem returned unexpected error: %v", err)
@@ -172,7 +173,7 @@ func TestRule702_187b_ACardDiscardedInTheCleanupStepWasDiscardedThisTurn(t *test
 
 	mountain := engine.Permanent{Card: "Mountain"}
 	hand := []string{"Act of Treason", chameleon, "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
-	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]engine.Choice), pick: pickNamed(chameleon)}}, engine.Start{
+	g := mustStartAt(t, engine.Config{Chooser: discardRecorder{asked: new([]choices.Choice), pick: pickNamed(chameleon)}}, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players:     []engine.PlayerStart{{Life: 20, Hand: hand, Library: []string{"Forest"}}, {Life: 20, Library: []string{"Forest"}}},
 		Battlefield: []engine.Permanent{mountain, mountain, mountain, {Card: tobias, Owner: 1, EnteredUnder: 1}},

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -51,7 +52,7 @@ type mulliganTaking interface {
 	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 	Shuffle(p model.PlayerID) // their library
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 	PutUnderLibrary(ordered []model.ObjectID) // the first one the highest (401.4)
 }
 
@@ -125,7 +126,7 @@ func countedMulligans(g mulliganCounting, n int) int {
 
 // declaresMulligan asks player p whether they take a mulligan (103.5): choosing nothing is keeping their hand.
 func declaresMulligan(g mulliganTaking, p model.PlayerID) bool {
-	return len(g.Choose(choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionMulligan}, Options: []choosing.Option{{Kind: choosing.OptionKindDo}}, Most: 1})) > 0
+	return len(g.Choose(choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionMulligan}, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1})) > 0
 }
 
 // takeMulligan has player p shuffle their hand into their library, draw a new hand and put n cards of it on the bottom of their library (103.5).
@@ -150,12 +151,12 @@ func drawHand(g handDrawing, p model.PlayerID) {
 
 // putMulligansOnBottom has player p choose n cards of their hand, then the order of them, and put them on the bottom of their library (103.5, 401.4).
 func putMulligansOnBottom(g mulliganTaking, p model.PlayerID, n int) {
-	chosen := g.Choose(choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: n, Most: n})
+	chosen := g.Choose(choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionChooseToPutOnBottom}, Options: choosing.ObjectOptions(g.HandOf(p)), Least: n, Most: n})
 	cards := make([]model.ObjectID, len(chosen))
 	for i, o := range chosen {
 		cards[i] = o.Object
 	}
-	ordered := g.Choose(choosing.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionPutOnBottom}, Options: choosing.ObjectOptions(cards), Least: n, Most: n, Ordered: true})
+	ordered := g.Choose(choices.Choice{Player: p, Purpose: model.Purpose{Action: model.ActionPutOnBottom}, Options: choosing.ObjectOptions(cards), Least: n, Most: n, Ordered: true})
 	for i, o := range ordered {
 		cards[i] = o.Object
 	}

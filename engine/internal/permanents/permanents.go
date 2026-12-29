@@ -8,6 +8,7 @@ import (
 	"iter"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -35,7 +36,7 @@ type sacrificing interface {
 
 // sacrificeChoosing is what having a player choose the permanents they sacrifice asks.
 type sacrificeChoosing interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // sacrificesAtOnce is what having players sacrifice permanents at once asks (101.4, 701.21a).
@@ -213,7 +214,7 @@ func (pm *Permanents) SacrificeEach(g sacrificesAtOnce, players []model.PlayerID
 func (*Permanents) chooseToSacrifice(g sacrificeChoosing, p model.PlayerID, candidates []model.ObjectID, n int, resolving model.ObjectID) []model.ObjectID {
 	n = min(n, len(candidates))
 	var chosen []model.ObjectID
-	for _, o := range g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
+	for _, o := range g.Choose(choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionSacrifice}, Options: choosing.ObjectOptions(candidates), Least: n, Most: n}) {
 		chosen = append(chosen, o.Object)
 	}
 	return chosen

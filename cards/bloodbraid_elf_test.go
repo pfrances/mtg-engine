@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +16,7 @@ type recordingChooser struct {
 	asked *[]model.Action
 }
 
-func (r recordingChooser) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
+func (r recordingChooser) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
 	*r.asked = append(*r.asked, c.Purpose.Action)
 	return r.DefaultChooser.Choose(g, c)
 }

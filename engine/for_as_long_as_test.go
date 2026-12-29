@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -156,7 +157,7 @@ func mustResolveCarefulStudyStealing(t *testing.T, cards int, then func(*engine.
 	var bears model.ObjectID
 	var controlledAtCreation bool
 	discard := pickNamed("Forest", "Island")
-	create := func(g *engine.Game, c engine.Choice) []int {
+	create := func(g *engine.Game, c choices.Choice) []int {
 		until, steal := stealWhile(cards, bears)
 		engine.Create(g, g.Stack()[0], 0, until, steal)
 		clear(steal.Objects.(model.TheseObjects)) // the effect keeps its objects, not the slice it was given
@@ -167,7 +168,7 @@ func mustResolveCarefulStudyStealing(t *testing.T, cards int, then func(*engine.
 		return discard(g, c)
 	}
 	s := discardStart("Careful Study", []string{"Hill Giant"}, []string{"Forest", "Island"}, nil, nil)
-	g := mustStartAt(t, engine.Config{Unreplayable: true, Chooser: discardRecorder{asked: new([]engine.Choice), pick: create}}, s)
+	g := mustStartAt(t, engine.Config{Unreplayable: true, Chooser: discardRecorder{asked: new([]choices.Choice), pick: create}}, s)
 	bears = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 	mustCastDiscardSpell(t, g, engine.CastChoices{})
 	if len(g.Graveyard(0)) != 3 {

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -420,9 +421,9 @@ func TestChecksChoicesTellOfAChoosersIllegalAnswer(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			var asked engine.Choice
+			var asked choices.Choice
 			var told []error
-			chooser := waiter{pick: func(_ *engine.Game, c engine.Choice) []int {
+			chooser := waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
 				asked = c
 				return test.answer
 			}}

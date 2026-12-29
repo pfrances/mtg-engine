@@ -3,6 +3,7 @@ package combat
 import (
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/model"
 )
@@ -10,7 +11,7 @@ import (
 // LegalDivision reports whether the options of the indexes, the damage an attacker assigns (510.1c), are a division the rules allow. It is the total assignment
 // that is checked (510.1e): the damage assigned so far, this division, and the most the attackers still to assign can. In it, each attacker that assigns damage
 // to what it attacks, this one or an earlier one that counts on those after it, must have each of its blockers assigned lethal damage (702.19b).
-func (c *Combat) LegalDivision(g board, choice *choosing.Choice, chosen []int) bool {
+func (c *Combat) LegalDivision(g board, choice *choices.Choice, chosen []int) bool {
 	assigned := slices.Clone(c.assigned)
 	for i, o := range choice.Options {
 		assigned = append(assigned, damageTo(choice.Object, choosing.TimesChosen(chosen, i), o))

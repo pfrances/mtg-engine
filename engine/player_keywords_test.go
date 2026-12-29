@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -54,7 +55,7 @@ func mustPlayerCandidates(t *testing.T, g *engine.Game, p model.PlayerID) []mode
 
 	id := engine.PutInHand(g, p, "Hope Charm")[0]
 	o := g.CastOptions(p, id, engine.CastChoices{})
-	i := slices.IndexFunc(o.Modes, func(m engine.ModeOption) bool { return m.Mode == 1 })
+	i := slices.IndexFunc(o.Modes, func(m choices.ModeOption) bool { return m.Mode == 1 })
 	if i < 0 || len(o.Modes[i].Targets) != 1 {
 		t.Fatalf("CastOptions(%d, Hope Charm) = %+v, want the second mode, with one target", p, o)
 	}

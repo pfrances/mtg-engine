@@ -6,6 +6,7 @@ package attaching
 import (
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -91,7 +92,7 @@ type illegality interface {
 type enteringAttached interface {
 	attachable
 	Before() *replacement.Before // the battlefield as it was before the event (614.4)
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 	Zone(id model.ObjectID) model.Zone
 	Move(m objects.ZoneChange) model.LeftZone
 }
@@ -208,7 +209,7 @@ func AsItEnters(g enteringAttached, m *objects.ZoneChange) (left model.LeftZone,
 			}
 		}
 		if len(can) > 0 {
-			chose := choosing.Choice{Player: m.Enters.Controller, Object: m.ID, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
+			chose := choices.Choice{Player: m.Enters.Controller, Object: m.ID, Purpose: model.Purpose{Action: model.ActionAttach}, Options: choosing.ObjectOptions(can), Least: 1, Most: 1}
 			m.AttachTo = g.Choose(chose)[0].Object
 		}
 	}

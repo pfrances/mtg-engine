@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -146,7 +147,7 @@ func TestRule707_10c_ThePlayerWhoCopiesASpellChoosesItsNewTargets(t *testing.T) 
 
 	asked := map[model.PlayerID]bool{}
 	cfg, decks := testConfig(t, sturdy("Ox"), sturdy("Elk"), sturdy("Yak"), zapTwo(), copyAnew(func(model.Ctx) {}))
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			asked[c.Player] = true
 		}
@@ -174,7 +175,7 @@ type retargeting struct {
 	offered map[model.ObjectID][]model.ObjectID
 }
 
-func (r retargeting) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (r retargeting) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

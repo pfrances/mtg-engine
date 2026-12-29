@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,7 +16,7 @@ func TestBreenaTheDemagogue(t *testing.T) {
 
 	var chosen model.ObjectID
 	var asked []model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return indexes(c, chosen)
 	}})
@@ -96,22 +97,22 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 
 	for name, test := range map[string]struct {
 		poison int
-		choose func(c engine.Choice) []int
+		choose func(c choices.Choice) []int
 		drawn  int
 		lands  int
 	}{
-		"land": {poison: 3, choose: func(engine.Choice) []int { return []int{0} }, drawn: 1, lands: 1},
-		"none": {poison: 3, choose: func(engine.Choice) []int { return []int{} }, drawn: 1},
-		"options changed": {poison: 3, choose: func(c engine.Choice) []int {
+		"land": {poison: 3, choose: func(choices.Choice) []int { return []int{0} }, drawn: 1, lands: 1},
+		"none": {poison: 3, choose: func(choices.Choice) []int { return []int{} }, drawn: 1},
+		"options changed": {poison: 3, choose: func(c choices.Choice) []int {
 			c.Options[0].Object = 1
 			return []int{0}
 		}, drawn: 1, lands: 1},
-		"not poisoned": {poison: 2, choose: func(engine.Choice) []int { return []int{0} }},
+		"not poisoned": {poison: 2, choose: func(choices.Choice) []int { return []int{0} }},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int { return test.choose(c) }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int { return test.choose(c) }})
 			engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 			engine.PutInHand(g, 0, "Grizzly Bears")
 			engine.GivePoisonCounters(g, 2, test.poison)
@@ -283,7 +284,7 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 func TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToHand {
 			return nil
 		}

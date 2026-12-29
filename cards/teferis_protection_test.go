@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -52,7 +53,7 @@ func TestTeferisProtectionLastsUntilItsControllersNextTurn(t *testing.T) {
 	g := mustTeferisProtectionGame(t, 0)
 	charm := g.Hand(1)[1]
 	mayTargetPlayer0 := func() bool {
-		return slices.ContainsFunc(g.CastOptions(1, charm, engine.CastChoices{}).Modes, func(m engine.ModeOption) bool {
+		return slices.ContainsFunc(g.CastOptions(1, charm, engine.CastChoices{}).Modes, func(m choices.ModeOption) bool {
 			return m.Mode == 1 && slices.ContainsFunc(m.Targets[0].Candidates, func(c model.Target) bool { return c == model.TargetPlayer(0) })
 		})
 	}

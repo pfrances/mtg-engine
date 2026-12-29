@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -147,7 +148,7 @@ func TestRule702_84a_UnearthExilesACardThatAnotherEffectWouldTakeFromExile(t *te
 	s := unearthStart()
 	s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Test Doorward"})
 	asked := 0
-	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, doorward), Chooser: picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, doorward), Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked++
 		}

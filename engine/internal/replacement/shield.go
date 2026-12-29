@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -25,7 +26,7 @@ const unlimited = math.MaxInt
 // as the shield applies to it.
 func (r *Process[E]) applyShield(g replacing, batch []Process[E], i int) {
 	from := r.Effects[i].From
-	options := []choosing.Option{r.option()}
+	options := []choices.Option{r.option()}
 	total := options[0].Number
 	var others []*Process[E]
 	for j := range batch {
@@ -40,7 +41,7 @@ func (r *Process[E]) applyShield(g replacing, batch []Process[E], i int) {
 		return
 	}
 	affected, _ := r.Event.Affected()
-	c := choosing.Choice{Player: r.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true}
+	c := choices.Choice{Player: r.chooser, Object: affected, Purpose: model.Purpose{Action: model.ActionPreventDamage}, Options: options, Least: left, Most: left, MoreThanOnce: true}
 	chosen := g.Chosen(c)
 	r.modify(g, i, choosing.TimesChosen(chosen, 0))
 	for k, other := range others {
@@ -54,9 +55,9 @@ func (r *Process[E]) applyShield(g replacing, batch []Process[E], i int) {
 }
 
 // option returns the damage the event would deal as an option of the choice: its source, with its amount.
-func (r *Process[E]) option() choosing.Option {
+func (r *Process[E]) option() choices.Option {
 	source, amount := r.Damage(r.Event)
-	return choosing.Option{Kind: choosing.OptionKindObject, Object: source, Number: amount}
+	return choices.Option{Kind: choices.OptionKindObject, Object: source, Number: amount}
 }
 
 // awaits reports whether the shield of the effect is still to apply to the event: the effect hasn't had its opportunity, or has had it and the event waits for it.

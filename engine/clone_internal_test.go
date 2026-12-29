@@ -12,6 +12,7 @@ import (
 	"unsafe"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/zonechange"
@@ -136,7 +137,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 // waitingChooser has the game wait for every choice.
 type waitingChooser struct{}
 
-func (waitingChooser) Choose(*Game, Choice) (chosen []int, now bool) { return nil, false }
+func (waitingChooser) Choose(*Game, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
 // but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
@@ -419,7 +420,7 @@ type comparison struct {
 	shared []sharing
 }
 
-func (c *cloningChooser) Choose(g *Game, choice Choice) (chosen []int, now bool) {
+func (c *cloningChooser) Choose(g *Game, choice choices.Choice) (chosen []int, now bool) {
 	c.compare(g, fmt.Sprintf("choosing for %+v", choice.Purpose))
 	return DefaultChooser{}.Choose(g, choice)
 }

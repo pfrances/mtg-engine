@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -15,8 +16,8 @@ func TestRule701_23g_SilverSurferOffersASearchForGalactusThatFindsNothingAndShuf
 
 	const surfer = "Silver Surfer, Galactus's Herald"
 	offered := false
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if c.Purpose.Action == model.ActionSearch && len(c.Options) == 1 && c.Options[0].Kind == engine.OptionKindDo {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionSearch && len(c.Options) == 1 && c.Options[0].Kind == choices.OptionKindDo {
 			offered = true
 			return []int{0}
 		}

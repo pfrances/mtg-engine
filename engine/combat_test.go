@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -593,7 +594,7 @@ func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionAssignDamage || c.Player != 0 || len(c.Options) != 2 {
 					t.Errorf("choice = %+v, want player 0's, of damage assigned to 2 blockers", c)
 				}
@@ -622,7 +623,7 @@ func TestRule510_1c_CombatDamageChoiceIsCorrected(t *testing.T) {
 func TestRule510_1c_AttackerWithoutTrampleDividesDamageFreelyAmongBlockers(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}
@@ -713,7 +714,7 @@ func TestRule120_6_TrampleLethalDamageAccountsForDamageAlreadyMarked(t *testing.
 	t.Parallel()
 
 	steps := 0
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}
@@ -794,7 +795,7 @@ func TestRule702_19b_DamageToAnotherRecipientIsNotCountedAsLethal(t *testing.T) 
 func mustAssignDamageToTwoGrizzlyBears(t *testing.T, name string, keywords []model.Keyword, assigned []int) (*engine.Game, []model.ObjectID) {
 	t.Helper()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}

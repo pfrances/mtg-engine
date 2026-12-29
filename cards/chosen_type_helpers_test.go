@@ -4,17 +4,18 @@ import (
 	"slices"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
 // naming chooses the creature type of its name as a permanent asks for one as it enters, and as [engine.DefaultChooser] does otherwise.
 type naming string
 
-func (n naming) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (n naming) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseCreatureType {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}
-	return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Text == string(n) })}, true
+	return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Text == string(n) })}, true
 }
 
 // chosenTypeStart is a start of player 0's main phase with the cards in their hand, six Forests and two Islands on the battlefield, and the library given, from the bottom up.

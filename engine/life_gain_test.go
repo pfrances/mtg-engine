@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -36,7 +37,7 @@ func TestRule119_9_GainingLifeTriggersForEachLifeGainEventOfThatPlayerOnly(t *te
 func TestRule119_9_OneLifelinkSourceDealingDamageToSeveralAtOnceIsOneLifeGainEvent(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}

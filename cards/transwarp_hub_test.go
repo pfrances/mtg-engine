@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -38,7 +39,7 @@ type takingAllIntoHand struct {
 	asked *[][2]int
 }
 
-func (p takingAllIntoHand) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (p takingAllIntoHand) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutIntoHand {
 		return p.DefaultChooser.Choose(g, c)
 	}

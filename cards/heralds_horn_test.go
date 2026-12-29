@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -44,7 +45,7 @@ func TestHeraldsHornPutsACreatureCardOfTheTypeChosenOnTopIntoItsControllersHand(
 // decliningToPutIntoHand names the Bear type, and declines to put a card into its player's hand.
 type decliningToPutIntoHand struct{}
 
-func (decliningToPutIntoHand) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (decliningToPutIntoHand) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionPutIntoHand {
 		return []int{}, true
 	}

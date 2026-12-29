@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -253,7 +254,7 @@ func TestRule603_3b_StateTriggersAreOrderedAsOtherTriggeredAbilities(t *testing.
 	t.Parallel()
 
 	var chosen []model.ObjectID // the sources of the abilities, in the order they are chosen
-	reversing := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	reversing := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionOrderTriggers {
 			return nil
 		}

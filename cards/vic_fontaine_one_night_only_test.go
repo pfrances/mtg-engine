@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -62,7 +63,7 @@ func TestVicFontaineGivesOneOrTwoCreaturesPowerAndLifelink(t *testing.T) {
 // fewestTargets chooses as few targets as it may.
 type fewestTargets struct{}
 
-func (fewestTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
+func (fewestTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return engine.DefaultChooser{}.Choose(g, c)
 	}

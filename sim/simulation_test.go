@@ -16,6 +16,7 @@ import (
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
@@ -46,7 +47,7 @@ func mustNewSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, waits
 // deferring has every choice waited for, as a simulator that answers them itself does: the game then does again the acts it kept (see [engine.Game.Answer]).
 type deferring struct{}
 
-func (deferring) Choose(*engine.Game, engine.Choice) (chosen []int, now bool) { return nil, false }
+func (deferring) Choose(*engine.Game, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // The kinds of what goes wrong in a simulated game, each the first word of its fault: the daily simulation's reporter (cmd/simulation-report) titles its issues with it.
 const (

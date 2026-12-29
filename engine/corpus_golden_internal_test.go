@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"mtg-engine/engine/choices"
 )
 
 // TestCorpusGamesAreUnchanged checks #277: the games of the corpus, played through the acts, ask the same choices and come to the same games as testdata holds, a fingerprint as its hash.
@@ -47,7 +49,7 @@ func TestCorpusGamesAreUnchanged(t *testing.T) {
 // loggingChooser chooses as [DefaultChooser] does, and logs each choice it is asked with what it chose.
 type loggingChooser struct{ log func(line string) }
 
-func (c *loggingChooser) Choose(g *Game, choice Choice) (chosen []int, now bool) {
+func (c *loggingChooser) Choose(g *Game, choice choices.Choice) (chosen []int, now bool) {
 	chosen, now = DefaultChooser{}.Choose(g, choice)
 	c.log(strings.ReplaceAll(fmt.Sprintf("%+v: %v", choice, chosen), "\n", " ")) // a line of the golden file each
 	return chosen, now

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -63,7 +64,7 @@ func TestRule510_1e_DefaultChooserDividesALoopLegally(t *testing.T) {
 	t.Parallel()
 
 	first := true
-	chooser := picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionAssignDamage && first {
 			first = false
 			return divide(0, 6)

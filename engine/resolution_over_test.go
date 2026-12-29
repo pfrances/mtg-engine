@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -29,7 +30,7 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 			})
 		}, "When you do", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))}}})
 	var asked int
-	chooser := picker{pick: func(*engine.Game, engine.Choice) []int {
+	chooser := picker{pick: func(*engine.Game, choices.Choice) []int {
 		asked++
 		return nil
 	}}

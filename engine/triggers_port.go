@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -85,5 +86,5 @@ func (g *triggersPort) RemoveObject(id model.ObjectID) {
 	zonechange.RemoveObject((*zoneChangesPort)(g), id)
 }
 
-func (g *triggersPort) InGame(p model.PlayerID) bool { return g.players.InGame(p) }
-func (g *triggersPort) Choose(c Choice) []Option     { return (*Game)(g).choose(c) }
+func (g *triggersPort) InGame(p model.PlayerID) bool             { return g.players.InGame(p) }
+func (g *triggersPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }

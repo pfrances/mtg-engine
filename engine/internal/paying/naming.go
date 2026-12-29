@@ -7,6 +7,7 @@ import (
 	"iter"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
@@ -384,7 +385,7 @@ func announceAmong(g namedAnnouncing, p model.PlayerID, cost cardtext.Cost, name
 		purpose.Action = model.ActionDiscard
 	}
 	var named []model.ObjectID
-	for _, o := range g.Choose(choosing.Choice{Player: p, Object: about, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
+	for _, o := range g.Choose(choices.Choice{Player: p, Object: about, Purpose: purpose, Options: choosing.ObjectOptions(nameable), Least: n, Most: n}) {
 		named = append(named, o.Object)
 	}
 	return named

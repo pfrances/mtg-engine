@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
@@ -841,7 +842,7 @@ func pump(g *Game, id model.ObjectID, you model.PlayerID, until model.Duration) 
 // cloningStates chooses as [DefaultChooser] does, once it has added the game, as it is then, to the states.
 type cloningStates func(name string, g *Game)
 
-func (add cloningStates) Choose(g *Game, c Choice) (chosen []int, now bool) {
+func (add cloningStates) Choose(g *Game, c choices.Choice) (chosen []int, now bool) {
 	add(fmt.Sprintf("choosing %v", c.Purpose.Action), g)
 	return DefaultChooser{}.Choose(g, c)
 }

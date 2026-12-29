@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
@@ -44,7 +44,7 @@ type spellReading interface {
 
 // choiceAsking is what having a player choose asks.
 type choiceAsking interface {
-	Choose(c choosing.Choice) []choosing.Option
+	Choose(c choices.Choice) []choices.Option
 }
 
 // formChoosing is what having a player choose which form of a card to cast asks (601.3e).
@@ -306,11 +306,11 @@ func (*Casting) chooseForm(g formChoosing, p model.PlayerID, begin []candidate, 
 	if len(ways) == 1 {
 		return ways[0]
 	}
-	options := make([]choosing.Option, len(ways))
+	options := make([]choices.Option, len(ways))
 	for i, w := range ways {
-		options[i] = choosing.Option{Kind: choosing.OptionKindForm, Number: i, Form: w.Form, Text: g.Copiable(begin[0].id, w.Form).Name}
+		options[i] = choices.Option{Kind: choices.OptionKindForm, Number: i, Form: w.Form, Text: g.Copiable(begin[0].id, w.Form).Name}
 	}
-	chosen := g.Choose(choosing.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
+	chosen := g.Choose(choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]
 }
 

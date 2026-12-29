@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/replacement"
@@ -53,7 +54,7 @@ func (g *attachingPort) LayersChanged()     { g.layers.Changed() }
 func (g *attachingPort) Before() *replacement.Before {
 	return replacement.BeforeEvent((*replacementPort)(g))
 }
-func (g *attachingPort) Choose(c Choice) []Option { return (*Game)(g).choose(c) }
+func (g *attachingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *attachingPort) Move(m objects.ZoneChange) model.LeftZone {
 	return zonechange.Move((*zoneChangesPort)(g), m)
 }

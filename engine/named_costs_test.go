@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -105,7 +106,7 @@ func TestRule118_3_NothingIsAnnouncedForACostOnlyItsOwnSourceCouldPayFor(t *test
 	t.Parallel()
 
 	asked := 0
-	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayPhyrexian {
 			asked++
 		}
@@ -183,8 +184,8 @@ func myPrecious() *model.OracleCard {
 func TestRule118_8_AnAdventureCastDuringAResolutionHasItsOwnAdditionalCostPaid(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
-		if i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Form == model.FormAdventure }); i >= 0 {
+	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Form == model.FormAdventure }); i >= 0 {
 			return []int{i}
 		}
 		return nil
@@ -211,7 +212,7 @@ func TestWhatACostSacrificesLeavesOnceItsManaIsPaid(t *testing.T) {
 
 	var ring model.ObjectID
 	asked := 0
-	g := newPlayerGame(t, 0, picker{pick: func(g *engine.Game, c engine.Choice) []int {
+	g := newPlayerGame(t, 0, picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayMana {
 			asked++
 			if !controls(g, 0, ring) {
@@ -488,7 +489,7 @@ func TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlac
 	t.Parallel()
 
 	var offered []model.ObjectID // the sources offered at the first activation
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
 				offered = append(offered, o.Object)
@@ -571,7 +572,7 @@ func TestRule118_8_ASpellCastDuringAResolutionHasItsTwoCreaturesSacrificed(t *te
 			t.Parallel()
 
 			asked := 0
-			g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+			g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionSacrifice && c.Least == 2 && c.Most == 2 {
 					asked++
 				}
@@ -854,7 +855,7 @@ func TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace(t *testin
 	t.Parallel()
 
 	var offered []model.ObjectID
-	chooser := picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
 				offered = append(offered, o.Object)

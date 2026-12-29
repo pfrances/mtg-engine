@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -70,8 +71,8 @@ type removal struct {
 
 // removing is the chooser that chooses, for the counters to remove, the counters of the removals, one option for each, and records the choices it was asked.
 // It chooses as DefaultChooser does when it has none to remove.
-func removing(asked *[]engine.Choice, removals ...removal) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c engine.Choice) []int {
+func removing(asked *[]choices.Choice, removals ...removal) engine.Chooser {
+	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionRemoveCounters {
 			return nil
 		}
@@ -84,13 +85,13 @@ func removing(asked *[]engine.Choice, removals ...removal) engine.Chooser {
 }
 
 // counterIndexes returns the indexes of the options of the choice that are the counters of the removals, a different option for each: -1 for one it has none of.
-func counterIndexes(g *engine.Game, c engine.Choice, removals ...removal) []int {
+func counterIndexes(g *engine.Game, c choices.Choice, removals ...removal) []int {
 	chosen := []int{}
 	for _, r := range removals {
-		chosen = append(chosen, slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind }))
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind }))
 		for slices.Contains(chosen[:len(chosen)-1], chosen[len(chosen)-1]) {
 			i := len(chosen) - 1
-			next := slices.IndexFunc(c.Options[chosen[i]+1:], func(o engine.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind })
+			next := slices.IndexFunc(c.Options[chosen[i]+1:], func(o choices.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind })
 			if next < 0 {
 				chosen[i] = -1
 				break
@@ -102,8 +103,8 @@ func counterIndexes(g *engine.Game, c engine.Choice, removals ...removal) []int 
 }
 
 // optionsOn counts the options of the choice that are a counter of the permanent.
-func optionsOn(c engine.Choice, id model.ObjectID) int {
-	return len(slices.DeleteFunc(slices.Clone(c.Options), func(o engine.Option) bool { return o.Object != id }))
+func optionsOn(c choices.Choice, id model.ObjectID) int {
+	return len(slices.DeleteFunc(slices.Clone(c.Options), func(o choices.Option) bool { return o.Object != id }))
 }
 
 // TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOtherArtifactsAndCreatures checks 602.2b, 601.2h, 118.3: as they activate the ability, player 1 chooses which
@@ -113,7 +114,7 @@ func optionsOn(c engine.Choice, id model.ObjectID) int {
 func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOtherArtifactsAndCreatures(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newTekuthalGame(t, removing(&asked, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}))
 	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 3})
 	greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 2})
@@ -208,7 +209,7 @@ func TestRule602_2b_TekuthalsControllerChoosesTheCountersToRemoveAmongTheirOther
 func TestRule118_3_TekuthalsAbilityCantBeActivatedWithFewerThanThreeCountersToRemove(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newTekuthalGame(t, removing(&asked))
 	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 1})
 	greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 1})
@@ -438,16 +439,16 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 		greaves := g.put(1, "Lightning Greaves", counters{model.CounterKindCharge, 2})
 		return g, bears, greaves
 	}
-	var asked []engine.Choice
+	var asked []choices.Choice
 	atOnce, _, _ := setUp(t, removing(&asked, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge}))
 	if err := atOnce.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
-	payWithMana := waiter{pick: func(_ *engine.Game, c engine.Choice) []int {
+	payWithMana := waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindMana })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindMana })}
 	}}
 	g, bears, greaves := setUp(t, payWithMana)
 
@@ -489,7 +490,7 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 func TestRule602_2b_TekuthalsCostOffersTheLoyaltyCountersOfThePlaneswalkersItsControllerControls(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	g := newTekuthalGame(t, removing(&asked))
 	bears := g.put(1, "Grizzly Bears", counters{model.CounterKindPlusOnePlusOne, 1})
 	mine := g.put(1, vraska, counters{model.CounterKindLoyalty, 3})

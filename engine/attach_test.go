@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -315,9 +316,9 @@ func unfold() *model.OracleCard {
 func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *testing.T) {
 	t.Parallel()
 
-	var asked []engine.Choice
+	var asked []choices.Choice
 	cfg, decks := testConfig(t, holyStrength(), unfold())
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAttach {
 			return nil
 		}
@@ -335,7 +336,7 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 	if len(asked) != 1 {
 		t.Fatalf("choices to attach = %+v, want one", asked)
 	}
-	want := []engine.Option{{Kind: engine.OptionKindObject, Object: mine}, {Kind: engine.OptionKindObject, Object: theirs}}
+	want := []choices.Option{{Kind: choices.OptionKindObject, Object: mine}, {Kind: choices.OptionKindObject, Object: theirs}}
 	if c := asked[0]; c.Player != 1 || c.Least != 1 || c.Most != 1 || !slices.Equal(c.Options, want) {
 		t.Errorf("choice to attach = %+v, want player 1 to choose one of %+v", c, want)
 	}

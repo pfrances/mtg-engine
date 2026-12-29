@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -109,7 +110,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilitie
 	t.Parallel()
 
 	var asked []model.Action
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Purpose.Action)
 		return nil
 	}})
@@ -140,7 +141,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander(t *testin
 	t.Parallel()
 
 	var asked []model.Action
-	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c engine.Choice) []int {
+	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
 		asked = append(asked, c.Purpose.Action)
 		return nil
 	}})

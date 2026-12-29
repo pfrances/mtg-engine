@@ -3,7 +3,7 @@ package casting
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
@@ -74,7 +74,7 @@ func (c *Casting) chooseOptional(g interface {
 	for _, i := range onceCosts(g.Copiable(cc.id, form)) {
 		with := append(slices.Clone(chosen), i)
 		if j := slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, with) }); j >= 0 && c.payableNow(g, cc, begin[j]) &&
-			len(g.Choose(choosing.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []choosing.Option{{Kind: choosing.OptionKindDo, Number: i}}, Most: 1})) > 0 {
+			len(g.Choose(choices.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: []choices.Option{{Kind: choices.OptionKindDo, Number: i}}, Most: 1})) > 0 {
 			chosen = with
 		}
 	}
@@ -92,12 +92,12 @@ func (c *Casting) chooseTimes(g interface {
 	if c.repeatedCost(g, cc, cand.Way) == nil {
 		return 0
 	}
-	options := []choosing.Option{{Kind: choosing.OptionKindNumber}}
+	options := []choices.Option{{Kind: choices.OptionKindNumber}}
 	for cand.times = 1; cand.times <= mostTimes && c.payableNow(g, cc, cand); cand.times++ {
-		options = append(options, choosing.Option{Kind: choosing.OptionKindNumber, Number: cand.times})
+		options = append(options, choices.Option{Kind: choices.OptionKindNumber, Number: cand.times})
 	}
 	if len(options) == 1 {
 		return 0
 	}
-	return g.Choose(choosing.Choice{Player: cc.p, Object: object, Purpose: model.Purpose{Action: model.ActionChooseTimes}, Options: options, Least: 1, Most: 1})[0].Number
+	return g.Choose(choices.Choice{Player: cc.p, Object: object, Purpose: model.Purpose{Action: model.ActionChooseTimes}, Options: options, Least: 1, Most: 1})[0].Number
 }
