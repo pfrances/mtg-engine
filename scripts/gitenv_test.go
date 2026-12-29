@@ -12,7 +12,8 @@ import (
 // isolatedEnv returns the environment the tests run git and the scripts in: their own without
 // any GIT_* variable, then extra. A git hook exports GIT_DIR and others to what it runs, the
 // pre-push hook's task check running these tests: inherited, they would send the git commands
-// meant for a fixture to the repository being pushed.
+// meant for a fixture to the repository being pushed. percommit.sh and the pre-push hook find no
+// place to record a passed tree, so that no fixture's run is skipped or kept, unless extra names one.
 func isolatedEnv(extra ...string) []string {
 	var env []string
 	for _, kv := range os.Environ() {
@@ -20,7 +21,7 @@ func isolatedEnv(extra ...string) []string {
 			env = append(env, kv)
 		}
 	}
-	return append(env, extra...)
+	return append(append(env, "MTG_VERIFIED_DIR=/dev/null/none"), extra...)
 }
 
 // git runs git in dir with isolatedEnv and returns its output, failing the test when it fails.

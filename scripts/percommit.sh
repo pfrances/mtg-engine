@@ -4,7 +4,9 @@
 # Checks each commit of the range, oldest first, in a throwaway worktree under $TMPDIR
 # (removed on exit): golangci-lint and scripts/fmt-unlinted.sh, which together check the format,
 # `go vet ./...`, `go test -short ./...`.
-# Prints one line per commit, with the tail of the failing check under a red one.
+# Prints one line per commit, with the tail of the failing check under a red one. A commit
+# whose tree passed these checks before, with the same tools (scripts/verified-record.sh), is
+# not checked again, and its line says so.
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
 
@@ -31,6 +33,14 @@ git worktree add -q --detach "$wt" "${shas%%$'\n'*}" >/dev/null 2>&1 || { echo "
 failed=0
 for sha in $shas; do
 	git -C "$wt" checkout -q --detach "$sha"
+	git -C "$wt" clean -qfdx # nothing an earlier commit's checks left may make this one pass
+	line=$(git log -1 --format='%h %<(60,trunc)%s' "$sha")
+	record=$(cd "$wt" && "$scripts/verified-record.sh" "$(git rev-parse "$sha^{tree}")" \
+		"$scripts/percommit.sh" "$scripts/fmt-unlinted.sh") || record=
+	if [ -n "$record" ] && [ -e "$record" ]; then
+		echo "ok   $line (its tree passed before)"
+		continue
+	fi
 	log=$tmp/log
 	if (
 		cd "$wt" &&
@@ -39,9 +49,10 @@ for sha in $shas; do
 			go vet ./... >>"$log" 2>&1 &&
 			go test -short ./... >>"$log" 2>&1
 	); then
-		echo "ok   $(git log -1 --format='%h %<(60,trunc)%s' "$sha")"
+		echo "ok   $line"
+		[ -z "$record" ] || : >"$record"
 	else
-		echo "FAIL $(git log -1 --format='%h %<(60,trunc)%s' "$sha")"
+		echo "FAIL $line"
 		tail -15 "$log" | sed 's/^/     /'
 		failed=1
 	fi
