@@ -16,11 +16,11 @@ The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full ba
 
 As of 2026-12-30:
 
+- 52 cards of the Wretched Ranks precon are in the catalog (#555, #556).
+- Cards in graveyards whose values read one another no longer overflow the stack (#557).
+- Vehicles are crewed, and a cost can tap several untapped permanents (#554).
 - Players and objects are read as one snapshot each, and `Game` goes from 70 to 49 exported methods (#551, #552).
 - 47 cards of the Tramplesaurus Rex precon are in the catalog (#549, #550).
-- Permanents connive and attackers get exalted, for the precon cards that connive or investigate (#547).
-- A player may become the monarch, and Palace Jailer and other precon cards read it (#544).
-- Reality Shift manifests, and a manifested creature card can be turned face up (#541).
 
 ## License
 
