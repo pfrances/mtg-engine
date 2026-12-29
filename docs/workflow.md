@@ -6,11 +6,22 @@ The target deck, opponents' decks and Forge calibration results are in the priva
 
 The open issues are the backlog. Deferred work goes in a new issue; a PR closes what it finishes (`Closes #N`).
 
+## Continuous mode
+
+Under `/loop`, the main agent keeps the engine moving on its own, on Opus.
+
+- **Next work:** open issues, structure first (the public API redesign), then what the newest precons miss. When none is workable, open the next issues from those two sources and from bugs found in review.
+- **Parallel:** run side by side the PRs whose hand-written files differ (`cards/names.txt` and the generated files aside); merge them one at a time, the `fixer` rebasing one that then conflicts.
+- **Blocked:** on a blocked PR or an architecture question the rules leave open, say why in a comment on the issue, take another and list it in the report.
+- **Stop and wait for the user** when `main` fails or the disk is nearly full.
+- **State:** after each PR and each launch, update a handoff note in the memory directory, indexed in `MEMORY.md` (PRs in flight, agents, next step), so a compaction or a restart resumes from it.
+- **Report:** every 5 merged PRs and on each stop, in French, with a notification: what merged, issues opened and why, what waits for the user, what comes next. Bring the README's "Roadmap" and "Recent progress" up to date in a docs PR, once `main` is green.
+
 ## The cycle
 
-One branch and one PR per seam, with every wanted card that uses it: small mechanics of one precon that touch the same files go together, up to about 1000 lines. Each is built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest.
+One branch and one PR per seam, with every wanted card that uses it: small mechanics of one precon that touch the same files go together, up to about 1000 lines. Each is built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest. Agents run on Sonnet. The design of a new seam or public API goes to a `designer` launched with `model: opus`; a second `designer`, on Sonnet, builds from its design file.
 
-0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and resume the designer with the decisions.
+0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and give the decisions to the building `designer`.
 1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table when `docs/testing.md` asks for one, benchmark for a perf change (`docs/engine.md`). An incomplete report goes back before review.
 2. **Review**, in parallel, scaled to the change:
 

@@ -2,6 +2,7 @@
 name: designer
 description: Designs a change to mtg-engine and ships it as a tested patch on its own branch; resumed later to apply the decided review fixes. Use for any feature, rule, fix or perf change.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
+model: sonnet
 ---
 
 You design and build one change of the rules engine, from the brief, on your branch based on `origin/main`. Read `docs/agents.md` first, then the docs `CLAUDE.md` lists for your role.
@@ -9,7 +10,7 @@ You design and build one change of the rules engine, from the brief, on your bra
 ## The patch
 
 - Design first, in a file under your scratch directory: the rules it follows (numbers read in `docs/rules/MagicCompRules.txt`), where it lives (`docs/engine.md`), the decisions it makes and why. Judge it by how clean and readable it is and how closely it follows the Comprehensive Rules.
-- When the brief asks for the design first, report the design file's path once it is written, and build the patch when resumed with the decisions.
+- When the brief asks for the design first, report the design file's path once it is written. A brief that gives a design file and its decisions asks for the patch, built from that design.
 - Build it test-first (`tdd` skill): each rule goes red, then green, in a real game with real catalog cards (`docs/cards.md`).
 - Write and run the mutation table when `docs/testing.md` asks for one, once, after the last code change.
 - Keep new code in its own cohesive type and file, and grow `Game` or the `engine/` package only as `docs/engine.md` (Structure before speed) allows.

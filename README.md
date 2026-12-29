@@ -1,8 +1,24 @@
 # mtg-engine
 
-A rules engine for Magic: The Gathering, written in Go, that simulates games for deckbuilding.
+A rules engine for Magic: The Gathering, written in Go, that simulates games for deckbuilding: Commander and other formats, from 2 players up. Archenemy, Planechase and Two-Headed Giant are out of scope.
 
 mtg-engine is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+## Roadmap
+
+1. Redesign the engine's public API, now that `Game` is split into packages ([#265](https://github.com/pfrances/mtg-engine/issues/265)).
+2. Play the newest Commander precons: Star Trek first, then Foundations and Reality Fracture ([#491](https://github.com/pfrances/mtg-engine/issues/491)).
+3. Let a consumer observe game events, for deckbuilding metrics ([#245](https://github.com/pfrances/mtg-engine/issues/245)).
+
+The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full backlog.
+
+## Recent progress
+
+As of 2026-12-29:
+
+- A player may become the monarch, and Palace Jailer and other precon cards read it (#544).
+- Reality Shift manifests, and a manifested creature card can be turned face up (#541).
+- Replicate copies a spell once per payment, for Hugh, First of Many (#539).
 
 ## License
 
