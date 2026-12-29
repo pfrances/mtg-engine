@@ -124,7 +124,8 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 			return errors.New("an alternative cost that is none") // 118.9
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
-		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost:
+		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost,
+			AlternativeCostKindRatherThanPayingManaCost:
 			kinds = append(kinds, a.kind)
 		}
 	}

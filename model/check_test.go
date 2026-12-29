@@ -345,6 +345,14 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			card: artifact(model.CopiableValues{AdditionalCostChoice: []model.Cost{{Life: 1}, {Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(sacrificeOne)}}}),
 		},
 		{
+			name: "rather_than_paying_its_mana_cost_that_taps_its_permanent", wantErr: true,
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.RatherThanPayingManaCost(model.Cost{Tap: true})}}),
+		},
+		{
+			name: "rather_than_paying_its_mana_cost_with_an_additional_sacrifice", wantErr: true,
+			card: artifact(model.CopiableValues{AdditionalCost: sacrificeOne, AlternativeCosts: []model.AlternativeCost{model.RatherThanPayingManaCost(sacrificeOne)}}),
+		},
+		{
 			name: "warp_and_bestow",
 			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(model.Cost{})}}}),
 		},

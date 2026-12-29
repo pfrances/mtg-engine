@@ -2369,6 +2369,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fireblast": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fleet Captain Christopher Pike": {
 		"commander": "legal",
 		"legacy": "legal",

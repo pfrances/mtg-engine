@@ -245,6 +245,7 @@ func generatedNames() []string {
 		"Fiery Temper",
 		"Fight for the Throne",
 		"Fire Whip",
+		"Fireblast",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flux Channeler",
@@ -2547,6 +2548,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target."}, true
+	case "Fireblast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fireblast",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -8292,6 +8299,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
+		}, true
+	case "Fireblast":
+		return printed{
+			Name: "Fireblast", Layout: "normal",
+			Faces:         []string{"Fireblast"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{
