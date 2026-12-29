@@ -5709,6 +5709,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Soulless One": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spatial Contortion": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7200,6 +7210,16 @@
 		"vintage": "legal"
 	},
 	"Whisperer of the Wilds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Wight of Precinct Six": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
