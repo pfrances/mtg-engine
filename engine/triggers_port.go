@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
@@ -46,6 +47,10 @@ func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Ability {
 	return (*Game)(g).characteristics(id).Abilities
 }
 func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
+
+func (g *triggersPort) AdditionalTriggerRules() []rules.Rule[model.AdditionalTriggerOnEntering] {
+	return rules.InForce[model.AdditionalTriggerOnEntering]((*rulesPort)(g))
+}
 
 func (g *triggersPort) Stack() []model.ObjectID { return g.objects.Stack() }
 func (g *triggersPort) Source(id model.ObjectID) model.ObjectID {

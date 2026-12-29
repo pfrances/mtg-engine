@@ -3,7 +3,7 @@ package model
 import "errors"
 
 // ParameterizedKeyword is a static keyword ability with a parameter, each instance of which is an ability of its own (702.1, 113.2c): toxic N (702.164a),
-// hexproof from [quality] (702.11d), protection from [quality] (702.16a). It functions on the battlefield, where rules read it and no layer does.
+// hexproof from [quality] (702.11d), landwalk (702.14a), protection from [quality] (702.16a). It functions on the battlefield, where rules read it and no layer does.
 // Equip, station and cycling are keyword abilities too, written as the [ActivatedAbility] they are, and ward, bushido, flanking, rampage and afflict
 // as the [TriggeredAbility] each is ([Ward], [Bushido], [Flanking], [Rampage], [Afflict]).
 type ParameterizedKeyword struct {
@@ -13,7 +13,7 @@ type ParameterizedKeyword struct {
 	// From is the quality of "hexproof from [quality]": colors, the only quality a card of the catalog names; none for another keyword.
 	From Colors
 	// Quality is the quality of "protection from [quality]": what the objects it protects from are (702.16a), every object for the zero filter
-	// (702.16j). nil for another keyword.
+	// (702.16j); or the land of "[type]walk" (702.14a). nil for another keyword.
 	Quality *ObjectFilter
 }
 
@@ -31,16 +31,23 @@ func ProtectionFrom(quality ObjectFilter) ParameterizedKeyword {
 	return ParameterizedKeyword{Keyword: KeywordProtection, Quality: &quality}
 }
 
+// Landwalk returns "[type]walk" (702.14a), for a land that the defending player mustn't control: "islandwalk" is a land with the subtype Island,
+// "nonbasic landwalk" a land that isn't basic.
+func Landwalk(land ObjectFilter) ParameterizedKeyword {
+	return ParameterizedKeyword{Keyword: KeywordLandwalk, Quality: &land}
+}
+
 // check returns why the keyword isn't one the engine plays, if it isn't: a static keyword with a parameter, toxic with an N above 0 (702.164a, 107.1b),
-// hexproof from at least one color (702.11d) or protection from a quality (702.16a).
+// hexproof from at least one color (702.11d), landwalk for a land (702.14a) or protection from a quality (702.16a).
 func (k ParameterizedKeyword) check() error {
 	switch {
 	case k.Keyword == KeywordToxic && k.N > 0 && k.From == 0 && k.Quality == nil,
 		k.Keyword == KeywordHexproofFrom && k.N == 0 && k.From != 0 && k.Quality == nil,
-		k.Keyword == KeywordProtection && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality):
+		k.Keyword == KeywordProtection && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality),
+		k.Keyword == KeywordLandwalk && k.N == 0 && k.From == 0 && k.Quality != nil && isQuality(*k.Quality) && k.Quality.Types == NewTypeSet(CardTypeLand): // another card type is said through Where
 		return nil
 	default:
-		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors or protection from a quality") // 702.1
+		return errors.New("a keyword with a parameter that isn't toxic N, hexproof from colors, landwalk for a land or protection from a quality") // 702.1
 	}
 }
 

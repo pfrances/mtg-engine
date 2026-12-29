@@ -18,6 +18,7 @@ func generatedNames() []string {
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
 		"Ambulatory Reactor",
+		"Ancient Greenwarden",
 		"Ancient Tomb",
 		"Anguished Unmaking",
 		"Anticipate",
@@ -55,6 +56,7 @@ func generatedNames() []string {
 		"Blood-Sport Champion",
 		"Bloodbraid Elf",
 		"Bloodrock Cyclops",
+		"Bog Wraith",
 		"Boggart Brute",
 		"Bolas's Citadel",
 		"Bonecrusher Giant",
@@ -109,6 +111,7 @@ func generatedNames() []string {
 		"Commander Spock",
 		"Commander William Riker",
 		"Commander's Sphere",
+		"Concerted Effort",
 		"Conclave Mentor",
 		"Confiscate",
 		"Conquest Mission",
@@ -367,6 +370,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Own the Day",
+		"Painful Truths",
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
@@ -435,6 +439,7 @@ func generatedNames() []string {
 		"Serum Visions",
 		"Servant of the Scale",
 		"Seven of Nine, Tertiary Adjunct",
+		"Severed Legion",
 		"Shared Animosity",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
@@ -679,6 +684,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 5,
 		}, Oracle: "Artifact creatures you control have \"{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.\""}, true
+	case "Ancient Greenwarden":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ancient Greenwarden",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Elemental"),
+			Power:     5,
+			Toughness: 7,
+		}, Oracle: "Reach (This creature can block creatures with flying.)\nYou may play lands from your graveyard.\nIf a land entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."}, true
 	case "Ancient Tomb":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Ancient Tomb",
@@ -979,6 +993,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "This creature attacks each combat if able."}, true
+	case "Bog Wraith":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bog Wraith",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Wraith"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)"}, true
 	case "Boggart Brute":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Boggart Brute",
@@ -1388,6 +1411,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add one mana of any color in your commander's color identity.\nSacrifice this artifact: Draw a card."}, true
+	case "Concerted Effort":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Concerted Effort",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance."}, true
 	case "Conclave Mentor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Conclave Mentor",
@@ -3372,6 +3401,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.\nUntap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase."}, true
+	case "Painful Truths":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Painful Truths",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell."}, true
 	case "Patchwork Banner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Patchwork Banner",
@@ -3866,6 +3901,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  4,
 		}, Oracle: "That Is Irrelevant — {T}: Draw a card, then discard a card. When you discard a nonland card this way, put two charge counters on up to one target artifact."}, true
+	case "Severed Legion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Severed Legion",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"}, true
 	case "Shared Animosity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shared Animosity",
@@ -5120,6 +5164,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Ancient Greenwarden":
+		return printed{
+			Name: "Ancient Greenwarden", Layout: "normal",
+			Faces:         []string{"Ancient Greenwarden"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Reach"},
+		}, true
 	case "Ancient Tomb":
 		return printed{
 			Name: "Ancient Tomb", Layout: "normal",
@@ -5388,6 +5440,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bloodrock Cyclops"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Bog Wraith":
+		return printed{
+			Name: "Bog Wraith", Layout: "normal",
+			Faces:         []string{"Bog Wraith"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Landwalk", "Swampwalk"},
 		}, true
 	case "Boggart Brute":
 		return printed{
@@ -5775,6 +5835,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Commander's Sphere", Layout: "normal",
 			Faces:     []string{"Commander's Sphere"},
 			ManaValue: 3,
+		}, true
+	case "Concerted Effort":
+		return printed{
+			Name: "Concerted Effort", Layout: "normal",
+			Faces:         []string{"Concerted Effort"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Conclave Mentor":
 		return printed{
@@ -7637,6 +7704,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Battlefront"},
 		}, true
+	case "Painful Truths":
+		return printed{
+			Name: "Painful Truths", Layout: "normal",
+			Faces:         []string{"Painful Truths"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Converge"},
+		}, true
 	case "Patchwork Banner":
 		return printed{
 			Name: "Patchwork Banner", Layout: "normal",
@@ -8119,6 +8194,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"That Is Irrelevant"},
+		}, true
+	case "Severed Legion":
+		return printed{
+			Name: "Severed Legion", Layout: "normal",
+			Faces:         []string{"Severed Legion"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Fear"},
 		}, true
 	case "Shared Animosity":
 		return printed{

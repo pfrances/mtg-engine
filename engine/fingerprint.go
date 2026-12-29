@@ -365,6 +365,7 @@ func (w *writer) filter(f *model.ObjectFilter) {
 	w.list(f.Subtypes)
 	w.list(f.ExcludedSubtypes)
 	w.bits(uint64(f.Colors))
+	w.bits(uint64(f.ExcludedColors))
 	w.bits(uint64(f.Keywords))
 	w.bits(uint64(f.ExcludedKeywords))
 	w.flag(f.Token)
@@ -732,6 +733,10 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantBeBlocked:
 		w.text("cantBeBlocked")
 		w.filter(&m.By)
+		w.filter(m.WhileDefendingPlayerControls)
+	case model.AdditionalTriggerOnEntering:
+		w.text("additionalTriggerOnEntering")
+		w.filter(&m.Entering)
 	case model.CantAttack:
 		w.text("cantAttack")
 	case model.CantAttackYou:
@@ -901,6 +906,10 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 		w.text("optional")
 		w.num(o.OptionalPaid.Kicked)
 		w.num(o.OptionalPaid.Squad)
+	}
+	if o.ColorsSpent != 0 {
+		w.text("spent")
+		w.num(int(o.ColorsSpent))
 	}
 	w.num(o.X)
 	w.num(int(o.Form))

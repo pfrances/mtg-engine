@@ -150,6 +150,26 @@ func (c *Characteristics) HexproofFrom(colors model.Colors) bool {
 	})
 }
 
+// ParameterizedKeywords returns the static keyword abilities with a parameter an object with the characteristics has (702.1), each instance, those a [cardtext.StaticDef] is included.
+func (c *Characteristics) ParameterizedKeywords() []model.ParameterizedKeyword {
+	var ks []model.ParameterizedKeyword
+	for _, ab := range c.Abilities {
+		switch d := ab.Def.(type) {
+		case *cardtext.ParameterizedDef:
+			ks = append(ks, d.ParameterizedKeyword)
+		case *cardtext.StaticDef:
+			switch {
+			case d.Protection != nil:
+				ks = append(ks, model.ProtectionFrom(*d.Protection))
+			case d.Landwalk != nil:
+				ks = append(ks, model.Landwalk(*d.Landwalk))
+			}
+		case *cardtext.ActivatedDef, *cardtext.ManaDef, *cardtext.SpellDef, *cardtext.TriggeredDef, *cardtext.TriggeredManaDef:
+		}
+	}
+	return ks
+}
+
 // Matcher is the game as something sees it, which says which objects a filter matches.
 type Matcher interface {
 	Matches(f *model.ObjectFilter, id model.ObjectID) bool

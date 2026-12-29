@@ -1,6 +1,8 @@
 package combat
 
 import (
+	"slices"
+
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -53,7 +55,7 @@ func (in *combatRules) mayAttackPlayer(attacker model.Object, defender model.Pla
 // Every restriction on a pair of creatures, a keyword's (702.9b), a static ability's or a resolution's, goes through it, so that they are cumulative (509.1b).
 func (in *combatRules) mayBlock(blocker, attacker model.Object) bool {
 	for i := range in.cantBeBlocked {
-		if r := &in.cantBeBlocked[i]; r.Covers(attacker) && r.Mod.By.Matches(r.View, blocker) {
+		if r := &in.cantBeBlocked[i]; r.Covers(attacker) && r.Mod.By.Matches(r.View, blocker) && controlsOne(r.View, blocker.Controller, r.Mod.WhileDefendingPlayerControls) {
 			return false
 		}
 	}
@@ -63,6 +65,11 @@ func (in *combatRules) mayBlock(blocker, attacker model.Object) bool {
 		}
 	}
 	return true
+}
+
+// controlsOne reports whether the defending player, whose creature would block, controls a permanent that matches the filter (702.14c); they do for a nil filter.
+func controlsOne(v model.View, defender model.PlayerID, f *model.ObjectFilter) bool {
+	return f == nil || slices.ContainsFunc(v.Permanents(*f), func(id model.ObjectID) bool { return v.Object(id).Controller == defender })
 }
 
 // minimumBlockers returns the fewest creatures that can block the attacker: the greatest number of the rules about it that say a minimum, menace's included (702.111b), and one if none does.

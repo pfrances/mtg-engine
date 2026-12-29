@@ -83,9 +83,19 @@ type ScopedRulesMod struct {
 
 // CantBeBlocked is "[the creatures of the Scope] can't be blocked", "... can't be blocked by [creatures matching By]", or "... can't be blocked except by [creatures not matching By]"
 // (509.1b). A zero By is every creature. By is read as blockers are declared, from the source of the rule, for its "you" (109.5; 611.2c, 611.3a).
-type CantBeBlocked struct{ By ObjectFilter }
+// WhileDefendingPlayerControls, if not nil, is landwalk's condition (702.14c): the restriction applies only as the player whose creature would block controls a permanent that matches it.
+type CantBeBlocked struct {
+	By                           ObjectFilter
+	WhileDefendingPlayerControls *ObjectFilter
+}
 
 func (CantBeBlocked) isRulesMod() {}
+
+// AdditionalTriggerOnEntering is "If [an object matching Entering] entering causes a triggered ability of [a permanent of the Scope] to trigger, that ability
+// triggers an additional time" (603.2d): once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+type AdditionalTriggerOnEntering struct{ Entering ObjectFilter }
+
+func (AdditionalTriggerOnEntering) isRulesMod() {}
 
 // CantAttack is "[the creatures of the Scope] can't attack" (508.1c), defender's restriction (702.3b).
 type CantAttack struct{}
