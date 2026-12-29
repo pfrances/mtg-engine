@@ -337,6 +337,7 @@ func generatedNames() []string {
 		"Malfunctioning Holodeck",
 		"Mana Leak",
 		"Marauding Mako",
+		"Marchesa's Decree",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Matter Reshaper",
@@ -3180,6 +3181,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Whenever you discard one or more cards, put that many +1/+1 counters on this creature.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Marchesa's Decree":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Marchesa's Decree",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, you become the monarch.\nWhenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life."}, true
 	case "Martok, Hero of the Empire":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Martok, Hero of the Empire",
@@ -7615,6 +7622,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Marchesa's Decree":
+		return printed{
+			Name: "Marchesa's Decree", Layout: "normal",
+			Faces:         []string{"Marchesa's Decree"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Martok, Hero of the Empire":
 		return printed{

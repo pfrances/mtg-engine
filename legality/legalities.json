@@ -3289,6 +3289,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Marchesa's Decree": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Martok, Hero of the Empire": {
 		"commander": "legal",
 		"legacy": "legal",
