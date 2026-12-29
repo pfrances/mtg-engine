@@ -328,5 +328,6 @@ func All() []*model.OracleCard {
 		elvishMystic(), fyndhornElves(), llanowarTribe(), gigantosaurus(), terrianWorldTyrant(), paradiseDruid(), ilysianCaryatid(), tranquilThicket(), carnageTyrant(), steelLeafChampion(), yevaNaturesHerald(),
 		beastWhisperer(), managorgerHydra(), arastaOfTheEndlessWeb(), curiousAltisaur(), ripjawRaptor(), verdantSunsAvatar(), surrakAndGoreclaw(), regalImperiosaur(), hulkingRaptor(), rhonassMonument(), elderGargaroth(),
 		elementalBond(), garruksPackleader(), colossalMajesty(), garruksUprising(), goreclawTerrorOfQalSisma(), ghaltaPrimalHunger(), surrakTheHuntCaller(),
+		shamanicRevelation(), overwhelmingStampede(), rishkarsExpertise(), thickestInTheThicket(), monstrousOnslaught(),
 	}
 }

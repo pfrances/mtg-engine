@@ -382,6 +382,7 @@ func generatedNames() []string {
 		"Midgar, City of Mako",
 		"Mind Rot",
 		"Mind Stone",
+		"Monstrous Onslaught",
 		"Morphic Pool",
 		"Mosswort Bridge",
 		"Mother of Runes",
@@ -411,6 +412,7 @@ func generatedNames() []string {
 		"Open the Vaults",
 		"Opt",
 		"Optimization Annex",
+		"Overwhelming Stampede",
 		"Own the Day",
 		"Painful Truths",
 		"Palace Jailer",
@@ -463,6 +465,7 @@ func generatedNames() []string {
 		"Right of Vengeance",
 		"Ripjaw Raptor",
 		"Risa",
+		"Rishkar's Expertise",
 		"Rite of Ascension",
 		"Rite of Oblivion",
 		"Ro Laren, Double Agent",
@@ -494,6 +497,7 @@ func generatedNames() []string {
 		"Servant of the Scale",
 		"Seven of Nine, Tertiary Adjunct",
 		"Severed Legion",
+		"Shamanic Revelation",
 		"Shared Animosity",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
@@ -588,6 +592,7 @@ func generatedNames() []string {
 		"The Promise of Kahless",
 		"The Spear of Bashenga",
 		"The Sword of Kahless",
+		"Thickest in the Thicket",
 		"Thirst for Knowledge",
 		"Thought Vessel",
 		"Thoughtcast",
@@ -3606,6 +3611,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card."}, true
+	case "Monstrous Onslaught":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Monstrous Onslaught",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Monstrous Onslaught deals X damage divided as you choose among any number of target creatures, where X is the greatest power among creatures you control as you cast this spell."}, true
 	case "Morphic Pool":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Morphic Pool",
@@ -3815,6 +3826,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
+	case "Overwhelming Stampede":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Overwhelming Stampede",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control."}, true
 	case "Own the Day":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Own the Day",
@@ -4200,6 +4217,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {G} or {W}."}, true
+	case "Rishkar's Expertise":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Rishkar's Expertise",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw cards equal to the greatest power among creatures you control.\nYou may cast a spell with mana value 5 or less from your hand without paying its mana cost."}, true
 	case "Rite of Ascension":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rite of Ascension",
@@ -4427,6 +4450,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"}, true
+	case "Shamanic Revelation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shamanic Revelation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Draw a card for each creature you control.\nFerocious — You gain 4 life for each creature you control with power 4 or greater."}, true
 	case "Shared Animosity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shared Animosity",
@@ -5135,6 +5164,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +2/+2 and has \"Whenever this creature attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\"\nEquip {2}"}, true
+	case "Thickest in the Thicket":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thickest in the Thicket",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, put X +1/+1 counters on target creature, where X is that creature's power.\nAt the beginning of your end step, draw two cards if you control the creature with the greatest power or tied for the greatest power."}, true
 	case "Thirst for Knowledge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thirst for Knowledge",
@@ -8470,6 +8505,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Mind Stone"},
 			ManaValue: 2,
 		}, true
+	case "Monstrous Onslaught":
+		return printed{
+			Name: "Monstrous Onslaught", Layout: "normal",
+			Faces:         []string{"Monstrous Onslaught"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Morphic Pool":
 		return printed{
 			Name: "Morphic Pool", Layout: "normal",
@@ -8673,6 +8715,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Optimization Annex"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Overwhelming Stampede":
+		return printed{
+			Name: "Overwhelming Stampede", Layout: "normal",
+			Faces:         []string{"Overwhelming Stampede"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Own the Day":
 		return printed{
@@ -9043,6 +9092,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Risa"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
+	case "Rishkar's Expertise":
+		return printed{
+			Name: "Rishkar's Expertise", Layout: "normal",
+			Faces:         []string{"Rishkar's Expertise"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Rite of Ascension":
 		return printed{
 			Name: "Rite of Ascension", Layout: "normal",
@@ -9267,6 +9323,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Fear"},
+		}, true
+	case "Shamanic Revelation":
+		return printed{
+			Name: "Shamanic Revelation", Layout: "normal",
+			Faces:         []string{"Shamanic Revelation"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Ferocious"},
 		}, true
 	case "Shared Animosity":
 		return printed{
@@ -9942,6 +10006,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"The Sword of Kahless"},
 			ManaValue: 4,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Thickest in the Thicket":
+		return printed{
+			Name: "Thickest in the Thicket", Layout: "normal",
+			Faces:         []string{"Thickest in the Thicket"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Thirst for Knowledge":
 		return printed{

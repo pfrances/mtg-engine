@@ -372,6 +372,7 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Monstrous Onslaught
 Morphic Pool
 Mosswort Bridge
 Mother of Runes
@@ -401,6 +402,7 @@ Opalescence
 Open the Vaults
 Opt
 Optimization Annex
+Overwhelming Stampede
 Own the Day
 Painful Truths
 Palace Jailer
@@ -453,6 +455,7 @@ Rhonas's Monument
 Right of Vengeance
 Ripjaw Raptor
 Risa
+Rishkar's Expertise
 Rite of Ascension
 Rite of Oblivion
 Ro Laren, Double Agent
@@ -484,6 +487,7 @@ Serum Visions
 Servant of the Scale
 Seven of Nine, Tertiary Adjunct
 Severed Legion
+Shamanic Revelation
 Shared Animosity
 Shattered Landscape
 Shatterskull Smashing
@@ -578,6 +582,7 @@ The Ninth Doctor
 The Promise of Kahless
 The Spear of Bashenga
 The Sword of Kahless
+Thickest in the Thicket
 Thirst for Knowledge
 Thought Vessel
 Thoughtcast
