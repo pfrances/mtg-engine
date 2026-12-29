@@ -13,7 +13,7 @@ import (
 	"mtg-engine/model"
 )
 
-// activatingPort is the game as the activation of abilities, the playing of lands and the suspending of cards ask it.
+// activatingPort is the game as the activation of abilities, the playing of lands, the suspending of cards and the turning of permanents face up ask it.
 type activatingPort Game
 
 func (g *activatingPort) Chosen(c Choice) []int             { return (*Game)(g).chosen(c) }
@@ -29,6 +29,19 @@ func (g *activatingPort) SetX(id model.ObjectID, x int) { g.objects.SetX(id, x) 
 func (g *activatingPort) SetPaid(id model.ObjectID, paid []model.ObjectID) {
 	g.objects.SetPaid(id, paid)
 }
+
+func (g *activatingPort) Facing(id model.ObjectID) layers.Facing {
+	return g.objects.Object(id).Facing
+}
+func (g *activatingPort) SetFacing(id model.ObjectID, f layers.Facing) { g.objects.SetFacing(id, f) }
+func (g *activatingPort) CardFace(id model.ObjectID) *cardtext.Face    { return &g.objects.Entry(id).Face }
+func (g *activatingPort) Tick() cardtext.Timestamp                     { return g.layers.Tick() }
+func (g *activatingPort) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) {
+	g.objects.SetTimestamp(id, at)
+}
+func (g *activatingPort) BeginSimultaneous() { g.batch.Begin() }
+func (g *activatingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
+func (g *activatingPort) LayersChanged()     { g.layers.Changed() }
 
 func (g *activatingPort) Characteristics(id model.ObjectID) layers.Characteristics {
 	return (*Game)(g).characteristics(id)

@@ -52,7 +52,7 @@ type Object struct {
 	// LastKnownController is who controlled it then, the rest of its last known information; meaningful once LastKnown is set. It is apart from
 	// [ObjectState.Controller], which the layers go on reading while the object is still there, as what leaves with it is known (608.2h, 613.1b).
 	LastKnownController model.PlayerID
-	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached or transformed (613.7e, 613.7g).
+	// Timestamp is the object's timestamp: the time it entered its zone (613.7d), or, on the battlefield, last became attached, transformed or was turned face up (613.7e-g).
 	// The effects of its static abilities have it too, or the grant's if that is later (613.7a).
 	Timestamp cardtext.Timestamp
 	// KeywordStamps are the timestamps of its keyword counters (613.7c), a kind each, by increasing kind: only layer 6 reads them (613.1f),
