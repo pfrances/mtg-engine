@@ -51,7 +51,7 @@ type derived struct {
 // is counted as what it is now, and nothing keeps a count by hand.
 type Summary struct {
 	// Layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield and of the emblems may affect,
-	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; every zone if a resolution's effect grants one (613.1f).
+	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; and, for each static ability a resolution's effect grants, the battlefield and the zones it may affect (613.1f, [cardtext.Parts].GrantsStatics).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Layers.CharacteristicsIn]): only what applies to an object
 	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; the game's checks compare it with the table.
 	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
@@ -296,8 +296,8 @@ func (l *Layers) summarize(g interface {
 	var s Summary
 	for i := range g.EffectCount() {
 		p := &g.Effect(i).Parts
-		if p.GrantsStatics {
-			s.Layered = model.EveryZone
+		if p.GrantsStatics != 0 {
+			s.Layered |= model.NewZoneSet(model.ZoneBattlefield) | p.GrantsStatics
 		}
 		s.Control = s.Control || p.In(cardtext.LayerControl)
 		s.GrantedTriggers |= p.GrantsTriggers

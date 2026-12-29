@@ -28,7 +28,7 @@ type Face struct {
 	// that reaches that zone, has its characteristics computed alone.
 	LayeredIn model.ZoneSet
 	// LayeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield, or in the command zone, may affect, the battlefield included,
-	// or every zone if one of them grants a static ability, which may affect any: which the game's summary counts.
+	// and those the static abilities they grant may affect ([Parts.GrantsStatics]): which the game's summary counts.
 	LayeredReach model.ZoneSet
 	// ActivatedIn are the zones its activated abilities that aren't mana abilities function in (113.6).
 	ActivatedIn model.ZoneSet
@@ -87,10 +87,7 @@ func (f *Face) build(v model.CopiableValues, usual model.ZoneSet) {
 		if len(s.Effect.Parts.Mods) > 0 {
 			f.LayeredIn |= s.Zones
 			if counted {
-				f.LayeredReach |= model.NewZoneSet(model.ZoneBattlefield) | s.Effect.reaches
-				if s.Effect.Parts.GrantsStatics {
-					f.LayeredReach = model.EveryZone
-				}
+				f.LayeredReach |= model.NewZoneSet(model.ZoneBattlefield) | s.Effect.reaches | s.Effect.Parts.GrantsStatics
 			}
 		}
 		f.Controls = f.Controls || counted && s.Effect.Parts.In(LayerControl)

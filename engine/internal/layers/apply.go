@@ -161,7 +161,7 @@ func (l *Layers) applyLayer(g interface {
 		e := pending[k]
 		pending = slices.Delete(pending, k, k+1)
 		l.applyPart(g, &(*effects)[e], layer, table, view)
-		if layer == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics {
+		if layer == cardtext.LayerAbility && (*effects)[e].parts.GrantsStatics != 0 {
 			n := len(*effects)
 			*effects = l.addStatics(g, table, *effects)
 			for added := n; added < len(*effects); added++ {

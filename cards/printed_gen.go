@@ -579,6 +579,7 @@ func generatedNames() []string {
 		"Soltari Foot Soldier",
 		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
+		"Soulless One",
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
@@ -729,6 +730,7 @@ func generatedNames() []string {
 		"Whiptongue Hydra",
 		"Whirler Rogue",
 		"Whisperer of the Wilds",
+		"Wight of Precinct Six",
 		"Windborn Muse",
 		"Windfall",
 		"Witch's Clinic",
@@ -5148,6 +5150,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Soporific Springs",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}."}, true
+	case "Soulless One":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Soulless One",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Zombie", "Avatar"),
+		}, Oracle: "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards."}, true
 	case "Spatial Contortion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Spatial Contortion",
@@ -6268,6 +6277,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Human", "Shaman"),
 			Toughness: 2,
 		}, Oracle: "{T}: Add {G}.\nFerocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater."}, true
+	case "Wight of Precinct Six":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Wight of Precinct Six",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "This creature gets +1/+1 for each creature card in your opponents' graveyards."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -10505,6 +10523,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Investigate", "Partner", "Menace"},
 		}, true
+	case "Soulless One":
+		return printed{
+			Name: "Soulless One", Layout: "normal",
+			Faces:         []string{"Soulless One"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Spatial Contortion":
 		return printed{
 			Name: "Spatial Contortion", Layout: "normal",
@@ -11583,6 +11608,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Ferocious"},
+		}, true
+	case "Wight of Precinct Six":
+		return printed{
+			Name: "Wight of Precinct Six", Layout: "normal",
+			Faces:         []string{"Wight of Precinct Six"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Windborn Muse":
 		return printed{
