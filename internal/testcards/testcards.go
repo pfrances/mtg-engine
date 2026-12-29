@@ -283,7 +283,7 @@ func embraceOblivion() *model.OracleCard {
 		ManaCost:       model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 		Types:          model.NewTypeSet(model.CardTypeSorcery),
 		Oracle:         "As an additional cost to cast this spell, sacrifice an artifact or creature.\nDestroy target creature or Spacecraft.",
-		AdditionalCost: model.Cost{Sacrifice: &sacrifice},
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &sacrifice}},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creatureOrSpacecraft), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Destroy(targets...)

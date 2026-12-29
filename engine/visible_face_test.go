@@ -66,7 +66,7 @@ func TestRule118_8_TheAdditionalCostIsTheOneOfTheFaceCast(t *testing.T) {
 		model.Permanent(model.CopiableValues{Name: front, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1}),
 		model.Permanent(model.CopiableValues{
 			Name: back, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-			AdditionalCost: model.Cost{Sacrifice: &sacrifice},
+			AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &sacrifice}},
 		}),
 	)
 	g := mustNewModalDoubleFacedGame(t, card)

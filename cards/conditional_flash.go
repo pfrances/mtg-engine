@@ -22,7 +22,7 @@ func crashingTide() *model.OracleCard {
 func mutualDestruction() *model.OracleCard {
 	sacrifice := creature()
 	return model.Sorcery(face("Mutual Destruction", model.CopiableValues{
-		AdditionalCost: model.Cost{Sacrifice: &sacrifice},
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &sacrifice}},
 		Abilities: []model.Ability{
 			model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), youControlA(model.ObjectFilter{Keywords: model.NewKeywordSet(model.KeywordFlash)})),
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })},

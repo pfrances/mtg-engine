@@ -9,13 +9,11 @@ type Cost struct {
 	Life int // "pay N life" (119.4)
 	// XLife is "pay X life" (107.3a, 119.4), X being the value announced as the spell is cast; Life is then 0.
 	XLife bool
-	// Sacrifice is "sacrifice a [filter]" (701.21a): one permanent its caster controls that matches. The caster names it as they announce the spell and it is sacrificed as they pay (601.2h).
-	Sacrifice *ObjectFilter
 	// Choose is "choose a [filter]" among the permanents and the cards in exile: nothing is paid, but what the spell does may use the one chosen, [View.Paid].
 	Choose *ObjectFilter
 
 	// SacrificeN is "Sacrifice N [filter]" (701.21a): the permanents the payer names as they activate the ability or cast the spell, which are sacrificed as they pay (601.2h, 602.2b).
-	// [View.Paid] is those sacrificed as it resolves. Its zero value is none; [Cost.Sacrifice] is the one permanent a spell's additional cost sacrifices.
+	// "Sacrifice a [filter]", as a spell's additional cost says (118.8), has N 1. [View.Paid] is those sacrificed as it resolves. Its zero value is none.
 	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
 	SacrificeN NamedCost
 	// Discard is "discard N [filter] cards" (701.9a): the cards of their hand the payer names as they activate the ability or cast the spell, which are discarded as they
@@ -86,7 +84,6 @@ func (c Cost) checkNamed() error {
 	for _, named := range [...]bool{
 		c.TapPower.Least > 0,
 		c.TapUntapped.N > 0,
-		c.Sacrifice != nil,
 		c.SacrificeN.N > 0,
 		c.Discard.N > 0,
 		c.Choose != nil,

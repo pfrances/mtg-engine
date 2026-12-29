@@ -46,9 +46,6 @@ type Cost struct {
 // costOf returns the cost the engine pays of what a card says it costs (118.1).
 func costOf(c model.Cost) Cost {
 	cost := Cost{Mana: c.Mana, Tap: c.Tap, SacrificeSelf: c.SacrificeSelf, DiscardSelf: c.DiscardSelf, ExileFromGraveyard: c.ExileFromGraveyard, Life: Fixed(c.Life), TapUntapped: c.TapUntapped, TapPower: c.TapPower, RemoveCounters: c.RemoveCounters, PutCounters: c.PutCounters, SacrificeN: c.SacrificeN, Discard: c.Discard, RemoveCountersAmong: c.RemoveCountersAmong, Choose: c.Choose}
-	if c.Sacrifice != nil {
-		cost.SacrificeN = model.NamedCost{N: 1, Filter: c.Sacrifice} // a spell's "sacrifice a [filter]" is sacrificed as "Sacrifice N [filter]" is (118.8)
-	}
 	if c.XLife {
 		cost.Life = ValueOfX()
 	}
