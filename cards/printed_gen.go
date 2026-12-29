@@ -46,6 +46,7 @@ func generatedNames() []string {
 		"B'Elanna Torres, Scrapper",
 		"Bad Moon",
 		"Balance of Terror",
+		"Barren Moor",
 		"Battle of Wolf 359",
 		"Battlefield Forge",
 		"Beast Whisperer",
@@ -67,6 +68,7 @@ func generatedNames() []string {
 		"Bloodrock Cyclops",
 		"Bog Wraith",
 		"Boggart Brute",
+		"Bojuka Bog",
 		"Bolas's Citadel",
 		"Bonders' Enclave",
 		"Bonecrusher Giant",
@@ -86,6 +88,7 @@ func generatedNames() []string {
 		"Careful Study",
 		"Carnage Tyrant",
 		"Carrion Feeder",
+		"Castle Locthwain",
 		"Castle Vantress",
 		"Cavalry Master",
 		"Celestial Convergence",
@@ -97,6 +100,7 @@ func generatedNames() []string {
 		"Champion of Lambholt",
 		"Champion of the Perished",
 		"Chancellor Gorkon",
+		"Charcoal Diamond",
 		"Charix, the Raging Isle",
 		"Chief Kyle, Transporter Tech",
 		"Chief Miles O'Brien",
@@ -255,6 +259,7 @@ func generatedNames() []string {
 		"Garruk's Horde",
 		"Garruk's Packleader",
 		"Garruk's Uprising",
+		"Geier Reach Sanitarium",
 		"Geordi La Forge, Innovator",
 		"Ghalta, Primal Hunger",
 		"Ghostly Prison",
@@ -408,6 +413,7 @@ func generatedNames() []string {
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
+		"Memorial to Folly",
 		"Merchant of Truth",
 		"Merciful Mandate",
 		"Merfolk of the Pearl Trident",
@@ -726,6 +732,7 @@ func generatedNames() []string {
 		"Windborn Muse",
 		"Windfall",
 		"Witch's Clinic",
+		"Witch's Cottage",
 		"Withering Torment",
 		"Wojek Investigator",
 		"Wolfsbane, Highland Hero",
@@ -1052,6 +1059,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Destroy up to one other target artifact or enchantment.\nII, III — Exile up to one other target permanent you control. Return that card to the battlefield under its owner's control at the beginning of the next end step."}, true
+	case "Barren Moor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Barren Moor",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {B}.\nCycling {B} ({B}, Discard this card: Draw a card.)"}, true
 	case "Battle of Wolf 359":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Battle of Wolf 359",
@@ -1218,6 +1230,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Menace (This creature can't be blocked except by two or more creatures.)"}, true
+	case "Bojuka Bog":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Bojuka Bog",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}."}, true
 	case "Bolas's Citadel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Bolas's Citadel",
@@ -1355,6 +1372,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature."}, true
+	case "Castle Locthwain":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Castle Locthwain",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you control a Swamp.\n{T}: Add {B}.\n{1}{B}{B}, {T}: Draw a card, then you lose life equal to the number of cards in your hand."}, true
 	case "Castle Vantress":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Castle Vantress",
@@ -1443,6 +1465,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  3,
 		}, Oracle: "Vigilance\nWhen Chancellor Gorkon dies, exile up to two target creatures."}, true
+	case "Charcoal Diamond":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Charcoal Diamond",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{T}: Add {B}."}, true
 	case "Charix, the Raging Isle":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Charix, the Raging Isle",
@@ -2610,6 +2638,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, if you control a creature with power 4 or greater, draw a card.\nCreatures you control have trample. (Each of those creatures can deal excess combat damage to the player or planeswalker it's attacking.)\nWhenever a creature you control with power 4 or greater enters, draw a card."}, true
+	case "Geier Reach Sanitarium":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Geier Reach Sanitarium",
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{2}, {T}: Each player draws a card, then discards a card."}, true
 	case "Geordi La Forge, Innovator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Geordi La Forge, Innovator",
@@ -3890,6 +3924,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
+	case "Memorial to Folly":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Memorial to Folly",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {B}.\n{2}{B}, {T}, Sacrifice this land: Return target creature card from your graveyard to your hand."}, true
 	case "Merchant of Truth":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Merchant of Truth",
@@ -6249,6 +6288,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Witch's Clinic",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{2}, {T}: Target commander gains lifelink until end of turn."}, true
+	case "Witch's Cottage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Witch's Cottage",
+			Types:    model.NewTypeSet(model.CardTypeLand),
+			Subtypes: model.ListOf("Swamp"),
+		}, Oracle: "({T}: Add {B}.)\nThis land enters tapped unless you control three or more other Swamps.\nWhen this land enters untapped, you may put target creature card from your graveyard on top of your library."}, true
 	case "Withering Torment":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Withering Torment",
@@ -6625,6 +6670,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Barren Moor":
+		return printed{
+			Name: "Barren Moor", Layout: "normal",
+			Faces:         []string{"Barren Moor"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Cycling"},
+		}, true
 	case "Battle of Wolf 359":
 		return printed{
 			Name: "Battle of Wolf 359", Layout: "normal",
@@ -6782,6 +6834,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Menace"},
 		}, true
+	case "Bojuka Bog":
+		return printed{
+			Name: "Bojuka Bog", Layout: "normal",
+			Faces:         []string{"Bojuka Bog"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Bolas's Citadel":
 		return printed{
 			Name: "Bolas's Citadel", Layout: "normal",
@@ -6916,6 +6974,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Castle Locthwain":
+		return printed{
+			Name: "Castle Locthwain", Layout: "normal",
+			Faces:         []string{"Castle Locthwain"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Castle Vantress":
 		return printed{
 			Name: "Castle Vantress", Layout: "normal",
@@ -6995,6 +7059,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Vigilance"},
+		}, true
+	case "Charcoal Diamond":
+		return printed{
+			Name: "Charcoal Diamond", Layout: "normal",
+			Faces:         []string{"Charcoal Diamond"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Charix, the Raging Isle":
 		return printed{
@@ -8126,6 +8197,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Geier Reach Sanitarium":
+		return printed{
+			Name: "Geier Reach Sanitarium", Layout: "normal",
+			Faces: []string{"Geier Reach Sanitarium"},
+		}, true
 	case "Geordi La Forge, Innovator":
 		return printed{
 			Name: "Geordi La Forge, Innovator", Layout: "normal",
@@ -9247,6 +9323,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Melira, Sylvok Outcast"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Memorial to Folly":
+		return printed{
+			Name: "Memorial to Folly", Layout: "normal",
+			Faces:         []string{"Memorial to Folly"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Merchant of Truth":
 		return printed{
@@ -11521,6 +11603,12 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Witch's Clinic", Layout: "normal",
 			Faces: []string{"Witch's Clinic"},
+		}, true
+	case "Witch's Cottage":
+		return printed{
+			Name: "Witch's Cottage", Layout: "normal",
+			Faces:         []string{"Witch's Cottage"},
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Withering Torment":
 		return printed{

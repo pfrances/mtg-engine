@@ -36,6 +36,7 @@ Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
+Barren Moor
 Battle of Wolf 359
 Battlefield Forge
 Beast Whisperer
@@ -57,6 +58,7 @@ Bloodbraid Elf
 Bloodrock Cyclops
 Bog Wraith
 Boggart Brute
+Bojuka Bog
 Bolas's Citadel
 Bonders' Enclave
 Bonecrusher Giant
@@ -76,6 +78,7 @@ Captain Kirk, Boldly Going
 Careful Study
 Carnage Tyrant
 Carrion Feeder
+Castle Locthwain
 Castle Vantress
 Cavalry Master
 Celestial Convergence
@@ -87,6 +90,7 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
+Charcoal Diamond
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
@@ -245,6 +249,7 @@ Galvanizing Tenor
 Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising
+Geier Reach Sanitarium
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -398,6 +403,7 @@ Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
+Memorial to Folly
 Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
@@ -716,6 +722,7 @@ Whisperer of the Wilds
 Windborn Muse
 Windfall
 Witch's Clinic
+Witch's Cottage
 Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero
