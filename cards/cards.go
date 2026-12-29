@@ -239,7 +239,7 @@ func All() []*model.OracleCard {
 		promiseOfKahless(), warleadersCall(),
 		bloodSportChampion(), everflowingChalice(), imperialHullbreachers(),
 		iksNeghVarImperialFlagship(), ktingaClassBattleCruiser(), kVortClassRaider(), swordOfKahless(), swordOfLightAndShadow(), sinsOfTheFather(),
-		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(),
+		ssBotanyBay(), assimilationAssessor(), theBestOfBothWorlds(), assimilateTheWounded(),
 		malfunctioningHolodeck(),
 		mosswortBridge(),
 		arcaneSanctum(), mysticMonastery(), coastalPeak(), fetidPools(), sunkenHollow(), scorchedGeyser(), drownedCatacomb(), sulfurFalls(), trainingCenter(), morphicPool(), perilousLandscape(), contaminatedLandscape(), undergroundRiver(), talismanOfCreativity(), talismanOfDominance(), hedronArchive(),

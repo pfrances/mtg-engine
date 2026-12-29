@@ -19,7 +19,7 @@ import (
 var ErrWrongNumberOfTargets = errors.New("wrong number of targets")
 
 // ErrIllegalTarget is returned when a player casts a spell or activates an ability choosing a target that doesn't fit what it can target (115.1, 601.2c),
-// or the same target twice for an instance of the word "target" (115.3).
+// the same target twice for an instance of the word "target" (115.3), or two targets of one opponent for an instance with a target for each.
 var ErrIllegalTarget = errors.New("illegal target")
 
 // ErrIllegalDivision is returned when a player casts a spell or activates an ability announcing a division that can't be: of an amount other than the one divided,
@@ -192,7 +192,8 @@ func checkTargets(g fitting, instances []model.TargetInstance, targets [][]model
 			return ErrWrongNumberOfTargets
 		}
 		for j, t := range targets[i] {
-			if !IsLegalTarget(g, instance, t, v, spell) || slices.Contains(targets[i][:j], t) { // 115.3
+			if !IsLegalTarget(g, instance, t, v, spell) || slices.Contains(targets[i][:j], t) || // 115.3
+				instance.ForEachOpponent && ownedByOneOf(v.Cards(), t, targets[i][:j]) {
 				return ErrIllegalTarget
 			}
 		}
@@ -243,14 +244,14 @@ func checkDivision(instances []model.TargetInstance, targets [][]model.Target, d
 }
 
 // IsLegalTarget reports whether the target fits the instance of the word "target" of a spell or ability (115.1), as its source and controller see it,
-// and isn't that spell or ability itself (115.5).
+// and isn't that spell or ability itself (115.5). Of an instance with a target for each opponent, it is the card of an opponent.
 func IsLegalTarget(g fitting, instance model.TargetInstance, t model.Target, v Sight, spell model.ObjectID) bool {
 	if t.Object != 0 && t.Object == spell {
 		return false
 	}
 	for i := range instance.AnyOf {
 		if fits(g, &instance.AnyOf[i], t, v) {
-			return true
+			return !instance.ForEachOpponent || ownedByAnOpponent(v.Cards(), t)
 		}
 	}
 	return false
@@ -332,7 +333,11 @@ modes:
 				continue modes // 700.2a-b
 			}
 			divide, _ := instance.Divided(v.Cards())
-			option.Targets = append(option.Targets, choosing.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide})
+			t := choosing.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide}
+			if instance.ForEachOpponent {
+				t = oneForEachOwner(v.Cards(), t)
+			}
+			option.Targets = append(option.Targets, t)
 		}
 		o.Modes = append(o.Modes, option)
 	}
@@ -442,7 +447,7 @@ func LegalDivision(c *choosing.Choice, chosen []int) bool {
 
 // chooseTargets has the player choose the targets for an instance of the word "target" of the spell or ability they put on the stack, in the mode with the text.
 func chooseTargets(g choiceAsking, id model.ObjectID, t choosing.TargetOptions, text string, p model.PlayerID) []model.Target {
-	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates))}
+	c := choosing.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates)), Owners: t.Owners}
 	for _, candidate := range t.Candidates {
 		c.Options = append(c.Options, choosing.TargetOption(candidate))
 	}

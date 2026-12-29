@@ -23,6 +23,8 @@ type Choice struct {
 	// Least and Most are how many of the options are chosen, each once unless MoreThanOnce.
 	Least, Most  int
 	MoreThanOnce bool
+	// Owners, if set, holds for each option the owner of the card it is: no two options of one owner are chosen together, as with a target for each opponent (601.2c).
+	Owners []model.PlayerID
 	// Ordered reports whether the options are put in an order rather than chosen among.
 	Ordered bool
 }
@@ -68,6 +70,8 @@ type ModeOption struct {
 type TargetOptions struct {
 	Least, Most int
 	Candidates  []model.Target
+	// Owners, if set, holds the owner of each candidate, a card: no two targets chosen have one owner, as with a target for each opponent.
+	Owners []model.PlayerID
 	// Divide is what is divided among the targets chosen, each receiving at least 1 (601.2d); 0 for an instance that divides nothing.
 	Divide int
 }
@@ -103,6 +107,9 @@ func Legal(c *Choice, chosen []int) bool {
 		if n < 0 || n >= len(c.Options) || (!c.MoreThanOnce && slices.Contains(chosen[:i], n)) {
 			return false
 		}
+		if c.Owners != nil && slices.ContainsFunc(chosen[:i], func(o int) bool { return c.Owners[o] == c.Owners[n] }) {
+			return false
+		}
 	}
 	return true
 }
@@ -110,7 +117,7 @@ func Legal(c *Choice, chosen []int) bool {
 // Same reports whether the two are the same choice.
 func Same(c, other *Choice) bool {
 	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
-		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && slices.Equal(c.Owners, other.Owners)
 }
 
 // Forced reports whether there is only one way to choose, which no player is asked about.

@@ -15,7 +15,8 @@ type Chooser interface {
 	// The engine checks this choice: if it isn't legal, it takes [DefaultChooser]'s instead, and tells of it if the game checks its choices ([Checks.Choices]).
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Waiting].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
-	// and one among targets if it gives a target nothing (601.2d); [DefaultChooser]'s are always accepted.
+	// one among targets if it gives a target nothing (601.2d),
+	// and targets of which two have one owner where each is that of a different opponent ([Choice.Owners]); [DefaultChooser]'s are always accepted.
 	Choose(g *Game, c Choice) (chosen []int, now bool)
 }
 

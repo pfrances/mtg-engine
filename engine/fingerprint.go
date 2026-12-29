@@ -272,6 +272,7 @@ func (w *writer) announcement(a model.Announcement) {
 			least, most := t.Number(&w.v)
 			w.num(least)
 			w.num(most)
+			w.flag(t.ForEachOpponent)
 			if amount, divided := t.Divided(&w.v); divided {
 				w.text("divided")
 				w.num(amount)
@@ -966,5 +967,10 @@ func (w *writer) choice(c *Choice) {
 	w.num(c.Least)
 	w.num(c.Most)
 	w.flag(c.MoreThanOnce)
+	w.open()
+	for _, owner := range c.Owners {
+		w.num(int(owner))
+	}
+	w.close()
 	w.flag(c.Ordered)
 }
