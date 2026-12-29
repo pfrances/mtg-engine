@@ -132,6 +132,7 @@ func generatedNames() []string {
 		"Confiscate",
 		"Conquest Mission",
 		"Consider",
+		"Consuming Corruption",
 		"Contagion Engine",
 		"Contaminant Grafter",
 		"Contaminated Landscape",
@@ -276,6 +277,7 @@ func generatedNames() []string {
 		"Grave Titan",
 		"Graveborn Muse",
 		"Gravity Sphere",
+		"Gray Merchant of Asphodel",
 		"Grenzo, Havoc Raiser",
 		"Grilka, Widowed Warrior",
 		"Grim Monolith",
@@ -414,6 +416,7 @@ func generatedNames() []string {
 		"Mountain",
 		"Mowu, Loyal Companion",
 		"Mutavault",
+		"Mutilate",
 		"Mutual Destruction",
 		"Myr Galvanizer",
 		"Mystic Monastery",
@@ -612,6 +615,7 @@ func generatedNames() []string {
 		"Temple of Plenty",
 		"Temple of the False God",
 		"Temporal Tribulation",
+		"Tendrils of Corruption",
 		"Terminate",
 		"Terramorphic Expanse",
 		"Terrian, World Tyrant",
@@ -1688,6 +1692,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nDraw a card."}, true
+	case "Consuming Corruption":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Consuming Corruption",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Consuming Corruption deals X damage to target creature or planeswalker and you gain X life, where X is the number of Swamps you control."}, true
 	case "Contagion Engine":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Contagion Engine",
@@ -2769,6 +2779,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeWorld),
 			Types:      model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "All creatures lose flying."}, true
+	case "Gray Merchant of Asphodel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gray Merchant of Asphodel",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)"}, true
 	case "Grenzo, Havoc Raiser":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Grenzo, Havoc Raiser",
@@ -3909,6 +3928,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Mutavault",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land."}, true
+	case "Mutilate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mutilate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "All creatures get -1/-1 until end of turn for each Swamp you control."}, true
 	case "Mutual Destruction":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mutual Destruction",
@@ -5373,6 +5398,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile two target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.\nFlashback {5}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Tendrils of Corruption":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tendrils of Corruption",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Tendrils of Corruption deals X damage to target creature and you gain X life, where X is the number of Swamps you control."}, true
 	case "Terminate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Terminate",
@@ -7093,6 +7124,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Surveil"},
 		}, true
+	case "Consuming Corruption":
+		return printed{
+			Name: "Consuming Corruption", Layout: "normal",
+			Faces:         []string{"Consuming Corruption"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Contagion Engine":
 		return printed{
 			Name: "Contagion Engine", Layout: "normal",
@@ -8125,6 +8163,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Gray Merchant of Asphodel":
+		return printed{
+			Name: "Gray Merchant of Asphodel", Layout: "normal",
+			Faces:         []string{"Gray Merchant of Asphodel"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Grenzo, Havoc Raiser":
 		return printed{
 			Name: "Grenzo, Havoc Raiser", Layout: "normal",
@@ -9130,6 +9175,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Mutavault", Layout: "normal",
 			Faces: []string{"Mutavault"},
+		}, true
+	case "Mutilate":
+		return printed{
+			Name: "Mutilate", Layout: "normal",
+			Faces:         []string{"Mutilate"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Mutual Destruction":
 		return printed{
@@ -10546,6 +10598,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flashback"},
+		}, true
+	case "Tendrils of Corruption":
+		return printed{
+			Name: "Tendrils of Corruption", Layout: "normal",
+			Faces:         []string{"Tendrils of Corruption"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Terminate":
 		return printed{

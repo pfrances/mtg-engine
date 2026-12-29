@@ -122,6 +122,7 @@ Conclave Mentor
 Confiscate
 Conquest Mission
 Consider
+Consuming Corruption
 Contagion Engine
 Contaminant Grafter
 Contaminated Landscape
@@ -266,6 +267,7 @@ Grand Crescendo
 Grave Titan
 Graveborn Muse
 Gravity Sphere
+Gray Merchant of Asphodel
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
 Grim Monolith
@@ -404,6 +406,7 @@ Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutavault
+Mutilate
 Mutual Destruction
 Myr Galvanizer
 Mystic Monastery
@@ -602,6 +605,7 @@ Temple of Mystery
 Temple of Plenty
 Temple of the False God
 Temporal Tribulation
+Tendrils of Corruption
 Terminate
 Terramorphic Expanse
 Terrian, World Tyrant
