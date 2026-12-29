@@ -9,7 +9,7 @@ func jeanLucPicardLuminary() *model.OracleCard {
 	spacecraft := model.ObjectFilter{Subtypes: model.ListOf("Spacecraft")}
 	return creatureCard(face("Jean-Luc Picard, Luminary", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Whenever(model.Enters(model.A(historicOfThree)), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(1),
+			model.Whenever(model.Enters(model.A(historicOfThree)), model.Do(drawACard)).Paragraph(1),
 			model.Whenever(model.DrawsNthCard(model.You(), 2), model.OnTwo(
 				model.UpTo(1, model.TargetPermanent(another(creature()))), model.UpTo(1, model.TargetPermanent(spacecraft)),
 				func(ctx model.Ctx, creatures, ships []model.ObjectID) {

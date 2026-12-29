@@ -13,7 +13,7 @@ func guardianProject() *model.OracleCard {
 	})
 	return model.Permanent(face("Guardian Project", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Whenever(entered, model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(1),
+			model.Whenever(entered, model.Do(drawACard)).Paragraph(1),
 		},
 	}))
 }

@@ -15,7 +15,7 @@ func ensignHarryKimOperations() *model.OracleCard {
 					Mana:                model.ManaCost{Generic: 2},
 					RemoveCountersAmong: model.CountersAmongCost{N: 2, Kind: model.CounterKindPlusOnePlusOne, Filter: new(creatureYouControl())},
 				},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	}))

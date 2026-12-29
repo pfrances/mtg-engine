@@ -1,0 +1,19 @@
+package cards
+
+import "mtg-engine/model"
+
+// What several cards say of the power of the creatures you control.
+
+// youControlACreatureWithPower is "you control a creature with power n or greater".
+func youControlACreatureWithPower(v model.View, n int) bool {
+	return len(v.Permanents(withPowerAtLeast(creatureYouControl(), n))) > 0
+}
+
+// totalPower is the total power of the creatures: the sum of their powers, negative ones included.
+func totalPower(v model.View, ids []model.ObjectID) int {
+	total := 0
+	for _, id := range ids {
+		total += v.Object(id).Power
+	}
+	return total
+}

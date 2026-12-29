@@ -11,7 +11,7 @@ func nivMizzetTheFiremind() *model.OracleCard {
 			})).Paragraph(2),
 			model.ActivatedAbility{
 				Cost:   model.Cost{Tap: true},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	}))

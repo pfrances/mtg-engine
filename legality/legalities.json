@@ -149,6 +149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Arasta of the Endless Web": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Arcane Sanctum": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -340,6 +350,16 @@
 		"vintage": "legal"
 	},
 	"Battlefield Forge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Beast Whisperer": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -679,6 +699,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Carnage Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Castle Vantress": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -979,6 +1009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Colossal Majesty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Colossal Rattlewurm": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1250,6 +1290,16 @@
 		"vintage": "legal"
 	},
 	"Curiosity Crafter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Curious Altisaur": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1639,6 +1689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Elder Gargaroth": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Elegy Acolyte": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1649,12 +1709,32 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Elemental Bond": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Elmar, Ulvenwald Informant": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Elvish Mystic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2099,6 +2179,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fyndhorn Elves": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fynn, the Fangbearer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2169,6 +2259,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Garruk's Packleader": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Garruk's Uprising": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Geordi La Forge, Innovator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2177,6 +2287,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ghalta, Primal Hunger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Ghostly Prison": {
@@ -2217,6 +2337,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gigantosaurus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Gigastorm Titan": {
@@ -2345,6 +2475,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Goreclaw, Terror of Qal Sisma": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2649,6 +2789,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hulking Raptor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Hullbreaker Horror": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2685,6 +2835,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ilysian Caryatid": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3209,6 +3369,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Llanowar Tribe": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Locutus of Borg": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3385,6 +3555,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Managorger Hydra": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3879,6 +4059,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Paradise Druid": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Patchwork Banner": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4259,6 +4449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Regal Imperiosaur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Reject Imperfection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4309,12 +4509,32 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rhonas's Monument": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Right of Vengeance": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ripjaw Raptor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4989,6 +5209,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Steel Leaf Champion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Stonespeaker Crystal": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5127,6 +5357,26 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surrak and Goreclaw": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surrak, the Hunt Caller": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Susan Foreman": {
@@ -5404,6 +5654,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Terrian, World Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
@@ -5700,6 +5960,16 @@
 		"vintage": "legal"
 	},
 	"Tranquil Landscape": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tranquil Thicket": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6059,6 +6329,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Verdant Sun's Avatar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vic Fontaine, One Night Only": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6300,6 +6580,16 @@
 		"vintage": "legal"
 	},
 	"Wrath of God": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Yeva, Nature's Herald": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

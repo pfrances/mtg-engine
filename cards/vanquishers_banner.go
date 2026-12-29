@@ -7,7 +7,7 @@ func vanquishersBanner() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ChooseCreatureTypeAsEnters(chooseType),
 			creaturesOfChosenTypeGet(model.Fixed(model.PT{Power: 1, Toughness: 1})),
-			model.Whenever(model.Cast(model.You(), model.A(ofChosenType(creature()))), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
+			model.Whenever(model.Cast(model.You(), model.A(ofChosenType(creature()))), model.Do(drawACard)).Paragraph(3),
 		},
 	}))
 }

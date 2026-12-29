@@ -11,7 +11,7 @@ func reconnaissancePartition() *model.OracleCard {
 				Cost: model.Cost{Tap: true, RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: new(this())}},
 				Effect: model.Choose(1, 1,
 					model.NewMode("Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", model.Do(func(ctx model.Ctx) { searchesForABasicLand(ctx, ctx.You(), true) })),
-					model.NewMode("Draw a card.", model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })),
+					model.NewMode("Draw a card.", model.Do(drawACard)),
 				),
 			},
 		},

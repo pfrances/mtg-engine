@@ -14,7 +14,7 @@ func roLarenDoubleAgent() *model.OracleCard {
 					Tap:     true,
 					Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}},
 				},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	}))

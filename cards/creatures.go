@@ -168,7 +168,7 @@ func ezuriStalkerOfSpheres() *model.OracleCard {
 					ctx.Proliferate()
 				}
 			})).Paragraph(1),
-			model.Whenever(model.Proliferate(model.You()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Whenever(model.Proliferate(model.You()), model.Do(drawACard)).Paragraph(2),
 		},
 	}))
 }

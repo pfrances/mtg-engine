@@ -9,7 +9,7 @@ func bondersEnclave() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost:      model.Cost{Mana: cost(3), Tap: true},
 				Condition: youControlA(withPowerAtLeast(creature(), 4)),
-				Effect:    model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect:    model.Do(drawACard),
 			},
 		},
 	}))

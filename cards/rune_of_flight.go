@@ -11,7 +11,7 @@ func runeOfFlight() *model.OracleCard {
 	return model.Permanent(face("Rune of Flight", model.CopiableValues{
 		Enchant: &model.ObjectFilter{}, // any permanent: what an Aura is attached to is on the battlefield (303.4a)
 		Abilities: []model.Ability{
-			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Whenever(model.Enters(model.This()), model.Do(drawACard)).Paragraph(2),
 			model.Static{Effect: model.Continuous{Objects: enchanted(creature()), Mods: flying}},
 			model.Static{Effect: model.Continuous{
 				Objects: enchanted(model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeEquipment)}),

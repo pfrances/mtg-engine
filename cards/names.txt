@@ -13,6 +13,7 @@ Ancient Tomb
 Angelic Sleuth
 Anguished Unmaking
 Anticipate
+Arasta of the Endless Web
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
@@ -33,6 +34,7 @@ B'Elanna Torres, Scrapper
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
+Beast Whisperer
 Beast Within
 Bedrock Tortoise
 Benalish Cavalry
@@ -66,6 +68,7 @@ Canyon Slough
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
+Carnage Tyrant
 Castle Vantress
 Cavalry Master
 Celestial Convergence
@@ -96,6 +99,7 @@ Collective Override
 Collective Unconscious
 Colossal Clone Master
 Colossal Dreadmaw
+Colossal Majesty
 Colossal Rattlewurm
 Colossus Hammer
 Combat Celebrant
@@ -124,6 +128,7 @@ Craw Giant
 Cryptic Command
 Cultivate
 Curiosity Crafter
+Curious Altisaur
 Curzon Dax, Bound by Blood
 Darksteel Myr
 Darksteel Plate
@@ -162,8 +167,11 @@ Echo of Eons
 Eclipsed Steppe
 Eerie Interference
 Eerie Ultimatum
+Elder Gargaroth
 Elegy Acolyte
+Elemental Bond
 Elmar, Ulvenwald Informant
+Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
 Endless Atlas
@@ -208,6 +216,7 @@ Frost Breath
 Frost Titan
 Frostboil Snarl
 Furycalm Snarl
+Fyndhorn Elves
 Fynn, the Fangbearer
 Gaddock Teeg
 Gagh Slinger
@@ -215,11 +224,15 @@ Galactic Wayfarer
 Galerider Sliver
 Galvanizing Tenor
 Garruk's Horde
+Garruk's Packleader
+Garruk's Uprising
 Geordi La Forge, Innovator
+Ghalta, Primal Hunger
 Ghostly Prison
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
+Gigantosaurus
 Gigastorm Titan
 Ginger, Queen of Sweets
 Gingerbrute
@@ -233,6 +246,7 @@ Glorious Purpose
 Glory to the Empire!
 Gnarling Targ
 Gnat Miser
+Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
 Gravity Sphere
@@ -263,10 +277,12 @@ Horta
 Hostage Taker
 Howling Mine
 Hugh, First of Many
+Hulking Raptor
 Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
+Ilysian Caryatid
 Imperial Hullbreachers
 Impulse
 Indelicate Healer
@@ -319,6 +335,7 @@ Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
 Llanowar Elves
+Llanowar Tribe
 Locutus of Borg
 Locutus, the One Who Speaks
 Loran of the Third Path
@@ -337,6 +354,7 @@ Macetail Hystrodon
 Magnificent End
 Malfunctioning Holodeck
 Mana Leak
+Managorger Hydra
 Marauding Mako
 Marchesa's Decree
 Martok, Hero of the Empire
@@ -386,6 +404,7 @@ Optimization Annex
 Own the Day
 Painful Truths
 Palace Jailer
+Paradise Druid
 Patchwork Banner
 Path of Ancestry
 Path to Exile
@@ -424,12 +443,15 @@ Reclamation Specialist
 Reconnaissance Partition
 Reconstructed Thopter
 Reg Barclay, Fidgety Fantasist
+Regal Imperiosaur
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Rhonas's Monument
 Right of Vengeance
+Ripjaw Raptor
 Risa
 Rite of Ascension
 Rite of Oblivion
@@ -497,6 +519,7 @@ Spot, Felis catus
 Starfleet Communicator
 Starship Enterprise
 Steady Progress
+Steel Leaf Champion
 Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
@@ -511,6 +534,8 @@ Supplementation Node
 Suppression Field
 Supreme Verdict
 Surly Badgersaur
+Surrak and Goreclaw
+Surrak, the Hunt Caller
 Susan Foreman
 Swamp
 Swamp Mosquito
@@ -539,6 +564,7 @@ Temple of the False God
 Temporal Tribulation
 Terminate
 Terramorphic Expanse
+Terrian, World Tyrant
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
@@ -569,6 +595,7 @@ Toxic Deluge
 Training Center
 Training Grounds
 Tranquil Landscape
+Tranquil Thicket
 Transwarp Hub
 Treasure Nabber
 Tribble Cluster
@@ -604,6 +631,7 @@ Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
+Verdant Sun's Avatar
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
@@ -629,5 +657,6 @@ Worf, Defiant Commander
 Worf, Son of Mogh
 World at War
 Wrath of God
+Yeva, Nature's Herald
 Youthful Knight
 Zulaport Cutthroat
