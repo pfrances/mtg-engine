@@ -477,8 +477,8 @@ func checkReplacementEffect(r ReplacementEffect) error {
 }
 
 // checkMod returns why a static ability can't have the modification, if it can't: a keyword each instance of which is an ability of its own isn't given as a bit (702.1),
-// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions off the battlefield,
-// where the engine looks for the triggered abilities printed on cards only. A static ability granted is generated in layer 6, where it is gained (613.1f),
+// and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions elsewhere than on the battlefield
+// or the stack, the zones where the engine looks for granted ones. A static ability granted is generated in layer 6, where it is gained (613.1f),
 // so it may modify characteristics in layers 6 and 7 only, and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn,
 // which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only.
 // Control of a named player ([PlayerGainsControl]) is a resolution's to give alone, as a static ability names no player (611.3a).
@@ -498,8 +498,8 @@ func checkMod(m Mod) error {
 				return err
 			}
 		case TriggeredAbility:
-			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) {
-				return errors.New("a grant of a triggered ability that functions off the battlefield, where the engine doesn't look for those granted") // 113.6
+			if z := a.Zones(); z != 0 && z != NewZoneSet(ZoneBattlefield) && z != NewZoneSet(ZoneStack) {
+				return errors.New("a grant of a triggered ability that functions elsewhere than on the battlefield or the stack, where the engine doesn't look for those granted") // 113.6
 			}
 		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
 		}

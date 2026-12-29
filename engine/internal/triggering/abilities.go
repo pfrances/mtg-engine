@@ -63,10 +63,15 @@ type sourceScanning interface {
 	sourceRecomputing
 	IDs() model.ObjectID                        // how many IDs objects have had
 	TriggerKinds(z model.Zone) model.EventKinds // what the abilities of the game's cards that function in the zone can trigger on (113.6)
-	GrantedTriggers() model.EventKinds          // what those an effect grants a permanent can
+	GrantedTriggers() model.EventKinds          // what those an effect grants a permanent or a spell can
 	Count() model.PlayerID
 	Listed(z model.Zone, owner model.PlayerID) []model.ObjectID // the objects in the zone, of the owner for a zone each player has their own of
 	Recomputes() bool                                           // whether engine's Checks.RecomputeEvery samples this search
+}
+
+// paying is what telling which instance of an ability a spell paid for asks.
+type paying interface {
+	ReplicatePaid(id model.ObjectID) cardtext.AbilityKey // the instance of replicate whose cost the spell's controller paid, if any (702.56b)
 }
 
 // collecting is what collecting the abilities a batch of events triggers asks.
@@ -75,6 +80,7 @@ type collecting interface {
 	viewing
 	sourceReading
 	additionalReading
+	paying
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
@@ -368,6 +374,9 @@ func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
+			if _, ok := a.Ability.ReplicateCost(); ok && ab.Key != g.ReplicatePaid(s.id) {
+				continue // each instance triggers for the payments made for it alone, so none for a cost not paid (702.56a, 702.56b)
+			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(g), ability: a}
 			triggered := ta.triggers(g, b, s, t, a.Ability)
 			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)
@@ -441,7 +450,7 @@ func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 // possibleSources returns the objects with an ability that can trigger on the kinds of events of the batch and that functions in the zone they are in, or left in the batch (113.6),
 // in the order they became objects. For the state triggers, the batch has no event and their kind alone ([Abilities.CollectStateTriggers]). It looks only through the zones where one of the game's cards has such an ability,
 // and not through hands and libraries: engine's NewCatalog rejects an ability functioning there, as the engine has nothing yet that shows all players such a card (603.2f).
-// On the battlefield, it also looks through the permanents if an effect may grant one such an ability now, as the [layers.Summary] of the generation counts them (613.1f).
+// It also looks through the permanents and the stack if an effect may grant an object there such an ability now, as the [layers.Summary] of the generation counts them (613.1f).
 //
 // TODO(#155): a permanent that stays on the battlefield doesn't look back at an ability that a permanent that left in the batch granted it, such as a "dies" ability (603.10a), for two reasons:
 // the summary is the one after the batch, so the pre-filter doesn't look for it, and [Abilities.triggered] reads the abilities such a source has after the batch, which no longer include it.
@@ -467,7 +476,7 @@ func (ta *Abilities) possibleSources(g sourceScanning, b *batch) []possibleSourc
 	granted := g.GrantedTriggers()
 	for _, z := range [...]model.Zone{model.ZoneBattlefield, model.ZoneGraveyard, model.ZoneStack, model.ZoneExile, model.ZoneCommand} {
 		kinds := g.TriggerKinds(z)
-		if z == model.ZoneBattlefield {
+		if z == model.ZoneBattlefield || z == model.ZoneStack {
 			kinds |= granted
 		}
 		if kinds&b.kinds == 0 {
@@ -496,12 +505,12 @@ func (ta *Abilities) possibleSources(g sourceScanning, b *batch) []possibleSourc
 }
 
 // mayTrigger reports whether the object may have a triggered ability that functions in the zone it is in, or last was in, and can trigger on the kinds of events:
-// one printed on its card, or, for a permanent, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
+// one printed on its card, or, for a permanent or a spell, one an effect may grant it (613.1f), of the granted kinds. A permanent that left the battlefield was last there,
 // so a granted "dies" ability counts.
 func (ta *Abilities) mayTrigger(g sourceTraits, id model.ObjectID, kinds, granted model.EventKinds) bool {
 	zone := g.Zone(id)
 	zones, printed := g.CardTriggers(id)
-	return printed&kinds != 0 && zones.Has(zone) || zone == model.ZoneBattlefield && granted&kinds != 0
+	return printed&kinds != 0 && zones.Has(zone) || (zone == model.ZoneBattlefield || zone == model.ZoneStack) && granted&kinds != 0
 }
 
 // lastKnownTriggerKinds returns the kinds of events the triggered abilities the permanent had as it left the battlefield can trigger on, granted ones included (603.10a, 608.2h):

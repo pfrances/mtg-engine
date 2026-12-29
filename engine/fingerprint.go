@@ -252,6 +252,9 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 	w.bits(uint64(a.Zones()))
 	w.announcement(a.Announcement())
 	w.num(int(a.Keyword()))
+	if cost, _ := a.ReplicateCost(); cost.Extra != (model.ManaCost{}) {
+		w.manaCost(&cost.Extra)
+	}
 	if n := a.Chapter(); n > 0 {
 		w.text("chapter")
 		w.num(n)
@@ -775,6 +778,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("spellCostEffect")
 		w.num(m.Generic)
 		w.num(m.LeastMana)
+		if m.ForEachOpponent {
+			w.text("forEachOpponent")
+		}
 	case model.ActivationCostEffect:
 		w.text("activationCostEffect")
 		w.num(m.Generic)
@@ -924,6 +930,7 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 		w.text("optional")
 		w.num(o.OptionalPaid.Kicked)
 		w.num(o.OptionalPaid.Squad)
+		w.num(o.OptionalPaid.Replicated)
 	}
 	if o.ColorsSpent != 0 {
 		w.text("spent")

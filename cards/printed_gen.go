@@ -260,6 +260,7 @@ func generatedNames() []string {
 		"Horta",
 		"Hostage Taker",
 		"Howling Mine",
+		"Hugh, First of Many",
 		"Hullbreaker Horror",
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
@@ -591,6 +592,7 @@ func generatedNames() []string {
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
 		"Vulcan",
+		"Võx, Child of the Collective",
 		"Walking Ballista",
 		"Wall of Omens",
 		"Warleader's Call",
@@ -2504,6 +2506,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card."}, true
+	case "Hugh, First of Many":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hugh, First of Many",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Artifact spells you cast have replicate {2}{U}. (Whenever you cast an artifact spell, copy it for each time you paid its replicate cost. Each copy becomes a token.)"}, true
 	case "Hullbreaker Horror":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hullbreaker Horror",
@@ -5036,6 +5048,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {W} or {U}."}, true
+	case "Võx, Child of the Collective":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Võx, Child of the Collective",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "When Võx enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted. (They cost {1} less to cast for each opponent.)"}, true
 	case "Walking Ballista":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Walking Ballista",
@@ -6940,6 +6962,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Howling Mine", Layout: "normal",
 			Faces:     []string{"Howling Mine"},
 			ManaValue: 2,
+		}, true
+	case "Hugh, First of Many":
+		return printed{
+			Name: "Hugh, First of Many", Layout: "normal",
+			Faces:         []string{"Hugh, First of Many"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
 		}, true
 	case "Hullbreaker Horror":
 		return printed{
@@ -9332,6 +9361,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Vulcan", Layout: "normal",
 			Faces:         []string{"Vulcan"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Võx, Child of the Collective":
+		return printed{
+			Name: "Võx, Child of the Collective", Layout: "normal",
+			Faces:         []string{"Võx, Child of the Collective"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Walking Ballista":
 		return printed{

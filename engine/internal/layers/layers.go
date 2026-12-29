@@ -58,7 +58,7 @@ type Summary struct {
 	// Control reports whether a continuous effect changes the controller of a permanent (613.1b): a resolution's, or a static ability's of a permanent on the battlefield or of an emblem
 	// ([cardtext.Face].Controls). While none does, every permanent is controlled by the player it entered under, and [Layers.Controller] reads no layer.
 	Control bool
-	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent can trigger on (613.1f, 113.7):
+	// GrantedTriggers are the kinds of events the triggered abilities an effect may have granted a permanent or a spell can trigger on (613.1f, 113.7):
 	// those a resolution's effect grants, a static ability of a permanent on the battlefield or of an emblem, or the alternative cost such a permanent was cast for (triggering's possibleSources).
 	GrantedTriggers model.EventKinds
 	// Activations are the zones in which an activated ability an effect may grant functions (613.1f, 113.6): a resolution's effect, or a static ability of an emblem or of a permanent

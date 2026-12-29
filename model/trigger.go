@@ -15,11 +15,12 @@ type TriggeredAbility struct {
 	kinds     EventKinds
 	zones     ZoneSet
 	triggers  func(v View, b Batch) []Triggering
-	sample    Effect  // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
-	stated    ZoneSet // the zones stated for the ability, which prevail over those of its trigger condition
-	keyword   Keyword // the keyword ability it is (702.1); 0 for none
-	chapter   int     // the number in its chapter symbol (715.2a); 0 for one that is no chapter ability
-	err       error   // why it isn't a triggered ability, if it isn't
+	sample    Effect   // its effect, or the one it has for the zero value of what its trigger event determines: what is checked of it
+	stated    ZoneSet  // the zones stated for the ability, which prevail over those of its trigger condition
+	keyword   Keyword  // the keyword ability it is (702.1); 0 for none
+	replicate ManaCost // the cost of the replicate it is (702.56a); zero for another ability
+	chapter   int      // the number in its chapter symbol (715.2a); 0 for one that is no chapter ability
+	err       error    // why it isn't a triggered ability, if it isn't
 }
 
 // Whenever returns the triggered ability with the trigger condition and the effect (603.1), be it written "when", "whenever" or "at".

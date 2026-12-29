@@ -37,6 +37,9 @@ func (g *triggersPort) TriggerKinds(z model.Zone) model.EventKinds {
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
 	return g.layers.Summary((*layersPort)(g)).GrantedTriggers
 }
+func (g *triggersPort) ReplicatePaid(id model.ObjectID) cardtext.AbilityKey {
+	return g.objects.Object(id).Cast().Replicate
+}
 func (g *triggersPort) Count() model.PlayerID { return g.players.Count() }
 func (g *triggersPort) Listed(z model.Zone, owner model.PlayerID) []model.ObjectID {
 	return g.objects.Listed(z, owner)

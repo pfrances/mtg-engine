@@ -33,6 +33,8 @@ const (
 	OptionalCostKindKicker
 	// OptionalCostKindSquad is squad (702.157a).
 	OptionalCostKindSquad
+	// OptionalCostKindReplicate is replicate (702.56a).
+	OptionalCostKindReplicate
 )
 
 // OptionalPaid is what the caster of a spell declared they would pay of its optional additional costs, which it and the permanent it becomes keep (400.7d):
@@ -42,6 +44,8 @@ type OptionalPaid struct {
 	Kicked int
 	// Squad is the number of times the squad cost was paid (702.157a).
 	Squad int
+	// Replicated is the number of times a replicate cost was paid (702.56a).
+	Replicated int
 }
 
 // Pay records that the cost of the kind is paid that many times (601.2b).
@@ -52,12 +56,13 @@ func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 		p.Kicked += times // 702.33c, 702.33d
 	case OptionalCostKindSquad:
 		p.Squad += times // 702.157a
+	case OptionalCostKindReplicate:
+		p.Replicated += times // 702.56a
 	}
 }
 
 // checkOptionalCosts returns why the optional costs the face has aren't ones the engine can play, if they aren't: one count is announced for a spell, so one cost
-// at most is paid any number of times; its mana value bounds how many it can be; a count of hybrid symbols doesn't hold as many ([HybridMana]);
-// and the values of X are listed without the count, so the card has no {X}.
+// at most is paid any number of times, one the engine can count ([repeatableCost]); and the values of X are listed without the count, so the card has no {X}.
 func (v *CopiableValues) checkOptionalCosts() error {
 	repeatable := 0
 	for _, o := range v.OptionalCosts {
@@ -65,7 +70,7 @@ func (v *CopiableValues) checkOptionalCosts() error {
 			continue
 		}
 		repeatable++
-		if o.AsThoughFlash || o.Extra.X > 0 || o.Extra.ManaValue() == 0 || o.Extra.Hybrid != (HybridMana{}) || v.ManaCost.X > 0 {
+		if o.AsThoughFlash || !repeatableCost(o.Extra) || v.ManaCost.X > 0 {
 			return errors.New("a cost paid any number of times that allows something, has X or a hybrid symbol, or asks no mana, or a card with X")
 		}
 	}
@@ -73,4 +78,10 @@ func (v *CopiableValues) checkOptionalCosts() error {
 		return errors.New("two costs paid any number of times, which one announced count can't tell apart") // 702.157b
 	}
 	return nil
+}
+
+// repeatableCost reports whether the engine can count the cost paid any number of times: its mana value bounds how many times it can be,
+// X is announced once, and a count of hybrid symbols doesn't hold as many ([HybridMana]).
+func repeatableCost(c ManaCost) bool {
+	return c.X == 0 && c.ManaValue() > 0 && c.Hybrid == (HybridMana{})
 }

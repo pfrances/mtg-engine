@@ -912,8 +912,8 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 
 // TestCheckRejectsAbilitiesItCantPlay checks (issue 108) that a card is rejected when its list of abilities holds one the engine can't play: a spell ability anywhere but on
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
-// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or about players with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield, where the engine
-// doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
+// is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or about players with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield
+// and the stack, where the engine doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
@@ -1092,6 +1092,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},
 		{name: "grant_of_a_spell_ability", card: artifact(grants(model.SpellAbility{Effect: model.Do(nothing)})), wantErr: true},
 		{name: "grant_of_a_triggered_ability", card: artifact(grants(trigger))},
+		{name: "grant_of_a_triggered_ability_on_the_stack", card: artifact(grants(model.Replicate(model.ManaCost{Generic: 1})))},
 		{name: "grant_of_a_triggered_ability_off_the_battlefield", card: artifact(grants(model.Whenever(draw(), model.Do(nothing)).FunctioningIn(model.ZoneGraveyard))), wantErr: true},
 		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}}))},
 		{name: "grant_of_a_static_ability_that_gives_a_keyword", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}))},
@@ -1173,5 +1174,22 @@ func TestCheckRejectsOptionalCostsItCantPlay(t *testing.T) {
 				t.Errorf("Check() = %v, want error presence = %t", err, tc.wantErr)
 			}
 		})
+	}
+}
+
+// TestCheckRejectsAReplicateCostItCantCount checks that a replicate cost asks mana alone, as it is paid any number of times (702.56a, 601.2b).
+func TestCheckRejectsAReplicateCostItCantCount(t *testing.T) {
+	t.Parallel()
+
+	for name, cost := range map[string]model.ManaCost{
+		"no_mana": {},
+		"x":       {Generic: 1, X: 1},
+		"hybrid":  {Hybrid: model.HybridMana{model.HybridSymbolWU: 1}},
+	} {
+		card := instant(model.CopiableValues{Name: "Test Spell", Abilities: []model.Ability{model.Replicate(cost)}}, model.Do(nothing))
+
+		if err := card.Check(); err == nil {
+			t.Errorf("Check() of a replicate cost of %s = nil, want an error", name)
+		}
 	}
 }

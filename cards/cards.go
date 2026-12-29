@@ -310,5 +310,7 @@ func All() []*model.OracleCard {
 		concertedEffort(),
 		painfulTruths(),
 		ancientGreenwarden(),
+		hughFirstOfMany(),
+		voxChildOfTheCollective(),
 	}
 }
