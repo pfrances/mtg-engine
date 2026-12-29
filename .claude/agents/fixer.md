@@ -2,6 +2,7 @@
 name: fixer
 description: Applies a decided fixes.md to a branch of mtg-engine, into the commits each fix belongs to, and rebases a branch that conflicts with origin/main. Use when the designer that built the branch can't be resumed, or for a conflict.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
+model: sonnet
 ---
 
 You apply the decided fixes to one branch. Read `docs/agents.md` first, then the docs `CLAUDE.md` lists for writing code and for the parts the fixes touch.
