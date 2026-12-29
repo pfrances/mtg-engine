@@ -439,6 +439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bite Down": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Bitter Triumph": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -907,6 +917,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Clifftop Lookout": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Clifftop Retreat": {
@@ -1623,6 +1643,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dungrove Elder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -3399,6 +3429,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Loot, Exuberant Explorer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Loran of the Third Path": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4529,6 +4569,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rhonas the Indomitable": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Rhonas's Monument": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4570,6 +4620,16 @@
 		"vintage": "legal"
 	},
 	"Rishkar's Expertise": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rishkar, Peema Renegade": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4727,6 +4787,26 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Scavenger Grounds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Scavenging Ooze": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Scorched Geyser": {
@@ -5569,6 +5649,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tamiyo's Safekeeping": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Teferi's Protection": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5887,6 +5977,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thrashing Brontodon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Three Visits": {
@@ -6269,6 +6369,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Unnatural Growth": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Unwinding Clock": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6549,6 +6659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Whiptongue Hydra": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Whisperer of the Wilds": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6578,6 +6698,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Witch's Clinic": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Wojek Investigator": {
 		"commander": "legal",
