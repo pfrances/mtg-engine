@@ -29,7 +29,7 @@ func (r *ManaRider) Triggering() ReflexiveTriggering {
 	return ReflexiveTriggering{r.When, &Triggering{effect: &r.Effect, sample: &r.Effect}}
 }
 
-// ManaUse is what a cost paid with mana is the cost of, which restrictions on spending mana read (106.6). Its zero value is neither of them: a cost paid as something resolves, or to declare attackers.
+// ManaUse is what a cost paid with mana is the cost of, which restrictions on spending mana read (106.6). Its zero value is neither of them: a cost paid as something resolves, to declare attackers, or to suspend a card.
 type ManaUse struct {
 	Spell  *Object  // the spell being cast, as it would be on the stack (601.3e)
 	Source ObjectID // the source of the ability being activated

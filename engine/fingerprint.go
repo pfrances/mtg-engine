@@ -238,6 +238,7 @@ func (w *writer) ability(a model.Ability) {
 		w.num(int(a.Keyword))
 		w.num(a.N)
 		w.bits(uint64(a.From))
+		w.manaCost(&a.Cost)
 		if a.Quality != nil {
 			w.filter(a.Quality)
 		}
@@ -592,6 +593,12 @@ func (w *writer) event(e model.Event) {
 	case model.Transformed:
 		w.text("transformed")
 		w.num(int(e.Object))
+	case model.CountersRemoved:
+		w.text("countersRemoved")
+		w.num(int(e.Object))
+		w.num(int(e.Kind))
+		w.num(e.Had)
+		w.num(e.Has)
 	case model.DamageDealt:
 		w.text("damageDealt")
 		w.num(int(e.Source))
@@ -747,6 +754,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("cantAttack")
 	case model.CantAttackYou:
 		w.text("cantAttackYou")
+		w.flag(m.OnlyPlayer)
 	case model.CantAttackYouUnlessPaid:
 		w.text("cantAttackYouUnlessPaid")
 		w.manaCost(&m.Mana)

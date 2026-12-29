@@ -88,6 +88,7 @@ func All() []*model.OracleCard {
 		chameleonMasterOfDisguise(),
 		actOfTreason(),
 		combatCelebrant(),
+		chronomanticEscape(),
 		birdsOfParadise(),
 		ancientTomb(),
 		hopeCharm(),
@@ -1960,5 +1961,23 @@ func bitterTriumph() *model.OracleCard {
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(
 			model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}),
 			func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })}},
+	})
+}
+
+func chronomanticEscape() *model.OracleCard {
+	return model.Sorcery(model.CopiableValues{
+		Name:     "Chronomantic Escape",
+		ManaCost: model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:    model.NewTypeSet(model.CardTypeSorcery),
+		Oracle:   "Until your next turn, creatures can't attack you. Exile Chronomantic Escape with three time counters on it.\nSuspend 3—{2}{W} (Rather than cast this card from your hand, you may pay {2}{W} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
+		Abilities: append([]model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+				ctx.Create(model.UntilYourNextTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: creatures}, Mod: model.CantAttackYou{OnlyPlayer: true}}}})
+				if exiled := ctx.Exile(ctx.Source()); len(exiled) > 0 {
+					ctx.PutCounters(model.CounterKindTime, 3, exiled[0].Became)
+				}
+			})},
+		}, model.Suspend(3, model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}}, 2)...),
 	})
 }

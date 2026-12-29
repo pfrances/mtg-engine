@@ -42,7 +42,8 @@ type agent struct {
 	stats     *Stats
 }
 
-// playable is a card to play or cast, whose ability is -1, or an ability of an object to activate.
+// playable is a card to play, cast or suspend, whose ability is -1, or an ability of an object to activate. Casting and suspending a card share their key,
+// so a cast given up also leaves its suspension aside for the rest of the step.
 type playable struct {
 	object  model.ObjectID
 	ability int
@@ -212,7 +213,7 @@ func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 	return actAtInstantSpeed
 }
 
-// playOrCastOrActivate has the player play a land, or else cast a spell or activate an ability they can pay for, chosen at random, and reports whether one was.
+// playOrCastOrActivate has the player play a land, or else cast a spell, suspend a card or activate an ability they can pay for, chosen at random, and reports whether one was.
 func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
@@ -234,10 +235,14 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	for _, i := range a.rng.Perm(len(actions)) {
 		act := actions[i]
 		var done bool
-		if act.Kind == engine.ActionKindActivate {
+		switch act.Kind {
+		case engine.ActionKindActivate:
 			done = a.activate(g, p, act)
-		} else {
+		case engine.ActionKindSuspend:
+			done = a.suspend(g, p, act)
+		case engine.ActionKindCast:
 			done = a.cast(g, p, act)
+		case engine.ActionKindPass, engine.ActionKindPlayLand, engine.ActionKindMana: // not among those left
 		}
 		if done {
 			if responding {
@@ -264,6 +269,17 @@ func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bo
 	n.count()
 	a.activated[playable{act.Object, act.Ability}] = true
 	a.stats.Activations++
+	return true
+}
+
+// suspend has the player suspend the card as the action says, and reports whether it was suspended.
+func (a *agent) suspend(g *engine.Game, p model.PlayerID, act engine.Action) bool {
+	if err := g.Perform(p, act); err != nil {
+		a.failed[playable{act.Object, -1}] = true
+		a.refused(&a.stats.RefusedSuspends, err)
+		return false
+	}
+	a.stats.Suspends++
 	return true
 }
 

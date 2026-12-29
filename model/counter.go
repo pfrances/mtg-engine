@@ -49,7 +49,7 @@ const (
 	CounterKindOmen
 	// CounterKindLore is a lore counter, which tracks a Saga's progress: its chapter abilities trigger as their number reaches them (715.2b, 715.3).
 	CounterKindLore
-	// CounterKindTime is a time counter (122.1): what Kes reads. The engine doesn't have the rules of suspend and vanishing, which use it, yet (702.62, 702.63).
+	// CounterKindTime is a time counter (122.1): what Kes reads and what suspend counts down (702.62a). The engine doesn't have the rules of vanishing, which uses it, yet (702.63).
 	CounterKindTime
 	// CounterKindQuest is a counter with no rule of its own (122.1): what Conquest Mission reads.
 	CounterKindQuest

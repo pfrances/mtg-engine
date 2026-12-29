@@ -155,6 +155,14 @@ type CountersPut struct {
 	EnteredThisTurn bool
 }
 
+// CountersRemoved is counters of a kind having been removed from an object (122.1), one for each removal of a kind.
+type CountersRemoved struct {
+	Object ObjectID
+	Kind   CounterKind
+	// Had and Has are the numbers of counters of the kind on it before and after.
+	Had, Has int
+}
+
 // Discarded is a player discarding a card, whatever has them do it (701.9a): one for each card. It follows the card's move from their hand.
 type Discarded struct {
 	Player PlayerID
@@ -209,6 +217,7 @@ const (
 	eventKindSacrificed
 	eventKindTapped
 	eventKindExerted
+	eventKindCountersRemoved
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -237,6 +246,7 @@ func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
 func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 func (Tapped) kind() EventKinds          { return eventKindTapped }
 func (Exerted) kind() EventKinds         { return eventKindExerted }
+func (CountersRemoved) kind() EventKinds { return eventKindCountersRemoved }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

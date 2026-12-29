@@ -399,7 +399,7 @@ func (c *Combat) checkAttacks(g interface {
 		if a.Planeswalker != 0 && !c.isPlaneswalkerOf(g, a.Defender, a.Planeswalker) {
 			return fmt.Errorf("attacking %d with %s: %w", a.Planeswalker, g.Name(a.Attacker), ErrNotDefending) // 506.3, 508.1b
 		}
-		if !in.mayAttackPlayer(g.Object(a.Attacker), a.Defender) {
+		if !in.mayAttackPlayer(g.Object(a.Attacker), a) {
 			return fmt.Errorf("attacking player %d with %s: %w", a.Defender, g.Name(a.Attacker), ErrCantAttack) // 508.1c
 		}
 		if a.Exert && !in.mayExert(g, a.Attacker) {
@@ -465,7 +465,7 @@ func (c *Combat) mayAttackSomeone(g attackingChecks, in *combatRules, id model.O
 		return true // without listing the players and planeswalkers it could attack
 	}
 	creature := g.Object(id)
-	return slices.ContainsFunc(c.attackTargets(g, creature.Controller), func(t Attack) bool { return in.mayAttackPlayer(creature, t.Defender) })
+	return slices.ContainsFunc(c.attackTargets(g, creature.Controller), func(t Attack) bool { return in.mayAttackPlayer(creature, t) })
 }
 
 // canDeclareAttackers reports whether the active player controls a creature able to attack, so has a declaration of attackers to choose.

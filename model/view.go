@@ -237,7 +237,7 @@ type Ctx interface {
 	Explore(id ObjectID)
 	// Proliferate has you proliferate (701.34a).
 	Proliferate()
-	// PutCounters puts n counters of the kind on each of the permanents (122.6).
+	// PutCounters puts n counters of the kind on each of the permanents and cards in exile (122.1, 122.6).
 	PutCounters(kind CounterKind, n int, ids ...ObjectID)
 	// ControllersPutCounters has the controller of each of the permanents put n counters of the kind on it, all of them at once (101.4, 122.6a).
 	ControllersPutCounters(kind CounterKind, n int, ids ...ObjectID)
@@ -256,7 +256,7 @@ type Ctx interface {
 	Transform(ids ...ObjectID) []ObjectID
 	// Shuffle has the players shuffle their libraries (701.24a).
 	Shuffle(players ...PlayerID)
-	// RemoveCounters removes n counters of the kind from the permanent, or as many as it has (122.1).
+	// RemoveCounters removes n counters of the kind from the permanent or card in exile, or as many as it has (122.1).
 	RemoveCounters(kind CounterKind, n int, id ObjectID)
 	// RemoveUpTo removes up to n counters from the permanent, as you choose, and returns how many.
 	RemoveUpTo(n int, id ObjectID) int

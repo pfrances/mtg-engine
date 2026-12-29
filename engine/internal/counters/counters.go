@@ -115,6 +115,12 @@ type changing interface {
 	changes
 }
 
+// removing is what removing counters from an object asks.
+type removing interface {
+	changing
+	recording
+}
+
 // adding is what putting counters on an object or giving them to a player asks, once nothing is left to replace.
 type adding interface {
 	changing
@@ -383,7 +389,8 @@ func Puttable(g ruling, p model.ProposedCounters) model.Counters {
 }
 
 // Add puts n counters of the kind on the object, the last step of putting them (122.6), after the replacement effects:
-// only [addProposed], the building of a game from a start and the setup of a test call it.
+// only [addProposed], the building of a game from a start and the setup of a test call it, and what puts counters on a card in exile,
+// which no rule or effect about counters put on a permanent is about (122.6): suspend's time counters.
 // It puts none for n at 0 or less (107.1b), which gives no counter a timestamp.
 func Add(g interface {
 	changing
@@ -404,13 +411,19 @@ func Add(g interface {
 
 // Remove removes n counters of the kind from the object (122.1, 704.5q); every removal goes through it.
 // A kind of keyword counter none is left of takes its timestamp with it, and its keyword (122.1b).
-func Remove(g changing, id model.ObjectID, kind model.CounterKind, n int) {
+// What it removes is recorded, which "when the last counter is removed" triggers on (603.2).
+func Remove(g removing, id model.ObjectID, kind model.CounterKind, n int) {
 	g.BeginSimultaneous()
 	defer g.EndSimultaneous()
-	defer g.LayersChanged() // 613.4c, 613.1f: before the batch closes
-	g.SetCounters(id, kind, g.CountersOn(id).Of(kind)-n)
-	if g.CountersOn(id).Of(kind) == 0 {
+	had := g.CountersOn(id).Of(kind)
+	g.SetCounters(id, kind, had-n)
+	has := g.CountersOn(id).Of(kind)
+	if has == 0 {
 		g.UnstampKeywordCounters(id, kind)
+	}
+	g.LayersChanged() // 613.4c, 613.1f: before the event is looked at, and the batch closes
+	if has < had {
+		g.Record(model.CountersRemoved{Object: id, Kind: kind, Had: had, Has: has})
 	}
 }
 
@@ -428,7 +441,7 @@ func Options(g reading, ids ...model.ObjectID) []choosing.Option {
 }
 
 // RemoveChosen removes the counters of the options ([Options]), one each, all at once (122.1, 603.10a).
-func RemoveChosen(g changing, chosen []choosing.Option) {
+func RemoveChosen(g removing, chosen []choosing.Option) {
 	g.BeginSimultaneous()
 	for _, o := range chosen {
 		Remove(g, o.Object, o.Counter, 1)

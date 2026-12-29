@@ -134,7 +134,11 @@ func (v *CopiableValues) checkAbilities() error {
 			if err := a.checkCasting(); err != nil {
 				return fmt.Errorf("ability %d: %w", i, err)
 			}
-		case ManaAbility, TriggeredManaAbility, ActivatedAbility, ParameterizedKeyword, nil:
+		case ParameterizedKeyword:
+			if a.Keyword == KeywordSuspend && v.Types.Has(CardTypeCreature) {
+				return errors.New("a creature with suspend, whose spell would have haste, which isn't built") // 702.62a
+			}
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, nil:
 		}
 		if err := checkAbility(a, v.UsualZones()); err != nil {
 			return fmt.Errorf("ability %d: %w", i, err)

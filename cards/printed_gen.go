@@ -91,6 +91,7 @@ func generatedNames() []string {
 		"Christine Chapel, Combat Medic",
 		"Chromatic Lantern",
 		"Chromatic Orrery",
+		"Chronomantic Escape",
 		"Chronostutter",
 		"Class-4 Tactical Cube",
 		"Clifftop Retreat",
@@ -1268,6 +1269,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may spend mana as though it were mana of any color.\n{T}: Add {C}{C}{C}{C}{C}.\n{5}, {T}: Draw a card for each color among permanents you control."}, true
+	case "Chronomantic Escape":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Chronomantic Escape",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Until your next turn, creatures can't attack you. Exile Chronomantic Escape with three time counters on it.\nSuspend 3—{2}{W} (Rather than cast this card from your hand, you may pay {2}{W} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)"}, true
 	case "Chronostutter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Chronostutter",
@@ -5730,6 +5737,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Chromatic Orrery", Layout: "normal",
 			Faces:     []string{"Chromatic Orrery"},
 			ManaValue: 7,
+		}, true
+	case "Chronomantic Escape":
+		return printed{
+			Name: "Chronomantic Escape", Layout: "normal",
+			Faces:         []string{"Chronomantic Escape"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Suspend"},
 		}, true
 	case "Chronostutter":
 		return printed{

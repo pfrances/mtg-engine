@@ -95,7 +95,7 @@ func (a *SpellDef) Announcement(*model.Triggering) model.Announcement { return a
 
 func (a *SpellDef) Effect() *model.Effect { return a.does }
 
-// ParameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality]. Rules read it on the battlefield; no layer applies it.
+// ParameterizedDef is a static keyword ability with a parameter (702.1): toxic N, hexproof from [quality], suspend N—[cost]. Rules read it where it functions, on the battlefield, or in a hand for suspend; no layer applies it.
 // Protection and landwalk are a [StaticDef] instead, which names what they are about ([StaticDef.Protection], [StaticDef.Landwalk]).
 type ParameterizedDef struct{ model.ParameterizedKeyword }
 

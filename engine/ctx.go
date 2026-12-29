@@ -700,7 +700,8 @@ func putBy(p model.PlayerID) func(model.ObjectID) model.PlayerID {
 	return func(model.ObjectID) model.PlayerID { return p }
 }
 
-// putCounters puts n counters of the kind on those of the objects that are permanents, all at once, each put by the player putter returns for it (122.6, 122.6a).
+// putCounters puts n counters of the kind on those of the objects that are permanents, all at once, each put by the player putter returns for it (122.6, 122.6a),
+// and on those that are cards in exile, which no effect about counters put on a permanent is about (122.1).
 func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kind model.CounterKind, n int, ids ...model.ObjectID) {
 	if r.over {
 		return
@@ -710,8 +711,11 @@ func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kin
 	}
 	var proposed []model.ProposedCounters
 	for _, id := range ids {
-		if r.g.objects.Permanent(id) != nil {
+		switch {
+		case r.g.objects.Permanent(id) != nil:
 			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
+		case r.g.objects.InZone(id, model.ZoneExile, 0):
+			counters.Add((*countersPort)(r.g), id, kind, n)
 		}
 	}
 	counters.PutAll((*countersPort)(r.g), proposed)
@@ -801,7 +805,7 @@ func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
 }
 
 func (r *resolution) RemoveCounters(kind model.CounterKind, n int, id model.ObjectID) {
-	if r.over || r.g.objects.Permanent(id) == nil {
+	if r.over || (r.g.objects.Permanent(id) == nil && !r.g.objects.InZone(id, model.ZoneExile, 0)) {
 		return
 	}
 	counters.Remove((*countersPort)(r.g), id, kind, max(n, 0)) // 107.1b

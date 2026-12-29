@@ -103,7 +103,8 @@ type CantAttack struct{}
 func (CantAttack) isRulesMod() {} // 508.1c, 613.11
 
 // CantAttackYou is "[the creatures of the Scope] can't attack you or planeswalkers you control" (508.1c), "you" being the controller of the rule's source.
-type CantAttackYou struct{}
+// With OnlyPlayer it is "... can't attack you", which leaves your planeswalkers to be attacked.
+type CantAttackYou struct{ OnlyPlayer bool }
 
 func (CantAttackYou) isRulesMod() {} // 508.1c, 613.11
 
