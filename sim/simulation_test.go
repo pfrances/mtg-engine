@@ -53,7 +53,7 @@ const (
 	faultPanic         = "panic"          // the play panicked; the fault holds the stack
 	faultCheck         = "check"          // a check of the game told of something during the play ([engine.Checks.Report]); the fault holds the stack it was told from
 	faultError         = "error"          // play returned an error
-	faultTurnLimit     = "turn-limit"     // too many games of a run are draws by the turn limit: the one fault that is the run's and not a game's (see turnLimitFault)
+	faultLimit         = "limit"          // too many games of a run are draws by a limit of the simulation: the one fault that is the run's and not a game's (see limitFault)
 	faultRefusedAttack = "refused-attack" // the game refused a declaration of attackers the agent chose
 	faultRefusedBlock  = "refused-block"  // the game refused a declaration of blockers the agent chose
 	faultDiverged      = "diverged"       // the game with clones played ahead came to another game than without them
@@ -63,15 +63,20 @@ const (
 // so that a game that reaches it is a long one, or one that doesn't come to an end (an engine limit, or a loop).
 const simulationTurnLimit = 80
 
+// simulationPermanentLimit is how many permanents the games of TestSimulatedGames are played with, as [sim.PlayOptions.MostPermanents] says: far more than an ordinary game puts on the battlefield,
+// which 116 games of seeds 1000 on never did past 150. A board that grows without end, as of Scute Swarms, 768 of them by turn 61 of seed 52443165638, would otherwise never let a game reach the turn limit (#533).
+// The checks of the game with clones make each act on a large board many times slower: that seed's game, left at 200, took 4 minutes with them and 9 seconds without.
+const simulationPermanentLimit = 200
+
 // simulationRolloutEvery is how often the simulated games of the tests are cloned and the clone played ahead, in turns, as BenchmarkGame's clones variants do.
 const simulationRolloutEvery = 3
 
-// A run of TestSimulatedGames has the fault faultTurnLimit when it plays turnLimitLeastGames or more, and more than one in turnLimitShare of them is a draw by the turn limit (see simulatedGame.drawByTurnLimit).
-// Such a draw is no fault in itself, as a sound game may be long: 22 of 510 games of decks drawn from the catalog were stopped there, one in 23, the last of which a player won on turn 146 when played on (#233).
+// A run of TestSimulatedGames has the fault faultLimit when it plays limitLeastGames or more, and more than one in limitShare of them is a draw by a limit of the simulation (see simulatedGame.drawByLimit).
+// Such a draw is no fault in itself, as a sound game may be long: 22 of 510 games of decks drawn from the catalog were stopped at the turn limit, one in 23, the last of which a player won on turn 146 when played on (#233).
 // More than a quarter of a run is what an engine in which players no longer lose would show. A few seeds, as those played again, say nothing of the share.
 const (
-	turnLimitLeastGames = 20
-	turnLimitShare      = 4
+	limitLeastGames = 20
+	limitShare      = 4
 )
 
 // simulationCheckEvery is how many reads from each cache and fast path TestSimulatedGames's games make for each one they check ([engine.Checks.RecomputeEvery]).
@@ -117,7 +122,7 @@ func playSimulatedGame(tb testing.TB, seed uint64, decks []engine.Deck, checkEve
 		var stats sim.Stats
 		stopped := checkedPlay(tb, variant, every, func(checks engine.Checks) error {
 			g = mustNewSimulatedGame(tb, seed, decks, true, checks)
-			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: simulationTurnLimit, RolloutEvery: rolloutEvery}, &stats)
+			return sim.Play(g, sim.PlayOptions{Seed: seed, StopAfter: simulationTurnLimit, MostPermanents: simulationPermanentLimit, RolloutEvery: rolloutEvery}, &stats)
 		})
 		return simulatedRun{game: g, stats: stats, stopped: stopped}
 	}
@@ -210,7 +215,7 @@ func recovered(simulate func() []simulationFault) (faults []simulationFault) {
 }
 
 // faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
-// otherwise a declaration of attackers or of blockers refused in either play, and a game with clones that came to another game than alone. A draw by the turn limit is no fault (see simulatedGame.drawByTurnLimit).
+// otherwise a declaration of attackers or of blockers refused in either play, and a game with clones that came to another game than alone. A draw by a limit of the simulation is no fault (see simulatedGame.drawByLimit).
 // A declaration of attackers the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks).
 func (sg simulatedGame) faults() []simulationFault {
 	for _, run := range []simulatedRun{sg.alone, sg.withClones} {
@@ -233,9 +238,9 @@ func (sg simulatedGame) faults() []simulationFault {
 	return faults
 }
 
-// drawByTurnLimit reports whether the game alone was still going as it was stopped after turn simulationTurnLimit, a play that a panic or an error stopped apart.
-// The simulation counts it as a draw, as a tournament does a game still going when its extra turns end: the Comprehensive Rules have no turn limit, so the engine's game has neither a winner nor a draw.
-func (sg simulatedGame) drawByTurnLimit() bool {
+// drawByLimit reports whether the game alone was still going as it was left, after turn simulationTurnLimit or with more permanents than simulationPermanentLimit, a play that a panic or an error stopped apart.
+// The simulation counts it as a draw, as a tournament does a game still going when its extra turns end: the Comprehensive Rules have neither limit, so the engine's game has neither a winner nor a draw.
+func (sg simulatedGame) drawByLimit() bool {
 	return sg.alone.stopped == nil && !sg.alone.game.IsOver()
 }
 
@@ -248,14 +253,14 @@ func (sg simulatedGame) drawByRules() bool {
 	return !won
 }
 
-// turnLimitFault returns the fault of a run of so many games, of which those of the seeds are draws by the turn limit, or nil if their share is none to report (see turnLimitShare).
-func turnLimitFault(seeds []uint64, games uint64) *simulationFault {
-	most := games / turnLimitShare
-	if games < turnLimitLeastGames || uint64(len(seeds)) <= most {
+// limitFault returns the fault of a run of so many games, of which those of the seeds are draws by a limit of the simulation, or nil if their share is none to report (see limitShare).
+func limitFault(seeds []uint64, games uint64) *simulationFault {
+	most := games / limitShare
+	if games < limitLeastGames || uint64(len(seeds)) <= most {
 		return nil
 	}
-	return &simulationFault{kind: faultTurnLimit, detail: fmt.Sprintf("%d of %d games are draws by the turn limit, after turn %d, want at most %d; the first is that of seed %d",
-		len(seeds), games, simulationTurnLimit, most, slices.Min(seeds))}
+	return &simulationFault{kind: faultLimit, detail: fmt.Sprintf("%d of %d games are draws by a limit, after turn %d or with more than %d permanents, want at most %d; the first is that of seed %d",
+		len(seeds), games, simulationTurnLimit, simulationPermanentLimit, most, slices.Min(seeds))}
 }
 
 // logFirstRefusals logs the first of what the game refused of the agent's choices in each play, which may be no fault, as a refused cast (see sim.Stats.RefusedCasts), but is a lead.
@@ -296,7 +301,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 
 	g, own, stats := game.withClones.game, game.alone.stats, game.withClones.stats
 	if _, won := g.Winner(); !won {
-		t.Errorf("the game ended in a draw or was stopped at the turn limit, on turn %d, want a winner", g.Turn())
+		t.Errorf("the game ended in a draw or was stopped at a limit, on turn %d, want a winner", g.Turn())
 	}
 	if !lostByDamage(g) {
 		t.Errorf("no player has lost with no life left, want the game to be won by damage, not by decking")
@@ -327,7 +332,7 @@ func TestSimulatedGameComesToItsEnd(t *testing.T) {
 // and fails a seed whose game has a fault: four players with the decks of the seed, simulatedDecks or decks drawn from the catalog (see deckPool.games, #233), the game played alone and with clones, checked as the regression game is (see simulatedGame.faults),
 // but for its caches and fast paths, of which it checks one read in simulationCheckEvery.
 // It is skipped unless MTG_SIMULATION_SEEDS is set: random seeds find faults that have nothing to do with the change at hand, so they are played by the daily simulation
-// (.github/workflows/simulation.yml), whose reporter (cmd/simulation-report) opens an issue per fault, titled by its kind. What the games did over all seeds is logged, with how many were draws by the turn limit, too many of which fail the run (see turnLimitFault).
+// (.github/workflows/simulation.yml), whose reporter (cmd/simulation-report) opens an issue per fault, titled by its kind. What the games did over all seeds is logged, with how many were draws by a limit, too many of which fail the run (see limitFault).
 // docs/testing.md says how to play the game of a seed again, and the reporter's issues say it of the seeds they name.
 func TestSimulatedGames(t *testing.T) {
 	t.Parallel()
@@ -347,11 +352,11 @@ func TestSimulatedGames(t *testing.T) {
 	}
 	var mu sync.Mutex
 	var total sim.Stats
-	var turnLimit []uint64 // the seeds of the games that are draws by the turn limit
+	var limited []uint64 // the seeds of the games that are draws by a limit
 	var drawsByRules int
 	t.Cleanup(func() { // after the games of every seed
-		t.Logf("of %d games, %d are draws by the turn limit, after turn %d, and %d are draws by the rules (104.4)", n, len(turnLimit), simulationTurnLimit, drawsByRules)
-		if f := turnLimitFault(turnLimit, n); f != nil {
+		t.Logf("of %d games, %d are draws by a limit, after turn %d or with more than %d permanents, and %d are draws by the rules (104.4)", n, len(limited), simulationTurnLimit, simulationPermanentLimit, drawsByRules)
+		if f := limitFault(limited, n); f != nil {
 			t.Error(f)
 		}
 		t.Logf("over %d games without clones: %d casts, %d activations, %d suspensions, %d attackers, %d blockers; %d casts refused, %d suspensions refused, %d choices of spells dropped as unpayable",
@@ -364,13 +369,13 @@ func TestSimulatedGames(t *testing.T) {
 			faults := recovered(func() []simulationFault {
 				game := seeded.play(t)
 				logFirstRefusals(t, game)
-				if game.drawByTurnLimit() {
-					t.Logf("the game is a draw by the turn limit, after turn %d, with %d players still in it", simulationTurnLimit, alive(game.alone.game))
+				if game.drawByLimit() {
+					t.Logf("the game is a draw by a limit, left on turn %d with %d players still in it", game.alone.game.Turn(), alive(game.alone.game))
 				}
 				mu.Lock()
 				total.Add(game.alone.stats)
-				if game.drawByTurnLimit() {
-					turnLimit = append(turnLimit, seeded.seed)
+				if game.drawByLimit() {
+					limited = append(limited, seeded.seed)
 				}
 				if game.drawByRules() {
 					drawsByRules++
@@ -487,13 +492,13 @@ func TestSimulatedGameFaults(t *testing.T) {
 		want              []string
 	}{
 		{name: "sound", alone: won, withClones: won},
-		{name: "draw_by_the_turn_limit", alone: going, withClones: going},
+		{name: "draw_by_a_limit", alone: going, withClones: going},
 		{name: "refused_attack_alone", alone: won, withClones: won, aloneStats: sim.Stats{RefusedAttacks: 1}, want: []string{faultRefusedAttack}},
 		{name: "refused_attack_with_clones", alone: won, withClones: won, clonesStats: sim.Stats{RefusedAttacks: 2}, want: []string{faultRefusedAttack}},
 		{name: "refused_blocks_alone", alone: won, withClones: won, aloneStats: sim.Stats{RefusedBlocks: 1}, want: []string{faultRefusedBlock}},
 		{name: "refused_blocks_with_clones", alone: won, withClones: won, clonesStats: sim.Stats{RefusedBlocks: 2}, want: []string{faultRefusedBlock}},
 		{name: "diverged", alone: won, withClones: wonWithACreature, want: []string{faultDiverged}},
-		{name: "draw_by_the_turn_limit_and_diverged", alone: going, withClones: won, want: []string{faultDiverged}},
+		{name: "draw_by_a_limit_and_diverged", alone: going, withClones: won, want: []string{faultDiverged}},
 		{name: "stopped_alone", alone: going, withClones: won, aloneStopped: stopped, want: []string{faultError}},
 		{name: "stopped_with_clones", alone: going, withClones: won, clonesStopped: stopped, want: []string{faultError}},
 	} {
@@ -550,9 +555,9 @@ func TestARefusalFaultQuotesTheFirstRefusalOfItsKind(t *testing.T) {
 	}
 }
 
-// TestSeededGameWithoutAnEndIsADrawByTheTurnLimit checks that a game of the daily simulation that never ends is stopped after turn simulationTurnLimit, a draw by the turn limit and no fault (#233),
+// TestSeededGameWithoutAnEndIsADrawByALimit checks that a game of the daily simulation that never ends is stopped after turn simulationTurnLimit, a draw by a limit and no fault (#233),
 // and is played with clones to the same turn, to be compared. Its players have no land, so that they cast nothing, and more cards than turns to draw them on.
-func TestSeededGameWithoutAnEndIsADrawByTheTurnLimit(t *testing.T) {
+func TestSeededGameWithoutAnEndIsADrawByALimit(t *testing.T) {
 	t.Parallel()
 
 	var decks [commanderPlayers]simulatedDeck
@@ -564,15 +569,43 @@ func TestSeededGameWithoutAnEndIsADrawByTheTurnLimit(t *testing.T) {
 	if got := game.faults(); len(got) != 0 {
 		t.Fatalf("faults() = %v, want none", got)
 	}
-	if !game.drawByTurnLimit() {
-		t.Errorf("drawByTurnLimit() = false, want true for a game no player can win")
+	if !game.drawByLimit() {
+		t.Errorf("drawByLimit() = false, want true for a game no player can win")
 	}
 	if alone, clones := game.alone.game.Turn(), game.withClones.game.Turn(); alone != simulationTurnLimit+1 || clones != alone {
 		t.Errorf("the game was stopped on turn %d alone and %d with clones, want turn %d", alone, clones, simulationTurnLimit+1)
 	}
 }
 
-// TestSimulatedGameDraws checks which games are draws, by the turn limit for one stopped with players still in it, and by the rules for one over with no winner, as every player has lost it (104.4a):
+// TestSimulatedGameOfABoardWithoutAnEndIsADrawByALimit checks that a game of the daily simulation whose board grows without end, as Scute Swarms copy themselves on each land drop, twice with Ancient Greenwarden,
+// is left with more permanents than simulationPermanentLimit, long before turn simulationTurnLimit, alone and with clones (#533). No read is checked, which on such a board takes minutes.
+func TestSimulatedGameOfABoardWithoutAnEndIsADrawByALimit(t *testing.T) {
+	t.Parallel()
+
+	decks := make([]engine.Deck, commanderPlayers)
+	for p := range decks {
+		decks[p] = engine.Deck{
+			Commanders: []string{"Vorinclex, Monstrous Raider"},
+			Library:    slices.Concat(times(50, "Forest"), times(24, "Scute Swarm"), times(commanderLibrarySize-74, "Ancient Greenwarden")),
+		}
+	}
+	game := playSimulatedGame(t, 2, decks, 0)
+
+	if got := game.faults(); len(got) != 0 {
+		t.Fatalf("faults() = %v, want none", got)
+	}
+	for _, run := range []simulatedRun{game.alone, game.withClones} {
+		permanents := 0
+		for p := range model.PlayerID(run.game.PlayerCount()) {
+			permanents += len(run.game.Permanents(p))
+		}
+		if permanents <= simulationPermanentLimit || run.game.Turn() > simulationTurnLimit {
+			t.Errorf("the game was left on turn %d with %d permanents, want more than %d permanents by turn %d", run.game.Turn(), permanents, simulationPermanentLimit, simulationTurnLimit)
+		}
+	}
+}
+
+// TestSimulatedGameDraws checks which games are draws, by a limit for one stopped with players still in it, and by the rules for one over with no winner, as every player has lost it (104.4a):
 // neither one that a player has won nor one that an error stopped.
 func TestSimulatedGameDraws(t *testing.T) {
 	t.Parallel()
@@ -585,11 +618,11 @@ func TestSimulatedGameDraws(t *testing.T) {
 		return agentGame(t, s)
 	}
 	for _, test := range []struct {
-		name                     string
-		alone                    simulatedRun
-		wantTurnLimit, wantRules bool
+		name                 string
+		alone                simulatedRun
+		wantLimit, wantRules bool
 	}{
-		{name: "still going", alone: simulatedRun{game: losers(0)}, wantTurnLimit: true},
+		{name: "still going", alone: simulatedRun{game: losers(0)}, wantLimit: true},
 		{name: "lost by all", alone: simulatedRun{game: losers(4)}, wantRules: true},
 		{name: "won", alone: simulatedRun{game: losers(3)}},
 		{name: "going as an error stopped it", alone: simulatedRun{game: losers(0), stopped: &simulationFault{kind: faultError}}},
@@ -597,8 +630,8 @@ func TestSimulatedGameDraws(t *testing.T) {
 		{name: "stopped before it began", alone: simulatedRun{stopped: &simulationFault{kind: faultPanic}}},
 	} {
 		game := simulatedGame{alone: test.alone}
-		if got := game.drawByTurnLimit(); got != test.wantTurnLimit {
-			t.Errorf("drawByTurnLimit() of a game %s = %t, want %t", test.name, got, test.wantTurnLimit)
+		if got := game.drawByLimit(); got != test.wantLimit {
+			t.Errorf("drawByLimit() of a game %s = %t, want %t", test.name, got, test.wantLimit)
 		}
 		if got := game.drawByRules(); got != test.wantRules {
 			t.Errorf("drawByRules() of a game %s = %t, want %t", test.name, got, test.wantRules)
@@ -606,8 +639,8 @@ func TestSimulatedGameDraws(t *testing.T) {
 	}
 }
 
-// TestTurnLimitFaultIsOfARunWithTooMany checks that a run has a fault when more than a quarter of its games are draws by the turn limit, and that a few seeds played again, which may all be, have none (#233).
-func TestTurnLimitFaultIsOfARunWithTooMany(t *testing.T) {
+// TestLimitFaultIsOfARunWithTooMany checks that a run has a fault when more than a quarter of its games are draws by a limit, and that a few seeds played again, which may all be, have none (#233).
+func TestLimitFaultIsOfARunWithTooMany(t *testing.T) {
 	t.Parallel()
 
 	for _, test := range []struct {
@@ -623,12 +656,12 @@ func TestTurnLimitFaultIsOfARunWithTooMany(t *testing.T) {
 		{19, 19, false},
 		{20, 20, true},
 	} {
-		f := turnLimitFault(slices.Repeat([]uint64{7}, test.draws), test.games)
+		f := limitFault(slices.Repeat([]uint64{7}, test.draws), test.games)
 		if got := f != nil; got != test.want {
-			t.Errorf("turnLimitFault(%d games of %d) = %v, want a fault: %t", test.draws, test.games, f, test.want)
+			t.Errorf("limitFault(%d games of %d) = %v, want a fault: %t", test.draws, test.games, f, test.want)
 		}
-		if f != nil && f.kind != faultTurnLimit {
-			t.Errorf("turnLimitFault(%d games of %d) has kind %q, want %q", test.draws, test.games, f.kind, faultTurnLimit)
+		if f != nil && f.kind != faultLimit {
+			t.Errorf("limitFault(%d games of %d) has kind %q, want %q", test.draws, test.games, f.kind, faultLimit)
 		}
 	}
 }

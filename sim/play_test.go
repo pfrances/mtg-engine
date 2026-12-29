@@ -75,6 +75,46 @@ func TestPlayStopsAfterTheTurnGiven(t *testing.T) {
 	}
 }
 
+// TestPlayStopsWithMorePermanentsThanGiven checks that a game whose board grows without end, as Scute Swarms copy themselves on each land drop, is left as it is once more permanents
+// than PlayOptions.MostPermanents are on the battlefield, long before its turn to stop after (#533).
+func TestPlayStopsWithMorePermanentsThanGiven(t *testing.T) {
+	t.Parallel()
+
+	const stopAfter, most = 80, 40
+	forests := []string{"Forest", "Forest", "Forest", "Forest", "Forest", "Forest"}
+	g, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t)}, engine.Start{
+		Turn: 13, Step: model.StepUpkeep,
+		Players:     []engine.PlayerStart{{Life: 20, Library: times(60, "Forest")}, {Life: 20, Library: times(60, "Forest")}},
+		Battlefield: append(owned(0, forests...), owned(0, "Scute Swarm")...),
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+	}
+
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: stopAfter, MostPermanents: most}, nil); err != nil {
+		t.Fatalf("Play() returned unexpected error: %v", err)
+	}
+	// Each act adds one permanent at most here, a land or a token, so the game is left as soon as it has one too many.
+	if got := len(g.Permanents(0)) + len(g.Permanents(1)); got != most+1 || g.Turn() > stopAfter || g.IsOver() {
+		t.Errorf("after Play(MostPermanents %d), %d permanents on turn %d, over: %t, want %d permanents in a game still going by turn %d", most, got, g.Turn(), g.IsOver(), most+1, stopAfter)
+	}
+}
+
+// TestPlayLeavesAClonePlayedAheadWithMorePermanentsThanGiven checks that a clone played ahead (PlayOptions.RolloutEvery) is left at MostPermanents as the game is (#533):
+// the game is left during the second turn, as its second Island is played, so a clone played ahead of each turn acts as often as the game, not on to the end of that turn.
+func TestPlayLeavesAClonePlayedAheadWithMorePermanentsThanGiven(t *testing.T) {
+	t.Parallel()
+
+	g := islandsGame(t, 5, 10)
+	var stats sim.Stats
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: 9, RolloutEvery: 1, MostPermanents: 1}, &stats); err != nil {
+		t.Fatalf("Play() returned unexpected error: %v", err)
+	}
+	if g.Turn() != 6 || stats.Clones != 2 || stats.CloneActs != stats.Acts {
+		t.Errorf("after Play(MostPermanents 1) on turn %d, stats = %+v, want turn 6, 2 clones and as many acts by them as by the game", g.Turn(), stats)
+	}
+}
+
 // TestPlayEndsAsAnEffectEndsTheGame checks that Play ends once an effect has a player win, with every player still in the game (104.2b).
 func TestPlayEndsAsAnEffectEndsTheGame(t *testing.T) {
 	t.Parallel()
