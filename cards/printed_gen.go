@@ -375,6 +375,7 @@ func generatedNames() []string {
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
+		"Pavel Chekov, First Posting",
 		"Perilous Landscape",
 		"Pest Control",
 		"Pestilent Syphoner",
@@ -3435,6 +3436,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Pavel Chekov, First Posting":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Pavel Chekov, First Posting",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Pilot"),
+			Power:      1,
+			Toughness:  4,
+		}, Oracle: "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in a random order."}, true
 	case "Perilous Landscape":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Perilous Landscape",
@@ -7755,6 +7766,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Path to Exile"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Pavel Chekov, First Posting":
+		return printed{
+			Name: "Pavel Chekov, First Posting", Layout: "normal",
+			Faces:         []string{"Pavel Chekov, First Posting"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
 	case "Perilous Landscape":
 		return printed{

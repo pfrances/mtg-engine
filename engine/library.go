@@ -40,14 +40,13 @@ func (r *resolution) PutIntoLibrary(how model.LibraryPlacement, ids ...model.Obj
 	}
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.objects.Exists(id) || r.g.objects.IsAbility(id) })
 	if how.RandomOrder {
-		r.g.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-	} else {
-		action := model.ActionPutOnTop
-		if how.At == model.LibraryPositionBottom {
-			action = model.ActionPutOnBottom
-		}
-		ids = r.inPlayersOrder(ids, r.g.objects.Owner, action)
+		return libraries.PutInRandomOrder((*librariesPort)(r.g), ids, how.At)
 	}
+	action := model.ActionPutOnTop
+	if how.At == model.LibraryPositionBottom {
+		action = model.ActionPutOnBottom
+	}
+	ids = r.inPlayersOrder(ids, r.g.objects.Owner, action)
 	return libraries.PutInOrder((*librariesPort)(r.g), ids, how.At)
 }
 
