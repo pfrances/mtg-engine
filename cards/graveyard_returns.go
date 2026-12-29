@@ -9,6 +9,11 @@ func creatureCardInYourGraveyard() model.Targets[model.ObjectID] {
 	return model.TargetCardIn(model.ZoneGraveyard, youOwn(creature()))
 }
 
+// returnACreatureCardFromYourGraveyard is "return target creature card from your graveyard to your hand".
+func returnACreatureCardFromYourGraveyard() model.Effect {
+	return model.On(creatureCardInYourGraveyard(), func(ctx model.Ctx, cards []model.ObjectID) { ctx.ReturnToHand(cards...) })
+}
+
 // mayReturnACreatureCardFromYourGraveyard is "you may return target creature card from your graveyard to your hand".
 func mayReturnACreatureCardFromYourGraveyard() model.Effect {
 	return model.On(creatureCardInYourGraveyard(), func(ctx model.Ctx, cards []model.ObjectID) {

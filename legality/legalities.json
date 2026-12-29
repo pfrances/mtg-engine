@@ -1949,6 +1949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Eternal Taskmaster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Evacuation": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2710,6 +2720,16 @@
 		"vintage": "legal"
 	},
 	"Graveborn Muse": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gravecrawler": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4045,6 +4065,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Mire Triton": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6729,6 +6759,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Undead Butler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Undead Warchief": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7207,6 +7247,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Zul Ashur, Lich Lord": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Zulaport Cutthroat": {

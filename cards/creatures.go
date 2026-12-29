@@ -102,7 +102,7 @@ func skrelvDefectorMite() *model.OracleCard {
 	return creatureCard(face("Skrelv, Defector Mite", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Toxic(1),
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: this()}, Mod: model.CantBlock{}}}}},
+			cantBlock(),
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: model.ManaCost{Phyrexian: model.Mana{white: 1}}, Tap: true},
 				Effect: model.On(model.TargetPermanent(another(creatureYouControl())), func(ctx model.Ctx, targets []model.ObjectID) {

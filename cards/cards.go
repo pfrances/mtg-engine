@@ -341,5 +341,6 @@ func All() []*model.OracleCard {
 		grayMerchantOfAsphodel(), consumingCorruption(), tendrilsOfCorruption(), mutilate(),
 		goForTheThroat(), witheringTorment(), fleshbagMarauder(),
 		signInBlood(), ambitionsCost(), cemeteryRecruitment(), infernalIdol(),
+		mireTriton(), undeadButler(), eternalTaskmaster(), gravecrawler(), zulAshurLichLord(),
 	}
 }

@@ -193,6 +193,7 @@ Endless Atlas
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
+Eternal Taskmaster
 Evacuation
 Everflowing Chalice
 Evolution Sage
@@ -270,6 +271,7 @@ Grand Abolisher
 Grand Crescendo
 Grave Titan
 Graveborn Muse
+Gravecrawler
 Gravity Sphere
 Gray Merchant of Asphodel
 Grenzo, Havoc Raiser
@@ -403,6 +405,7 @@ Midgar, City of Mako
 Midnight Reaper
 Mind Rot
 Mind Stone
+Mire Triton
 Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
@@ -671,6 +674,7 @@ Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
 Undead Augur
+Undead Butler
 Undead Warchief
 Underground River
 Unification
@@ -719,4 +723,5 @@ World at War
 Wrath of God
 Yeva, Nature's Herald
 Youthful Knight
+Zul Ashur, Lich Lord
 Zulaport Cutthroat
