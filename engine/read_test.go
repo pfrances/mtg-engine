@@ -395,6 +395,76 @@ func TestObjectReadsTheSourceTargetsAndCausesOfAbilitiesOnTheStack(t *testing.T)
 	}
 }
 
+// TestObjectReadsAResolvedAbilityAsOneThatHasCeasedToExist checks Game.Object (#265): Drana's ability, once resolved, no longer exists. It reads as it last was,
+// on the stack with her as its source (608.2h), and with no target, as nothing on the stack has its targets now.
+func TestObjectReadsAResolvedAbilityAsOneThatHasCeasedToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	drana := engine.PutOntoBattlefield(g, 0, "Drana, Kalastria Bloodchief")
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	for _, c := range []model.Color{model.ColorColorless, model.ColorBlack, model.ColorBlack} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.ActivateAbility(0, drana, dranasAbility, engine.CastChoices{X: 1, Targets: oneEach(model.TargetObject(bears))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Drana, X 1 at Grizzly Bears) returned unexpected error: %v", err)
+	}
+	ability := lastIn(g.Stack())
+	if mustObject(t, g, ability).CeasedToExist {
+		t.Error("Object(Drana's ability on the stack).CeasedToExist = true, want false")
+	}
+
+	resolveStack(t, g)
+
+	if o := mustObject(t, g, ability); !o.CeasedToExist || o.Zone != model.ZoneStack || o.Source != drana || o.Targets != nil {
+		t.Errorf("Object(Drana's resolved ability) ceased to exist %t, zone %v, source %d, targets %v, want ceased to exist, on the stack, Drana, none",
+			o.CeasedToExist, o.Zone, o.Source, o.Targets)
+	}
+}
+
+// TestRule400_7_APermanentThatLeftTheBattlefieldReadsAsOneThatHasCeasedToExist checks 400.7 and 608.2h: Birds of Paradise tapped for mana, then dead of the damage dealt them,
+// read under their old ID as they last were, tapped on the battlefield, and as no longer existing.
+func TestRule400_7_APermanentThatLeftTheBattlefieldReadsAsOneThatHasCeasedToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
+	if err := g.TapForMana(0, birds, engine.ManaChoice{Color: model.ColorGreen}); err != nil {
+		t.Fatalf("TapForMana(0, Birds of Paradise, green) returned unexpected error: %v", err)
+	}
+	if mustObject(t, g, birds).CeasedToExist {
+		t.Error("Object(Birds of Paradise).CeasedToExist = true, want false")
+	}
+
+	engine.MarkDamage(g, birds, 1)
+	engine.PerformStateBasedActions(g)
+
+	if o := mustObject(t, g, birds); !o.CeasedToExist || o.Zone != model.ZoneBattlefield || !o.Tapped {
+		t.Errorf("Object(the dead Birds of Paradise) ceased to exist %t, zone %v, tapped %t, want ceased to exist, last tapped on the battlefield", o.CeasedToExist, o.Zone, o.Tapped)
+	}
+}
+
+// TestRule702_26k_APhasedOutPermanentThatLeftTheGameReadsAsOneThatHasCeasedToExist checks 702.26k: player 1's phased-out Grizzly Bears read as phased out both before
+// and after player 1 leaves the game, and only afterwards as no longer existing (800.4a).
+func TestRule702_26k_APhasedOutPermanentThatLeftTheGameReadsAsOneThatHasCeasedToExist(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	mustPhaseOut(t, g, bears)
+	if o := mustObject(t, g, bears); o.CeasedToExist || !o.PhasedOut {
+		t.Errorf("Object(the phased-out Grizzly Bears) ceased to exist %t, phased out %t, want existing and phased out", o.CeasedToExist, o.PhasedOut)
+	}
+
+	if err := g.Concede(1); err != nil {
+		t.Fatalf("Concede(1) returned unexpected error: %v", err)
+	}
+
+	if o := mustObject(t, g, bears); !o.CeasedToExist || !o.PhasedOut {
+		t.Errorf("Object(the Grizzly Bears that left the game) ceased to exist %t, phased out %t, want ceased to exist, last phased out", o.CeasedToExist, o.PhasedOut)
+	}
+}
+
 // TestObjectReadsATransformedPermanent checks Game.Object (#248): Lunarch Veteran cast with disturb resolves as Luminous Phantom, its back face up (712.6b),
 // white from its color indicator (204.2) and of the mana value of its front face, 1 (202.3b).
 func TestObjectReadsATransformedPermanent(t *testing.T) {

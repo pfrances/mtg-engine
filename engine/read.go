@@ -22,6 +22,10 @@ type Object struct {
 	Kind model.ObjectKind
 	// Zone is the zone it is in, or last was in. A phased-out permanent is on the battlefield, with PhasedOut.
 	Zone model.Zone
+	// CeasedToExist reports whether it no longer exists: it moved to another zone and became a new object (400.7), was a token in a zone other than the battlefield (111.7),
+	// was an ability that has left the stack (608.2n), or left the game (800.4a, 702.26k). The other fields are then its last known information (608.2h),
+	// but for Modes, Targets and Causes, which are nil, and the Name of an ability, which is its source's as it now is. Zone, Tapped, PhasedOut and AttachedTo say where and how it last was.
+	CeasedToExist bool
 	// Owner is the player who owns it (108.3); an ability on the stack has none, and is its controller's.
 	Owner model.PlayerID
 	// Controller is the player who controls it (108.4), as the layers make it (613.1b); a card that is neither a permanent nor a spell is its owner's (108.4a),
@@ -53,7 +57,8 @@ type Object struct {
 	Counters  model.Counters
 	// Damage is the damage marked on it (120.6).
 	Damage int
-	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none.
+	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none. The game treats a phased-out permanent as attached to nothing (702.26b),
+	// as it does one that has ceased to exist: the field keeps what it was attached to.
 	AttachedTo model.ObjectID
 
 	// Source is its source (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since; for any other object, itself.
@@ -70,7 +75,7 @@ type Object struct {
 	Causes []model.Event
 }
 
-// Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
+// Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h), with CeasedToExist, which says what its fields then hold. ok is false for an ID no object has had.
 func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	if !g.objects.Known(id) {
 		return Object{}, false
@@ -82,7 +87,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
-		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
+		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,
 		Source:   g.Source(id), Modes: targeting.Modes((*targetingPort)(g), id, c), Targets: g.Targets(id), Causes: g.Causes(id),
 	}
