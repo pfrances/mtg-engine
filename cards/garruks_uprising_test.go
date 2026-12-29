@@ -25,7 +25,7 @@ func TestGarruksUprisingDrawsAsItEntersAndAsAPowerfulCreatureDoes(t *testing.T) 
 	}
 	var dreadmaw model.ObjectID
 	for _, id := range g.Hand(0) {
-		if g.Name(id) == "Colossal Dreadmaw" {
+		if mustObject(t, g, id).Name == "Colossal Dreadmaw" {
 			dreadmaw = id
 		}
 	}
@@ -40,7 +40,7 @@ func mustCastNamed(t *testing.T, g *engine.Game, id model.ObjectID) {
 	t.Helper()
 
 	if err := g.CastSpell(0, id, engine.CastChoices{}); err != nil {
-		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", g.Name(id), err)
+		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", mustObject(t, g, id).Name, err)
 	}
 	mustResolveStack(t, g)
 }

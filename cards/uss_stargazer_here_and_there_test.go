@@ -31,7 +31,7 @@ func TestStargazerCreatesAnAttackingIllusionUntilEndOfCombat(t *testing.T) {
 	if got := tappedOf(t, g, "Spacecraft Illusion Token"); len(got) != 0 {
 		t.Errorf("%d Illusions remain at end of combat, want none", len(got))
 	}
-	if got, want := g.Life(2), 16; got != want {
+	if got, want := mustPlayer(t, g, 2).Life, 16; got != want {
 		t.Errorf("life total of the player the Illusion attacked = %d, want %d", got, want)
 	}
 }

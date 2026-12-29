@@ -77,7 +77,7 @@ func tappedPermanents(g *engine.Game) int {
 func names(g *engine.Game, ids []model.ObjectID) []string {
 	var out []string
 	for _, id := range ids {
-		out = append(out, g.Name(id))
+		out = append(out, nameOf(g, id))
 	}
 	return out
 }
@@ -101,7 +101,7 @@ func targetNames(g *engine.Game, card model.ObjectID) []string {
 	for _, m := range g.CastOptions(g.ActivePlayer(), card, engine.CastChoices{}).Modes {
 		for _, t := range m.Targets {
 			for _, c := range t.Candidates {
-				out = append(out, g.Name(c.Object))
+				out = append(out, nameOf(g, c.Object))
 			}
 		}
 	}
@@ -126,7 +126,7 @@ func mustCastFromHandAndResolve(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", g.Name(g.Hand(0)[0]), err)
+		t.Fatalf("CastSpell(0, %s) returned unexpected error: %v", mustObject(t, g, g.Hand(0)[0]).Name, err)
 	}
 	mustResolveStack(t, g)
 }
@@ -138,7 +138,7 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 	attacker := g.Permanents(0)[0]
 	mustPassTo(t, g, g.Turn(), model.StepDeclareAttackers)
 	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: attacker, Defender: 1}}); err != nil {
-		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", g.Name(attacker), err)
+		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", mustObject(t, g, attacker).Name, err)
 	}
 	mustResolveStack(t, g)
 }
@@ -146,7 +146,7 @@ func mustAttackWithFirstAndResolve(t *testing.T, g *engine.Game) {
 // passRound has every player still in the game pass priority once.
 func passRound(g *engine.Game) {
 	for p := range model.PlayerID(g.PlayerCount()) {
-		if !g.HasLost(p) {
+		if player, _ := g.Player(p); !player.Lost {
 			g.PassPriority()
 		}
 	}
@@ -236,6 +236,45 @@ func carefulStudyStart(permanents ...string) engine.Start {
 		s.Battlefield = append(s.Battlefield, engine.Permanent{Card: name})
 	}
 	return s
+}
+
+// mustObject returns what [engine.Game.Object] reads of the object, which the game has had.
+func mustObject(t *testing.T, g *engine.Game, id model.ObjectID) engine.Object {
+	t.Helper()
+
+	o, ok := g.Object(id)
+	if !ok {
+		t.Fatalf("Object(%d) ok = false, want the object", id)
+	}
+	return o
+}
+
+// mustPlayer returns what [engine.Game.Player] reads of the player, who is one of the game.
+func mustPlayer(t *testing.T, g *engine.Game, p model.PlayerID) engine.Player {
+	t.Helper()
+
+	player, ok := g.Player(p)
+	if !ok {
+		t.Fatalf("Player(%d) ok = false, want a player of the game", p)
+	}
+	return player
+}
+
+// nameOf returns the name of the object, "" for an ID no object has had: for a [engine.Chooser] and a helper, which have no test to fail.
+func nameOf(g *engine.Game, id model.ObjectID) string {
+	o, _ := g.Object(id)
+	return o.Name
+}
+
+// mustPermanent returns what [engine.Game.Object] reads of the permanent, which is on the battlefield and not phased out.
+func mustPermanent(t *testing.T, g *engine.Game, id model.ObjectID) engine.Object {
+	t.Helper()
+
+	o := mustObject(t, g, id)
+	if o.Zone != model.ZoneBattlefield || o.PhasedOut || o.CeasedToExist {
+		t.Fatalf("Object(%d) = %+v, want a permanent on the battlefield, not phased out", id, o)
+	}
+	return o
 }
 
 // mustPermanentNamed returns the permanent of the name the player controls, the first if several.
@@ -346,7 +385,9 @@ func (names targeting) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 	}
 	var chosen []int
 	for _, name := range names {
-		i := slices.IndexFunc(c.Options, func(o engine.Option) bool { return o.Kind == engine.OptionKindObject && g.Name(o.Object) == name })
+		i := slices.IndexFunc(c.Options, func(o engine.Option) bool {
+			return o.Kind == engine.OptionKindObject && nameOf(g, o.Object) == name
+		})
 		if i >= 0 && len(chosen) < c.Most {
 			chosen = append(chosen, i)
 		}

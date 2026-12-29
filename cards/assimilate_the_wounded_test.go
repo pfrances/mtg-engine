@@ -40,7 +40,7 @@ func TestAssimilateTheWoundedTargetsNoCardButOneThatDiedOfEachOpponent(t *testin
 	targets := g.CastOptions(0, mustInHand(t, g, "Assimilate the Wounded"), engine.CastChoices{}).Modes[0].Targets[0]
 	var candidates []string
 	for _, c := range targets.Candidates {
-		candidates = append(candidates, g.Name(c.Object))
+		candidates = append(candidates, mustObject(t, g, c.Object).Name)
 	}
 	slices.Sort(candidates)
 	if want := []string{"Giant Spider", "Grizzly Bears", "Hill Giant"}; !slices.Equal(candidates, want) || targets.Least != 0 || targets.Most != 2 {
@@ -118,7 +118,7 @@ func (ch twoOfOneOpponent) Choose(g *engine.Game, c engine.Choice) ([]int, bool)
 	*ch.asked = c
 	var chosen []int
 	for i, o := range c.Options {
-		if slices.Contains(ch.names, g.Name(o.Object)) {
+		if slices.Contains(ch.names, nameOf(g, o.Object)) {
 			chosen = append(chosen, i)
 		}
 	}
@@ -180,7 +180,7 @@ func (ch copyingAtPlayerOne) Choose(g *engine.Game, c engine.Choice) ([]int, boo
 	case c.Player == 1:
 		var chosen []int
 		for i, o := range c.Options {
-			if slices.Contains(ch.theirs, g.Name(o.Object)) {
+			if slices.Contains(ch.theirs, nameOf(g, o.Object)) {
 				chosen = append(chosen, i)
 			}
 		}
@@ -188,7 +188,7 @@ func (ch copyingAtPlayerOne) Choose(g *engine.Game, c engine.Choice) ([]int, boo
 	}
 	var offered []string
 	for _, o := range c.Options {
-		offered = append(offered, g.Name(o.Object))
+		offered = append(offered, nameOf(g, o.Object))
 	}
 	*ch.offered = append(*ch.offered, offered)
 	return []int{max(slices.Index(offered, ch.prefer), 0)}, true
@@ -275,7 +275,7 @@ func mustCardIn(t *testing.T, g *engine.Game, p model.PlayerID, name string) mod
 	t.Helper()
 
 	for _, id := range g.Graveyard(p) {
-		if g.Name(id) == name {
+		if mustObject(t, g, id).Name == name {
 			return id
 		}
 	}

@@ -20,8 +20,8 @@ func TestLocutusTheOneWhoSpeaksIsDiscardedToDealDamageAndGainLife(t *testing.T) 
 	}
 	mustResolveStack(t, g)
 
-	if g.Life(0) != 22 || len(g.Permanents(1)) != 0 || len(g.Graveyard(0)) != 1 {
-		t.Errorf("Life(0) = %d, Permanents(1) = %q, Graveyard(0) = %q, want 22, the Bears dead and Locutus discarded", g.Life(0), names(g, g.Permanents(1)), names(g, g.Graveyard(0)))
+	if mustPlayer(t, g, 0).Life != 22 || len(g.Permanents(1)) != 0 || len(g.Graveyard(0)) != 1 {
+		t.Errorf("Player(0).Life = %d, Permanents(1) = %q, Graveyard(0) = %q, want 22, the Bears dead and Locutus discarded", mustPlayer(t, g, 0).Life, names(g, g.Permanents(1)), names(g, g.Graveyard(0)))
 	}
 }
 

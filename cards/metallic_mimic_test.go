@@ -36,8 +36,8 @@ func TestMetallicMimicIsTheTypeChosenAndTheOthersOfItEnterWithACounter(t *testin
 		t.Errorf("Subtypes(Metallic Mimic) = %v, want %v", got, want)
 	}
 	for id, want := range map[model.ObjectID]int{mimic: 0, bears: 1, merfolk: 0} {
-		if got := g.Counters(id, model.CounterKindPlusOnePlusOne); got != want {
-			t.Errorf("Counters(%d, +1/+1) = %d, want %d", id, got, want)
+		if got := mustObject(t, g, id).Counters.Of(model.CounterKindPlusOnePlusOne); got != want {
+			t.Errorf("Object(%d).Counters.Of(+1/+1) = %d, want %d", id, got, want)
 		}
 	}
 }
@@ -54,8 +54,8 @@ func TestMetallicMimicEntersAsTheTypeItChooses(t *testing.T) {
 	if got := countersOnNamed(g, 0, "Metallic Mimic", model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on the Mimics = %d, want 1", got)
 	}
-	if got := g.Counters(first, model.CounterKindPlusOnePlusOne); got != 0 {
-		t.Errorf("Counters(first Metallic Mimic, +1/+1) = %d, want 0: it isn't another creature", got)
+	if got := mustObject(t, g, first).Counters.Of(model.CounterKindPlusOnePlusOne); got != 0 {
+		t.Errorf("Object(first Metallic Mimic).Counters.Of(+1/+1) = %d, want 0: it isn't another creature", got)
 	}
 }
 
@@ -80,8 +80,8 @@ func TestChameleonCopyingMetallicMimicMakesItsOwnChoice(t *testing.T) {
 			if got := subtypesOf(g, chameleon); !slices.Contains(got, tc.choice) {
 				t.Errorf("Subtypes(Chameleon) = %v, want %s among them", got, tc.choice)
 			}
-			if got := g.Counters(chameleon, model.CounterKindPlusOnePlusOne); got != tc.counters {
-				t.Errorf("Counters(Chameleon, +1/+1) = %d, want %d", got, tc.counters)
+			if got := mustObject(t, g, chameleon).Counters.Of(model.CounterKindPlusOnePlusOne); got != tc.counters {
+				t.Errorf("Object(Chameleon).Counters.Of(+1/+1) = %d, want %d", got, tc.counters)
 			}
 		})
 	}
@@ -100,8 +100,8 @@ func TestPhasedOutMetallicMimicKeepsItsChoice(t *testing.T) {
 	mustPassTo(t, g, 5, model.StepPrecombatMain)
 	mustCastAndResolve(t, g, "Grizzly Bears")
 	bears := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
-	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 1 {
-		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 1", got)
+	if got := mustObject(t, g, bears).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
+		t.Errorf("Object(Grizzly Bears).Counters.Of(+1/+1) = %d, want 1", got)
 	}
 }
 
@@ -115,8 +115,8 @@ func TestTwoMetallicMimicsEachAddACounter(t *testing.T) {
 	mustCastAndResolve(t, g, "Grizzly Bears")
 
 	bears := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
-	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 2 {
-		t.Errorf("Counters(Grizzly Bears, +1/+1) = %d, want 2", got)
+	if got := mustObject(t, g, bears).Counters.Of(model.CounterKindPlusOnePlusOne); got != 2 {
+		t.Errorf("Object(Grizzly Bears).Counters.Of(+1/+1) = %d, want 2", got)
 	}
 }
 
@@ -138,8 +138,8 @@ func TestMetallicMimicLeavesAnOpponentsCreaturesAlone(t *testing.T) {
 	mustResolveStack(t, g)
 
 	bears := mustPermanentNamed(t, g, 1, "Grizzly Bears").ID
-	if got := g.Counters(bears, model.CounterKindPlusOnePlusOne); got != 0 {
-		t.Errorf("Counters(opponent's Grizzly Bears, +1/+1) = %d, want 0", got)
+	if got := mustObject(t, g, bears).Counters.Of(model.CounterKindPlusOnePlusOne); got != 0 {
+		t.Errorf("Object(opponent's Grizzly Bears).Counters.Of(+1/+1) = %d, want 0", got)
 	}
 }
 
@@ -201,8 +201,8 @@ func subtypesOf(g *engine.Game, id model.ObjectID) []string {
 func countersOnNamed(g *engine.Game, p model.PlayerID, name string, kind model.CounterKind) int {
 	n := 0
 	for _, id := range g.Permanents(p) {
-		if g.Name(id) == name {
-			n += g.Counters(id, kind)
+		if o, _ := g.Object(id); o.Name == name {
+			n += o.Counters.Of(kind)
 		}
 	}
 	return n

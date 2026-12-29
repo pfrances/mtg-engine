@@ -128,8 +128,8 @@ func TestLieutenantNyotaUhuraCastsAnInstantOrSorceryOfThoseExiled(t *testing.T) 
 			if !slices.Equal(offered, tc.offered) {
 				t.Errorf("offered to cast one of %q, want %q", offered, tc.offered)
 			}
-			if got := g.Life(0); got != tc.life {
-				t.Errorf("Life(0) = %d, want %d", got, tc.life)
+			if got := mustPlayer(t, g, 0).Life; got != tc.life {
+				t.Errorf("Player(0).Life = %d, want %d", got, tc.life)
 			}
 			if got := names(g, g.Graveyard(1)); !slices.Equal(got, tc.graveyard) {
 				t.Errorf("Graveyard(1) = %q, want %q", got, tc.graveyard)

@@ -30,7 +30,7 @@ func mustCastAction(t *testing.T, g *engine.Game, card model.ObjectID) engine.Ac
 	actions := g.Actions(0)
 	i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Kind == engine.ActionKindCast && a.Object == card })
 	if i < 0 {
-		t.Fatalf("Actions(0) = %v, want casting %s listed", actions, g.Name(card))
+		t.Fatalf("Actions(0) = %v, want casting %s listed", actions, mustObject(t, g, card).Name)
 	}
 	return actions[i]
 }
@@ -71,13 +71,13 @@ func TestAmbulatoryReactorsFloatingManaIsSpentFirst(t *testing.T) {
 	g := reactorStart(t, "Sol Ring", "Mind Stone", "Forest")
 	for i, choice := range []engine.ManaChoice{{Ability: 1}, {}} { // the Reactor's is granted, after the static ability that grants it
 		if err := g.TapForMana(0, g.Permanents(0)[i], choice); err != nil {
-			t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", g.Name(g.Permanents(0)[i]), err)
+			t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", mustObject(t, g, g.Permanents(0)[i]).Name, err)
 		}
 	}
 	mustCastFromHandAndResolve(t, g)
 
-	if got := g.ManaInPool(0, model.ColorColorless); got != 1 {
-		t.Fatalf("ManaInPool(0, Colorless) after casting Sol Ring = %d, want 1", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorColorless]; got != 1 {
+		t.Fatalf("Player(0).ManaPool[Colorless] after casting Sol Ring = %d, want 1", got)
 	}
 }
 

@@ -12,7 +12,7 @@ func TestShamanicRevelationDrawsForEachCreatureAndGains4LifeForEachWithPower4OrG
 	if got := mustCastAndCount(t, g); got != 2 {
 		t.Errorf("hand = %d cards, want 2", got)
 	}
-	if got := g.Life(0); got != 24 {
-		t.Errorf("Life(0) = %d, want 24", got)
+	if got := mustPlayer(t, g, 0).Life; got != 24 {
+		t.Errorf("Player(0).Life = %d, want 24", got)
 	}
 }

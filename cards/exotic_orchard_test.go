@@ -33,8 +33,8 @@ func TestExoticOrchardAddsAColorAnOpponentsLandCouldProduce(t *testing.T) {
 			if (err == nil) != (tc.want == 1) {
 				t.Errorf("TapForMana(0, Exotic Orchard, {Color: %v}) error = %v, want an error: %t", tc.color, err, tc.want == 0)
 			}
-			if got := g.ManaInPool(0, tc.color); got != tc.want {
-				t.Errorf("ManaInPool(0, %v) = %d, want %d", tc.color, got, tc.want)
+			if got := mustPlayer(t, g, 0).ManaPool[tc.color]; got != tc.want {
+				t.Errorf("Player(0).ManaPool[%v] = %d, want %d", tc.color, got, tc.want)
 			}
 		})
 	}

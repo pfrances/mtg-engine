@@ -24,7 +24,7 @@ func TestTirelessTrackerInvestigatesAsALandEntersAndGrowsAsItsClueIsSacrificed(t
 	mustResolveStack(t, g)
 
 	tracker := mustPermanentNamed(t, g, 0, "Tireless Tracker").ID
-	if counters, hand := g.Counters(tracker, model.CounterKindPlusOnePlusOne), len(g.Hand(0)); counters != 1 || hand != 1 {
+	if counters, hand := mustObject(t, g, tracker).Counters.Of(model.CounterKindPlusOnePlusOne), len(g.Hand(0)); counters != 1 || hand != 1 {
 		t.Errorf("Tireless Tracker has %d counters and the hand %d cards, want 1 and 1", counters, hand)
 	}
 }
@@ -46,7 +46,7 @@ func TestTirelessTrackerDoesNotGrowAsAnotherPermanentIsSacrificed(t *testing.T) 
 	mustResolveStack(t, g)
 
 	tracker := mustPermanentNamed(t, g, 0, "Tireless Tracker").ID
-	if got := g.Counters(tracker, model.CounterKindPlusOnePlusOne); got != 0 {
+	if got := mustObject(t, g, tracker).Counters.Of(model.CounterKindPlusOnePlusOne); got != 0 {
 		t.Errorf("Tireless Tracker has %d counters, want 0", got)
 	}
 }

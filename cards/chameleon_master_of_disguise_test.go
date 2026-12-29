@@ -27,7 +27,7 @@ func TestChameleonDiscardedThisTurnIsCastWithMayhemAsACopy(t *testing.T) {
 
 	// The default chooser discards the first cards of the hand: Chameleon and a Forest.
 	mustCastFromHandAndResolve(t, g)
-	i := slices.IndexFunc(g.Graveyard(0), func(id model.ObjectID) bool { return g.Name(id) == chameleon })
+	i := slices.IndexFunc(g.Graveyard(0), func(id model.ObjectID) bool { return mustObject(t, g, id).Name == chameleon })
 	if i < 0 {
 		t.Fatalf("Graveyard(0) = %q, want Chameleon in it", names(g, g.Graveyard(0)))
 	}
@@ -38,7 +38,7 @@ func TestChameleonDiscardedThisTurnIsCastWithMayhemAsACopy(t *testing.T) {
 
 	permanents := g.Permanents(0)
 	copied := permanents[len(permanents)-1]
-	if power := g.Power(copied); g.Name(copied) != chameleon || power != 2 || len(permanents) != 6 {
+	if power := mustObject(t, g, copied).Power; mustObject(t, g, copied).Name != chameleon || power != 2 || len(permanents) != 6 {
 		t.Errorf("Permanents(0) = %q, the last with power %d, want Chameleon entered as a 2/2 copy of Grizzly Bears", names(g, permanents), power)
 	}
 }

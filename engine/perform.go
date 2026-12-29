@@ -22,7 +22,7 @@ var ErrNoSuchAction = errors.New("no such action")
 // then the modes, the targets, the division among them ([model.ActionDivide]) and what is named for the cost; for a mana ability, the color it adds ([model.ActionAddMana]).
 // X is asked, for a spell, among every value the rules allow up to the most the player could pay, one whose cost they can't pay once the targets are chosen being refused (601.2h);
 // for an ability, whose cost doesn't depend on its targets, among [Options].X.
-// An action that can't be done returns the error of [Game.PlayLandAs], [Game.CastSpell], [Game.Suspend], [Game.ActivateAbility] or [Game.TapForMana], and changes nothing (601.2e);
+// An action that can't be done returns the error of [Game.PlayLandAs], [Game.CastSpell], [Game.ActivateAbility] or [Game.TapForMana], or why the card can't be suspended or the permanent turned face up ([ErrNoSuspend], [ErrNoTurnFaceUp]), and changes nothing (601.2e);
 // passing without priority returns [ErrNoPriority]. A mana ability with no color to add, as one of a commander's color identity has for a colorless commander, adds none (903.4f, 106.5),
 // where [Game.TapForMana] asks for a color.
 func (g *Game) Perform(p model.PlayerID, a Action) error {

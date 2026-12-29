@@ -56,17 +56,3 @@ func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, choices CastChoi
 func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability int, choices CastChoices) Options {
 	return activating.Options((*activatingPort)(g), p, id, ability, choices.Announced)
 }
-
-// Targets returns the targets of the spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
-// nil for an object that isn't on the stack or has no target.
-func (g *Game) Targets(id model.ObjectID) []model.Target {
-	return targeting.Targets((*targetingPort)(g), id)
-}
-
-// Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
-func (g *Game) Modes(id model.ObjectID) []int {
-	if !g.objects.Known(id) {
-		return nil
-	}
-	return targeting.Modes((*targetingPort)(g), id, g.characteristics(id))
-}

@@ -30,8 +30,8 @@ func TestWhispererOfTheWildsAddsTwoManaOnlyWithACreatureOfPower4OrGreaterOfYours
 		if (err == nil) != test.may {
 			t.Errorf("TapForMana() for {G}{G} with your %s returned error %v, want it allowed: %t", test.yours, err, test.may)
 		}
-		if test.may && g.ManaInPool(0, model.ColorGreen) != 2 {
-			t.Errorf("ManaInPool(0, green) = %d, want 2", g.ManaInPool(0, model.ColorGreen))
+		if test.may && mustPlayer(t, g, 0).ManaPool[model.ColorGreen] != 2 {
+			t.Errorf("Player(0).ManaPool[green] = %d, want 2", mustPlayer(t, g, 0).ManaPool[model.ColorGreen])
 		}
 	}
 }

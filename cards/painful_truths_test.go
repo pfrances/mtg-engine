@@ -35,8 +35,8 @@ func TestPainfulTruthsDrawsAndLosesForEachColorOfManaSpent(t *testing.T) {
 			if got := len(g.Hand(0)); got != tc.want {
 				t.Errorf("len(Hand(0)) = %d, want %d", got, tc.want)
 			}
-			if got, want := g.Life(0), 20-tc.want; got != want {
-				t.Errorf("Life(0) = %d, want %d", got, want)
+			if got, want := mustPlayer(t, g, 0).Life, 20-tc.want; got != want {
+				t.Errorf("Player(0).Life = %d, want %d", got, want)
 			}
 		})
 	}

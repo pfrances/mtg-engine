@@ -41,7 +41,7 @@ func TestEverflowingChalice_Multikicked(t *testing.T) {
 			mustResolveStack(t, g)
 
 			chalice := mustPermanentNamed(t, g, 0, "Everflowing Chalice").ID
-			if got := g.Counters(chalice, model.CounterKindCharge); got != times {
+			if got := mustObject(t, g, chalice).Counters.Of(model.CounterKindCharge); got != times {
 				t.Errorf("kicked %d times, it has %d charge counters, want %d", times, got, times)
 			}
 			if times == 0 {
@@ -50,7 +50,7 @@ func TestEverflowingChalice_Multikicked(t *testing.T) {
 			if err := g.TapForMana(0, chalice, engine.ManaChoice{Ability: 1}); err != nil {
 				t.Fatalf("TapForMana(Everflowing Chalice) returned unexpected error: %v", err)
 			}
-			if got := g.ManaInPool(0, model.ColorColorless); got != times {
+			if got := mustPlayer(t, g, 0).ManaPool[model.ColorColorless]; got != times {
 				t.Errorf("kicked %d times, it added %d {C}, want %d", times, got, times)
 			}
 		})
@@ -130,7 +130,7 @@ func TestEverflowingChalice_TimesAsked(t *testing.T) {
 				t.Errorf("with %d Forests, the numbers of times offered are %v, want %v", tc.forests, chooser.offered, tc.offered)
 			}
 			chalice := mustPermanentNamed(t, g, 0, "Everflowing Chalice").ID
-			if got, want := g.Counters(chalice, model.CounterKindCharge), max(len(tc.offered)-1, 0); got != want {
+			if got, want := mustObject(t, g, chalice).Counters.Of(model.CounterKindCharge), max(len(tc.offered)-1, 0); got != want {
 				t.Errorf("with %d Forests, it has %d charge counters, want %d", tc.forests, got, want)
 			}
 		})
@@ -167,7 +167,7 @@ func TestEverflowingChalice_CastByCascade(t *testing.T) {
 			if got := tappedPermanents(g); got != tc.tapped {
 				t.Errorf("cascading into %s tapped %d lands, want %d", tc.card, got, tc.tapped)
 			}
-			if got := g.Counters(mustPermanentNamed(t, g, 0, tc.card).ID, model.CounterKindCharge); got != tc.counters {
+			if got := mustObject(t, g, mustPermanentNamed(t, g, 0, tc.card).ID).Counters.Of(model.CounterKindCharge); got != tc.counters {
 				t.Errorf("%s has %d charge counters, want %d", tc.card, got, tc.counters)
 			}
 			if got := mustPermanentNamed(t, g, 0, "Merfolk of the Pearl Trident").Keywords.Has(model.KeywordDeathtouch); got != tc.deathtouch {

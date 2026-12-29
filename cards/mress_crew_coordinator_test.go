@@ -35,7 +35,7 @@ func mustPlayFirstAndResolve(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	if _, err := g.PlayLand(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("PlayLand(0, %s) returned unexpected error: %v", g.Name(g.Hand(0)[0]), err)
+		t.Fatalf("PlayLand(0, %s) returned unexpected error: %v", mustObject(t, g, g.Hand(0)[0]).Name, err)
 	}
 	mustResolveStack(t, g)
 }

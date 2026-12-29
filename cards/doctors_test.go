@@ -39,8 +39,8 @@ func TestTheNinthDoctorUntappingGivesAnAdditionalUpkeepStep(t *testing.T) {
 			mustPassTo(t, g, 5, model.StepUpkeep)
 			mustPassTo(t, g, 5, model.StepDraw)
 
-			if got := g.Life(1); got != tc.life {
-				t.Errorf("Life(1) at the draw step of turn 5 = %d, want %d", got, tc.life)
+			if got := mustPlayer(t, g, 1).Life; got != tc.life {
+				t.Errorf("Player(1).Life at the draw step of turn 5 = %d, want %d", got, tc.life)
 			}
 		})
 	}

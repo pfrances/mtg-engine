@@ -9,40 +9,13 @@ import (
 	"mtg-engine/model"
 )
 
-// Name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
+// name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
-func (g *Game) Name(id model.ObjectID) string {
+func (g *Game) name(id model.ObjectID) string {
 	if !g.objects.Known(id) {
 		return ""
 	}
 	return g.characteristics(id).Name
-}
-
-// Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
-// It returns 0 for an ID no object has had.
-func (g *Game) Power(id model.ObjectID) int {
-	if !g.objects.Known(id) {
-		return 0
-	}
-	return g.characteristics(id).Power
-}
-
-// Toughness returns the object's toughness (208.1), counters included (122.1a); an object that has ceased to exist keeps the toughness it last had.
-// It returns 0 for an ID no object has had.
-func (g *Game) Toughness(id model.ObjectID) int {
-	if !g.objects.Known(id) {
-		return 0
-	}
-	return g.characteristics(id).Toughness
-}
-
-// Controller returns the player who controls the object (108.4); an object that has ceased to exist keeps the controller it last had.
-// ok is false for an ID no object has had.
-func (g *Game) Controller(id model.ObjectID) (p model.PlayerID, ok bool) {
-	if !g.objects.Known(id) {
-		return 0, false
-	}
-	return g.controller(id), true
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them ([layers.Layers.Characteristics]).
@@ -77,5 +50,5 @@ func label(g *Game, id model.ObjectID) string {
 	if !g.objects.Exists(id) {
 		return fmt.Sprintf("object %d", id)
 	}
-	return g.Name(id)
+	return g.name(id)
 }

@@ -24,8 +24,8 @@ func TestSurlyBadgersaurSaysWhatWasDiscarded(t *testing.T) {
 
 	mustCastFromHandAndResolve(t, g)
 
-	badgersaur := g.Permanents(0)[slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return g.Name(id) == "Surly Badgersaur" })]
-	if got := g.Counters(badgersaur, model.CounterKindPlusOnePlusOne); got != 1 {
+	badgersaur := g.Permanents(0)[slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return mustObject(t, g, id).Name == "Surly Badgersaur" })]
+	if got := mustObject(t, g, badgersaur).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("Surly Badgersaur has %d +1/+1 counters, want 1", got)
 	}
 	treasures := slices.DeleteFunc(names(g, g.Permanents(0)), func(n string) bool { return n != "Treasure Token" })

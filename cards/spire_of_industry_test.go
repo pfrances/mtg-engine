@@ -35,8 +35,8 @@ func TestSpireOfIndustryPaysLifeForAnyColorWithAnArtifact(t *testing.T) {
 			if !errors.Is(err, tc.wantErr) {
 				t.Errorf("TapForMana(0, Spire of Industry, {Ability: 1}) returned error %v, want %v", err, tc.wantErr)
 			}
-			if got := g.Life(0); got != tc.wantLife {
-				t.Errorf("Life(0) = %d, want %d", got, tc.wantLife)
+			if got := mustPlayer(t, g, 0).Life; got != tc.wantLife {
+				t.Errorf("Player(0).Life = %d, want %d", got, tc.wantLife)
 			}
 		})
 	}
@@ -110,7 +110,7 @@ func TestSpireOfIndustryPaysAMadnessCost(t *testing.T) {
 			}
 			mustResolveStack(t, g)
 
-			if got := [2]int{g.Life(0), g.Life(1)}; got != tc.wantLife {
+			if got := [2]int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life}; got != tc.wantLife {
 				t.Errorf("Life of players 0 and 1 = %v, want %v", got, tc.wantLife)
 			}
 		})

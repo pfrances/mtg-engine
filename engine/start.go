@@ -97,7 +97,7 @@ type Permanent struct {
 	Counters model.Counters
 	// Damage is the damage marked on it (120.6), 0 or more. It is 0 at the untap and upkeep steps: the cleanup step before them removed all damage (514.2), and nothing deals damage in the untap step (502.4).
 	Damage int
-	// AttachedTo is the object it is attached to (301.5a, 303.4b), as [Game.AttachedTo] returns it, 0 for nothing: a permanent listed before it, as it became attached
+	// AttachedTo is the object it is attached to (301.5a, 303.4b), as [Object.AttachedTo] reads it, 0 for nothing: a permanent listed before it, as it became attached
 	// after that one's timestamp (613.7e).
 	// The start doesn't check that it can be attached there: the game performs state-based actions before the step begins (704.5m, 704.5n).
 	AttachedTo model.ObjectID

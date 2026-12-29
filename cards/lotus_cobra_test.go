@@ -37,7 +37,7 @@ func TestLotusCobraAddsAManaAsALandEnters(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(0, Blue) = %d, want 1", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlue]; got != 1 {
+		t.Errorf("Player(0).ManaPool[Blue] = %d, want 1", got)
 	}
 }

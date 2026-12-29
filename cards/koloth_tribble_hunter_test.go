@@ -25,7 +25,7 @@ func TestKolothsTribblesAreGoaded(t *testing.T) {
 		tribbles := g.Permanents(p)[len(g.Permanents(p))-2:]
 		for _, id := range tribbles {
 			if token, _ := g.Object(id); token.Name != "Tribble Token" || token.Power != 2 || token.Toughness != 1 || !g.IsGoaded(id) {
-				t.Errorf("player %d has a %s %d/%d, goaded %t, want a goaded 2/1 Tribble Token", p, g.Name(id), g.Power(id), g.Toughness(id), g.IsGoaded(id))
+				t.Errorf("player %d has a %s %d/%d, goaded %t, want a goaded 2/1 Tribble Token", p, mustObject(t, g, id).Name, mustObject(t, g, id).Power, mustObject(t, g, id).Toughness, g.IsGoaded(id))
 			}
 		}
 	}
@@ -46,7 +46,7 @@ func TestKolothsTribblesAreGoaded(t *testing.T) {
 	for p := range model.PlayerID(3) {
 		n := 0
 		for _, id := range g.Permanents(p) {
-			if g.Name(id) == "Tribble Token" {
+			if mustObject(t, g, id).Name == "Tribble Token" {
 				n++
 			}
 		}

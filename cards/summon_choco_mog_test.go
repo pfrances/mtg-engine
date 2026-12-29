@@ -51,8 +51,8 @@ func TestRule715_3a_ASagaThatEntersWithoutItsAbilitiesGetsNoLoreCounter(t *testi
 		mustCastFromHandAndResolve(t, g)
 
 		saga := g.Permanents(0)[len(g.Permanents(0))-1]
-		if got := g.Counters(saga, model.CounterKindLore); g.Name(saga) != "Summon: Choco/Mog" || got != 0 {
-			t.Errorf("under %s, lore counters of %s = %d, want 0 on Summon: Choco/Mog", remover, g.Name(saga), got)
+		if got := mustObject(t, g, saga).Counters.Of(model.CounterKindLore); mustObject(t, g, saga).Name != "Summon: Choco/Mog" || got != 0 {
+			t.Errorf("under %s, lore counters of %s = %d, want 0 on Summon: Choco/Mog", remover, mustObject(t, g, saga).Name, got)
 		}
 	}
 }

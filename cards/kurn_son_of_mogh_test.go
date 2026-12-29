@@ -13,7 +13,7 @@ func TestKurnDrawsAndLosesAsMuchAsTheOpponentsAttacked(t *testing.T) {
 	g := mustGameAt(t, battlefrontStart("Kurn, Son of Mogh"))
 	mustAttackBoth(t, g)
 
-	if hand, life := len(g.Hand(0)), g.Life(0); hand != 2 || life != 18 {
+	if hand, life := len(g.Hand(0)), mustPlayer(t, g, 0).Life; hand != 2 || life != 18 {
 		t.Errorf("cards in hand, life = %d, %d, want 2, 18", hand, life)
 	}
 }
@@ -43,14 +43,14 @@ func TestKurnCountsTheOpponentsAttackedInEveryCombatOfTheTurnAndNoEarlierOne(t *
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 	mustActivateAssault(t, g)
 	attack(2) // two this turn: 2 cards, 2 life
-	if hand, life := len(g.Hand(0)), g.Life(0); hand != 3 || life != 17 {
+	if hand, life := len(g.Hand(0)), mustPlayer(t, g, 0).Life; hand != 3 || life != 17 {
 		t.Errorf("cards in hand, life after the second combat = %d, %d, want 3, 17", hand, life)
 	}
 	mustPassTo(t, g, 6, model.StepPrecombatMain)
 	before := len(g.Hand(0))
 	attack(1) // one this turn
 
-	if drawn, life := len(g.Hand(0))-before, g.Life(0); drawn != 1 || life != 16 {
+	if drawn, life := len(g.Hand(0))-before, mustPlayer(t, g, 0).Life; drawn != 1 || life != 16 {
 		t.Errorf("cards drawn, life in the next turn = %d, %d, want 1, 16", drawn, life)
 	}
 }
@@ -70,7 +70,7 @@ func TestKurnCountsAnAttackedOpponentWhoHasLeft(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if hand, life := len(g.Hand(0)), g.Life(0); hand != 2 || life != 18 {
+	if hand, life := len(g.Hand(0)), mustPlayer(t, g, 0).Life; hand != 2 || life != 18 {
 		t.Errorf("cards in hand, life = %d, %d, want 2, 18", hand, life)
 	}
 }

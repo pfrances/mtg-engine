@@ -23,8 +23,8 @@ func TestReconstructedThopterIsUnearthed(t *testing.T) {
 	mustResolveStack(t, g)
 
 	thopter := g.Permanents(0)[2]
-	if o, _ := g.Object(thopter); g.Name(thopter) != "Reconstructed Thopter" || !o.Keywords.Has(model.KeywordHaste) || !o.Keywords.Has(model.KeywordFlying) {
-		t.Errorf("permanent %q with keywords %v, want the Thopter with flying and haste", g.Name(thopter), o.Keywords)
+	if o, _ := g.Object(thopter); mustObject(t, g, thopter).Name != "Reconstructed Thopter" || !o.Keywords.Has(model.KeywordHaste) || !o.Keywords.Has(model.KeywordFlying) {
+		t.Errorf("permanent %q with keywords %v, want the Thopter with flying and haste", mustObject(t, g, thopter).Name, o.Keywords)
 	}
 	mustPassTo(t, g, 3, model.StepEnd)
 	mustResolveStack(t, g)

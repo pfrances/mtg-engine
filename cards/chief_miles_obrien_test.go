@@ -62,7 +62,7 @@ type seeingTargets struct{ offered *[]string }
 func (s seeingTargets) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		for _, o := range c.Options {
-			*s.offered = append(*s.offered, g.Name(o.Object))
+			*s.offered = append(*s.offered, nameOf(g, o.Object))
 		}
 	}
 	return engine.DefaultChooser{}.Choose(g, c)

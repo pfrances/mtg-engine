@@ -16,7 +16,7 @@ func (r targetRecorder) Choose(g *engine.Game, c engine.Choice) ([]int, bool) {
 		return []int{0}, true
 	}
 	for _, o := range c.Options {
-		*r.offered = append(*r.offered, g.Name(o.Object))
+		*r.offered = append(*r.offered, nameOf(g, o.Object))
 	}
 	return []int{len(c.Options) - 1}, true
 }

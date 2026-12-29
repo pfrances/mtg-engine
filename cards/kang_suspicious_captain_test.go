@@ -99,7 +99,8 @@ func TestKangPutsNoCounterForCreaturesThatAreNotGoaded(t *testing.T) {
 func countersOfPlayerZero(g *engine.Game) int {
 	n := 0
 	for _, id := range g.Permanents(0) {
-		n += g.Counters(id, model.CounterKindPlusOnePlusOne)
+		o, _ := g.Object(id)
+		n += o.Counters.Of(model.CounterKindPlusOnePlusOne)
 	}
 	return n
 }

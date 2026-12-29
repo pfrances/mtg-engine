@@ -62,7 +62,7 @@ func TestShoreLeavePlanetCopyingKudoSetsPowerAfterTurnToFrog(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Power(giant); got != 2 {
+	if got := mustObject(t, g, giant).Power; got != 2 {
 		t.Errorf("Power of Hill Giant = %d, want 2: the Planet's ability is the latest", got)
 	}
 }

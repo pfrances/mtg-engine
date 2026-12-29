@@ -27,7 +27,7 @@ func TestChronomanticEscapeKeepsCreaturesFromAttackingItsCaster(t *testing.T) {
 
 	for _, attacker := range []model.ObjectID{bears, culler} {
 		if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: attacker, Defender: 0}}); err == nil {
-			t.Errorf("DeclareAttackers(%s on the caster) succeeded, want an error", g.Name(attacker))
+			t.Errorf("DeclareAttackers(%s on the caster) succeeded, want an error", mustObject(t, g, attacker).Name)
 		}
 	}
 	if err := g.DeclareAttackers(1, []engine.Attack{{Attacker: bears, Defender: 0, Planeswalker: liliana}, {Attacker: culler, Defender: 0, Planeswalker: liliana}}); err != nil {
@@ -63,8 +63,8 @@ func TestChronomanticEscapeExilesItselfWithThreeTimeCounters(t *testing.T) {
 	if got := names(g, exiled); !slices.Equal(got, []string{escape}) {
 		t.Fatalf("Exile() = %q, want the Escape", got)
 	}
-	if got := g.Counters(exiled[0], model.CounterKindTime); got != 3 {
-		t.Errorf("Counters(the Escape, time) = %d, want 3", got)
+	if got := mustObject(t, g, exiled[0]).Counters.Of(model.CounterKindTime); got != 3 {
+		t.Errorf("Object(the Escape).Counters.Of(time) = %d, want 3", got)
 	}
 	if got := g.Graveyard(0); len(got) != 0 {
 		t.Errorf("Graveyard(0) = %q, want nothing", names(g, got))

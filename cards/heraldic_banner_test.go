@@ -20,12 +20,12 @@ func TestHeraldicBannerPumpsTheCreaturesOfTheColorChosen(t *testing.T) {
 	mustCastAndResolve(t, g, "Merfolk of the Pearl Trident")
 
 	bears, merfolk := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, mustPermanentNamed(t, g, 0, "Merfolk of the Pearl Trident").ID
-	if b, m, tough := g.Power(bears), g.Power(merfolk), g.Toughness(merfolk); b != 2 || m != 2 || tough != 1 {
-		t.Errorf("Power() of the Bears and the Merfolk, Toughness() of the Merfolk = %d, %d, %d, want 2, 2, 1", b, m, tough)
+	if b, m, tough := mustObject(t, g, bears).Power, mustObject(t, g, merfolk).Power, mustObject(t, g, merfolk).Toughness; b != 2 || m != 2 || tough != 1 {
+		t.Errorf("Power of the Bears and the Merfolk, Toughness of the Merfolk = %d, %d, %d, want 2, 2, 1", b, m, tough)
 	}
 
-	if got := g.Power(mustPermanentNamed(t, g, 1, "Merfolk of the Pearl Trident").ID); got != 1 {
-		t.Errorf("Power() of the opponent's Merfolk = %d, want 1", got)
+	if got := mustObject(t, g, mustPermanentNamed(t, g, 1, "Merfolk of the Pearl Trident").ID).Power; got != 1 {
+		t.Errorf("Power of the opponent's Merfolk = %d, want 1", got)
 	}
 
 	banner := mustPermanentNamed(t, g, 0, "Heraldic Banner").ID
@@ -35,8 +35,8 @@ func TestHeraldicBannerPumpsTheCreaturesOfTheColorChosen(t *testing.T) {
 	if err := g.TapForMana(0, banner, engine.ManaChoice{Ability: 2, Color: model.ColorBlue}); err != nil {
 		t.Fatalf("TapForMana(Heraldic Banner, blue) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
-		t.Errorf("ManaInPool(0, blue) = %d, want 1", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlue]; got != 1 {
+		t.Errorf("Player(0).ManaPool[blue] = %d, want 1", got)
 	}
 }
 
@@ -50,14 +50,14 @@ func TestHeraldicBannerThatChoseNoColorAddsNothing(t *testing.T) {
 	mustCastAndResolve(t, g, "Merfolk of the Pearl Trident")
 
 	merfolk, banner := mustPermanentNamed(t, g, 0, "Merfolk of the Pearl Trident").ID, mustPermanentNamed(t, g, 0, "Heraldic Banner").ID
-	if got := g.Power(merfolk); got != 1 {
-		t.Errorf("Power(Merfolk of the Pearl Trident) = %d, want 1", got)
+	if got := mustObject(t, g, merfolk).Power; got != 1 {
+		t.Errorf("Object(Merfolk of the Pearl Trident).Power = %d, want 1", got)
 	}
 	if err := g.TapForMana(0, banner, engine.ManaChoice{Ability: 2, Color: model.ColorBlue}); err != nil {
 		t.Fatalf("TapForMana(Heraldic Banner) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, model.ColorBlue); got != 0 {
-		t.Errorf("ManaInPool(0, blue) = %d, want 0: it adds nothing", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlue]; got != 0 {
+		t.Errorf("Player(0).ManaPool[blue] = %d, want 0: it adds nothing", got)
 	}
 }
 

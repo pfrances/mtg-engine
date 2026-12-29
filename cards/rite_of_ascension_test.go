@@ -30,7 +30,7 @@ func TestRiteOfAscensionCreatesAnAttackingWarriorForEachOpponentAttacked(t *test
 		t.Errorf("the Warriors are tapped %v, want %v", got, want)
 	}
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
-	if got, want := []int{g.Life(1), g.Life(2)}, []int{14, 19}; !slices.Equal(got, want) {
+	if got, want := []int{mustPlayer(t, g, 1).Life, mustPlayer(t, g, 2).Life}, []int{14, 19}; !slices.Equal(got, want) {
 		t.Errorf("life totals of the opponents = %v, want %v", got, want)
 	}
 }

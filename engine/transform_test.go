@@ -510,8 +510,8 @@ func TestRule712_12a_AManifestedDoubleFacedPermanentCantTransform(t *testing.T) 
 		t.Errorf("Transform(%d) = %v, want nothing transformed", id, got)
 	}
 	engine.AddMana(g, 0, model.ColorColorless)
-	if err := g.TurnFaceUp(0, id); err != nil {
-		t.Fatalf("TurnFaceUp(0, %d) returned unexpected error: %v", id, err)
+	if err := turnFaceUp(g, 0, id); err != nil {
+		t.Fatalf("turnFaceUp(0, %d) returned unexpected error: %v", id, err)
 	}
 
 	if got := g.Name(id); got != "Test Front" {

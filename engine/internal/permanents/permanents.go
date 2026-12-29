@@ -89,12 +89,6 @@ type sicknessReading interface {
 	ControlledSinceTurnBegan(p model.PlayerID, since int) bool
 }
 
-// tappedReading is what reading whether a permanent is tapped asks (701.26).
-type tappedReading interface {
-	IsPermanent(id model.ObjectID) bool // on the battlefield
-	Tapped(id model.ObjectID) bool
-}
-
 // controlReading is what telling which permanents a player controls asks (110.2).
 type controlReading interface {
 	IsPermanent(id model.ObjectID) bool // on the battlefield
@@ -123,14 +117,6 @@ func (*Permanents) ControlledBy(g controlReading, p model.PlayerID) []model.Obje
 		}
 	}
 	return ids
-}
-
-// IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included.
-func (*Permanents) IsTapped(g tappedReading, id model.ObjectID) (tapped, ok bool) {
-	if !g.IsPermanent(id) {
-		return false, false
-	}
-	return g.Tapped(id), true
 }
 
 // IsSummoningSick reports whether the permanent is a creature its controller hasn't controlled continuously since their most recent turn began,

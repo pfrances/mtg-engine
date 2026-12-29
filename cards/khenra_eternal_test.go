@@ -13,7 +13,7 @@ func TestKhenraEternalHasTheDefendingPlayerLoseOneLifeAsItBecomesBlocked(t *test
 	mustDeclareBlockers(t, g, engine.Block{Blocker: blockers[0], Attacker: attackers[0]})
 	mustResolveStack(t, g)
 
-	if got, want := g.Life(1), 19; got != want {
-		t.Errorf("Life(1) = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 19; got != want {
+		t.Errorf("Player(1).Life = %d, want %d", got, want)
 	}
 }

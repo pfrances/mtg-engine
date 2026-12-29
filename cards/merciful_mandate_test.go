@@ -21,12 +21,12 @@ func TestMercifulMandateUntapsYourCreatures(t *testing.T) {
 	mustCastMandateAndResolve(t, g)
 
 	for _, id := range g.Permanents(0)[:2] {
-		if tapped, _ := g.IsTapped(id); tapped {
-			t.Errorf("IsTapped(%s) after Merciful Mandate = true, want false", g.Name(id))
+		if mustPermanent(t, g, id).Tapped {
+			t.Errorf("Object(%s).Tapped after Merciful Mandate = true, want false", mustObject(t, g, id).Name)
 		}
 	}
-	if tapped, _ := g.IsTapped(g.Permanents(1)[0]); !tapped {
-		t.Error("IsTapped(the opponent's Grizzly Bears) = false, want true")
+	if !mustPermanent(t, g, g.Permanents(1)[0]).Tapped {
+		t.Error("Object(the opponent's Grizzly Bears).Tapped = false, want true")
 	}
 	if got, want := g.Step(), model.StepPrecombatMain; got != want {
 		t.Errorf("Step() after Merciful Mandate in a main phase = %v, want %v", got, want)
@@ -47,8 +47,8 @@ func TestMercifulMandateEndsTheCombatPhase(t *testing.T) {
 	if got, want := names(g, g.Exile()), []string{"Merciful Mandate"}; !slices.Equal(got, want) {
 		t.Errorf("Exile() after Merciful Mandate = %v, want %v", got, want)
 	}
-	if got, want := g.Life(1), 20; got != want {
-		t.Errorf("Life(1) after Merciful Mandate = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 20; got != want {
+		t.Errorf("Player(1).Life after Merciful Mandate = %d, want %d", got, want)
 	}
 }
 
@@ -64,8 +64,8 @@ func TestMercifulMandateMayLetCombatGoOn(t *testing.T) {
 		t.Errorf("Step() after declining = %v, want %v", got, want)
 	}
 	mustPassTo(t, g, g.Turn(), model.StepPostcombatMain)
-	if got, want := g.Life(1), 18; got != want {
-		t.Errorf("Life(1) after the attack = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 18; got != want {
+		t.Errorf("Player(1).Life after the attack = %d, want %d", got, want)
 	}
 }
 
@@ -134,7 +134,7 @@ func mustTapAll(t *testing.T, g *engine.Game, p model.PlayerID, name string) {
 	t.Helper()
 
 	for _, id := range g.Permanents(p) {
-		if g.Name(id) == name {
+		if mustObject(t, g, id).Name == name {
 			if err := g.TapForMana(p, id, engine.ManaChoice{}); err != nil {
 				t.Fatalf("TapForMana(%d, %s) returned unexpected error: %v", p, name, err)
 			}

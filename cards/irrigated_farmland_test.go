@@ -23,8 +23,8 @@ func TestIrrigatedFarmlandTapsForTheManaOfItsLandTypes(t *testing.T) {
 			t.Fatalf("TapForMana(0, Irrigated Farmland, %d) returned unexpected error: %v", ability, err)
 		}
 
-		if got := g.ManaInPool(0, want); got != 1 {
-			t.Errorf("after ability %d, ManaInPool(0, %v) = %d, want 1", ability, want, got)
+		if got := mustPlayer(t, g, 0).ManaPool[want]; got != 1 {
+			t.Errorf("after ability %d, Player(0).ManaPool[%v] = %d, want 1", ability, want, got)
 		}
 	}
 }

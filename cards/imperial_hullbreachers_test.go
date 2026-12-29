@@ -24,7 +24,7 @@ func hullbreachersStart() engine.Start {
 // hullbreachers returns the permanents of player 0 named Imperial Hullbreachers.
 func hullbreachers(g *engine.Game) (ids []model.ObjectID) {
 	for _, id := range g.Permanents(0) {
-		if g.Name(id) == "Imperial Hullbreachers" {
+		if nameOf(g, id) == "Imperial Hullbreachers" {
 			ids = append(ids, id)
 		}
 	}

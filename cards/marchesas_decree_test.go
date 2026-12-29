@@ -22,8 +22,8 @@ func TestMarchesasDecreeCostsTheAttackersControllerALife(t *testing.T) {
 		t.Fatalf("DeclareAttackers(1) returned unexpected error: %v", err)
 	}
 	mustResolveStack(t, g)
-	if got := g.Life(1); got != 19 {
-		t.Errorf("Life(1) = %d, want 19", got)
+	if got := mustPlayer(t, g, 1).Life; got != 19 {
+		t.Errorf("Player(1).Life = %d, want 19", got)
 	}
 
 	mustPassTo(t, g, 4, model.StepPostcombatMain)
@@ -44,8 +44,8 @@ func TestMarchesasDecreeCostsALifeForAnAttackOnYourPlaneswalker(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(1); got != 19 {
-		t.Errorf("Life(1) = %d, want 19", got)
+	if got := mustPlayer(t, g, 1).Life; got != 19 {
+		t.Errorf("Player(1).Life = %d, want 19", got)
 	}
 }
 

@@ -30,7 +30,7 @@ func TestTuvokReselectsWhomAnAttackingCreatureAttacks(t *testing.T) {
 
 			g := mustFlashInTuvok(t, tc.chooser, tc.step)
 
-			if got := []int{g.Life(0), g.Life(1), g.Life(2)}; !slices.Equal(got, tc.want) {
+			if got := []int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life, mustPlayer(t, g, 2).Life}; !slices.Equal(got, tc.want) {
 				t.Errorf("life totals = %v, want %v", got, tc.want)
 			}
 		})

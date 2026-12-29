@@ -143,7 +143,7 @@ func (g *activatingPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }
 func (g *activatingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
-func (g *activatingPort) Name(id model.ObjectID) string      { return (*Game)(g).Name(id) }
+func (g *activatingPort) Name(id model.ObjectID) string      { return (*Game)(g).name(id) }
 
 func (g *activatingPort) ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int {
 	return chooseX((*Game)(g).choose, p, id, values, least)

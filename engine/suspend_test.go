@@ -21,8 +21,8 @@ func TestRule702_62a_ACardWithSuspendIsExiledWithTimeCounters(t *testing.T) {
 
 	g := mustStartAt(t, engine.Config{}, suspendStart(model.StepPrecombatMain))
 
-	if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("Suspend(0) returned unexpected error: %v", err)
+	if err := suspend(g, g.Hand(0)[0]); err != nil {
+		t.Fatalf("suspend returned unexpected error: %v", err)
 	}
 
 	mustBeSuspended(t, g)
@@ -40,8 +40,8 @@ func TestRule702_62a_ASuspendedCardIsCastWhenItsLastTimeCounterIsRemoved(t *test
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{}, suspendStart(model.StepPrecombatMain))
-	if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("Suspend(0) returned unexpected error: %v", err)
+	if err := suspend(g, g.Hand(0)[0]); err != nil {
+		t.Fatalf("suspend returned unexpected error: %v", err)
 	}
 	card := g.Exile()[0]
 
@@ -67,8 +67,8 @@ func TestRule702_62a_ADeclinedSuspendedCardStaysExiled(t *testing.T) {
 	t.Parallel()
 
 	g := mustStartAt(t, engine.Config{Chooser: noCastChooser{}}, suspendStart(model.StepPrecombatMain))
-	if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("Suspend(0) returned unexpected error: %v", err)
+	if err := suspend(g, g.Hand(0)[0]); err != nil {
+		t.Fatalf("suspend returned unexpected error: %v", err)
 	}
 	card := g.Exile()[0]
 
@@ -128,8 +128,8 @@ func TestRule702_62a_ASuspendedCardIsOfferedWhenItsOwnLastTimeCounterIsRemoved(t
 	g := mustStartAt(t, engine.Config{}, start)
 	for _, turn := range []int{3, 5} {
 		mustPassUntil(t, g, turn, model.StepPrecombatMain)
-		if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-			t.Fatalf("Suspend(0) on turn %d returned unexpected error: %v", turn, err)
+		if err := suspend(g, g.Hand(0)[0]); err != nil {
+			t.Fatalf("suspend on turn %d returned unexpected error: %v", turn, err)
 		}
 	}
 
@@ -159,8 +159,8 @@ func TestRule702_62c_ACardThatCouldNotBeginToBeCastCannotBeSuspended(t *testing.
 
 			g := mustStartAt(t, engine.Config{}, start)
 
-			if err := g.Suspend(0, g.Hand(0)[0]); err == nil {
-				t.Error("Suspend(0) returned no error")
+			if err := suspend(g, g.Hand(0)[0]); err == nil {
+				t.Error("suspend returned no error")
 			}
 			if slices.Contains(actionKinds(g.Actions(0)), engine.ActionKindSuspend) {
 				t.Error("Actions(0) lists suspending the card")
@@ -180,8 +180,8 @@ func TestRule116_2f_SuspendingAsksForPriority(t *testing.T) {
 	card := g.Hand(0)[0]
 	g.PassPriority()
 
-	if err := g.Suspend(0, card); !errors.Is(err, engine.ErrNoPriority) {
-		t.Fatalf("Suspend(0) returned %v, want %v", err, engine.ErrNoPriority)
+	if err := suspend(g, card); !errors.Is(err, engine.ErrNoPriority) {
+		t.Fatalf("suspend returned %v, want %v", err, engine.ErrNoPriority)
 	}
 	if got := g.Exile(); len(got) != 0 {
 		t.Errorf("Exile() = %v, want it empty", names(g, got))
@@ -217,8 +217,8 @@ func TestRule116_2f_SuspendingAsksForACardInHandWithSuspendAndItsCost(t *testing
 			g := mustStartAt(t, engine.Config{Chooser: asked}, try.start)
 			card, before := try.card(g), g.Exile()
 
-			if err := g.Suspend(0, card); !errors.Is(err, try.want) {
-				t.Fatalf("Suspend(0) returned %v, want %v", err, try.want)
+			if err := suspend(g, card); !errors.Is(err, try.want) {
+				t.Fatalf("suspend returned %v, want %v", err, try.want)
 			}
 			if got := g.Exile(); !slices.Equal(got, before) {
 				t.Errorf("Exile() = %v, want %v", names(g, got), names(g, before))
@@ -243,8 +243,8 @@ func TestRule609_4b_ASuspendCostIsPaidWithManaSpentAsThoughItWereOfAnyColor(t *t
 		t.Errorf("Actions(0) lists %+v, want it payable", act)
 	}
 
-	if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("Suspend(0) returned unexpected error: %v", err)
+	if err := suspend(g, g.Hand(0)[0]); err != nil {
+		t.Fatalf("suspend returned unexpected error: %v", err)
 	}
 
 	mustBeSuspended(t, g)
@@ -262,8 +262,8 @@ func TestRule117_3c_APlayerWhoSuspendsACardReceivesPriorityAndThePassesBeforeItC
 		t.Fatalf("TapForMana(1) = %v, want nil", err)
 	}
 	g.PassPriority()
-	if err := g.Suspend(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("Suspend(0) = %v, want nil", err)
+	if err := suspend(g, g.Hand(0)[0]); err != nil {
+		t.Fatalf("suspend = %v, want nil", err)
 	}
 	g.PassPriority()
 
@@ -288,8 +288,8 @@ func TestRule116_2f_ACostThatCannotBePaidIsRefusedBeforeAnyChoice(t *testing.T) 
 		{Life: 20, Library: library},
 	}})
 
-	if err := g.Suspend(0, g.Hand(0)[0]); err == nil {
-		t.Error("Suspend(0) = nil, want the unpaid cost refused")
+	if err := suspend(g, g.Hand(0)[0]); err == nil {
+		t.Error("suspend = nil, want the unpaid cost refused")
 	}
 }
 
@@ -361,4 +361,9 @@ func actionKinds(actions []engine.Action) []engine.ActionKind {
 		kinds[i] = a.Kind
 	}
 	return kinds
+}
+
+// suspend has player 0 suspend the card, as [engine.Game.Perform] does it.
+func suspend(g *engine.Game, id model.ObjectID) error {
+	return g.Perform(0, engine.Action{Kind: engine.ActionKindSuspend, Object: id})
 }

@@ -20,13 +20,13 @@ func TestWorfDefiantCommanderCreatesAKlingonWarrior(t *testing.T) {
 	g := mustGameAt(t, s)
 	for _, id := range g.Permanents(0) {
 		if err := g.TapForMana(0, id, engine.ManaChoice{}); err != nil {
-			t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", g.Name(id), err)
+			t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", mustObject(t, g, id).Name, err)
 		}
 	}
 	mustCastFromHandAndResolve(t, g)
 
 	permanents := g.Permanents(0)
-	if got := g.Name(permanents[len(permanents)-1]); got != "Klingon Warrior Token" {
+	if got := mustObject(t, g, permanents[len(permanents)-1]).Name; got != "Klingon Warrior Token" {
 		t.Errorf("last permanent of player 0 = %q, want a Klingon Warrior Token", got)
 	}
 }

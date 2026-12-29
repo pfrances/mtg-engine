@@ -20,7 +20,7 @@ func TestOwnTheDayUntapsWhatAttackedForLessAndAddsACombat(t *testing.T) {
 	mustAttackBoth(t, g)
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 	for _, id := range g.Permanents(0) {
-		if g.Name(id) == "Mountain" {
+		if mustObject(t, g, id).Name == "Mountain" {
 			if err := g.TapForMana(0, id, engine.ManaChoice{}); err != nil {
 				t.Fatalf("TapForMana(0, Mountain) returned unexpected error: %v", err)
 			}
@@ -30,8 +30,8 @@ func TestOwnTheDayUntapsWhatAttackedForLessAndAddsACombat(t *testing.T) {
 
 	for i, want := range []bool{false, false, true} {
 		id := g.Permanents(0)[i]
-		if got, ok := g.IsTapped(id); !ok || got != want {
-			t.Errorf("%s tapped = %t, want %t", g.Name(id), got, want)
+		if o := mustPermanent(t, g, id); o.Tapped != want {
+			t.Errorf("%s tapped = %t, want %t", o.Name, o.Tapped, want)
 		}
 	}
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)

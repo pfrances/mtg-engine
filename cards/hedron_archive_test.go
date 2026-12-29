@@ -22,8 +22,8 @@ func TestHedronArchiveTapsForTwoColorlessMana(t *testing.T) {
 		t.Fatalf("TapForMana(0, Hedron Archive) returned unexpected error: %v", err)
 	}
 
-	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
-		t.Errorf("ManaInPool(0, colorless) = %d, want 2", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorColorless]; got != 2 {
+		t.Errorf("Player(0).ManaPool[colorless] = %d, want 2", got)
 	}
 }
 

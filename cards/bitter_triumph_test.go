@@ -46,8 +46,8 @@ func TestBitterTriumphPaid3LifeDestroysAPlaneswalker(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(0); got != 17 {
-		t.Errorf("Life(0) = %d, want 17", got)
+	if got := mustPlayer(t, g, 0).Life; got != 17 {
+		t.Errorf("Player(0).Life = %d, want 17", got)
 	}
 	if slices.Contains(g.Permanents(1), liliana) {
 		t.Errorf("Liliana is still on the battlefield, want it destroyed")
@@ -68,8 +68,8 @@ func TestBitterTriumphDiscardingACardDestroysACreature(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(0); got != 20 {
-		t.Errorf("Life(0) = %d, want 20", got)
+	if got := mustPlayer(t, g, 0).Life; got != 20 {
+		t.Errorf("Player(0).Life = %d, want 20", got)
 	}
 	if slices.Contains(g.Permanents(1), bears) {
 		t.Errorf("Grizzly Bears are still on the battlefield, want them destroyed")

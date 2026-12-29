@@ -1,6 +1,10 @@
 package cards_test
 
-import "testing"
+import (
+	"testing"
+
+	"mtg-engine/model"
+)
 
 func TestSwampMosquitoPoisonsTheDefendingPlayerAsItAttacksAndIsntBlocked(t *testing.T) {
 	t.Parallel()
@@ -8,7 +12,7 @@ func TestSwampMosquitoPoisonsTheDefendingPlayerAsItAttacksAndIsntBlocked(t *test
 	g, _, _ := mustAttackedGame(t, []string{"Swamp Mosquito"}, []string{"Grizzly Bears"})
 	mustResolveStack(t, g)
 
-	if got, want := g.PoisonCounters(1), 1; got != want {
-		t.Errorf("PoisonCounters(1) = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Counters.Of(model.CounterKindPoison), 1; got != want {
+		t.Errorf("Player(1).Counters.Of(CounterKindPoison) = %d, want %d", got, want)
 	}
 }

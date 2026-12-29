@@ -29,10 +29,10 @@ func TestForsakenMonumentBoostsColorlessCreatures(t *testing.T) {
 		{name: "my Grizzly Bears", id: mine[2], power: 2, toughness: 2},
 		{name: "an opponent's Darksteel Myr", id: theirs[0], power: 0, toughness: 1},
 	} {
-		if got := g.Power(tc.id); got != tc.power {
+		if got := mustObject(t, g, tc.id).Power; got != tc.power {
 			t.Errorf("Power of %s = %d, want %d", tc.name, got, tc.power)
 		}
-		if got := g.Toughness(tc.id); got != tc.toughness {
+		if got := mustObject(t, g, tc.id).Toughness; got != tc.toughness {
 			t.Errorf("Toughness of %s = %d, want %d", tc.name, got, tc.toughness)
 		}
 	}
@@ -71,8 +71,8 @@ func TestForsakenMonumentAddsAColorlessMana(t *testing.T) {
 			}
 
 			for color, want := range tc.want {
-				if got := g.ManaInPool(tc.player, model.Color(color)); got != want {
-					t.Errorf("ManaInPool(%d, %v) = %d, want %d", tc.player, model.Color(color), got, want)
+				if got := mustPlayer(t, g, tc.player).ManaPool[model.Color(color)]; got != want {
+					t.Errorf("Player(%d).ManaPool[%v] = %d, want %d", tc.player, model.Color(color), got, want)
 				}
 			}
 			if got := len(g.Stack()); got != 0 {
@@ -114,8 +114,8 @@ func TestForsakenMonumentManaPaysASpell(t *testing.T) {
 				t.Fatalf("CastSpell(0, %s) returned error %v, want cast = %t", tc.spell, err, tc.wantCast)
 			}
 			mustResolveStack(t, g)
-			if got := g.Life(0); got != tc.wantLife {
-				t.Errorf("Life(0) = %d, want %d", got, tc.wantLife)
+			if got := mustPlayer(t, g, 0).Life; got != tc.wantLife {
+				t.Errorf("Player(0).Life = %d, want %d", got, tc.wantLife)
 			}
 		})
 	}

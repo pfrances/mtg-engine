@@ -26,7 +26,7 @@ func TestUSSPrometheusDealsThatMuchDamageToEachOtherOpponent(t *testing.T) {
 		mustAttackWithFirstAndResolve(t, g)
 		mustPassTo(t, g, 3, model.StepEndOfCombat)
 
-		got := [4]int{g.Life(0), g.Life(1), g.Life(2), g.Life(3)}
+		got := [4]int{mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life, mustPlayer(t, g, 2).Life, mustPlayer(t, g, 3).Life}
 		if want := [4]int{20, 14, want, want}; got != want {
 			t.Errorf("with %d charge counters, lives = %v, want %v", charge, got, want)
 		}

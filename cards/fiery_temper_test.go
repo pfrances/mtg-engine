@@ -27,8 +27,8 @@ func TestFieryTemperDiscardedToPayACostIsCastForItsMadnessCost(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(1); got != 17 {
-		t.Errorf("Life(1) = %d, want 17", got)
+	if got := mustPlayer(t, g, 1).Life; got != 17 {
+		t.Errorf("Player(1).Life = %d, want 17", got)
 	}
 	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Fiery Temper") || len(g.Exile()) != 0 {
 		t.Errorf("Graveyard(0) = %q, Exile() = %q, want Fiery Temper in the graveyard", got, names(g, g.Exile()))

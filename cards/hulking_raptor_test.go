@@ -17,7 +17,7 @@ func TestHulkingRaptorAddsTwoGreenManaInYourFirstMainPhase(t *testing.T) {
 	mustPassTo(t, g, 3, model.StepPrecombatMain)
 	mustResolveStack(t, g)
 
-	if got := g.ManaInPool(0, model.ColorGreen); got != 2 {
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorGreen]; got != 2 {
 		t.Errorf("green mana in player 0's pool = %d, want 2", got)
 	}
 }

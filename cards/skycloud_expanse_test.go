@@ -30,8 +30,8 @@ func TestSkycloudExpansePaysOneForWhiteAndBlue(t *testing.T) {
 		t.Fatalf("TapForMana(0, Skycloud Expanse) returned unexpected error: %v", err)
 	}
 	for color, want := range (model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}) {
-		if got := g.ManaInPool(0, model.Color(color)); got != want {
-			t.Errorf("ManaInPool(0, %v) = %d, want %d", color, got, want)
+		if got := mustPlayer(t, g, 0).ManaPool[model.Color(color)]; got != want {
+			t.Errorf("Player(0).ManaPool[%v] = %d, want %d", color, got, want)
 		}
 	}
 }

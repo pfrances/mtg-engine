@@ -19,8 +19,8 @@ func TestTamiyosSafekeepingProtectsYourPermanentAndGains2Life(t *testing.T) {
 	if !bears.Keywords.Has(model.KeywordHexproof) || !bears.Keywords.Has(model.KeywordIndestructible) {
 		t.Error("Grizzly Bears has no hexproof and indestructible")
 	}
-	if got := g.Life(0); got != 22 {
-		t.Errorf("Life(0) = %d, want 22", got)
+	if got := mustPlayer(t, g, 0).Life; got != 22 {
+		t.Errorf("Player(0).Life = %d, want 22", got)
 	}
 }
 

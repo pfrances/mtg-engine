@@ -27,7 +27,7 @@ func TestIlysianCaryatidAddsTwoManaWhileYouControlACreatureWithPower4OrGreater(t
 
 		mustTapForColor(t, g, mustPermanentNamed(t, g, 0, "Ilysian Caryatid").ID, 0, model.ColorRed)
 
-		if got := g.ManaInPool(0, model.ColorRed); got != c.want {
+		if got := mustPlayer(t, g, 0).ManaPool[model.ColorRed]; got != c.want {
 			t.Errorf("%s: red mana in player 0's pool = %d, want %d", name, got, c.want)
 		}
 	}

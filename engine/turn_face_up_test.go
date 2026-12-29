@@ -25,8 +25,8 @@ func TestRule701_40b_AManifestedCreatureCardIsTurnedFaceUpByPayingItsManaCost(t 
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.TurnFaceUp(0, id); err != nil {
-		t.Fatalf("TurnFaceUp(0, %d) returned unexpected error: %v", id, err)
+	if err := turnFaceUp(g, 0, id); err != nil {
+		t.Fatalf("turnFaceUp(0, %d) returned unexpected error: %v", id, err)
 	}
 
 	got := mustObject(t, g, id)
@@ -48,8 +48,8 @@ func TestRule708_8_TurningAPermanentFaceUpTriggersNoEntersAbility(t *testing.T) 
 	engine.AddMana(g, 0, model.ColorColorless)
 	hand := len(g.Hand(0))
 
-	if err := g.TurnFaceUp(0, id); err != nil {
-		t.Fatalf("TurnFaceUp(0, %d) returned unexpected error: %v", id, err)
+	if err := turnFaceUp(g, 0, id); err != nil {
+		t.Fatalf("turnFaceUp(0, %d) returned unexpected error: %v", id, err)
 	}
 	passAll(g)
 
@@ -75,8 +75,8 @@ func TestRule613_7f_APermanentTurnedFaceUpReceivesANewTimestamp(t *testing.T) {
 	id := manifest(t, g, "Test Early Sizer")
 	engine.PutCardOntoBattlefield(g, 0, late)
 
-	if err := g.TurnFaceUp(0, id); err != nil {
-		t.Fatalf("TurnFaceUp(0, %d) returned unexpected error: %v", id, err)
+	if err := turnFaceUp(g, 0, id); err != nil {
+		t.Fatalf("turnFaceUp(0, %d) returned unexpected error: %v", id, err)
 	}
 
 	if got := mustObject(t, g, id); got.Power != 5 {
@@ -110,10 +110,10 @@ func TestRule701_40b_WhatCantBeTurnedFaceUp(t *testing.T) {
 				engine.AddMana(g, test.player, c)
 			}
 
-			err := g.TurnFaceUp(test.player, id)
+			err := turnFaceUp(g, test.player, id)
 
 			if !errors.Is(err, test.want) || !mustObject(t, g, id).FaceDown {
-				t.Errorf("TurnFaceUp(%d, %d) error = %v, want %v and a permanent still face down", test.player, id, err, test.want)
+				t.Errorf("turnFaceUp(%d, %d) error = %v, want %v and a permanent still face down", test.player, id, err, test.want)
 			}
 		})
 	}
@@ -128,15 +128,15 @@ func TestRule701_40b_OnlyItsControllerTurnsAManifestedPermanentFaceUp(t *testing
 	id := manifest(t, g, "Hill Giant")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
-	if err := g.TurnFaceUp(0, bears); !errors.Is(err, engine.ErrNoTurnFaceUp) {
-		t.Errorf("TurnFaceUp(0, %d) error = %v, want %v", bears, err, engine.ErrNoTurnFaceUp)
+	if err := turnFaceUp(g, 0, bears); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+		t.Errorf("turnFaceUp(0, %d) error = %v, want %v", bears, err, engine.ErrNoTurnFaceUp)
 	}
 	mustPassToPlayer(t, g, 1)
 	for _, c := range hillGiantMana() {
 		engine.AddMana(g, 1, c)
 	}
-	if err := g.TurnFaceUp(1, id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
-		t.Errorf("TurnFaceUp(1, %d) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
+	if err := turnFaceUp(g, 1, id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+		t.Errorf("turnFaceUp(1, %d) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
 	}
 }
 
@@ -157,8 +157,8 @@ func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T)
 	}
 	step := g.Step()
 
-	if err := g.TurnFaceUp(1, id); err != nil {
-		t.Fatalf("TurnFaceUp(1, %d) returned unexpected error: %v", id, err)
+	if err := turnFaceUp(g, 1, id); err != nil {
+		t.Fatalf("turnFaceUp(1, %d) returned unexpected error: %v", id, err)
 	}
 	for range g.PlayerCount() - 1 {
 		g.PassPriority()
@@ -184,8 +184,8 @@ func TestRule702_26b_APhasedOutManifestedPermanentIsNotTurnedFaceUp(t *testing.T
 		engine.AddMana(g, 0, c)
 	}
 
-	if err := g.TurnFaceUp(0, id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
-		t.Errorf("TurnFaceUp(0, %d) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
+	if err := turnFaceUp(g, 0, id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+		t.Errorf("turnFaceUp(0, %d) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
 	}
 }
 
@@ -212,4 +212,9 @@ func TestRule701_40b_TurningFaceUpIsListedAmongTheActions(t *testing.T) {
 	if mustObject(t, g, id).FaceDown {
 		t.Errorf("Object(%d) is face down, want face up", id)
 	}
+}
+
+// turnFaceUp has player p turn the permanent face up, as [engine.Game.Perform] does it.
+func turnFaceUp(g *engine.Game, p model.PlayerID, id model.ObjectID) error {
+	return g.Perform(p, engine.Action{Kind: engine.ActionKindTurnFaceUp, Object: id})
 }

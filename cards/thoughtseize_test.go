@@ -45,8 +45,8 @@ func TestThoughtseizeHasItsCasterDiscardANonlandCardOfTheTargetAndLoseTwoLife(t 
 	if got, want := names(g, g.Graveyard(1)), []string{"Hill Giant"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(1) = %q, want %q", got, want)
 	}
-	if g.Life(0) != 18 || g.Life(1) != 20 {
-		t.Errorf("Life(0), Life(1) = %d, %d, want 18, 20", g.Life(0), g.Life(1))
+	if mustPlayer(t, g, 0).Life != 18 || mustPlayer(t, g, 1).Life != 20 {
+		t.Errorf("Player(0).Life, Player(1).Life = %d, %d, want 18, 20", mustPlayer(t, g, 0).Life, mustPlayer(t, g, 1).Life)
 	}
 }
 
@@ -68,7 +68,7 @@ func TestThoughtseizeMayTargetItsCaster(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Hill Giant") || g.Life(0) != 18 {
-		t.Errorf("Graveyard(0) = %q, Life(0) = %d, want Hill Giant in it and 18", got, g.Life(0))
+	if got := names(g, g.Graveyard(0)); !slices.Contains(got, "Hill Giant") || mustPlayer(t, g, 0).Life != 18 {
+		t.Errorf("Graveyard(0) = %q, Player(0).Life = %d, want Hill Giant in it and 18", got, mustPlayer(t, g, 0).Life)
 	}
 }

@@ -18,10 +18,10 @@ func TestPatchworkBannerPumpsOnlyTheCreaturesOfTheTypeChosen(t *testing.T) {
 	mustCastAndResolve(t, g, "Grizzly Bears")
 	mustCastAndResolve(t, g, "Merfolk of the Pearl Trident")
 	bears, merfolk := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID, mustPermanentNamed(t, g, 0, "Merfolk of the Pearl Trident").ID
-	if b, m := g.Power(bears), g.Power(merfolk); b != 2 || m != 2 {
-		t.Errorf("Power() of the Bears and the Merfolk = %d, %d, want 2, 2", b, m)
+	if b, m := mustObject(t, g, bears).Power, mustObject(t, g, merfolk).Power; b != 2 || m != 2 {
+		t.Errorf("Power of the Bears and the Merfolk = %d, %d, want 2, 2", b, m)
 	}
-	if got := g.Power(mustPermanentNamed(t, g, 1, "Merfolk of the Pearl Trident").ID); got != 1 {
-		t.Errorf("Power() of the opponent's Merfolk = %d, want 1", got)
+	if got := mustObject(t, g, mustPermanentNamed(t, g, 1, "Merfolk of the Pearl Trident").ID).Power; got != 1 {
+		t.Errorf("Power of the opponent's Merfolk = %d, want 1", got)
 	}
 }

@@ -50,7 +50,7 @@ func TestTheBorgQueenAssimilatesAsItEntersOrAttacks(t *testing.T) {
 
 			permanents := g.Permanents(0)
 			bears, _ := g.Object(permanents[len(permanents)-1])
-			if got := g.Name(bears.ID); got != "Grizzly Bears" {
+			if got := mustObject(t, g, bears.ID).Name; got != "Grizzly Bears" {
 				t.Fatalf("the last permanent of player 0 is %s, want Grizzly Bears", got)
 			}
 			if got := bears.Owner; got != 1 {
@@ -62,9 +62,9 @@ func TestTheBorgQueenAssimilatesAsItEntersOrAttacks(t *testing.T) {
 			if got := bears.Counters.Of(model.CounterKindPlusOnePlusOne); got != tc.wantCounter || bears.Power != tc.wantPower {
 				t.Errorf("Grizzly Bears has %d +1/+1 counters and power %d, want %d and %d", got, bears.Power, tc.wantCounter, tc.wantPower)
 			}
-			giant := permanents[slices.IndexFunc(permanents, func(id model.ObjectID) bool { return g.Name(id) == "Hill Giant" })]
+			giant := permanents[slices.IndexFunc(permanents, func(id model.ObjectID) bool { return mustObject(t, g, id).Name == "Hill Giant" })]
 			if o, _ := g.Object(giant); o.Power != 3 {
-				t.Errorf("Power(Hill Giant) = %d, want 3", o.Power)
+				t.Errorf("Object(Hill Giant).Power = %d, want 3", o.Power)
 			}
 			if got := len(g.Exile()); got != 0 {
 				t.Errorf("len(Exile()) = %d, want 0", got)

@@ -38,18 +38,3 @@ func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) 
 func (g *Game) Permanents(p model.PlayerID) []model.ObjectID {
 	return g.permanents.ControlledBy((*permanentsPort)(g), p)
 }
-
-// IsTapped reports whether the permanent is tapped; ok is false for an object that isn't on the battlefield, a phased-out permanent included,
-// whose status [Game.Object] reads.
-func (g *Game) IsTapped(id model.ObjectID) (tapped, ok bool) {
-	return g.permanents.IsTapped((*permanentsPort)(g), id)
-}
-
-// Damage returns the damage marked on the object (120.3e); an object that has ceased to exist keeps what it last had.
-// It returns 0 for an ID no object has had.
-func (g *Game) Damage(id model.ObjectID) int {
-	if !g.objects.Known(id) {
-		return 0
-	}
-	return g.objects.Object(id).Damage()
-}

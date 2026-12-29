@@ -31,8 +31,8 @@ func TestTheBeaconOfKahlessBeforeAnyoneAttacks(t *testing.T) {
 			if err := g.TapForMana(0, beacon, engine.ManaChoice{Ability: tc.ability, Color: model.ColorRed}); err != nil {
 				t.Fatalf("TapForMana(0, The Beacon of Kahless, {Ability: %d}) returned unexpected error: %v", tc.ability, err)
 			}
-			if got := g.ManaInPool(0, model.ColorRed); got != tc.want {
-				t.Errorf("ManaInPool(0, Red) = %d, want %d", got, tc.want)
+			if got := mustPlayer(t, g, 0).ManaPool[model.ColorRed]; got != tc.want {
+				t.Errorf("Player(0).ManaPool[Red] = %d, want %d", got, tc.want)
 			}
 		})
 	}
@@ -53,7 +53,7 @@ func TestTheBeaconOfKahlessAddsManaForEachOpponentAttacked(t *testing.T) {
 	if err := g.TapForMana(0, beacon, engine.ManaChoice{Ability: 1, Color: model.ColorRed}); err != nil {
 		t.Fatalf("TapForMana(0, The Beacon of Kahless, {Ability: 1}) returned unexpected error: %v", err)
 	}
-	if got := g.ManaInPool(0, model.ColorRed); got != 2 {
-		t.Errorf("ManaInPool(0, Red) = %d, want 2", got)
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorRed]; got != 2 {
+		t.Errorf("Player(0).ManaPool[Red] = %d, want 2", got)
 	}
 }

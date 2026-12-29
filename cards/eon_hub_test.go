@@ -29,8 +29,8 @@ func TestEonHubHasEveryPlayerSkipTheirUpkeepSteps(t *testing.T) {
 		}
 		mustPassTo(t, g, turn, model.StepEnd)
 	}
-	if got, want := g.Life(1), 20; got != want {
-		t.Errorf("Life(1) after Blood Tyrant's controller skipped their upkeep = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 20; got != want {
+		t.Errorf("Player(1).Life after Blood Tyrant's controller skipped their upkeep = %d, want %d", got, want)
 	}
 }
 

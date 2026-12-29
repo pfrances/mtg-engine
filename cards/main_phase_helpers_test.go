@@ -54,7 +54,7 @@ func mustOpponentCastAndResolve(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{}); err != nil {
-		t.Fatalf("CastSpell(1, %s) returned unexpected error: %v", g.Name(g.Hand(1)[0]), err)
+		t.Fatalf("CastSpell(1, %s) returned unexpected error: %v", mustObject(t, g, g.Hand(1)[0]).Name, err)
 	}
 	mustResolveStack(t, g)
 }

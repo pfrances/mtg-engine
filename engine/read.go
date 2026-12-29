@@ -89,7 +89,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,
-		Source:   g.Source(id), Modes: targeting.Modes((*targetingPort)(g), id, c), Targets: g.Targets(id), Causes: g.Causes(id),
+		Source:   g.source(id), Modes: targeting.Modes((*targetingPort)(g), id, c), Targets: targeting.Targets((*targetingPort)(g), id), Causes: g.causes(id),
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
@@ -98,6 +98,14 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 		}
 	}
 	return o, true
+}
+
+// causes returns the events that caused the triggered ability on the stack to trigger (603.2); nil for a state trigger (603.8), which no event causes, and for anything else.
+func (g *Game) causes(id model.ObjectID) []model.Event {
+	if !g.objects.InZone(id, model.ZoneStack, 0) || g.objects.Object(id).Triggering() == nil {
+		return nil
+	}
+	return g.objects.Object(id).Triggering().Causes()
 }
 
 // Triggered returns the triggered abilities that wait to be put on the stack (603.3), in the order they triggered.

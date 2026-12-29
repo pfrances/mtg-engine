@@ -36,7 +36,7 @@ func TestRealityShiftExilesACreatureWhoseControllerManifests(t *testing.T) {
 	if len(manifested) != 1 || len(g.Library(1)) != 1 || len(g.Library(0)) != 2 {
 		t.Fatalf("player 1 has %d face-down permanents, libraries of %d and %d, want one, 1 and 2", len(manifested), len(g.Library(1)), len(g.Library(0)))
 	}
-	if got := g.Power(manifested[0]); got != 2 {
+	if got := mustObject(t, g, manifested[0]).Power; got != 2 {
 		t.Errorf("Power = %d, want 2", got)
 	}
 }

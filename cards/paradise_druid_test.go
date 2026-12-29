@@ -29,7 +29,7 @@ func TestParadiseDruidAddsOneManaOfAnyColor(t *testing.T) {
 
 	mustTapForColor(t, g, g.Permanents(0)[0], 1, model.ColorBlue)
 
-	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
+	if got := mustPlayer(t, g, 0).ManaPool[model.ColorBlue]; got != 1 {
 		t.Errorf("blue mana in player 0's pool = %d, want 1", got)
 	}
 }
@@ -39,6 +39,6 @@ func mustTapForColor(t *testing.T, g *engine.Game, id model.ObjectID, ability in
 	t.Helper()
 
 	if err := g.TapForMana(0, id, engine.ManaChoice{Ability: ability, Color: color}); err != nil {
-		t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", g.Name(id), err)
+		t.Fatalf("TapForMana(0, %s) returned unexpected error: %v", mustObject(t, g, id).Name, err)
 	}
 }

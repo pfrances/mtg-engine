@@ -26,8 +26,8 @@ func TestCultivatePutsOneOfTheTwoBasicLandsFoundOntoTheBattlefieldTappedAndTheOt
 	if got, want := names(g, lands), []string{"Forest", "Forest", "Forest", "Swamp"}; !slices.Equal(got, want) {
 		t.Fatalf("Permanents(0) = %q, want %q", got, want)
 	}
-	if tapped, _ := g.IsTapped(lands[3]); !tapped {
-		t.Error("IsTapped(Swamp) = false, want true")
+	if !mustPermanent(t, g, lands[3]).Tapped {
+		t.Error("Object(Swamp).Tapped = false, want true")
 	}
 	if got, want := names(g, g.Hand(0)), []string{"Plains"}; !slices.Equal(got, want) {
 		t.Errorf("Hand(0) = %q, want %q", got, want)
@@ -50,8 +50,8 @@ func TestCultivateFindingOneBasicLandPutsItOntoTheBattlefield(t *testing.T) {
 	if got, want := names(g, lands), []string{"Forest", "Forest", "Forest", "Plains"}; !slices.Equal(got, want) {
 		t.Fatalf("Permanents(0) = %q, want %q", got, want)
 	}
-	if tapped, _ := g.IsTapped(lands[3]); !tapped {
-		t.Error("IsTapped(Plains) = false, want true")
+	if !mustPermanent(t, g, lands[3]).Tapped {
+		t.Error("Object(Plains).Tapped = false, want true")
 	}
 	if got := g.Hand(0); len(got) != 0 {
 		t.Errorf("Hand(0) = %q, want no card", names(g, got))
@@ -90,7 +90,7 @@ type battlefieldPicker struct {
 func (p battlefieldPicker) Choose(g *engine.Game, c engine.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionPutOntoBattlefield {
 		*p.asked = append(*p.asked, [3]int{int(c.Player), c.Least, c.Most})
-		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return g.Name(o.Object) == p.name })}, true
+		return []int{slices.IndexFunc(c.Options, func(o engine.Option) bool { return nameOf(g, o.Object) == p.name })}, true
 	}
 	return p.DefaultChooser.Choose(g, c)
 }

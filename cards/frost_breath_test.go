@@ -23,7 +23,7 @@ func TestFrostBreathOutlastsItsCastersUntapStep(t *testing.T) {
 
 	mustPassTo(t, g, 6, model.StepUpkeep)
 
-	if tapped, _ := g.IsTapped(bears); !tapped {
-		t.Error("IsTapped(Grizzly Bears) = false after its controller's next untap step, want true")
+	if !mustPermanent(t, g, bears).Tapped {
+		t.Error("Object(Grizzly Bears).Tapped = false after its controller's next untap step, want true")
 	}
 }

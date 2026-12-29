@@ -23,9 +23,9 @@ func TestOkoyeGivesTheCreatureItCountersDoubleStrikeAndTrampleAsItAttacksTheMona
 	mustAttackWithFirstAndResolve(t, g)
 
 	o := mustPermanentNamed(t, g, 0, "Grizzly Bears")
-	if g.Power(o.ID) != 3 || !o.Keywords.Has(model.KeywordDoubleStrike) || !o.Keywords.Has(model.KeywordTrample) {
+	if mustObject(t, g, o.ID).Power != 3 || !o.Keywords.Has(model.KeywordDoubleStrike) || !o.Keywords.Has(model.KeywordTrample) {
 		t.Errorf("Grizzly Bears attacking the monarch = power %d, double strike %t, trample %t, want 3, true, true",
-			g.Power(o.ID), o.Keywords.Has(model.KeywordDoubleStrike), o.Keywords.Has(model.KeywordTrample))
+			mustObject(t, g, o.ID).Power, o.Keywords.Has(model.KeywordDoubleStrike), o.Keywords.Has(model.KeywordTrample))
 	}
 }
 

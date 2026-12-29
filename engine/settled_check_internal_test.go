@@ -20,7 +20,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 
 			var told reports
 			g := mustFingerprintedGameChecked(t, Checks{Report: told.add})
-			g.SetUnreplayable(test.unreplayable)
+			g.driver.unreplayable = test.unreplayable
 			if test.waits {
 				g.driver.chooser = unanswering{}
 			}

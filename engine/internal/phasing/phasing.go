@@ -10,12 +10,6 @@ import (
 	"mtg-engine/model"
 )
 
-// phasedReading is what telling whether a permanent is phased out asks (702.26b).
-type phasedReading interface {
-	Exists(id model.ObjectID) bool
-	Zone(id model.ObjectID) model.Zone
-}
-
 // layersChanging is what a change to what the layers read is made within, as one event.
 type layersChanging interface {
 	BeginSimultaneous()
@@ -60,12 +54,6 @@ type phasingIn interface {
 	hostLosing
 	PhaseIn(id model.ObjectID)
 	SetPhased(id model.ObjectID, s objects.PhasedOutStatus)
-}
-
-// IsPhasedOut reports whether the permanent is phased out (702.26b); false for an object that isn't on the battlefield and for an ID no object has had,
-// and for a phased-out permanent that has ceased to exist.
-func IsPhasedOut(g phasedReading, id model.ObjectID) bool {
-	return g.Exists(id) && g.Zone(id) == objects.ZonePhasedOut
 }
 
 // PhaseOut has the permanents phase out (702.26b), all at once, under the control of the player who controls each, and with them, indirectly, what is attached to them,

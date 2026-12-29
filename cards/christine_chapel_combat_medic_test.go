@@ -22,7 +22,7 @@ func TestChristineChapelGainsLifeForLandNamesAndGrowsAsHerControllerGainsLife(t 
 	mustCastFromHandAndResolve(t, g)
 
 	id := mustPermanentNamed(t, g, 0, chapel).ID
-	if life, counters := g.Life(0), g.Counters(id, model.CounterKindPlusOnePlusOne); life != 22 || counters != 2 {
-		t.Errorf("Life(0) = %d and Christine Chapel has %d counters, want 22 and 2", life, counters)
+	if life, counters := mustPlayer(t, g, 0).Life, mustObject(t, g, id).Counters.Of(model.CounterKindPlusOnePlusOne); life != 22 || counters != 2 {
+		t.Errorf("Player(0).Life = %d and Christine Chapel has %d counters, want 22 and 2", life, counters)
 	}
 }

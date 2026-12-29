@@ -10,8 +10,8 @@ func TestVanquishersBannerDrawsNothingForACreatureSpellOfAnotherType(t *testing.
 	mustCastAndResolve(t, g, "Vanquisher's Banner")
 
 	mustCastAndResolve(t, g, "Merfolk of the Pearl Trident")
-	if got := g.LibrarySize(0); got != 2 {
-		t.Errorf("LibrarySize(0) = %d, want 2: a Merfolk spell isn't of the chosen type", got)
+	if got := len(g.Library(0)); got != 2 {
+		t.Errorf("len(Library(0)) = %d, want 2: a Merfolk spell isn't of the chosen type", got)
 	}
 }
 
@@ -24,7 +24,7 @@ func TestVanquishersBannerDrawsAsABearIsCast(t *testing.T) {
 
 	mustCastAndResolve(t, g, "Grizzly Bears")
 	bears := mustPermanentNamed(t, g, 0, "Grizzly Bears").ID
-	if n, p := g.LibrarySize(0), g.Power(bears); n != 1 || p != 3 {
-		t.Errorf("LibrarySize(0), Power(Grizzly Bears) = %d, %d, want 1, 3", n, p)
+	if n, p := len(g.Library(0)), mustObject(t, g, bears).Power; n != 1 || p != 3 {
+		t.Errorf("len(Library(0)), Object(Grizzly Bears).Power = %d, %d, want 1, 3", n, p)
 	}
 }

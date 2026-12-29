@@ -21,8 +21,8 @@ func TestWorldAtWarAddsACombatAndAMainPhaseAfterTheSecondMainPhase(t *testing.T)
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustAttack(t, g, bears)
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
-	if tapped, _ := g.IsTapped(bears); !tapped {
-		t.Fatal("IsTapped(Grizzly Bears) = false in the second main phase, want true until the added combat")
+	if !mustPermanent(t, g, bears).Tapped {
+		t.Fatal("Object(Grizzly Bears).Tapped = false in the second main phase, want true until the added combat")
 	}
 
 	g.PassPriority()
@@ -31,15 +31,15 @@ func TestWorldAtWarAddsACombatAndAMainPhaseAfterTheSecondMainPhase(t *testing.T)
 		t.Fatalf("Step() after the second main phase = %v, want the beginning of the added combat", got)
 	}
 	mustResolveStack(t, g)
-	if tapped, _ := g.IsTapped(idle); !tapped {
-		t.Error("IsTapped(the Grizzly Bears that didn't attack) = false, want them still tapped")
+	if !mustPermanent(t, g, idle).Tapped {
+		t.Error("Object(the Grizzly Bears that didn't attack).Tapped = false, want them still tapped")
 	}
 	mustPassTo(t, g, 3, model.StepDeclareAttackers)
 	mustAttack(t, g, bears)
 	mustPassTo(t, g, 3, model.StepPostcombatMain)
 
-	if got, want := g.Life(1), 16; got != want {
-		t.Errorf("Life(1) after two attacks of Grizzly Bears = %d, want %d", got, want)
+	if got, want := mustPlayer(t, g, 1).Life, 16; got != want {
+		t.Errorf("Player(1).Life after two attacks of Grizzly Bears = %d, want %d", got, want)
 	}
 }
 

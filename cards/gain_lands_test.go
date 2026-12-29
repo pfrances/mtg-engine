@@ -26,8 +26,8 @@ func TestGainLandEntersTappedAndGainsOneLife(t *testing.T) {
 			if o, _ := g.Object(id); !o.Tapped {
 				t.Errorf("%s entered untapped", land)
 			}
-			if got := g.Life(0); got != 21 {
-				t.Errorf("Life(0) = %d, want 21", got)
+			if got := mustPlayer(t, g, 0).Life; got != 21 {
+				t.Errorf("Player(0).Life = %d, want 21", got)
 			}
 		})
 	}

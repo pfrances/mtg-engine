@@ -22,7 +22,7 @@ func TestTwinshotSniperChannels(t *testing.T) {
 	}
 	mustResolveStack(t, g)
 
-	if got := g.Life(1); got != 18 {
-		t.Errorf("Life(1) = %d, want 18", got)
+	if got := mustPlayer(t, g, 1).Life; got != 18 {
+		t.Errorf("Player(1).Life = %d, want 18", got)
 	}
 }

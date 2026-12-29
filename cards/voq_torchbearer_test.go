@@ -26,7 +26,7 @@ func TestVoqEntersAsACopyOfACreatureCardInAGraveyard(t *testing.T) {
 
 	permanents := g.Permanents(0)
 	voq, _ := g.Object(permanents[len(permanents)-1])
-	if voq.Name != "Hill Giant" || g.Power(voq.ID) != 3 || !voq.Subtypes.Has("Giant") || !voq.Subtypes.Has("Klingon") || !voq.Subtypes.Has("Spy") ||
+	if voq.Name != "Hill Giant" || mustObject(t, g, voq.ID).Power != 3 || !voq.Subtypes.Has("Giant") || !voq.Subtypes.Has("Klingon") || !voq.Subtypes.Has("Spy") ||
 		!voq.Keywords.Has(model.KeywordMenace) {
 		t.Errorf("Voq is %q %v %v, want a Giant Klingon Spy copy of Hill Giant with menace", voq.Name, voq.Subtypes, voq.Keywords)
 	}

@@ -79,14 +79,6 @@ func Cards(g reading, p model.PlayerID) []model.ObjectID {
 	return slices.Clone(g.LibraryOf(p))
 }
 
-// Size returns how many cards the player's library holds; 0 for an ID no player has.
-func Size(g reading, p model.PlayerID) int {
-	if !g.IsPlayer(p) {
-		return 0
-	}
-	return len(g.LibraryOf(p))
-}
-
 // Draw has the player draw a card, or do what the replacement effects have them do instead (614.11), and appends to drawn what happened to each card they drew.
 func Draw(g drawing, p model.PlayerID, drawn []model.LeftZone) []model.LeftZone {
 	return propose(g, p, drawn, replacement.Opportunities{})

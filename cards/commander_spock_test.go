@@ -70,7 +70,7 @@ func TestCommanderSpockCastsOrPutsTheTopCardOrDrawsIt(t *testing.T) {
 			}
 			for _, id := range permanents {
 				if o, _ := g.Object(id); o.Tapped != o.Types.Has(model.CardTypeLand) {
-					t.Errorf("%s is tapped = %t, want the land alone tapped", g.Name(id), o.Tapped)
+					t.Errorf("%s is tapped = %t, want the land alone tapped", mustObject(t, g, id).Name, o.Tapped)
 				}
 			}
 		})
@@ -115,7 +115,7 @@ func TestCommanderSpockRevealsTheTopCardAsItEnters(t *testing.T) {
 	mustCastFromHandAndResolve(t, g)
 
 	permanents := g.Permanents(0)
-	if got := g.Name(permanents[len(permanents)-1]); got != "Mountain" {
+	if got := mustObject(t, g, permanents[len(permanents)-1]).Name; got != "Mountain" {
 		t.Errorf("the last permanent of player 0 is %s, want Mountain", got)
 	}
 }

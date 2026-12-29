@@ -27,7 +27,7 @@ func TestWolfsbaneGetsPlusTwoPlusTwoOnlyOnceEachTurn(t *testing.T) {
 	if err := activate(); !errors.Is(err, engine.ErrCantActivateNow) {
 		t.Errorf("ActivateAbility() a second time = %v, want %v", err, engine.ErrCantActivateNow)
 	}
-	if power, toughness := g.Power(wolfsbane), g.Toughness(wolfsbane); power != 4 || toughness != 4 {
+	if power, toughness := mustObject(t, g, wolfsbane).Power, mustObject(t, g, wolfsbane).Toughness; power != 4 || toughness != 4 {
 		t.Errorf("Wolfsbane = %d/%d, want 4/4", power, toughness)
 	}
 }
