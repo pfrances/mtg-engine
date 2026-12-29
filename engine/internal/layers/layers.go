@@ -19,6 +19,8 @@ type Layers struct {
 	changes int
 	// derived is what the layers deduce of what they read, for the generation it was deduced at.
 	derived derived
+	// underWay is what the computations of tables under way share, none between two acts.
+	underWay underWay
 }
 
 // reads counts, from the game's start, the reads of each cache and fast path of the layers the game's checks sample (engine's Checks.RecomputeEvery): the table of the battlefield and the summary
@@ -136,6 +138,12 @@ func (l *Layers) CharacteristicsIn(g game, id model.ObjectID, st ObjectState) (c
 // the game passed it through, it was copied once more at each read, and BenchmarkCharacteristics took 19% longer than before the layers were a type, against 6% as it is
 // (the least of 40 runs of go test ./engine -run '^$' -bench '^BenchmarkCharacteristics$' -cpu 1 -benchtime 20ms each, interleaved).
 func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c *Characteristics) {
+	if l.underWay.depth > 0 { // asked first, as most reads are made outside a computation and the call copies the state: it took BenchmarkCharacteristics 9% longer
+		if soFar := l.underWay.read(id, st); soFar != nil {
+			*c = *soFar
+			return
+		}
+	}
 	if l.computedAlone(g, id, o, st) {
 		*c = o.printed(st.Form)
 		table := [1]Row{{ID: id, State: st, Characteristics: c}}
@@ -356,6 +364,7 @@ func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
 // tableWith is [Layers.Table] with each object in the state stateOf gives it.
 func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(model.ObjectID) ObjectState) []Row {
 	ids := slices.Concat(g.Battlefield(), g.Emblems())
+	listed := len(ids)
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)
@@ -368,6 +377,7 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 		cs[i] = g.Object(id).printed(st.Form)
 		table[i] = Row{ID: id, State: st, Characteristics: &cs[i]}
 	}
+	defer l.underWay.begin(table[listed:])()
 	l.applyLayers(g, table)
 	return table
 }

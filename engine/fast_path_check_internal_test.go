@@ -97,3 +97,42 @@ func gameUnderAMissedControlMagic(t *testing.T) (*Game, *reports) {
 	told.reset() // what the summary cached before the face was changed by hand told
 	return g, told
 }
+
+// TestChecksSampleNoReadMadeAsATableIsComputed checks that no check samples a read made while a table is computed (#248), whose long way would take the objects off the battlefield
+// as that computation computes them: a summary left stale, told by hand that Soulless One changes a controller, is read without a word as the table with it reads the Severed
+// Legion card of the graveyard, and told as it is next read outside one.
+func TestChecksSampleNoReadMadeAsATableIsComputed(t *testing.T) {
+	t.Parallel()
+
+	zombie := model.ObjectFilter{Subtypes: model.ListOf("Zombie")}
+	soullessOne := model.Permanent(model.CopiableValues{
+		Name: "Soulless One", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie", "Avatar"),
+		Abilities: []model.Ability{model.PowerAndToughnessEqualTo(func(v model.View) int { return len(v.Graveyard(v.You(), zombie)) })},
+		Oracle:    "Soulless One's power and toughness are each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards.",
+	})
+	catalog, err := NewCatalog(append(testcards.All(), soullessOne)...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	var told reports
+	cfg := Config{Format: model.FormatNoCommander, Catalog: catalog, Checks: Checks{RecomputeEvery: 1, Report: told.add}}
+	g, err := NewGameAt(cfg, Start{
+		Turn: 1, Step: model.StepPrecombatMain, Battlefield: []Permanent{{Card: "Soulless One"}},
+		Players: []PlayerStart{{Life: 20, Graveyard: []string{"Severed Legion"}}, {Life: 20}},
+	})
+	if err != nil {
+		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
+	}
+	g.layers.Summary((*layersPort)(g))
+	g.layers.FaceUp((*layersPort)(g), g.Permanents(0)[0]).Controls = true // without telling the cache
+	told.reset()
+
+	g.layers.Table((*layersPort)(g), nil)
+	if told.count(errRecomputed) != 0 {
+		t.Errorf("computing the table with a stale summary told %v, want nothing: no read made meanwhile is checked", told.all())
+	}
+	g.layers.Summary((*layersPort)(g))
+	if !told.recomputed() {
+		t.Errorf("reading the stale summary outside a table computation told %v, want it told as recomputed, and nothing else", told.all())
+	}
+}

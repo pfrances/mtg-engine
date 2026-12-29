@@ -10,9 +10,11 @@ import (
 )
 
 // sampled counts a read in n, one of the counts of [reads], and reports whether the game's checks sample it (engine's Checks.RecomputeEvery).
+// A read made as a table is computed is neither counted nor sampled: computing it again would read the objects off the battlefield as that computation has them ([underWay]),
+// the one it would judge.
 func (l *Layers) sampled(g checks, n *int) bool {
 	every, _ := g.Checks()
-	if every < 1 {
+	if every < 1 || l.underWay.depth > 0 {
 		return false
 	}
 	*n++
