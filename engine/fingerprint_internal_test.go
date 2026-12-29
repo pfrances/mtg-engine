@@ -53,7 +53,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -isSpell",
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
-	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty -Condition Effect Keyword",
+	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty -Condition OncePerTurn Effect Keyword",
 	"model.Static":               "Effect Zones CharacteristicDefining",
 	"model.Continuous":           "Objects Mods Rules -Replacements",
 	"model.SpellAbility":         "Effect",
@@ -69,7 +69,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Chosen":               "CreatureType Color",
 	"model.OptionalPaid":         "Kicked Squad Replicated",
 	"model.List[string]":         "elems",
-	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn exertedTurn discardedTurn damage deathtouched " +
+	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
@@ -78,6 +78,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
 	"objects.CastRecord":      "From Modes Targets Division X AlternativeCost OptionalPaid Replicate Paid LifeSymbols ColorsSpent Replacements",
+	"objects.abilityUses":     "turn keys",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",

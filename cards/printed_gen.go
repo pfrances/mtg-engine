@@ -621,6 +621,7 @@ func generatedNames() []string {
 		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
+		"Wolfsbane, Highland Hero",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
 		"World at War",
@@ -5292,6 +5293,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Wolfsbane, Highland Hero":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Wolfsbane, Highland Hero",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Werewolf", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Trample (This creature can deal excess combat damage to the player she's attacking.)\n{2}{G}: Wolfsbane gets +2/+2 until end of turn. Activate only once each turn."}, true
 	case "Worf, Defiant Commander":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Worf, Defiant Commander",
@@ -9756,6 +9767,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Wolfsbane, Highland Hero":
+		return printed{
+			Name: "Wolfsbane, Highland Hero", Layout: "normal",
+			Faces:         []string{"Wolfsbane, Highland Hero"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Trample"},
 		}, true
 	case "Worf, Defiant Commander":
 		return printed{

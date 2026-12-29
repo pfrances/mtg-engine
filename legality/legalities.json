@@ -6129,6 +6129,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
 	},
+	"Wolfsbane, Highland Hero": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Worf, Defiant Commander": {
 		"commander": "legal",
 		"legacy": "legal",

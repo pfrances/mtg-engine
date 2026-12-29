@@ -43,6 +43,8 @@ type ActivatedDef struct {
 	SorcerySpeed, Loyalty bool
 	// Condition is what it takes to activate it ([model.ActivatedAbility.Condition]); nil for no condition.
 	Condition func(model.View) bool
+	// OncePerTurn reports whether it reads "Activate only once each turn" ([model.ActivatedAbility.OncePerTurn]).
+	OncePerTurn bool
 	// Zones are the zones it functions in (113.6): the object whose ability it is must be in one of them for a player to activate it.
 	Zones model.ZoneSet
 	// keyword is the keyword ability it is (702.1); 0 for none.
@@ -146,7 +148,7 @@ func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	case model.TriggeredManaAbility:
 		return &TriggeredManaDef{a}
 	case model.ActivatedAbility:
-		return &ActivatedDef{Cost: costOf(a.Cost), Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, Condition: a.Condition, keyword: a.Keyword, does: &a.Effect}
+		return &ActivatedDef{Cost: costOf(a.Cost), Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, Condition: a.Condition, OncePerTurn: a.OncePerTurn, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
 		return &TriggeredDef{Ability: &a, Zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:

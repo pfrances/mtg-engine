@@ -219,6 +219,7 @@ func (w *writer) ability(a model.Ability) {
 		w.text("activated")
 		w.flag(a.SorcerySpeed)
 		w.flag(a.Loyalty)
+		w.flag(a.OncePerTurn)
 		w.announcement(a.Effect.Announcement())
 		w.num(int(a.Keyword))
 	case model.TriggeredAbility:

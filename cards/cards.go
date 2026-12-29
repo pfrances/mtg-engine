@@ -175,6 +175,7 @@ func All() []*model.OracleCard {
 		bondersEnclave(), endlessAtlas(), scourglass(), whispererOfTheWilds(),
 		speakerOfTheHeavens(),
 		loyalRetainers(),
+		wolfsbaneHighlandHero(),
 		relentlessDrednok(),
 		reconstructedThopter(),
 		horta(),
