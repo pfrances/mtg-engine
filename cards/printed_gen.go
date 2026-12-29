@@ -356,6 +356,7 @@ func generatedNames() []string {
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
+		"Merchant of Truth",
 		"Merciful Mandate",
 		"Merfolk of the Pearl Trident",
 		"Metallic Mimic",
@@ -3360,6 +3361,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
+	case "Merchant of Truth":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Merchant of Truth",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Detective"),
+			Power:     2,
+			Toughness: 5,
+		}, Oracle: "Flying\nWhenever a nontoken creature you control dies, investigate.\nClues you control have exalted. (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn for each instance of exalted among permanents you control.)"}, true
 	case "Merciful Mandate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Merciful Mandate",
@@ -7989,6 +7999,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Melira, Sylvok Outcast"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Merchant of Truth":
+		return printed{
+			Name: "Merchant of Truth", Layout: "normal",
+			Faces:         []string{"Merchant of Truth"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Investigate"},
 		}, true
 	case "Merciful Mandate":
 		return printed{

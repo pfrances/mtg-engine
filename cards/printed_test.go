@@ -153,7 +153,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordUnearth:   "Unearth",
 	model.KeywordReadAhead: "Read Ahead",
 	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee", model.KeywordHideaway: "Hideaway",
-	model.KeywordRebound: "Rebound", model.KeywordSuspend: "Suspend", model.KeywordReplicate: "Replicate",
+	model.KeywordRebound: "Rebound", model.KeywordSuspend: "Suspend", model.KeywordReplicate: "Replicate", model.KeywordExalted: "Exalted",
 	model.KeywordBattleCry: "Battle Cry", model.KeywordSquad: "Squad", model.KeywordFear: "Fear", model.KeywordLandwalk: "Landwalk",
 }
 
