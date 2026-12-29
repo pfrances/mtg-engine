@@ -2,7 +2,8 @@
 # Usage: scripts/percommit.sh <base>..<tip>
 #
 # Checks each commit of the range, oldest first, in a throwaway worktree under $TMPDIR
-# (removed on exit): format, `go vet ./...`, `go test -short ./...`, golangci-lint.
+# (removed on exit): golangci-lint and scripts/fmt-unlinted.sh, which together check the format,
+# `go vet ./...`, `go test -short ./...`.
 # Prints one line per commit, with the tail of the failing check under a red one.
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
@@ -17,6 +18,7 @@ shas=$(git rev-list --reverse "$1") || exit 2
 [ -n "$shas" ] || { echo "no commits in $1" >&2; exit 2; }
 
 ulimit -v 8000000
+scripts=$(cd "$(dirname "$0")" && pwd) || exit 2
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/percommit.XXXXXX")
 wt=$tmp/tree
 trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
@@ -28,10 +30,10 @@ for sha in $shas; do
 	log=$tmp/log
 	if (
 		cd "$wt" &&
-			golangci-lint fmt --diff >"$log" 2>&1 &&
+			golangci-lint run --allow-parallel-runners >"$log" 2>&1 &&
+			"$scripts/fmt-unlinted.sh" >>"$log" 2>&1 &&
 			go vet ./... >>"$log" 2>&1 &&
-			go test -short ./... >>"$log" 2>&1 &&
-			golangci-lint run --allow-parallel-runners >>"$log" 2>&1
+			go test -short ./... >>"$log" 2>&1
 	); then
 		echo "ok   $(git log -1 --format='%h %<(60,trunc)%s' "$sha")"
 	else
