@@ -33,7 +33,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
 	"permanents.Permanents":      "controlledByEffects",
 	"layers.Layers":              "clock -changes -derived",
-	"turn.Turn":                  "active priority step number coming rest mains toldApart combatPhaseEnded",
+	"turn.Turn":                  "active priority step number coming rest mains toldApart attackersStepBegan combatPhaseEnded",
 	"turn.comingTurns":           "seat extra",
 	"turn.schedule":              "steps added phases",
 	"turn.scheduled":             "phase added",

@@ -132,6 +132,13 @@ func (v *view) Step() model.Step {
 	return v.g.turn.Step()
 }
 
+func (v *view) DeclareAttackersStepBegan() bool {
+	if v.over {
+		return false
+	}
+	return v.g.turn.DeclareAttackersStepBegan()
+}
+
 func (v *view) ActivePlayer() model.PlayerID {
 	if v.over {
 		return 0

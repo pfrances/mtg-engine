@@ -3209,6 +3209,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Loyal Retainers": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Sentry": {
 		"commander": "legal",
 		"legacy": "legal",

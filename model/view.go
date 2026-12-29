@@ -38,6 +38,8 @@ type View interface {
 	SpellsCast(p PlayerID) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
+	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).
+	DeclareAttackersStepBegan() bool
 	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
 	ActivePlayer() PlayerID
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).

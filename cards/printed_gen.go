@@ -329,6 +329,7 @@ func generatedNames() []string {
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
+		"Loyal Retainers",
 		"Loyal Sentry",
 		"Lt. Arex, Ever-Adapting",
 		"Lumen-Class Frigate",
@@ -3112,6 +3113,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures."}, true
+	case "Loyal Retainers":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Loyal Retainers",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Advisor"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Sacrifice this creature: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared."}, true
 	case "Loyal Sentry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Sentry",
@@ -7654,6 +7664,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Read Ahead"},
+		}, true
+	case "Loyal Retainers":
+		return printed{
+			Name: "Loyal Retainers", Layout: "normal",
+			Faces:         []string{"Loyal Retainers"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Loyal Sentry":
 		return printed{
