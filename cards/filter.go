@@ -213,9 +213,11 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 // youCast is "[a spell] you cast".
 func youCast(v model.View, c model.Casting) bool { return c.Player == v.You() }
 
-// greenCreatureSpellYouCast is "green creature spells you cast".
-func greenCreatureSpellYouCast(v model.View, c model.Casting) bool {
-	return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors().Has(green)
+// creatureSpellYouCast is "[color] creature spells you cast".
+func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) bool {
+	return func(v model.View, c model.Casting) bool {
+		return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors().Has(color)
+	}
 }
 
 // noncreatureSpell is "noncreature spells".

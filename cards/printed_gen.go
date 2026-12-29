@@ -40,6 +40,7 @@ func generatedNames() []string {
 		"Aura Graft",
 		"Austere Command",
 		"Avacyn, Angel of Hope",
+		"Ayara, First of Locthwain",
 		"Azusa, Lost but Seeking",
 		"B'Elanna Torres, Scrapper",
 		"Bad Moon",
@@ -68,6 +69,7 @@ func generatedNames() []string {
 		"Bolas's Citadel",
 		"Bonders' Enclave",
 		"Bonecrusher Giant",
+		"Bontu's Monument",
 		"Borg Incursion",
 		"Borg Scout Sphere",
 		"Borne Upon a Wind",
@@ -161,6 +163,7 @@ func generatedNames() []string {
 		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
+		"Diregraf Colossus",
 		"Disallow",
 		"Dismember",
 		"Dispatch",
@@ -357,6 +360,7 @@ func generatedNames() []string {
 		"Light Up the Stage",
 		"Lightning Greaves",
 		"Liliana's Mastery",
+		"Liliana's Reaver",
 		"Liliana, Death's Majesty",
 		"Liliana, the Last Hope",
 		"Linvala, Keeper of Silence",
@@ -424,6 +428,7 @@ func generatedNames() []string {
 		"Nomad Outpost",
 		"Norn's Decree",
 		"Nova Hellkite",
+		"Noxious Ghoul",
 		"Null Profusion",
 		"Nyxborn Rollicker",
 		"Okoye, Mighty and Adored",
@@ -980,6 +985,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target player sacrifices a creature of their choice.\nFuse (You may cast one or both halves of this card from your hand.)"}, true
+	case "Ayara, First of Locthwain":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ayara, First of Locthwain",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 3}},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elf", "Noble"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Whenever Ayara or another black creature you control enters, each opponent loses 1 life and you gain 1 life.\n{T}, Sacrifice another black creature: Draw a card."}, true
 	case "Azusa, Lost but Seeking":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Azusa, Lost but Seeking",
@@ -1200,6 +1215,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 3,
 		}, Oracle: "Whenever this creature becomes the target of a spell, this creature deals 2 damage to that spell's controller."}, true
+	case "Bontu's Monument":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Bontu's Monument",
+			ManaCost:   model.ManaCost{Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Black creature spells you cast cost {1} less to cast.\nWhenever you cast a creature spell, each opponent loses 1 life and you gain 1 life."}, true
 	case "Borg Incursion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Borg Incursion",
@@ -1899,6 +1921,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target creature you control gets +1/+0 and gains vigilance until end of turn. It deals damage equal to its power to target creature an opponent controls."}, true
+	case "Diregraf Colossus":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Diregraf Colossus",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie", "Giant"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "This creature enters with a +1/+1 counter on it for each Zombie card in your graveyard.\nWhenever you cast a Zombie spell, create a tapped 2/2 black Zombie creature token."}, true
 	case "Disallow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Disallow",
@@ -3420,6 +3451,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Zombies you control get +1/+1.\nWhen this enchantment enters, create two 2/2 black Zombie creature tokens."}, true
+	case "Liliana's Reaver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Liliana's Reaver",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     4,
+			Toughness: 3,
+		}, Oracle: "Deathtouch\nWhenever this creature deals combat damage to a player, that player discards a card and you create a tapped 2/2 black Zombie creature token."}, true
 	case "Liliana, Death's Majesty":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Liliana, Death's Majesty",
@@ -3969,6 +4009,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 5,
 		}, Oracle: "Flying, haste\nWhen this creature enters, it deals 1 damage to target creature an opponent controls.\nWarp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the beginning of the next end step, then you may cast it from exile on a later turn.)"}, true
+	case "Noxious Ghoul":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Noxious Ghoul",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Whenever this creature or another Zombie enters, all non-Zombie creatures get -1/-1 until end of turn."}, true
 	case "Null Profusion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Null Profusion",
@@ -6378,6 +6427,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Indestructible", "Vigilance"},
 		}, true
+	case "Ayara, First of Locthwain":
+		return printed{
+			Name: "Ayara, First of Locthwain", Layout: "normal",
+			Faces:         []string{"Ayara, First of Locthwain"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Azusa, Lost but Seeking":
 		return printed{
 			Name: "Azusa, Lost but Seeking", Layout: "normal",
@@ -6582,6 +6638,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bonecrusher Giant", "Stomp"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Bontu's Monument":
+		return printed{
+			Name: "Bontu's Monument", Layout: "normal",
+			Faces:     []string{"Bontu's Monument"},
+			ManaValue: 3,
 		}, true
 	case "Borg Incursion":
 		return printed{
@@ -7251,6 +7313,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Diplomatic Relations"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Diregraf Colossus":
+		return printed{
+			Name: "Diregraf Colossus", Layout: "normal",
+			Faces:         []string{"Diregraf Colossus"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Disallow":
 		return printed{
@@ -8668,6 +8737,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Liliana's Reaver":
+		return printed{
+			Name: "Liliana's Reaver", Layout: "normal",
+			Faces:         []string{"Liliana's Reaver"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Deathtouch"},
+		}, true
 	case "Liliana, Death's Majesty":
 		return printed{
 			Name: "Liliana, Death's Majesty", Layout: "normal",
@@ -9153,6 +9230,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Haste", "Warp"},
+		}, true
+	case "Noxious Ghoul":
+		return printed{
+			Name: "Noxious Ghoul", Layout: "normal",
+			Faces:         []string{"Noxious Ghoul"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Null Profusion":
 		return printed{

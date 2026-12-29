@@ -319,6 +319,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ayara, First of Locthwain": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Azusa, Lost but Seeking": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -590,6 +600,16 @@
 		"vintage": "legal"
 	},
 	"Bonecrusher Giant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bontu's Monument": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -1527,6 +1547,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Diregraf Colossus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Disallow": {
@@ -3489,6 +3519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Liliana's Reaver": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Liliana, Death's Majesty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4157,6 +4197,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Noxious Ghoul": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Null Profusion": {

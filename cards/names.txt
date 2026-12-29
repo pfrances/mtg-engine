@@ -30,6 +30,7 @@ Augur of Autumn
 Aura Graft
 Austere Command
 Avacyn, Angel of Hope
+Ayara, First of Locthwain
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
@@ -58,6 +59,7 @@ Boggart Brute
 Bolas's Citadel
 Bonders' Enclave
 Bonecrusher Giant
+Bontu's Monument
 Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
@@ -151,6 +153,7 @@ Destiny Spinner
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
+Diregraf Colossus
 Disallow
 Dismember
 Dispatch
@@ -347,6 +350,7 @@ Lieutenant Nyota Uhura
 Light Up the Stage
 Lightning Greaves
 Liliana's Mastery
+Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
@@ -414,6 +418,7 @@ Niv-Mizzet, the Firemind
 Nomad Outpost
 Norn's Decree
 Nova Hellkite
+Noxious Ghoul
 Null Profusion
 Nyxborn Rollicker
 Okoye, Mighty and Adored
