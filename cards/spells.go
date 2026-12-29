@@ -187,7 +187,7 @@ func drownInIchor() *model.OracleCard {
 
 func toxicDeluge() *model.OracleCard {
 	return model.Sorcery(face("Toxic Deluge", model.CopiableValues{
-		AdditionalCost: model.Cost{XLife: true},
+		AdditionalCost: model.Cost{XLife: 1},
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				x := ctx.X()

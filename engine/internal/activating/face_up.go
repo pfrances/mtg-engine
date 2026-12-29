@@ -73,7 +73,7 @@ func TurnFaceUp(g facingUp, p model.PlayerID, id model.ObjectID) error {
 }
 
 // TurnFaceUps calls yield for each permanent among those player p controls that they could turn face up now, were they to pay for it, with that cost and how it is paid, by the rules in force among the effects.
-func TurnFaceUps(g faceDownReading, effects []rules.Effect, p model.PlayerID, permanents []model.ObjectID, yield func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment)) {
+func TurnFaceUps(g faceDownReading, effects []rules.Effect, p model.PlayerID, permanents []model.ObjectID, yield func(id model.ObjectID, cost model.Cost, pay payment.Payment)) {
 	for _, id := range permanents {
 		if mana, ok := faceUpCost(g, p, id); ok {
 			cost, pay := specialCost(g, effects, p, mana)

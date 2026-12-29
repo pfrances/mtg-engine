@@ -261,7 +261,7 @@ func TestRule602_2b_TheValuesOfXOfAnActivationAreThoseThatCanBePaid(t *testing.T
 func TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal(t *testing.T) {
 	t.Parallel()
 
-	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{XLife: true})), nil, []string{"Test Relic"}, nil)
+	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{XLife: 1})), nil, []string{"Test Relic"}, nil)
 	engine.SetLife(g, 0, 3)
 
 	got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X
@@ -299,7 +299,7 @@ func TestRule602_2_OnlyAnAbilityThePlayerMayBeginToActivateHasValuesOfX(t *testi
 
 	slow := model.Permanent(model.CopiableValues{
 		Name: "Slow Relic", Types: model.NewTypeSet(model.CardTypeArtifact),
-		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{XLife: true}, Effect: drawACard(), SorcerySpeed: true}},
+		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{XLife: 1}, Effect: drawACard(), SorcerySpeed: true}},
 	})
 	s := startAt(model.StepUpkeep, engine.Permanent{Card: "Slow Relic"})
 	g = mustStartAt(t, engine.Config{Catalog: mustCatalog(t, slow)}, s)

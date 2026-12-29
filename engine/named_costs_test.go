@@ -173,7 +173,7 @@ func myPrecious() *model.OracleCard {
 		}),
 		model.Instant(model.CopiableValues{
 			Name: "Allure of Power", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}}, Subtypes: model.ListOf(model.SubtypeAdventure),
-			AdditionalCost: model.Cost{Sacrifice: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}},
 			Abilities:      []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(2, ctx.You()) })}},
 		}),
 	), "My Precious' abilities, which no test uses")
@@ -376,9 +376,9 @@ func TestRule118_3_PhyrexianManaIsPaidWithLifeWhenOnlyTheSourceCouldAddIt(t *tes
 func savageOrder() *model.OracleCard {
 	return model.PartlyWired(model.Sorcery(model.CopiableValues{
 		Name: "Savage Order", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorGreen: 2}},
-		AdditionalCost: model.Cost{Sacrifice: &model.ObjectFilter{
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{
 			Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return o.Power >= 4 },
-		}},
+		}}},
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
 	}), "what it does as it resolves, which no test uses")
 }
@@ -899,7 +899,7 @@ func TestRule601_2g_ASourceWithTheSameManaAsTheAdvocateButUnlikeItIsTried(t *tes
 // has a permanent sacrificed that tapping for mana can disqualify.
 func offering(f model.ObjectFilter) *model.OracleCard {
 	return model.PartlyWired(model.Instant(model.CopiableValues{
-		Name: "Offering", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, AdditionalCost: model.Cost{Sacrifice: &f},
+		Name: "Offering", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}, AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &f}},
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
 	}), "what it does as it resolves, which no test uses")
 }
@@ -1012,9 +1012,9 @@ func spellRite() *model.OracleCard {
 func musterCall() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name: "Muster Call", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
-		AdditionalCost: model.Cost{Sacrifice: &model.ObjectFilter{
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{
 			Types: model.NewTypeSet(model.CardTypeCreature), Where: func(_ model.View, o model.Object) bool { return !o.Tapped },
-		}},
+		}}},
 		Types:     model.NewTypeSet(model.CardTypeSorcery),
 		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
 	})

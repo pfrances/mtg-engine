@@ -41,7 +41,7 @@ type Action struct {
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen; for ActionKindSuspend, the suspend cost (702.62a), and for ActionKindTurnFaceUp, the mana cost of the card (701.40b). It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
-	Cost Cost
+	Cost model.Cost
 	// Payable reports whether the player has the mana for it, in their pool and from the permanents they could tap for mana, choosing what each adds, and the rest of the cost,
 	// which includes there being something to name for what it has them tap, sacrifice, discard or choose: Embrace Oblivion is not payable without an artifact or creature to sacrifice (118.3, 118.8, 601.2b).
 	// It is payable only if something they could name is still nameable once the mana is there (601.2g-h): tapping a permanent for mana may disqualify another, as a creature
@@ -80,11 +80,11 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	g.casting.Spells((*castingPort)(g), listing, affords, func(o casting.Offer) {
 		actions = append(actions, Action{Kind: ActionKindCast, Object: o.Object, Proposal: o.Proposal, Cost: o.Cost, Payable: o.Payable})
 	})
-	activating.Suspensions(port, effects, p, g.objects.Hand(p), func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment) {
+	activating.Suspensions(port, effects, p, g.objects.Hand(p), func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindSuspend, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	permanents := g.permanents.ControlledBy((*permanentsPort)(g), p)
-	activating.TurnFaceUps(port, effects, p, permanents, func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment) {
+	activating.TurnFaceUps(port, effects, p, permanents, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(permanents, g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p)) {

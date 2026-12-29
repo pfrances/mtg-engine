@@ -158,7 +158,7 @@ func sacrificing(optional int, types ...model.CardType) *model.OracleCard {
 	sacrificed := model.ObjectFilter{Types: model.NewTypeSet(types...)}
 	values := model.CopiableValues{
 		Name:           "Offering",
-		AdditionalCost: model.Cost{Sacrifice: &sacrificed},
+		AdditionalCost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &sacrificed}},
 		Abilities:      []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
 	}
 	if optional > 0 {

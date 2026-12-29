@@ -187,7 +187,7 @@ func TestRule601_2h_ACastIsOfferedAsPayableWithManaOfEitherHalf(t *testing.T) {
 			engine.PutOntoBattlefield(g, 0, land)
 			engine.PutCardInHand(g, 0, borosRecruit())
 
-			want := castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: engine.Cost{Mana: model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolRW: 1}}}, Payable: payable}
+			want := castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: model.Cost{Mana: model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolRW: 1}}}, Payable: payable}
 			wantOffers(t, g, "Boros Recruit", want)
 		})
 	}

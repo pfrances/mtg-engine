@@ -53,7 +53,7 @@ func (g *castingPort) Label(id model.ObjectID) string {
 }
 func (g *castingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
-func (g *castingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, cost cardtext.Cost, resolving model.ObjectID) []model.ObjectID {
+func (g *castingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, cost model.Cost, resolving model.ObjectID) []model.ObjectID {
 	return paying.AnnounceNamed((*payingPort)(g), p, id, cost, resolving)
 }
 
@@ -73,7 +73,7 @@ func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, 
 
 func (g *castingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }
 
-func (g *castingPort) Nameable(p model.PlayerID, source model.ObjectID, cost cardtext.Cost) []model.ObjectID {
+func (g *castingPort) Nameable(p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
 	return paying.Nameable((*payingPort)(g), p, source, cost)
 }
 

@@ -74,8 +74,8 @@ func (a ActivatedAbility) check() error {
 	if err := a.Effect.check(); err != nil {
 		return err
 	}
-	if a.Cost.Sacrifice != nil || a.Cost.Choose != nil {
-		return errors.New("an activated ability whose cost sacrifices or chooses an object other than itself") // not played yet
+	if a.Cost.Choose != nil {
+		return errors.New("an activated ability whose cost has its controller choose an object") // not played yet
 	}
 	if a.Cost.DiscardSelf && a.Cost.actsOnItsPermanent() {
 		return errors.New("an activated ability whose cost discards its card, which only a card in a hand can pay, and acts on its permanent") // 701.9a, 113.6j

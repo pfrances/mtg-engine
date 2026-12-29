@@ -130,7 +130,7 @@ func Activate(g interface {
 	if err != nil {
 		return err
 	}
-	if !cardtext.LegalX(a.Cost, announced.X) {
+	if !a.Cost.LegalX(announced.X) {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), rules.ErrIllegalX) // 601.2b, 107.1b, 107.3
 	}
 	if announced.Times != 0 {

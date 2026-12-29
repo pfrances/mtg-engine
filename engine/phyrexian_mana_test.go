@@ -290,7 +290,7 @@ func TestRule107_4f_ActionShowsThePhyrexianManaSymbolInTheCost(t *testing.T) {
 
 	g := mustNewGameInMainPhase(t)
 	gambitSpell(g, 20)
-	want := engine.Cost{Mana: model.ManaCost{Generic: 3, Phyrexian: model.Mana{model.ColorBlue: 1}}}
+	want := model.Cost{Mana: model.ManaCost{Generic: 3, Phyrexian: model.Mana{model.ColorBlue: 1}}}
 
 	wantOffers(t, g, tezzeretsGambit, castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: want})
 }

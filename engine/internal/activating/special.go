@@ -3,7 +3,6 @@ package activating
 import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -16,7 +15,7 @@ type specialPaying interface {
 
 // specialCost returns the cost of a special action that asks the mana, as suspending a card or turning a permanent face up does, and how it is paid.
 // It is neither casting a spell nor activating an ability, so no mana restricted to either pays it (106.6).
-func specialCost(g ruleViews, effects []rules.Effect, p model.PlayerID, mana model.ManaCost) (cardtext.Cost, payment.Payment) {
-	cost := cardtext.Cost{Mana: mana}
+func specialCost(g ruleViews, effects []rules.Effect, p model.PlayerID, mana model.ManaCost) (model.Cost, payment.Payment) {
+	cost := model.Cost{Mana: mana}
 	return cost, payment.Of(cost, rules.Spending(rules.Of[model.SpendMana](g, effects), p)) // 609.4b
 }

@@ -4,13 +4,8 @@ import (
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// Cost is a cost (118.1): an activation cost (602.1a), a spell's additional cost (118.8) or total cost (601.2f), or a cost an effect asks for as it resolves (118.12a).
-// Its zero value is {0}, a cost paid by doing nothing (118.5). [cardtext.Cost] documents its fields and HasX.
-type Cost = cardtext.Cost
 
 // ErrNotFunctioning is returned when a player activates an ability of an object in a zone the ability doesn't function in (113.6): cycling on the battlefield (702.29a).
 var ErrNotFunctioning = activating.ErrNotFunctioning

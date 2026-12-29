@@ -262,7 +262,7 @@ func TestRule107_3a_PayingXLifeAsAnActivationCost(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	relic := mustCastDef(t, g, artifactWithCost(model.Cost{XLife: true}))
+	relic := mustCastDef(t, g, artifactWithCost(model.Cost{XLife: 1}))
 
 	if err := g.ActivateAbility(0, relic, 0, engine.CastChoices{X: 3}); err != nil {
 		t.Fatalf("ActivateAbility(0, Test Relic, X=3) returned unexpected error: %v", err)

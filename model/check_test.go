@@ -758,7 +758,7 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		wantErr bool
 	}{
 		{name: "pays_2_life", cost: model.Cost{Life: 2}},
-		{name: "pays_x_life", cost: model.Cost{XLife: true}},
+		{name: "pays_x_life", cost: model.Cost{XLife: 1}},
 		{name: "taps_itself", cost: model.Cost{Tap: true}, wantErr: true},
 		{name: "discards_itself", cost: model.Cost{DiscardSelf: true}, wantErr: true},
 		{name: "exiles_itself_from_a_graveyard", cost: model.Cost{ExileFromGraveyard: true}, wantErr: true},
@@ -820,13 +820,12 @@ func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 		cost    model.Cost
 		wantErr bool
 	}{
-		{name: "sacrifices_one", cost: model.Cost{Sacrifice: creature}},
+		{name: "sacrifices_one", cost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: creature}}},
 		{name: "sacrifices_two", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}}},
 		{name: "chooses_one", cost: model.Cost{Choose: creature}},
 		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.NamedCost{N: 2}}, wantErr: true},
-		{name: "sacrifices_and_chooses", cost: model.Cost{Sacrifice: creature, Choose: creature}, wantErr: true},
+		{name: "sacrifices_one_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
-		{name: "sacrifices_one_and_two_more", cost: model.Cost{Sacrifice: creature, SacrificeN: model.NamedCost{N: 2, Filter: creature}}, wantErr: true},
 		{name: "discards_one", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}}},
 		{name: "discards_two_of_what_it_does_not_say", cost: model.Cost{Discard: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "discards_and_chooses", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},

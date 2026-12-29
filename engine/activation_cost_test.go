@@ -30,10 +30,10 @@ const (
 )
 
 // activationCost returns the cost the actions of player p list for the activated ability of the permanent, which they list once.
-func activationCost(t *testing.T, g *engine.Game, p model.PlayerID, id model.ObjectID) engine.Cost {
+func activationCost(t *testing.T, g *engine.Game, p model.PlayerID, id model.ObjectID) model.Cost {
 	t.Helper()
 
-	var costs []engine.Cost
+	var costs []model.Cost
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
 			costs = append(costs, a.Cost)

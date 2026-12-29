@@ -4,7 +4,6 @@ import (
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
-	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
@@ -43,7 +42,7 @@ type Offer struct {
 	Object   model.ObjectID
 	Proposal spellcast.Proposal
 	// Cost is the total cost with the cheapest value of X, before any mode or target is chosen (601.2f).
-	Cost cardtext.Cost
+	Cost model.Cost
 	// Payable reports whether the player could pay Cost with what affords says (601.2g, 609.4b).
 	Payable bool
 }

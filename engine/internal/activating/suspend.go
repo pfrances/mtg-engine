@@ -73,7 +73,7 @@ func Suspend(g suspending, p model.PlayerID, id model.ObjectID) error {
 }
 
 // Suspensions calls yield for each card among those of the hand of player p that they could suspend now, were they to pay its suspend cost, with that cost and how it is paid, by the rules in force among the effects.
-func Suspensions(g suspendReading, effects []rules.Effect, p model.PlayerID, hand []model.ObjectID, yield func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment)) {
+func Suspensions(g suspendReading, effects []rules.Effect, p model.PlayerID, hand []model.ObjectID, yield func(id model.ObjectID, cost model.Cost, pay payment.Payment)) {
 	for _, id := range hand {
 		if suspend, ok := suspendOf(g, p, id); ok && g.CanBeginFromHand(p, id) == nil {
 			cost, pay := specialCost(g, effects, p, suspend.Cost)

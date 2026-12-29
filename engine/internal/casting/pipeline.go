@@ -318,7 +318,7 @@ func manaValueWithX(spell model.Object) func(x int) int {
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func xIsZero(cand candidate, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && cand.alt.Cost(c.Spell).Mana.X == 0
+	return c.Spell.ManaCost.X > 0 && !cand.alt.Cost(c.Spell).HasX()
 }
 
 // orNoPermission returns the refusal of the stage furthest along, err, or, if no stage refused the spell, that no permission allows it (601.3):

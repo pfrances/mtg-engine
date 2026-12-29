@@ -1,6 +1,6 @@
 package pricing
 
-import "mtg-engine/internal/cardtext"
+import "mtg-engine/model"
 
 // XValues is the values of X a spell may be cast with, as the rules about casting in force allow them (601.3a): "X must be even", "X can only be 0".
 // The zero XValues is every value.
@@ -64,7 +64,7 @@ func (xs XValues) Min() int {
 
 // XCeiling returns a value of X no smaller than any the player could pay of the cost: what the most mana they could pay with and the reductions pay of its {X},
 // or, for a cost that has only X life (107.3a), the life they can pay (119.4).
-func XCeiling(cost cardtext.Cost, mana, reductions, life int) int {
+func XCeiling(cost model.Cost, mana, reductions, life int) int {
 	if cost.Mana.X > 0 {
 		return (mana + reductions) / cost.Mana.X
 	}
