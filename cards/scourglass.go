@@ -8,9 +8,7 @@ func scourglass() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost:      model.Cost{Tap: true, SacrificeSelf: true},
 				Condition: duringYourUpkeep,
-				Effect: model.Do(func(ctx model.Ctx) {
-					ctx.Destroy(ctx.Permanents(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand)})...)
-				}),
+				Effect:    destroyAll(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand)}),
 			},
 		},
 	}))

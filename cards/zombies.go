@@ -31,11 +31,3 @@ func createAZombie(ctx model.Ctx) { ctx.CreateTokens(zombieToken(), 1) }
 
 // createTwoZombies is "create two 2/2 black Zombie creature tokens".
 func createTwoZombies(ctx model.Ctx) { ctx.CreateTokens(zombieToken(), 2) }
-
-// getsPlusOnePlusOne is "[what matches] get +1/+1.".
-func getsPlusOnePlusOne(f model.ObjectFilter) model.Static {
-	return model.Static{Effect: model.Continuous{
-		Objects: model.Matching{Filter: f},
-		Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
-	}}
-}

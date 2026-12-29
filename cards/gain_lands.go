@@ -7,7 +7,7 @@ func gainLand(name string, first, second model.Color) *model.OracleCard {
 	return model.Permanent(face(name, model.CopiableValues{
 		Abilities: []model.Ability{
 			model.EntersTapped(),
-			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })).Paragraph(2),
+			model.Whenever(model.Enters(model.This()), youGainLife(1)).Paragraph(2),
 			model.AddsMana(one(first)),
 			model.AddsMana(one(second)),
 		},

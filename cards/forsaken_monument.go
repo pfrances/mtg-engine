@@ -14,7 +14,7 @@ func forsakenMonument() *model.OracleCard {
 				Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 2, Toughness: 2})}},
 			}},
 			model.TriggeredManaAbility{TapsFor: model.ColorColorless, Adds: one(model.ColorColorless)},
-			model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{Where: colorless})), model.Do(func(ctx model.Ctx) { ctx.GainLife(2, ctx.You()) })).Paragraph(3),
+			model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{Where: colorless})), youGainLife(2)).Paragraph(3),
 		},
 	}))
 }

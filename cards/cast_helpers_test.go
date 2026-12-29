@@ -28,6 +28,16 @@ func mustCastAndResolve(t *testing.T, g *engine.Game, name string) {
 	mustResolveStack(t, g)
 }
 
+// mustPlayLandAndResolve has player 0 play the first card of their hand, a land, and everyone pass until the stack is empty.
+func mustPlayLandAndResolve(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	if _, err := g.PlayLand(0, g.Hand(0)[0]); err != nil {
+		t.Fatalf("PlayLand() returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+}
+
 // mustInHand returns the card of that name in player 0's hand.
 func mustInHand(t *testing.T, g *engine.Game, name string) model.ObjectID {
 	t.Helper()

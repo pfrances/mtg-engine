@@ -8,20 +8,13 @@ func courtOfGrace() *model.OracleCard {
 			model.Whenever(model.Enters(model.This()), model.Do(becomeMonarch)).Paragraph(1),
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
 				if youreTheMonarch(ctx) {
-					ctx.CreateTokens(angelToken(), 1)
+					ctx.CreateTokens(angelToken(4), 1)
 					return
 				}
 				ctx.CreateTokens(spiritToken(), 1)
 			})).Paragraph(2),
 		},
 	}))
-}
-
-func angelToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Angel Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Angel"), Power: 4, Toughness: 4,
-		ColorIndicator: model.NewColors(model.ColorWhite), Keywords: keywords(model.KeywordFlying),
-	})
 }
 
 func spiritToken() *model.OracleCard {

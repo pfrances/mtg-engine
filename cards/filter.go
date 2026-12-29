@@ -44,6 +44,16 @@ func thisOr(f model.ObjectFilter) model.ObjectFilter {
 	return where(model.ObjectFilter{}, func(v model.View, o model.Object) bool { return o.ID == v.Source() || f.Matches(v, o) })
 }
 
+// enchantment is "enchantment".
+func enchantment() model.ObjectFilter {
+	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment)}
+}
+
+// withToughnessAtLeast is "[what matches] with toughness n or greater".
+func withToughnessAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Toughness >= n })
+}
+
 // withPowerAtLeast is "[what matches] with power n or greater".
 func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
 	return where(f, func(_ model.View, o model.Object) bool { return o.Power >= n })
@@ -106,7 +116,7 @@ func token(f model.ObjectFilter) model.ObjectFilter {
 
 // nonAngel is "non-Angel" and what the filter says.
 func nonAngel(f model.ObjectFilter) model.ObjectFilter {
-	f.ExcludedSubtypes = model.ListOf("Angel")
+	f.ExcludedSubtypes = model.ListOf(subtypeAngel)
 	return f
 }
 

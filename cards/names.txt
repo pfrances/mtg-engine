@@ -5,12 +5,14 @@ Adept Watershaper
 Aggravated Assault
 Alexander, Ship's Fool
 Alhammarret's Archive
+Always Watching
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
+Angelic Field Marshal
 Angelic Sleuth
 Anguished Unmaking
 Anticipate
@@ -47,6 +49,7 @@ Berserk
 Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
+Bishop of Wings
 Bite Down
 Bitter Triumph
 Black Knight
@@ -102,6 +105,7 @@ Chromatic Orrery
 Chronomantic Escape
 Chronostutter
 Class-4 Tactical Cube
+Cleansing Nova
 Clifftop Lookout
 Clifftop Retreat
 Close Encounter
@@ -147,10 +151,13 @@ Cultivator's Caravan
 Curiosity Crafter
 Curious Altisaur
 Curzon Dax, Bound by Blood
+Cut a Deal
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
+Day of Judgment
+Dazzling Angel
 Death Baron
 Delirium Skeins
 Deliver from Chaos
@@ -158,6 +165,7 @@ Demonic Tutor
 Desert
 Desolate Lighthouse
 Destiny Spinner
+Destroy Evil
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
@@ -203,6 +211,7 @@ Evacuation
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
+Exorcise
 Exotic Orchard
 Experimental Augury
 Exploration
@@ -322,6 +331,8 @@ Inexorable Tide
 Infectious Bite
 Infernal Idol
 Infinity Formula
+Inspiring Overseer
+Invoke the Divine
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
@@ -370,6 +381,7 @@ Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
+Linvala, the Preserver
 Llanowar Elves
 Llanowar Tribe
 Locutus of Borg
@@ -387,6 +399,7 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
@@ -395,6 +408,7 @@ Malfunctioning Holodeck
 Mana Leak
 Managorger Hydra
 Marauding Mako
+Marble Diamond
 Marchesa's Decree
 Martok, Hero of the Empire
 Master Biomancer
@@ -484,6 +498,7 @@ Prowler, Clawed Thief
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
+Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
@@ -531,8 +546,12 @@ Sea of Clouds
 Search the Premises
 Seaside Citadel
 Seat of the Synod
+Secluded Steppe
+Secret Rendezvous
+Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
+Seraph Sanctuary
 Serra Angel
 Serra Inquisitors
 Serum Visions
@@ -645,6 +664,7 @@ Thirst for Knowledge
 Thought Vessel
 Thoughtcast
 Thoughtseize
+Thraben Watcher
 Thrashing Brontodon
 Three Visits
 Thrill of Possibility
@@ -734,5 +754,6 @@ World at War
 Wrath of God
 Yeva, Nature's Herald
 Youthful Knight
+Youthful Valkyrie
 Zul Ashur, Lich Lord
 Zulaport Cutthroat

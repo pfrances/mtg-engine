@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func valorousStance() *model.OracleCard {
-	tough := where(creature(), func(_ model.View, o model.Object) bool { return o.Toughness >= 4 })
+	tough := withToughnessAtLeast(creature(), 4)
 	return model.Instant(face("Valorous Stance", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.ChooseOne(

@@ -8,7 +8,7 @@ func vanquishTheHorde() *model.OracleCard {
 			return cost.Less(model.Generic(len(v.Permanents(creature()))))
 		},
 		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { ctx.Destroy(ctx.Permanents(creature())...) })},
+			model.SpellAbility{Effect: destroyAll(creature())},
 		},
 	}))
 }

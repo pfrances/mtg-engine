@@ -12,10 +12,7 @@ func locutusTheOneWhoSpeaks() *model.OracleCard {
 	}
 	return creatureCard(face("Locutus, the One Who Speaks", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: artifactCreatureYouControl()},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
-			}},
+			getsPlusOnePlusOne(artifactCreatureYouControl()),
 			discard,
 		},
 	}))
