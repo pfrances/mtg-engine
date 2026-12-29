@@ -60,3 +60,26 @@ func TestRule701_40a_ManifestingFromAnEmptyLibraryDoesNothing(t *testing.T) {
 		t.Errorf("Permanents(0) = %v, want none", got)
 	}
 }
+
+// TestRule708_3_AManifestedCardsAbilitiesDontFunctionAsItEnters checks that a card is turned face down before it enters the battlefield: its "enters tapped" doesn't apply,
+// its "when this enters" doesn't trigger, and it gets no loyalty or lore counters (708.3, 708.2).
+func TestRule708_3_AManifestedCardsAbilitiesDontFunctionAsItEnters(t *testing.T) {
+	t.Parallel()
+
+	for _, card := range []string{"Door to Nothingness", "Wall of Omens", "Liliana, the Last Hope", "History of Benalia"} {
+		t.Run(card, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 0, nil, manifestSpell())
+
+			hand := len(g.Hand(0))
+
+			id := manifest(t, g, card)
+
+			got := mustObject(t, g, id)
+			if got.Tapped || got.Name != "" || !got.Counters.IsZero() || len(g.Stack()) != 0 || len(g.Hand(0)) != hand {
+				t.Errorf("Object(%d) = %+v, Stack() = %v, Hand(0) = %q, want an untapped face-down creature with no counters and nothing triggered", id, got, g.Stack(), names(g, g.Hand(0)))
+			}
+		})
+	}
+}
