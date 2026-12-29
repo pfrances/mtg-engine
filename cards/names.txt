@@ -105,6 +105,7 @@ Chromatic Orrery
 Chronomantic Escape
 Chronostutter
 Class-4 Tactical Cube
+Cleansing Nova
 Clifftop Lookout
 Clifftop Retreat
 Close Encounter
@@ -155,6 +156,7 @@ Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
+Day of Judgment
 Dazzling Angel
 Death Baron
 Delirium Skeins
@@ -163,6 +165,7 @@ Demonic Tutor
 Desert
 Desolate Lighthouse
 Destiny Spinner
+Destroy Evil
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
@@ -208,6 +211,7 @@ Evacuation
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
+Exorcise
 Exotic Orchard
 Experimental Augury
 Exploration
@@ -328,6 +332,7 @@ Infectious Bite
 Infernal Idol
 Infinity Formula
 Inspiring Overseer
+Invoke the Divine
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker

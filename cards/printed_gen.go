@@ -115,6 +115,7 @@ func generatedNames() []string {
 		"Chronomantic Escape",
 		"Chronostutter",
 		"Class-4 Tactical Cube",
+		"Cleansing Nova",
 		"Clifftop Lookout",
 		"Clifftop Retreat",
 		"Close Encounter",
@@ -165,6 +166,7 @@ func generatedNames() []string {
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
 		"Dauthi Horror",
+		"Day of Judgment",
 		"Dazzling Angel",
 		"Death Baron",
 		"Delirium Skeins",
@@ -173,6 +175,7 @@ func generatedNames() []string {
 		"Desert",
 		"Desolate Lighthouse",
 		"Destiny Spinner",
+		"Destroy Evil",
 		"Devoted Druid",
 		"Diabolic Edict",
 		"Diplomatic Relations",
@@ -218,6 +221,7 @@ func generatedNames() []string {
 		"Everflowing Chalice",
 		"Evolution Sage",
 		"Evolving Wilds",
+		"Exorcise",
 		"Exotic Orchard",
 		"Experimental Augury",
 		"Exploration",
@@ -338,6 +342,7 @@ func generatedNames() []string {
 		"Infernal Idol",
 		"Infinity Formula",
 		"Inspiring Overseer",
+		"Invoke the Divine",
 		"Iron Monger, Sadistic Tycoon",
 		"Irrigated Farmland",
 		"Ishai, Ojutai Dragonspeaker",
@@ -1599,6 +1604,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Spacecraft"),
 		}, Oracle: "When this Spacecraft enters, create two 1/1 colorless Borg artifact creature tokens.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nArtifact creatures you control get +1/+1."}, true
+	case "Cleansing Nova":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cleansing Nova",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Choose one —\n• Destroy all creatures.\n• Destroy all artifacts and enchantments."}, true
 	case "Clifftop Lookout":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Clifftop Lookout",
@@ -1975,6 +1986,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Shadow (This creature can block or be blocked by only creatures with shadow.)\nThis creature can't be blocked by white creatures."}, true
+	case "Day of Judgment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Day of Judgment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Destroy all creatures."}, true
 	case "Dazzling Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dazzling Angel",
@@ -2031,6 +2048,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Creature and enchantment spells you control can't be countered.\n{3}{G}: Target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control. It's still a land."}, true
+	case "Destroy Evil":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Destroy Evil",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose one —\n• Destroy target creature with toughness 4 or greater.\n• Destroy target enchantment."}, true
 	case "Devoted Druid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Devoted Druid",
@@ -2355,6 +2378,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Evolving Wilds",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."}, true
+	case "Exorcise":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exorcise",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Exile target artifact, enchantment, or creature with power 4 or greater."}, true
 	case "Exotic Orchard":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Exotic Orchard",
@@ -3272,6 +3301,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Flying\nWhen this creature enters, you gain 1 life and draw a card."}, true
+	case "Invoke the Divine":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Invoke the Divine",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target artifact or enchantment. You gain 4 life."}, true
 	case "Iron Monger, Sadistic Tycoon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Iron Monger, Sadistic Tycoon",
@@ -7325,6 +7360,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 4, Toughness: 4},
 		}, true
+	case "Cleansing Nova":
+		return printed{
+			Name: "Cleansing Nova", Layout: "normal",
+			Faces:         []string{"Cleansing Nova"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Clifftop Lookout":
 		return printed{
 			Name: "Clifftop Lookout", Layout: "normal",
@@ -7686,6 +7728,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Shadow"},
 		}, true
+	case "Day of Judgment":
+		return printed{
+			Name: "Day of Judgment", Layout: "normal",
+			Faces:         []string{"Day of Judgment"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Dazzling Angel":
 		return printed{
 			Name: "Dazzling Angel", Layout: "normal",
@@ -7739,6 +7788,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Destiny Spinner"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Destroy Evil":
+		return printed{
+			Name: "Destroy Evil", Layout: "normal",
+			Faces:         []string{"Destroy Evil"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Devoted Druid":
 		return printed{
@@ -8059,6 +8115,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Evolving Wilds", Layout: "normal",
 			Faces: []string{"Evolving Wilds"},
+		}, true
+	case "Exorcise":
+		return printed{
+			Name: "Exorcise", Layout: "normal",
+			Faces:         []string{"Exorcise"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Exotic Orchard":
 		return printed{
@@ -8919,6 +8982,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Invoke the Divine":
+		return printed{
+			Name: "Invoke the Divine", Layout: "normal",
+			Faces:         []string{"Invoke the Divine"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Iron Monger, Sadistic Tycoon":
 		return printed{
