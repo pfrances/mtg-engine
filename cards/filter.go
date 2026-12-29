@@ -234,6 +234,11 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 // youCast is "[a spell] you cast".
 func youCast(v model.View, c model.Casting) bool { return c.Player == v.You() }
 
+// youCastSpellOf is "[subtype] spells you cast".
+func youCastSpellOf(subtype string) func(model.View, model.Casting) bool {
+	return func(v model.View, c model.Casting) bool { return youCast(v, c) && c.Spell.Subtypes.Has(subtype) }
+}
+
 // creatureSpellYouCast is "[color] creature spells you cast".
 func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) bool {
 	return func(v model.View, c model.Casting) bool {

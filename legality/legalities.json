@@ -2719,6 +2719,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Giada, Font of Hope": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Giant Space Amoeba": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3130,6 +3140,16 @@
 		"vintage": "legal"
 	},
 	"Hedron Archive": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Herald of Eternal Dawn": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6085,6 +6105,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Starnheim Aspirant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

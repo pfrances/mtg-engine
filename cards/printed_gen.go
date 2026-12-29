@@ -280,6 +280,7 @@ func generatedNames() []string {
 		"Ghalta, Primal Hunger",
 		"Ghostly Prison",
 		"Ghoulcaller Gisa",
+		"Giada, Font of Hope",
 		"Giant Space Amoeba",
 		"Giant Spider",
 		"Gift of Perfection",
@@ -322,6 +323,7 @@ func generatedNames() []string {
 		"Heart-Shaped Herb",
 		"Heartless Act",
 		"Hedron Archive",
+		"Herald of Eternal Dawn",
 		"Herald's Horn",
 		"Heraldic Banner",
 		"Heroic Intervention",
@@ -617,6 +619,7 @@ func generatedNames() []string {
 		"Spire of Industry",
 		"Spot, Felis catus",
 		"Starfleet Communicator",
+		"Starnheim Aspirant",
 		"Starship Enterprise",
 		"Steady Progress",
 		"Steel Leaf Champion",
@@ -2834,6 +2837,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "{B}, {T}, Sacrifice another creature: Create X 2/2 black Zombie creature tokens, where X is the sacrificed creature's power."}, true
+	case "Giada, Font of Hope":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Giada, Font of Hope",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell."}, true
 	case "Giant Space Amoeba":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Giant Space Amoeba",
@@ -3166,6 +3179,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards."}, true
+	case "Herald of Eternal Dawn":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Herald of Eternal Dawn",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Flash (You may cast this spell any time you could cast an instant.)\nFlying\nYou can't lose the game and your opponents can't win the game."}, true
 	case "Herald's Horn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Herald's Horn",
@@ -5473,6 +5495,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Communicator", "Equipment"),
 		}, Oracle: "When you cast this spell, copy it. (The copy becomes a token.)\nEquipped creature has \"Whenever this creature attacks, draw X cards, then you may put up to X land cards from your hand onto the battlefield tapped, where X is the number of other creatures you control with a Communicator attached to them.\"\nEquip {1}"}, true
+	case "Starnheim Aspirant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Starnheim Aspirant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Angel spells you cast cost {2} less to cast."}, true
 	case "Starship Enterprise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Starship Enterprise",
@@ -8665,6 +8696,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Giada, Font of Hope":
+		return printed{
+			Name: "Giada, Font of Hope", Layout: "normal",
+			Faces:         []string{"Giada, Font of Hope"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
 	case "Giant Space Amoeba":
 		return printed{
 			Name: "Giant Space Amoeba", Layout: "normal",
@@ -8965,6 +9004,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Hedron Archive", Layout: "normal",
 			Faces:     []string{"Hedron Archive"},
 			ManaValue: 4,
+		}, true
+	case "Herald of Eternal Dawn":
+		return printed{
+			Name: "Herald of Eternal Dawn", Layout: "normal",
+			Faces:         []string{"Herald of Eternal Dawn"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Flash"},
 		}, true
 	case "Herald's Horn":
 		return printed{
@@ -11097,6 +11144,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Starfleet Communicator"},
 			ManaValue: 3,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Starnheim Aspirant":
+		return printed{
+			Name: "Starnheim Aspirant", Layout: "normal",
+			Faces:         []string{"Starnheim Aspirant"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Starship Enterprise":
 		return printed{

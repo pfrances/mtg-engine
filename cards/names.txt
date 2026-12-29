@@ -270,6 +270,7 @@ Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
 Ghoulcaller Gisa
+Giada, Font of Hope
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
@@ -312,6 +313,7 @@ Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
+Herald of Eternal Dawn
 Herald's Horn
 Heraldic Banner
 Heroic Intervention
@@ -607,6 +609,7 @@ Spectacle Mage
 Spire of Industry
 Spot, Felis catus
 Starfleet Communicator
+Starnheim Aspirant
 Starship Enterprise
 Steady Progress
 Steel Leaf Champion

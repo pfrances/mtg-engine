@@ -353,5 +353,6 @@ func All() []*model.OracleCard {
 		angelOfFinality(), angelOfTheRuins(), sunblastAngel(),
 		defyDeath(), reyaDawnbringer(), emeriaShepherd(), angelicDestiny(),
 		firemaneCommando(), metropolisReformer(), nornsChoirmaster(), seraphOfTheSword(),
+		heraldOfEternalDawn(), giadaFontOfHope(), starnheimAspirant(),
 	}
 }
