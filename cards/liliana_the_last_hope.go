@@ -22,7 +22,7 @@ func lilianaTheLastHope() *model.OracleCard {
 func lilianaTheLastHopeEmblem() model.Emblem {
 	const text = "At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control."
 	return model.NewEmblem(text, model.Whenever(model.BeginningOf(model.You(), model.StepEnd), model.Do(func(ctx model.Ctx) {
-		zombies := ctx.Permanents(model.ObjectFilter{Subtypes: model.ListOf("Zombie"), Controller: model.You()})
+		zombies := ctx.Permanents(youControl(zombie()))
 		ctx.CreateTokens(zombieToken(), 2+len(zombies))
 	})).Paragraph(1))
 }

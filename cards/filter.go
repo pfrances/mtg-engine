@@ -10,6 +10,13 @@ func creature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 }
 
+// blackCreature is "black creature".
+func blackCreature() model.ObjectFilter {
+	f := creature()
+	f.Colors = model.NewColors(black)
+	return f
+}
+
 // diedThisTurn is what the filter says that was put into a graveyard from the battlefield this turn (700.4).
 func diedThisTurn(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(v model.View, o model.Object) bool { return v.DiedThisTurn(o.ID) })
@@ -31,6 +38,11 @@ func landOfType(subtype string) model.ObjectFilter {
 }
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
+
+// thisOr is "this [permanent] or [what the filter says]".
+func thisOr(f model.ObjectFilter) model.ObjectFilter {
+	return where(model.ObjectFilter{}, func(v model.View, o model.Object) bool { return o.ID == v.Source() || f.Matches(v, o) })
+}
 
 // withPowerAtLeast is "[what matches] with power n or greater".
 func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
@@ -100,7 +112,7 @@ func nonAngel(f model.ObjectFilter) model.ObjectFilter {
 
 // nonZombie is "non-Zombie" and what the filter says.
 func nonZombie(f model.ObjectFilter) model.ObjectFilter {
-	f.ExcludedSubtypes = model.ListOf("Zombie")
+	f.ExcludedSubtypes = model.ListOf(subtypeZombie)
 	return f
 }
 
@@ -201,9 +213,11 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 // youCast is "[a spell] you cast".
 func youCast(v model.View, c model.Casting) bool { return c.Player == v.You() }
 
-// greenCreatureSpellYouCast is "green creature spells you cast".
-func greenCreatureSpellYouCast(v model.View, c model.Casting) bool {
-	return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors().Has(green)
+// creatureSpellYouCast is "[color] creature spells you cast".
+func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) bool {
+	return func(v model.View, c model.Casting) bool {
+		return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors().Has(color)
+	}
 }
 
 // noncreatureSpell is "noncreature spells".

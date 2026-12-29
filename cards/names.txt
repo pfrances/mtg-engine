@@ -19,6 +19,7 @@ Arcane Signet
 Archangel Avacyn
 Archmage's Charm
 Ardenvale Tactician
+Army of the Damned
 Arrogant Wurm
 Assassin's Trophy
 Assimilate the Wounded
@@ -29,8 +30,10 @@ Augur of Autumn
 Aura Graft
 Austere Command
 Avacyn, Angel of Hope
+Ayara, First of Locthwain
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
+Bad Moon
 Balance of Terror
 Battle of Wolf 359
 Battlefield Forge
@@ -56,6 +59,7 @@ Boggart Brute
 Bolas's Citadel
 Bonders' Enclave
 Bonecrusher Giant
+Bontu's Monument
 Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
@@ -73,6 +77,7 @@ Carnage Tyrant
 Castle Vantress
 Cavalry Master
 Celestial Convergence
+Cemetery Reaper
 Cha'DIch Investigator
 Chain Reaction
 Chameleon, Master of Disguise
@@ -138,6 +143,7 @@ Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
 Dauthi Horror
+Death Baron
 Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
@@ -147,6 +153,7 @@ Destiny Spinner
 Devoted Druid
 Diabolic Edict
 Diplomatic Relations
+Diregraf Colossus
 Disallow
 Dismember
 Dispatch
@@ -180,6 +187,7 @@ Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
 Endless Atlas
+Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
@@ -234,6 +242,7 @@ Garruk's Uprising
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
+Ghoulcaller Gisa
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
@@ -254,6 +263,8 @@ Gnat Miser
 Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
+Grave Titan
+Graveborn Muse
 Gravity Sphere
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
@@ -266,6 +277,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
@@ -306,6 +318,7 @@ Jean-Luc Picard, Luminary
 Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
+Josu Vess, Lich Knight
 Julian Bashir, Frontier Doctor
 Jurati, Cordial Queen
 K'Vort-Class Raider
@@ -336,6 +349,8 @@ Lieutenant Hikaru Sulu
 Lieutenant Nyota Uhura
 Light Up the Stage
 Lightning Greaves
+Liliana's Mastery
+Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
 Linvala, Keeper of Silence
@@ -345,6 +360,8 @@ Locutus of Borg
 Locutus, the One Who Speaks
 Loot, Exuberant Explorer
 Loran of the Third Path
+Lord of the Accursed
+Lord of the Undead
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
@@ -376,8 +393,10 @@ Merfolk of the Pearl Trident
 Metallic Mimic
 Metastatic Evangel
 Midgar, City of Mako
+Midnight Reaper
 Mind Rot
 Mind Stone
+Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
 Mosswort Bridge
@@ -391,6 +410,7 @@ Mystic Monastery
 Nakia, Wakandan Operative
 Nature's Lore
 Necrogen Rotpriest
+Necrotic Hex
 Negate
 Night's Whisper
 Nightmare
@@ -398,6 +418,7 @@ Niv-Mizzet, the Firemind
 Nomad Outpost
 Norn's Decree
 Nova Hellkite
+Noxious Ghoul
 Null Profusion
 Nyxborn Rollicker
 Okoye, Mighty and Adored
@@ -405,9 +426,11 @@ Omniscience
 On the Shoulders of Giants
 One, Borg Evolved
 Opalescence
+Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
+Oversold Cemetery
 Overwhelming Stampede
 Own the Day
 Painful Truths
@@ -559,6 +582,7 @@ Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
+Syphon Flesh
 T'Pring, Never Parted
 Talisman of Conviction
 Talisman of Creativity
@@ -636,6 +660,8 @@ U.S.S. Stargazer, Here and There
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
+Undead Augur
+Undead Warchief
 Underground River
 Unification
 Unnatural Growth
@@ -649,6 +675,7 @@ Vault of Champions
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
+Vengeful Dead
 Vengeful Townsfolk
 Verdant Sun's Avatar
 Vic Fontaine, One Night Only
