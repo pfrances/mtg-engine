@@ -2289,6 +2289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Glorious Purpose": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Glory to the Empire!": {
 		"commander": "legal",
 		"legacy": "legal",

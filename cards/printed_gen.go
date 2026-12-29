@@ -237,6 +237,7 @@ func generatedNames() []string {
 		"Glittering Massif",
 		"Gloom Sower",
 		"Glorious Anthem",
+		"Glorious Purpose",
 		"Glory to the Empire!",
 		"Gnarling Targ",
 		"Gnat Miser",
@@ -2367,6 +2368,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1."}, true
+	case "Glorious Purpose":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Glorious Purpose",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Plan"),
+		}, Oracle: "Whenever a creature you control connives, put a +1/+1 counter on that creature and a plan counter on this enchantment.\nWhen the sixth plan counter is put on this enchantment, sacrifice it. If you do, exile the top four cards of your library. You may cast any number of spells from among them without paying their mana costs. Put the rest into your hand."}, true
 	case "Glory to the Empire!":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Glory to the Empire!",
@@ -7071,6 +7079,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Glorious Anthem"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Glorious Purpose":
+		return printed{
+			Name: "Glorious Purpose", Layout: "normal",
+			Faces:         []string{"Glorious Purpose"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Connive"},
 		}, true
 	case "Glory to the Empire!":
 		return printed{

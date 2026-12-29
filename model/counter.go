@@ -55,6 +55,8 @@ const (
 	CounterKindQuest
 	// CounterKindVow is a counter with no rule of its own (122.1): what Promise of Loyalty's creatures are kept from attacking by.
 	CounterKindVow
+	// CounterKindPlan is a counter with no rule of its own (122.1): what Glorious Purpose reads.
+	CounterKindPlan
 	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads. It is the last kind, where the kinds an effect can put end.
 	CounterKindSlime
 )
@@ -87,7 +89,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 	case CounterKindVigilance:
 		return KeywordVigilance, true
 	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindTime,
-		CounterKindQuest, CounterKindVow, CounterKindSlime:
+		CounterKindQuest, CounterKindVow, CounterKindPlan, CounterKindSlime:
 	}
 	return 0, false
 }
