@@ -4,6 +4,15 @@ import "mtg-engine/model"
 
 // What several cards say of the power of the creatures you control.
 
+// greatestPower is "the greatest power among creatures you control".
+func greatestPower(v model.View) int {
+	greatest := 0
+	for _, id := range v.Permanents(creatureYouControl()) {
+		greatest = max(greatest, v.Object(id).Power)
+	}
+	return greatest
+}
+
 // youControlACreatureWithPower is "you control a creature with power n or greater".
 func youControlACreatureWithPower(v model.View, n int) bool {
 	return len(v.Permanents(withPowerAtLeast(creatureYouControl(), n))) > 0

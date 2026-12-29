@@ -42,6 +42,7 @@ Berserk
 Beverly Crusher, Ship's Doctor
 Biotransference
 Birds of Paradise
+Bite Down
 Bitter Triumph
 Black Knight
 Blighted Agent
@@ -89,6 +90,7 @@ Chromatic Orrery
 Chronomantic Escape
 Chronostutter
 Class-4 Tactical Cube
+Clifftop Lookout
 Clifftop Retreat
 Close Encounter
 Cmdr. Troi, Outgoing Empath
@@ -161,6 +163,7 @@ Drown in Ichor
 Drowned Catacomb
 Dryad Arbor
 Duelist's Heritage
+Dungrove Elder
 Earth, Sector 001
 Earthbind
 Echo of Eons
@@ -338,6 +341,7 @@ Llanowar Elves
 Llanowar Tribe
 Locutus of Borg
 Locutus, the One Who Speaks
+Loot, Exuberant Explorer
 Loran of the Third Path
 Lost in Space
 Lotus Cobra
@@ -372,6 +376,7 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Monstrous Onslaught
 Morphic Pool
 Mosswort Bridge
 Mother of Runes
@@ -401,6 +406,7 @@ Opalescence
 Open the Vaults
 Opt
 Optimization Annex
+Overwhelming Stampede
 Own the Day
 Painful Truths
 Palace Jailer
@@ -449,10 +455,13 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
 Ripjaw Raptor
 Risa
+Rishkar's Expertise
+Rishkar, Peema Renegade
 Rite of Ascension
 Rite of Oblivion
 Ro Laren, Double Agent
@@ -468,6 +477,8 @@ S.S. Botany Bay
 Sam Kirk, Xenoanthropologist
 Satyr Wayfinder
 Scattered Groves
+Scavenger Grounds
+Scavenging Ooze
 Scorched Geyser
 Scorching Dragonfire
 Scourglass
@@ -484,6 +495,7 @@ Serum Visions
 Servant of the Scale
 Seven of Nine, Tertiary Adjunct
 Severed Legion
+Shamanic Revelation
 Shared Animosity
 Shattered Landscape
 Shatterskull Smashing
@@ -551,6 +563,7 @@ Talisman of Dominance
 Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
+Tamiyo's Safekeeping
 Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
@@ -578,10 +591,12 @@ The Ninth Doctor
 The Promise of Kahless
 The Spear of Bashenga
 The Sword of Kahless
+Thickest in the Thicket
 Thirst for Knowledge
 Thought Vessel
 Thoughtcast
 Thoughtseize
+Thrashing Brontodon
 Three Visits
 Thrill of Possibility
 Throne of the High City
@@ -620,6 +635,7 @@ Umbral Expanse
 Uncharted Haven
 Underground River
 Unification
+Unnatural Growth
 Unwinding Clock
 Valentin, Dean of the Vein
 Valorous Stance
@@ -648,9 +664,11 @@ Walking Ballista
 Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
+Whiptongue Hydra
 Whisperer of the Wilds
 Windborn Muse
 Windfall
+Witch's Clinic
 Wojek Investigator
 Wolfsbane, Highland Hero
 Worf, Defiant Commander
