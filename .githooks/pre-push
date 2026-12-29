@@ -1,3 +1,39 @@
-#!/bin/sh
-# Check the format, lint and test before a push; the CI runs the race detector.
-exec task check
+#!/usr/bin/env bash
+# Lint and test before a push (task check); the CI runs the race detector. A push whose every
+# tree this hook saw pass task check, with the same tools (scripts/verified-record.sh), runs
+# nothing. git gives a line per ref on stdin: local ref, local sha, remote ref, remote sha.
+hooks=$(cd "$(dirname "$0")" && pwd) || exit 1
+
+record_of() {
+	"$hooks/../scripts/verified-record.sh" "$1" "$hooks/pre-push"
+}
+
+# clean_tree: HEAD's tree when the working tree, which task check runs on, holds that tree and
+# nothing else go would build or read; else nothing.
+clean_tree() {
+	local changed ignored hidden
+	changed=$(git status --porcelain --untracked-files=all) || return 0
+	ignored=$(git ls-files --others --ignored --exclude-standard -- '*.go' '*testdata/*' ':!.cache' ':!.claude') || return 0
+	hidden=$(git ls-files -v | grep '^[a-zS] ') # assumed unchanged or skipped: status doesn't tell
+	[ -z "$changed$ignored$hidden" ] || return 0
+	git rev-parse 'HEAD^{tree}'
+}
+
+pushed=0 unverified=0
+while read -r _ sha _; do
+	[[ $sha =~ ^0+$ ]] && continue # a deleted ref
+	pushed=1
+	tree=$(git rev-parse "$sha^{tree}") && record=$(record_of "$tree") && [ -e "$record" ] || unverified=1
+done
+if [ "$pushed" = 1 ] && [ "$unverified" = 0 ]; then
+	echo "pre-push: every tree pushed passed task check before; not run again"
+	exit 0
+fi
+
+tree=$(clean_tree)
+record=
+[ -z "$tree" ] || record=$(record_of "$tree") || record=
+task check || exit
+# Recorded only if the working tree still holds what it held when task check began.
+[ -z "$record" ] || [ "$(clean_tree)" != "$tree" ] || : >"$record"
+exit 0

@@ -23,5 +23,5 @@ Talk with the user in French, naming issues and PRs by their content; write code
 
 A change is done when `task test` passes.
 
-- The pre-commit hook runs `task fmt-check`; the pre-push hook runs `task check` (format, lint, tests). `task hooks` installs them once per clone.
-- The CI runs the format check, the linter and the tests under the race detector.
+- The pre-commit hook checks the format of the staged files; the pre-push hook runs `task check` (lint, format included, and tests) on a tree it has not already passed. `task hooks` installs them once per clone.
+- The CI runs the linter, the format check included, and the tests under the race detector.

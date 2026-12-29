@@ -1,3 +1,10 @@
-#!/bin/sh
-# Refuse a commit whose Go code isn't formatted; `task fmt` formats it.
-exec task fmt-check
+#!/usr/bin/env bash
+# Refuse a commit whose staged Go files aren't formatted, as staged; `task fmt` formats them.
+status=0
+while IFS= read -r -d '' file; do
+	if ! cmp -s <(git cat-file blob ":$file") <(git cat-file blob ":$file" | golangci-lint fmt --stdin); then
+		echo "pre-commit: $file, as staged, isn't formatted: run task fmt and stage it again" >&2
+		status=1
+	fi
+done < <(git diff --cached --name-only --diff-filter=d -z -- '*.go')
+exit "$status"

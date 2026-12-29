@@ -5,10 +5,16 @@
 #   name<TAB>file<TAB>old<TAB>new[<TAB>tried<TAB>probe]
 # with file relative to the repo root and \n, \t, \\ standing for a newline, a tab and a
 # backslash in old and new (so a Go "\n" is written "\\n"). Each tab separates two cells, so
-# an empty cell keeps its column. Blank lines and lines starting with # are skipped. For each
-# row, in a throwaway worktree of HEAD under $TMPDIR (removed on exit), old is replaced by new
-# when it occurs exactly once in the file, then `go test [go test args]` runs (default:
-# -short ./...).
+# an empty cell keeps its column. Blank lines and lines starting with # are skipped. In a
+# throwaway worktree of HEAD under $TMPDIR (removed on exit), every row is first applied
+# alone: old is replaced by new when it occurs exactly once in the file. When a row doesn't
+# apply, those are printed and none runs. Then for each row, on its mutant,
+# `go test -failfast [go test args]` runs (default: -short ./...).
+#
+# The tests the branch adds or changes since it left origin/main run first, in the same
+# packages (-run, their names), and a row they kill runs no further; a row they don't kill
+# faces every test. They are skipped as a first pass when they fail on HEAD run that way, or
+# when the go test args hold a -run of their own.
 #
 # tried and probe make the case that a survivor is reached by no game: tried names each key of
 # adversaries below, notes allowed around them; probe is <pkg>:<absolute path of a _test.go
@@ -18,7 +24,8 @@
 # with old, or the point where a deletion was made.
 #
 # Prints one line per row:
-#   KILLED <name>: <failing tests>        the tests catch the mutation
+#   KILLED <name>: <failing tests>        the tests catch the mutation; -failfast stops each
+#                                         package at its first failure, so others may too
 #   UNREACHED <name>: <probe tests> reaches <file>:<lines>
 #                                         no test fails, tried names every adversary, and the
 #                                         probe passes on the mutant and runs the changed text
@@ -29,7 +36,8 @@
 #                                         no test fails: a gap, or a mutation the probe and tried
 #                                         don't show unreached
 #   PATCH FAILED <name>: <why>            the row isn't 4 to 6 cells, old isn't in the file exactly
-#                                         once, the mutant doesn't build, or the probe isn't one
+#                                         once (either stops the run before any row), the mutant
+#                                         doesn't build, or the probe isn't one
 #                                         (no such file or package, no test of its own, doesn't
 #                                         build, or fails on HEAD)
 # Exits 1 when a row is neither KILLED nor UNREACHED.
@@ -39,6 +47,10 @@ set -uo pipefail
 # them to run a command in another repository, they leave git -C to find each worktree's own.
 # shellcheck disable=SC2046 # git prints one variable name per line.
 unset $(git rev-parse --local-env-vars)
+
+# -trimpath leaves the directory out of what go builds, so that every worktree, the throwaway
+# ones included, shares one build cache.
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
 
 [ $# -ge 1 ] || { echo "usage: scripts/mutate.sh <table.tsv> [go test args]" >&2; exit 2; }
 table=$(realpath "$1") || exit 2
@@ -202,31 +214,108 @@ survivor() {
 	echo "UNREACHED $name: ${tests//|/ } reaches $lines"
 }
 
-status=0
-while IFS= read -r row || [ -n "$row" ]; do
-	[ -z "$row" ] || [[ $row == \#* ]] && continue
-	# Split on each tab: read's IFS would merge adjacent tabs and fold extra cells into the last.
+# branch_tests: the -run pattern of the tests HEAD adds or changes since it left origin/main,
+# those whose lines the diff of the _test.go files touches; empty when there is none.
+branch_tests() {
+	local base
+	base=$(git -C "$wt" merge-base origin/main HEAD 2>/dev/null) || return 0
+	git -C "$wt" -c core.quotepath=off diff -U0 --no-renames --no-ext-diff --no-color \
+		--src-prefix=a/ --dst-prefix=b/ "$base" HEAD -- '*_test.go' |
+		(cd "$wt" && python3 -I -c '
+import re, sys
+touched, path = {}, None
+for line in sys.stdin.buffer.read().decode(errors="replace").split("\n"):
+    if line.startswith("+++ "):
+        path = line[6:] if line.startswith("+++ b/") else None
+    elif path and (hunk := re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)):
+        first, count = int(hunk[1]), int(hunk[2] or 1)
+        # A hunk that only deletes is between line first and the next one.
+        touched.setdefault(path, []).append((first, first + max(count, 1) - 1))
+names = set()
+for path, spans in touched.items():
+    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
+    for start, line in enumerate(lines, 1):
+        if not (test := re.match(r"func ((?:Test|Fuzz|Example)\w*)\(", line)):
+            continue
+        end = start
+        if not line.endswith("}"):
+            while end < len(lines) and lines[end - 1] != "}":
+                end += 1
+        if any(first <= end and last >= start for first, last in spans):
+            names.add(test[1])
+if names:
+    print("^(" + "|".join(sorted(names)) + ")$")
+')
+}
+
+# split_row <row>: the row's cells in the array cells, split on each tab, as read's IFS would merge
+# adjacent tabs and fold extra cells into the last.
+split_row() {
+	local row=$1
 	cells=()
 	while [[ $row == *$'\t'* ]]; do
 		cells+=("${row%%$'\t'*}")
 		row=${row#*$'\t'}
 	done
 	cells+=("$row")
+}
+
+# restore: the worktree as HEAD has it.
+restore() {
+	git -C "$wt" checkout -q -- .
+	git -C "$wt" clean -fdq
+}
+
+rows=()
+while IFS= read -r row || [ -n "$row" ]; do
+	[ -z "$row" ] || [[ $row == \#* ]] || rows+=("$row")
+done <"$table"
+
+# Every row applies before any runs: a table is mended at once, not an hour into its run.
+status=0
+for row in "${rows[@]}"; do
+	split_row "$row"
 	name=${cells[0]}
 	if [ ${#cells[@]} -lt 4 ] || [ ${#cells[@]} -gt 6 ]; then
 		echo "PATCH FAILED $name: the row has ${#cells[@]} cells, want 4 to 6"
 		status=1
-		continue
-	fi
-	file=${cells[1]} old=${cells[2]} new=${cells[3]} tried=${cells[4]-} probe=${cells[5]-}
-	git -C "$wt" checkout -q -- .
-	git -C "$wt" clean -fdq
-	if ! span=$(cd "$wt" && apply "$file" "$old" "$new" 2>&1); then
-		echo "PATCH FAILED $name: $span"
+	elif ! why=$(cd "$wt" && apply "${cells[@]:1:3}" 2>&1); then
+		echo "PATCH FAILED $name: $why"
 		status=1
-		continue
 	fi
-	out=$(cd "$wt" && go test "${args[@]}" 2>&1)
+	restore
+done
+[ "$status" = 0 ] || exit 1
+
+first=$(branch_tests)
+for arg in "${args[@]}"; do
+	case $arg in
+	-run | -run=* | --run | --run=* | -test.run* | -args | --args) first= ;;
+	esac
+done
+# A branch test that fails on HEAD run without the others would kill every row.
+if [ -n "$first" ] && ! (cd "$wt" && go test -failfast -run "$first" "${args[@]}" >/dev/null 2>&1); then
+	echo "the branch's tests fail on HEAD run alone: every row runs every test" >&2
+	first=
+fi
+
+# run_tests: go test on the mutant, the branch's tests alone first; prints go's output of the
+# run that decides and fails when a test does.
+run_tests() {
+	local out
+	if [ -n "$first" ] && ! out=$(cd "$wt" && go test -failfast -run "$first" "${args[@]}" 2>&1); then
+		printf '%s\n' "$out"
+		return 1
+	fi
+	cd "$wt" && go test -failfast "${args[@]}" 2>&1
+}
+
+for row in "${rows[@]}"; do
+	split_row "$row"
+	name=${cells[0]} file=${cells[1]} old=${cells[2]} new=${cells[3]} tried=${cells[4]-} probe=${cells[5]-}
+	restore
+	span=$(cd "$wt" && apply "$file" "$old" "$new")
+	out=$(run_tests)
 	rc=$?
 	if [ $rc -eq 0 ]; then
 		# shellcheck disable=SC2086 # span is the two positions apply printed.
@@ -237,5 +326,5 @@ while IFS= read -r row || [ -n "$row" ]; do
 	else
 		echo "KILLED $name: $(failing_tests <<<"$out")"
 	fi
-done <"$table"
+done
 exit "$status"

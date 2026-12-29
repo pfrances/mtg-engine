@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
@@ -134,7 +133,7 @@ func (ch twoOfOneOpponent) Choose(g *engine.Game, c engine.Choice) ([]int, bool)
 func TestAssimilateTheWoundedRefusesAChoosersTwoCardsOfOneOpponent(t *testing.T) {
 	t.Parallel()
 
-	catalog, err := engine.NewCatalog(cards.All()...)
+	catalog, err := sharedCatalog()
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}

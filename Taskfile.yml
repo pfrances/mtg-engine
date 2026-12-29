@@ -7,29 +7,29 @@ tasks:
       - golangci-lint fmt
 
   fmt-check:
-    summary: Fails if the Go code isn't formatted, the gate the pre-commit hook runs
+    summary: Fails if the Go code isn't formatted, every file at once, a minute's run
     cmds:
       - golangci-lint fmt --diff
 
   lint:
-    summary: Runs the Go linter, beside any other run of it (worktrees share one lock)
+    summary: Runs the Go linter, format check included, beside any other run of it (worktrees share one lock)
     cmds:
       - golangci-lint run --allow-parallel-runners
+      - scripts/fmt-unlinted.sh
 
   test:
     summary: Runs the tests, the check of each change
     cmds:
-      - go test ./...
+      - go test -trimpath ./...
 
   race:
     summary: Runs the tests under the race detector, as the CI does
     cmds:
-      - go test -race ./...
+      - go test -trimpath -race ./...
 
   check:
-    summary: Format check, lint, then test, the gate the pre-push hook runs
+    summary: Lint, then test, the gate the pre-push hook runs
     cmds:
-      - task: fmt-check
       - task: lint
       - task: test
 
@@ -58,12 +58,12 @@ tasks:
   cards-data:
     summary: Writes cards/printed_gen.go, the printed data of the cards cards/names.txt names, from Scryfall's Oracle cards bulk data (downloaded once per Scryfall update into the user's cache, mtg-engine/scryfall, which every clone and worktree shares)
     cmds:
-      - go run ./cmd/cards-data
+      - go run -trimpath ./cmd/cards-data
 
   legality:
     summary: Refreshes legality/legalities.json, Scryfall's card legalities for the catalog (calls the Scryfall API, sends only card names)
     cmds:
-      - go run ./cmd/legality-snapshot
+      - go run -trimpath ./cmd/legality-snapshot
 
   ship:
     summary: "Ships a tip as a PR and merges it once the CI is green: task ship -- <branch> <tip> <body-file> <title> (scripts/ship.sh)"

@@ -26,6 +26,10 @@ set -uo pipefail
 # shellcheck disable=SC2046 # git prints one variable name per line.
 unset $(git rev-parse --local-env-vars)
 
+# -trimpath leaves the directory out of what go builds, so that every worktree, the throwaway
+# ones included, shares one build cache.
+export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
+
 usage() {
 	echo "usage: scripts/bench.sh <base> <tip> [benchtime] | --compare <base.out> <tip.out> | --run <out> [benchtime]" >&2
 	exit 2
