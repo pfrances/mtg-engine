@@ -1009,6 +1009,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Colossal Majesty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Colossal Rattlewurm": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1699,6 +1709,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Elemental Bond": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Elmar, Ulvenwald Informant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2239,6 +2259,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Garruk's Packleader": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Garruk's Uprising": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Geordi La Forge, Innovator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2247,6 +2287,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Ghalta, Primal Hunger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Ghostly Prison": {
@@ -2425,6 +2475,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Goreclaw, Terror of Qal Sisma": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5307,6 +5367,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Surrak, the Hunt Caller": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Susan Foreman": {

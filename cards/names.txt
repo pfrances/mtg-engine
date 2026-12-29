@@ -99,6 +99,7 @@ Collective Override
 Collective Unconscious
 Colossal Clone Master
 Colossal Dreadmaw
+Colossal Majesty
 Colossal Rattlewurm
 Colossus Hammer
 Combat Celebrant
@@ -168,6 +169,7 @@ Eerie Interference
 Eerie Ultimatum
 Elder Gargaroth
 Elegy Acolyte
+Elemental Bond
 Elmar, Ulvenwald Informant
 Elvish Mystic
 Embrace Oblivion
@@ -222,7 +224,10 @@ Galactic Wayfarer
 Galerider Sliver
 Galvanizing Tenor
 Garruk's Horde
+Garruk's Packleader
+Garruk's Uprising
 Geordi La Forge, Innovator
+Ghalta, Primal Hunger
 Ghostly Prison
 Giant Space Amoeba
 Giant Spider
@@ -241,6 +246,7 @@ Glorious Purpose
 Glory to the Empire!
 Gnarling Targ
 Gnat Miser
+Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
 Gravity Sphere
@@ -529,6 +535,7 @@ Suppression Field
 Supreme Verdict
 Surly Badgersaur
 Surrak and Goreclaw
+Surrak, the Hunt Caller
 Susan Foreman
 Swamp
 Swamp Mosquito

@@ -22,12 +22,3 @@ func mosswortBridge() *model.OracleCard {
 		},
 	}))
 }
-
-// totalPower is the total power of the creatures: the sum of their powers, negative ones included.
-func totalPower(ctx model.Ctx, ids []model.ObjectID) int {
-	total := 0
-	for _, id := range ids {
-		total += ctx.Object(id).Power
-	}
-	return total
-}
