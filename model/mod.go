@@ -14,7 +14,7 @@ func Fixed[T any](t T) Value[T] { return Value[T]{fixed: t} }
 // Dynamic returns the value that is what of returns for the object it applies to, which reads the objects as the layers have made them so far.
 // A closure in a modification, a [Scope], an [ObjectFilter] or a condition captures nothing that varies between resolutions: what a resolution works out goes in a [Fixed] value
 // or a [TheseObjects] scope, because the effects of two resolutions of the same ability are told apart by the data they hold, not by their code.
-// It reads no object off the battlefield and nothing of the players but who is still in the game and whose turn it is, as the effect it is a part of reads nothing else:
+// Off the battlefield it reads only the cards in graveyards, and nothing of the players but who is still in the game and whose turn it is, as the effect it is a part of reads nothing else:
 // see [Continuous].
 func Dynamic[T any](of func(v View, o Object) T) Value[T] { return Value[T]{of: of} }
 

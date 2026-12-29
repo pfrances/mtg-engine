@@ -15,10 +15,12 @@ import (
 type Layers struct {
 	// clock is the last timestamp given ([Layers.Tick]).
 	clock cardtext.Timestamp
-	// changes counts the changes to what the layers read of the battlefield ([Layers.Changed]): between two changes, the game is at one generation, which the count names.
+	// changes counts the changes to what the layers read for the battlefield ([Layers.Changed]): between two changes, the game is at one generation, which the count names.
 	changes int
 	// derived is what the layers deduce of what they read, for the generation it was deduced at.
 	derived derived
+	// underWay is what the computations of tables under way share, none between two acts.
+	underWay underWay
 }
 
 // reads counts, from the game's start, the reads of each cache and fast path of the layers the game's checks sample (engine's Checks.RecomputeEvery): the table of the battlefield and the summary
@@ -78,11 +80,12 @@ func (l *Layers) Tick() cardtext.Timestamp {
 // nor is how many changes it took.
 func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 
-// Changed tells the layers that something they read of the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
+// Changed tells the layers that something they read for the battlefield has changed, which starts a new generation: its table and its summary must be computed again,
 // and the game settles what the rules make of the change at once (engine's event batch), as the count differs from the one it last settled at ([Layers.Changes]).
-// What the layers read of the battlefield changes only where this is called: an emblem put into the command zone, a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
+// What the layers read for the battlefield changes only where this is called: an emblem put into the command zone, a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
 // another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended,
-// a player getting poison counters, a player leaving the game, whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first, a new monarch. A [model.Continuous] reads nothing else.
+// a player getting poison counters, a player leaving the game, whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first, a new monarch,
+// a card entering or leaving a graveyard. A [model.Continuous] reads nothing else.
 // Control is one of the continuous effects it reads: it changes with them.
 //
 // The game settles as a batch of events closes, so one must close after each call: whoever makes the change brackets it and calls this before the bracket ends,
@@ -136,6 +139,12 @@ func (l *Layers) CharacteristicsIn(g game, id model.ObjectID, st ObjectState) (c
 // the game passed it through, it was copied once more at each read, and BenchmarkCharacteristics took 19% longer than before the layers were a type, against 6% as it is
 // (the least of 40 runs of go test ./engine -run '^$' -bench '^BenchmarkCharacteristics$' -cpu 1 -benchtime 20ms each, interleaved).
 func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c *Characteristics) {
+	if l.underWay.depth > 0 { // asked first, as most reads are made outside a computation and the call copies the state: it took BenchmarkCharacteristics 9% longer
+		if soFar := l.underWay.read(id, st); soFar != nil {
+			*c = *soFar
+			return
+		}
+	}
 	if l.computedAlone(g, id, o, st) {
 		*c = o.printed(st.Form)
 		table := [1]Row{{ID: id, State: st, Characteristics: c}}
@@ -313,7 +322,7 @@ func (l *Layers) summarize(g interface {
 // BattlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, then of the emblems,
 // whose static abilities apply from the command zone (114.4), with the layers applied (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
 //
-// It is computed once for each generation, that is until something the layers read of the battlefield changes ([Layers.Changed]):
+// It is computed once for each generation, that is until something the layers read for the battlefield changes ([Layers.Changed]):
 // what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
 // them so far (TestRule613_8a_StaticGrantReadsTheEffectsItDependsOn), which a table finished for the battlefield no longer shows.
 // The cache pays for itself, measured with go test ./engine -bench UnderDressDown -benchmem -run '^$' -count 3 (go1.27.3, 8 threads), per op:
@@ -356,6 +365,7 @@ func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
 // tableWith is [Layers.Table] with each object in the state stateOf gives it.
 func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(model.ObjectID) ObjectState) []Row {
 	ids := slices.Concat(g.Battlefield(), g.Emblems())
+	listed := len(ids)
 	for _, id := range others {
 		if !slices.Contains(ids, id) {
 			ids = append(ids, id)
@@ -368,6 +378,7 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 		cs[i] = g.Object(id).printed(st.Form)
 		table[i] = Row{ID: id, State: st, Characteristics: &cs[i]}
 	}
+	defer l.underWay.begin(table[listed:])()
 	l.applyLayers(g, table)
 	return table
 }
