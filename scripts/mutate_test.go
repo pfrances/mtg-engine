@@ -2,10 +2,12 @@ package scripts_test
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -216,9 +218,9 @@ const allAdversaries = "copy (Chameleon), control (Act of Treason), leaving, sim
 	"phasing, zones, batch"
 
 // runMutate runs mutate.sh in repo with the go test args given, on the table of the given rows
-// (cells joined by tabs), and returns its output and exit status. A row names a probe of
-// fixtureProbes as PROBES/<file name>.
-func runMutate(t *testing.T, repo string, args, rows []string) (string, int) {
+// (cells joined by tabs), env added to its environment, and returns its output and exit status.
+// A row names a probe of fixtureProbes as PROBES/<file name>.
+func runMutate(t *testing.T, repo string, args, rows []string, env ...string) (string, int) {
 	t.Helper()
 	probes := t.TempDir()
 	for name, content := range fixtureProbes() {
@@ -237,7 +239,7 @@ func runMutate(t *testing.T, repo string, args, rows []string) (string, int) {
 	}
 	cmd := exec.CommandContext(t.Context(), "bash", append([]string{script, table}, args...)...)
 	cmd.Dir = repo
-	cmd.Env = isolatedEnv("GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local")
+	cmd.Env = isolatedEnv(append([]string{"GOWORK=off", "GOFLAGS=", "GOTOOLCHAIN=local"}, env...)...)
 	out, err := cmd.CombinedOutput()
 	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 		t.Fatalf("running mutate.sh: %v", err)
@@ -555,4 +557,201 @@ func TestMutateTable(t *testing.T) {
 			}
 		})
 	}
+}
+
+// fixtureZeroTest is a test file a branch of the fixture module adds: it asks what the suite
+// doesn't, the sign of zero.
+const fixtureZeroTest = `package calc_test
+
+import (
+	"testing"
+
+	"example.com/fixture/calc"
+)
+
+func TestSignOfZero(t *testing.T) {
+	if got := calc.Sign(0); got != 0 {
+		t.Errorf("Sign(0) = %d, want 0", got)
+	}
+}
+`
+
+// TestMutateBranchTestsFirst runs mutate.sh on a branch of the fixture module: the tests it adds
+// or changes since origin/main run first, and a row they leave alive faces every test, so that
+// each verdict is the full suite's. A row that doesn't apply stops the run before any row.
+func TestMutateBranchTestsFirst(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("runs go test on a fixture module per row; mutation runs use -short")
+	}
+	const (
+		zero = "zero\tcalc/sign.go\tn == 0\tn == 0 && false" // only the branch's test kills it
+		neg  = "neg\tcalc/sign.go\tn < 0\tn > 0"             // only TestSign, of origin/main, kills it
+	)
+	changed := strings.Replace(fixtureSignTest, "calc.Sign(5); got != 1", "calc.Sign(5); got < 1", 1)
+	// TestNeedsFirst passes only after TestFirst, of another file.
+	const (
+		first = `package calc_test
+
+import "testing"
+
+var ran bool
+
+func TestFirst(t *testing.T) { ran = true }
+`
+		needsFirst = `package calc_test
+
+import "testing"
+
+func TestNeedsFirst(t *testing.T) {
+	if !ran {
+		t.Error("TestFirst didn't run")
+	}
+}
+`
+	)
+	tests := []struct {
+		name string
+		// The files of origin/main beside the fixture's, and those the branch writes.
+		main   map[string]string
+		branch map[string]string
+		args   []string
+		rows   []string
+		// Holds each row's line, and nothing else but go's note of a test run alone.
+		wantLines []string
+		wantExit  int
+		// The -run of each go test of the calc package, in order, "" for a run of every test.
+		wantRuns []string
+	}{
+		{
+			name:      "a row the added test kills runs only it, one it leaves alive every test",
+			branch:    map[string]string{"calc/zero_test.go": fixtureZeroTest},
+			rows:      []string{zero, neg},
+			wantLines: []string{"KILLED zero: TestSignOfZero", "KILLED neg: TestSign"},
+			wantRuns:  []string{"^(TestSignOfZero)$", "^(TestSignOfZero)$", "^(TestSignOfZero)$", ""},
+		},
+		{
+			name:      "a changed test runs first",
+			branch:    map[string]string{"calc/sign_test.go": changed},
+			rows:      []string{neg},
+			wantLines: []string{"KILLED neg: TestSign"},
+			wantRuns:  []string{"^(TestSign)$", "^(TestSign)$"},
+		},
+		{
+			name:      "a survivor faces every test",
+			branch:    map[string]string{"calc/sign_test.go": changed},
+			rows:      []string{zero},
+			wantLines: []string{"SURVIVED zero"},
+			wantExit:  1,
+			wantRuns:  []string{"^(TestSign)$", "^(TestSign)$", ""},
+		},
+		{
+			name:      "a branch without test changes",
+			branch:    map[string]string{"app/app.go": "package app\n\n// Run runs.\nfunc Run() {}\n"},
+			rows:      []string{neg},
+			wantLines: []string{"KILLED neg: TestSign"},
+			wantRuns:  []string{""},
+		},
+		{
+			name:      "args with their own -run",
+			branch:    map[string]string{"calc/zero_test.go": fixtureZeroTest},
+			args:      []string{"-run", "^TestSign$", "./..."},
+			rows:      []string{zero},
+			wantLines: []string{"SURVIVED zero"},
+			wantExit:  1,
+			wantRuns:  []string{"^TestSign$"},
+		},
+		{
+			name:   "branch tests that fail run without the others",
+			main:   map[string]string{"calc/a_test.go": first},
+			branch: map[string]string{"calc/b_test.go": needsFirst},
+			rows:   []string{neg},
+			wantLines: []string{
+				"the branch's tests fail on HEAD run alone: every row runs every test",
+				"KILLED neg: TestSign",
+			},
+			wantRuns: []string{"^(TestNeedsFirst)$", ""},
+		},
+		{
+			name:   "rows that don't apply stop the run",
+			branch: map[string]string{"calc/zero_test.go": fixtureZeroTest},
+			rows: []string{
+				neg,
+				"gone\tcalc/sign.go\tn == 9\tn == 0",
+				"short\tcalc/sign.go\tn == 0",
+			},
+			wantLines: []string{
+				"PATCH FAILED gone: old occurs 0 times",
+				"PATCH FAILED short: the row has 3 cells, want 4 to 6",
+			},
+			wantExit: 1,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			repo := newFixtureRepo(t)
+			commit := func(message string, files map[string]string) {
+				for name, content := range files {
+					writeFile(t, filepath.Join(repo, name), content)
+				}
+				git(t, repo, "add", ".")
+				git(t, repo, "commit", "-q", "--allow-empty", "-m", message)
+			}
+			commit("main", tc.main)
+			git(t, repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+			commit("branch", tc.branch)
+			path, record := recordingGo(t)
+
+			out, exit := runMutate(t, repo, tc.args, tc.rows, "PATH="+path)
+			if out != strings.Join(tc.wantLines, "\n")+"\n" || exit != tc.wantExit {
+				t.Errorf("mutate.sh printed (exit %d):\n%s\nwant (exit %d):\n%s",
+					exit, out, tc.wantExit, strings.Join(tc.wantLines, "\n"))
+			}
+			if got := recordedRuns(t, record); !slices.Equal(got, tc.wantRuns) {
+				t.Errorf("mutate.sh ran go test with -run %q, want %q", got, tc.wantRuns)
+			}
+		})
+	}
+}
+
+// recordingGo returns a PATH on which go appends its arguments to the file record, then runs.
+func recordingGo(t *testing.T) (path, record string) {
+	t.Helper()
+	goTool, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	record = filepath.Join(dir, "record")
+	script := fmt.Sprintf("#!/bin/sh\necho \"$*\" >> %q\nexec %q \"$@\"\n", record, goTool)
+	if err := os.WriteFile(filepath.Join(dir, "go"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return dir + string(os.PathListSeparator) + os.Getenv("PATH"), record
+}
+
+// recordedRuns returns the -run of each go test recordingGo recorded, "" for one without.
+func recordedRuns(t *testing.T, record string) []string {
+	t.Helper()
+	b, err := os.ReadFile(record)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var runs []string
+	for line := range strings.Lines(string(b)) {
+		fields := strings.Fields(line)
+		if len(fields) == 0 || fields[0] != "test" {
+			continue
+		}
+		run := ""
+		if i := slices.Index(fields, "-run"); i >= 0 && i+1 < len(fields) {
+			run = fields[i+1]
+		}
+		runs = append(runs, run)
+	}
+	return runs
 }
