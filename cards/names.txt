@@ -7,6 +7,7 @@ Alexander, Ship's Fool
 Alhammarret's Archive
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
+Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
@@ -78,6 +79,7 @@ Castle Vantress
 Cavalry Master
 Celestial Convergence
 Cemetery Reaper
+Cemetery Recruitment
 Cha'DIch Investigator
 Chain Reaction
 Chameleon, Master of Disguise
@@ -309,6 +311,7 @@ Impulse
 Indelicate Healer
 Inexorable Tide
 Infectious Bite
+Infernal Idol
 Infinity Formula
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
@@ -536,6 +539,7 @@ Shineshadow Snarl
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
+Sign in Blood
 Silence
 Silhana Ledgewalker
 Silver Surfer, Galactus's Herald

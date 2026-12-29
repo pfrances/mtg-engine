@@ -17,6 +17,7 @@ func generatedNames() []string {
 		"Alhammarret's Archive",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
+		"Ambition's Cost",
 		"Ambulatory Reactor",
 		"Ancient Greenwarden",
 		"Ancient Tomb",
@@ -88,6 +89,7 @@ func generatedNames() []string {
 		"Cavalry Master",
 		"Celestial Convergence",
 		"Cemetery Reaper",
+		"Cemetery Recruitment",
 		"Cha'DIch Investigator",
 		"Chain Reaction",
 		"Chameleon, Master of Disguise",
@@ -319,6 +321,7 @@ func generatedNames() []string {
 		"Indelicate Healer",
 		"Inexorable Tide",
 		"Infectious Bite",
+		"Infernal Idol",
 		"Infinity Formula",
 		"Iron Monger, Sadistic Tycoon",
 		"Irrigated Farmland",
@@ -546,6 +549,7 @@ func generatedNames() []string {
 		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
+		"Sign in Blood",
 		"Silence",
 		"Silhana Ledgewalker",
 		"Silver Surfer, Galactus's Herald",
@@ -803,6 +807,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Vigilance\nParley — At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on Ambassador K'Ehleyr."}, true
+	case "Ambition's Cost":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ambition's Cost",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "You draw three cards and lose 3 life."}, true
 	case "Ambulatory Reactor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ambulatory Reactor",
@@ -1358,6 +1368,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Other Zombie creatures you control get +1/+1.\n{2}{B}, {T}: Exile target creature card from a graveyard. Create a 2/2 black Zombie creature token."}, true
+	case "Cemetery Recruitment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cemetery Recruitment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Return target creature card from your graveyard to your hand. If it's a Zombie card, draw a card."}, true
 	case "Cha'DIch Investigator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Cha'DIch Investigator",
@@ -3099,6 +3115,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target creature you control deals damage equal to its power to target creature you don't control. Each opponent gets a poison counter."}, true
+	case "Infernal Idol":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Infernal Idol",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {B}.\n{1}{B}{B}, {T}, Sacrifice this artifact: You draw two cards and lose 2 life."}, true
 	case "Infinity Formula":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Infinity Formula",
@@ -4884,6 +4906,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "At the beginning of your upkeep, look at the top card of your library. If it's an artifact or creature card, you may reveal it and put it into your hand. If you put a card into your hand this way, create a Food token and transform this enchantment."}, true
+	case "Sign in Blood":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sign in Blood",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target player draws two cards and loses 2 life."}, true
 	case "Silence":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Silence",
@@ -6315,6 +6343,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Vigilance", "Parley"},
 		}, true
+	case "Ambition's Cost":
+		return printed{
+			Name: "Ambition's Cost", Layout: "normal",
+			Faces:         []string{"Ambition's Cost"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Ambulatory Reactor":
 		return printed{
 			Name: "Ambulatory Reactor", Layout: "normal",
@@ -6829,6 +6864,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Cemetery Reaper", Layout: "normal",
 			Faces:         []string{"Cemetery Reaper"},
 			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Cemetery Recruitment":
+		return printed{
+			Name: "Cemetery Recruitment", Layout: "normal",
+			Faces:         []string{"Cemetery Recruitment"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Cha'DIch Investigator":
@@ -8485,6 +8527,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Infernal Idol":
+		return printed{
+			Name: "Infernal Idol", Layout: "normal",
+			Faces:         []string{"Infernal Idol"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Infinity Formula":
 		return printed{
 			Name: "Infinity Formula", Layout: "normal",
@@ -10129,6 +10178,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Transform", "Food"},
+		}, true
+	case "Sign in Blood":
+		return printed{
+			Name: "Sign in Blood", Layout: "normal",
+			Faces:         []string{"Sign in Blood"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Silence":
 		return printed{

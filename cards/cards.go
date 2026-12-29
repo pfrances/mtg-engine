@@ -340,5 +340,6 @@ func All() []*model.OracleCard {
 		noxiousGhoul(), diregrafColossus(), ayaraFirstOfLocthwain(), bontusMonument(), lilianasReaver(),
 		grayMerchantOfAsphodel(), consumingCorruption(), tendrilsOfCorruption(), mutilate(),
 		goForTheThroat(), witheringTorment(), fleshbagMarauder(),
+		signInBlood(), ambitionsCost(), cemeteryRecruitment(), infernalIdol(),
 	}
 }

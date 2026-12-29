@@ -6,8 +6,7 @@ func phyrexianArena() *model.OracleCard {
 	return model.Permanent(face("Phyrexian Arena", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(func(ctx model.Ctx) {
-				ctx.Draw(1, ctx.You())
-				ctx.LoseLife(1, ctx.You())
+				youDrawAndLose(ctx, 1)
 			})).Paragraph(1),
 		},
 	}))
