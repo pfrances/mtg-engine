@@ -61,7 +61,7 @@ type View interface {
 	Goaded(creature ObjectID) bool
 	// Monarch returns the player who is the monarch (726.1); ok is false while there is none.
 	Monarch() (p PlayerID, ok bool)
-	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
+	// Paid returns the objects its caster sacrificed, discarded or chose as an additional or alternative cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
 }

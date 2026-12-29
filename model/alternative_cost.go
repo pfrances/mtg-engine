@@ -111,6 +111,14 @@ func (a AlternativeCost) Cost(spell Object) Cost {
 	return a.of(spell)
 }
 
+// constant returns the cost if it is the same for every spell, as a keyword's is, and ok false for none and for one another effect computes ([CostFromAnotherEffect]).
+func (a AlternativeCost) constant() (cost Cost, ok bool) {
+	if a.of == nil || a.kind == AlternativeCostKindFromAnotherEffect {
+		return Cost{}, false
+	}
+	return a.of(Object{}), true
+}
+
 // Becomes returns what the spell cast for it becomes as it is put on the stack (601.2a, 611.2f, 702.103b): the modifications of an effect the rules apply to it alone,
 // which lasts as long as the rule says, and the permanent the spell becomes keeps (400.7a); nil for none. Each has a [Fixed] value, if it has one.
 func (a AlternativeCost) Becomes() []Mod { return slices.Clone(a.becomes) }

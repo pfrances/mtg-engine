@@ -53,8 +53,8 @@ func (g *castingPort) Label(id model.ObjectID) string {
 }
 func (g *castingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
-func (g *castingPort) AnnounceNamed(p model.PlayerID, id model.ObjectID, cost model.Cost, resolving model.ObjectID) []model.ObjectID {
-	return paying.AnnounceNamed((*payingPort)(g), p, id, cost, resolving)
+func (g *castingPort) AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, about model.ObjectID) []model.ObjectID {
+	return paying.AnnounceNamedToPay((*payingPort)(g), p, id, pay, x, about)
 }
 
 func (g *castingPort) TargetingIn(c layers.Characteristics) objects.OnStack { return targetingIn(c) }
@@ -73,8 +73,8 @@ func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, 
 
 func (g *castingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }
 
-func (g *castingPort) Nameable(p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
-	return paying.Nameable((*payingPort)(g), p, source, cost)
+func (g *castingPort) NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
+	return paying.NameableToPay((*payingPort)(g), p, id, cost, x)
 }
 
 func (g *castingPort) ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {

@@ -45,7 +45,7 @@ func (v *CopiableValues) check() error {
 	if v.Types&^allTypes != 0 || v.Supertypes&^allSupertypes != 0 {
 		return errors.New("a card type or supertype that isn't one")
 	}
-	if err := v.checkAdditionalCosts(); err != nil {
+	if err := v.checkSpellCosts(); err != nil {
 		return err
 	}
 	if err := v.checkAura(); err != nil {
@@ -72,17 +72,38 @@ func (v *CopiableValues) check() error {
 	return v.checkAbilities()
 }
 
-// checkAdditionalCosts returns why the additional costs of the face aren't ones a spell can have, if they aren't.
-func (v *CopiableValues) checkAdditionalCosts() error {
+// checkSpellCosts returns why the costs of a spell of the face aren't ones it can pay, if they aren't: each additional cost, alone and with each constant alternative cost
+// of the card's own text ([CopiableValues].AlternativeCosts and its own permissions' costs), is one [Cost.Plus] puts together. [CastRules.Check] checks a permission's cost alone,
+// and a cost another effect computes is the engine's to check, as the spell is cast.
+func (v *CopiableValues) checkSpellCosts() error {
 	if len(v.AdditionalCostChoice) == 1 || len(v.AdditionalCostChoice) > 1 && v.AdditionalCost != (Cost{}) {
 		return errors.New("a choice of additional cost with one cost to choose, or besides another additional cost") // 601.2b, 118.8
 	}
-	for _, c := range append([]Cost{v.AdditionalCost}, v.AdditionalCostChoice...) {
-		if c.actsAsAnAbility() {
-			return errors.New("an additional cost that discards the card, or taps, sacrifices or removes counters from the permanent, whose ability it would be, or from among permanents, which a spell isn't") // 118.8
+	listed := []Cost{{}} // the mana cost, which has mana alone
+	for _, a := range v.AlternativeCosts {
+		if cost, ok := a.constant(); ok {
+			listed = append(listed, cost)
 		}
-		if err := c.checkNamed(); err != nil {
-			return err
+	}
+	var permitted []Cost
+	for _, p := range v.Own.Permissions {
+		if cost, ok := p.Instead.constant(); ok {
+			permitted = append(permitted, cost)
+		}
+	}
+	additionals := v.AdditionalCostChoice
+	if len(additionals) == 0 {
+		additionals = []Cost{v.AdditionalCost}
+	}
+	for _, additional := range additionals {
+		alternatives := listed
+		if additional != (Cost{}) {
+			alternatives = slices.Concat(listed, permitted)
+		}
+		for _, alternative := range alternatives {
+			if _, err := alternative.Plus(additional); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -610,6 +631,11 @@ func (rs *CastRules) Check() error {
 func (p CastPermission) checkCost() error {
 	if p.Instead.kind != 0 && p.Instead.of == nil {
 		return errors.New("a permission applying a cost without its amount") // 118.9: it would cast the spell for nothing
+	}
+	if cost, ok := p.Instead.constant(); ok {
+		if _, err := cost.Plus(Cost{}); err != nil {
+			return fmt.Errorf("a permission applying a cost: %w", err)
+		}
 	}
 	if p.Instead.becomes != nil {
 		return errors.New("a permission whose cost makes the spell become something, which only a card's own cost does") // 702.103b

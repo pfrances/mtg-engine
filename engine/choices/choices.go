@@ -85,7 +85,7 @@ type Options struct {
 	Least, Most  int
 	MoreThanOnce bool
 	Modes        []ModeOption
-	// Paid are what the player may name for the cost: the objects a spell's additional cost sacrifices, discards or chooses (118.8), or those an activated ability's taps, sacrifices or discards (118.3, 701.9a, 701.21a).
+	// Paid are what the player may name for the cost: the objects a spell's total cost, its alternative and additional costs included, sacrifices, discards or chooses (118.8, 118.9), or those an activated ability's taps, sacrifices or discards (118.3, 701.9a, 701.21a).
 	// Of the permanents to tap, it has those in a naming with which they could pay the whole cost now, with the value of X in their choices, as the mana of one tapped can't pay the rest, the members of one such naming first,
 	// and it has none when they can't pay the cost at all. Those tapped for a total power come the same way, any number of them (702.122a). What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
 	Paid []model.ObjectID
