@@ -55,4 +55,5 @@ func (r *resolution) connive(n int, id model.ObjectID) {
 		}
 	}
 	r.putCounters(putBy(p), model.CounterKindPlusOnePlusOne, nonland, id)
+	r.g.batch.Record((*batchPort)(r.g), model.Connived{Object: id}) // 701.50f
 }

@@ -92,6 +92,12 @@ type Proliferated struct {
 	Player PlayerID
 }
 
+// Connived is a permanent having connived (701.50f) once the process is complete, even if some or all of its actions were impossible: never for connive 0 (701.50e).
+// The permanent may have left the battlefield before it connived (701.50b).
+type Connived struct {
+	Object ObjectID
+}
+
 // Scried is a player having scried (701.22a) once the process is complete, even if some or all of its actions were impossible (701.22d): never for scry 0 (701.22b).
 type Scried struct {
 	Player PlayerID
@@ -218,6 +224,7 @@ const (
 	eventKindTapped
 	eventKindExerted
 	eventKindCountersRemoved
+	eventKindConnived
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -229,6 +236,7 @@ func (DamageDealt) kind() EventKinds      { return eventKindDamageDealt }
 func (BecameTarget) kind() EventKinds     { return eventKindBecameTarget }
 func (SpellCast) kind() EventKinds        { return eventKindSpellCast }
 func (Proliferated) kind() EventKinds     { return eventKindProliferated }
+func (Connived) kind() EventKinds         { return eventKindConnived }
 func (AttackerDeclared) kind() EventKinds { return eventKindAttackerDeclared }
 
 func (Transformed) kind() EventKinds     { return eventKindTransformed }

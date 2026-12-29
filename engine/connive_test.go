@@ -315,3 +315,73 @@ func spymastersVault() *model.OracleCard {
 		},
 	})
 }
+
+// TestRule701_50f_APermanentConnivesThoughNoCounterCanBePutOnIt checks 701.50f: Iron Monger triggers on an exiled permanent conniving, and on one that discards a land.
+func TestRule701_50f_APermanentConnivesThoughNoCounterCanBePutOnIt(t *testing.T) {
+	t.Parallel()
+
+	for name, before := range map[string]func(*engine.Game, model.ObjectID){
+		"a_land_discarded": func(*engine.Game, model.ObjectID) {},
+		"exiled":           engine.ExilePermanent,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := engine.Config{Catalog: mustCatalog(t, raffinesInformant(), ironMonger())}
+			g := mustStartAt(t, cfg, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Iron Monger, Sadistic Tycoon"}))
+			engine.PutOnTopOfLibrary(g, 0, "Forest")
+			monger := g.Permanents(0)[0]
+			informant := mustCastInformant(t, g)
+			before(g, informant) // as its ability is on the stack
+
+			mustResolveStack(t, g)
+
+			if got := g.Counters(monger, model.CounterKindPlusOnePlusOne); got != 1 {
+				t.Errorf("+1/+1 counters on Iron Monger = %d, want 1", got)
+			}
+		})
+	}
+}
+
+// TestRule701_50e_ConnivingZeroTriggersNothing checks 701.50e: Iron Monger sees no permanent connive.
+func TestRule701_50e_ConnivingZeroTriggersNothing(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, spymastersVault(), ironMonger())}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Spymaster's Vault"}, {Card: "Iron Monger, Sadistic Tycoon"}},
+	})
+	vault, monger := g.Permanents(0)[0], g.Permanents(0)[1]
+
+	engine.AddMana(g, 0, model.ColorBlack)
+	if err := g.ActivateAbility(0, vault, 0, engine.CastChoices{Targets: oneEach(model.TargetObject(monger))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Spymaster's Vault) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if got := g.Counters(monger, model.CounterKindPlusOnePlusOne); got != 0 {
+		t.Errorf("+1/+1 counters on Iron Monger = %d, want 0", got)
+	}
+}
+
+func ironMonger() *model.OracleCard {
+	yourCreature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
+	villains := model.ObjectFilter{Subtypes: model.ListOf("Villain"), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:       "Iron Monger, Sadistic Tycoon",
+		ManaCost:   model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlack: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:   model.ListOf("Human", "Villain"),
+		Power:      2,
+		Toughness:  2,
+		Keywords:   model.NewKeywordSet(model.KeywordFlying),
+		Oracle:     "Flying\nWhenever a creature you control connives, put a +1/+1 counter on each Villain you control.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Connives(model.A(yourCreature)), model.Do(func(ctx model.Ctx) {
+				ctx.PutCounters(model.CounterKindPlusOnePlusOne, 1, ctx.Permanents(villains)...)
+			})).Paragraph(2),
+		},
+	})
+}
