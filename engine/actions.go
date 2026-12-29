@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/casting"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
@@ -24,6 +25,7 @@ const (
 	ActionKindCast                           // cast a spell (601.2)
 	ActionKindActivate                       // activate an activated ability that isn't a mana ability (602.2)
 	ActionKindMana                           // activate a mana ability, which doesn't use the stack (605.3a-b)
+	ActionKindSuspend                        // suspend a card, a special action (116.2f, 702.62a)
 )
 
 // Action is one thing the player who has priority can do now.
@@ -33,9 +35,9 @@ type Action struct {
 	spellcast.Proposal
 
 	Kind    ActionKind
-	Object  model.ObjectID // the card to play or cast, or the permanent, card or emblem whose ability to activate
+	Object  model.ObjectID // the card to play, cast or suspend, or the permanent, card or emblem whose ability to activate
 	Ability int            // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
-	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen. It is what the player will pay
+	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen; for ActionKindSuspend, the suspend cost (702.62a). It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
 	Cost Cost
@@ -55,7 +57,7 @@ type Action struct {
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
-// activate the abilities of their permanents, of the cards in their hand and graveyard and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
+// suspend the cards in their hand (702.62a), activate the abilities of their permanents, of the cards in their hand and graveyard and of their emblems that function there (113.6, 113.6p), and, listed last, the mana abilities of their permanents (117.1d, 605.3a).
 // A card that can be cast in several ways is listed once for each. [Game.Perform] does the action listed.
 // Options it can't pay for are listed too, with Payable false, so that a player sees what is out of reach.
 func (g *Game) Actions(p model.PlayerID) []Action {
@@ -76,6 +78,9 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	g.casting.Spells((*castingPort)(g), listing, affords, func(o casting.Offer) {
 		actions = append(actions, Action{Kind: ActionKindCast, Object: o.Object, Proposal: o.Proposal, Cost: o.Cost, Payable: o.Payable})
+	})
+	activating.Suspensions(port, effects, p, g.objects.Hand(p), func(id model.ObjectID, cost cardtext.Cost, pay payment.Payment) {
+		actions = append(actions, Action{Kind: ActionKindSuspend, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(g.permanents.ControlledBy((*permanentsPort)(g), p), g.objects.Hand(p), g.objects.Graveyard(p), g.objects.CommandZone(p)) {
 		if !g.layers.MayHaveActivation((*layersPort)(g), id) {

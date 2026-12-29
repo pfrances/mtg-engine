@@ -59,7 +59,7 @@ func (c *Combat) AttackOptions(g interface {
 		creature := g.Object(id)
 		most := c.mostObeyed(&in, creature, targets)
 		for _, t := range targets {
-			if in.mayAttackPlayer(creature, t.Defender) && in.obeyed(creature, t.recipient()) >= most {
+			if in.mayAttackPlayer(creature, t) && in.obeyed(creature, t.recipient()) >= most {
 				t.Attacker = id
 				attacks = append(attacks, t)
 			}
@@ -108,7 +108,7 @@ func (c *Combat) attackTargets(g interface {
 func (c *Combat) mostObeyed(in *combatRules, attacker model.Object, targets []Attack) int {
 	most := 0
 	for _, t := range targets {
-		if n := in.obeyed(attacker, t.recipient()); n > most && in.mayAttackPlayer(attacker, t.Defender) && in.costOf(attacker, t) == (model.ManaCost{}) {
+		if n := in.obeyed(attacker, t.recipient()); n > most && in.mayAttackPlayer(attacker, t) && in.costOf(attacker, t) == (model.ManaCost{}) {
 			most = n
 		}
 	}

@@ -354,8 +354,8 @@ func TestSimulatedGames(t *testing.T) {
 		if f := turnLimitFault(turnLimit, n); f != nil {
 			t.Error(f)
 		}
-		t.Logf("over %d games without clones: %d casts, %d activations, %d attackers, %d blockers; %d casts refused, %d choices of spells dropped as unpayable",
-			n, total.Casts, total.Activations, total.Attackers, total.Blockers, total.RefusedCasts, total.UnpayableChoices)
+		t.Logf("over %d games without clones: %d casts, %d activations, %d suspensions, %d attackers, %d blockers; %d casts refused, %d suspensions refused, %d choices of spells dropped as unpayable",
+			n, total.Casts, total.Activations, total.Suspends, total.Attackers, total.Blockers, total.RefusedCasts, total.RefusedSuspends, total.UnpayableChoices)
 	})
 	for _, seeded := range pool.games(first, n) {
 		t.Run(fmt.Sprintf("seed=%d", seeded.seed), func(t *testing.T) {

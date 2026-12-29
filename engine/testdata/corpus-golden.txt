@@ -1,41 +1,41 @@
 cloning #0 choosing {Player:0 Object:32 Purpose:{Action:20 Counter:0} Text: Options:[{Kind:1 Object:20 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:21 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:22 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:23 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Owners:[] Ordered:false}: [0]
-cloning #1 the batch closed: d7d62bd7ed8168d1746a3613e31090e663f20efb6598773b9b0885be92b5f2ec
-cloning #2 Control Magic on the stack: 2b2639addc292b7601070475fedcbe0ca7c37c81cd4514daa42610f93a228be4
-cloning #3 Control Magic resolved: 92935f78acbcf186f522f5b0c7cd606bf0644f56b3f4d3de98f46728b682ad0a
-cloning #4 Act of Treason on the stack: fdeb01c7ce2e6b098da92c9215103f6aca3c10d6a36fba9ea704e7ffd013f648
-cloning #5 Act of Treason resolved: 70e5634099894c3592a918ae192a1f737084319d317fc7993bc64e1684f06d38
-cloning #6 Toxic Deluge on the stack: 1f8349d5db18e0e28568658ae3b5540a732b0581151ef0195bf0564af42ebad8
+cloning #1 the batch closed: 74c4f69ab34b2aa7e4745a8c1bbba1a0974cf5c7543f8121ba9f5cab7f5d18db
+cloning #2 Control Magic on the stack: f12acb8fea1bc5a10df891f4f643234f81c0869e56fdfad26a3bc1b78d3075ae
+cloning #3 Control Magic resolved: 2608a02a93c9f0dbc717a19643d6697b4fc978bbd07947a07d85d479d923cc88
+cloning #4 Act of Treason on the stack: 747009f8ba0854c26bfeef0ab2a097a750d748eb29b6114ad463bbd94e74034a
+cloning #5 Act of Treason resolved: 622d8110ee22935fcd7277fa84636e7aaef34b4561d8b7ac7964f067293cee03
+cloning #6 Toxic Deluge on the stack: 34b64bb561987eaa1ca1fde341c6422b616f8c33b1ae25d313b5930349beee3e
 cloning #6 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:21 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:2 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:3 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:4 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:5 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:6 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:7 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:8 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:9 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.}] Least:9 Most:9 MoreThanOnce:false Owners:[] Ordered:true}: [0 1 2 3 4 5 6 7 8]
-cloning #7 Toxic Deluge resolved: 5e375f39a3609add0152d50a389a6b498ce587f02dff576fe42e7a46a14d1530
-cloning #8 declaring attackers: b8a0d956361c69cb29b466725d3141040f8c2389476220ef41fd329072fa8459
-cloning #9 Brokers Confluence on the stack: e2f4b92eef6325b0886bfcc8786292d4c350f5b6c6e11df2f5c9bef6da19cc43
+cloning #7 Toxic Deluge resolved: dd54cf8a2619f6b6a5b4f5cc7add093168c65f8598f6e665f320d46d11e57289
+cloning #8 declaring attackers: 57097da657b07f33ec2c9ed17c5020b25eaa626b68226e2957568e82f540f00a
+cloning #9 Brokers Confluence on the stack: 339ba8079cea6d25a1884f5c64860a03e4878d0ade111ac25742f28fe9f235ef
 cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Owners:[] Ordered:false}: []
 cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Owners:[] Ordered:false}: []
 cloning #9 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:48 Player:0 Number:10 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.} {Kind:8 Object:48 Player:0 Number:11 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.}] Least:2 Most:2 MoreThanOnce:false Owners:[] Ordered:true}: [0 1]
-cloning #10 Brokers Confluence resolved: 7c93c17cf464dff9d96eac5967ac92ca89b62577e13995e933ba4b5bfc1fdf7b
-cloning #11 DeclareBlockers: 07bf2070c077cccbb2e25e89ff275a2591dfccc60b75eda1a28294b1e296cae9
-cloning #12 DeclareBlockers: d30f6fb5cf3fff24f42593ba9bccbf77373b331c72eac869e8bfc3bb7c74f9c3
-cloning #13 CombatDamage: 33c4481f346e905d88e0b6977530fe5c8a61055772de98dfe933814385bb2ac4
-cloning #14 CombatDamage: eb0a2af8538b74d9d3551394c54e4a37b15c77c74eb9c7d6aa3b294cb566c3fc
-cloning #15 CombatDamage: adc55b86347b8084508d677d8a491a3c54e3267dd941245514c2f816bf2585eb
+cloning #10 Brokers Confluence resolved: 67a01c938773188c5181e99142bac5fc7ad58887dbb89c6d8ae3ebb4ff3b0c2d
+cloning #11 DeclareBlockers: 0e1a2e48c1c16e8509a0809bef47cfe7c2e9864da05c10c2df801e53ea8d8584
+cloning #12 DeclareBlockers: 9bd74ef3b680a300ff17ce833a7b30e161bb9fbff26847b909f7d5ec6d7c3315
+cloning #13 CombatDamage: 4b9b875fff831716a6763e2ea9a1f38c87b6d8fd9f6a1ebac42a240e5f701726
+cloning #14 CombatDamage: 05a8aeb7a86d48d946d5dba34c627a395a07eb16c1dff8183072b9ff6a11c35b
+cloning #15 CombatDamage: 1125f16ced756be43fc384e9b189a47f2ffdb1f372c1f73c527eaf08b0b3ad76
 cloning #15 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:20 Player:0 Number:12 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:36 Player:0 Number:13 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:2 Most:2 MoreThanOnce:false Owners:[] Ordered:true}: [0 1]
 cloning #15 choosing {Player:0 Object:65 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] Ordered:false}: [0]
 cloning #15 choosing {Player:0 Object:66 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] Ordered:false}: [0]
-cloning #16 CombatDamage: 64315e2482d062b7987c3e1920da90fd2e581ea4598539aa9ea4a6957f864b24
-cloning #17 CombatDamage: fa883660fdbb4a86a8b393f846e1dbe3c3a20e19baf24467fa0b53eed56d2101
-cloning #18 CombatDamage: a58546d5d2850d43930ebff2ead8d4fbb4d0c81a7f0f69e6043d9922d9ac5af8
-cloning #19 CombatDamage: 3d4738b5a20ad3bc4f2ee647ee82317d604097ef85f1020ce69ec0e67c5c4019
-cloning #20 CombatDamage: f730b94df3903638f97a405c65b19b3f90c751029ceaef523cb4736eef3179db
-cloning #21 CombatDamage: 721f6db5c4b8466fc47fa37272af930b51aa3afa3ee2aa06cbfb0ed6f1ff289b
-cloning #22 CombatDamage: ea9338083ed2fb14b1d0bbfa85bd994c2bce78ffac4bc8aa9260322a485caba3
-cloning #23 CombatDamage: 636f39881bc3367f6b03e37e511139ba3426915ddb2b59ae67409eebf70a0df3
-cloning #24 CombatDamage: c5fbd2cfd3d88f0e6485cc8ad4516ef600b1477e6bbfdbeb63a4ab13a972ed02
-cloning #25 EndOfCombat: 4a966cb248184158b34ecc24c2366a885c1b26d1f6f502d5cf31a7cf29e1ebc5
-cloning #26 EndOfCombat: 72878b692b313f4637266c80147baf141eae1da080977fa197602e94fa52708e
-cloning #27 EndOfCombat: bff57e26f229b4e2a16ae44f31b45e6ef41d0e1102653c4943d566dd751703a4
-cloning #28 PostcombatMain: 9afbd900d3bd8c238303b300521b133316602b8b4d2c8cdab354ed140ddc515d
-cloning #29 Swords to Plowshares on the stack: 5c3c4947bd65280547f055971438dcb385cb8b5b9e07457d397640a37bdd0300
-cloning #30 Swords to Plowshares resolved: f9cbce2df5ef9f0bf02e29091baabd803846db4d2300a83499b0de97ebbcaba5
+cloning #16 CombatDamage: 508878dd1e899dc643abea1207b2e79d63a64d7f64b151a01af004a5ea6b2eb2
+cloning #17 CombatDamage: d413acbd37be687fc792a22580c7c9d11372b0515e3cf85dcd5af81a55063df2
+cloning #18 CombatDamage: addeef7a1273f3645a0b37d9a80f59f79147ad5f4ca08787b408786239e42e54
+cloning #19 CombatDamage: 6c94cb2602c4282735dfa3c94484d0d71f4fdf3393c3aefe14afa34763238135
+cloning #20 CombatDamage: 38d87b7cde1248d1f85388911e117af94a7bc56156cb61fa8806f7388f8fd05e
+cloning #21 CombatDamage: c2a26e712412b20ec693ea98f2272812be4ca6fe6582f579e36d3c5f903d9062
+cloning #22 CombatDamage: 76397f1a0b3af3dcc43e96dd779bfac0949298525c206aa6ee765c7f2ce1647e
+cloning #23 CombatDamage: b064c4370270f6dcecad1afcd0d68cd75c33644d46fb9b8f835d0756960c84c1
+cloning #24 CombatDamage: 0a25dbc9b36e8289402aaa86fe756aaee20f5b9d44db8232594734d686368257
+cloning #25 EndOfCombat: e9fb33be403a789377e9a29ce39873be8471670d6d3d37d40d508e5378ffd096
+cloning #26 EndOfCombat: 3616afbcee9f5cfcb29b1e7be62067346cc9780410b2208aa3352dab818221ac
+cloning #27 EndOfCombat: 9e43cc11c1f447157fc7aa355c3e30876508bcb1393260c8b320813888c5962d
+cloning #28 PostcombatMain: dd2d0d974e858e26d0a874a425a5fdfbd4bcd1f3141a772f05610f423d5ec5c0
+cloning #29 Swords to Plowshares on the stack: b1821b3378dcbedb7df139298d2fabda4989d14f3b9b196af9f7ab82855549a9
+cloning #30 Swords to Plowshares resolved: 22b27301ad7f62ab1f374bfb2620e95360d4d2ca5f4c014b64ca81727d4b8f58
 four_players #1 turn 1 PrecombatMain: 492d4608c78ad2ba433dfce7a0bad576efc40b1392c734ed494fe7fe8bce35e1
 four_players #1 choosing {Player:1 Object:56 Purpose:{Action:1 Counter:0} Text: Options:[{Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:2 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:3 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] Ordered:false}: [0]
 four_players #2 turn 1 PrecombatMain: 9e2cb369382fb886b599981a5a6c59ef18c2085f351ada14983add567c3721b5

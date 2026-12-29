@@ -16,6 +16,8 @@ type Stats struct {
 	RefusedBlocks      int   // declarations of blockers the game refused: the agent then blocks with none
 	Activations        int   // abilities activated
 	RefusedActivations int   // activations the game refused though [engine.Action.Payable] allowed them and the agent chose them
+	Suspends           int   // cards suspended
+	RefusedSuspends    int   // suspensions the game refused though [engine.Action.Payable] allowed them and the agent chose them
 	Responses          int   // spells cast and abilities activated while the stack wasn't empty
 	OtherModes         int   // modes chosen past the first ones the spell or ability needs, which were the only ones chosen before #199
 	LargerX            int   // spells cast and abilities activated with X larger than the least value it may have
@@ -41,6 +43,8 @@ func (s *Stats) Add(o Stats) {
 	s.RefusedBlocks += o.RefusedBlocks
 	s.Activations += o.Activations
 	s.RefusedActivations += o.RefusedActivations
+	s.Suspends += o.Suspends
+	s.RefusedSuspends += o.RefusedSuspends
 	s.Responses += o.Responses
 	s.OtherModes += o.OtherModes
 	s.LargerX += o.LargerX

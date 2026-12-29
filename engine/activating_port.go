@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
@@ -12,7 +13,7 @@ import (
 	"mtg-engine/model"
 )
 
-// activatingPort is the game as the activation of abilities and the playing of lands ask it.
+// activatingPort is the game as the activation of abilities, the playing of lands and the suspending of cards ask it.
 type activatingPort Game
 
 func (g *activatingPort) Chosen(c Choice) []int             { return (*Game)(g).chosen(c) }
@@ -138,4 +139,17 @@ func (g *activatingPort) CheckTap(id model.ObjectID) error {
 
 func (g *activatingPort) AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
 	return paying.AnnounceNamedToPay((*payingPort)(g), p, id, cost, x)
+}
+
+func (g *activatingPort) InHand(p model.PlayerID, id model.ObjectID) bool {
+	return g.objects.InZone(id, model.ZoneHand, p)
+}
+
+func (g *activatingPort) CanBeginFromHand(p model.PlayerID, id model.ObjectID) error {
+	_, err := g.casting.CanBegin((*castingPort)(g), p, id, nil)
+	return err
+}
+
+func (g *activatingPort) PutCountersInExile(id model.ObjectID, kind model.CounterKind, n int) {
+	counters.Add((*countersPort)(g), id, kind, n)
 }

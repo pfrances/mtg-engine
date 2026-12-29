@@ -922,6 +922,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	artifact := func(abilities ...model.Ability) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: abilities})
 	}
+	suspends := func(typ model.CardType, abilities ...model.Ability) *model.OracleCard {
+		return model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(typ), Oracle: "Suspend", Abilities: abilities})
+	}
 	printed := func(abilities ...model.Ability) *model.OracleCard {
 		return model.Permanent(model.CopiableValues{
 			Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Oracle: "At the beginning of your draw step, do nothing.\nAgain.", Abilities: abilities,
@@ -991,6 +994,11 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "keyword_that_isnt_activated", card: artifact(model.ActivatedAbility{Cost: tap, Effect: model.Do(nothing), Keyword: model.KeywordFlying}), wantErr: true},
 		{name: "grant_of_equip_as_a_keyword", card: artifact(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordEquip)}}}}), wantErr: true},
 		{name: "toxic", card: artifact(model.Toxic(1))},
+		{name: "suspend", card: suspends(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...)},
+		{name: "suspend_0", card: suspends(model.CardTypeArtifact, model.Suspend(0, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "suspend_with_x", card: suspends(model.CardTypeArtifact, model.Suspend(3, model.ManaCost{X: 1}, 1)...), wantErr: true},
+		{name: "suspend_on_a_creature", card: suspends(model.CardTypeCreature, model.Suspend(3, model.ManaCost{Generic: 2}, 1)...), wantErr: true},
+		{name: "toxic_with_a_cost", card: artifact(model.ParameterizedKeyword{Keyword: model.KeywordToxic, N: 1, Cost: model.ManaCost{Generic: 1}}), wantErr: true},
 		{name: "toxic_0", card: artifact(model.Toxic(0)), wantErr: true},
 		{name: "toxic_as_a_keyword", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Keywords: model.NewKeywordSet(model.KeywordToxic)}), wantErr: true},
 		{name: "hexproof_from_a_color", card: artifact(model.HexproofFrom(model.ColorWhite))},

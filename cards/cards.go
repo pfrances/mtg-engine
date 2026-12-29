@@ -196,7 +196,7 @@ func All() []*model.OracleCard {
 		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),
 		seaOfClouds(),
 		chiefMilesOBrien(), dataExploringHumanity(),
-		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(), worldAtWar(),
+		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(), worldAtWar(), chronomanticEscape(),
 		beastWithin(),
 		sunTitan(), mRessCrewCoordinator(), syndicateLiquidators(), satyrWayfinder(), mcCoyNotABricklayer(), captainKirkBoldlyGoing(),
 		starshipEnterprise(), starfleetCommunicator(),

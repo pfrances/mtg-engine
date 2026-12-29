@@ -948,3 +948,55 @@ func TestRule701_43d_AgentExertsAGoadedAttackerOrNot(t *testing.T) {
 		t.Errorf("games the Celebrant stayed tapped in = %d of %d, want some and not all", exerted, seeds)
 	}
 }
+
+// TestStatsAddSumsTheSuspensions checks what a game the agent plays refuses no suspension in can't show.
+func TestStatsAddSumsTheSuspensions(t *testing.T) {
+	t.Parallel()
+
+	total := sim.Stats{Suspends: 1, RefusedSuspends: 1}
+	total.Add(sim.Stats{Suspends: 2, RefusedSuspends: 3})
+
+	if total.Suspends != 3 || total.RefusedSuspends != 4 {
+		t.Errorf("Add() = %d suspended and %d refused, want 3 and 4", total.Suspends, total.RefusedSuspends)
+	}
+}
+
+// TestAgentSuspendsAndCastsTheSuspendedCard checks that the agent suspends the Chronomantic Escape it can't cast (116.2f), and casts it as its last time counter
+// is removed (702.62a), which exiles it again, a new object with its counters.
+func TestAgentSuspendsAndCastsTheSuspendedCard(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, owned(0, "Plains", "Plains", "Plains")...)
+	for p := range s.Players {
+		s.Players[p].Library = times(20, "Grizzly Bears")
+	}
+	s.Players[0].Hand = []string{"Chronomantic Escape"}
+	g := agentGame(t, s)
+
+	recast := 0
+	var total sim.Stats
+	for seed := range uint64(agentSeeds()) {
+		game := g.Clone()
+		var first sim.Stats
+		if err := sim.Play(game, sim.PlayOptions{Seed: seed, StopAfter: game.Turn()}, &first); err != nil {
+			t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
+		}
+		total.Add(first)
+		if first.Suspends == 0 {
+			continue
+		}
+		suspended := game.Exile()[0]
+		if err := sim.Play(game, sim.PlayOptions{Seed: seed, StopAfter: game.Turn() + 12}, &total); err != nil {
+			t.Fatalf("seed %d: Play() returned unexpected error: %v", seed, err)
+		}
+		if exile := game.Exile(); len(exile) == 1 && exile[0] != suspended && game.Counters(exile[0], model.CounterKindTime) > 0 {
+			recast++
+		}
+	}
+	if total.Suspends == 0 || total.RefusedSuspends != 0 {
+		t.Errorf("suspends = %d, refused = %d, want some and none refused, refusing %v", total.Suspends, total.RefusedSuspends, total.FirstRefusal)
+	}
+	if recast == 0 {
+		t.Error("games in which the suspended Escape was cast = 0, want some")
+	}
+}
