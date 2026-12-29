@@ -331,7 +331,7 @@ func announceHybrid(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay
 	if pay.Cost().Mana.Hybrid == (model.HybridMana{}) {
 		return pay
 	}
-	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
+	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)
 	for symbol := model.HybridSymbolWU; symbol <= model.HybridSymbolGU; symbol++ {
 		halves := symbol.Halves()
 		for pay.Cost().Mana.Hybrid[symbol] > 0 {
@@ -356,7 +356,7 @@ func announcePhyrexian(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, 
 	if pay.Cost().Mana.Phyrexian == (model.Mana{}) {
 		return pay
 	}
-	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
+	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)
 	for color := model.ColorWhite; color <= model.ColorGreen; color++ {
 		for pay.Cost().Mana.Phyrexian[color] > 0 {
 			withMana, withLife := pay.PayingWithMana(color), pay.PayingWithLife(color)
@@ -418,13 +418,13 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 // offeredMana returns the ways player p could activate a mana ability of the sources toward what they want for the cost ([helpfulMana], within [namedLimit]),
 // which the game's checks compare with those found in full.
 func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choosing.Option {
-	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)-pay.Life(0)
-	now := func(source model.ObjectID, o manaOption) bool {
+	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)-pay.Life(0)
+	now := func(source model.ObjectID, o manaOption) (payable model.Mana, can bool) {
 		if o.generic == 0 && o.life == 0 {
-			return true
+			return payable, true
 		}
-		ability := manaAt(g.Characteristics(source), o.ability)
-		return checkCost(g, p, source, abilityPayment(source, ability), 0, nil) == nil
+		cost := abilityPayment(source, manaAt(g.Characteristics(source), o.ability))
+		return g.SpendablePool(p, cost.Use()), checkCost(g, p, source, cost, 0, nil) == nil
 	}
 	options := helpfulMana(want, pool, life, sources, now, namedLimit(g, p, id, pay))
 	if toName(pay.Cost()) > 0 && g.RecomputesTapping() {
@@ -437,8 +437,8 @@ func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID,
 
 // helpfulMana returns the ways a player could activate now a mana ability of the sources, among those the game could activate for them (see [manaSources]),
 // whose mana brings the pool closer to paying the cost, or is mana another of them asks first, and leaves the rest of it payable with the other sources, within the limit
-// of what the cost names. The life given is what they may pay for the mana (119.4).
-func helpfulMana(cost model.ManaCost, pool model.Mana, life int, sources []manaSource, now func(model.ObjectID, manaOption) bool, limit tapLimit) []choosing.Option {
+// of what the cost names. The life given is what they may pay for the mana (119.4). A way that asks mana is paid from the pool with what may pay it, as now says (106.6).
+func helpfulMana(cost model.ManaCost, pool funds, life int, sources []manaSource, now func(model.ObjectID, manaOption) (model.Mana, bool), limit tapLimit) []choosing.Option {
 	var options []choosing.Option
 	like := limit.firstAlike(sources)
 	of := make(map[model.ObjectID][]choosing.Option, len(like)) // the helpful ways of the sources that others are alike
@@ -452,18 +452,17 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, life int, sources []manaS
 		}
 		before := len(options)
 		others := slices.Delete(slices.Clone(sources), i, i+1)
-		rest := limit
-		if limit.stays != nil {
-			rest.stays = func(tapped []model.ObjectID) bool { return limit.stays(append([]model.ObjectID{s.id}, tapped...)) }
-		}
+		rest := limit.tapping(s.id)
+		open := unpaid(cost, pool.reserved) // what the open mana has to pay
 		asked := slices.ContainsFunc(others, func(other manaSource) bool {
-			return slices.ContainsFunc(other.options, func(o manaOption) bool { return o.asksMana() && !seeds(cost, owed(cost, pool), o) })
+			return slices.ContainsFunc(other.options, func(o manaOption) bool { return o.asksMana() && !seeds(open, owed(open, pool.open), o) })
 		})
 		for _, o := range s.options {
-			helps := func(after model.Mana) bool {
-				return (shortfall(cost, after) < shortfall(cost, pool) || asked) && canPayWith(after, cost, life-o.life, others, rest)
+			helps := func(paid model.Mana) bool {
+				after := funds{open: paid, reserved: pool.reserved}.with(o)
+				return (shortfall(cost, after.total()) < shortfall(cost, pool.total()) || asked && (!o.reserved || o.also != (model.Mana{}))) && canPayReserving(after, cost, life-o.life, others, rest)
 			}
-			if o.life > life || !now(s.id, o) || !anyPaying(pool, o.generic, func(paid model.Mana) bool { return helps(withMana(paid, o.mana)) }) {
+			if payable, can := now(s.id, o); o.life > life || !can || !anyPaying(pool.open, payable, o.generic, helps) {
 				continue
 			}
 			options = append(options, choosing.Option{Kind: choosing.OptionKindObject, Object: s.id, Number: o.ability, Color: o.color})
@@ -475,18 +474,19 @@ func helpfulMana(cost model.ManaCost, pool model.Mana, life int, sources []manaS
 	return options
 }
 
-// anyPaying reports whether accepts holds of the pool once generic mana is paid from it, for one of the ways of choosing that mana (601.2h).
-func anyPaying(pool model.Mana, generic int, accepts func(model.Mana) bool) bool {
+// anyPaying reports whether accepts holds of the pool once generic mana is paid from it, for one of the ways of choosing that mana among what is payable (106.6, 601.2h).
+func anyPaying(pool, payable model.Mana, generic int, accepts func(model.Mana) bool) bool {
 	if generic == 0 {
 		return accepts(pool)
 	}
 	for color, n := range pool {
-		if n == 0 {
+		if n == 0 || payable[color] == 0 {
 			continue
 		}
-		paid := pool
+		paid, left := pool, payable
 		paid[color]--
-		if anyPaying(paid, generic-1, accepts) {
+		left[color]--
+		if anyPaying(paid, left, generic-1, accepts) {
 			return true
 		}
 	}

@@ -327,7 +327,7 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 			return err // 107.5, 302.6, 602.5a
 		}
 	}
-	pool := g.SpendablePool(p, pay.Use())
+	pool := fundsFor(g, p, pay.Use(), sources)
 	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
@@ -357,7 +357,7 @@ func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 	if len(sources) == 0 || toName(pay.Cost()) == 0 {
 		return nil
 	}
-	pool, life := g.SpendablePool(p, pay.Use()), g.PayableLife(p)
+	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)
 	limit := namedLimit(g, p, id, pay)
 	kept := limit.stays == nil || canPayAnyWay(pool, pay, x, life, sources, limit)
 	if g.RecomputesTapping() && kept != canPayAnyWay(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {

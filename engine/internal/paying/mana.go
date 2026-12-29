@@ -94,6 +94,16 @@ func (s manaSource) costly() bool {
 // asksMana reports whether one of the ways of activating a mana ability of the source asks mana.
 func (s manaSource) asksMana() bool { return slices.ContainsFunc(s.options, manaOption.asksMana) }
 
+// reserves reports whether one of the ways of activating a mana ability of the source adds mana that is reserved.
+func (s manaSource) reserves() bool {
+	return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.reserved })
+}
+
+// restricted reports whether the mana of one of the ways of activating a mana ability of the source carries terms (106.6).
+func (s manaSource) restricted() bool {
+	return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.terms != nil })
+}
+
 // manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, the mana it adds (605.3b),
 // the generic mana and the life its cost asks, whether that cost sacrifices its permanent, and the terms its mana carries, nil for none (106.6).
 type manaOption struct {
@@ -105,6 +115,7 @@ type manaOption struct {
 	sacrifice bool
 	terms     *model.ManaTerms
 	also      model.Mana // what of the mana triggered mana abilities add (605.1b): the terms aren't its
+	reserved  bool       // whether the terms keep the mana from every ability that asks mana ([markReserved])
 }
 
 // asksMana reports whether the way of activating asks mana, which other mana has to pay first (601.2h).
@@ -147,12 +158,10 @@ func abilityPayment(id model.ObjectID, a *cardtext.ManaDef) payment.Payment {
 // usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not mana the player may not spend on it (106.6),
 // not the permanents that paying it taps, whose ability it is or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices
 // a permanent the cost sacrifices, a Treasure's, as none would be left to sacrifice. It is the only place that excludes them.
+// It marks, among those left, the ways whose mana no mana ability may be paid with ([markReserved]).
 func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
 	tapped, sacrificed := pay.Tapped(id), pay.Sacrificed(id)
-	restricted := func(s manaSource) bool {
-		return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.terms != nil })
-	}
-	if len(tapped) == 0 && len(sacrificed) == 0 && !slices.ContainsFunc(sources, restricted) {
+	if len(tapped) == 0 && len(sacrificed) == 0 && !slices.ContainsFunc(sources, manaSource.restricted) {
 		return sources
 	}
 	usable := make([]manaSource, 0, len(sources))
@@ -179,6 +188,7 @@ func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, i
 			usable = append(usable, s)
 		}
 	}
+	markReserved(g, p, usable)
 	return usable
 }
 
@@ -222,8 +232,7 @@ func (at manaSearch) take(cost model.ManaCost, o manaOption, left func(model.Man
 // A way that asks mana adds it to what is left to pay, mana left over counting against it. It comes after the ways that ask none ([freeWaysFirst]), and each one taken needs mana
 // to start from ([seeds]): what it adds then pays the next.
 //
-// TODO(#158): restricted mana that the spell or ability may be paid with counts here toward the mana a way asks, which that mana can't pay if its restriction doesn't name
-// the mana ability (106.6). The cost is then reported payable, and reversed as it is paid (734.1).
+// Every mana counted here may pay what a way asks: [canPayReserving] takes out what may not.
 func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSource, limit tapLimit) bool {
 	need := unpaid(cost, pool)
 	if need == (model.ManaCost{}) {
@@ -339,6 +348,35 @@ func (l tapLimit) grouped(sources []manaSource) ([]manaSource, []bool) {
 	return grouped, twin
 }
 
+// tapping returns the limit on the sources tapped besides the one of the object.
+func (l tapLimit) tapping(id model.ObjectID) tapLimit {
+	if stays := l.stays; stays != nil {
+		l.stays = func(tapped []model.ObjectID) bool { return stays(append([]model.ObjectID{id}, tapped...)) }
+	}
+	return l
+}
+
+// after returns the sources as they stand once like has taken its from-th way, a reserved one: those alike it keep of their reserved ways that one and the later ones only,
+// as which of them takes which way changes nothing. From the number of its ways, like takes none, and they keep none. A source left without a way is left out.
+func (l tapLimit) after(sources []manaSource, like manaSource, from int) []manaSource {
+	var left []manaSource
+	for _, s := range sources {
+		if s.id == like.id || slices.Equal(s.options, like.options) && (l.stays == nil || l.alike(like.id, s.id)) {
+			var options []manaOption
+			for j, o := range s.options {
+				if j >= from || !o.reserved {
+					options = append(options, o)
+				}
+			}
+			s.options = options
+		}
+		if len(s.options) > 0 {
+			left = append(left, s)
+		}
+	}
+	return left
+}
+
 // firstAlike returns, for each of the sources alike one before it, the first it is alike; none for a limit that asks nothing.
 func (l tapLimit) firstAlike(sources []manaSource) map[model.ObjectID]model.ObjectID {
 	if l.stays == nil {
@@ -358,9 +396,9 @@ func (l tapLimit) firstAlike(sources []manaSource) map[model.ObjectID]model.Obje
 }
 
 // canPayAnyWay reports whether a player who can pay that much life can pay the cost, with X at x, whose hybrid mana symbols each get paid with mana of one of their halves (107.4e)
-// and whose Phyrexian ones with mana of its color or 2 life (107.4f): the mana as [canPayWith] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
+// and whose Phyrexian ones with mana of its color or 2 life (107.4f): the mana as [canPayReserving] says, and the life of the symbols paid with it, with the life the cost already has them pay, being at most the life they can pay (119.4).
 // A cost without such a symbol is paid the one way it has. A life total at or below 0 pays no life but 0.
-func canPayAnyWay(pool model.Mana, pay payment.Payment, x, life int, sources []manaSource, limit tapLimit) bool {
+func canPayAnyWay(pool funds, pay payment.Payment, x, life int, sources []manaSource, limit tapLimit) bool {
 	mana := pay.Cost().Mana
 	for h, n := range mana.Hybrid {
 		if n > 0 {
@@ -375,7 +413,7 @@ func canPayAnyWay(pool model.Mana, pay payment.Payment, x, life int, sources []m
 		}
 	}
 	due := pay.Life(x)
-	return (due <= 0 || life >= due) && canPayWith(pool, mana.WithX(x), life-due, sources, limit)
+	return (due <= 0 || life >= due) && canPayReserving(pool, mana.WithX(x), life-due, sources, limit)
 }
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).
