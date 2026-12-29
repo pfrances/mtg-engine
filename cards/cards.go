@@ -335,5 +335,6 @@ func All() []*model.OracleCard {
 		biteDown(), thrashingBrontodon(), whiptongueHydra(), scavengingOoze(), scavengerGrounds(), witchsClinic(), tamiyosSafekeeping(), rishkarPeemaRenegade(), rhonasTheIndomitable(), unnaturalGrowth(), lootExuberantExplorer(), clifftopLookout(), dungroveElder(),
 		badMoon(), deathBaron(), lordOfTheAccursed(), lordOfTheUndead(), undeadWarchief(), lilianasMastery(), cemeteryReaper(),
 		graveTitan(), moanOfTheUnhallowed(), armyOfTheDamned(), josuVessLichKnight(), necroticHex(), syphonFlesh(), ghoulcallerGisa(),
+		headlessRider(), openTheGraves(), midnightReaper(), undeadAugur(), vengefulDead(),
 	}
 }

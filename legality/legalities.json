@@ -2739,6 +2739,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Headless Rider": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Heart-Shaped Herb": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3879,6 +3889,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Midnight Reaper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Mind Rot": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4185,6 +4205,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Open the Graves": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6509,6 +6539,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Undead Augur": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Undead Warchief": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6645,6 +6685,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vengeful Dead": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

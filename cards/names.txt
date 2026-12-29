@@ -272,6 +272,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
@@ -386,6 +387,7 @@ Merfolk of the Pearl Trident
 Metallic Mimic
 Metastatic Evangel
 Midgar, City of Mako
+Midnight Reaper
 Mind Rot
 Mind Stone
 Moan of the Unhallowed
@@ -417,6 +419,7 @@ Omniscience
 On the Shoulders of Giants
 One, Borg Evolved
 Opalescence
+Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
@@ -649,6 +652,7 @@ U.S.S. Stargazer, Here and There
 Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
+Undead Augur
 Undead Warchief
 Underground River
 Unification
@@ -663,6 +667,7 @@ Vault of Champions
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest
+Vengeful Dead
 Vengeful Townsfolk
 Verdant Sun's Avatar
 Vic Fontaine, One Night Only

@@ -36,3 +36,26 @@ func targetingObject(id model.ObjectID) engine.CastChoices {
 func swamps(n int) []engine.Permanent {
 	return permanentsNamed(slices.Repeat([]string{"Swamp"}, n)...)
 }
+
+// routStart is a start of player 0's main phase in which they hold Rout, the mana to cast it among the permanents.
+func routStart(permanents ...engine.Permanent) engine.Start {
+	return mainPhase([]string{"Rout"}, append(permanentsNamed("Plains", "Plains", "Plains", "Plains", "Plains"), permanents...)...)
+}
+
+// severedLegionToken is a token of player 0's, a Zombie.
+func severedLegionToken() engine.Permanent {
+	return engine.Permanent{Card: "Severed Legion", Token: true}
+}
+
+// assimilated is a game in which player 0 has just assimilated the creature card from the top of the opponent's library with Gift of Perfection: theirs no more,
+// a Borg with no other creature type (701.72b). They hold Rout, and may cast it.
+func assimilated(t *testing.T, card string) *engine.Game {
+	t.Helper()
+
+	s := routStart(permanentsNamed("Island", "Plains", "Plains", "Plains", "Plains", "Plains")...) // the Gift takes {4}{U}, Rout {3}{W}{W}
+	s.Players[0].Hand = append(s.Players[0].Hand, "Gift of Perfection")
+	s.Players[1].Library = []string{card, "Forest"}
+	g := mustGameAt(t, s)
+	mustCastAndResolve(t, g, "Gift of Perfection")
+	return g
+}

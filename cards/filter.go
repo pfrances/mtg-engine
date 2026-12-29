@@ -39,6 +39,11 @@ func landOfType(subtype string) model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
+// thisOr is "this [permanent] or [what the filter says]".
+func thisOr(f model.ObjectFilter) model.ObjectFilter {
+	return where(model.ObjectFilter{}, func(v model.View, o model.Object) bool { return o.ID == v.Source() || f.Matches(v, o) })
+}
+
 // withPowerAtLeast is "[what matches] with power n or greater".
 func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
 	return where(f, func(_ model.View, o model.Object) bool { return o.Power >= n })
