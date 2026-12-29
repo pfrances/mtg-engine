@@ -83,3 +83,51 @@ func TestRule708_3_AManifestedCardsAbilitiesDontFunctionAsItEnters(t *testing.T)
 		})
 	}
 }
+
+// TestRule707_2_ACopyOfAManifestedCardIsAFaceDownCreaturesValues checks that the copiable values of a face-down permanent are those its face-down status gives it (707.2, 708.2a):
+// a permanent that becomes a copy of it is a nameless 2/2 creature.
+func TestRule707_2_ACopyOfAManifestedCardIsAFaceDownCreaturesValues(t *testing.T) {
+	t.Parallel()
+
+	g := newPlayerGame(t, 0, nil, manifestSpell())
+	manifested := manifest(t, g, "Liliana, the Last Hope")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	engine.BecomeCopy(g, model.UntilEndOfTurn, bears, manifested)
+
+	if got := mustObject(t, g, bears); got.Name != "" || got.ManaValue != 0 || got.Power != 2 || got.Toughness != 2 || !got.Types.Has(model.CardTypeCreature) ||
+		got.Types.Has(model.CardTypePlaneswalker) || got.Subtypes.Len() != 0 || got.FaceDown {
+		t.Errorf("Object(%d) = %+v, want the face-up copy of a face-down creature", bears, got)
+	}
+}
+
+// TestRule708_10_AManifestedCardThatBecomesACopyKeepsItsFaceDownValues checks that a face-down permanent that becomes a copy of another keeps the characteristics
+// its face-down status gives it (708.10, 613.2b), whether or not a static ability applies in the layers.
+func TestRule708_10_AManifestedCardThatBecomesACopyKeepsItsFaceDownValues(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		static string
+		power  int
+	}{
+		"alone":                 {power: 2},
+		"with_a_static_ability": {static: "Glorious Anthem", power: 3},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 0, nil, manifestSpell())
+			if test.static != "" {
+				engine.PutOntoBattlefield(g, 0, test.static)
+			}
+			manifested := manifest(t, g, "Island")
+			giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+
+			engine.BecomeCopy(g, model.UntilEndOfTurn, manifested, giant)
+
+			if got := mustObject(t, g, manifested); got.Name != "" || got.Power != test.power || got.Subtypes.Len() != 0 || got.ManaValue != 0 {
+				t.Errorf("Object(%d) = %+v, want a nameless creature with power %d", manifested, got, test.power)
+			}
+		})
+	}
+}
