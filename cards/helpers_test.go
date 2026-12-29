@@ -2,12 +2,16 @@ package cards_test
 
 import (
 	"slices"
+	"sync"
 	"testing"
 
 	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/model"
 )
+
+// sharedCatalog builds the catalog of every card once for all the tests: nothing modifies a catalog once it is built.
+var sharedCatalog = sync.OnceValues(func() (*engine.Catalog, error) { return engine.NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
 
 // mustGameAt starts a game of the cards of the catalog at the state, with every check of the engine.
 func mustGameAt(t *testing.T, s engine.Start) *engine.Game {
@@ -34,7 +38,7 @@ func mustGameOfFormatAt(t *testing.T, format model.Format, chooser engine.Choose
 func mustGameConfiguredAt(t *testing.T, cfg engine.Config, s engine.Start) *engine.Game {
 	t.Helper()
 
-	catalog, err := engine.NewCatalog(cards.All()...)
+	catalog, err := sharedCatalog()
 	if err != nil {
 		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
 	}
