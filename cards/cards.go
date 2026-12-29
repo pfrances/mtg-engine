@@ -185,6 +185,7 @@ func All() []*model.OracleCard {
 		reconstructedThopter(),
 		cryptbreaker(),
 		cultivatorsCaravan(),
+		whirlerRogue(), shimmerDragon(),
 		horta(),
 		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),
 		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),

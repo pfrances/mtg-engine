@@ -503,6 +503,7 @@ Shattered Landscape
 Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
+Shimmer Dragon
 Shineshadow Snarl
 Shore Leave Planet
 Shuttlecraft Galileo
@@ -667,6 +668,7 @@ Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
 Whiptongue Hydra
+Whirler Rogue
 Whisperer of the Wilds
 Windborn Muse
 Windfall

@@ -1203,3 +1203,20 @@ func payableAbility(g *engine.Game, p model.PlayerID, id model.ObjectID, ability
 		return a.Kind == engine.ActionKindActivate && a.Object == id && a.Ability == ability && a.Payable
 	})
 }
+
+// TestRule601_2g_AnArtifactNeededForTheManaIsNotTappedForTheCost checks 601.2g-h, 118.3: under Suppression Field, Whirler Rogue's "Tap two untapped artifacts you control" costs {2} more. With one Forest,
+// Cultivator's Caravan, an artifact, must give the rest, so the two Darksteel Myr alone are offered; with two Forests, it is offered too.
+func TestRule601_2g_AnArtifactNeededForTheManaIsNotTappedForTheCost(t *testing.T) {
+	t.Parallel()
+
+	for forests, want := range map[int]int{1: 2, 2: 3} {
+		board := append([]string{"Whirler Rogue", suppressionField, "Darksteel Myr", "Darksteel Myr", caravan}, slices.Repeat([]string{"Forest"}, forests)...)
+		g, ids := newNamedCostGame(t, nil, board...)
+
+		offered := g.ActivationOptions(0, ids[0], 1, engine.CastChoices{}).Paid
+
+		if len(offered) != want || slices.Contains(offered, ids[4]) != (want == 3) {
+			t.Errorf("%d Forests: Paid = %v, want %d artifacts, the Caravan %d among them only with two Forests", forests, offered, want, ids[4])
+		}
+	}
+}

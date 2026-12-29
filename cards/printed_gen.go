@@ -513,6 +513,7 @@ func generatedNames() []string {
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
+		"Shimmer Dragon",
 		"Shineshadow Snarl",
 		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
@@ -677,6 +678,7 @@ func generatedNames() []string {
 		"Warleader's Call",
 		"Wayfarer's Bauble",
 		"Whiptongue Hydra",
+		"Whirler Rogue",
 		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
@@ -4594,6 +4596,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  5,
 		}, Oracle: "Flying, vigilance\nWhen Shiko enters, exile target nonland card with mana value 3 or less from your graveyard. Copy it, then you may cast the copy without paying its mana cost. (A copy of a permanent spell becomes a token.)"}, true
+	case "Shimmer Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Shimmer Dragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 6,
+		}, Oracle: "Flying\nAs long as you control four or more artifacts, this creature has hexproof. (It can't be the target of spells or abilities your opponents control.)\nTap two untapped artifacts you control: Draw a card."}, true
 	case "Shineshadow Snarl":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shineshadow Snarl",
@@ -5818,6 +5829,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Reach\nWhen this creature enters, destroy all creatures with flying. Put a +1/+1 counter on this creature for each creature destroyed this way."}, true
+	case "Whirler Rogue":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Whirler Rogue",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Rogue", "Artificer"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn."}, true
 	case "Whisperer of the Wilds":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Whisperer of the Wilds",
@@ -9574,6 +9594,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance"},
 		}, true
+	case "Shimmer Dragon":
+		return printed{
+			Name: "Shimmer Dragon", Layout: "normal",
+			Faces:         []string{"Shimmer Dragon"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Shineshadow Snarl":
 		return printed{
 			Name: "Shineshadow Snarl", Layout: "normal",
@@ -10751,6 +10779,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
+		}, true
+	case "Whirler Rogue":
+		return printed{
+			Name: "Whirler Rogue", Layout: "normal",
+			Faces:         []string{"Whirler Rogue"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Whisperer of the Wilds":
 		return printed{

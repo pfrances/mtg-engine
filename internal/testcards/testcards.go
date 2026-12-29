@@ -108,6 +108,7 @@ func All() []*model.OracleCard {
 		brokersConfluence(),
 		cryptbreaker(),
 		cultivatorsCaravan(),
+		whirlerRogue(),
 		nyxbornRollicker(),
 		vraskaBetrayalsSting(),
 		historyOfBenalia(),
@@ -2079,6 +2080,33 @@ func cultivatorsCaravan() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
 			model.Crew(3),
+		},
+	})
+}
+
+func whirlerRogue() *model.OracleCard {
+	artifacts := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Whirler Rogue",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Rogue", "Artificer"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
+				ctx.CreateTokens(model.Permanent(model.CopiableValues{
+					Name: "Thopter Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Thopter"),
+					Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlying),
+				}), 2)
+			})).Paragraph(1),
+			model.ActivatedAbility{
+				Cost: model.Cost{TapUntapped: model.NamedCost{N: 2, Filter: &artifacts}},
+				Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
+					ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects(targets), Mod: model.CantBeBlocked{}}}})
+				}),
+			},
 		},
 	})
 }
