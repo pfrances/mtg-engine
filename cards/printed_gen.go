@@ -85,6 +85,7 @@ func generatedNames() []string {
 		"Captain Kirk, Boldly Going",
 		"Careful Study",
 		"Carnage Tyrant",
+		"Carrion Feeder",
 		"Castle Vantress",
 		"Cavalry Master",
 		"Celestial Convergence",
@@ -276,6 +277,7 @@ func generatedNames() []string {
 		"Gnarling Targ",
 		"Gnat Miser",
 		"Go for the Throat",
+		"God-Eternal Bontu",
 		"Goreclaw, Terror of Qal Sisma",
 		"Grand Abolisher",
 		"Grand Crescendo",
@@ -1344,6 +1346,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     7,
 			Toughness: 6,
 		}, Oracle: "This spell can't be countered.\nTrample, hexproof"}, true
+	case "Carrion Feeder":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Carrion Feeder",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature."}, true
 	case "Castle Vantress":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Castle Vantress",
@@ -2777,6 +2788,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target nonartifact creature."}, true
+	case "God-Eternal Bontu":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "God-Eternal Bontu",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Zombie", "God"),
+			Power:      5,
+			Toughness:  6,
+		}, Oracle: "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put her into her owner's library third from the top."}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Goreclaw, Terror of Qal Sisma",
@@ -6888,6 +6909,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof", "Trample"},
 		}, true
+	case "Carrion Feeder":
+		return printed{
+			Name: "Carrion Feeder", Layout: "normal",
+			Faces:         []string{"Carrion Feeder"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Castle Vantress":
 		return printed{
 			Name: "Castle Vantress", Layout: "normal",
@@ -8257,6 +8285,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Go for the Throat"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "God-Eternal Bontu":
+		return printed{
+			Name: "God-Eternal Bontu", Layout: "normal",
+			Faces:         []string{"God-Eternal Bontu"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Menace"},
 		}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return printed{

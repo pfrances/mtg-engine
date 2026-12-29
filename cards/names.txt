@@ -75,6 +75,7 @@ Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
 Carnage Tyrant
+Carrion Feeder
 Castle Vantress
 Cavalry Master
 Celestial Convergence
@@ -266,6 +267,7 @@ Glory to the Empire!
 Gnarling Targ
 Gnat Miser
 Go for the Throat
+God-Eternal Bontu
 Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
