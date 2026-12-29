@@ -327,7 +327,7 @@ type face struct {
 	loyalty        int
 	colorIndicator []string // the colors the face has besides those of its mana cost: its color indicator's (204)
 	oracle         string
-	// box is the power and toughness box of a face that isn't a creature's, which has no power or toughness (208.3): a Vehicle's, a Spacecraft's station symbol's (722.2b).
+	// box is the power and toughness box of a face that isn't a creature's and whose box belongs to an ability: a Spacecraft's station symbol's (722.2b).
 	box *[2]int
 }
 
@@ -399,7 +399,8 @@ func convertFace(sf scryfallFace) (face, error) {
 			return face{}, err
 		}
 	}
-	if !slices.Contains(f.types, "Creature") && (sf.Power != nil || sf.Toughness != nil) {
+	// A Vehicle's box is its printed power and toughness, which are copiable (707.2), and which it has only as a creature (208.3, 301.7a).
+	if !slices.Contains(f.types, "Creature") && !slices.Contains(f.subtypes, "Vehicle") && (sf.Power != nil || sf.Toughness != nil) {
 		f.box = &[2]int{f.power, f.toughness}
 		f.power, f.toughness = 0, 0
 	}

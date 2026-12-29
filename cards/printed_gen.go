@@ -140,6 +140,7 @@ func generatedNames() []string {
 		"Cryptbreaker",
 		"Cryptic Command",
 		"Cultivate",
+		"Cultivator's Caravan",
 		"Curiosity Crafter",
 		"Curious Altisaur",
 		"Curzon Dax, Bound by Blood",
@@ -1715,6 +1716,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle."}, true
+	case "Cultivator's Caravan":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cultivator's Caravan",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:  model.ListOf("Vehicle"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "{T}: Add one mana of any color.\nCrew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)"}, true
 	case "Curiosity Crafter":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Curiosity Crafter",
@@ -6877,6 +6887,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Cultivate"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Cultivator's Caravan":
+		return printed{
+			Name: "Cultivator's Caravan", Layout: "normal",
+			Faces:     []string{"Cultivator's Caravan"},
+			ManaValue: 3,
+			Keywords:  []string{"Crew"},
 		}, true
 	case "Curiosity Crafter":
 		return printed{

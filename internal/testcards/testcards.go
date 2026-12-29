@@ -107,6 +107,7 @@ func All() []*model.OracleCard {
 		tetheredGriffin(),
 		brokersConfluence(),
 		cryptbreaker(),
+		cultivatorsCaravan(),
 		nyxbornRollicker(),
 		vraskaBetrayalsSting(),
 		historyOfBenalia(),
@@ -2062,6 +2063,22 @@ func vraskaBetrayalsSting() *model.OracleCard {
 					}
 				}
 			})),
+		},
+	})
+}
+
+func cultivatorsCaravan() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Cultivator's Caravan",
+		ManaCost:  model.ManaCost{Generic: 3},
+		Types:     model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes:  model.ListOf("Vehicle"),
+		Power:     5,
+		Toughness: 5,
+		Oracle:    "{T}: Add one mana of any color.\nCrew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindAnyColor},
+			model.Crew(3),
 		},
 	})
 }

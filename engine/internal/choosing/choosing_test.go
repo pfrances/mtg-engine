@@ -21,3 +21,25 @@ func TestSameTellsChoicesApartByTheOwnersOfTheirOptions(t *testing.T) {
 		t.Error("Same(owners [1 2], owners [1 1]) = true, want false")
 	}
 }
+
+// TestRule702_122a_OptionsAreLegalOnlyIfTheirNumbersReachTheLeastTotal checks 702.122a, 107.1b: of options chosen for a least total, their numbers, negative ones too, add up to it or more.
+func TestRule702_122a_OptionsAreLegalOnlyIfTheirNumbersReachTheLeastTotal(t *testing.T) {
+	t.Parallel()
+
+	c := &choosing.Choice{Least: 1, Most: 3, LeastTotal: 3, Options: []choosing.Option{{Number: 2}, {Number: 1}, {Number: -1}}}
+	for name, tc := range map[string]struct {
+		chosen []int
+		want   bool
+	}{
+		"the total":                  {chosen: []int{0, 1}, want: true},
+		"below it":                   {chosen: []int{0}},
+		"a negative one brings down": {chosen: []int{0, 1, 2}},
+	} {
+		if got := choosing.Legal(c, tc.chosen); got != tc.want {
+			t.Errorf("%s: Legal(%v) = %t, want %t", name, tc.chosen, got, tc.want)
+		}
+	}
+	if choosing.Same(c, &choosing.Choice{Least: 1, Most: 3, LeastTotal: 2, Options: c.Options}) {
+		t.Error("Same() of choices with another least total = true, want false")
+	}
+}

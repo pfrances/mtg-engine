@@ -16,7 +16,7 @@ type ActivatedAbility struct {
 	// OncePerTurn reports whether it reads "Activate only once each turn" (602.5b): that instance of the ability, on that object, whoever controls it.
 	OncePerTurn bool
 	Effect      Effect
-	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation], [KeywordUnearth]; 0 for none.
+	// Keyword is the keyword ability it is (702.1): [KeywordCrew], [KeywordCycling], [KeywordEquip], [KeywordStation], [KeywordUnearth]; 0 for none.
 	Keyword Keyword
 }
 

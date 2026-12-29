@@ -14,8 +14,8 @@ type printed struct {
 	ColorIdentity model.Colors
 	Keywords      []string // the keywords of its Oracle text, as Scryfall lists them
 	Prototype     *printedPrototype
-	// PTBox is the power and toughness box of its face that isn't a creature's, which has no power or toughness (208.3) until something makes it one:
-	// a Spacecraft's station symbol's (722.2b). nil for a card without one.
+	// PTBox is the power and toughness box that belongs to an ability of its face that isn't a creature's, which has no power or toughness (208.3) until something makes it one:
+	// a Spacecraft's station symbol's (722.2b). nil for a card without one. A Vehicle's box is its face's power and toughness (301.7a).
 	PTBox *model.PT
 }
 

@@ -148,7 +148,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordDeathtouch: "Deathtouch", model.KeywordLifelink: "Lifelink", model.KeywordHaste: "Haste", model.KeywordFirstStrike: "First strike",
 	model.KeywordDoubleStrike: "Double strike", model.KeywordTrample: "Trample", model.KeywordMenace: "Menace", model.KeywordHexproof: "Hexproof",
 	model.KeywordShroud: "Shroud", model.KeywordIndestructible: "Indestructible", model.KeywordFlash: "Flash", model.KeywordCompleated: "Compleated",
-	model.KeywordShadow: "Shadow", model.KeywordEquip: "Equip", model.KeywordStation: "Station", model.KeywordToxic: "Toxic", model.KeywordHexproofFrom: "Hexproof from",
+	model.KeywordShadow: "Shadow", model.KeywordEquip: "Equip", model.KeywordStation: "Station", model.KeywordCrew: "Crew", model.KeywordToxic: "Toxic", model.KeywordHexproofFrom: "Hexproof from",
 	model.KeywordWard: "Ward", model.KeywordCycling: "Cycling", model.KeywordProtection: "Protection", model.KeywordDefender: "Defender",
 	model.KeywordUnearth:   "Unearth",
 	model.KeywordReadAhead: "Read Ahead",

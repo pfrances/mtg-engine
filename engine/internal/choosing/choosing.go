@@ -25,6 +25,8 @@ type Choice struct {
 	MoreThanOnce bool
 	// Owners, if set, holds for each option the owner of the card it is: no two options of one owner are chosen together, as with a target for each opponent (601.2c).
 	Owners []model.PlayerID
+	// LeastTotal, if set, is what the Numbers of the options chosen add up to at least: the total power of the creatures that crew (702.122a).
+	LeastTotal int
 	// Ordered reports whether the options are put in an order rather than chosen among.
 	Ordered bool
 }
@@ -34,7 +36,7 @@ type Option struct {
 	Kind    OptionKind
 	Object  model.ObjectID    // an object, the one a counter is on, or the source of a triggered ability
 	Player  model.PlayerID    // a player
-	Number  int               // a number; for a text, its index among those listed; for a triggered ability, its ID; for a damage a shield may prevent, its amount; for a blocker assigned combat damage, what is lethal to it, less what attackers not yet asked can assign to it (702.19b, 510.1e); for a position in a library, the [model.LibraryPosition]; for a spell being cast, the index of the optional cost or of the additional cost chosen
+	Number  int               // a number; for a permanent tapped for a total power, the power it brings, the lower of its power now and once the mana is paid (702.122a, 601.2g-h); for a text, its index among those listed; for a triggered ability, its ID; for a damage a shield may prevent, its amount; for a blocker assigned combat damage, what is lethal to it, less what attackers not yet asked can assign to it (702.19b, 510.1e); for a position in a library, the [model.LibraryPosition]; for a spell being cast, the index of the optional cost or of the additional cost chosen
 	Color   model.Color       // a color, or the type of a mana
 	Counter model.CounterKind // the kind of a counter
 	Form    model.Form        // the form a card may be cast in
@@ -83,7 +85,7 @@ type Options struct {
 	Modes        []ModeOption
 	// Paid are what the player may name for the cost: the objects a spell's additional cost sacrifices, discards or chooses (118.8), or those an activated ability's taps, sacrifices or discards (118.3, 701.9a, 701.21a).
 	// Of the permanents to tap, it has those in a naming with which they could pay the whole cost now, with the value of X in their choices, as the mana of one tapped can't pay the rest, the members of one such naming first,
-	// and it has none when they can't pay the cost at all. What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
+	// and it has none when they can't pay the cost at all. Those tapped for a total power come the same way, any number of them (702.122a). What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
 	Paid []model.ObjectID
 	// X are the values of X, ascending, that the rules about casting allow (601.3a) and that the player can pay now, with their mana abilities too (601.2g-h),
 	// counted as engine.Action.Payable counts them, so without those the game can't undo. No gap is filled,
@@ -111,13 +113,20 @@ func Legal(c *Choice, chosen []int) bool {
 			return false
 		}
 	}
+	if c.LeastTotal > 0 {
+		total := 0
+		for _, n := range chosen {
+			total += c.Options[n].Number
+		}
+		return total >= c.LeastTotal
+	}
 	return true
 }
 
 // Same reports whether the two are the same choice.
 func Same(c, other *Choice) bool {
 	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
-		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && slices.Equal(c.Owners, other.Owners)
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && c.LeastTotal == other.LeastTotal && slices.Equal(c.Owners, other.Owners)
 }
 
 // Forced reports whether there is only one way to choose, which no player is asked about.
