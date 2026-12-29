@@ -29,6 +29,7 @@ func generatedNames() []string {
 		"Ardenvale Tactician",
 		"Arrogant Wurm",
 		"Assassin's Trophy",
+		"Assimilate the Wounded",
 		"Assimilation Assessor",
 		"Astral Cornucopia",
 		"Atraxa, Praetors' Voice",
@@ -764,6 +765,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle."}, true
+	case "Assimilate the Wounded":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Assimilate the Wounded",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "For each opponent, assimilate up to one target creature card from that player's graveyard that was put there from the battlefield this turn. (Put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
 	case "Assimilation Assessor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Assimilation Assessor",
@@ -5268,6 +5275,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Assassin's Trophy"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
+		}, true
+	case "Assimilate the Wounded":
+		return printed{
+			Name: "Assimilate the Wounded", Layout: "normal",
+			Faces:         []string{"Assimilate the Wounded"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Assimilate"},
 		}, true
 	case "Assimilation Assessor":
 		return printed{

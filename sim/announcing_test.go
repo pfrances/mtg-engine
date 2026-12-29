@@ -142,3 +142,33 @@ func lifeAndDeathCommand() *model.OracleCard {
 		)}},
 	})
 }
+
+// TestAgentTargetsOneCardOfEachOpponentAtMost checks that the agent, casting Assimilate the Wounded while three cards of one opponent and one of another may be targeted,
+// chooses targets the game takes: one of each at most (601.2c), and at times one of both.
+func TestAgentTargetsOneCardOfEachOpponentAtMost(t *testing.T) {
+	t.Parallel()
+
+	dying := slices.Concat(owned(1, "Hill Giant", "Giant Spider", "Craw Giant"), owned(2, "Grizzly Bears"))
+	for i := range dying {
+		dying[i].Damage = 20 // it dies as the game begins, so was put into a graveyard from the battlefield this turn
+	}
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Swamp", "Swamp", "Swamp"), dying)...)
+	s.Players[0].Hand = []string{"Assimilate the Wounded"}
+	g := agentGame(t, s)
+	cast := castAction(t, g, "Assimilate the Wounded")
+
+	both := 0
+	for seed := range uint64(agentSeeds()) {
+		c := g.Clone()
+		if stats := sim.CastOnce(c, seed, cast); stats.Casts != 1 {
+			t.Fatalf("seed %d: casts = %d, want Assimilate the Wounded cast, refusing %v", seed, stats.Casts, stats.FirstRefusal)
+		}
+		stack := c.Stack()
+		if len(c.Targets(stack[len(stack)-1])) == 2 {
+			both++
+		}
+	}
+	if both == 0 {
+		t.Errorf("the agent never targeted a card of each opponent")
+	}
+}

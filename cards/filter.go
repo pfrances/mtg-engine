@@ -10,6 +10,11 @@ func creature() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
 }
 
+// diedThisTurn is what the filter says that was put into a graveyard from the battlefield this turn (700.4).
+func diedThisTurn(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(v model.View, o model.Object) bool { return v.DiedThisTurn(o.ID) })
+}
+
 func creatureOrPlaneswalker() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}
 }

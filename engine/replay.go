@@ -163,7 +163,7 @@ func (g *Game) ask(c Choice) []int {
 	}
 	g.waiting = &c
 	asked := c
-	asked.Options = slices.Clone(c.Options)
+	asked.Options, asked.Owners = slices.Clone(c.Options), slices.Clone(c.Owners)
 	chosen, now := g.driver.chooser.Choose(g, asked)
 	if !now && g.driver.acting && j.kept != nil && !g.driver.unreplayable {
 		g.driver.stop()

@@ -50,9 +50,11 @@ type TargetSpec struct {
 // TargetInstance is one instance of the word "target" in a text (115.1, 115.3): what its targets can be, any of the specs, how many are chosen (601.2c),
 // and what is divided among them, if something is (601.2d).
 type TargetInstance struct {
-	AnyOf       []TargetSpec
-	least, most count
-	amount      *count // what is divided among them; nil if nothing is
+	AnyOf []TargetSpec
+	// ForEachOpponent reports whether each target is that of a different opponent (601.2c): a card an opponent owns, "from that player's graveyard" (400.3), and no two of one owner.
+	ForEachOpponent bool
+	least, most     count
+	amount          *count // what is divided among them; nil if nothing is
 }
 
 // OneTarget is one instance of the word "target" with one target, of the spec.
@@ -129,12 +131,18 @@ func TargetOpponentWhoseTurnItIs() Targets[PlayerID] {
 
 // Or is "target [spell] or [permanent]": one instance of the word "target", of either.
 func Or(a, b Targets[ObjectID]) Targets[ObjectID] {
+	if a.instance.ForEachOpponent || b.instance.ForEachOpponent {
+		return Targets[ObjectID]{} // a target for each opponent of one of the two only, which the check of the effect rejects
+	}
 	a.instance.AnyOf = slices.Concat(a.instance.AnyOf, b.instance.AnyOf)
 	return a
 }
 
 // PlayerOr is "target player or [permanent]", one instance of the word "target", which is a [Recipient] to the effect.
 func PlayerOr(p Targets[PlayerID], o Targets[ObjectID]) Targets[Recipient] {
+	if o.instance.ForEachOpponent {
+		return Targets[Recipient]{} // as with [Or]
+	}
 	return Targets[Recipient]{
 		instance: TargetInstance{AnyOf: slices.Concat(p.instance.AnyOf, o.instance.AnyOf), least: count{fixed: 1}, most: count{fixed: 1}},
 		read: func(t Target) Recipient {
@@ -168,6 +176,14 @@ func AndUpToOther[R any](others func(v View) int, t Targets[R]) Targets[R] {
 	return several(countOf(1), countOf(func(v View) int { return 1 + others(v) }), t)
 }
 
+// UpToOneForEachOpponent is "for each opponent, ... up to one target [card] from that player's [zone]": one instance of the word "target",
+// whose targets are each the card of a different opponent.
+func UpToOneForEachOpponent[R any](t Targets[R]) Targets[R] {
+	t = several(count{}, countOf(func(v View) int { return len(v.Opponents()) }), t)
+	t.instance.ForEachOpponent = true
+	return t
+}
+
 func several[R any](least, most count, t Targets[R]) Targets[R] {
 	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
@@ -197,6 +213,9 @@ func (t TargetInstance) check() error {
 		return errors.New("an amount divided that may be less than the number of targets")
 	}
 	for _, s := range t.AnyOf {
+		if t.ForEachOpponent && s.Kind != TargetKindCard {
+			return errors.New("a target for each opponent that isn't a card") // the player of a permanent, its controller, may change before 608.2b asks which it was
+		}
 		switch s.Kind {
 		case TargetKindPermanent, TargetKindSpell, TargetKindAbility:
 		case TargetKindPlayer:

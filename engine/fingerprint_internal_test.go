@@ -62,7 +62,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Announcement":         "Modal MoreThanOnce Modes least most",
 	"model.count":                "fixed -of", // as Number: see writtenWhen
 	"model.AnnouncedMode":        "Text Targets",
-	"model.TargetInstance":       "AnyOf least most amount",
+	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount",
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
@@ -120,7 +120,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"rules.Ref":                         "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":               "Face Grantor Effect Part Mod",
 	"rand.PCG":                          "hi lo",
-	"choosing.Choice":                   "Player Object Purpose Text Options Least Most MoreThanOnce Ordered",
+	"choosing.Choice":                   "Player Object Purpose Text Options Least Most MoreThanOnce Owners Ordered",
 	"model.Purpose":                     "Action Counter",
 	"choosing.Option":                   "Kind Object Player Number Color Counter Form Text",
 	"model.StepBegan":                   "Step Active Added",
