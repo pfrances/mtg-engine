@@ -519,6 +519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bonders' Enclave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Bonecrusher Giant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1640,6 +1650,16 @@
 		"vintage": "legal"
 	},
 	"Emergency Regeneration": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Endless Atlas": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3189,6 +3209,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Loyal Retainers": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Sentry": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4019,6 +4049,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Proteus Staff": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Qo'noS Quartermaster": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4377,6 +4417,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Scourglass": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Scute Swarm": {
@@ -4770,6 +4820,16 @@
 		"vintage": "legal"
 	},
 	"Spatial Contortion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Speaker of the Heavens": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6049,6 +6109,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Whisperer of the Wilds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Windborn Muse": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6068,6 +6138,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Wolfsbane, Highland Hero": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Worf, Defiant Commander": {
 		"commander": "legal",

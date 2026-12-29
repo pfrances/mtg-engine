@@ -168,6 +168,7 @@ func (v sampleView) Opponents() []PlayerID  { return v.players[1:] }
 func (v sampleView) Players() []PlayerID    { return v.players }
 func (v sampleView) InGame(p PlayerID) bool { return slices.Contains(v.players, p) }
 func (sampleView) Life(PlayerID) int        { return 40 }
+func (sampleView) StartingLife() int        { return 40 }
 func (v sampleView) Permanents(ObjectFilter) []ObjectID {
 	if v.held {
 		return []ObjectID{1}
@@ -188,6 +189,7 @@ func (sampleView) PoisonCounters(PlayerID) int                   { return 0 }
 func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
+func (sampleView) DeclareAttackersStepBegan() bool               { return false }
 func (v sampleView) SpellsCast(PlayerID) int {
 	if v.held {
 		return 1

@@ -110,6 +110,28 @@ func fingerprintOptionalPaid(w valueWriter, p model.OptionalPaid) {
 	}
 }
 
+func fingerprintAbilityKey(w fingerprintWriter, k cardtext.AbilityKey) {
+	w.Face(k.Face)
+	w.Num(int(k.Grantor))
+	w.Num(int(k.Effect))
+	w.Num(k.Part)
+	w.Num(k.Mod)
+}
+
+// fingerprint writes the abilities activated, nothing for an object none of whose abilities that are activated once each turn has been.
+func (u abilityUses) fingerprint(w fingerprintWriter) {
+	if u.turn == 0 && len(u.keys) == 0 {
+		return
+	}
+	w.Text("activated")
+	w.Num(u.turn)
+	w.Open()
+	for _, k := range u.keys {
+		fingerprintAbilityKey(w, k)
+	}
+	w.Close()
+}
+
 // fingerprintChosen writes what the permanent chose, nothing for one that chose nothing.
 func fingerprintChosen(w valueWriter, c model.Chosen) {
 	if c != (model.Chosen{}) {
@@ -146,6 +168,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Flag(o.CeasedToExist)
 	w.Flag(o.tapped)
 	w.Num(o.loyaltyActivatedTurn)
+	o.uses.fingerprint(w)
 	w.Num(o.exertedTurn)
 	w.Num(o.damage)
 	w.Flag(o.deathtouched)
@@ -191,11 +214,7 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	w.Num(int(r.AlternativeCost))
 	fingerprintOptionalPaid(w, r.OptionalPaid)
 	if k := r.Replicate; k != (cardtext.AbilityKey{}) { // only for a spell whose replicate cost was paid
-		w.Face(k.Face)
-		w.Num(int(k.Grantor))
-		w.Num(int(k.Effect))
-		w.Num(k.Part)
-		w.Num(k.Mod)
+		fingerprintAbilityKey(w, k)
 	}
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)

@@ -11,7 +11,11 @@ type ActivatedAbility struct {
 	// Loyalty reports whether it is a loyalty ability (606.2): its cost is putting loyalty counters on its permanent or removing them (606.4), and its controller may activate
 	// it only as a sorcery and only if none of that permanent's loyalty abilities has been activated that turn (606.3). See [LoyaltyAbility].
 	Loyalty bool
-	Effect  Effect
+	// Condition is what it takes to activate it, "Activate only if ..." or "Activate only during ..." (602.5b); nil for no condition. You is the player who would activate it.
+	Condition func(View) bool
+	// OncePerTurn reports whether it reads "Activate only once each turn" (602.5b): that instance of the ability, on that object, whoever controls it.
+	OncePerTurn bool
+	Effect      Effect
 	// Keyword is the keyword ability it is (702.1): [KeywordCycling], [KeywordEquip], [KeywordStation], [KeywordUnearth]; 0 for none.
 	Keyword Keyword
 }

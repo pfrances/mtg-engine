@@ -161,6 +161,8 @@ type Turn struct {
 	mains     int              // the main phases of the turn that began (505.1b)
 	toldApart model.AddedPhase // the phases effects have added in the game, of those told apart
 
+	attackersStepBegan bool // a declare attackers step of this turn has begun (508.1)
+
 	combatPhaseEnded bool // an effect of what resolves has ended the combat phase: the next phase begins once the resolution is over (725.2d)
 }
 
@@ -187,6 +189,9 @@ func (t *Turn) Active() model.PlayerID { return t.active }
 // Step returns the step under way (500.1).
 func (t *Turn) Step() model.Step { return t.step }
 
+// DeclareAttackersStepBegan reports whether a declare attackers step of the turn under way has begun.
+func (t *Turn) DeclareAttackersStepBegan() bool { return t.attackersStepBegan }
+
 // Fingerprint writes the turn under way for the game's fingerprint.
 func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(int(t.active))
@@ -197,6 +202,7 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	t.rest.fingerprint(w)
 	w.Num(t.mains)
 	w.Num(int(t.toldApart))
+	w.Flag(t.attackersStepBegan)
 	w.Flag(t.combatPhaseEnded)
 }
 
@@ -228,6 +234,7 @@ func (t *Turn) AddStep(p model.PlayerID, s model.Step) {
 // StartAt has the turn be the one a start states, at its step, as a game begun at a start does; the turn order resumes after its active player (500.7).
 func (t *Turn) StartAt(turn int, active model.PlayerID, s model.Step) {
 	t.number, t.active, t.step = turn, active, s
+	t.attackersStepBegan = s > model.StepDeclareAttackers
 	t.coming.seat = active
 }
 
@@ -387,6 +394,7 @@ func (t *Turn) beginTurn(g interface {
 	g.ResetSpellsCast()
 	g.ResetCardsDrawn()
 	g.ForgetAttacks()
+	t.attackersStepBegan = false
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.
 	for _, q := range lapsed {
@@ -412,6 +420,7 @@ func (t *Turn) turnBasedActions(g interface {
 	case model.StepPrecombatMain:
 		g.AddLoreCounters(t.active) // 505.4
 	case model.StepDeclareAttackers:
+		t.attackersStepBegan = true
 		g.BeginAttackDeclaration() // 508.1
 	case model.StepDeclareBlockers:
 		g.BeginBlockDeclaration() // 509.1, 802.4

@@ -93,7 +93,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 		for i, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
-			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || !activating.TimingAllows(port, p, id, a) || !activations.Allows(port, id, a.Loyalty) {
+			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || activating.Restriction(port, p, id, a, ab.Key) != nil || !activations.Allows(port, id, a.Loyalty) {
 				continue
 			}
 			cost := activations.Cost(port, id, a, 0)

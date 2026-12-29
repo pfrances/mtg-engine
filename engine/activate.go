@@ -19,8 +19,8 @@ var ErrNotFunctioning = activating.ErrNotFunctioning
 // or that is a mana ability, which doesn't use the stack and which [Game.TapForMana] or [Game.Perform] activates instead (605.3a-b).
 var ErrNoActivatedAbility = activating.ErrNoActivatedAbility
 
-// ErrCantActivateNow is returned when a player activates an ability that reads "Activate only as a sorcery" outside a main phase of their turn
-// or while the stack isn't empty (602.5d).
+// ErrCantActivateNow is returned when a player activates an ability that a restriction on its use forbids them to activate now (602.5b),
+// such as one that reads "Activate only as a sorcery" (602.5d) or a loyalty ability a second time in a turn (606.3).
 var ErrCantActivateNow = activating.ErrCantActivateNow
 
 // ErrCantActivate is returned when a player activates an ability, a mana ability included, that a rule in force prohibits (602.5, 605.3, 101.2).

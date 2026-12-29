@@ -16,6 +16,8 @@ type View interface {
 	InGame(p PlayerID) bool
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
+	// StartingLife returns the life total each player started the game with (103.4): "your starting life total".
+	StartingLife() int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
 	Permanents(f ObjectFilter) []ObjectID
 	// CanBeAttached reports whether the Aura or Equipment, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows, read for its controller
@@ -36,6 +38,8 @@ type View interface {
 	SpellsCast(p PlayerID) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
+	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).
+	DeclareAttackersStepBegan() bool
 	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
 	ActivePlayer() PlayerID
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).

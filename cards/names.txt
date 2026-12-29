@@ -50,6 +50,7 @@ Bloodrock Cyclops
 Bog Wraith
 Boggart Brute
 Bolas's Citadel
+Bonders' Enclave
 Bonecrusher Giant
 Borg Incursion
 Borg Scout Sphere
@@ -163,6 +164,7 @@ Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
 Emergency Regeneration
+Endless Atlas
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
@@ -317,6 +319,7 @@ Loran of the Third Path
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
+Loyal Retainers
 Loyal Sentry
 Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
@@ -400,6 +403,7 @@ Preordain
 Professional Face-Breaker
 Promise of Loyalty
 Propaganda
+Proteus Staff
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
@@ -436,6 +440,7 @@ Satyr Wayfinder
 Scattered Groves
 Scorched Geyser
 Scorching Dragonfire
+Scourglass
 Scute Swarm
 Sea of Clouds
 Seaside Citadel
@@ -476,6 +481,7 @@ Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
 Spatial Contortion
+Speaker of the Heavens
 Spectacle Mage
 Spire of Industry
 Spot, Felis catus
@@ -603,8 +609,10 @@ Walking Ballista
 Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
+Whisperer of the Wilds
 Windborn Muse
 Windfall
+Wolfsbane, Highland Hero
 Worf, Defiant Commander
 Worf, Son of Mogh
 World at War

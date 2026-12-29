@@ -20,7 +20,7 @@ var (
 	ErrNotFunctioning = errors.New("the ability doesn't function in the zone the object is in")
 	// ErrNoActivatedAbility is returned when a player activates an ability of an object that isn't an activated ability it has (602.1), or is a mana ability (605.3a-b).
 	ErrNoActivatedAbility = errors.New("no such activated ability")
-	// ErrCantActivateNow is returned when a player activates a sorcery-speed or loyalty ability when the timing forbids it (602.5d, 606.3).
+	// ErrCantActivateNow is returned when a player activates an ability that a restriction on its use forbids them to activate now (602.5b, 602.5d, 606.3).
 	ErrCantActivateNow = errors.New("can't activate this ability now")
 )
 
@@ -29,13 +29,6 @@ type abilityHolding interface {
 	Exists(id model.ObjectID) bool
 	IsPhasedOut(id model.ObjectID) bool
 	Controller(id model.ObjectID) model.PlayerID
-}
-
-// timing is what checking sorcery-speed and once-per-turn loyalty timing asks (602.5d, 606.3).
-type timing interface {
-	CanActAtSorcerySpeed(p model.PlayerID) bool
-	LoyaltyActivatedTurn(id model.ObjectID) int
-	Number() int
 }
 
 // abilityChecking is what validating that a player may activate an ability of an object asks (602.1, 602.2, 117.1b, 113.6).
@@ -57,11 +50,12 @@ type activationPayment interface {
 	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
 }
 
-// abilityStacking is what putting an activated ability on the stack and recording its choices and loyalty activation asks (602.2a, 606.3, 107.3a).
+// abilityStacking is what putting an activated ability on the stack and recording its choices and activation asks (602.2a, 602.5b, 606.3, 107.3a).
 type abilityStacking interface {
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
 	Number() int
 	SetLoyaltyActivatedTurn(id model.ObjectID, turn int)
+	MarkActivated(id model.ObjectID, k cardtext.AbilityKey, turn int)
 	SetChoices(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int)
 	SetX(id model.ObjectID, x int)
 	SetPaid(id model.ObjectID, paid []model.ObjectID)
@@ -86,7 +80,7 @@ type announcing interface {
 // (601.2b-d, 602.2b) if they may begin to activate it; one who may not is asked nothing, and the activation says why.
 func Perform(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
 	activationPayment
@@ -95,7 +89,7 @@ func Perform(g interface {
 	xListing
 	announcing
 }, p model.PlayerID, id model.ObjectID, ability int) error {
-	a, activations, err := mayBegin(g, p, id, ability)
+	a, key, activations, err := mayBegin(g, p, id, ability)
 	if err != nil {
 		return err
 	}
@@ -105,7 +99,7 @@ func Perform(g interface {
 		}
 	}
 	var announced spellcast.Announced
-	announced.X = g.ChooseX(p, id, payableX(g, p, id, a, &activations), 0)
+	announced.X = g.ChooseX(p, id, payableX(g, p, id, a, key, &activations), 0)
 	announcement := a.Announcement(nil)
 	modes, targets, division, ok := g.ChooseAnnounced(id, g.Options(announcement, id, p, announced.X), p)
 	if ok {
@@ -125,14 +119,14 @@ func Perform(g interface {
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 func Activate(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
 	activationPayment
 	abilityStacking
 	costPaying
 }, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced) error {
-	a, activations, err := mayBegin(g, p, id, ability)
+	a, key, activations, err := mayBegin(g, p, id, ability)
 	if err != nil {
 		return err
 	}
@@ -158,38 +152,39 @@ func Activate(g interface {
 	if err != nil {
 		return fmt.Errorf("activating an ability of %s: %w", g.Name(id), payment.Refused(err)) // 601.2g-h
 	}
-	putOnStack(g, p, id, a, cost, announced)
+	putOnStack(g, p, id, a, key, cost, announced)
 	return nil
 }
 
 // mayBegin returns the ability player p would activate and the rules about their activations, or why they may not begin to activate it (602.1-602.5, 113.6, 117.1b).
 func mayBegin(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
-}, p model.PlayerID, id model.ObjectID, ability int) (*cardtext.ActivatedDef, RuleSet, error) {
+}, p model.PlayerID, id model.ObjectID, ability int) (*cardtext.ActivatedDef, cardtext.AbilityKey, RuleSet, error) {
+	var none cardtext.AbilityKey
 	if err := g.CheckInGame(p); err != nil {
-		return nil, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), err)
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), err)
 	}
 	if !g.HasPriority(p) {
-		return nil, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), rules.ErrNoPriority) // 602.2, 117.1b
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), rules.ErrNoPriority) // 602.2, 117.1b
 	}
 	if !isTheirs(g, p, id) {
-		return nil, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), rules.ErrNoSuchPermanent)
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Label(id), rules.ErrNoSuchPermanent)
 	}
-	a := activatedAt(g.Characteristics(id), ability)
+	a, key := activatedAt(g.Characteristics(id), ability)
 	if a == nil { // 602.1, 605.3b
-		return nil, RuleSet{}, fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+		return nil, none, RuleSet{}, fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
 	}
 	if !a.Zones.Has(g.Zone(id)) {
-		return nil, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
 	}
 	activations := RulesFor(g, g.RulesEffects(), p) // one walk, shared by these checks and the cost
-	if err := mayActivate(g, p, id, a, &activations); err != nil {
-		return nil, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
+	if err := mayActivate(g, p, id, a, key, &activations); err != nil {
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), err)
 	}
-	return a, activations, nil
+	return a, key, activations, nil
 }
 
 // putOnStack puts the ability of the object player p activates on the stack (602.2a), with the targets they chose (601.2c), and has them pay its cost (601.2h);
@@ -197,11 +192,16 @@ func mayBegin(g interface {
 func putOnStack(g interface {
 	abilityStacking
 	costPaying
-}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, cost payment.Payment, announced spellcast.Announced) {
+}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, key cardtext.AbilityKey,
+	cost payment.Payment, announced spellcast.Announced,
+) {
 	// TODO(#434): reveal a card whose ability is activated from a hidden zone (602.2a), once the engine shows the cards revealed (#113).
 	id := g.PutAbility(source, a, p)
 	if a.Loyalty {
 		g.SetLoyaltyActivatedTurn(source, g.Number()) // 606.3
+	}
+	if a.OncePerTurn {
+		g.MarkActivated(source, key, g.Number()) // 602.5b
 	}
 	g.SetChoices(id, announced.Modes, announced.Targets, announced.Division)
 	g.SetX(id, announced.X) // 107.3a
@@ -210,21 +210,22 @@ func putOnStack(g interface {
 	g.RetainPriority()
 }
 
-// mayActivate returns why player p may not begin to activate the ability of the object now, priority aside: it isn't theirs (602.2), or the timing
-// or a rule in force forbids it (602.5).
+// mayActivate returns why player p may not begin to activate the ability of the object now, priority aside: it isn't theirs (602.2), or a restriction
+// on its use or a rule in force forbids it (602.5).
 func mayActivate(g interface {
 	abilityHolding
-	timing
+	restrictionReading
 	lazyReading
-}, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef, activations *RuleSet,
+}, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef, key cardtext.AbilityKey, activations *RuleSet,
 ) error {
-	switch {
-	case !isTheirs(g, p, id):
+	if !isTheirs(g, p, id) {
 		return rules.ErrNoSuchPermanent
-	case !TimingAllows(g, p, id, a):
-		return ErrCantActivateNow // 602.5d, 606.3
-	case !activations.Allows(g, id, a.Loyalty):
-		return rules.ErrCantActivate // 602.5, 101.2: the timing allows it and a rule prohibits it
+	}
+	if err := Restriction(g, p, id, a, key); err != nil {
+		return err
+	}
+	if !activations.Allows(g, id, a.Loyalty) {
+		return rules.ErrCantActivate // 602.5, 101.2: its restriction allows it and a rule prohibits it
 	}
 	return nil
 }
@@ -233,15 +234,6 @@ func mayActivate(g interface {
 // and the stack is owning it (108.4a). A phased-out permanent isn't one (702.26b): no ability functions in its zone, but the refusal is that there is no such permanent.
 func isTheirs(g abilityHolding, p model.PlayerID, id model.ObjectID) bool {
 	return g.Exists(id) && !g.IsPhasedOut(id) && g.Controller(id) == p
-}
-
-// TimingAllows reports whether the timing lets player p activate the ability of the object: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
-// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
-func TimingAllows(g timing, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef) bool {
-	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
-		return false
-	}
-	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
 }
 
 // listing is what listing what can be chosen for an ability a player would activate asks.
@@ -260,14 +252,14 @@ func Options(g interface {
 	lazyReading
 	xListing
 	abilityHolding
-	timing
+	restrictionReading
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 }, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced,
 ) choosing.Options {
 	if !g.Exists(id) {
 		return choosing.Options{}
 	}
-	a := activatedAt(g.Characteristics(id), ability)
+	a, key := activatedAt(g.Characteristics(id), ability)
 	if a == nil || !a.Zones.Has(g.Zone(id)) {
 		return choosing.Options{}
 	}
@@ -275,18 +267,18 @@ func Options(g interface {
 	activations := RulesFor(g, g.RulesEffects(), p)
 	// What they may name to pay, as the rules in force make the total cost with the X announced (paying.NameableToPay, 602.2b, 601.2f).
 	o.Paid = g.NameableToPay(p, id, activations.Payable(activations.Cost(g, id, a, announced.X), id), announced.X)
-	o.X = payableX(g, p, id, a, &activations)
+	o.X = payableX(g, p, id, a, key, &activations)
 	return o
 }
 
-// activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b);
-// nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
-func activatedAt(c layers.Characteristics, i int) *cardtext.ActivatedDef {
+// activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b),
+// and which instance it is (602.5c); nil if that one isn't, or there is none. The index is valid as long as the abilities are the same, within one decision.
+func activatedAt(c layers.Characteristics, i int) (*cardtext.ActivatedDef, cardtext.AbilityKey) {
 	if i < 0 || i >= len(c.Abilities) {
-		return nil
+		return nil, cardtext.AbilityKey{}
 	}
 	a, _ := c.Abilities[i].Def.(*cardtext.ActivatedDef)
-	return a
+	return a, c.Abilities[i].Key
 }
 
 // xListing is what listing the values of X a player can pay for an ability asks (601.2f-h).
@@ -299,12 +291,12 @@ type xListing interface {
 // none if they may not begin to activate it now ([mayActivate]).
 func payableX(g interface {
 	abilityHolding
-	timing
+	restrictionReading
 	lazyReading
 	xListing
-}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, activations *RuleSet,
+}, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, key cardtext.AbilityKey, activations *RuleSet,
 ) []int {
-	if !a.Cost.HasX() || mayActivate(g, p, source, a, activations) != nil {
+	if !a.Cost.HasX() || mayActivate(g, p, source, a, key, activations) != nil {
 		return nil
 	}
 	affords, mana := g.AffordingUpTo(p)

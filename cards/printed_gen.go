@@ -60,6 +60,7 @@ func generatedNames() []string {
 		"Bog Wraith",
 		"Boggart Brute",
 		"Bolas's Citadel",
+		"Bonders' Enclave",
 		"Bonecrusher Giant",
 		"Borg Incursion",
 		"Borg Scout Sphere",
@@ -173,6 +174,7 @@ func generatedNames() []string {
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
 		"Emergency Regeneration",
+		"Endless Atlas",
 		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
@@ -327,6 +329,7 @@ func generatedNames() []string {
 		"Lost in Space",
 		"Lotus Cobra",
 		"Love Song of Night and Day",
+		"Loyal Retainers",
 		"Loyal Sentry",
 		"Lt. Arex, Ever-Adapting",
 		"Lumen-Class Frigate",
@@ -410,6 +413,7 @@ func generatedNames() []string {
 		"Professional Face-Breaker",
 		"Promise of Loyalty",
 		"Propaganda",
+		"Proteus Staff",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
 		"Queen's Diamond",
@@ -446,6 +450,7 @@ func generatedNames() []string {
 		"Scattered Groves",
 		"Scorched Geyser",
 		"Scorching Dragonfire",
+		"Scourglass",
 		"Scute Swarm",
 		"Sea of Clouds",
 		"Seaside Citadel",
@@ -486,6 +491,7 @@ func generatedNames() []string {
 		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
+		"Speaker of the Heavens",
 		"Spectacle Mage",
 		"Spire of Industry",
 		"Spot, Felis catus",
@@ -613,8 +619,10 @@ func generatedNames() []string {
 		"Wall of Omens",
 		"Warleader's Call",
 		"Wayfarer's Bauble",
+		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
+		"Wolfsbane, Highland Hero",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
 		"World at War",
@@ -1047,6 +1055,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.\n{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life."}, true
+	case "Bonders' Enclave":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Bonders' Enclave",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{3}, {T}: Draw a card. Activate only if you control a creature with power 4 or greater."}, true
 	case "Bonecrusher Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bonecrusher Giant",
@@ -1878,6 +1891,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Artifacts you control gain hexproof and indestructible until end of turn."}, true
+	case "Endless Atlas":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Endless Atlas",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name."}, true
 	case "Ensign Harry Kim, Operations":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ensign Harry Kim, Operations",
@@ -3096,6 +3115,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — You and target opponent each draw two cards.\nII — Create a 1/1 white Bird creature token with flying.\nIII — Put a +1/+1 counter on each of up to two target creatures."}, true
+	case "Loyal Retainers":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Loyal Retainers",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Advisor"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Sacrifice this creature: Return target legendary creature card from your graveyard to the battlefield. Activate only during your turn, before attackers are declared."}, true
 	case "Loyal Sentry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Loyal Sentry",
@@ -3717,6 +3745,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Proteus Staff":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Proteus Staff",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}{U}, {T}: Put target creature on the bottom of its owner's library. That creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and the rest on the bottom of their library in any order. Activate only as a sorcery."}, true
 	case "Qo'noS Quartermaster":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Qo'noS Quartermaster",
@@ -3989,6 +4023,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."}, true
+	case "Scourglass":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Scourglass",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. Activate only during your upkeep."}, true
 	case "Scute Swarm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Scute Swarm",
@@ -4292,6 +4332,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({C} represents colorless mana.)\nTarget creature gets +3/-3 until end of turn."}, true
+	case "Speaker of the Heavens":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Speaker of the Heavens",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Vigilance, lifelink (Attacking doesn't cause this creature to tap. Damage dealt by this creature also causes you to gain that much life.)\n{T}: Create a 4/4 white Angel creature token with flying. Activate only if you have at least 7 life more than your starting life total and only as a sorcery."}, true
 	case "Spectacle Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spectacle Mage",
@@ -5228,6 +5277,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Whisperer of the Wilds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Whisperer of the Wilds",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Shaman"),
+			Toughness: 2,
+		}, Oracle: "{T}: Add {G}.\nFerocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -5243,6 +5300,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way."}, true
+	case "Wolfsbane, Highland Hero":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Wolfsbane, Highland Hero",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Mutant", "Werewolf", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Trample (This creature can deal excess combat damage to the player she's attacking.)\n{2}{G}: Wolfsbane gets +2/+2 until end of turn. Activate only once each turn."}, true
 	case "Worf, Defiant Commander":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Worf, Defiant Commander",
@@ -5678,6 +5745,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bolas's Citadel"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Bonders' Enclave":
+		return printed{
+			Name: "Bonders' Enclave", Layout: "normal",
+			Faces: []string{"Bonders' Enclave"},
 		}, true
 	case "Bonecrusher Giant":
 		return printed{
@@ -6490,6 +6562,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Emergency Regeneration"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Endless Atlas":
+		return printed{
+			Name: "Endless Atlas", Layout: "normal",
+			Faces:     []string{"Endless Atlas"},
+			ManaValue: 2,
 		}, true
 	case "Ensign Harry Kim, Operations":
 		return printed{
@@ -7605,6 +7683,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Read Ahead"},
 		}, true
+	case "Loyal Retainers":
+		return printed{
+			Name: "Loyal Retainers", Layout: "normal",
+			Faces:         []string{"Loyal Retainers"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Loyal Sentry":
 		return printed{
 			Name: "Loyal Sentry", Layout: "normal",
@@ -8197,6 +8282,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Proteus Staff":
+		return printed{
+			Name: "Proteus Staff", Layout: "normal",
+			Faces:         []string{"Proteus Staff"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Qo'noS Quartermaster":
 		return printed{
 			Name: "Qo'noS Quartermaster", Layout: "normal",
@@ -8453,6 +8545,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Scorching Dragonfire"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Scourglass":
+		return printed{
+			Name: "Scourglass", Layout: "normal",
+			Faces:         []string{"Scourglass"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Scute Swarm":
 		return printed{
@@ -8739,6 +8838,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Spatial Contortion", Layout: "normal",
 			Faces:     []string{"Spatial Contortion"},
 			ManaValue: 2,
+		}, true
+	case "Speaker of the Heavens":
+		return printed{
+			Name: "Speaker of the Heavens", Layout: "normal",
+			Faces:         []string{"Speaker of the Heavens"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Lifelink", "Vigilance"},
 		}, true
 	case "Spectacle Mage":
 		return printed{
@@ -9652,6 +9759,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Wayfarer's Bauble"},
 			ManaValue: 1,
 		}, true
+	case "Whisperer of the Wilds":
+		return printed{
+			Name: "Whisperer of the Wilds", Layout: "normal",
+			Faces:         []string{"Whisperer of the Wilds"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Ferocious"},
+		}, true
 	case "Windborn Muse":
 		return printed{
 			Name: "Windborn Muse", Layout: "normal",
@@ -9666,6 +9781,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Windfall"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Wolfsbane, Highland Hero":
+		return printed{
+			Name: "Wolfsbane, Highland Hero", Layout: "normal",
+			Faces:         []string{"Wolfsbane, Highland Hero"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Trample"},
 		}, true
 	case "Worf, Defiant Commander":
 		return printed{

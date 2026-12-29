@@ -132,6 +132,13 @@ func (v *view) Step() model.Step {
 	return v.g.turn.Step()
 }
 
+func (v *view) DeclareAttackersStepBegan() bool {
+	if v.over {
+		return false
+	}
+	return v.g.turn.DeclareAttackersStepBegan()
+}
+
 func (v *view) ActivePlayer() model.PlayerID {
 	if v.over {
 		return 0
@@ -165,6 +172,13 @@ func (v *view) Life(p model.PlayerID) int {
 		return 0
 	}
 	return v.g.Life(p)
+}
+
+func (v *view) StartingLife() int {
+	if v.over {
+		return 0
+	}
+	return v.g.format.StartingLife(v.g.PlayerCount()) // 103.4
 }
 
 func (v *view) PoisonCounters(p model.PlayerID) int {
