@@ -16,6 +16,8 @@ type View interface {
 	InGame(p PlayerID) bool
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
+	// StartingLife returns the life total each player started the game with (103.4): "your starting life total".
+	StartingLife() int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
 	Permanents(f ObjectFilter) []ObjectID
 	// CanBeAttached reports whether the Aura or Equipment, as it is, can be attached to the permanent (701.3a): an Aura to what its enchant ability allows, read for its controller

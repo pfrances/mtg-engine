@@ -167,6 +167,13 @@ func (v *view) Life(p model.PlayerID) int {
 	return v.g.Life(p)
 }
 
+func (v *view) StartingLife() int {
+	if v.over {
+		return 0
+	}
+	return v.g.format.StartingLife(v.g.PlayerCount()) // 103.4
+}
+
 func (v *view) PoisonCounters(p model.PlayerID) int {
 	if v.over {
 		return 0

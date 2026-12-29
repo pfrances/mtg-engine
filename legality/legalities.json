@@ -4809,6 +4809,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Speaker of the Heavens": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spectacle Mage": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -489,6 +489,7 @@ func generatedNames() []string {
 		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
 		"Spatial Contortion",
+		"Speaker of the Heavens",
 		"Spectacle Mage",
 		"Spire of Industry",
 		"Spot, Felis catus",
@@ -4313,6 +4314,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorColorless: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "({C} represents colorless mana.)\nTarget creature gets +3/-3 until end of turn."}, true
+	case "Speaker of the Heavens":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Speaker of the Heavens",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Cleric"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Vigilance, lifelink (Attacking doesn't cause this creature to tap. Damage dealt by this creature also causes you to gain that much life.)\n{T}: Create a 4/4 white Angel creature token with flying. Activate only if you have at least 7 life more than your starting life total and only as a sorcery."}, true
 	case "Spectacle Mage":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spectacle Mage",
@@ -8786,6 +8796,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Spatial Contortion", Layout: "normal",
 			Faces:     []string{"Spatial Contortion"},
 			ManaValue: 2,
+		}, true
+	case "Speaker of the Heavens":
+		return printed{
+			Name: "Speaker of the Heavens", Layout: "normal",
+			Faces:         []string{"Speaker of the Heavens"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Lifelink", "Vigilance"},
 		}, true
 	case "Spectacle Mage":
 		return printed{
