@@ -128,7 +128,10 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Parts(o.Becomes)
 	w.Face(o.CopiedFace)
 	fingerprintChosen(w, o.Chosen)
-	w.Flag(o.FaceDown)
+	w.Flag(o.Facing != layers.FaceUp)
+	if o.Facing != layers.FaceUp {
+		w.Num(int(o.Facing)) // what turned it face down, which a face-up object has nothing to say of
+	}
 	o.cast.fingerprint(w)
 	w.Num(int(o.card))
 	w.Num(int(o.Source))

@@ -28,9 +28,9 @@ type ObjectState struct {
 	CopiedFace *cardtext.Face
 	// Chosen is what the permanent chose as it entered (607.2d). It is no copiable value: a copy of it makes its own choices (707.6).
 	Chosen model.Chosen
-	// FaceDown is whether it is a card exiled face down, which has no characteristics (406.3a).
-	// TODO(#125, 708.2): a face-down spell or permanent, which has the characteristics the rule that turned it face down gives it.
-	FaceDown bool
+	// Facing is whether it is face up or face down, and then what turned it face down, which says what characteristics it has (110.5, 708.2).
+	// TODO(#125, 708.4): a face-down spell.
+	Facing Facing
 }
 
 // Object is what the layers read of an object besides its card and what an ability on the stack is (613.1), which they read in place.
@@ -67,7 +67,7 @@ type Object struct {
 // Its abilities are the slice of the card's [cardtext.Face], which every copy of the card shares: it is read-only, so copy it before modifying it.
 // They are every ability it has (113.1a), static ones included: one that removes them all leaves none (613.1f), and the effects of its static abilities exist only while it has them (604.2).
 type Characteristics struct {
-	// Values are the copiable values the object starts from: those of the face that is up (613.1, 712.6), then copy effects (613.2a) and the back face of a face-down one (708.2) would replace.
+	// Values are the copiable values the object starts from: those of the face that is up (613.1, 712.6), then copy effects (613.2a) replace them, and the face-down values those of a face-down one (708.2, 613.2b).
 	// The layers don't touch them: what an object lost to layer 6 (613.1f) it still has copiable (707.2).
 	Values *cardtext.Face
 	// MV is how its mana value is calculated (202.3).

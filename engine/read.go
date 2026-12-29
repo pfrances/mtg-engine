@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/model"
@@ -41,6 +42,8 @@ type Object struct {
 	Power, Toughness int
 	// Transformed reports whether it is a nonmodal double-faced permanent or spell with its back face up (712.6b); a modal one with its back face up is so by its form, which Object leaves out.
 	Transformed bool
+	// FaceDown reports whether it is face down (110.5): its characteristics are not its card's (406.3a, 708.2).
+	FaceDown bool
 
 	Tapped bool
 	// PhasedOut reports whether it is a phased-out permanent (702.26b), which the rules treat as though it doesn't exist.
@@ -64,6 +67,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
+		FaceDown: obj.Facing != layers.FaceUp,
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true

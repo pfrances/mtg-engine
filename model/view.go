@@ -127,6 +127,9 @@ type Ctx interface {
 	Draw(n int, players ...PlayerID) []LeftZone
 	// Exile exiles the objects (406.2); an ability isn't one that can be.
 	Exile(ids ...ObjectID) []LeftZone
+	// Manifest has the player manifest the top card of their library (701.40a): it is put onto the battlefield face down, a 2/2 creature under their control
+	// (708.2a). Nothing happens if their library is empty.
+	Manifest(p PlayerID)
 	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
 	ExileFaceDown(ids ...ObjectID) []LeftZone
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.

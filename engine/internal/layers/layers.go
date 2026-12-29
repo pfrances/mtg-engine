@@ -374,10 +374,13 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 
 // Copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
 // or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a): the latest one a resolution created (707.4, 613.7b),
-// or else the one it entered with (707.5). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+// or else the one it entered with (707.5). A face-down object in the form it is has the values of its face-down status instead, whatever it copies (708.2, 708.10). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *cardtext.Face {
 	o := g.Object(id)
+	if face, down := o.Facing.DownFace(); down && form == o.Form {
+		return face // 708.2, 708.10
+	}
 	if form == o.Form {
 		if f, _ := becomeCopy(g, id); f != nil {
 			return f
@@ -390,21 +393,15 @@ func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *car
 }
 
 // FaceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
-// on the stack or the battlefield, reads this, not its card's front face.
+// on the stack or the battlefield, reads this, not its card's front face. For a face-down object it is that of its face-down status, no face of its card (708.2).
 func (l *Layers) FaceUp(g copiedGame, id model.ObjectID) *cardtext.Face {
 	return l.Copiable(g, id, g.Object(id).Form)
 }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
 func (o *Object) printed(form model.Form) Characteristics {
-	if o.FaceDown {
-		return ValuesAs(&noCharacteristics, MVOwn)
-	}
 	return ValuesAs(FaceIn(o.Entry, form), mvRuleIn(o.Entry, form))
 }
-
-// noCharacteristics is the face of a card exiled face down (406.3a). It is read-only.
-var noCharacteristics cardtext.Face //nolint:gochecknoglobals // read-only, shared by every face-down card
 
 // FaceIn returns the face the card of the entry has in the form, [model.FormNormal] for itself: its printed values then (601.3e, 712.6).
 func FaceIn(e *cardtext.Entry, form model.Form) *cardtext.Face {
