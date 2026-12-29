@@ -246,6 +246,7 @@ type emblemCreating interface {
 type cardCopying interface {
 	cardMaking
 	cardPutting
+	bracketing
 	objectLocating
 	Owner(id model.ObjectID) model.PlayerID
 	Entry(id model.ObjectID) *cardtext.Entry // its card's definition
@@ -268,7 +269,7 @@ func PutAbility(g abilityPutting, source model.ObjectID, ability objects.OnStack
 func putObject(g objectPutting, o objects.Spec) model.ObjectID {
 	o.Timestamp = g.Tick()
 	id := g.Add(o)
-	if o.Zone == model.ZoneBattlefield {
+	if readByPermanents(o.Zone) {
 		g.LayersChanged()
 	}
 	return id
@@ -311,6 +312,8 @@ func CopyCard(g cardCopying, id model.ObjectID) model.ObjectID {
 	}
 	c := g.NewCard(g.Entry(id), g.Owner(id), false)
 	g.MarkCopy(c)
+	g.BeginSimultaneous() // a copy put into a graveyard changes what the layers read, and a batch must close after it
+	defer g.EndSimultaneous()
 	return PutCard(g, c, in, g.Owner(id))
 }
 
@@ -626,10 +629,19 @@ func takeOut(g takingOut, id model.ObjectID) {
 		know(g, id)
 	}
 	g.Remove(id)
-	if g.Zone(id) == model.ZoneBattlefield {
+	in := g.Zone(id)
+	if in == model.ZoneBattlefield {
 		g.RemoveFromCombat(id)
+	}
+	if readByPermanents(in) {
 		g.LayersChanged()
 	}
+}
+
+// readByPermanents reports whether the permanents' characteristics may read the objects of the zone (model.Continuous), so that one entering or leaving it changes what the layers
+// read (611.3a): the battlefield, and the graveyards, whose cards an effect may count, as Soulless One's does.
+func readByPermanents(z model.Zone) bool {
+	return z == model.ZoneBattlefield || z == model.ZoneGraveyard
 }
 
 // know keeps what the object is now as its last known information (608.2h), as it is about to leave its zone: its characteristics ([knowAs]).

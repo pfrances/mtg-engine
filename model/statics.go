@@ -8,9 +8,10 @@ package model
 // A static ability's Objects is a [Matching], read in the first layer the effect has a part in, which it then goes on applying to, in the next ones, whatever it does to them
 // (613.6); it reads the objects as the layers have made them so far. An effect waits for another of its layer whose application would change its
 // existence, what it applies to or what it does to them (613.8a): the filter of a Matching must not read what a later layer changes, so that what it reads
-// is final once those of its own layer have applied. It reads no other object off the battlefield, and nothing of the players but who is still
+// is final once those of its own layer have applied. Off the battlefield it reads only the cards in graveyards, and nothing of the players but who is still
 // in the game, whose turn it is, the first of v.Players() ("as long as it's your turn"), who the monarch is, and their poison counters ("corrupted"): not their
 // life, hands or spells cast, which the engine doesn't compute the characteristics of the battlefield again for. A [Dynamic] value of a Mod reads the same.
+// A value reads no power or toughness of a card off the battlefield whose own value may read back, which the engine would answer by the order the two are asked in (613.8b).
 // A resolution's Objects is a [TheseObjects], or a Matching the engine turns into the objects it matches as the effect begins (611.2c), and its values are [Fixed] (611.2d).
 type Continuous struct {
 	// Objects is the objects the Mods modify: it must be set whenever there are Mods. A static ability's is a [Matching], which [Continuous.checkStatic] enforces,
@@ -190,7 +191,7 @@ type PT struct {
 // an ability of a card that grants it keywords that modify how it can be cast, so it functions only on the stack (113.6e), where it applies in layer 6.
 // The card in the hand doesn't have them, but its controller may begin to cast it as though it had flash if the condition holds then (601.3d).
 // asLongAs is the condition, seen from the card, for the player whose "you" it is: who controls the spell, who would cast it when they begin to (109.5, 601.3d).
-// It reads the battlefield as a [Continuous]'s Objects does.
+// It reads what a [Continuous]'s Objects does.
 func ThisSpellHas(keywords KeywordSet, asLongAs func(v View) bool) Static {
 	return Static{
 		Effect: Continuous{

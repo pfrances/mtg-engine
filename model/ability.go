@@ -35,7 +35,7 @@ type Static struct {
 
 // PowerAndToughnessEqualTo returns "[This object]'s power and toughness are each equal to [a number]" (Nightmare), a characteristic-defining ability (604.3a)
 // whose number is read as the layers apply: the view sees the game from the object, for the player whose "you" it is, its controller, or its owner outside the battlefield
-// and the stack (109.5, 108.4a). It reads the battlefield as a [Continuous]'s Objects does.
+// and the stack (109.5, 108.4a). It reads what a [Continuous]'s Objects does.
 func PowerAndToughnessEqualTo(n func(v View) int) Static {
 	pt := func(v View, _ Object) PT { return PT{Power: n(v), Toughness: n(v)} }
 	return Static{

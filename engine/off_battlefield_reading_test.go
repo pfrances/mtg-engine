@@ -51,3 +51,40 @@ func TestRule604_3_CardsReadingOneAnotherInGraveyardsCountEachOther(t *testing.T
 		}
 	}
 }
+
+// TestRule611_3a_ACardEnteringOrLeavingAGraveyardChangesWhatReadsIt checks 611.3a: Soulless One on the battlefield counts the Severed Legion cards Liliana, the Last Hope's −2
+// mills, and no longer the one it returns to hand.
+func TestRule611_3a_ACardEnteringOrLeavingAGraveyardChangesWhatReadsIt(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name               string
+		library, graveyard []string
+		want               int
+	}{
+		{name: "milled", library: []string{"Severed Legion", "Severed Legion"}, want: 2},
+		{name: "returned", library: []string{"Island", "Island"}, graveyard: []string{"Severed Legion"}, want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			liliana := engine.Permanent{Card: "Liliana, the Last Hope", Counters: model.Counters{}.With(model.CounterKindLoyalty, 3)}
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, soullessOne())}, engine.Start{
+				Turn: 3, Step: model.StepPrecombatMain,
+				Players:     []engine.PlayerStart{{Life: 20, Library: tt.library, Graveyard: tt.graveyard}, {Life: 20}},
+				Battlefield: []engine.Permanent{{Card: "Soulless One"}, liliana},
+			})
+			one := g.Permanents(0)[0]
+			mustObject(t, g, one) // computes the table of the battlefield, which the resolution must have computed again
+
+			if err := g.ActivateAbility(0, g.Permanents(0)[1], 1, engine.CastChoices{}); err != nil {
+				t.Fatalf("ActivateAbility(0, Liliana, −2) returned unexpected error: %v", err)
+			}
+			mustResolveStack(t, g)
+
+			if got := mustObject(t, g, one).Power; got != tt.want {
+				t.Errorf("Soulless One's power = %d with %q in the graveyard, want %d", got, names(g, g.Graveyard(0)), tt.want)
+			}
+		})
+	}
+}
