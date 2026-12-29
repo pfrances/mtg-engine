@@ -22,6 +22,8 @@ func generatedNames() []string {
 		"Ambulatory Reactor",
 		"Ancient Greenwarden",
 		"Ancient Tomb",
+		"Angel of Finality",
+		"Angel of the Ruins",
 		"Angelic Field Marshal",
 		"Angelic Sleuth",
 		"Anguished Unmaking",
@@ -617,6 +619,7 @@ func generatedNames() []string {
 		"Sulfur Falls",
 		"Summon: Choco/Mog",
 		"Sun Titan",
+		"Sunblast Angel",
 		"Sunken Hollow",
 		"Sunpetal Grove",
 		"Supernatural Stamina",
@@ -881,6 +884,24 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Ancient Tomb",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}{C}. This land deals 2 damage to you."}, true
+	case "Angel of Finality":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Angel of Finality",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 4,
+		}, Oracle: "Flying\nWhen this creature enters, exile target player's graveyard."}, true
+	case "Angel of the Ruins":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Angel of the Ruins",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     5,
+			Toughness: 7,
+		}, Oracle: "Flying\nWhen this creature enters, exile up to two target artifacts and/or enchantments.\nPlainscycling {2} ({2}, Discard this card: Search your library for a Plains card, reveal it, put it into your hand, then shuffle.)"}, true
 	case "Angelic Field Marshal":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Angelic Field Marshal",
@@ -5457,6 +5478,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Vigilance\nWhenever this creature enters or attacks, you may return target permanent card with mana value 3 or less from your graveyard to the battlefield."}, true
+	case "Sunblast Angel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Sunblast Angel",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     4,
+			Toughness: 5,
+		}, Oracle: "Flying\nWhen this creature enters, destroy all tapped creatures."}, true
 	case "Sunken Hollow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sunken Hollow",
@@ -6702,6 +6732,22 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Ancient Tomb", Layout: "normal",
 			Faces: []string{"Ancient Tomb"},
+		}, true
+	case "Angel of Finality":
+		return printed{
+			Name: "Angel of Finality", Layout: "normal",
+			Faces:         []string{"Angel of Finality"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Angel of the Ruins":
+		return printed{
+			Name: "Angel of the Ruins", Layout: "normal",
+			Faces:         []string{"Angel of the Ruins"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Plainscycling", "Landcycling", "Typecycling", "Cycling"},
 		}, true
 	case "Angelic Field Marshal":
 		return printed{
@@ -10984,6 +11030,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Vigilance"},
+		}, true
+	case "Sunblast Angel":
+		return printed{
+			Name: "Sunblast Angel", Layout: "normal",
+			Faces:         []string{"Sunblast Angel"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Sunken Hollow":
 		return printed{

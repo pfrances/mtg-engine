@@ -12,6 +12,8 @@ Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
+Angel of Finality
+Angel of the Ruins
 Angelic Field Marshal
 Angelic Sleuth
 Anguished Unmaking
@@ -607,6 +609,7 @@ Stroke of Genius
 Sulfur Falls
 Summon: Choco/Mog
 Sun Titan
+Sunblast Angel
 Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina

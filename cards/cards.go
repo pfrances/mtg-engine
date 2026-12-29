@@ -350,5 +350,6 @@ func All() []*model.OracleCard {
 		bishopOfWings(), dazzlingAngel(), youthfulValkyrie(), seraphSanctuary(), radiantFountain(), inspiringOverseer(), linvalaThePreserver(),
 		marbleDiamond(), secludedSteppe(), cutADeal(), secretRendezvous(),
 		dayOfJudgment(), cleansingNova(), destroyEvil(), exorcise(), invokeTheDivine(),
+		angelOfFinality(), angelOfTheRuins(), sunblastAngel(),
 	}
 }

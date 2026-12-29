@@ -139,6 +139,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Angel of Finality": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Angel of the Ruins": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Angelic Field Marshal": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6080,6 +6100,16 @@
 		"vintage": "legal"
 	},
 	"Sun Titan": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Sunblast Angel": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
