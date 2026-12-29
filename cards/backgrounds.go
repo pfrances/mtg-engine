@@ -15,14 +15,13 @@ func jaheiraFriendOfTheForest() *model.OracleCard {
 }
 
 func raisedByGiants() *model.OracleCard {
+	commanderCreatures := youOwn(commander())
+	commanderCreatures.Types = creature().Types
 	return model.Permanent(face("Raised by Giants", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: model.ObjectFilter{
-					Types: model.NewTypeSet(model.CardTypeCreature),
-					Where: func(v model.View, o model.Object) bool { return o.Commander && o.Owner == v.You() },
-				}},
-				Mods: []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}, model.AddSubtypes{Subtypes: model.ListOf("Giant")}},
+				Objects: model.Matching{Filter: commanderCreatures},
+				Mods:    []model.Mod{model.SetPT{PT: model.Fixed(model.PT{Power: 10, Toughness: 10})}, model.AddSubtypes{Subtypes: model.ListOf("Giant")}},
 			}},
 		},
 	}))

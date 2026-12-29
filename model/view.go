@@ -55,6 +55,8 @@ type View interface {
 	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
 	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
 	Goaded(creature ObjectID) bool
+	// Monarch returns the player who is the monarch (726.1); ok is false while there is none.
+	Monarch() (p PlayerID, ok bool)
 	// Paid returns the objects its caster sacrificed, discarded or chose as an additional cost, or its controller named for the cost of an ability, in order, as they were (608.2h):
 	// for a spell or an activated ability on the stack; none for anything else.
 	Paid() []ObjectID
@@ -135,6 +137,9 @@ type Ctx interface {
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
 	// Once the source has left, nothing is exiled (610.3a).
 	ExileUntilSourceLeaves(ids ...ObjectID) []LeftZone
+	// ExileUntilOpponentBecomesMonarch exiles the objects until an opponent of you becomes the monarch (610.3): each then returns to the zone it left, under its owner's control.
+	// Once an opponent has become the monarch after the spell or ability was put onto the stack, nothing is exiled (610.3a, 610.3b).
+	ExileUntilOpponentBecomesMonarch(ids ...ObjectID) []LeftZone
 	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
 	Link(ids ...ObjectID)
 	// Linked returns the objects the source was linked to ([Ctx.Link]), in exile first, in the order exiled, then on the battlefield.
@@ -324,6 +329,9 @@ type Ctx interface {
 	// CreateDelayedTriggerThisTurn creates the delayed triggered ability with the stated duration "this turn" (603.7b): it triggers each time its trigger condition is met
 	// after this resolution, until the cleanup step ends it (514.2).
 	CreateDelayedTriggerThisTurn(a TriggeredAbility)
+
+	// BecomeMonarch makes the player the monarch, so the player who was is no longer (726.3).
+	BecomeMonarch(p PlayerID)
 
 	// RandomOpponent returns one of your opponents still in the game, chosen at random with the game's random source; false if there is none.
 	RandomOpponent() (PlayerID, bool)

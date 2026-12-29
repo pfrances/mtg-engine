@@ -40,6 +40,9 @@ func (g *triggersPort) GrantedTriggers() model.EventKinds {
 func (g *triggersPort) ReplicatePaid(id model.ObjectID) cardtext.AbilityKey {
 	return g.objects.Object(id).Cast().Replicate
 }
+func (g *triggersPort) MonarchAbilities() (model.PlayerID, []model.TriggeredAbility) {
+	return g.monarch.Abilities()
+}
 func (g *triggersPort) Count() model.PlayerID { return g.players.Count() }
 func (g *triggersPort) Listed(z model.Zone, owner model.PlayerID) []model.ObjectID {
 	return g.objects.Listed(z, owner)

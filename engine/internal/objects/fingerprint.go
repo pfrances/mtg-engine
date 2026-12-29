@@ -138,6 +138,8 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Num(int(o.linkedTo))
 	w.Num(int(o.until.Source))
 	w.Num(int(o.until.From))
+	w.Num(int(o.until.Since))
+	w.Num(int(o.until.Opponents))
 	w.Triggering(o.triggering)
 	w.Flag(o.warped)
 	w.Num(o.discardedTurn)

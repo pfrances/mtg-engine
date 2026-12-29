@@ -116,6 +116,7 @@ Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
 Counterspell
+Court of Grace
 Crashing Tide
 Craw Giant
 Cryptic Command
@@ -178,6 +179,7 @@ Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
 Faithful Mending
+Fall from Favor
 Far // Away
 Farseek
 Fell Gravship
@@ -187,6 +189,7 @@ Ferocious Colonist
 Fetid Pools
 Fevered Visions
 Fiery Temper
+Fight for the Throne
 Fire Whip
 Fleet Captain Christopher Pike
 Flux Channeler
@@ -213,6 +216,8 @@ Giant Space Amoeba
 Giant Spider
 Gift of Perfection
 Gigastorm Titan
+Ginger, Queen of Sweets
+Gingerbrute
 Glacial Fortress
 Gladecover Scout
 Glistener Elf
@@ -236,6 +241,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Heart-Shaped Herb
 Heartless Act
 Hedron Archive
 Herald's Horn
@@ -316,12 +322,14 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magnificent End
 Malfunctioning Holodeck
 Mana Leak
 Marauding Mako
+Marchesa's Decree
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
@@ -345,6 +353,7 @@ Mutavault
 Mutual Destruction
 Myr Galvanizer
 Mystic Monastery
+Nakia, Wakandan Operative
 Nature's Lore
 Necrogen Rotpriest
 Negate
@@ -356,6 +365,7 @@ Norn's Decree
 Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
+Okoye, Mighty and Adored
 Omniscience
 On the Shoulders of Giants
 One, Borg Evolved
@@ -365,6 +375,7 @@ Opt
 Optimization Annex
 Own the Day
 Painful Truths
+Palace Jailer
 Patchwork Banner
 Path of Ancestry
 Path to Exile
@@ -390,6 +401,7 @@ Professional Face-Breaker
 Promise of Loyalty
 Propaganda
 Qo'noS Quartermaster
+Queen Mother Ramonda
 Queen's Diamond
 Radiant Summit
 Rain-Slicked Copse
@@ -454,6 +466,7 @@ Sins of the Father
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
+Skyline Despot
 Sleight of Hand
 Sludge Monster
 Smoldering Marsh
@@ -522,6 +535,7 @@ The Guardian of Forever
 The Immortal Sun
 The Ninth Doctor
 The Promise of Kahless
+The Spear of Bashenga
 The Sword of Kahless
 Thirst for Knowledge
 Thought Vessel
@@ -529,6 +543,7 @@ Thoughtcast
 Thoughtseize
 Three Visits
 Thrill of Possibility
+Throne of the High City
 Thrummingbird
 Time Warp
 Timeline Culler

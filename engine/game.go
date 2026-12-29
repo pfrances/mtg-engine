@@ -16,6 +16,7 @@ import (
 	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/monarch"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/permanents"
@@ -58,6 +59,8 @@ type Game struct {
 	// layers are the layers (613): the clock of the timestamp order, and what was deduced of the game.
 	layers layers.Layers
 	combat combat.Combat
+	// monarch is the player who is the monarch (726), if any.
+	monarch monarch.Monarch
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
 	// casting keeps the spells cast this turn.

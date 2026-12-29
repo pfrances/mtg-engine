@@ -138,7 +138,7 @@ type Object struct {
 	// It goes with the object as it changes zones (400.7).
 	linkedTo model.ObjectID
 	// until is what the object in exile returns after (610.3); the zero value for any other.
-	until UntilLeaves
+	until Until
 	// phased is how the permanent phased out, while it is phased out ([ZonePhasedOut]).
 	phased PhasedOutStatus
 }
@@ -189,7 +189,7 @@ func (o *Object) TurnedOver() int { return o.turnedOver }
 func (o *Object) SourceTurnedOver() int { return o.sourceTurnedOver }
 
 // Until returns what has the object in exile return (610.3); the zero value for one that nothing does.
-func (o *Object) Until() UntilLeaves { return o.until }
+func (o *Object) Until() Until { return o.until }
 
 // Phased returns how the permanent phased out; the zero value if it isn't phased out.
 func (o *Object) Phased() PhasedOutStatus { return o.phased }

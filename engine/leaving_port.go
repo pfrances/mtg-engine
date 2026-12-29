@@ -50,6 +50,7 @@ func (g *leavingPort) Leave(p model.PlayerID)        { g.players.Leave(p) }
 func (g *leavingPort) EndEffectsOfLeaving(p model.PlayerID) {
 	g.effects.EndAt((*effectsPort)(g), continuous.LeftGame(p))
 }
+func (g *leavingPort) PassMonarch()       { g.monarch.Pass((*monarchPort)(g)) }
 func (g *leavingPort) LayersChanged()     { g.layers.Changed() }
 func (g *leavingPort) BeginSimultaneous() { g.batch.Begin() }
 func (g *leavingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
