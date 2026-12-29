@@ -19,6 +19,7 @@ Arcane Signet
 Archangel Avacyn
 Archmage's Charm
 Ardenvale Tactician
+Army of the Damned
 Arrogant Wurm
 Assassin's Trophy
 Assimilate the Wounded
@@ -237,6 +238,7 @@ Garruk's Uprising
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
+Ghoulcaller Gisa
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
@@ -257,6 +259,7 @@ Gnat Miser
 Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
+Grave Titan
 Gravity Sphere
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
@@ -309,6 +312,7 @@ Jean-Luc Picard, Luminary
 Jefferies Tube
 Jin-Gitaxias, Core Augur
 Join the Collective
+Josu Vess, Lich Knight
 Julian Bashir, Frontier Doctor
 Jurati, Cordial Queen
 K'Vort-Class Raider
@@ -384,6 +388,7 @@ Metastatic Evangel
 Midgar, City of Mako
 Mind Rot
 Mind Stone
+Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
 Mosswort Bridge
@@ -397,6 +402,7 @@ Mystic Monastery
 Nakia, Wakandan Operative
 Nature's Lore
 Necrogen Rotpriest
+Necrotic Hex
 Negate
 Night's Whisper
 Nightmare
@@ -565,6 +571,7 @@ Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
+Syphon Flesh
 T'Pring, Never Parted
 Talisman of Conviction
 Talisman of Creativity

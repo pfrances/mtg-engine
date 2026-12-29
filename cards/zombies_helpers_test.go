@@ -1,6 +1,7 @@
 package cards_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -29,4 +30,9 @@ func targetingObject(id model.ObjectID) engine.CastChoices {
 	var choices engine.CastChoices
 	choices.Targets = [][]model.Target{{model.TargetObject(id)}}
 	return choices
+}
+
+// swamps returns n Swamps of player 0's.
+func swamps(n int) []engine.Permanent {
+	return permanentsNamed(slices.Repeat([]string{"Swamp"}, n)...)
 }
