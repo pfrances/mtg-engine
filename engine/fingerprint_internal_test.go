@@ -67,7 +67,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.Chosen":               "CreatureType Color",
-	"model.OptionalPaid":         "Kicked Squad",
+	"model.OptionalPaid":         "Kicked Squad Replicated",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
@@ -77,7 +77,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.ObjectState":      "Zone Form Controller Becomes CopiedFace Chosen FaceDown",
 	"objects.Controlled":      "id by",
 	"cardtext.Parts":          "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
-	"objects.CastRecord":      "From Modes Targets Division X AlternativeCost OptionalPaid Paid LifeSymbols ColorsSpent Replacements",
+	"objects.CastRecord":      "From Modes Targets Division X AlternativeCost OptionalPaid Replicate Paid LifeSymbols ColorsSpent Replacements",
 	"model.Target":            "Object Player",
 	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
 	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This",
@@ -102,7 +102,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
-	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword replicate chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",
 	"triggering.permanentBefore":         "id controller -abilities",

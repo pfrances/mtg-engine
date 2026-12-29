@@ -30,7 +30,7 @@ type Table struct {
 	// byOwner holds, for each player, the lists of the zones the game keeps by owner ([ListedByOwner]), of the objects they own.
 	byOwner []ownedZones
 	// triggerKinds are the kinds of events a triggered ability of one of the cards that functions in the zone (113.6) can trigger on, by zone, which [Table.noteTriggers] keeps with each card's own;
-	// not those an effect grants a permanent, which the [layers.Summary] of each generation counts.
+	// not those an effect grants a permanent or a spell, which the [layers.Summary] of each generation counts.
 	triggerKinds [model.ZoneCommand + 1]model.EventKinds
 	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Table.keepLastKnown]): slots of a block no object points to yet,
 	// which only this table hands out, so a copy of the table starts with none of them.

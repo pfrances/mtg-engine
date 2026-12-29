@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
@@ -24,30 +25,21 @@ func onceCosts(def *cardtext.Face) []int {
 	return indices
 }
 
-// repeatedCost returns the optional cost of the face paid any number of times, or nil: a face has one at most (model.Check).
-func repeatedCost(def *cardtext.Face) *model.OptionalCost {
-	for i := range def.OptionalCosts {
-		if def.OptionalCosts[i].AnyNumber {
-			return &def.OptionalCosts[i]
-		}
-	}
-	return nil
-}
-
-// checkTimes returns why the player can't announce that they pay an optional cost that many times for a spell of the face (601.2b).
-func checkTimes(def *cardtext.Face, times int) error {
-	if times < 0 || times > mostTimes || times > 0 && repeatedCost(def) == nil {
+// checkTimes returns why the player can't announce that they pay an optional cost that many times for the spell (601.2b), which has one to pay so if repeatable.
+func checkTimes(repeatable bool, times int) error {
+	if times < 0 || times > mostTimes || times > 0 && !repeatable {
 		return refused(spellcast.StageCost, rules.ErrIllegalTimes)
 	}
 	return nil
 }
 
-// withOptionalCosts adds to the mana of a total cost the optional additional costs the player pays for the candidate (118.8a, 601.2f).
-func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, cand candidate) model.ManaCost {
+// withOptionalCosts adds to the mana of a total cost the optional additional costs the player pays for the candidate, repeated being the one paid any number of times,
+// if the spell has one (118.8a, 601.2f).
+func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, repeated *repeatedPayment, cand candidate) model.ManaCost {
 	for _, i := range cand.Optional {
 		mana = mana.Plus(def.OptionalCosts[i].Extra)
 	}
-	if repeated := repeatedCost(def); repeated != nil {
+	if repeated != nil {
 		for range cand.times {
 			mana = mana.Plus(repeated.Extra)
 		}
@@ -55,16 +47,19 @@ func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, cand candidate) 
 	return mana
 }
 
-// optionalPaid is what the caster of the candidate declared they would pay, by the keyword whose cost it is (601.2b, 607.2i).
-func optionalPaid(def *cardtext.Face, cand candidate) model.OptionalPaid {
-	var paid model.OptionalPaid
+// declare records on the cast what the caster of the candidate declared they would pay, by the keyword whose cost it is (601.2b, 607.2i), and which instance
+// of replicate they paid (702.56b).
+func (c *Casting) declare(g spellReading, cc *castCtx, cand candidate, record *objects.CastRecord) {
+	def := g.Copiable(cc.id, cand.Way.Form)
 	for _, i := range cand.Optional {
-		paid.Pay(def.OptionalCosts[i].Kind, 1)
+		record.OptionalPaid.Pay(def.OptionalCosts[i].Kind, 1)
 	}
-	if repeated := repeatedCost(def); repeated != nil {
-		paid.Pay(repeated.Kind, cand.times)
+	if repeated := c.repeatedCost(g, cc, cand.Way); repeated != nil {
+		record.OptionalPaid.Pay(repeated.Kind, cand.times)
+		if cand.times > 0 {
+			record.Replicate = repeated.replicate
+		}
 	}
-	return paid
 }
 
 // chooseOptional has the player of the context choose which of the optional costs of the form they would cast they pay, among those of the candidates begin
@@ -86,15 +81,15 @@ func (c *Casting) chooseOptional(g interface {
 	return chosen
 }
 
-// chooseTimes has the player of the context choose how many times they pay the optional cost of the candidate's face paid any number of times, up to the most
-// they can pay (601.2b, 608.2d), asked about the object, and returns it, 0 for a face without one.
+// chooseTimes has the player of the context choose how many times they pay the optional cost of the candidate's spell paid any number of times, up to the most
+// they can pay (601.2b, 608.2d), asked about the object, and returns it, 0 for a spell without one.
 func (c *Casting) chooseTimes(g interface {
 	payableChecking
-	copiableReading
+	spellReading
 	choiceAsking
 }, cc *castCtx, cand candidate, object model.ObjectID,
 ) int {
-	if repeatedCost(g.Copiable(cc.id, cand.Way.Form)) == nil {
+	if c.repeatedCost(g, cc, cand.Way) == nil {
 		return 0
 	}
 	options := []choosing.Option{{Kind: choosing.OptionKindNumber}}

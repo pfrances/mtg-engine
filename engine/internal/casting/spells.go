@@ -66,7 +66,7 @@ type payableChecking interface {
 // spellPlacing is what moving a spell onto the stack, paying its cost and recording it as cast asks (601.2a, 601.2c, 601.2h-i, 611.2f, 903.8).
 type spellPlacing interface {
 	views
-	copiableReading
+	spellReading
 	PaySpellCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
 	CountCommandZoneCast(id model.ObjectID)
 	Move(m objects.ZoneChange) model.LeftZone
@@ -200,7 +200,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (ca
 	_, base := c.ownCost(g, cc, cand, casting)
 	additional := def.AdditionalPaid(cand.AdditionalChoice)
 	base.Mana = base.Mana.Plus(additional.Mana)
-	base.Mana = withOptionalCosts(base.Mana, def, cand)
+	base.Mana = withOptionalCosts(base.Mana, def, c.repeatedCost(g, cc, cand.Way), cand)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
@@ -263,7 +263,7 @@ func (c *Casting) Cast(g interface {
 	if err != nil {
 		return 0, fmt.Errorf("casting %s: %w", g.Label(id), payment.Refused(err))
 	}
-	return c.putOnStack(g, p, cand, announced, cost, applied), nil
+	return c.putOnStack(g, cc, cand, announced, cost, applied), nil
 }
 
 // propose returns the spell the player proposes and what they announce for it, with the modes and targets as the spell keeps them, once checked,
@@ -279,7 +279,7 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 	if c.castAs(g, cc, spellcast.Way{Form: way.Form}).Types.Has(model.CardTypeLand) {
 		return candidate{}, spellcast.Announced{}, refused(spellcast.StageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	if e := checkTimes(g.Copiable(cc.id, way.Form), announced.Times); e != nil {
+	if e := checkTimes(c.repeatedCost(g, cc, way) != nil, announced.Times); e != nil {
 		return candidate{}, spellcast.Announced{}, e
 	}
 	begun, furthest, err := c.matching(g, cc, proposal, announced.X)
@@ -398,15 +398,16 @@ func (c *Casting) checkStages(g candidateChecking, cc *castCtx, cand candidate, 
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.
 // A cast that is refused returns before this, and uses nothing up.
-func (c *Casting) putOnStack(g spellPlacing, p model.PlayerID, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) model.ObjectID {
-	id := cand.id
+func (c *Casting) putOnStack(g spellPlacing, cc *castCtx, cand candidate, announced spellcast.Announced, cost payment.Payment, applied appliedEffects) model.ObjectID {
+	p, id := cc.p, cand.id
 	if cand.Way.From == model.ZoneCommand {
 		g.CountCommandZoneCast(id)
 	}
 	record := objects.CastRecord{
-		From: cand.Way.From, Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, OptionalPaid: optionalPaid(g.Copiable(id, cand.Way.Form), cand), Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
+		From: cand.Way.From, Modes: announced.Modes, Targets: announced.Targets, Division: announced.Division, X: announced.X, AlternativeCost: cand.Way.AlternativeCost, Paid: announced.Paid, LifeSymbols: cost.LifeSymbols(),
 		Replacements: replacement.ForSpell(cand.alt.Replaces(), cand.permission.Mod.ExileInstead, cand.permission.View.Source(), cand.permission.View.You()),
 	}
+	c.declare(g, cc, cand, &record)
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(g, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.RecordTargeted(spell)                                                                                   // 601.2c
 	g.PaySpellCost(p, spell, cost, announced.X)
