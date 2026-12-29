@@ -1809,6 +1809,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fall from Favor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "banned",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Far // Away": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3229,6 +3239,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"M'Baku, Jabari Chieftain": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"M'Ress, Crew Coordinator": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3649,6 +3669,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Okoye, Mighty and Adored": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Omniscience": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3980,6 +4010,16 @@
 		"vintage": "legal"
 	},
 	"Qo'noS Quartermaster": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Queen Mother Ramonda": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -5310,6 +5350,16 @@
 		"vintage": "legal"
 	},
 	"The Promise of Kahless": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Spear of Bashenga": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

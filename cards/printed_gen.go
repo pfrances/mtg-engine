@@ -189,6 +189,7 @@ func generatedNames() []string {
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
 		"Faithful Mending",
+		"Fall from Favor",
 		"Far // Away",
 		"Farseek",
 		"Fell Gravship",
@@ -331,6 +332,7 @@ func generatedNames() []string {
 		"Lumen-Class Frigate",
 		"Lunarch Veteran",
 		"Lurrus of the Dream-Den",
+		"M'Baku, Jabari Chieftain",
 		"M'Ress, Crew Coordinator",
 		"Macetail Hystrodon",
 		"Magnificent End",
@@ -373,6 +375,7 @@ func generatedNames() []string {
 		"Nova Hellkite",
 		"Null Profusion",
 		"Nyxborn Rollicker",
+		"Okoye, Mighty and Adored",
 		"Omniscience",
 		"On the Shoulders of Giants",
 		"One, Borg Evolved",
@@ -407,6 +410,7 @@ func generatedNames() []string {
 		"Promise of Loyalty",
 		"Propaganda",
 		"Qo'noS Quartermaster",
+		"Queen Mother Ramonda",
 		"Queen's Diamond",
 		"Radiant Summit",
 		"Rain-Slicked Copse",
@@ -540,6 +544,7 @@ func generatedNames() []string {
 		"The Immortal Sun",
 		"The Ninth Doctor",
 		"The Promise of Kahless",
+		"The Spear of Bashenga",
 		"The Sword of Kahless",
 		"Thirst for Knowledge",
 		"Thought Vessel",
@@ -1982,6 +1987,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "You gain 2 life, draw two cards, then discard two cards.\nFlashback {1}{W}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
+	case "Fall from Favor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fall from Favor",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nWhen this Aura enters, tap enchanted creature and you become the monarch.\nEnchanted creature doesn't untap during its controller's untap step unless that player is the monarch."}, true
 	case "Far":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Far",
@@ -3135,6 +3147,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nLifelink\nOnce during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."}, true
+	case "M'Baku, Jabari Chieftain":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "M'Baku, Jabari Chieftain",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Warrior"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "At the beginning of your end step, if there is no monarch, target opponent becomes the monarch.\nWhenever a creature attacks one of your opponents, if that player is the monarch, that creature gets +1/+1 and gains trample until end of turn."}, true
 	case "M'Ress, Crew Coordinator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "M'Ress, Crew Coordinator",
@@ -3447,6 +3469,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nEnchanted creature gets +1/+1."}, true
+	case "Okoye, Mighty and Adored":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Okoye, Mighty and Adored",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Warrior", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "When Okoye enters, you become the monarch.\nAt the beginning of combat on your turn, put a +1/+1 counter on target creature. Whenever that creature attacks the monarch this turn, it gains double strike and trample until end of turn."}, true
 	case "Omniscience":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Omniscience",
@@ -3684,6 +3716,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Menace\nWhenever this creature attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end."}, true
+	case "Queen Mother Ramonda":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Queen Mother Ramonda",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "When Queen Mother Ramonda enters, you become the monarch.\nAs long as you're the monarch, creatures with power 2 or less can't attack you."}, true
 	case "Queen's Diamond":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Queen's Diamond",
@@ -4671,6 +4713,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield."}, true
+	case "The Spear of Bashenga":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Spear of Bashenga",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:   model.ListOf("Equipment"),
+		}, Oracle: "When The Spear of Bashenga enters, if there is no monarch, you become the monarch.\nEquipped creature gets +2/+2 and has vigilance.\nWhenever equipped creature attacks the monarch, destroy target tapped nonland permanent that player controls.\nEquip {2}"}, true
 	case "The Sword of Kahless":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Sword of Kahless",
@@ -6540,6 +6590,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 			Keywords:      []string{"Flashback"},
 		}, true
+	case "Fall from Favor":
+		return printed{
+			Name: "Fall from Favor", Layout: "normal",
+			Faces:         []string{"Fall from Favor"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Enchant"},
+		}, true
 	case "Far // Away":
 		return printed{
 			Name: "Far // Away", Layout: "split",
@@ -7577,6 +7635,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Lifelink", "Companion"},
 		}, true
+	case "M'Baku, Jabari Chieftain":
+		return printed{
+			Name: "M'Baku, Jabari Chieftain", Layout: "normal",
+			Faces:         []string{"M'Baku, Jabari Chieftain"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "M'Ress, Crew Coordinator":
 		return printed{
 			Name: "M'Ress, Crew Coordinator", Layout: "normal",
@@ -7873,6 +7938,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Bestow"},
 		}, true
+	case "Okoye, Mighty and Adored":
+		return printed{
+			Name: "Okoye, Mighty and Adored", Layout: "normal",
+			Faces:         []string{"Okoye, Mighty and Adored"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
 	case "Omniscience":
 		return printed{
 			Name: "Omniscience", Layout: "normal",
@@ -8115,6 +8187,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Menace"},
+		}, true
+	case "Queen Mother Ramonda":
+		return printed{
+			Name: "Queen Mother Ramonda", Layout: "normal",
+			Faces:         []string{"Queen Mother Ramonda"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Queen's Diamond":
 		return printed{
@@ -9066,6 +9145,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"The Promise of Kahless"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "The Spear of Bashenga":
+		return printed{
+			Name: "The Spear of Bashenga", Layout: "normal",
+			Faces:         []string{"The Spear of Bashenga"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Equip"},
 		}, true
 	case "The Sword of Kahless":
 		return printed{

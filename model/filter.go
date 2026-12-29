@@ -42,6 +42,9 @@ func (f ObjectFilter) IsZero() bool {
 		f.Colors == 0 && f.ExcludedColors == 0 && f.Keywords == 0 && f.ExcludedKeywords == 0 && !f.Token && !f.Nontoken && !f.This && !f.Another && !f.AttachedToSource && !f.Attacking && !f.Goaded && f.Controller == playerFilterAny && f.Where == nil
 }
 
+// TheMonarch is "the monarch" (726): nobody while there is none.
+func TheMonarch() PlayerFilter { return playerFilterMonarch }
+
 // Matches reports whether the object matches the filter, for the source and the player the view sees the game from. What isn't an object doesn't.
 func (f ObjectFilter) Matches(v View, o Object) bool {
 	switch {
@@ -63,7 +66,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	}
 }
 
-// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent] or [APlayer],
+// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent], [APlayer] or [TheMonarch],
 // and what a target says of its player besides ([TargetOpponentWhoseTurnItIs]).
 // It says whose an object is, "you control" ([ObjectFilter.Controller]), who a player target is, "target opponent" ([TargetOpponent]),
 // and, in a trigger event, for which players the ability triggers, each one it matches (603.2c). Its zero value is "a player", which matches every player.
@@ -74,6 +77,7 @@ const (
 	playerFilterYou
 	playerFilterOpponent
 	playerFilterActiveOpponent // an opponent whose turn it is
+	playerFilterMonarch
 )
 
 // You is "you": the controller of the spell or ability (109.5).
@@ -93,6 +97,9 @@ func (f PlayerFilter) Matches(v View, p PlayerID) bool {
 		return true
 	case playerFilterYou:
 		return p == v.You()
+	case playerFilterMonarch:
+		monarch, ok := v.Monarch()
+		return ok && p == monarch
 	case playerFilterActiveOpponent:
 		if p != v.ActivePlayer() {
 			return false

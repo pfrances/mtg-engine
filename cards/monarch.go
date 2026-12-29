@@ -15,3 +15,9 @@ func youreTheMonarch(v model.View) bool {
 	p, ok := v.Monarch()
 	return ok && p == v.You()
 }
+
+// thereIsNoMonarch is "if there is no monarch".
+func thereIsNoMonarch(v model.View) bool {
+	_, ok := v.Monarch()
+	return !ok
+}

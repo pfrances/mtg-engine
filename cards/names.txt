@@ -179,6 +179,7 @@ Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
 Faithful Mending
+Fall from Favor
 Far // Away
 Farseek
 Fell Gravship
@@ -321,6 +322,7 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
 Magnificent End
@@ -363,6 +365,7 @@ Norn's Decree
 Nova Hellkite
 Null Profusion
 Nyxborn Rollicker
+Okoye, Mighty and Adored
 Omniscience
 On the Shoulders of Giants
 One, Borg Evolved
@@ -397,6 +400,7 @@ Professional Face-Breaker
 Promise of Loyalty
 Propaganda
 Qo'noS Quartermaster
+Queen Mother Ramonda
 Queen's Diamond
 Radiant Summit
 Rain-Slicked Copse
@@ -530,6 +534,7 @@ The Guardian of Forever
 The Immortal Sun
 The Ninth Doctor
 The Promise of Kahless
+The Spear of Bashenga
 The Sword of Kahless
 Thirst for Knowledge
 Thought Vessel

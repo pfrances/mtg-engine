@@ -330,3 +330,20 @@ func TestRule726_4_APlayerWhoIsntTheMonarchLeavingPassesNothing(t *testing.T) {
 
 	wantMonarch(t, g, 1)
 }
+
+// TestRule726_5_WhatATextSaysOfTheMonarchHoldsOfNoPlayerWhileThereIsNone checks 726.5: "at the beginning of the monarch's end step" is nobody's, player 0 included.
+func TestRule726_5_WhatATextSaysOfTheMonarchHoldsOfNoPlayerWhileThereIsNone(t *testing.T) {
+	t.Parallel()
+
+	herald := model.Permanent(model.CopiableValues{
+		Name: "Test Herald", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Whenever(model.BeginningOf(model.TheMonarch(), model.StepEnd),
+			model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, crown(), herald)}, crownStart(2, permanentOfPlayer(0, "Test Herald")))
+	mustPassUntil(t, g, g.Turn(), model.StepEnd)
+
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() at an end step with no monarch = %v, want nothing", got)
+	}
+}
