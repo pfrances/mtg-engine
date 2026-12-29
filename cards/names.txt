@@ -219,6 +219,7 @@ Fiery Temper
 Fight for the Throne
 Fire Whip
 Fleet Captain Christopher Pike
+Fleshbag Marauder
 Flux Channeler
 Foreboding Ruins
 Forest
@@ -261,6 +262,7 @@ Glorious Purpose
 Glory to the Empire!
 Gnarling Targ
 Gnat Miser
+Go for the Throat
 Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
@@ -704,6 +706,7 @@ Whisperer of the Wilds
 Windborn Muse
 Windfall
 Witch's Clinic
+Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero
 Worf, Defiant Commander

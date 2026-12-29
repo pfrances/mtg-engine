@@ -229,6 +229,7 @@ func generatedNames() []string {
 		"Fight for the Throne",
 		"Fire Whip",
 		"Fleet Captain Christopher Pike",
+		"Fleshbag Marauder",
 		"Flux Channeler",
 		"Foreboding Ruins",
 		"Forest",
@@ -271,6 +272,7 @@ func generatedNames() []string {
 		"Glory to the Empire!",
 		"Gnarling Targ",
 		"Gnat Miser",
+		"Go for the Throat",
 		"Goreclaw, Terror of Qal Sisma",
 		"Grand Abolisher",
 		"Grand Crescendo",
@@ -714,6 +716,7 @@ func generatedNames() []string {
 		"Windborn Muse",
 		"Windfall",
 		"Witch's Clinic",
+		"Withering Torment",
 		"Wojek Investigator",
 		"Wolfsbane, Highland Hero",
 		"Worf, Defiant Commander",
@@ -2398,6 +2401,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Human", "Officer"),
 			Toughness:  6,
 		}, Oracle: "Yes — {1}, {T}: Untap two other target creatures.\nNo — {2}, {T}: Tap two other target creatures."}, true
+	case "Fleshbag Marauder":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Fleshbag Marauder",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie", "Warrior"),
+			Power:     3,
+			Toughness: 1,
+		}, Oracle: "When this creature enters, each player sacrifices a creature of their choice."}, true
 	case "Flux Channeler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Flux Channeler",
@@ -2729,6 +2741,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Each opponent's maximum hand size is reduced by one."}, true
+	case "Go for the Throat":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Go for the Throat",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target nonartifact creature."}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Goreclaw, Terror of Qal Sisma",
@@ -6141,6 +6159,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Witch's Clinic",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{2}, {T}: Target commander gains lifelink until end of turn."}, true
+	case "Withering Torment":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Withering Torment",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target creature or enchantment. You lose 2 life."}, true
 	case "Wojek Investigator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Wojek Investigator",
@@ -7822,6 +7846,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Yes", "No"},
 		}, true
+	case "Fleshbag Marauder":
+		return printed{
+			Name: "Fleshbag Marauder", Layout: "normal",
+			Faces:         []string{"Fleshbag Marauder"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Flux Channeler":
 		return printed{
 			Name: "Flux Channeler", Layout: "normal",
@@ -8118,6 +8149,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Gnat Miser", Layout: "normal",
 			Faces:         []string{"Gnat Miser"},
 			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Go for the Throat":
+		return printed{
+			Name: "Go for the Throat", Layout: "normal",
+			Faces:         []string{"Go for the Throat"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Goreclaw, Terror of Qal Sisma":
@@ -11310,6 +11348,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Witch's Clinic", Layout: "normal",
 			Faces: []string{"Witch's Clinic"},
+		}, true
+	case "Withering Torment":
+		return printed{
+			Name: "Withering Torment", Layout: "normal",
+			Faces:         []string{"Withering Torment"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Wojek Investigator":
 		return printed{

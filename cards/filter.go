@@ -116,6 +116,12 @@ func nonZombie(f model.ObjectFilter) model.ObjectFilter {
 	return f
 }
 
+// nonartifact is "nonartifact" and what the filter says.
+func nonartifact(f model.ObjectFilter) model.ObjectFilter {
+	f.ExcludedTypes = model.NewTypeSet(model.CardTypeArtifact)
+	return f
+}
+
 // youOwn is what the filter says, "you own" (108.3).
 func youOwn(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(v model.View, o model.Object) bool { return o.Owner == v.You() })
