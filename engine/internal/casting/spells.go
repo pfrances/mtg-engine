@@ -224,6 +224,8 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (mo
 	total := additional
 	total.Mana = base.Mana
 	total.Life += base.Life // 601.2f: the life of the cost (118.9) besides the additional cost's
+	// The X life of each (118.9d), X being one value for both (107.3i).
+	total.XLife += base.XLife
 	return total, &cc.spell, fromResolutions
 }
 
@@ -560,7 +562,8 @@ func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int
 
 // Choose has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
 // the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the modes, targets and divisions, and what they name for the additional cost.
-// X is 0, as the cost has none to pay (107.3b). ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
+// They aren't asked for X, which is 0: right for an {X} in a mana cost that isn't paid (107.3b).
+// TODO(#561, 107.3a): have them choose the X of an additional or alternative cost. ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
 func (c *Casting) Choose(g interface {
 	payableChecking
 	spellAnnouncing

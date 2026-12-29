@@ -296,6 +296,96 @@ func TestRule601_2f_AlternativeCostAndAnAdditionalCostWithXLifeAddUp(t *testing.
 	}
 }
 
+// lifeForX returns an artifact of the test, as no card in print has an alternative cost of X life: "You may cast spells from the top of your library by paying X life
+// rather than pay their mana costs" is what it says.
+func lifeForX() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:  "Altar of X",
+		Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+			From: model.ZoneLibrary, Spells: model.AnySpell,
+			Instead: model.CostFromAnotherEffect(func(model.Object) model.Cost { return model.Cost{XLife: 1} }),
+		}}}}}},
+	})
+}
+
+// TestRule118_9_AnAlternativeCostOfXLifeIsPaid checks 118.9, 107.3a, 107.3b, 119.4: a spell cast for an alternative cost of X life has its caster pay the value of X they
+// announce, whether it has no {X}, as Grizzly Bears, or has one, as Exsanguinate, whose X that value then is.
+func TestRule118_9_AnAlternativeCostOfXLifeIsPaid(t *testing.T) {
+	t.Parallel()
+
+	for name, spellsX := range map[string]int{"Grizzly Bears": 0, "Exsanguinate": 2} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 0, nil, lifeForX())
+			engine.PutOntoBattlefield(g, 0, "Altar of X")
+			engine.PutOnTopOfLibrary(g, 0, name)
+			library := g.Library(0)
+			spell := library[len(library)-1]
+			chosen := engine.CastChoices{Way: spellcast.Way{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, X: 2}
+
+			total, err := g.CastCost(0, spell, chosen)
+			if err != nil {
+				t.Fatalf("CastCost(%s, X 2) returned unexpected error: %v", name, err)
+			}
+			if got := total.Cost.LifeFor(2); got != 2 {
+				t.Errorf("CastCost(%s, X 2) life = %d, want 2", name, got)
+			}
+			if err := g.CastSpell(0, spell, chosen); err != nil {
+				t.Fatalf("CastSpell(%s, X 2) returned unexpected error: %v", name, err)
+			}
+			if got := g.Life(0); got != 38 {
+				t.Errorf("life after casting %s for X life with X 2 = %d, want 38", name, got)
+			}
+			passAll(g)
+			if got := g.Life(1); got != 40-spellsX { // Exsanguinate has each opponent lose X life
+				t.Errorf("Life(1) once %s resolves = %d, want %d", name, got, 40-spellsX)
+			}
+		})
+	}
+}
+
+// TestRule601_2f_XLifeOfTheAlternativeAndTheAdditionalCostBothPaid checks 601.2f, 118.9d, 107.3i, 119.4: Toxic Deluge ("pay X life") cast for an alternative cost of X life
+// has its caster pay X twice, and a player one life short of that can't cast it.
+func TestRule601_2f_XLifeOfTheAlternativeAndTheAdditionalCostBothPaid(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name string
+		life int
+		want error
+	}{
+		{name: "exactly enough", life: 4},
+		{name: "one short", life: 3, want: engine.ErrNotEnoughLife},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 0, nil, lifeForX())
+			engine.PutOntoBattlefield(g, 0, "Altar of X")
+			engine.PutOnTopOfLibrary(g, 0, "Toxic Deluge")
+			library := g.Library(0)
+			deluge := library[len(library)-1]
+			engine.SetLife(g, 0, tc.life)
+			chosen := engine.CastChoices{Way: spellcast.Way{From: model.ZoneLibrary, AlternativeCost: model.AlternativeCostKindFromAnotherEffect}, X: 2}
+
+			err := g.CastSpell(0, deluge, chosen)
+
+			if !errors.Is(err, tc.want) {
+				t.Fatalf("CastSpell(Toxic Deluge, X 2) with %d life error = %v, want %v", tc.life, err, tc.want)
+			}
+			paid := 4
+			if tc.want != nil {
+				paid = 0
+			}
+			if got := g.Life(0); got != tc.life-paid {
+				t.Errorf("Life(0) = %d, want %d", got, tc.life-paid)
+			}
+		})
+	}
+}
+
 // TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost checks 118.9, 601.2f: Omniscience: an optional alternative cost from the hand, then the cost stage.
 func TestRule118_9_OptionalAlternativeCostFromTheHandThenTheTotalCost(t *testing.T) {
 	t.Parallel()
