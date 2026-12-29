@@ -13,8 +13,7 @@ func cryptbreaker() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost: model.Cost{TapUntapped: model.NamedCost{N: 3, Filter: &zombies}},
 				Effect: model.Do(func(ctx model.Ctx) {
-					ctx.Draw(1, ctx.You())
-					ctx.LoseLife(1, ctx.You())
+					youDrawAndLose(ctx, 1)
 				}),
 			},
 		},

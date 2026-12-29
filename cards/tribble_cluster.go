@@ -23,7 +23,7 @@ func tribbleToken() *model.OracleCard {
 		Name: "Tribble Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Tribble"),
 		Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorWhite),
 		Abilities: []model.Ability{
-			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.Matching{Filter: this()}, Mod: model.CantBlock{}}}}},
+			cantBlock(),
 		},
 	})
 }

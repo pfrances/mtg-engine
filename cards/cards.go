@@ -338,5 +338,11 @@ func All() []*model.OracleCard {
 		headlessRider(), openTheGraves(), midnightReaper(), undeadAugur(), vengefulDead(),
 		endlessRanksOfTheDead(), gravebornMuse(), oversoldCemetery(),
 		noxiousGhoul(), diregrafColossus(), ayaraFirstOfLocthwain(), bontusMonument(), lilianasReaver(),
+		grayMerchantOfAsphodel(), consumingCorruption(), tendrilsOfCorruption(), mutilate(),
+		goForTheThroat(), witheringTorment(), fleshbagMarauder(),
+		signInBlood(), ambitionsCost(), cemeteryRecruitment(), infernalIdol(),
+		mireTriton(), undeadButler(), eternalTaskmaster(), gravecrawler(), zulAshurLichLord(),
+		carrionFeeder(), godEternalBontu(),
+		charcoalDiamond(), barrenMoor(), bojukaBog(), memorialToFolly(), witchsCottage(), castleLocthwain(), geierReachSanitarium(),
 	}
 }

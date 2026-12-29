@@ -7,8 +7,7 @@ func vraskaBetrayalsSting() *model.OracleCard {
 		Keywords: keywords(model.KeywordCompleated),
 		Abilities: []model.Ability{
 			model.LoyaltyAbility(0, model.Do(func(ctx model.Ctx) {
-				ctx.Draw(1, ctx.You())
-				ctx.LoseLife(1, ctx.You())
+				youDrawAndLose(ctx, 1)
 				ctx.Proliferate()
 			})),
 			model.LoyaltyAbility(-2, model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {

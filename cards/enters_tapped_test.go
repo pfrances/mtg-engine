@@ -67,6 +67,17 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "sulfur_falls_with_an_island", land: "Sulfur Falls", controlled: []engine.Permanent{{Card: "Island"}}},
 		{name: "sulfur_falls_with_a_mountain", land: "Sulfur Falls", controlled: []engine.Permanent{{Card: "Mountain"}}},
 		{name: "underground_river", land: "Underground River"},
+		// The lands of the mono-black decks.
+		{name: "barren_moor", land: "Barren Moor", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "bojuka_bog", land: "Bojuka Bog", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "memorial_to_folly", land: "Memorial to Folly", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "castle_locthwain_with_nothing", land: "Castle Locthwain", tapped: true},
+		{name: "castle_locthwain_with_a_swamp", land: "Castle Locthwain", controlled: []engine.Permanent{{Card: "Swamp"}}},
+		{name: "castle_locthwain_with_an_opponents_swamp", land: "Castle Locthwain", controlled: []engine.Permanent{{Card: "Swamp", Owner: 1, EnteredUnder: 1}}, tapped: true},
+		{name: "witchs_cottage_with_two_other_swamps", land: "Witch's Cottage", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}, tapped: true},
+		{name: "witchs_cottage_with_three_other_swamps", land: "Witch's Cottage", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "witchs_cottage_with_two_swamps_and_an_opponents", land: "Witch's Cottage", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp", Owner: 1, EnteredUnder: 1}}, tapped: true},
+		{name: "geier_reach_sanitarium", land: "Geier Reach Sanitarium"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

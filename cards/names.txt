@@ -7,6 +7,7 @@ Alexander, Ship's Fool
 Alhammarret's Archive
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
+Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
@@ -35,6 +36,7 @@ Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
+Barren Moor
 Battle of Wolf 359
 Battlefield Forge
 Beast Whisperer
@@ -56,6 +58,7 @@ Bloodbraid Elf
 Bloodrock Cyclops
 Bog Wraith
 Boggart Brute
+Bojuka Bog
 Bolas's Citadel
 Bonders' Enclave
 Bonecrusher Giant
@@ -74,16 +77,20 @@ Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
 Carnage Tyrant
+Carrion Feeder
+Castle Locthwain
 Castle Vantress
 Cavalry Master
 Celestial Convergence
 Cemetery Reaper
+Cemetery Recruitment
 Cha'DIch Investigator
 Chain Reaction
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
+Charcoal Diamond
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
@@ -122,6 +129,7 @@ Conclave Mentor
 Confiscate
 Conquest Mission
 Consider
+Consuming Corruption
 Contagion Engine
 Contaminant Grafter
 Contaminated Landscape
@@ -190,6 +198,7 @@ Endless Atlas
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
+Eternal Taskmaster
 Evacuation
 Everflowing Chalice
 Evolution Sage
@@ -218,6 +227,7 @@ Fiery Temper
 Fight for the Throne
 Fire Whip
 Fleet Captain Christopher Pike
+Fleshbag Marauder
 Flux Channeler
 Foreboding Ruins
 Forest
@@ -239,6 +249,7 @@ Galvanizing Tenor
 Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising
+Geier Reach Sanitarium
 Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
@@ -260,12 +271,16 @@ Glorious Purpose
 Glory to the Empire!
 Gnarling Targ
 Gnat Miser
+Go for the Throat
+God-Eternal Bontu
 Goreclaw, Terror of Qal Sisma
 Grand Abolisher
 Grand Crescendo
 Grave Titan
 Graveborn Muse
+Gravecrawler
 Gravity Sphere
+Gray Merchant of Asphodel
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
 Grim Monolith
@@ -305,6 +320,7 @@ Impulse
 Indelicate Healer
 Inexorable Tide
 Infectious Bite
+Infernal Idol
 Infinity Formula
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
@@ -387,6 +403,7 @@ Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
+Memorial to Folly
 Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
@@ -396,6 +413,7 @@ Midgar, City of Mako
 Midnight Reaper
 Mind Rot
 Mind Stone
+Mire Triton
 Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
@@ -404,6 +422,7 @@ Mother of Runes
 Mountain
 Mowu, Loyal Companion
 Mutavault
+Mutilate
 Mutual Destruction
 Myr Galvanizer
 Mystic Monastery
@@ -531,6 +550,7 @@ Shineshadow Snarl
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
+Sign in Blood
 Silence
 Silhana Ledgewalker
 Silver Surfer, Galactus's Herald
@@ -602,6 +622,7 @@ Temple of Mystery
 Temple of Plenty
 Temple of the False God
 Temporal Tribulation
+Tendrils of Corruption
 Terminate
 Terramorphic Expanse
 Terrian, World Tyrant
@@ -661,6 +682,7 @@ Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
 Undead Augur
+Undead Butler
 Undead Warchief
 Underground River
 Unification
@@ -700,6 +722,8 @@ Whisperer of the Wilds
 Windborn Muse
 Windfall
 Witch's Clinic
+Witch's Cottage
+Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero
 Worf, Defiant Commander
@@ -708,4 +732,5 @@ World at War
 Wrath of God
 Yeva, Nature's Herald
 Youthful Knight
+Zul Ashur, Lich Lord
 Zulaport Cutthroat
