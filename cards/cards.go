@@ -311,5 +311,6 @@ func All() []*model.OracleCard {
 		painfulTruths(),
 		ancientGreenwarden(),
 		hughFirstOfMany(),
+		voxChildOfTheCollective(),
 	}
 }

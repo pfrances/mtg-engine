@@ -592,6 +592,7 @@ func generatedNames() []string {
 		"Vraska's Fall",
 		"Vraska, Betrayal's Sting",
 		"Vulcan",
+		"Võx, Child of the Collective",
 		"Walking Ballista",
 		"Wall of Omens",
 		"Warleader's Call",
@@ -5047,6 +5048,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\nWhen this land enters, you gain 1 life.\n{T}: Add {W} or {U}."}, true
+	case "Võx, Child of the Collective":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Võx, Child of the Collective",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Borg"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "When Võx enters and at the beginning of your first main phase, the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted. (They cost {1} less to cast for each opponent.)"}, true
 	case "Walking Ballista":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Walking Ballista",
@@ -9350,6 +9361,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Vulcan", Layout: "normal",
 			Faces:         []string{"Vulcan"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Võx, Child of the Collective":
+		return printed{
+			Name: "Võx, Child of the Collective", Layout: "normal",
+			Faces:         []string{"Võx, Child of the Collective"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Walking Ballista":
 		return printed{
