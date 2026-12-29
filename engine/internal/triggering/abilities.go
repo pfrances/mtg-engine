@@ -74,6 +74,11 @@ type paying interface {
 	ReplicatePaid(id model.ObjectID) cardtext.AbilityKey // the instance of replicate whose cost the spell's controller paid, if any (702.56b)
 }
 
+// designating is what reading the abilities that have no source asks.
+type designating interface {
+	MonarchAbilities() (controller model.PlayerID, abilities []model.TriggeredAbility) // 726.2
+}
+
 // collecting is what collecting the abilities a batch of events triggers asks.
 type collecting interface {
 	sourceScanning
@@ -81,6 +86,7 @@ type collecting interface {
 	sourceReading
 	additionalReading
 	paying
+	designating
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
@@ -342,6 +348,7 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 	b := batch{events: events, kinds: model.KindsOf(events...)}
 	found := ta.triggeredBySources(g, &b)
 	found = append(found, ta.triggerDelayed(g, &b)...)
+	found = append(found, ta.triggerSourceless(g, &b)...)
 	if len(found) == 0 {
 		return nil
 	}
@@ -444,6 +451,20 @@ func (ta *Abilities) triggerDelayed(g viewing, b *batch) []foundTrigger {
 	}
 	clear(ta.delayed[len(remaining):])
 	ta.delayed = remaining
+	return found
+}
+
+// triggerSourceless returns the triggerings on the batch of the abilities that have no source, those a designation comes with (726.2).
+func (ta *Abilities) triggerSourceless(g collecting, b *batch) []foundTrigger {
+	controller, abilities := g.MonarchAbilities()
+	var found []foundTrigger
+	for _, a := range abilities {
+		if a.Kinds()&b.kinds == 0 {
+			continue
+		}
+		t := pendingTrigger{Source: 0, Ability: noAbilityIndex, controller: controller, ability: cardtext.NoAbility{}}
+		found = append(found, ta.triggersOn(g, t, a, model.Batch{Events: b.events})...)
+	}
 	return found
 }
 

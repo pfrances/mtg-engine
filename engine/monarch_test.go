@@ -100,3 +100,53 @@ func TestRule800_4a_APlayerWhoHasLeftDoesntBecomeTheMonarch(t *testing.T) {
 
 	wantMonarch(t, g, 0)
 }
+
+// TestRule726_2_TheMonarchDrawsACardAtTheBeginningOfTheirEndStep checks 726.2: the ability is nobody's card, and its controller is the player who is the monarch.
+func TestRule726_2_TheMonarchDrawsACardAtTheBeginningOfTheirEndStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(2))
+	mustCrown(t, g, 0)
+	hand := len(g.Hand(0))
+	mustPassUntil(t, g, g.Turn(), model.StepEnd)
+	passAll(g)
+
+	if got := len(g.Hand(0)); got != hand+1 {
+		t.Errorf("len(Hand(0)) after the monarch's end step = %d, want %d", got, hand+1)
+	}
+}
+
+// TestRule726_2_TheMonarchDrawsNothingAtAnotherPlayersEndStep checks 726.2.
+func TestRule726_2_TheMonarchDrawsNothingAtAnotherPlayersEndStep(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(2))
+	mustCrown(t, g, 1)
+	hand := len(g.Hand(1))
+	mustPassUntil(t, g, g.Turn(), model.StepEnd)
+
+	if got := g.Stack(); len(got) != 0 {
+		t.Errorf("Stack() at the end step of the other player = %v, want nothing", got)
+	}
+	passAll(g)
+	if got := len(g.Hand(1)); got != hand {
+		t.Errorf("len(Hand(1)) after another player's end step = %d, want %d", got, hand)
+	}
+}
+
+// TestRule726_2_TheCardIsDrawnByWhoWasTheMonarchAsTheAbilityTriggered checks 726.2: another player becomes the monarch while the ability is on the stack.
+func TestRule726_2_TheCardIsDrawnByWhoWasTheMonarchAsTheAbilityTriggered(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(2))
+	mustCrown(t, g, 0)
+	first, second := len(g.Hand(0)), len(g.Hand(1))
+	mustPassUntil(t, g, g.Turn(), model.StepEnd)
+	mustCrown(t, g, 1)
+	passAll(g)
+
+	if got, other := len(g.Hand(0)), len(g.Hand(1)); got != first+1 || other != second {
+		t.Errorf("len(Hand(0)), len(Hand(1)) = %d, %d, want %d, %d", got, other, first+1, second)
+	}
+	wantMonarch(t, g, 1)
+}

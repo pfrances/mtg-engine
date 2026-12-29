@@ -1179,6 +1179,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Court of Grace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Crashing Tide": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2154,6 +2164,26 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Ginger, Queen of Sweets": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Gingerbrute": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
@@ -4580,6 +4610,16 @@
 		"vintage": "legal"
 	},
 	"Skycloud Expanse": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Skyline Despot": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

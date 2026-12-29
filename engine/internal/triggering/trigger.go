@@ -10,9 +10,10 @@ import (
 )
 
 // Triggered is a triggered ability that has triggered and waits to be put on the stack (603.3).
-// It is controlled by the player who controlled its source as it triggered (603.3a).
+// It is controlled by the player who controlled its source as it triggered (603.3a), or,
+// for an ability with no source, by the player who was the monarch then (726.2).
 type Triggered struct {
-	Source  model.ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a)
+	Source  model.ObjectID // the object whose ability triggered (113.7), which may have ceased to exist since (603.10a); 0 for an ability with no source (726.2)
 	Ability int            // the index of the ability among the source's abilities as it triggered, static ones included
 	// ID identifies this triggering in the game: an ability can trigger several times at once (603.2c), on different events.
 	ID int
@@ -30,7 +31,7 @@ func (t Triggered) Causes() []model.Event {
 	return t.triggering.Causes()
 }
 
-// noAbilityIndex is the index of the ability of a triggered ability that isn't one of the abilities of its source: a reflexive (603.12) or a delayed (603.7) one.
+// noAbilityIndex is the index of the ability of a triggered ability that isn't one of the abilities of its source: a reflexive (603.12) or a delayed (603.7) one, or one with no source (726.2).
 const noAbilityIndex = -1
 
 // pendingTrigger is a triggered ability waiting to be put on the stack, with what it was as it triggered:

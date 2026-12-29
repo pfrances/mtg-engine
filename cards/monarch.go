@@ -9,3 +9,9 @@ func becomeMonarch(ctx model.Ctx) { ctx.BecomeMonarch(ctx.You()) }
 func youControlYourCommander(v model.View) bool {
 	return len(v.Permanents(youControl(youOwn(commander())))) > 0
 }
+
+// youreTheMonarch is "you're the monarch".
+func youreTheMonarch(v model.View) bool {
+	p, ok := v.Monarch()
+	return ok && p == v.You()
+}

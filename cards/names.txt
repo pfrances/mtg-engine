@@ -116,6 +116,7 @@ Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
 Counterspell
+Court of Grace
 Crashing Tide
 Craw Giant
 Cryptic Command
@@ -214,6 +215,8 @@ Giant Space Amoeba
 Giant Spider
 Gift of Perfection
 Gigastorm Titan
+Ginger, Queen of Sweets
+Gingerbrute
 Glacial Fortress
 Gladecover Scout
 Glistener Elf
@@ -457,6 +460,7 @@ Sins of the Father
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
+Skyline Despot
 Sleight of Hand
 Sludge Monster
 Smoldering Marsh

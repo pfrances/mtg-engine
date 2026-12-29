@@ -126,6 +126,7 @@ func generatedNames() []string {
 		"Coppercoat Vanguard",
 		"Corrupted Resolve",
 		"Counterspell",
+		"Court of Grace",
 		"Crashing Tide",
 		"Craw Giant",
 		"Cryptic Command",
@@ -224,6 +225,8 @@ func generatedNames() []string {
 		"Giant Spider",
 		"Gift of Perfection",
 		"Gigastorm Titan",
+		"Ginger, Queen of Sweets",
+		"Gingerbrute",
 		"Glacial Fortress",
 		"Gladecover Scout",
 		"Glistener Elf",
@@ -467,6 +470,7 @@ func generatedNames() []string {
 		"Skrelv, Defector Mite",
 		"Skullclamp",
 		"Skycloud Expanse",
+		"Skyline Despot",
 		"Sleight of Hand",
 		"Sludge Monster",
 		"Smoldering Marsh",
@@ -1531,6 +1535,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target spell."}, true
+	case "Court of Grace":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Court of Grace",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead."}, true
 	case "Crashing Tide":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Crashing Tide",
@@ -2245,6 +2255,25 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "This spell costs {3} less to cast if you've cast another spell this turn."}, true
+	case "Ginger, Queen of Sweets":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ginger, Queen of Sweets",
+			ManaCost:   model.ManaCost{Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Food", "Noble"),
+			Power:      6,
+			Toughness:  4,
+		}, Oracle: "When Ginger enters, you become the monarch.\n{2}, {T}, Sacrifice Ginger: You gain 6 life.\nAt the beginning of each upkeep, if you're the monarch, create a Gingerbrute token. (It's a {1} 1/1 Food Golem artifact creature with haste, \"{1}: This token can't be blocked this turn except by creatures with haste,\" and \"{2}, {T}, Sacrifice this token: You gain 3 life.\")"}, true
+	case "Gingerbrute":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Gingerbrute",
+			ManaCost:  model.ManaCost{Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Food", "Golem"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "Haste (This creature can attack and {T} as soon as it comes under your control.)\n{1}: This creature can't be blocked this turn except by creatures with haste.\n{2}, {T}, Sacrifice this creature: You gain 3 life."}, true
 	case "Glacial Fortress":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Glacial Fortress",
@@ -4123,6 +4152,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Skycloud Expanse",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{1}, {T}: Add {W}{U}."}, true
+	case "Skyline Despot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Skyline Despot",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying\nWhen this creature enters, you become the monarch.\nAt the beginning of your upkeep, if you're the monarch, create a 5/5 red Dragon creature token with flying."}, true
 	case "Sleight of Hand":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sleight of Hand",
@@ -6050,6 +6088,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Court of Grace":
+		return printed{
+			Name: "Court of Grace", Layout: "normal",
+			Faces:         []string{"Court of Grace"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Crashing Tide":
 		return printed{
 			Name: "Crashing Tide", Layout: "normal",
@@ -6748,6 +6793,19 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Gigastorm Titan"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Ginger, Queen of Sweets":
+		return printed{
+			Name: "Ginger, Queen of Sweets", Layout: "normal",
+			Faces:     []string{"Ginger, Queen of Sweets"},
+			ManaValue: 6,
+		}, true
+	case "Gingerbrute":
+		return printed{
+			Name: "Gingerbrute", Layout: "normal",
+			Faces:     []string{"Gingerbrute"},
+			ManaValue: 1,
+			Keywords:  []string{"Haste"},
 		}, true
 	case "Glacial Fortress":
 		return printed{
@@ -8502,6 +8560,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Skycloud Expanse", Layout: "normal",
 			Faces:         []string{"Skycloud Expanse"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Skyline Despot":
+		return printed{
+			Name: "Skyline Despot", Layout: "normal",
+			Faces:         []string{"Skyline Despot"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Sleight of Hand":
 		return printed{
