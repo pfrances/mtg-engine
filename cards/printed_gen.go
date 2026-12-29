@@ -153,6 +153,7 @@ func generatedNames() []string {
 		"Disrupt Decorum",
 		"Dissenter's Deliverance",
 		"Docent of Perfection",
+		"Doctor Doom, King of Latveria",
 		"Door of Destinies",
 		"Door to Nothingness",
 		"Dr. Pulaski, Cynical Clinician",
@@ -279,6 +280,7 @@ func generatedNames() []string {
 		"Inexorable Tide",
 		"Infectious Bite",
 		"Infinity Formula",
+		"Iron Monger, Sadistic Tycoon",
 		"Irrigated Farmland",
 		"Ishai, Ojutai Dragonspeaker",
 		"Island",
@@ -295,6 +297,7 @@ func generatedNames() []string {
 		"K'Vort-Class Raider",
 		"K't'inga-Class Battle Cruiser",
 		"Kang, Suspicious Captain",
+		"Kang, Temporal Tyrant",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
@@ -414,6 +417,7 @@ func generatedNames() []string {
 		"Promise of Loyalty",
 		"Propaganda",
 		"Proteus Staff",
+		"Prowler, Clawed Thief",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
 		"Queen's Diamond",
@@ -589,6 +593,7 @@ func generatedNames() []string {
 		"U.S.S. Farragut, Bold Explorer",
 		"U.S.S. Prometheus, Prototype",
 		"U.S.S. Stargazer, Here and There",
+		"Ultron, Unlimited",
 		"Umbral Expanse",
 		"Uncharted Haven",
 		"Underground River",
@@ -605,6 +610,7 @@ func generatedNames() []string {
 		"Venerated Rotpriest",
 		"Vengeful Townsfolk",
 		"Vic Fontaine, One Night Only",
+		"Villainous Hideout",
 		"Vindicate",
 		"Vineglimmer Snarl",
 		"Void Winnower",
@@ -1745,6 +1751,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token. Then if you control three or more Wizards, transform this creature."}, true
+	case "Doctor Doom, King of Latveria":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Doctor Doom, King of Latveria",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Villain"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever you discard one or more land cards, each opponent loses 2 life.\nAt the beginning of combat on your turn, target Villain you control gains menace until end of turn. It connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
 	case "Door of Destinies":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Door of Destinies",
@@ -2670,6 +2686,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+2 and has \"Whenever this creature attacks, you gain 2 life.\"\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Iron Monger, Sadistic Tycoon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Iron Monger, Sadistic Tycoon",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Flying\nWhenever a creature you control connives, put a +1/+1 counter on each Villain you control."}, true
 	case "Irrigated Farmland":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Irrigated Farmland",
@@ -2803,6 +2829,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "When Kang enters, choose target creature an opponent controls. Kang and that creature are goaded for as long as you control Kang. (They attack each combat if able and attack a player other than you if able.)\nWhenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control."}, true
+	case "Kang, Temporal Tyrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Kang, Temporal Tyrant",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Villain"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -3751,6 +3787,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}{U}, {T}: Put target creature on the bottom of its owner's library. That creature's controller reveals cards from the top of their library until they reveal a creature card. The player puts that card onto the battlefield and the rest on the bottom of their library in any order. Activate only as a sorcery."}, true
+	case "Prowler, Clawed Thief":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Prowler, Clawed Thief",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Rogue", "Villain"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever another Villain you control enters, Prowler connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)"}, true
 	case "Qo'noS Quartermaster":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Qo'noS Quartermaster",
@@ -5059,6 +5105,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "Station (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)\n6+ | Flying\nPicard Maneuver — Whenever U.S.S. Stargazer attacks, create a tapped and attacking 4/3 colorless Spacecraft Illusion artifact creature token with flying. Exile that token at end of combat."}, true
+	case "Ultron, Unlimited":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ultron, Unlimited",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Robot", "Villain"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Flying\nWhenever Ultron attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever a creature you control connives, you may pay {1}. If you do, create a 2/2 colorless Robot Villain artifact creature token."}, true
 	case "Umbral Expanse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Umbral Expanse",
@@ -5170,6 +5226,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, one or two target creatures each get +2/+0 and gain lifelink until end of turn."}, true
+	case "Villainous Hideout":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Villainous Hideout",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source.\n{3}, {T}: Target Villain you control connives. Activate only as a sorcery. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on that creature.)"}, true
 	case "Vindicate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Vindicate",
@@ -6414,6 +6475,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Transform"},
 		}, true
+	case "Doctor Doom, King of Latveria":
+		return printed{
+			Name: "Doctor Doom, King of Latveria", Layout: "normal",
+			Faces:         []string{"Doctor Doom, King of Latveria"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Connive"},
+		}, true
 	case "Door of Destinies":
 		return printed{
 			Name: "Door of Destinies", Layout: "normal",
@@ -7309,6 +7378,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Equip"},
 		}, true
+	case "Iron Monger, Sadistic Tycoon":
+		return printed{
+			Name: "Iron Monger, Sadistic Tycoon", Layout: "normal",
+			Faces:         []string{"Iron Monger, Sadistic Tycoon"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying", "Connive"},
+		}, true
 	case "Irrigated Farmland":
 		return printed{
 			Name: "Irrigated Farmland", Layout: "normal",
@@ -7426,6 +7503,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Goad"},
+		}, true
+	case "Kang, Temporal Tyrant":
+		return printed{
+			Name: "Kang, Temporal Tyrant", Layout: "normal",
+			Faces:         []string{"Kang, Temporal Tyrant"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Connive"},
 		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{
@@ -8288,6 +8373,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Proteus Staff"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Prowler, Clawed Thief":
+		return printed{
+			Name: "Prowler, Clawed Thief", Layout: "normal",
+			Faces:         []string{"Prowler, Clawed Thief"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Menace", "Connive"},
 		}, true
 	case "Qo'noS Quartermaster":
 		return printed{
@@ -9553,6 +9646,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Keywords:  []string{"Station", "Picard Maneuver"},
 			PTBox:     &model.PT{Power: 4, Toughness: 3},
 		}, true
+	case "Ultron, Unlimited":
+		return printed{
+			Name: "Ultron, Unlimited", Layout: "normal",
+			Faces:         []string{"Ultron, Unlimited"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Flying", "Connive"},
+		}, true
 	case "Umbral Expanse":
 		return printed{
 			Name: "Umbral Expanse", Layout: "normal",
@@ -9661,6 +9762,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Villainous Hideout":
+		return printed{
+			Name: "Villainous Hideout", Layout: "normal",
+			Faces:    []string{"Villainous Hideout"},
+			Keywords: []string{"Connive"},
 		}, true
 	case "Vindicate":
 		return printed{

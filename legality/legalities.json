@@ -1449,6 +1449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Doctor Doom, King of Latveria": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Door of Destinies": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2709,6 +2719,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Iron Monger, Sadistic Tycoon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Irrigated Farmland": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2867,6 +2887,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kang, Temporal Tyrant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Karador, Ghost Chieftain": {
@@ -4057,6 +4087,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Prowler, Clawed Thief": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Qo'noS Quartermaster": {
@@ -5809,6 +5849,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ultron, Unlimited": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Umbral Expanse": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5967,6 +6017,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Villainous Hideout": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Vindicate": {

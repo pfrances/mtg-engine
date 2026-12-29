@@ -143,6 +143,7 @@ Dispatch
 Disrupt Decorum
 Dissenter's Deliverance
 Docent of Perfection
+Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
@@ -269,6 +270,7 @@ Indelicate Healer
 Inexorable Tide
 Infectious Bite
 Infinity Formula
+Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
@@ -285,6 +287,7 @@ Jurati, Cordial Queen
 K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kang, Suspicious Captain
+Kang, Temporal Tyrant
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -404,6 +407,7 @@ Professional Face-Breaker
 Promise of Loyalty
 Propaganda
 Proteus Staff
+Prowler, Clawed Thief
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
@@ -579,6 +583,7 @@ U.S.S. Enterprise-E, Sovereign
 U.S.S. Farragut, Bold Explorer
 U.S.S. Prometheus, Prototype
 U.S.S. Stargazer, Here and There
+Ultron, Unlimited
 Umbral Expanse
 Uncharted Haven
 Underground River
@@ -595,6 +600,7 @@ Veiled Crocodile
 Venerated Rotpriest
 Vengeful Townsfolk
 Vic Fontaine, One Night Only
+Villainous Hideout
 Vindicate
 Vineglimmer Snarl
 Void Winnower
