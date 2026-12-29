@@ -519,6 +519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bonders' Enclave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Bonecrusher Giant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1640,6 +1650,16 @@
 		"vintage": "legal"
 	},
 	"Emergency Regeneration": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Endless Atlas": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4379,6 +4399,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Scourglass": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Scute Swarm": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6045,6 +6075,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Whisperer of the Wilds": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

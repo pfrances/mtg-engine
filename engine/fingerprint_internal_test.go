@@ -53,7 +53,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.CopiableValues":       "Characteristics Oracle -Partners Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -isSpell",
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
-	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty Effect Keyword",
+	"model.ActivatedAbility":     "-Cost SorcerySpeed Loyalty -Condition Effect Keyword",
 	"model.Static":               "Effect Zones CharacteristicDefining",
 	"model.Continuous":           "Objects Mods Rules -Replacements",
 	"model.SpellAbility":         "Effect",

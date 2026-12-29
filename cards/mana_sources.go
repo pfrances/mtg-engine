@@ -88,14 +88,6 @@ func chromaticLantern() *model.OracleCard {
 	}))
 }
 
-func desert() *model.OracleCard {
-	return model.PartlyWired(model.Permanent(face("Desert", model.CopiableValues{
-		Abilities: []model.Ability{
-			model.AddsMana(model.Mana{model.ColorColorless: 1}),
-		},
-	})), "its damage ability: the engine has no restriction of an activation to the end of combat step")
-}
-
 func fellwarStone() *model.OracleCard {
 	return manaRock("Fellwar Stone", model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindOpponentLandColor})
 }

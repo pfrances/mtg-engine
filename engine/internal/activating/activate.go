@@ -20,7 +20,7 @@ var (
 	ErrNotFunctioning = errors.New("the ability doesn't function in the zone the object is in")
 	// ErrNoActivatedAbility is returned when a player activates an ability of an object that isn't an activated ability it has (602.1), or is a mana ability (605.3a-b).
 	ErrNoActivatedAbility = errors.New("no such activated ability")
-	// ErrCantActivateNow is returned when a player activates a sorcery-speed or loyalty ability when the timing forbids it (602.5d, 606.3).
+	// ErrCantActivateNow is returned when a player activates an ability that a restriction on its use forbids them to activate now (602.5b, 602.5d, 606.3).
 	ErrCantActivateNow = errors.New("can't activate this ability now")
 )
 
@@ -29,13 +29,6 @@ type abilityHolding interface {
 	Exists(id model.ObjectID) bool
 	IsPhasedOut(id model.ObjectID) bool
 	Controller(id model.ObjectID) model.PlayerID
-}
-
-// timing is what checking sorcery-speed and once-per-turn loyalty timing asks (602.5d, 606.3).
-type timing interface {
-	CanActAtSorcerySpeed(p model.PlayerID) bool
-	LoyaltyActivatedTurn(id model.ObjectID) int
-	Number() int
 }
 
 // abilityChecking is what validating that a player may activate an ability of an object asks (602.1, 602.2, 117.1b, 113.6).
@@ -86,7 +79,7 @@ type announcing interface {
 // (601.2b-d, 602.2b) if they may begin to activate it; one who may not is asked nothing, and the activation says why.
 func Perform(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
 	activationPayment
@@ -125,7 +118,7 @@ func Perform(g interface {
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 func Activate(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
 	activationPayment
@@ -165,7 +158,7 @@ func Activate(g interface {
 // mayBegin returns the ability player p would activate and the rules about their activations, or why they may not begin to activate it (602.1-602.5, 113.6, 117.1b).
 func mayBegin(g interface {
 	abilityChecking
-	timing
+	restrictionReading
 	ruleFinding
 	lazyReading
 }, p model.PlayerID, id model.ObjectID, ability int) (*cardtext.ActivatedDef, RuleSet, error) {
@@ -210,21 +203,22 @@ func putOnStack(g interface {
 	g.RetainPriority()
 }
 
-// mayActivate returns why player p may not begin to activate the ability of the object now, priority aside: it isn't theirs (602.2), or the timing
-// or a rule in force forbids it (602.5).
+// mayActivate returns why player p may not begin to activate the ability of the object now, priority aside: it isn't theirs (602.2), or a restriction
+// on its use or a rule in force forbids it (602.5).
 func mayActivate(g interface {
 	abilityHolding
-	timing
+	restrictionReading
 	lazyReading
 }, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef, activations *RuleSet,
 ) error {
-	switch {
-	case !isTheirs(g, p, id):
+	if !isTheirs(g, p, id) {
 		return rules.ErrNoSuchPermanent
-	case !TimingAllows(g, p, id, a):
-		return ErrCantActivateNow // 602.5d, 606.3
-	case !activations.Allows(g, id, a.Loyalty):
-		return rules.ErrCantActivate // 602.5, 101.2: the timing allows it and a rule prohibits it
+	}
+	if err := Restriction(g, p, id, a); err != nil {
+		return err
+	}
+	if !activations.Allows(g, id, a.Loyalty) {
+		return rules.ErrCantActivate // 602.5, 101.2: its restriction allows it and a rule prohibits it
 	}
 	return nil
 }
@@ -233,15 +227,6 @@ func mayActivate(g interface {
 // and the stack is owning it (108.4a). A phased-out permanent isn't one (702.26b): no ability functions in its zone, but the refusal is that there is no such permanent.
 func isTheirs(g abilityHolding, p model.PlayerID, id model.ObjectID) bool {
 	return g.Exists(id) && !g.IsPhasedOut(id) && g.Controller(id) == p
-}
-
-// TimingAllows reports whether the timing lets player p activate the ability of the object: a sorcery-speed ability, only in a main phase of their turn with the stack empty (602.5d),
-// and a loyalty ability too only if none of that permanent's loyalty abilities has been activated this turn (606.3).
-func TimingAllows(g timing, p model.PlayerID, id model.ObjectID, a *cardtext.ActivatedDef) bool {
-	if (a.SorcerySpeed || a.Loyalty) && !g.CanActAtSorcerySpeed(p) {
-		return false
-	}
-	return !a.Loyalty || g.LoyaltyActivatedTurn(id) != g.Number()
 }
 
 // listing is what listing what can be chosen for an ability a player would activate asks.
@@ -260,7 +245,7 @@ func Options(g interface {
 	lazyReading
 	xListing
 	abilityHolding
-	timing
+	restrictionReading
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
 }, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced,
 ) choosing.Options {
@@ -299,7 +284,7 @@ type xListing interface {
 // none if they may not begin to activate it now ([mayActivate]).
 func payableX(g interface {
 	abilityHolding
-	timing
+	restrictionReading
 	lazyReading
 	xListing
 }, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, activations *RuleSet,

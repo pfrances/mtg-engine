@@ -32,6 +32,11 @@ func landOfType(subtype string) model.ObjectFilter {
 
 func creatureYouControl() model.ObjectFilter { return youControl(creature()) }
 
+// withPowerAtLeast is "[what matches] with power n or greater".
+func withPowerAtLeast(f model.ObjectFilter, n int) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Power >= n })
+}
+
 // artifactCreature is "artifact creature": a creature that is an artifact too.
 func artifactCreature() model.ObjectFilter {
 	return where(creature(), func(_ model.View, o model.Object) bool { return o.Types.Has(model.CardTypeArtifact) })

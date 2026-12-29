@@ -50,6 +50,7 @@ Bloodrock Cyclops
 Bog Wraith
 Boggart Brute
 Bolas's Citadel
+Bonders' Enclave
 Bonecrusher Giant
 Borg Incursion
 Borg Scout Sphere
@@ -163,6 +164,7 @@ Elegy Acolyte
 Elmar, Ulvenwald Informant
 Embrace Oblivion
 Emergency Regeneration
+Endless Atlas
 Ensign Harry Kim, Operations
 Eon Hub
 Evacuation
@@ -436,6 +438,7 @@ Satyr Wayfinder
 Scattered Groves
 Scorched Geyser
 Scorching Dragonfire
+Scourglass
 Scute Swarm
 Sea of Clouds
 Seaside Citadel
@@ -603,6 +606,7 @@ Walking Ballista
 Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
+Whisperer of the Wilds
 Windborn Muse
 Windfall
 Worf, Defiant Commander

@@ -60,6 +60,7 @@ func generatedNames() []string {
 		"Bog Wraith",
 		"Boggart Brute",
 		"Bolas's Citadel",
+		"Bonders' Enclave",
 		"Bonecrusher Giant",
 		"Borg Incursion",
 		"Borg Scout Sphere",
@@ -173,6 +174,7 @@ func generatedNames() []string {
 		"Elmar, Ulvenwald Informant",
 		"Embrace Oblivion",
 		"Emergency Regeneration",
+		"Endless Atlas",
 		"Ensign Harry Kim, Operations",
 		"Eon Hub",
 		"Evacuation",
@@ -446,6 +448,7 @@ func generatedNames() []string {
 		"Scattered Groves",
 		"Scorched Geyser",
 		"Scorching Dragonfire",
+		"Scourglass",
 		"Scute Swarm",
 		"Sea of Clouds",
 		"Seaside Citadel",
@@ -613,6 +616,7 @@ func generatedNames() []string {
 		"Wall of Omens",
 		"Warleader's Call",
 		"Wayfarer's Bauble",
+		"Whisperer of the Wilds",
 		"Windborn Muse",
 		"Windfall",
 		"Worf, Defiant Commander",
@@ -1047,6 +1051,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "You may look at the top card of your library any time.\nYou may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.\n{T}, Sacrifice ten nonland permanents: Each opponent loses 10 life."}, true
+	case "Bonders' Enclave":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Bonders' Enclave",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{3}, {T}: Draw a card. Activate only if you control a creature with power 4 or greater."}, true
 	case "Bonecrusher Giant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bonecrusher Giant",
@@ -1878,6 +1887,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Artifacts you control gain hexproof and indestructible until end of turn."}, true
+	case "Endless Atlas":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Endless Atlas",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{2}, {T}: Draw a card. Activate only if you control three or more lands with the same name."}, true
 	case "Ensign Harry Kim, Operations":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ensign Harry Kim, Operations",
@@ -3989,6 +4004,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."}, true
+	case "Scourglass":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Scourglass",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. Activate only during your upkeep."}, true
 	case "Scute Swarm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Scute Swarm",
@@ -5228,6 +5249,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Whisperer of the Wilds":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Whisperer of the Wilds",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Shaman"),
+			Toughness: 2,
+		}, Oracle: "{T}: Add {G}.\nFerocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater."}, true
 	case "Windborn Muse":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Windborn Muse",
@@ -5678,6 +5707,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Bolas's Citadel"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Bonders' Enclave":
+		return printed{
+			Name: "Bonders' Enclave", Layout: "normal",
+			Faces: []string{"Bonders' Enclave"},
 		}, true
 	case "Bonecrusher Giant":
 		return printed{
@@ -6490,6 +6524,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Emergency Regeneration"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Endless Atlas":
+		return printed{
+			Name: "Endless Atlas", Layout: "normal",
+			Faces:     []string{"Endless Atlas"},
+			ManaValue: 2,
 		}, true
 	case "Ensign Harry Kim, Operations":
 		return printed{
@@ -8454,6 +8494,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Scourglass":
+		return printed{
+			Name: "Scourglass", Layout: "normal",
+			Faces:         []string{"Scourglass"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Scute Swarm":
 		return printed{
 			Name: "Scute Swarm", Layout: "normal",
@@ -9651,6 +9698,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Wayfarer's Bauble", Layout: "normal",
 			Faces:     []string{"Wayfarer's Bauble"},
 			ManaValue: 1,
+		}, true
+	case "Whisperer of the Wilds":
+		return printed{
+			Name: "Whisperer of the Wilds", Layout: "normal",
+			Faces:         []string{"Whisperer of the Wilds"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Ferocious"},
 		}, true
 	case "Windborn Muse":
 		return printed{

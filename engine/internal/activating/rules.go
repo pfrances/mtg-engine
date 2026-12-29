@@ -55,7 +55,7 @@ func RulesFor(g ruleBuilding, effects []rules.Effect, p model.PlayerID) RuleSet 
 
 // Allows reports whether the player may activate an ability of the source, a mana ability included (602.5, 605.3), which is a loyalty ability if loyalty says so (606.2):
 // no prohibition that covers such an ability has the source in its scope.
-// It says nothing of the timing (602.5d), which [TimingAllows] does: 101.2 has the prohibition win where the timing allows.
+// It says nothing of the timing (602.5d), nor of the restrictions on an ability's use, which [Restriction] does: 101.2 has the prohibition win where those allow.
 func (r *RuleSet) Allows(g lazyReading, source model.ObjectID, loyalty bool) bool {
 	obj := r.about(g, source)
 	for i := range r.prohibitions {
