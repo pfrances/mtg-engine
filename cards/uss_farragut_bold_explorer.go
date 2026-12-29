@@ -32,7 +32,7 @@ func putACreatureToGoUnderTheLibrary(ctx model.Ctx) {
 
 // putUnderTheLibraryToDraw is "put it on the bottom of your library. When you do, draw a card." (603.12).
 func putUnderTheLibraryToDraw(permanent model.ObjectID) model.Effect {
-	draw := model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })
+	draw := model.Do(drawACard)
 	return model.Reflexive(func(trigger func(model.Ctx)) model.Effect {
 		return model.Do(func(ctx model.Ctx) {
 			for _, put := range ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom}, permanent) {

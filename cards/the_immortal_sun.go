@@ -12,7 +12,7 @@ func theImmortalSun() *model.OracleCard {
 					Text:             "Players can't activate planeswalkers' loyalty abilities.",
 				},
 			}}}},
-			model.Whenever(model.BeginningOf(model.You(), model.StepDraw), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Whenever(model.BeginningOf(model.You(), model.StepDraw), model.Do(drawACard)).Paragraph(2),
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, youCast)}}}},
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: creatureYouControl()},

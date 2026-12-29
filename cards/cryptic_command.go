@@ -12,7 +12,7 @@ func crypticCommand() *model.OracleCard {
 					model.On(model.TargetPermanent(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.PutIntoHand(targets...) })),
 				model.NewMode("Tap all creatures your opponents control.",
 					model.Do(func(ctx model.Ctx) { ctx.Tap(ctx.Permanents(anOpponentControls(creature()))...) })),
-				model.NewMode("Draw a card.", model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })),
+				model.NewMode("Draw a card.", model.Do(drawACard)),
 			)},
 		},
 	}))

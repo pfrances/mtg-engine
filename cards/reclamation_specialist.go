@@ -7,7 +7,7 @@ func reclamationSpecialist() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: cost(1), SacrificeN: model.NamedCost{N: 1, Filter: new(artifactCreature())}},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	}))

@@ -8,7 +8,7 @@ func endlessAtlas() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost:      model.Cost{Mana: cost(2), Tap: true},
 				Condition: youControlThreeLandsWithTheSameName,
-				Effect:    model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect:    model.Do(drawACard),
 			},
 		},
 	}))

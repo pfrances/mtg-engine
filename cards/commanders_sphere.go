@@ -8,7 +8,7 @@ func commandersSphere() *model.OracleCard {
 			addsCommanderIdentityColor(),
 			model.ActivatedAbility{
 				Cost:   model.Cost{SacrificeSelf: true},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	}))

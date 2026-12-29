@@ -10,7 +10,7 @@ func geordiLaForge() *model.OracleCard {
 				Scope: model.Matching{Filter: where(this(), func(v model.View, _ model.Object) bool { return withASpacecraft(v) })},
 				Mod:   model.CantBeBlocked{},
 			}}}},
-			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(2),
+			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), model.Do(drawACard)).Paragraph(2),
 		},
 	}))
 }

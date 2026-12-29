@@ -25,7 +25,7 @@ func curiosityCrafter() *model.OracleCard {
 		Keywords: model.NewKeywordSet(model.KeywordFlying),
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.NoMaximumHandSize{Players: model.You()}}}}},
-			model.Whenever(model.DealCombatDamage(model.A(token(creatureYouControl())), model.APlayer()), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })).Paragraph(3),
+			model.Whenever(model.DealCombatDamage(model.A(token(creatureYouControl())), model.APlayer()), model.Do(drawACard)).Paragraph(3),
 		},
 	}))
 }

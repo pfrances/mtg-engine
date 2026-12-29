@@ -9,7 +9,7 @@ func clueToken() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ActivatedAbility{
 				Cost:   model.Cost{Mana: model.Generic(2), SacrificeSelf: true},
-				Effect: model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) }),
+				Effect: model.Do(drawACard),
 			},
 		},
 	})

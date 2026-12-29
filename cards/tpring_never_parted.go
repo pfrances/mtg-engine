@@ -22,5 +22,5 @@ func tpringNeverParted() *model.OracleCard {
 // drawForEachThatDies is "Whenever a creature that fought this way dies this turn, you draw a card." (603.7).
 func drawForEachThatDies(ctx model.Ctx, fought ...model.ObjectID) {
 	thoseWhoFought := where(creature(), func(_ model.View, o model.Object) bool { return slices.Contains(fought, o.ID) })
-	ctx.CreateDelayedTriggerThisTurn(model.Whenever(model.Dies(model.A(thoseWhoFought)), model.Do(func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })))
+	ctx.CreateDelayedTriggerThisTurn(model.Whenever(model.Dies(model.A(thoseWhoFought)), model.Do(drawACard)))
 }
