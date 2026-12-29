@@ -6,8 +6,8 @@ mtg-engine is unofficial Fan Content permitted under the Fan Content Policy. Not
 
 ## Roadmap
 
-1. Redesign the engine's public API: reads are snapshots now, its public types come next ([#265](https://github.com/pfrances/mtg-engine/issues/265)).
-2. Play the newest Commander precons: the four Star Trek decks are in the catalog, so Foundations and Reality Fracture come next, then Marvel ([#491](https://github.com/pfrances/mtg-engine/issues/491)).
+1. Give the engine one decision loop, then hide from each player what they can't see ([#112](https://github.com/pfrances/mtg-engine/issues/112), [#113](https://github.com/pfrances/mtg-engine/issues/113)).
+2. Play the newest Commander precons: the four Star Trek decks are in the catalog, so Foundations is in progress and Reality Fracture comes next, then Marvel ([#491](https://github.com/pfrances/mtg-engine/issues/491)).
 3. Let a consumer observe game events, for deckbuilding metrics ([#245](https://github.com/pfrances/mtg-engine/issues/245)).
 
 The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full backlog.
@@ -16,11 +16,11 @@ The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full ba
 
 As of 2026-12-30:
 
+- 21 cards of the Calling All Angels precon are in the catalog (#566).
+- The public API is redesigned: attacks, choices, decks and triggered abilities have public types, and a cost is one type everywhere (#559, #563).
+- Abilities granted by a static ability are worked out only where they reach, and 2 more cards of the Wretched Ranks precon are in the catalog (#560).
 - 52 cards of the Wretched Ranks precon are in the catalog (#555, #556).
 - Cards in graveyards whose values read one another no longer overflow the stack (#557).
-- Vehicles are crewed, and a cost can tap several untapped permanents (#554).
-- Players and objects are read as one snapshot each, and `Game` goes from 70 to 49 exported methods (#551, #552).
-- 47 cards of the Tramplesaurus Rex precon are in the catalog (#549, #550).
 
 ## License
 
