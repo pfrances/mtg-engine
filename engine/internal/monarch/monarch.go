@@ -12,6 +12,13 @@ type crowning interface {
 	EndSimultaneous()
 }
 
+// succeeding is what passing the monarch on as they leave the game asks.
+type succeeding interface {
+	crowning
+	Active() model.PlayerID // whose turn it is, who may have left (800.4j)
+	NextInGame(p model.PlayerID) model.PlayerID
+}
+
 // writer is what writing the monarch for the fingerprint asks.
 type writer interface {
 	Num(n int)
@@ -37,6 +44,20 @@ func (m *Monarch) Become(g crowning, p model.PlayerID) {
 	defer g.EndSimultaneous()
 	m.player, m.held = p, true
 	g.LayersChanged()
+}
+
+// Pass is called as players leave the game, once all those who do at once have: if the monarch is one of them, the active player becomes the monarch,
+// or the next player in turn order if the active player has left too (726.4). With no player left in the game, there is no monarch.
+func (m *Monarch) Pass(g succeeding) {
+	if !m.held || g.InGame(m.player) {
+		return
+	}
+	next := g.Active()
+	if !g.InGame(next) {
+		next = g.NextInGame(next)
+	}
+	m.held = false
+	m.Become(g, next)
 }
 
 // Fingerprint writes who the monarch is.

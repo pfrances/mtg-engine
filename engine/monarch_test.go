@@ -280,3 +280,53 @@ func TestRule800_4a_AnAttackersControllerWhoHasLeftDoesntBecomeTheMonarch(t *tes
 
 	wantMonarch(t, g, 1)
 }
+
+// TestRule726_4_TheActivePlayerBecomesTheMonarchAsTheMonarchLeaves checks 726.4.
+func TestRule726_4_TheActivePlayerBecomesTheMonarchAsTheMonarchLeaves(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(3))
+	mustCrown(t, g, 2)
+	mustConcede(t, g, 2)
+
+	wantMonarch(t, g, 0)
+}
+
+// TestRule726_4_TheNextPlayerBecomesTheMonarchAsTheActivePlayerLeaves checks 726.4: the active player is the monarch.
+func TestRule726_4_TheNextPlayerBecomesTheMonarchAsTheActivePlayerLeaves(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(3))
+	mustCrown(t, g, 0)
+	mustConcede(t, g, 0)
+
+	wantMonarch(t, g, 1)
+}
+
+// TestRule726_4_TheNextPlayerInTurnOrderBecomesTheMonarchIfTheActivePlayerHasLeft checks 726.4: the turn goes on without an active player (800.4j).
+func TestRule726_4_TheNextPlayerInTurnOrderBecomesTheMonarchIfTheActivePlayerHasLeft(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(4))
+	mustCrown(t, g, 3)
+	mustConcede(t, g, 0)
+	mustConcede(t, g, 3)
+
+	wantMonarch(t, g, 1)
+}
+
+// TestRule726_4_APlayerWhoIsntTheMonarchLeavingPassesNothing checks 726.4.
+func TestRule726_4_APlayerWhoIsntTheMonarchLeavingPassesNothing(t *testing.T) {
+	t.Parallel()
+
+	g := mustCrownGame(t, crownStart(3))
+	mustConcede(t, g, 2)
+	if got, ok := g.Monarch(); ok {
+		t.Errorf("Monarch() = %d, true after a player left a game with no monarch, want none", got)
+	}
+
+	mustCrown(t, g, 1)
+	mustConcede(t, g, 0)
+
+	wantMonarch(t, g, 1)
+}

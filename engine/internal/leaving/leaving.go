@@ -59,6 +59,7 @@ type quitting interface {
 	Leave(p model.PlayerID)
 	EndEffectsOfLeaving(p model.PlayerID)
 	LayersChanged()
+	PassMonarch() // if the monarch has left (726.4)
 }
 
 // bracketing is how what leaves with a player is bracketed, as one event (800.4a).
@@ -180,6 +181,7 @@ func Depart(g departing, leavers []model.PlayerID) {
 		g.Leave(p)
 		g.EndEffectsOfLeaving(p)
 	}
+	g.PassMonarch()
 	g.LayersChanged() // what follows reads the layers: a view of another player's no longer counts them among its opponents, and what they gave is gone
 	for _, id := range owned {
 		g.RemoveObject(id)
