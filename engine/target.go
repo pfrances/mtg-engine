@@ -65,5 +65,8 @@ func (g *Game) Targets(id model.ObjectID) []model.Target {
 
 // Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
 func (g *Game) Modes(id model.ObjectID) []int {
-	return targeting.Modes((*targetingPort)(g), id)
+	if !g.objects.Known(id) {
+		return nil
+	}
+	return targeting.Modes((*targetingPort)(g), id, g.characteristics(id))
 }

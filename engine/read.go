@@ -3,18 +3,19 @@ package engine
 import (
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/model"
 )
 
 // Object is an object of the game (109.1) as a consumer of the engine reads it, through [Game.Object]: its characteristics as the layers make them (613.1),
-// its status (110.5) and what is marked on it. Its values are the game's at the read, not followed afterwards. It is the referee's read, which sees a phased-out permanent
+// its status (110.5), what is marked on it and, on the stack, what was chosen for it and what caused it. Its values are the game's at the read, not followed afterwards. It is the referee's read, which sees a phased-out permanent
 // where the rules and the cards treat it as though it doesn't exist (702.26b): no continuous effect applies to it, so it has its own characteristics, counters included,
 // and the controller it phases in under, as phasing changes no control (702.26d).
 // It reads an object in any zone, the hidden ones included (400.2).
 //
 // It leaves out the object's abilities; which of its card's sets of characteristics it has, its form (601.3e: a half of a split card, an Adventure, prototyped, a face);
-// what casting it recorded (the value announced for X, its alternative cost; its targets and modes are [Game.Targets] and [Game.Modes]);
+// what else casting it recorded (the value announced for X, its alternative cost);
 // and whether it is goaded ([Game.IsGoaded]).
 type Object struct {
 	ID   model.ObjectID
@@ -54,6 +55,19 @@ type Object struct {
 	Damage int
 	// AttachedTo is, for a permanent, the object it is attached to (303.4b); 0 for none.
 	AttachedTo model.ObjectID
+
+	// Source is its source (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since; for any other object, itself.
+	// It is 0 for an ability that has no source (726.2).
+	Source model.ObjectID
+	// Modes are the modes chosen for a modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack,
+	// one that has left it included, or isn't modal.
+	Modes []int
+	// Targets are the targets of a spell or ability on the stack (115.1), in the order of the instances of the word "target" in its text;
+	// nil for an object that isn't on the stack, one that has left it included, or has no target.
+	Targets []model.Target
+	// Causes are the events that caused a triggered ability on the stack to trigger (603.2); nil for a state trigger (603.8), which no event causes, and for any other object,
+	// an ability that has left the stack included.
+	Causes []model.Event
 }
 
 // Object returns the object of the ID as it is now; one that has ceased to exist as it last existed (608.2h). ok is false for an ID no object has had.
@@ -61,7 +75,8 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	if !g.objects.Known(id) {
 		return Object{}, false
 	}
-	seen := g.objectOf(id)
+	c := g.characteristics(id)
+	seen := g.objectWith(id, c)
 	obj := g.objects.Object(id)
 	o = Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
@@ -69,6 +84,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,
+		Source:   g.Source(id), Modes: targeting.Modes((*targetingPort)(g), id, c), Targets: g.Targets(id), Causes: g.Causes(id),
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true

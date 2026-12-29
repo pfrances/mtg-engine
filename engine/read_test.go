@@ -35,7 +35,7 @@ func TestObjectReadsTheCharacteristicsAsTheLayersMakeThemWithTheStatus(t *testin
 		ID: bears, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield, Owner: 1, Controller: 1,
 		Name: "Grizzly Bears", ManaCost: model.ManaCost{Symbols: green, Generic: 1}, ManaValue: 2, Colors: model.NewColors(model.ColorGreen),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bear"), Power: 4, Toughness: 4,
-		Tapped: true, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1), Damage: 3,
+		Tapped: true, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1), Damage: 3, Source: bears,
 	}
 	if diff := cmp.Diff(want, got, objectValues()); diff != "" {
 		t.Errorf("Object(Grizzly Bears) mismatch (-want +got):\n%s", diff)
@@ -342,6 +342,56 @@ func TestObjectReadsAnObjectThatHasCeasedToExistAsItLastExisted(t *testing.T) {
 	}
 	if o, ok := g.Object(model.ObjectID(1 << 20)); ok || o.ID != 0 {
 		t.Errorf("Object(an ID no object has had) = %+v, %t, want the zero Object, false", o, ok)
+	}
+}
+
+// TestObjectReadsTheModesAndTargetsOfASpellOnTheStack checks Game.Object (#265): Brokers Confluence cast to proliferate twice and to phase Grizzly Bears out is its own source,
+// with its modes in the order printed (700.2) and its target (115.1).
+func TestObjectReadsTheModesAndTargetsOfASpellOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	spell := mustCastWith(t, g, 0, "Brokers Confluence", engine.CastChoices{Modes: []int{0, 0, brokersPhasesOut}, Targets: oneEach(model.TargetObject(bears))},
+		model.ColorColorless, model.ColorColorless, model.ColorGreen, model.ColorWhite, model.ColorBlue)
+
+	got := mustObject(t, g, spell)
+	if got.Source != spell || !slices.Equal(got.Modes, []int{0, 0, brokersPhasesOut}) || !slices.Equal(got.Targets, []model.Target{model.TargetObject(bears)}) || got.Causes != nil {
+		t.Errorf("Object(Brokers Confluence) source %d, modes %v, targets %v, causes %v, want itself, modes [0 0 %d], Grizzly Bears, none",
+			got.Source, got.Modes, got.Targets, got.Causes, brokersPhasesOut)
+	}
+}
+
+// TestObjectReadsTheSourceTargetsAndCausesOfAbilitiesOnTheStack checks Game.Object (#265): Drana's ability on the stack has her as its source (113.7) and Birds of Paradise
+// as its target; the triggered ability of Zulaport Cutthroat, which the death of the Birds causes (603.2), has the Cutthroat as its source and that death as its cause.
+func TestObjectReadsTheSourceTargetsAndCausesOfAbilitiesOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	drana := engine.PutOntoBattlefield(g, 0, "Drana, Kalastria Bloodchief")
+	cutthroat := engine.PutOntoBattlefield(g, 0, "Zulaport Cutthroat")
+	birds := engine.PutOntoBattlefield(g, 0, "Birds of Paradise")
+	for _, c := range []model.Color{model.ColorColorless, model.ColorBlack, model.ColorBlack} {
+		engine.AddMana(g, 0, c)
+	}
+	if err := g.ActivateAbility(0, drana, dranasAbility, engine.CastChoices{X: 1, Targets: oneEach(model.TargetObject(birds))}); err != nil {
+		t.Fatalf("ActivateAbility(0, Drana, X 1 at Birds of Paradise) returned unexpected error: %v", err)
+	}
+
+	activated := mustObject(t, g, lastIn(g.Stack()))
+	if activated.Source != drana || !slices.Equal(activated.Targets, []model.Target{model.TargetObject(birds)}) || activated.Modes != nil || activated.Causes != nil {
+		t.Errorf("Object(Drana's ability) source %d, targets %v, modes %v, causes %v, want Drana (%d), the Birds, none", activated.Source, activated.Targets, activated.Modes, activated.Causes, drana)
+	}
+
+	passAll(g) // the ability resolves, the Birds die, and the Cutthroat's ability is put on the stack
+
+	triggered := mustObject(t, g, lastIn(g.Stack()))
+	if triggered.Source != cutthroat || triggered.Targets != nil || len(triggered.Causes) != 1 {
+		t.Fatalf("Object(Zulaport Cutthroat's ability) source %d, targets %v, causes %v, want the Cutthroat (%d), none, one", triggered.Source, triggered.Targets, triggered.Causes, cutthroat)
+	}
+	if died, ok := triggered.Causes[0].(model.LeftZone); !ok || died.Object != birds {
+		t.Errorf("Object(Zulaport Cutthroat's ability).Causes[0] = %+v, want the Birds leaving the battlefield", triggered.Causes[0])
 	}
 }
 

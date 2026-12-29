@@ -125,8 +125,7 @@ type targetsReading interface {
 // modesReading is what reading the modes of what is on the stack asks.
 type modesReading interface {
 	IsOnStack(id model.ObjectID) bool
-	Ability(id model.ObjectID) objects.OnStack // nil for a spell
-	Characteristics(id model.ObjectID) layers.Characteristics
+	Ability(id model.ObjectID) objects.OnStack            // nil for a spell
 	TargetingIn(c layers.Characteristics) objects.OnStack // what a spell with the characteristics targets as it is cast
 	Triggering(id model.ObjectID) *model.Triggering
 	ChosenModes(id model.ObjectID) []int
@@ -487,13 +486,14 @@ func Targets(g targetsReading, id model.ObjectID) []model.Target {
 }
 
 // Modes returns the modes chosen for the modal spell or ability on the stack (700.2), by index and in the order printed; nil for an object that isn't on the stack or isn't modal.
-func Modes(g modesReading, id model.ObjectID) []int {
+// c is the characteristics of the object, which tell what a spell's modes are.
+func Modes(g modesReading, id model.ObjectID, c layers.Characteristics) []int {
 	if !g.IsOnStack(id) {
 		return nil
 	}
 	ability := g.Ability(id)
 	if ability == nil {
-		ability = g.TargetingIn(g.Characteristics(id))
+		ability = g.TargetingIn(c)
 	}
 	if !ability.Announcement(g.Triggering(id)).Modal {
 		return nil
