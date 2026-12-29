@@ -139,7 +139,5 @@ func mustActivateAssault(t *testing.T, g *engine.Game) {
 func mustAttack(t *testing.T, g *engine.Game, creature model.ObjectID) {
 	t.Helper()
 
-	if err := g.DeclareAttackers(0, []engine.Attack{{Attacker: creature, Defender: 1}}); err != nil {
-		t.Fatalf("DeclareAttackers(0, %s) returned unexpected error: %v", g.Name(creature), err)
-	}
+	mustDeclareAttackers(t, g, engine.Attack{Attacker: creature, Defender: 1})
 }

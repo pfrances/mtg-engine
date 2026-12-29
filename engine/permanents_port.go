@@ -45,6 +45,14 @@ func (g *permanentsPort) UseUpFor(effect cardtext.EffectID, kept []model.ObjectI
 	g.effects.EndAt((*effectsPort)(g), continuous.UsedUpFor(effect, kept))
 }
 
+func (g *permanentsPort) SetExerted(id model.ObjectID) {
+	g.objects.SetExertedTurn(id, g.turn.Number())
+}
+func (g *permanentsPort) CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
+	g.effects.Create((*effectsPort)(g), source, you, until, c)
+}
+func (g *permanentsPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
+
 func (g *permanentsPort) BeginSimultaneous() { g.batch.Begin() }
 func (g *permanentsPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
 

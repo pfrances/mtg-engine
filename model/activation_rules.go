@@ -23,7 +23,9 @@ func (ActivationProhibition) isRulesMod() {} // 602.5, 605.3, 613.11
 
 // DoesntUntap is "[the permanents of the Scope] don't untap during their controller's untap step" (502.3); "your untap step" for a permanent's own (Grim Monolith) is the same.
 // It says nothing of another player's untap step, in which an effect may untap them (Seedborn Muse's ruling of 2004-10-04), nor of an effect that untaps them (701.26b).
-type DoesntUntap struct{}
+// With InYourUntapStep it is "[they] don't untap during your untap step" (701.43a), the untap step of the player whose "you" the rule has, whoever controls them then,
+// and so says nothing of any other.
+type DoesntUntap struct{ InYourUntapStep bool }
 
 func (DoesntUntap) isRulesMod() {}
 

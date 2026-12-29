@@ -104,6 +104,7 @@ func generatedNames() []string {
 		"Colossal Dreadmaw",
 		"Colossal Rattlewurm",
 		"Colossus Hammer",
+		"Combat Celebrant",
 		"Command Beacon",
 		"Command Chair",
 		"Command Subadjunct",
@@ -595,6 +596,7 @@ func generatedNames() []string {
 		"Windfall",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
+		"World at War",
 		"Wrath of God",
 		"Youthful Knight",
 		"Zulaport Cutthroat",
@@ -1360,6 +1362,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +10/+10 and loses flying.\nEquip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Combat Celebrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Combat Celebrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Warrior"),
+			Power:     4,
+			Toughness: 1,
+		}, Oracle: "If this creature hasn't been exerted this turn, you may exert it as it attacks. When you do, untap all other creatures you control and after this phase, there is an additional combat phase. (An exerted creature won't untap during your next untap step.)"}, true
 	case "Command Beacon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Command Beacon",
@@ -5062,6 +5073,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Menace\nOther Officers you control get +1/+1.\nSeek out — Whenever you draw your second card each turn, create a 1/1 red Officer creature token."}, true
+	case "World at War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "World at War",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "After the second main phase this turn, there's an additional combat phase followed by an additional main phase. At the beginning of that combat, untap all creatures that attacked this turn.\nRebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.)"}, true
 	case "Wrath of God":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Wrath of God",
@@ -5790,6 +5807,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Colossus Hammer"},
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "Combat Celebrant":
+		return printed{
+			Name: "Combat Celebrant", Layout: "normal",
+			Faces:         []string{"Combat Celebrant"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Exert"},
 		}, true
 	case "Command Beacon":
 		return printed{
@@ -9316,6 +9341,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out", "Menace"},
+		}, true
+	case "World at War":
+		return printed{
+			Name: "World at War", Layout: "normal",
+			Faces:         []string{"World at War"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Rebound"},
 		}, true
 	case "Wrath of God":
 		return printed{

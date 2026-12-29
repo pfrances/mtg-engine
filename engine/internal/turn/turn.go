@@ -54,9 +54,9 @@ type passing interface {
 
 // stepStart is what a step beginning asks, besides its turn-based actions.
 type stepStart interface {
-	AttackersDeclared() bool                       // 508.8
-	StepBegan(s model.Step, active model.PlayerID) // 603.2
-	SkipsStep(s model.Step, p model.PlayerID) bool // 614.10
+	AttackersDeclared() bool                                               // 508.8
+	StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) // 603.2
+	SkipsStep(s model.Step, p model.PlayerID) bool                         // 614.10
 }
 
 // stepEnding is what a step ending does (500.5, 511.3, 725.2d).
@@ -158,6 +158,9 @@ type Turn struct {
 	coming   comingTurns
 	rest     schedule // what is left of the turn
 
+	mains     int              // the main phases of the turn that began (505.1b)
+	toldApart model.AddedPhase // the phases effects have added in the game, of those told apart
+
 	combatPhaseEnded bool // an effect of what resolves has ended the combat phase: the next phase begins once the resolution is over (725.2d)
 }
 
@@ -192,11 +195,28 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Num(t.number)
 	t.coming.fingerprint(w)
 	t.rest.fingerprint(w)
+	w.Num(t.mains)
+	w.Num(int(t.toldApart))
 	w.Flag(t.combatPhaseEnded)
 }
 
 // AddPhases adds the phases, in their order, directly after the current one (500.8).
 func (t *Turn) AddPhases(phases ...model.Phase) { t.rest.addPhases(phases...) }
+
+// AddPhasesAfterMain adds the phases, in their order, directly after the nth main phase of the turn (500.8, 505.1b), and returns what tells the first of them apart;
+// 0, with nothing added, once that main phase is over.
+func (t *Turn) AddPhasesAfterMain(n int, phases ...model.Phase) model.AddedPhase {
+	at, ok := len(t.rest.phases), t.mains == n && t.step.IsMain()
+	if t.mains < n {
+		at, ok = t.rest.afterMain(n - t.mains)
+	}
+	if !ok {
+		return 0
+	}
+	t.toldApart++
+	t.rest.insertPhases(at, t.toldApart, phases...)
+	return t.toldApart
+}
 
 // AddStep adds the step directly after the current one, "you get an additional [step] step" for player p (500.9): nothing on another player's turn (500.10a).
 func (t *Turn) AddStep(p model.PlayerID, s model.Step) {
@@ -281,6 +301,10 @@ func (t *Turn) BeginTurn(g stepGame) {
 // BeginStep begins the step, what is left of the turn being what comes after it when nothing adds to it.
 func (t *Turn) BeginStep(g stepGame, s model.Step) {
 	t.rest.restFrom(s)
+	t.mains = 0
+	if s > model.StepPrecombatMain {
+		t.mains = 1 // the precombat main phase of a game begun after it is over
+	}
 	// 103.8a: in a two-player game the starting player skips the draw step of their first turn; 103.8c: in a larger game nobody does. It is the turn's own that is skipped,
 	// so it is left out of what the turn has, and a draw step an effect adds happens.
 	if g.Count() == 2 && t.number == 1 {
@@ -313,7 +337,10 @@ func (t *Turn) begin(g stepGame, s model.Step) {
 	}
 	t.step = s
 	g.ForgetPasses()
-	g.StepBegan(s, t.active)
+	if s.IsMain() {
+		t.mains++
+	}
+	g.StepBegan(s, t.active, t.rest.added)
 	t.turnBasedActions(g, s)
 	if g.Declaring() {
 		return // 508.1, 509.1: declaring attackers or blockers comes before anyone receives priority

@@ -14,7 +14,12 @@ type Event interface {
 type StepBegan struct {
 	Step   Step
 	Active PlayerID // the player whose turn it is
+	// Added is the phase an effect added that the step is in (500.8); 0 in a phase of the turn's own, or in one no effect has to tell apart.
+	Added AddedPhase
 }
+
+// AddedPhase tells a phase an effect added apart from the others of the game (500.8); 0 is none.
+type AddedPhase int
 
 // LeftZone is an object leaving its zone (400.7): the half of a zone change that is about the object that was.
 // What looks back in time does so for this half (603.10a): a permanent leaving the battlefield is seen by what was there immediately before.
@@ -103,6 +108,12 @@ type AttackerDeclared struct {
 	Player    PlayerID  // the attacking player
 	Attacked  Recipient // the player, planeswalker or battle it attacks (508.1b)
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
+}
+
+// Exerted is a permanent being exerted (701.43a), by the player who has it not untap during their next untap step.
+type Exerted struct {
+	Object ObjectID
+	Player PlayerID
 }
 
 // BlockerDeclared is a creature being declared as a blocker for an attacking creature (509.1a, 509.1g), which happens to all those declared in a combat at once (101.4, 802.4).
@@ -197,6 +208,7 @@ const (
 	eventKindGainedLife
 	eventKindSacrificed
 	eventKindTapped
+	eventKindExerted
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -224,6 +236,7 @@ func (Drawn) kind() EventKinds           { return eventKindDrawn }
 func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
 func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 func (Tapped) kind() EventKinds          { return eventKindTapped }
+func (Exerted) kind() EventKinds         { return eventKindExerted }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

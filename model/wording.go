@@ -471,6 +471,13 @@ func BeginningOf(whose PlayerFilter, step Step) TriggerCondition[StepBegan] {
 	return Each(func(v View, e StepBegan) bool { return e.Step == step && whose.Matches(v, e.Active) })
 }
 
+// BeginningOfCombatPhase is "at the beginning of that combat", the combat phase an effect added (506.1, 500.8): it is nothing for 0, no phase having been added.
+func BeginningOfCombatPhase(added AddedPhase) TriggerCondition[StepBegan] {
+	return Each(func(_ View, e StepBegan) bool {
+		return added != 0 && e.Added == added && e.Step == StepBeginningOfCombat
+	})
+}
+
 // key tells apart the occurrences of a trigger event (603.2c): what the parts of the event that name each of their objects or players name, in order.
 type key [2]Recipient
 

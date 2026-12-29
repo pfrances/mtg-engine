@@ -168,6 +168,9 @@ type Ctx interface {
 	// AddPhases gives the turn under way the phases, in their order, directly after the current one, so that of two such additions the one made last happens first (500.8).
 	// An added main phase is a postcombat main phase, given as [PhasePostcombatMain]: only a turn's first main phase is a precombat one (505.1a).
 	AddPhases(phases ...Phase)
+	// AddPhasesAfterMain is [Ctx.AddPhases] for phases added directly after the nth main phase of the turn, counting those that began (505.1b),
+	// and returns the first of them, to be told apart; it adds nothing and returns 0 once that main phase is over.
+	AddPhasesAfterMain(n int, phases ...Phase) AddedPhase
 	// AddStep gives the player the step in the turn under way, "you get an additional [step] step", directly after the current one, so that of two such additions
 	// the one made last happens first (500.9). On another player's turn, it adds nothing (500.10a).
 	AddStep(p PlayerID, s Step)

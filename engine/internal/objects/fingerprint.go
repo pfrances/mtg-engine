@@ -140,6 +140,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 	w.Flag(o.CeasedToExist)
 	w.Flag(o.tapped)
 	w.Num(o.loyaltyActivatedTurn)
+	w.Num(o.exertedTurn)
 	w.Num(o.damage)
 	w.Flag(o.deathtouched)
 	w.Counters(o.Counters)
@@ -166,6 +167,7 @@ func (o *Object) fingerprint(w fingerprintWriter, id model.ObjectID) {
 }
 
 func (r *CastRecord) fingerprint(w fingerprintWriter) {
+	w.Num(int(r.From))
 	w.Ints(r.Modes)
 	w.Open()
 	for _, targets := range r.Targets {

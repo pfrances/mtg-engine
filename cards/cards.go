@@ -10,6 +10,7 @@ func All() []*model.OracleCard {
 	return []*model.OracleCard{
 		astralCornucopia(), commandChair(), theBeaconOfKahless(), lotusCobra(), qonosQuartermaster(), ambulatoryReactor(), queensDiamond(), pathOfAncestry(),
 		aggravatedAssault(),
+		combatCelebrant(),
 		ferociousColonist(),
 		gloryToTheEmpire(),
 		kurnSonOfMogh(),
@@ -194,7 +195,7 @@ func All() []*model.OracleCard {
 		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),
 		seaOfClouds(),
 		chiefMilesOBrien(), dataExploringHumanity(),
-		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(),
+		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(), worldAtWar(),
 		beastWithin(),
 		sunTitan(), mRessCrewCoordinator(), syndicateLiquidators(), satyrWayfinder(), mcCoyNotABricklayer(), captainKirkBoldlyGoing(),
 		starshipEnterprise(), starfleetCommunicator(),

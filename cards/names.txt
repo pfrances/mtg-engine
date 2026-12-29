@@ -94,6 +94,7 @@ Colossal Clone Master
 Colossal Dreadmaw
 Colossal Rattlewurm
 Colossus Hammer
+Combat Celebrant
 Command Beacon
 Command Chair
 Command Subadjunct
@@ -585,6 +586,7 @@ Windborn Muse
 Windfall
 Worf, Defiant Commander
 Worf, Son of Mogh
+World at War
 Wrath of God
 Youthful Knight
 Zulaport Cutthroat

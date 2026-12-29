@@ -15,6 +15,9 @@ var ErrCantDeclareNow = errors.New("player can't declare now")
 // or that a restriction in force keeps from attacking (508.1c), such as defender (702.3b), or from attacking the player or planeswalker it is declared on.
 var ErrCantAttack = errors.New("permanent can't attack")
 
+// ErrCantExert is returned when a declaration of attackers exerts a creature no rule in force lets its player exert (701.43d).
+var ErrCantExert = errors.New("creature can't be exerted")
+
 // ErrUnobeyedRequirement is returned when a declaration of attackers obeys fewer requirements to attack than it could without disobeying a restriction or paying a cost (508.1d).
 var ErrUnobeyedRequirement = errors.New("a requirement to attack isn't obeyed")
 
@@ -58,6 +61,8 @@ type Attack struct {
 	Defender model.PlayerID
 	// Planeswalker is the planeswalker it attacks, one Defender controls; 0 if it attacks the player (506.3). No object has ID 0.
 	Planeswalker model.ObjectID
+	// Exert has the creature exerted as it is declared, an optional cost to attack (508.1g, 701.43d). It is a choice of the declaration, which nothing reads once the creature is attacking.
+	Exert bool
 }
 
 // recipient returns what the attack is on: the planeswalker if it attacks one, the player otherwise (508.1b).

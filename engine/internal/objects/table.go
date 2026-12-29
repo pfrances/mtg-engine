@@ -374,6 +374,14 @@ func (t *Table) SetX(id model.ObjectID, x int) { t.byID[id].cast.X = x }
 // SetPaid notes what was sacrificed, discarded or chosen to pay for the ability on the stack (602.2b).
 func (t *Table) SetPaid(id model.ObjectID, paid []model.ObjectID) { t.byID[id].cast.Paid = paid }
 
+// ExertedIn reports whether the permanent was exerted during the turn (701.43a).
+func (t *Table) ExertedIn(id model.ObjectID, turn int) bool { return t.byID[id].exertedTurn == turn }
+
+// SetExertedTurn notes the turn the permanent was last exerted (701.43a).
+func (t *Table) SetExertedTurn(id model.ObjectID, turn int) {
+	t.byID[id].exertedTurn = turn
+}
+
 // SetLoyaltyActivatedTurn notes the turn a loyalty ability of the permanent was last activated (606.3).
 func (t *Table) SetLoyaltyActivatedTurn(id model.ObjectID, turn int) {
 	t.byID[id].loyaltyActivatedTurn = turn

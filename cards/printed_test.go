@@ -153,6 +153,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordUnearth:   "Unearth",
 	model.KeywordReadAhead: "Read Ahead",
 	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee", model.KeywordHideaway: "Hideaway",
+	model.KeywordRebound:   "Rebound",
 	model.KeywordBattleCry: "Battle Cry", model.KeywordSquad: "Squad", model.KeywordFear: "Fear", model.KeywordLandwalk: "Landwalk",
 }
 
@@ -309,7 +310,8 @@ var romanNumerals = []string{1: "I", "II", "III", "IV", "V", "VI"} //nolint:goch
 
 // TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs checks that the paragraph of the Oracle text that a triggered ability says is its own is a triggered one (113.2c):
 // it begins "When", "Whenever" or "At", after an ability word and its dash if it has one, or it is a keyword that is a triggered ability,
-// or, for a chapter ability, it begins with its chapter symbol (715.2).
+// or, for a chapter ability, it begins with its chapter symbol (715.2),
+// or it is the ability linked to exerting as a creature attacks, printed in the paragraph that lets it be exerted (701.43d).
 func TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs(t *testing.T) {
 	t.Parallel()
 
@@ -329,6 +331,7 @@ func TestTriggeredAbilitiesArePrintedAsTriggeredParagraphs(t *testing.T) {
 				}
 				text := abilityWord.ReplaceAllString(triggered.String(), "")
 				isTriggered := strings.HasPrefix(text, "When ") || strings.HasPrefix(text, "Whenever ") || strings.HasPrefix(text, "At ") ||
+					strings.Contains(text, " as it attacks. When you do,") ||
 					slices.ContainsFunc(triggeredKeywords, func(k string) bool { return strings.HasPrefix(text, k) })
 				if !isTriggered {
 					t.Errorf("%s has a triggered ability whose paragraph isn't a triggered one: %q", f.Name, triggered.String())

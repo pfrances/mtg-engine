@@ -1,4 +1,4 @@
-// Package permanents keeps who controls the permanents (110.2), and destroys, sacrifices, taps and untaps them (701.8, 701.21, 701.26, 502.3).
+// Package permanents keeps who controls the permanents (110.2), and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43).
 // Each permanent has a controller, and is "summoning sick" until they have controlled it continuously since their most recent turn began (302.6).
 // The package keeps who controlled each permanent as the game last settled ([Permanents.NoteControlChanges]); what else it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces it declares.
@@ -252,18 +252,34 @@ func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
 			untapped = append(untapped, id)
 		}
 	}
-	untapped = pm.alsoUntapping(g, untapped, p)
+	used, untapped = keptByTheStepOf(used, pm.alsoUntapping(g, untapped, p), keeping, p)
 	g.BeginSimultaneous() // they untap at once, and the step uses what kept the others tapped
 	defer g.EndSimultaneous()
 	for _, id := range untapped {
 		pm.SetTapped(g, id, false)
 	}
 	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
-	// An effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
-	// and goes on for the others until their controllers' next untap steps. A skipped untap step doesn't call untap, so it uses nothing (614.10a).
+	// Such an effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
+	// and goes on for the others until their controllers' next untap steps; one about p's own untap step is used up for all its permanents ([keptByTheStepOf]).
+	// A skipped untap step doesn't call untap, so it uses nothing (614.10a).
 	for _, u := range used {
-		g.UseUpFor(u.effect, u.objects) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b, by analogy)
+		g.UseUpFor(u.effect, u.objects) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b)
 	}
+}
+
+// keptByTheStepOf applies the effects about player p's own untap step, whether or not p controls their permanents: the step untaps none of them, even by a rule that has one untap
+// in other players' untap steps (701.43a), and uses the effects for all of them (701.43b). It returns the uses and the untapped permanents with that done.
+func keptByTheStepOf(used []effectUse, untapped []model.ObjectID, keeping []rules.Rule[model.DoesntUntap], p model.PlayerID) ([]effectUse, []model.ObjectID) {
+	for _, r := range keeping {
+		if r.Mod.InYourUntapStep && r.View.You() == p {
+			these := r.Scope.(model.TheseObjects) //nolint:errcheck // only a resolution's effect is about one untap step, and it names its permanents: any other scope is a bug in the card, to panic at
+			for _, id := range these {
+				used = usedOn(used, r.Ref.Effect, id)
+			}
+			untapped = slices.DeleteFunc(untapped, func(id model.ObjectID) bool { return slices.Contains(these, id) })
+		}
+	}
+	return used, untapped
 }
 
 // effectUse is a resolution's effect that an untap step uses, with the permanents it uses it for.
@@ -284,16 +300,17 @@ func usedOn(used []effectUse, e cardtext.EffectID, id model.ObjectID) []effectUs
 	return used
 }
 
-// keepingTapped returns the rules in force that keep the permanent from untapping during its controller's untap step (502.3): every one whose scope covers it, in their order,
-// whether or not it is tapped. In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
-// The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those of an exerted permanent are (701.43b, by analogy).
+// keepingTapped returns the rules in force that keep the permanent from untapping during the untap step of its controller (502.3): every one whose scope covers it,
+// in their order, whether or not it is tapped, but for those about the untap step of one player, their effect's "you" ([model.DoesntUntap].InYourUntapStep), which [keptByTheStepOf] applies.
+// In an untap step that isn't its controller's, an effect that has it untap then isn't a rule of this kind (Seedborn Muse).
+// The permanent untaps if none does, and the resolutions' effects among them are used by the step, all of them, as those that keep an exerted permanent from untapping are (701.43b).
 // It allocates nothing only while it and its closure are inlined into [Permanents.Untap] (go build -gcflags=-m=2 says), which keeps the closure off the heap, and it runs for each permanent in each untap step of each game.
 // TODO(#194): Winter Orb's choice among the permanents that untap (502.3).
 func (*Permanents) keepingTapped(g untapKeeping, keeping []rules.Rule[model.DoesntUntap], id model.ObjectID) iter.Seq[*rules.Rule[model.DoesntUntap]] {
 	return func(yield func(*rules.Rule[model.DoesntUntap]) bool) {
 		obj := g.Lazy(id)
 		for i := range keeping {
-			if r := &keeping[i]; obj.CoveredBy(r.View, r.Scope) && !yield(r) {
+			if r := &keeping[i]; !r.Mod.InYourUntapStep && obj.CoveredBy(r.View, r.Scope) && !yield(r) {
 				return
 			}
 		}

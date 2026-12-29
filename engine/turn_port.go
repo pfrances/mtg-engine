@@ -43,9 +43,9 @@ func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpells
 func (g *turnPort) ResetCardsDrawn()                     { g.players.ResetCardsDrawn() }
 func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttacks() }
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
-func (g *turnPort) StepBegan(s model.Step, active model.PlayerID) {
+func (g *turnPort) StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) {
 	g.players.ForgetStepDraws()
-	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active})
+	g.batch.Record((*batchPort)(g), model.StepBegan{Step: s, Active: active, Added: added})
 }
 
 func (g *turnPort) SkipsStep(s model.Step, p model.PlayerID) bool {
