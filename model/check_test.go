@@ -765,7 +765,7 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
 		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
 		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
-		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: &model.ObjectFilter{}}, wantErr: true},
+		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1191,5 +1191,18 @@ func TestCheckRejectsAReplicateCostItCantCount(t *testing.T) {
 		if err := card.Check(); err == nil {
 			t.Errorf("Check() of a replicate cost of %s = nil, want an error", name)
 		}
+	}
+}
+
+// TestCheckRejectsAnAbilityThatTapsPermanentsWithoutSayingWhich checks (issue 360) that an activated ability whose cost taps a number of permanents says which.
+func TestCheckRejectsAnAbilityThatTapsPermanentsWithoutSayingWhich(t *testing.T) {
+	t.Parallel()
+
+	card := model.Permanent(model.CopiableValues{Name: "Test Permanent", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{
+		model.ActivatedAbility{Cost: model.Cost{TapUntapped: model.NamedCost{N: 3}}, Effect: model.Do(nothing)},
+	}})
+
+	if err := card.Check(); err == nil {
+		t.Errorf("Check() = nil, want an error")
 	}
 }

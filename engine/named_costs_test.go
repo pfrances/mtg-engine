@@ -685,7 +685,7 @@ func TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnoun
 	banner := model.Permanent(model.CopiableValues{
 		Name: "Rallying Banner", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{Mana: model.ManaCost{X: 1}, TapUntapped: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
+			Cost:   model.Cost{Mana: model.ManaCost{X: 1}, TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}},
 			Effect: model.Do(func(model.Ctx) {}),
 		}},
 	})
@@ -704,7 +704,7 @@ func selesnyaEvangel() *model.OracleCard {
 		Name: "Selesnya Evangel", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorWhite: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Elf", "Shaman"), Power: 1, Toughness: 2,
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost: model.Cost{Mana: model.Generic(1), Tap: true, TapUntapped: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}},
+			Cost: model.Cost{Mana: model.Generic(1), Tap: true, TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}},
 			Effect: model.Do(func(ctx model.Ctx) {
 				ctx.CreateTokens(model.Permanent(model.CopiableValues{
 					Name: "Saproling Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Saproling"), ColorIndicator: model.NewColors(model.ColorGreen), Power: 1, Toughness: 1,
@@ -745,7 +745,7 @@ func drownerOfSecrets() *model.OracleCard {
 		Name: "Drowner of Secrets", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorBlue: 1}},
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Merfolk", "Wizard"), Power: 1, Toughness: 3,
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{TapUntapped: &model.ObjectFilter{Subtypes: model.ListOf("Merfolk")}},
+			Cost:   model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Subtypes: model.ListOf("Merfolk")}}},
 			Effect: model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.Mill(1, players...) }),
 		}},
 	})
@@ -1105,4 +1105,101 @@ func TestRule106_6_ManaSourcesThatReserveTheSameManaAreNotAlikeToWhatIsNamed(t *
 	if err := g.CastSpell(0, call, naming(ids[0])); err != nil {
 		t.Errorf("CastSpell(0, Muster Call) sacrificing the first Centaur Courser returned unexpected error: %v", err)
 	}
+}
+
+const cryptbreaker = "Cryptbreaker"
+
+// TestRule118_3_ACostThatTapsThreeZombiesTapsThreeZombies checks 118.3, 602.2b, 302.6: Cryptbreaker's "Tap three untapped Zombies you control" taps the three Zombies its controller names,
+// itself among them though it has been theirs only since this turn, as the cost has no {T}, and draws a card for 1 life.
+func TestRule118_3_ACostThatTapsThreeZombiesTapsThreeZombies(t *testing.T) {
+	t.Parallel()
+
+	g, ids := newNamedCostGame(t, nil, cryptbreaker, cryptbreaker)
+	card := engine.PutInHand(g, 0, cryptbreaker)[0]
+	engine.AddMana(g, 0, model.ColorBlack)
+	if err := g.CastSpell(0, card, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Cryptbreaker) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	arrived := g.Permanents(0)[2]
+	hand, life := len(g.Hand(0)), g.Life(0)
+
+	if err := g.ActivateAbility(0, arrived, 1, naming(arrived, ids[0], ids[1])); err != nil {
+		t.Fatalf("ActivateAbility(0, Cryptbreaker) returned unexpected error: %v", err)
+	}
+	for _, id := range []model.ObjectID{arrived, ids[0], ids[1]} {
+		if tapped, _ := g.IsTapped(id); !tapped {
+			t.Errorf("IsTapped(%d) = false, want the three Zombies tapped", id)
+		}
+	}
+	resolveStack(t, g)
+	if got := len(g.Hand(0)) - hand; got != 1 || g.Life(0) != life-1 {
+		t.Errorf("drew %d cards, Life(0) = %d, want 1 card and %d life", got, g.Life(0), life-1)
+	}
+}
+
+// TestRule118_3_ACostIsRefusedWithoutAsManyZombiesAsItTaps checks 118.3, 602.2b: two Zombies don't pay "Tap three untapped Zombies you control", nor does naming one of them twice,
+// and three do only if all are untapped.
+func TestRule118_3_ACostIsRefusedWithoutAsManyZombiesAsItTaps(t *testing.T) {
+	t.Parallel()
+
+	g, ids := newNamedCostGame(t, nil, cryptbreaker, cryptbreaker, cryptbreaker, "Grizzly Bears")
+	engine.Tap(g, ids[2])
+	for name, named := range map[string][]model.ObjectID{
+		"two":             {ids[0], ids[1]},
+		"one named twice": {ids[0], ids[1], ids[1]},
+		"a tapped one":    {ids[0], ids[1], ids[2]},
+		"not a Zombie":    {ids[0], ids[1], ids[3]},
+	} {
+		if err := g.ActivateAbility(0, ids[0], 1, naming(named...)); !errors.Is(err, engine.ErrIllegalPaid) {
+			t.Errorf("ActivateAbility(0, Cryptbreaker) naming %s = %v, want %v", name, err, engine.ErrIllegalPaid)
+		}
+	}
+	if got := g.ActivationOptions(0, ids[0], 1, engine.CastChoices{}).Paid; len(got) != 0 {
+		t.Errorf("ActivationOptions(0, Cryptbreaker).Paid = %v, want none with two untapped Zombies", got)
+	}
+}
+
+// TestRule601_2g_TheZombiesTappedForTheManaAreNotCountedForTheCost checks 601.2g-h, 118.3: Suppression Field makes "Tap three untapped Zombies you control" cost {2} more, which Cryptolith Rite has
+// the Zombies and any other creature pay. A Zombie tapped for the mana can't be tapped for the cost: four Zombies alone don't pay it, and five do, as do four beside a Forest.
+func TestRule601_2g_TheZombiesTappedForTheManaAreNotCountedForTheCost(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		name    string
+		zombies int
+		other   []string
+		want    bool
+	}{
+		{name: "four Zombies", zombies: 4},
+		{name: "five Zombies", zombies: 5, want: true},
+		{name: "three Zombies, a Forest and another creature", zombies: 3, other: []string{"Forest", "Grizzly Bears"}, want: true},
+		{name: "four Zombies and a Forest", zombies: 4, other: []string{"Forest"}, want: true},
+		{name: "three Zombies and a Forest", zombies: 3, other: []string{"Forest"}},
+	} {
+		board := append(slices.Repeat([]string{cryptbreaker}, c.zombies), append([]string{suppressionField, "Cryptolith Rite"}, c.other...)...)
+		g, ids := newNamedCostGame(t, []*model.OracleCard{cryptolithRiteCard()}, board...)
+		zombies := ids[:c.zombies]
+
+		offered := g.ActivationOptions(0, zombies[0], 1, engine.CastChoices{}).Paid
+		if got := payableAbility(g, 0, zombies[0], 1); got != c.want || (len(offered) > 0) != c.want {
+			t.Errorf("%s: Payable = %t, Paid = %v, want payable %t", c.name, got, offered, c.want)
+		}
+		if !c.want {
+			continue
+		}
+		if len(offered) != c.zombies {
+			t.Errorf("%s: Paid = %v, want every Zombie of %v, each in a naming that leaves the {2} payable", c.name, offered, zombies)
+		}
+		if err := g.ActivateAbility(0, zombies[0], 1, naming(offered[:3]...)); err != nil {
+			t.Errorf("%s: ActivateAbility(0, Cryptbreaker) naming the first three offered returned unexpected error: %v", c.name, err)
+		}
+	}
+}
+
+// payableAbility reports whether player p's ability of the index of the object is listed Payable.
+func payableAbility(g *engine.Game, p model.PlayerID, id model.ObjectID, ability int) bool {
+	return slices.ContainsFunc(g.Actions(p), func(a engine.Action) bool {
+		return a.Kind == engine.ActionKindActivate && a.Object == id && a.Ability == ability && a.Payable
+	})
 }

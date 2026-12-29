@@ -22,9 +22,9 @@ type Cost struct {
 	ExileFromGraveyard bool
 	// Life is the life the cost has its controller pay (119.4): a fixed number, [Fixed], or X, [ValueOfX], the value they announce (601.2b, 107.3a); engine.Fixed and engine.ValueOfX for a caller of the engine.
 	Life Amount
-	// TapUntapped is "Tap an untapped [filter] you control" (118.3): the permanent its controller names as they activate the ability, which isn't the one whose ability it is
-	// unless the filter allows it and the cost has no {T}, which taps that one already (107.5), and whose summoning sickness doesn't matter (302.6). nil for none.
-	TapUntapped *model.ObjectFilter
+	// TapUntapped is "Tap N untapped [filter] you control" (118.3): the permanents its controller names as they activate the ability, none of which is the one whose ability it is
+	// unless the filter allows it and the cost has no {T}, which taps that one already (107.5), and whose summoning sickness doesn't matter (302.6). The zero value is none.
+	TapUntapped model.NamedCost
 	// RemoveCounters is the counters the cost has its controller remove from the permanent whose ability it is: "Remove N [kind] counters from [this]".
 	RemoveCounters model.CounterCost
 	// PutCounters is the counters the cost has its controller put on the permanent whose ability it is: "Put N [kind] counters on [this]", which the replacement effects of counters put apply to (122.6), and which can't be paid if a rule in force lets none be put (614.17b).
@@ -59,6 +59,12 @@ func (c Cost) HasX() bool { return c.Mana.X > 0 || c.Life.kind == amountX }
 // LegalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 // It is a function, as a method would join the public API through engine.Cost.
 func LegalX(c Cost, x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
+
+// TapsNamed reports whether paying the cost taps what its controller names (118.3).
+// It is a function, as [LegalX] is.
+func TapsNamed(c Cost) bool {
+	return c.TapUntapped.N > 0
+}
 
 // amountKind is how an [Amount] is worked out.
 type amountKind int

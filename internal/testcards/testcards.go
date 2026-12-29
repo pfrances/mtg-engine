@@ -106,6 +106,7 @@ func All() []*model.OracleCard {
 		disruptDecorum(),
 		tetheredGriffin(),
 		brokersConfluence(),
+		cryptbreaker(),
 		historyOfBenalia(),
 		summonChocoMog(),
 		theEldestReborn(),
@@ -1979,5 +1980,36 @@ func chronomanticEscape() *model.OracleCard {
 				}
 			})},
 		}, model.Suspend(3, model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 1}}, 2)...),
+	})
+}
+
+func cryptbreaker() *model.OracleCard {
+	zombie := model.ObjectFilter{Subtypes: model.ListOf("Zombie"), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Cryptbreaker",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Zombie"),
+		Power:     1,
+		Toughness: 1,
+		Oracle:    "{1}{B}, {T}, Discard a card: Create a 2/2 black Zombie creature token.\nTap three untapped Zombies you control: You draw a card and lose 1 life.",
+		Abilities: []model.Ability{
+			model.ActivatedAbility{
+				Cost: model.Cost{Mana: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlack: 1}}, Tap: true, Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}},
+				Effect: model.Do(func(ctx model.Ctx) {
+					ctx.CreateTokens(model.Permanent(model.CopiableValues{
+						Name: "Zombie Token", Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Zombie"),
+						Power: 2, Toughness: 2, ColorIndicator: model.NewColors(model.ColorBlack),
+					}), 1)
+				}),
+			},
+			model.ActivatedAbility{
+				Cost: model.Cost{TapUntapped: model.NamedCost{N: 3, Filter: &zombie}},
+				Effect: model.Do(func(ctx model.Ctx) {
+					ctx.Draw(1, ctx.You())
+					ctx.LoseLife(1, ctx.You())
+				}),
+			},
+		},
 	})
 }

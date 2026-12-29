@@ -35,7 +35,7 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 // ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
-// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: the permanent to tap, those to sacrifice, the cards to discard or the object to choose,
+// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap or to sacrifice, the cards to discard or the object to choose,
 // matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 var ErrIllegalPaid = errors.New("illegal object named for the cost")
 
@@ -175,24 +175,30 @@ type exiling interface {
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
-// What they could name is tried in turn: the permanents to tap all, those to sacrifice, discard or choose only once the payment has disqualified one.
+// What they could tap is searched for with the payment ([payableNaming]); what they could sacrifice, discard or choose is tried in turn, another only once the payment has disqualified one.
 func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
-	nameable := Nameable(g, p, id, cost)
-	if toName(cost) == 0 {
+	if !namesSomething(cost) {
 		return canPayNaming(g, p, id, pay, x, sources) == nil
 	}
-	if cost.TapUntapped == nil { // what they sacrifice, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last
-		slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
+	if cardtext.TapsNamed(cost) {
+		_, ok := payableNaming(g, p, id, pay, x, sources, 0)
+		if g.RecomputesTapping() {
+			compareNaming(g, p, id, pay, x, sources, 0, ok)
+		}
+		return ok
 	}
+	// What they sacrifice, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last.
+	nameable := Nameable(g, p, id, cost)
+	slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
 	disqualified := false
-	for named := range namings(nameable, toName(cost)) {
+	for named := range namings(nameable, namedCount(cost)) {
 		err := canPayNaming(g, p, id, pay, x, sources, named...)
 		if err == nil {
 			return true
 		}
 		disqualified = disqualified || errors.Is(err, ErrIllegalPaid)
-		if cost.TapUntapped == nil && !disqualified { // the first is the one the mana pays best, so naming others wouldn't mend it
+		if !disqualified { // the first is the one the mana pays best, so naming others wouldn't mend it
 			return false
 		}
 	}
@@ -210,6 +216,15 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	if err := checkNamed(g, p, id, pay); err != nil {
 		return err // 118.3, 118.8, 701.21a
 	}
+	if err := checkUnnamed(g, p, id, pay, x, sources); err != nil {
+		return err
+	}
+	return checkTapping(g, p, id, pay, x, sources)
+}
+
+// checkUnnamed is [checkCost] of the parts of the cost that have nothing to do with what is named for it.
+func checkUnnamed(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) error {
+	cost := pay.Cost()
 	if cost.Tap {
 		if err := CheckTap(g, id); err != nil {
 			return err // 107.5, 302.6, 602.5a
@@ -237,12 +252,12 @@ func checkCost(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 			return ErrNotEnoughCounters // 601.2h: a counter it named is gone, with its permanent or otherwise
 		}
 	}
-	return checkTapping(g, p, id, pay, x, sources)
+	return nil
 }
 
 // checkTapping returns [ErrIllegalPaid] if each way of paying the mana with the sources leaves what player p names no longer what the cost asks for (601.2g-h).
 func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) error {
-	if len(sources) == 0 || toName(pay.Cost()) == 0 {
+	if len(sources) == 0 || !namesSomething(pay.Cost()) {
 		return nil
 	}
 	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)

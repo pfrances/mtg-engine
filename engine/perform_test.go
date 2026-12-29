@@ -729,7 +729,7 @@ func xTapper() *model.OracleCard {
 	creatures := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true}
 	return model.Permanent(model.CopiableValues{
 		Name: xTapperName, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
-		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{X: 1}, TapUntapped: &creatures}, Effect: model.Do(func(model.Ctx) {})}},
+		Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{Mana: model.ManaCost{X: 1}, TapUntapped: model.NamedCost{N: 1, Filter: &creatures}}, Effect: model.Do(func(model.Ctx) {})}},
 	})
 }
 

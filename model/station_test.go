@@ -25,7 +25,7 @@ func TestRule702_184a_StationPutsChargeCountersEqualToTheTappedCreaturesPower(t 
 	if shapeOf(got) != want {
 		t.Errorf("Station() = %+v, want %+v", shapeOf(got), want)
 	}
-	tapped := &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}
+	tapped := model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true, Controller: model.You()}}
 	if diff := cmp.Diff(tapped, got.Cost.TapUntapped, cmp.AllowUnexported(model.List[string]{})); diff != "" {
 		t.Errorf("Station().Cost.TapUntapped mismatch (-want +got):\n%s", diff)
 	}

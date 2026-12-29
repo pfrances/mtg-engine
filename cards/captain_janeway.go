@@ -11,7 +11,7 @@ func captainJaneway() *model.OracleCard {
 				ctx.CreateTokens(officerToken(), 1)
 			})).Paragraph(1),
 			model.ActivatedAbility{
-				Cost: model.Cost{Mana: cost(2), TapUntapped: new(creature())},
+				Cost: model.Cost{Mana: cost(2), TapUntapped: model.NamedCost{N: 1, Filter: new(creature())}},
 				Effect: model.Do(func(ctx model.Ctx) {
 					ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{
 						Scope: model.TheseObjects{ctx.Source()}, Mod: model.CantBeBlocked{},

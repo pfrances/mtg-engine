@@ -183,6 +183,7 @@ func All() []*model.OracleCard {
 		proteusStaff(),
 		relentlessDrednok(),
 		reconstructedThopter(),
+		cryptbreaker(),
 		horta(),
 		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),
 		frostboilSnarl(), furycalmSnarl(), shineshadowSnarl(), vineglimmerSnarl(),

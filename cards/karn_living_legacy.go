@@ -14,7 +14,7 @@ func karnLivingLegacyEmblem() model.Emblem {
 	const text = "Tap an untapped artifact you control: This emblem deals 1 damage to any target."
 	tapped := artifact()
 	return model.NewEmblem(text, model.ActivatedAbility{
-		Cost: model.Cost{TapUntapped: &tapped},
+		Cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &tapped}},
 		Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
 			ctx.Damage(ctx.Source(), 1, targets...)
 		}),

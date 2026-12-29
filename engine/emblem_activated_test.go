@@ -88,7 +88,7 @@ func TestRule602_2b_SuppressionFieldTaxesAnEmblemsAbility(t *testing.T) {
 func karn() *model.OracleCard {
 	artifact := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}
 	return emblemWalker("Karn, Living Legacy", "Tap an untapped artifact you control: This emblem deals 1 damage to any target.", 7,
-		model.ActivatedAbility{Cost: model.Cost{TapUntapped: &artifact}, Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
+		model.ActivatedAbility{Cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &artifact}}, Effect: model.On(model.AnyTarget(), func(ctx model.Ctx, targets []model.Recipient) {
 			ctx.Damage(ctx.Source(), 1, targets...)
 		})})
 }

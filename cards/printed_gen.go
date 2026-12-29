@@ -137,6 +137,7 @@ func generatedNames() []string {
 		"Court of Grace",
 		"Crashing Tide",
 		"Craw Giant",
+		"Cryptbreaker",
 		"Cryptic Command",
 		"Cultivate",
 		"Curiosity Crafter",
@@ -1693,6 +1694,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 4,
 		}, Oracle: "Trample\nRampage 2 (Whenever this creature becomes blocked, it gets +2/+2 until end of turn for each creature blocking it beyond the first.)"}, true
+	case "Cryptbreaker":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Cryptbreaker",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "{1}{B}, {T}, Discard a card: Create a 2/2 black Zombie creature token.\nTap three untapped Zombies you control: You draw a card and lose 1 life."}, true
 	case "Cryptic Command":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Cryptic Command",
@@ -6846,6 +6856,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample", "Rampage"},
+		}, true
+	case "Cryptbreaker":
+		return printed{
+			Name: "Cryptbreaker", Layout: "normal",
+			Faces:         []string{"Cryptbreaker"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Cryptic Command":
 		return printed{

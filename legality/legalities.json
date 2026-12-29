@@ -1289,6 +1289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cryptbreaker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cryptic Command": {
 		"commander": "legal",
 		"legacy": "legal",

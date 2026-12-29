@@ -418,7 +418,7 @@ func drum() *model.OracleCard {
 		Name: "Drum", Types: model.NewTypeSet(model.CardTypeArtifact),
 		Oracle: "Tap an untapped creature you control: You gain 1 life.",
 		Abilities: []model.Ability{model.ActivatedAbility{
-			Cost:   model.Cost{TapUntapped: &creature},
+			Cost:   model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &creature}},
 			Effect: model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }),
 		}},
 	})
