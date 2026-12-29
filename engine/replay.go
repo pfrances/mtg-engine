@@ -18,7 +18,7 @@ import (
 // A game that waits for a choice stops the act where it is, by unwinding it, and stays as it is there to be looked at; answering it does the acts again from the game kept.
 // What was in progress as the act was unwound, such as a batch of events, is so never gone on with: closing a batch does nothing while the act is unwound.
 
-// ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Game.SetUnreplayable].
+// ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Config.Unreplayable].
 var ErrNoChoice = errors.New("no choice to answer")
 
 // ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
@@ -123,7 +123,6 @@ func (g *Game) act(do act) error {
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
-		g.driver.journal = journal{}
 		err := g.driver.run(g, do)
 		if !refused(err) {
 			g.checkAct()
@@ -165,7 +164,7 @@ func (g *Game) ask(c Choice) []int {
 	asked := c
 	asked.Options, asked.Owners = slices.Clone(c.Options), slices.Clone(c.Owners)
 	chosen, now := g.driver.chooser.Choose(g, asked)
-	if !now && g.driver.acting && j.kept != nil && !g.driver.unreplayable {
+	if !now && g.driver.acting && j.kept != nil {
 		g.driver.stop()
 	}
 	g.waiting = nil
@@ -273,13 +272,4 @@ func (g *Game) redo() error {
 		return fmt.Errorf("an act with fewer choices than it had: %w", ErrNotDeterministic)
 	}
 	return last
-}
-
-// SetUnreplayable has the game, from then on, keep nothing to do its acts again from or not, as [Config.Unreplayable] does as it starts: a clone played out needs nothing kept.
-// A choice the game waits for can still be answered, but the choices after it are all made at once. While it keeps nothing, [Checks.Replay] checks nothing.
-func (g *Game) SetUnreplayable(unreplayable bool) {
-	g.driver.unreplayable = unreplayable
-	if unreplayable && g.waiting == nil {
-		g.driver.journal = journal{}
-	}
 }

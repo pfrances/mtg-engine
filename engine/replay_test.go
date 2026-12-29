@@ -650,39 +650,6 @@ func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 	}
 }
 
-// TestUnreplayableCloneMakesItsChoicesAtOnce checks that a clone can be made to keep nothing to do its acts again from: the choice it was made in can be answered,
-// and those after it are made at once, while the game it was made of still waits for each; and that a game can be made to keep it again.
-func TestUnreplayableCloneMakesItsChoicesAtOnce(t *testing.T) {
-	t.Parallel()
-
-	g := newGamble(t, waiter{})
-	passAll(g)
-	clone := g.Clone()
-	clone.SetUnreplayable(true)
-
-	mustAnswer(t, clone, 4)
-
-	if c, ok := clone.Waiting(); ok {
-		t.Errorf("Waiting() in the clone = %+v, want no choice", c)
-	}
-	if got := len(clone.Stack()); got != 3 {
-		t.Errorf("len(Stack()) in the clone = %d, want 3, what triggered", got)
-	}
-	mustAnswer(t, g, 4)
-	mustAnswer(t, g, 1)
-	if _, ok := g.Waiting(); !ok {
-		t.Error("Waiting() = false, want the choice of player 1")
-	}
-
-	clone.SetUnreplayable(false)
-	mustCastWith(t, clone, 0, "Gamble", engine.CastChoices{})
-	passAll(clone)
-	mustAnswer(t, clone, 0)
-	if _, ok := clone.Waiting(); !ok {
-		t.Error("Waiting() in the clone made replayable again = false, want true")
-	}
-}
-
 // TestClonesGoOnOnceTheGameHas checks that clones made in a choice and between acts go on as they were when the game they were made of has been kept again and has done other acts since, each on its own.
 func TestClonesGoOnOnceTheGameHas(t *testing.T) {
 	t.Parallel()

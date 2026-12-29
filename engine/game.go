@@ -98,7 +98,7 @@ type Config struct {
 	// Chooser makes the choices players make while the game performs something; nil means [DefaultChooser].
 	Chooser Chooser
 	// Unreplayable has the game not keep what it takes to be cloned in the middle of a choice, or to wait for one: each choice is made at once, and a clone made during one can't go on.
-	// It is for playing games out fast; see [Game.SetUnreplayable].
+	// It is for playing games out fast.
 	Unreplayable bool
 	// Checks are the checks the game runs as it is played; the zero value runs none.
 	Checks Checks
