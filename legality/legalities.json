@@ -69,6 +69,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Always Watching": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Amanda Grayson, Logic's Link": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -120,6 +130,16 @@
 		"vintage": "legal"
 	},
 	"Ancient Tomb": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Angelic Field Marshal": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -3889,6 +3909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lyra Dawnbringer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"M'Baku, Jabari Chieftain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5329,6 +5359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Segovian Angel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Seifer, Balamb Rival": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6465,6 +6505,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thraben Watcher": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

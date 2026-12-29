@@ -14,10 +14,7 @@ func theImmortalSun() *model.OracleCard {
 			}}}},
 			model.Whenever(model.BeginningOf(model.You(), model.StepDraw), model.Do(drawACard)).Paragraph(2),
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(1, youCast)}}}},
-			model.Static{Effect: model.Continuous{
-				Objects: model.Matching{Filter: creatureYouControl()},
-				Mods:    []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}},
-			}},
+			getsPlusOnePlusOne(creatureYouControl()),
 		},
 	}))
 }

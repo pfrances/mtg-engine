@@ -5,12 +5,14 @@ Adept Watershaper
 Aggravated Assault
 Alexander, Ship's Fool
 Alhammarret's Archive
+Always Watching
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
+Angelic Field Marshal
 Angelic Sleuth
 Anguished Unmaking
 Anticipate
@@ -387,6 +389,7 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
@@ -531,6 +534,7 @@ Sea of Clouds
 Search the Premises
 Seaside Citadel
 Seat of the Synod
+Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
 Serra Angel
@@ -645,6 +649,7 @@ Thirst for Knowledge
 Thought Vessel
 Thoughtcast
 Thoughtseize
+Thraben Watcher
 Thrashing Brontodon
 Three Visits
 Thrill of Possibility

@@ -7,12 +7,6 @@ func deathBaron() *model.OracleCard {
 		return o.Subtypes.Has("Skeleton") || o.Subtypes.Has(subtypeZombie) && o.ID != v.Source()
 	})
 	return creatureCard(face("Death Baron", model.CopiableValues{
-		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
-			Objects: model.Matching{Filter: theDead},
-			Mods: []model.Mod{
-				model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
-				model.AddKeywords{Keywords: keywords(model.KeywordDeathtouch)},
-			},
-		}}},
+		Abilities: []model.Ability{getsPlusOnePlusOneAndHas(theDead, model.KeywordDeathtouch)},
 	}))
 }

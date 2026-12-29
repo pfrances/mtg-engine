@@ -106,7 +106,7 @@ func token(f model.ObjectFilter) model.ObjectFilter {
 
 // nonAngel is "non-Angel" and what the filter says.
 func nonAngel(f model.ObjectFilter) model.ObjectFilter {
-	f.ExcludedSubtypes = model.ListOf("Angel")
+	f.ExcludedSubtypes = model.ListOf(subtypeAngel)
 	return f
 }
 
