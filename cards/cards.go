@@ -388,7 +388,7 @@ func All() []*model.OracleCard {
 		lingeringSouls(), secureTheWastes(), martialCoup(), whiteSunsTwilight(), skrelvsHive(),
 		strokeOfMidnight(), despark(), brainsurge(),
 		massPolymorph(), syntheticDestiny(),
-		whirlwindOfThought(), elspethSunsChampion(), archonOfCruelty(), avacynAngelOfHorror(), memnarchTheWarden(),
+		whirlwindOfThought(), elspethSunsChampion(), archonOfCruelty(), avacynAngelOfHorror(), memnarchTheWarden(), aresGodOfWar(), garnaBloodfistOfKeld(),
 		darksteelAngel(), nivMizzetGhostCounsel(),
 		factOrFiction(), occultEpiphany(), currencyConverter(),
 		jhoiraWeatherlightCorsair(), dackFaydenHelpingHand(), venserFerventForger(),

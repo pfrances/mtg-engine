@@ -43,6 +43,7 @@ func generatedNames() []string {
 		"Archmage's Charm",
 		"Archon of Cruelty",
 		"Ardenvale Tactician",
+		"Ares, God of War",
 		"Army of the Damned",
 		"Arrogant Wurm",
 		"Assassin's Trophy",
@@ -330,6 +331,7 @@ func generatedNames() []string {
 		"Galactic Wayfarer",
 		"Galerider Sliver",
 		"Galvanizing Tenor",
+		"Garna, Bloodfist of Keld",
 		"Garruk's Horde",
 		"Garruk's Packleader",
 		"Garruk's Uprising",
@@ -1221,6 +1223,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying"}, true
+	case "Ares, God of War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ares, God of War",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("God", "Warrior", "Villain"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "Ares attacks each combat if able.\nWhenever an attacking creature you control dies, return that card to its owner's hand."}, true
 	case "Army of the Damned":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Army of the Damned",
@@ -3339,6 +3351,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 3,
 		}, Oracle: "Menace\nBattlefront — Whenever this creature attacks, goad up to X target creatures, where X is the number of opponents you attacked this turn. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)"}, true
+	case "Garna, Bloodfist of Keld":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Garna, Bloodfist of Keld",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1, model.ColorRed: 2}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Berserker"),
+			Power:      4,
+			Toughness:  3,
+		}, Oracle: "Whenever another creature you control dies, draw a card if it was attacking. Otherwise, Garna deals 1 damage to each opponent."}, true
 	case "Garruk's Horde":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Garruk's Horde",
@@ -8336,6 +8358,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Ares, God of War":
+		return printed{
+			Name: "Ares, God of War", Layout: "normal",
+			Faces:         []string{"Ares, God of War"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
 	case "Army of the Damned":
 		return printed{
 			Name: "Army of the Damned", Layout: "normal",
@@ -10383,6 +10412,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Goad", "Menace", "Battlefront"},
+		}, true
+	case "Garna, Bloodfist of Keld":
+		return printed{
+			Name: "Garna, Bloodfist of Keld", Layout: "normal",
+			Faces:         []string{"Garna, Bloodfist of Keld"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 		}, true
 	case "Garruk's Horde":
 		return printed{

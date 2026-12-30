@@ -33,6 +33,7 @@ Archfiend of Despair
 Archmage's Charm
 Archon of Cruelty
 Ardenvale Tactician
+Ares, God of War
 Army of the Damned
 Arrogant Wurm
 Assassin's Trophy
@@ -320,6 +321,7 @@ Gagh Slinger
 Galactic Wayfarer
 Galerider Sliver
 Galvanizing Tenor
+Garna, Bloodfist of Keld
 Garruk's Horde
 Garruk's Packleader
 Garruk's Uprising

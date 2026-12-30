@@ -22,11 +22,11 @@ type ObjectFilter struct {
 	This, Another bool
 	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
 	AttachedToSource bool
-	// Attacking is "attacking": an attacking creature (508.1k). One removed from combat (506.4), as by leaving the battlefield, is no longer one, what it was as it left included.
-	// TODO(#501): last known information doesn't keep it (603.10a, 608.2h), so the filter must not be used in a look-back yet.
+	// Attacking is "attacking": an attacking creature (508.1k). One removed from combat (506.4) is no longer one; one that left the battlefield is seen as it was
+	// as it left, attacking or not (603.10a, 608.2h).
 	Attacking bool
 	// Goaded is "goaded" (701.15b). A creature that has left the battlefield is no longer goaded, what it was as it left included.
-	// TODO(#501): last known information doesn't keep it either (603.10a, 608.2h), so the filter must not be used in a look-back yet.
+	// TODO(#627): last known information doesn't keep it (603.10a, 608.2h), so the filter must not be used in a look-back yet.
 	// Which creatures are goaded is read from the rules in force, which are read after the layers (613.11): no static ability's effect in the layers, nor the scope of a goading,
 	// can be about goaded creatures. [OracleCard.Check] rejects a filter that says so, and a card's function that reads it there is told no ([View.Goaded]).
 	Goaded bool
