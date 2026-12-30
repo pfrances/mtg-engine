@@ -379,5 +379,6 @@ func All() []*model.OracleCard {
 		warRoom(),
 		masterTransmuter(),
 		tamiyosLogbook(),
+		turbulentCrater(), turbulentShore(), turbulentWetlands(), cavesOfKoilos(), shivanReef(), sulfurousSprings(), kherKeep(), azoriusSignet(), dimirSignet(), izzetSignet(), rakdosSignet(),
 	}
 }

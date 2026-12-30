@@ -43,6 +43,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Ayara, First of Locthwain
+Azorius Signet
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
@@ -101,6 +102,7 @@ Carrion Feeder
 Castle Locthwain
 Castle Vantress
 Cavalry Master
+Caves of Koilos
 Celestial Convergence
 Cemetery Reaper
 Cemetery Recruitment
@@ -193,6 +195,7 @@ Destiny Spinner
 Destroy Evil
 Devoted Druid
 Diabolic Edict
+Dimir Signet
 Diplomatic Relations
 Diregraf Colossus
 Disallow
@@ -386,6 +389,7 @@ Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
 Isolated Chapel
+Izzet Signet
 Jade Avenger
 Jaheira, Friend of the Forest
 Janice Rand, Essential Aide
@@ -407,6 +411,7 @@ Kellogg, Dangerous Mind
 Kes, Evolving Telepath
 Kess, Dissident Mage
 Khenra Eternal
+Kher Keep
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
@@ -577,6 +582,7 @@ Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
+Rakdos Signet
 Rampant Growth
 Rapacious Dragon
 Reality Shift
@@ -654,6 +660,7 @@ Shimmer Dragon
 Shimmer Myr
 Shineshadow Snarl
 Shivan Devastator
+Shivan Reef
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
@@ -699,6 +706,7 @@ Stratagem Emulator
 Stroke of Genius
 Sulfur Falls
 Sulfuric Vortex
+Sulfurous Springs
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
@@ -791,6 +799,9 @@ Tribble Cluster
 Trinisphere
 True Believer
 Trumpeting Carnosaur
+Turbulent Crater
+Turbulent Shore
+Turbulent Wetlands
 Turn to Frog
 Tuvok, Chief Tactical Officer
 Twinflame Tyrant
