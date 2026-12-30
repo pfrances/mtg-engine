@@ -41,6 +41,9 @@ type View interface {
 	// SpellsCast returns how many of the spells the player has cast this turn match, each as it became cast (601.2i); one being cast isn't counted until it is cast,
 	// so "another spell" is SpellsCast(you, ObjectFilter{}) > 0.
 	SpellsCast(p PlayerID, spells ObjectFilter) int
+	// PermanentsEntered returns how many of the permanents that entered the battlefield this turn under the player's control match, each as it was as it entered
+	// (608.2i, 611.3c), whether or not it is still there.
+	PermanentsEntered(p PlayerID, permanents ObjectFilter) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).

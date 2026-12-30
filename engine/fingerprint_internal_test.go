@@ -31,7 +31,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"resolving.Resolving":        "resolving",
 	"players.Outcome":            "over winner",
 	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
-	"permanents.Permanents":      "controlledByEffects",
+	"permanents.Permanents":      "controlledByEffects entries",
 	"layers.Layers":              "clock -changes -read -derived -underWay",
 	"turn.Turn":                  "active priority step number coming rest mains toldApart attackersStepBegan combatPhaseEnded",
 	"turn.comingTurns":           "seat extra",
@@ -122,6 +122,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
 	"casting.spellCast":                  "player spell via",
+	"permanents.entry":                   "as",
 	"model.Object": "Characteristics Colors ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
 		"AttachedTo Chosen",
 	"rules.Ref":                         "Origin Source Effect Key Index Form",

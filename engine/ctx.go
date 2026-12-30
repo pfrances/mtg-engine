@@ -109,6 +109,14 @@ func (v *view) SpellsCast(p model.PlayerID, spells model.ObjectFilter) int {
 	return v.g.casting.SpellsCast(v, p, spells)
 }
 
+func (v *view) PermanentsEntered(p model.PlayerID, permanents model.ObjectFilter) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.PermanentsEntered)
+	return v.g.permanents.Entered(v, p, permanents)
+}
+
 func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {
 	if v.over {
 		return 0

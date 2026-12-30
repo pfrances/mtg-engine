@@ -353,6 +353,7 @@ func generatedNames() []string {
 		"Gnat Miser",
 		"Go for the Throat",
 		"God-Eternal Bontu",
+		"Goddric, Cloaked Reveler",
 		"Goreclaw, Terror of Qal Sisma",
 		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
@@ -3517,6 +3518,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  6,
 		}, Oracle: "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put her into her owner's library third from the top."}, true
+	case "Goddric, Cloaked Reveler":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Goddric, Cloaked Reveler",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Haste\nCelebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and \"{R}: Dragons you control get +1/+0 until end of turn.\" (He loses all other creature types.)"}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Goreclaw, Terror of Qal Sisma",
@@ -10432,6 +10443,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Menace"},
+		}, true
+	case "Goddric, Cloaked Reveler":
+		return printed{
+			Name: "Goddric, Cloaked Reveler", Layout: "normal",
+			Faces:         []string{"Goddric, Cloaked Reveler"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Celebration", "Haste"},
 		}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return printed{

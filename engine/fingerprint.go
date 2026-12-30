@@ -951,10 +951,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 	w.close()
 }
 
-// spellCast writes the spell cast this turn as it was as it became cast, and the rule it was cast through.
-func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
-	w.seenBy(o.ID, p)
-	w.num(int(p))
+// object writes an object as it was, which the game keeps for what looks back (608.2i).
+func (w *writer) object(o *model.Object) {
 	w.printed(&o.Characteristics)
 	w.colors(o.Colors, o.ManaCost.Colors()|o.ColorIndicator)
 	w.num(int(o.ID))
@@ -988,6 +986,13 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 		w.text(o.Chosen.CreatureType)
 		w.num(int(o.Chosen.Color))
 	}
+}
+
+// spellCast writes the spell cast this turn as it was as it became cast, and the rule it was cast through.
+func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
+	w.seenBy(o.ID, p)
+	w.num(int(p))
+	w.object(o)
 	r := &via
 	w.num(int(r.Origin))
 	w.num(int(r.Source))

@@ -14,6 +14,11 @@ type unwinding interface {
 	Unwinding() bool
 }
 
+// entries is how the permanents that entered this turn are noted, the permanents' own to tell.
+type entries interface {
+	NoteEntered(events []model.Event)
+}
+
 // triggering is how the events of a batch, then the state of the game, are checked for the triggered abilities they trigger (603.2, 603.8).
 type triggering interface {
 	CollectTriggered(events []model.Event)
@@ -69,6 +74,7 @@ type settlement interface {
 // closing is what closing a batch asks.
 type closing interface {
 	unwinding
+	entries
 	triggering
 	attachments
 	settlement
@@ -168,7 +174,8 @@ func (b *Batch) close(g closing) {
 	for len(b.events) > 0 || b.Unsettled(g.Changes()) {
 		b.before = nil
 		events := b.events
-		b.events = nil // a batch of its own for what triggered, which keeps the events
+		b.events = nil        // a batch of its own for what triggered, which keeps the events
+		g.NoteEntered(events) // before what triggers on an entry counts it
 		g.CollectTriggered(events)
 		if hosts := leftTheBattlefield(events); len(hosts) > 0 {
 			g.UnattachFrom(hosts)

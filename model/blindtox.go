@@ -206,6 +206,12 @@ func (v sampleView) SpellsCast(PlayerID, ObjectFilter) int {
 	}
 	return 0
 }
+func (v sampleView) PermanentsEntered(PlayerID, ObjectFilter) int {
+	if v.held {
+		return 1
+	}
+	return 0
+}
 func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
 	if v.held {
 		return 1

@@ -49,6 +49,9 @@ type controlNoting interface {
 type writer interface {
 	Num(n int)
 	Line(part string)
+	LineOf(part string, index int)
+	// Object writes the object as it was.
+	Object(o *model.Object)
 }
 
 // CopyInto returns a copy of the permanents that shares with them no memory changed in place, made in what into holds where it is large enough.
@@ -56,15 +59,21 @@ func (pm *Permanents) CopyInto(into Permanents) Permanents {
 	c := *pm
 	into.controlledByEffects = append(into.controlledByEffects[:0], pm.controlledByEffects...)
 	c.controlledByEffects = into.controlledByEffects
+	into.entries = append(into.entries[:0], pm.entries...)
+	c.entries = into.entries
 	return c
 }
 
-// Fingerprint writes the control the permanents noted.
+// Fingerprint writes the control the permanents noted and those that entered this turn.
 func (pm *Permanents) Fingerprint(w writer) {
 	w.Line("controlledByEffects")
 	for _, c := range pm.controlledByEffects {
 		w.Num(int(c.ID()))
 		w.Num(int(c.By()))
+	}
+	for i := range pm.entries {
+		w.LineOf("entries", i)
+		w.Object(&pm.entries[i].as)
 	}
 }
 
