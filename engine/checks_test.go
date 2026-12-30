@@ -459,3 +459,44 @@ func TestChecksChoicesTellOfAChoosersIllegalAnswer(t *testing.T) {
 		})
 	}
 }
+
+// TestChecksChoicesTellOfAnOptionTheAskedPlayerDoesntSee checks that a game that checks its choices ([engine.Checks.Choices]) tells of a choice that offers a player a card of a hidden zone
+// they don't see (400.2), and of none they looked at first (701.20e), so that a [engine.Chooser] can decide from what its player sees alone (#113).
+func TestChecksChoicesTellOfAnOptionTheAskedPlayerDoesntSee(t *testing.T) {
+	t.Parallel()
+
+	take := model.Purpose{Action: model.ActionPutOntoBattlefield}
+	tests := []struct {
+		name   string
+		effect func(model.Ctx)
+		want   int // how many times it is told
+	}{
+		{name: "looked_at", effect: func(ctx model.Ctx) { ctx.ChooseSome(ctx.You(), take, 0, 1, ctx.LookAtTop(ctx.You(), 2)) }},
+		{name: "looked_at_by_another", effect: func(ctx model.Ctx) { ctx.ChooseSome(1, take, 0, 1, ctx.LookAtTop(ctx.You(), 2)) }, want: 1},
+		{name: "library_unseen", effect: func(ctx model.Ctx) { ctx.ChooseSome(ctx.You(), take, 0, 1, ctx.UnseenTopCards(ctx.You(), 2)) }, want: 1},
+		{name: "own_hand", effect: func(ctx model.Ctx) { ctx.ChooseSome(1, take, 0, 1, ctx.Hand(1, model.ObjectFilter{})) }},
+		{name: "anothers_hand", effect: func(ctx model.Ctx) { ctx.ChooseSome(ctx.You(), take, 0, 1, ctx.Hand(1, model.ObjectFilter{})) }, want: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			told := 0
+			checks := engine.Checks{Choices: true, Report: func(err error) {
+				if !errors.Is(err, engine.ErrUnseenOption) {
+					t.Errorf("a check of the game: %v", err)
+				}
+				told++
+			}}
+			player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Hill Giant", "Grizzly Bears"}, Hand: []string{"Forest", "Hill Giant"}}
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, instant("Test Choosing", model.Do(tc.effect))), Checks: checks},
+				engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}})
+			mustCastWith(t, g, 0, "Test Choosing", engine.CastChoices{})
+			passAll(g)
+
+			if told != tc.want {
+				t.Errorf("told of %d unseen options, want %d", told, tc.want)
+			}
+		})
+	}
+}

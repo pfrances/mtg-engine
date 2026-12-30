@@ -9,7 +9,7 @@ import (
 )
 
 // Checks are checks a game runs as it is played: each tells Report of what it finds as it finds it. Those of the engine itself compare what it did by a cache, a fast path or once only
-// with what it does the long way or again; [Checks.Choices] checks what the game's [Chooser] answers. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
+// with what it does the long way or again; [Checks.Choices] checks what the game's [Chooser] is asked and answers. They observe the game: as long as the engine's caches and fast paths are right, which they are there to tell,
 // a game comes to the same game, by its [Game.Fingerprint], with any checks as with none.
 // The zero value checks nothing and costs nothing. A clone of the game has its checks, as the game it keeps to do its acts again from does.
 type Checks struct {
@@ -24,8 +24,9 @@ type Checks struct {
 	// the effect of a triggering that doesn't fit it, a delayed triggered ability that isn't one (603.7) or is one the engine can't play, a state trigger (603.8), a rule about casting that can't be applied (601.3).
 	// The last two are left out, checked or not, the rest of what creates them created all the same. It moves to the catalog with #114.
 	Cards bool
-	// Choices has the game tell of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.
-	// The game plays [DefaultChooser]'s answer in its place, checked or not, as an act can't always be undone. A choice the Chooser leaves for later is no answer,
+	// Choices has the game tell of a choice that offers a player a card they don't see, wrapping [ErrUnseenOption] with the choice, as whoever chooses for them must be able to from
+	// what they see alone ([PlayerView]), and of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.
+	// For such an answer, the game plays [DefaultChooser]'s answer in its place, checked or not, as an act can't always be undone. A choice the Chooser leaves for later is no answer,
 	// and [Game.Answer] returns the error itself.
 	Choices bool
 	// RecomputeEvery has one read in RecomputeEvery from each of the engine's caches and fast paths computed again the long way and compared,
@@ -108,6 +109,20 @@ func (unanswering) Choose(*Game, choices.Choice) (chosen []int, now bool) { retu
 // A clone copies it, so that it checks the reads its original would.
 type sampleCounts struct {
 	together, controlChanges, sources, tapping int
+}
+
+// checkSeen has the game's report told, if the game checks its choices, of the first option of the choice that is a card the player asked doesn't see (400.2).
+func (g *Game) checkSeen(c *choices.Choice) {
+	if !g.checks.Choices {
+		return
+	}
+	v := g.ViewOf(c.Player)
+	for _, o := range c.Options {
+		if o.Kind == choices.OptionKindObject && !v.sees(o.Object) {
+			g.checks.Report(fmt.Errorf("%w: object %d for player %d in %+v", ErrUnseenOption, o.Object, c.Player, *c))
+			return
+		}
+	}
 }
 
 // recomputes counts a read in n, one of the counts of [sampleCounts], and reports whether [Checks.RecomputeEvery] samples it.
