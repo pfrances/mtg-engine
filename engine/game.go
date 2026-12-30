@@ -124,12 +124,7 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 	if err != nil {
 		return nil, err
 	}
-	return g, g.act(func(g *Game) error {
-		opening.DrawHands((*openingPort)(g)) // 103.5
-		g.players.ResetTurnTallies()         // they are drawn in no turn
-		g.turn.BeginStep((*turnPort)(g), model.StepUntap)
-		return nil
-	})
+	return g, g.act(drawingHands{})
 }
 
 // newGame returns the game as configured, between players with the decks, with every card in its zone and every library shuffled, before anyone has drawn.
@@ -284,10 +279,7 @@ func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() 
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
-	_ = g.act(func(g *Game) error { // it fails only when no player has priority
-		g.turn.PassPriority((*turnPort)(g))
-		return nil
-	})
+	_ = g.act(passing{}) // it fails only while the game waits for a choice
 }
 
 // checkInGame returns why player p can't act: no player has that ID (102.1), the game is over (104.1), or they have left it (800.4).

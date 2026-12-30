@@ -34,9 +34,6 @@ var ErrNotDeterministic = errors.New("the game came to something else as it was 
 // actsKept is how many acts are done before the game is kept again: the more, the less often it is copied, and the more there is to do again for a choice waited for.
 const actsKept = 8
 
-// act is what a player does. It changes nothing but the game it is given, as it can be done again, and in the clones of the game too.
-type act func(*Game) error
-
 // answer is how a choice was made: the options chosen, by index, which are legal.
 type answer struct {
 	choice choices.Choice
@@ -94,7 +91,7 @@ func (d *driver) forCopy() driver {
 }
 
 // run does the act to the game, or stops in the middle of it if the game waits for a choice, see [driver.stop]. d is the game's own driver, &g.driver.
-func (d *driver) run(g *Game, do act) error {
+func (d *driver) run(g *Game, a act) error {
 	d.acting = true
 	defer func() {
 		d.acting = false
@@ -105,7 +102,7 @@ func (d *driver) run(g *Game, do act) error {
 			}
 		}
 	}()
-	return do(g)
+	return a.do(g)
 }
 
 // unwinding is what stop panics with, and run recovers alone.
@@ -119,12 +116,12 @@ func (d *driver) stop() {
 
 // act does the act: every exported method that changes the game does what it does through it.
 // An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
-func (g *Game) act(do act) error {
+func (g *Game) act(a act) error {
 	switch {
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
-		err := g.driver.run(g, do)
+		err := g.driver.run(g, a)
 		if !refused(err) {
 			g.checkAct()
 		}
@@ -135,8 +132,8 @@ func (g *Game) act(do act) error {
 		j.keep(g)
 	}
 	acts, answers := len(j.acts), len(j.answers)
-	j.acts, j.next = append(j.acts, do), answers
-	err := g.driver.run(g, do)
+	j.acts, j.next = append(j.acts, a), answers
+	err := g.driver.run(g, a)
 	if refused(err) {
 		j.acts, j.answers = j.acts[:acts:acts], j.answers[:answers:answers]
 		return err
@@ -253,9 +250,9 @@ func legalPrevention(c *choices.Choice, chosen []int) bool {
 func (g *Game) redo() error {
 	j := &g.driver.journal
 	var last error // of the last act
-	for i, do := range j.acts {
+	for i, a := range j.acts {
 		answered, first := len(j.answers), j.next
-		err := g.driver.run(g, do)
+		err := g.driver.run(g, a)
 		last = err
 		switch {
 		case g.driver.diverged != nil:

@@ -116,10 +116,15 @@ func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
 	if err != nil {
 		return nil, err
 	}
-	return g, g.act(func(g *Game) error {
-		g.turn.BeginStep((*turnPort)(g), model.StepUntap)
-		return nil
-	})
+	return g, g.act(beginningFirstTurn{})
+}
+
+// beginningFirstTurn is the act of [NewGameWithoutOpeningHands].
+type beginningFirstTurn struct{}
+
+func (beginningFirstTurn) do(g *Game) error {
+	g.turn.BeginStep((*turnPort)(g), model.StepUntap)
+	return nil
 }
 
 // SetFormat changes the game's format, and the life total of each player to the one the format starts them with, as if the game had started as that format
@@ -244,10 +249,15 @@ func ExilePermanent(g *Game, id model.ObjectID) {
 
 // PerformStateBasedActions performs state-based actions until none applies or the game is over (704.3, 104.1), as the game does before a player would receive priority.
 func PerformStateBasedActions(g *Game) {
-	_ = g.act(func(g *Game) error { // it fails only while the game waits for a choice
-		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
-		return nil
-	})
+	_ = g.act(performingStateBasedActions{}) // it fails only while the game waits for a choice
+}
+
+// performingStateBasedActions is the act of [PerformStateBasedActions].
+type performingStateBasedActions struct{}
+
+func (performingStateBasedActions) do(g *Game) error {
+	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
+	return nil
 }
 
 // ReturnFromExile returns the card from exile to the battlefield under its owner's control, as if a spell or ability had returned it, and returns the permanent it becomes.
@@ -305,15 +315,23 @@ func ReturnToHand(g *Game, id model.ObjectID) {
 // Resolving returns what has the named card's spell ability resolve as the ability of an object on the stack, then a player receive priority.
 func Resolving(g *Game, name string) (again func()) {
 	ability := spellAbilityIn(layers.ValuesAs(&mustLookupCard(g, name).Face, layers.MVOwn))
-	source, n := g.objects.Battlefield()[0], g.objects.IDs()
-	resolve := func(g *Game) error { //nolint:unparam // an act
-		g.objects.ForgetFrom(n) // the object it was is forgotten, so that the game doesn't grow
-		id := zonechange.PutAbility((*zoneChangesPort)(g), source, ability, 0)
-		g.objects.SetChoices(id, []int{0}, nil, nil)
-		g.stackResolving.ResolveTop((*resolvingPort)(g))
-		return nil
-	}
+	resolve := resolvingAbility{source: g.objects.Battlefield()[0], ability: ability, ids: g.objects.IDs()}
 	return func() { _ = g.act(resolve) }
+}
+
+// resolvingAbility is the act of [Resolving].
+type resolvingAbility struct {
+	source  model.ObjectID
+	ability *cardtext.SpellDef
+	ids     model.ObjectID // the first object made after [Resolving]
+}
+
+func (a resolvingAbility) do(g *Game) error {
+	g.objects.ForgetFrom(a.ids) // the object it was is forgotten, so that the game doesn't grow
+	id := zonechange.PutAbility((*zoneChangesPort)(g), a.source, a.ability, 0)
+	g.objects.SetChoices(id, []int{0}, nil, nil)
+	g.stackResolving.ResolveTop((*resolvingPort)(g))
+	return nil
 }
 
 // CastDuring has the controller of the spell or ability resolving cast the card, without paying its mana cost, as it would direct them to (608.2g),
@@ -423,15 +441,23 @@ func ForceAttachedTo(g *Game, id, to model.ObjectID) {
 func TransformPermanent(g *Game, id model.ObjectID) []model.ObjectID {
 	setUp(g)
 	var transformed []model.ObjectID
-	_ = g.act(func(g *Game) error {
-		transformed = nil // an act may be done again to be checked (Checks.Replay)
-		if doublefaced.Transform((*doubleFacedPort)(g), id) {
-			transformed = []model.ObjectID{id}
-		}
-		g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack
-		return nil
-	})
+	_ = g.act(transforming{permanent: id, transformed: &transformed})
 	return transformed
+}
+
+// transforming is the act of [TransformPermanent], which tells in transformed the permanents that did.
+type transforming struct {
+	permanent   model.ObjectID
+	transformed *[]model.ObjectID
+}
+
+func (a transforming) do(g *Game) error {
+	*a.transformed = nil // an act may be done again to be checked (Checks.Replay)
+	if doublefaced.Transform((*doubleFacedPort)(g), a.permanent) {
+		*a.transformed = []model.ObjectID{a.permanent}
+	}
+	g.turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack
+	return nil
 }
 
 // CommanderName returns the name of the card.

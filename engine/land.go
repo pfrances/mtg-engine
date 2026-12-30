@@ -28,7 +28,7 @@ func (g *Game) PlayLand(p model.PlayerID, id model.ObjectID) (model.ObjectID, er
 // A card that is a land and another type is played as a land only (305.9).
 func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) (model.ObjectID, error) {
 	permanent := g.objects.IDs() // the first object that the act makes
-	if err := g.act(func(g *Game) error { return activating.PlayLand((*activatingPort)(g), p, id, face) }); err != nil {
+	if err := g.act(playingLand{player: p, card: id, face: face}); err != nil {
 		return 0, err
 	}
 	return permanent, nil

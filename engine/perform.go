@@ -9,6 +9,7 @@ import (
 
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -27,33 +28,42 @@ var ErrNoSuchAction = errors.New("no such action")
 // where [Game.TapForMana] asks for a color.
 func (g *Game) Perform(p model.PlayerID, a Action) error {
 	a.Optional = slices.Clone(a.Optional)
-	return g.act(func(g *Game) error { return g.perform(p, a) })
+	return g.act(performing{player: p, kind: a.Kind, object: a.Object, ability: a.Ability, proposal: a.Proposal})
 }
 
-// perform does the action of [Game.Perform].
-func (g *Game) perform(p model.PlayerID, a Action) error {
-	switch a.Kind {
+// performing is [Game.Perform]: of the [Action], what says which it is.
+type performing struct {
+	player   model.PlayerID
+	kind     ActionKind
+	object   model.ObjectID
+	ability  int
+	proposal spellcast.Proposal
+}
+
+// do does the action of [Game.Perform].
+func (a performing) do(g *Game) error {
+	switch a.kind {
 	case ActionKindPass:
-		if err := g.checkInGame(p); err != nil {
+		if err := g.checkInGame(a.player); err != nil {
 			return fmt.Errorf("passing priority: %w", err)
 		}
-		if !g.turn.HasPriority((*turnPort)(g), p) {
+		if !g.turn.HasPriority((*turnPort)(g), a.player) {
 			return fmt.Errorf("passing priority: %w", ErrNoPriority)
 		}
 		g.turn.PassPriority((*turnPort)(g))
 		return nil
 	case ActionKindPlayLand:
-		return activating.PlayLand((*activatingPort)(g), p, a.Object, a.Way.Form)
+		return activating.PlayLand((*activatingPort)(g), a.player, a.object, a.proposal.Way.Form)
 	case ActionKindCast:
-		return g.casting.Perform((*castingPort)(g), p, a.Object, a.Proposal)
+		return g.casting.Perform((*castingPort)(g), a.player, a.object, a.proposal)
 	case ActionKindActivate:
-		return activating.Perform((*activatingPort)(g), p, a.Object, a.Ability)
+		return activating.Perform((*activatingPort)(g), a.player, a.object, a.ability)
 	case ActionKindSuspend:
-		return activating.Suspend((*activatingPort)(g), p, a.Object)
+		return activating.Suspend((*activatingPort)(g), a.player, a.object)
 	case ActionKindTurnFaceUp:
-		return activating.TurnFaceUp((*activatingPort)(g), p, a.Object)
+		return activating.TurnFaceUp((*activatingPort)(g), a.player, a.object)
 	case ActionKindMana:
-		return paying.ActivateChoosing((*payingPort)(g), p, a.Object, a.Ability)
+		return paying.ActivateChoosing((*payingPort)(g), a.player, a.object, a.ability)
 	}
-	return fmt.Errorf("performing an action of kind %d: %w", a.Kind, ErrNoSuchAction)
+	return fmt.Errorf("performing an action of kind %d: %w", a.kind, ErrNoSuchAction)
 }

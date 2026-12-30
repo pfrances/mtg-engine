@@ -19,11 +19,16 @@ func TestRunRaisesWhatIsntStops(t *testing.T) {
 			t.Errorf("driver left stopping = %v, acting = %v, want neither", g.driver.stopping, g.driver.acting)
 		}
 	}()
-	_ = g.driver.run(g, func(*Game) error {
-		g.driver.stopping = true
-		panic("a failure") //nolint:forbidigo // the failure the test raises
-	})
+	_ = g.driver.run(g, failingWhileStopping{})
 	t.Error("run returned, want the failure raised")
+}
+
+// failingWhileStopping is an act that fails as it is being unwound.
+type failingWhileStopping struct{}
+
+func (failingWhileStopping) do(g *Game) error {
+	g.driver.stopping = true
+	panic("a failure") //nolint:forbidigo // the failure the test raises
 }
 
 // TestCloseBatchWaitsWhileUnwinding checks #272: a batch isn't closed while the act is unwound, and its events are left as they were.

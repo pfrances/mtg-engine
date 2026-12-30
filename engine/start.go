@@ -10,7 +10,6 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
-	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -123,17 +122,7 @@ func NewGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, err
 	}
-	return g, g.act(func(g *Game) error {
-		statebased.PerformUntilNone((*stateBasedActionsPort)(g))
-		switch {
-		case g.outcome.Over():
-		case s.Step <= model.StepUpkeep && !g.players.InGame(s.Active):
-			beginNextTurn(g)
-		default:
-			g.turn.BeginStep((*turnPort)(g), s.Step)
-		}
-		return nil
-	})
+	return g, g.act(startingAt{step: s.Step, active: s.Active})
 }
 
 // newGameAt returns the game at the start, as configured, with every object of the start put in its place and the game settled, before any state-based action.
