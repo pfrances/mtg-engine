@@ -389,5 +389,6 @@ func All() []*model.OracleCard {
 		jhoiraWeatherlightCorsair(), dackFaydenHelpingHand(), venserFerventForger(),
 		dreadhordeInvasion(), sunfall(), fateholdCharm(),
 		kenrithsTransformation(),
+		restlessSpire(),
 	}
 }
