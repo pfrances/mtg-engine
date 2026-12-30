@@ -47,7 +47,7 @@ type Object struct {
 	Power, Toughness int
 	// Transformed reports whether it is a nonmodal double-faced permanent or spell with its back face up (712.6b); a modal one with its back face up is so by its form, which Object leaves out.
 	Transformed bool
-	// FaceDown reports whether it is face down (110.5): its characteristics are not its card's (406.3a, 708.2).
+	// FaceDown reports whether it is face down (110.5): its characteristics are not its card's (406.3a, 708.2), but as [PlayerView] reads one its player may look at.
 	FaceDown bool
 
 	Tapped bool
@@ -96,9 +96,7 @@ func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
-		if !obj.CeasedToExist { // one that has ceased to exist keeps the controller it last had (608.2h), which seen has
-			o.Controller = g.layers.PhasedOutController((*layersPort)(g), id)
-		}
+		o.Controller = g.controllerPhasedOutToo(id)
 	}
 	return o
 }

@@ -506,6 +506,80 @@ func TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone(t 
 	}
 }
 
+// TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone checks that the controller of a manifested permanent, phased out or not, may look at its card, and no other player,
+// not even the one who controlled it before (708.5), while it reads to them all as the 2/2 creature with no name it is (708.2a).
+func TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		then   func(g *engine.Game, id model.ObjectID) func(model.Ctx)
+		looker model.PlayerID
+	}{
+		"its_controller": {then: func(*engine.Game, model.ObjectID) func(model.Ctx) { return func(model.Ctx) {} }, looker: 0},
+		"stolen": {then: func(g *engine.Game, id model.ObjectID) func(model.Ctx) {
+			engine.Create(g, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+			return func(model.Ctx) {}
+		}, looker: 1},
+		"phased_out": {then: func(_ *engine.Game, id model.ObjectID) func(model.Ctx) {
+			return func(ctx model.Ctx) { ctx.PhaseOut(id) }
+		}, looker: 0},
+		"stolen_then_phased_out": {then: func(g *engine.Game, id model.ObjectID) func(model.Ctx) {
+			engine.Create(g, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+			return func(ctx model.Ctx) { ctx.PhaseOut(id) }
+		}, looker: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var then func(model.Ctx)
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.Manifest(ctx.You()) }, func(ctx model.Ctx) { then(ctx) })
+			castKnowing(t, g, 0)
+			id := g.Permanents(0)[0]
+			then = tc.then(g, id)
+			castKnowing(t, g, 1)
+
+			for p := range model.PlayerID(3) {
+				under, ok := g.ViewOf(p).LookAtFaceDown(id)
+				if want := p == tc.looker; ok != want {
+					t.Errorf("LookAtFaceDown(the manifested permanent) of player %d's view returned ok = %t, want %t", p, ok, want)
+				}
+				if ok && (under.Name != "Grizzly Bears" || !under.FaceDown) {
+					t.Errorf("LookAtFaceDown(the manifested permanent) of player %d's view = %+v, want a face-down Grizzly Bears", p, under)
+				}
+				if o, _ := g.ViewOf(p).Object(id); o.Name != "" || !o.FaceDown {
+					t.Errorf("Object(the manifested permanent) of player %d's view = %+v, want it face down with no name", p, o)
+				}
+			}
+		})
+	}
+}
+
+// TestRule406_3_ACardExiledFaceDownIsLookedAtByWhoLookedAtItAlone checks that the player who looked at a card before it was exiled face down may look at it there, as at a face-down permanent
+// they control, and no other; nothing lies under a face-up object, or one no player has had.
+func TestRule406_3_ACardExiledFaceDownIsLookedAtByWhoLookedAtItAlone(t *testing.T) {
+	t.Parallel()
+
+	var bears model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { bears = ctx.ExileFaceDown(ctx.LookAtTop(ctx.You(), 1)...)[0].Became })
+	forest := engine.PutOntoBattlefield(g, 0, "Forest")
+	castKnowing(t, g, 0)
+
+	for name, tc := range map[string]struct {
+		player model.PlayerID
+		object model.ObjectID
+		under  string
+	}{
+		"looked_at":      {player: 0, object: bears, under: "Grizzly Bears"},
+		"not_looked_at":  {player: 1, object: bears},
+		"face_up":        {player: 0, object: forest},
+		"no_such_object": {player: 0, object: 999},
+	} {
+		if under, ok := g.ViewOf(tc.player).LookAtFaceDown(tc.object); ok != (tc.under != "") || under.Name != tc.under {
+			t.Errorf("%s: LookAtFaceDown(%d) of player %d's view = %q, %t, want %q", name, tc.object, tc.player, under.Name, ok, tc.under)
+		}
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()
