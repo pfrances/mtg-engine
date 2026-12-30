@@ -183,8 +183,15 @@ func mustAttackedGame(t *testing.T, attackers, blockers []string) (g *engine.Gam
 func mustDeclareAttackers(t *testing.T, g *engine.Game, attacks ...model.Attack) {
 	t.Helper()
 
-	if err := g.DeclareAttackers(0, attacks); err != nil {
-		t.Fatalf("DeclareAttackers(0, %+v) returned unexpected error: %v", attacks, err)
+	mustDeclareAttackersOf(t, g, 0, attacks...)
+}
+
+// mustDeclareAttackersOf has the player declare the attacks.
+func mustDeclareAttackersOf(t *testing.T, g *engine.Game, p model.PlayerID, attacks ...model.Attack) {
+	t.Helper()
+
+	if err := g.DeclareAttackers(p, attacks); err != nil {
+		t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", p, attacks, err)
 	}
 }
 

@@ -358,5 +358,6 @@ func All() []*model.OracleCard {
 		thoughtMonitor(), memoryGuardian(), broodstar(), masterOfEtherium(), chiefOfTheFoundry(), etheriumSculptor(), foundryInspector(),
 		saiMasterThopterist(), vedalkenArchmage(), researchThief(), thopterSpyNetwork(), myrRetriever(), ichorWellspring(), meteorGolem(),
 		allIsDust(), aetherize(), launchMishap(), pullFromTomorrow(), aetherSpellbomb(), soulGuideLantern(), buriedRuin(), foundryOfTheConsuls(),
+		psychosisCrawler(), scrawlingCrawler(), mindsEye(), padeemConsulOfInnovation(), skysovereignConsulFlagship(), thopterFabricator(), misleadingSignpost(),
 	}
 }

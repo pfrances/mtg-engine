@@ -456,7 +456,9 @@ Midgar, City of Mako
 Midnight Reaper
 Mind Rot
 Mind Stone
+Mind's Eye
 Mire Triton
+Misleading Signpost
 Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
@@ -498,6 +500,7 @@ Ornithopter of Paradise
 Oversold Cemetery
 Overwhelming Stampede
 Own the Day
+Padeem, Consul of Innovation
 Painful Truths
 Palace Jailer
 Palladium Myr
@@ -528,6 +531,7 @@ Promise of Loyalty
 Propaganda
 Proteus Staff
 Prowler, Clawed Thief
+Psychosis Crawler
 Pull from Tomorrow
 Qo'noS Quartermaster
 Queen Mother Ramonda
@@ -580,6 +584,7 @@ Scavenging Ooze
 Scorched Geyser
 Scorching Dragonfire
 Scourglass
+Scrawling Crawler
 Scute Swarm
 Sea of Clouds
 Search the Premises
@@ -622,6 +627,7 @@ Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
 Skyline Despot
+Skysovereign, Consul Flagship
 Sleight of Hand
 Sludge Monster
 Smoldering Marsh
@@ -706,6 +712,7 @@ The Spear of Bashenga
 The Sword of Kahless
 Thickest in the Thicket
 Thirst for Knowledge
+Thopter Fabricator
 Thopter Spy Network
 Thought Monitor
 Thought Vessel
