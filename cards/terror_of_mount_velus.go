@@ -7,10 +7,7 @@ func terrorOfMountVelus() *model.OracleCard {
 		Keywords: keywords(model.KeywordFlying, model.KeywordDoubleStrike),
 		Abilities: []model.Ability{
 			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
-				ctx.Create(model.UntilEndOfTurn, model.Continuous{
-					Objects: model.TheseObjects(ctx.Permanents(creatureYouControl())),
-					Mods:    []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordDoubleStrike)}},
-				})
+				gainUntilEndOfTurn(ctx, model.KeywordDoubleStrike, ctx.Permanents(creatureYouControl())...)
 			})).Paragraph(3),
 		},
 	}))

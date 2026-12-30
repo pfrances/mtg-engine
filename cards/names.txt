@@ -60,6 +60,7 @@ Biotransference
 Birds of Paradise
 Bishop of Wings
 Bite Down
+Bitter Reunion
 Bitter Triumph
 Black Knight
 Blasphemous Act
@@ -107,6 +108,7 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
+Chandra's Ignition
 Charcoal Diamond
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
@@ -199,6 +201,7 @@ Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragon Tempest
 Dragonlord's Servant
 Dragonmaster Outcast
 Dragonskull Summit

@@ -70,6 +70,7 @@ func generatedNames() []string {
 		"Birds of Paradise",
 		"Bishop of Wings",
 		"Bite Down",
+		"Bitter Reunion",
 		"Bitter Triumph",
 		"Black Knight",
 		"Blasphemous Act",
@@ -117,6 +118,7 @@ func generatedNames() []string {
 		"Champion of Lambholt",
 		"Champion of the Perished",
 		"Chancellor Gorkon",
+		"Chandra's Ignition",
 		"Charcoal Diamond",
 		"Charix, the Raging Isle",
 		"Chief Kyle, Transporter Tech",
@@ -209,6 +211,7 @@ func generatedNames() []string {
 		"Door of Destinies",
 		"Door to Nothingness",
 		"Dr. Pulaski, Cynical Clinician",
+		"Dragon Tempest",
 		"Dragonlord's Servant",
 		"Dragonmaster Outcast",
 		"Dragonskull Summit",
@@ -1348,6 +1351,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."}, true
+	case "Bitter Reunion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Bitter Reunion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, you may discard a card. If you do, draw two cards.\n{1}, Sacrifice this enchantment: Creatures you control gain haste until end of turn."}, true
 	case "Bitter Triumph":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Bitter Triumph",
@@ -1703,6 +1712,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  3,
 		}, Oracle: "Vigilance\nWhen Chancellor Gorkon dies, exile up to two target creatures."}, true
+	case "Chandra's Ignition":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Chandra's Ignition",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Target creature you control deals damage equal to its power to each other creature and each opponent."}, true
 	case "Charcoal Diamond":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Charcoal Diamond",
@@ -2385,6 +2400,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, you gain 4 life."}, true
+	case "Dragon Tempest":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dragon Tempest",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a creature you control with flying enters, it gains haste until end of turn.\nWhenever a Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control."}, true
 	case "Dragonlord's Servant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dragonlord's Servant",
@@ -7834,6 +7855,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Bitter Reunion":
+		return printed{
+			Name: "Bitter Reunion", Layout: "normal",
+			Faces:         []string{"Bitter Reunion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Bitter Triumph":
 		return printed{
 			Name: "Bitter Triumph", Layout: "normal",
@@ -8172,6 +8200,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Vigilance"},
+		}, true
+	case "Chandra's Ignition":
+		return printed{
+			Name: "Chandra's Ignition", Layout: "normal",
+			Faces:         []string{"Chandra's Ignition"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Charcoal Diamond":
 		return printed{
@@ -8831,6 +8866,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Dragon Tempest":
+		return printed{
+			Name: "Dragon Tempest", Layout: "normal",
+			Faces:         []string{"Dragon Tempest"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Dragonlord's Servant":
 		return printed{
