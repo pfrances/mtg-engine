@@ -177,8 +177,11 @@ Cultivate
 Cultivator's Caravan
 Curiosity Crafter
 Curious Altisaur
+Currency Converter
 Curzon Dax, Bound by Blood
 Cut a Deal
+Dack Fayden, Helping Hand
+Darksteel Angel
 Darksteel Citadel
 Darksteel Juggernaut
 Darksteel Myr
@@ -221,6 +224,7 @@ Dragonspeaker Shaman
 Dragonstorm Globe
 Drana, Kalastria Bloodchief
 Drannith Magistrate
+Dreadhorde Invasion
 Dress Down
 Drown in Ichor
 Drowned Catacomb
@@ -263,11 +267,13 @@ Extraction Integrant
 Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
+Fact or Fiction
 Faithful Mending
 Fall from Favor
 Far // Away
 Farseek
 Fateful Absence
+Fatehold Charm
 Fell Gravship
 Fellwar Stone
 Fencing Ace
@@ -400,6 +406,7 @@ Jaheira, Friend of the Forest
 Janice Rand, Essential Aide
 Jean-Luc Picard, Luminary
 Jefferies Tube
+Jhoira, Weatherlight Corsair
 Jin-Gitaxias, Core Augur
 Join the Collective
 Josu Vess, Lich Knight
@@ -527,6 +534,7 @@ Nettlecyst
 Nevinyrral's Disk
 Night's Whisper
 Nightmare
+Niv-Mizzet, Ghost Counsel
 Niv-Mizzet, the Firemind
 Nogi, Draco-Zealot
 Nomad Outpost
@@ -537,6 +545,7 @@ Noxious Ghoul
 Null Profusion
 Nykthos Paragon
 Nyxborn Rollicker
+Occult Epiphany
 Okoye, Mighty and Adored
 Omniscience
 On the Shoulders of Giants
@@ -722,6 +731,7 @@ Sulfurous Springs
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
+Sunfall
 Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina
@@ -854,6 +864,7 @@ Veiled Crocodile
 Venerated Rotpriest
 Vengeful Dead
 Vengeful Townsfolk
+Venser, Fervent Forger
 Verdant Sun's Avatar
 Vic Fontaine, One Night Only
 Villainous Hideout

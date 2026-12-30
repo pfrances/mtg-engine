@@ -1789,6 +1789,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Currency Converter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Curzon Dax, Bound by Blood": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1800,6 +1810,26 @@
 		"vintage": "legal"
 	},
 	"Cut a Deal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dack Fayden, Helping Hand": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Darksteel Angel": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -2229,6 +2259,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dreadhorde Invasion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dress Down": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2649,6 +2689,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Fact or Fiction": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Faithful Mending": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2697,6 +2747,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Fatehold Charm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Fell Gravship": {
@@ -4019,6 +4079,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Jhoira, Weatherlight Corsair": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jin-Gitaxias, Core Augur": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5289,6 +5359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Niv-Mizzet, Ghost Counsel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Niv-Mizzet, the Firemind": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5385,6 +5465,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Occult Epiphany": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7239,6 +7329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sunfall": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sunken Hollow": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8557,6 +8657,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Venser, Fervent Forger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Verdant Sun's Avatar": {

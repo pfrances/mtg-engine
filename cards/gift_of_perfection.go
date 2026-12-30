@@ -1,7 +1,6 @@
 package cards
 
 import (
-	"math"
 	"slices"
 
 	"mtg-engine/model"
@@ -19,11 +18,8 @@ func assimilateOneOfTheCreaturesEachOpponentReveals(ctx model.Ctx) {
 	var creatures []model.ObjectID
 	var revealed [][]model.ObjectID
 	for _, p := range ctx.Opponents() {
-		cards := ctx.LookAtTop(p, math.MaxInt)
-		if i := slices.IndexFunc(cards, func(id model.ObjectID) bool { return ctx.Object(id).Types.Has(model.CardTypeCreature) }); i >= 0 {
-			creatures = append(creatures, cards[i])
-			cards = cards[:i+1]
-		}
+		cards, found := revealUntil(ctx, p, 1, isCreatureCard)
+		creatures = append(creatures, found...)
 		revealed = append(revealed, cards)
 	}
 	chosen := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, 1, 1, creatures)
