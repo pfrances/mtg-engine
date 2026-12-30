@@ -210,6 +210,7 @@ func generatedNames() []string {
 		"Door to Nothingness",
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragonlord's Servant",
+		"Dragonmaster Outcast",
 		"Dragonskull Summit",
 		"Dragonspeaker Shaman",
 		"Drana, Kalastria Bloodchief",
@@ -414,6 +415,7 @@ func generatedNames() []string {
 		"Kudo, King Among Bears",
 		"Kurn, Son of Mogh",
 		"Lashwhip Predator",
+		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
@@ -644,6 +646,7 @@ func generatedNames() []string {
 		"Shimmer Dragon",
 		"Shimmer Myr",
 		"Shineshadow Snarl",
+		"Shivan Devastator",
 		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
@@ -732,6 +735,7 @@ func generatedNames() []string {
 		"Terminate",
 		"Terramorphic Expanse",
 		"Terrian, World Tyrant",
+		"Terror of Mount Velus",
 		"Tethered Griffin",
 		"Tezzeret's Gambit",
 		"Thalia, Guardian of Thraben",
@@ -799,6 +803,7 @@ func generatedNames() []string {
 		"Unification",
 		"Unnatural Growth",
 		"Unwinding Clock",
+		"Utvara Hellkite",
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
 		"Vampire Nighthawk",
@@ -2386,6 +2391,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "Dragon spells you cast cost {1} less to cast."}, true
+	case "Dragonmaster Outcast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Dragonmaster Outcast",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Shaman"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon creature token with flying."}, true
 	case "Dragonskull Summit":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Dragonskull Summit",
@@ -3971,6 +3985,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 7,
 		}, Oracle: "This spell costs {2} less to cast if your opponents control three or more creatures.\nReach"}, true
+	case "Lathliss, Dragon Queen":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Lathliss, Dragon Queen",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon"),
+			Power:      6,
+			Toughness:  6,
+		}, Oracle: "Flying\nWhenever another nontoken Dragon you control enters, create a 5/5 red Dragon creature token with flying.\n{1}{R}: Dragons you control get +1/+0 until end of turn."}, true
 	case "Launch Mishap":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Launch Mishap",
@@ -5735,6 +5759,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Shineshadow Snarl",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may reveal a Plains or Swamp card from your hand. If you don't, this land enters tapped.\n{T}: Add {W} or {B}."}, true
+	case "Shivan Devastator":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shivan Devastator",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Dragon", "Hydra"),
+		}, Oracle: "Flying, haste\nThis creature enters with X +1/+1 counters on it."}, true
 	case "Shore Leave Planet":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Shore Leave Planet",
@@ -6394,6 +6425,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      9,
 			Toughness:  7,
 		}, Oracle: ""}, true
+	case "Terror of Mount Velus":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Terror of Mount Velus",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying\nDouble strike (This creature deals both first-strike and regular combat damage.)\nWhen this creature enters, creatures you control gain double strike until end of turn."}, true
 	case "Tethered Griffin":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Tethered Griffin",
@@ -6900,6 +6940,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Untap all artifacts you control during each other player's untap step."}, true
+	case "Utvara Hellkite":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Utvara Hellkite",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Flying\nWhenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying."}, true
 	case "Valentin, Dean of the Vein":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Valentin, Dean of the Vein",
@@ -8763,6 +8812,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Dragonmaster Outcast":
+		return printed{
+			Name: "Dragonmaster Outcast", Layout: "normal",
+			Faces:         []string{"Dragonmaster Outcast"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Dragonskull Summit":
 		return printed{
 			Name: "Dragonskull Summit", Layout: "normal",
@@ -10226,6 +10282,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
+		}, true
+	case "Lathliss, Dragon Queen":
+		return printed{
+			Name: "Lathliss, Dragon Queen", Layout: "normal",
+			Faces:         []string{"Lathliss, Dragon Queen"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Launch Mishap":
 		return printed{
@@ -11874,6 +11938,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Shineshadow Snarl"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
+	case "Shivan Devastator":
+		return printed{
+			Name: "Shivan Devastator", Layout: "normal",
+			Faces:         []string{"Shivan Devastator"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Haste"},
+		}, true
 	case "Shore Leave Planet":
 		return printed{
 			Name: "Shore Leave Planet", Layout: "normal",
@@ -12499,6 +12571,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Terror of Mount Velus":
+		return printed{
+			Name: "Terror of Mount Velus", Layout: "normal",
+			Faces:         []string{"Terror of Mount Velus"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Double strike"},
+		}, true
 	case "Tethered Griffin":
 		return printed{
 			Name: "Tethered Griffin", Layout: "normal",
@@ -12993,6 +13073,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Unwinding Clock", Layout: "normal",
 			Faces:     []string{"Unwinding Clock"},
 			ManaValue: 4,
+		}, true
+	case "Utvara Hellkite":
+		return printed{
+			Name: "Utvara Hellkite", Layout: "normal",
+			Faces:         []string{"Utvara Hellkite"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Valentin, Dean of the Vein":
 		return printed{

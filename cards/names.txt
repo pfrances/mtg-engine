@@ -200,6 +200,7 @@ Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
 Dragonlord's Servant
+Dragonmaster Outcast
 Dragonskull Summit
 Dragonspeaker Shaman
 Drana, Kalastria Bloodchief
@@ -404,6 +405,7 @@ Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
 Lashwhip Predator
+Lathliss, Dragon Queen
 Launch Mishap
 Lavinia, Azorius Renegade
 Leyline of Sanctity
@@ -634,6 +636,7 @@ Shiko, Paragon of the Way
 Shimmer Dragon
 Shimmer Myr
 Shineshadow Snarl
+Shivan Devastator
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
@@ -722,6 +725,7 @@ Tendrils of Corruption
 Terminate
 Terramorphic Expanse
 Terrian, World Tyrant
+Terror of Mount Velus
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
@@ -789,6 +793,7 @@ Unexpected Windfall
 Unification
 Unnatural Growth
 Unwinding Clock
+Utvara Hellkite
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk

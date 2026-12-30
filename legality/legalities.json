@@ -2019,6 +2019,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Dragonmaster Outcast": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Dragonskull Summit": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4050,6 +4060,16 @@
 		"vintage": "legal"
 	},
 	"Lashwhip Predator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Lathliss, Dragon Queen": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6359,6 +6379,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shivan Devastator": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shore Leave Planet": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7239,6 +7269,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Terror of Mount Velus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Tethered Griffin": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7905,6 +7945,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Utvara Hellkite": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
