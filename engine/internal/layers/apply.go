@@ -322,7 +322,7 @@ func (l *Layers) reach(g interface {
 	}
 	// "you" is the controller of the effect's object as the layers have made it so far (613.1b, 613.8a(b), 109.5): the controller of a permanent or a spell,
 	// the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
-	*view = g.View(*view, table[e.source].ID, table[e.source].State.Controller, table)
+	*view = g.ViewOfTable(*view, table[e.source].ID, table[e.source].State.Controller, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
 		affected[i] = g.Indicates(e.objects, *view, r.ID, r.Characteristics, r.State)
@@ -336,7 +336,7 @@ func (l *Layers) readValues(g interface {
 	board
 	views
 }, e *layeredEffect, value model.Value[model.PT], table []Row, affected []bool, view *model.View) []model.PT {
-	*view = g.View(*view, table[e.source].ID, table[e.source].State.Controller, table)
+	*view = g.ViewOfTable(*view, table[e.source].ID, table[e.source].State.Controller, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {

@@ -26,6 +26,6 @@ func (g *layersPort) Indicates(filter func(v model.View, o model.Object) bool, v
 	return g.objects.Indicates(filter, v, id, c, st)
 }
 
-func (g *layersPort) View(v model.View, source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
+func (g *layersPort) ViewOfTable(v model.View, source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
 	return (*Game)(g).viewOfTable(v, source, you, table)
 }

@@ -37,9 +37,9 @@ type seats interface {
 
 // views is what the layers ask of the game as a card's text sees it.
 type views interface {
-	// View returns the game as the source sees it for the player while the layers apply to the table: its objects are as the layers have made them so far,
+	// ViewOfTable returns the game as the source sees it for the player while the layers apply to the table: its objects are as the layers have made them so far,
 	// read in place (613.8a). It fills again the view it returned before, if it is given one, rather than make another.
-	View(v model.View, source model.ObjectID, you model.PlayerID, table []Row) model.View
+	ViewOfTable(v model.View, source model.ObjectID, you model.PlayerID, table []Row) model.View
 }
 
 // checks is what the layers ask of the game's checks.
