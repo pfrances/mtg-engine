@@ -137,6 +137,7 @@ type Ctx interface {
 	// (708.2a). Nothing happens if their library is empty.
 	Manifest(p PlayerID)
 	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
+	// A player who looked at one goes on looking at it there (406.3).
 	ExileFaceDown(ids ...ObjectID) []LeftZone
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
 	// Once the source has left, nothing is exiled (610.3a).
@@ -225,9 +226,17 @@ type Ctx interface {
 	CopySpell(id ObjectID) ObjectID
 	// CopySpellWithNewTargets is [Ctx.CopySpell] for "You may choose new targets for the copy" (707.10c): you may change any of the copy's targets into another legal one.
 	CopySpellWithNewTargets(id ObjectID) ObjectID
-	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
-	// Nothing reveals them: only the player, through the choices they make about them, sees them.
+	// LookAtTop has the player look at the top n cards of their own library, and returns them, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
+	// The player alone sees them (701.20e), and knows them for as long as they can follow them. Of several, the other players forget those they knew, as they don't see
+	// what the player does with each.
 	LookAtTop(p PlayerID, n int) []ObjectID
+	// UnseenTopCards returns the top n cards of the player's library as [Ctx.LookAtTop] does, without showing them to anyone. It is for a text that reveals cards from the top of a library,
+	// which then reveals them ([Ctx.Reveal]) before it moves them, as revealing a card that has left does nothing, and for one that asks what is still on top.
+	// A text that has a player look at the cards calls [Ctx.LookAtTop].
+	UnseenTopCards(p PlayerID, n int) []ObjectID
+	// Reveal shows the cards to every player (701.20a), and leaves them where they are (701.20b): "reveal it". A card is revealed before it is put anywhere, which the players then follow:
+	// they know the card put into its owner's hand from their library.
+	Reveal(ids ...ObjectID)
 	// PutBackInAnyOrder has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
 	PutBackInAnyOrder(p PlayerID, n int)
 	// ChooseLibraryPosition has the player choose where in a library a card is put, among the positions the text offers (608.2d): "their choice of the top or bottom of their library".
@@ -263,6 +272,7 @@ type Ctx interface {
 	// Search has the player search their library for n cards that match (701.23a), and returns those they find, none for a player who has left the game (800.4a):
 	// "a card" is 1, "up to two basic land cards" 2. A search for cards with a stated quality may find fewer than n, or none, even if the library holds more (701.23b),
 	// and one for any cards finds n, or as many as there are (701.23d), so "up to n cards" of no stated quality isn't a search it makes.
+	// The player looks at the whole library, and no other player learns what they find: a text that says "reveal it" has [Ctx.Reveal] show it (701.23e).
 	Search(p PlayerID, n int, f ObjectFilter) []ObjectID
 	// Transform transforms the permanents (701.27a): each double-faced permanent turns over to its other face, and stays the same object (701.27c).
 	// A permanent that isn't a double-faced one, or whose other face is an instant or sorcery face, is left as it is (701.27d, 701.27e).

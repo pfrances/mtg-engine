@@ -21,6 +21,8 @@ func belannaTorresScrapper() *model.OracleCard {
 
 // revealsAnArtifact has you reveal the top card of your library if you choose to, and reports whether an artifact card was revealed (701.20a).
 func revealsAnArtifact(ctx model.Ctx) bool {
-	top := ctx.LookAtTop(ctx.You(), 1)
-	return len(top) > 0 && ctx.May(ctx.You(), model.Purpose{Action: model.ActionReveal}) && ctx.Object(top[0]).Types.Has(model.CardTypeArtifact)
+	if len(ctx.UnseenTopCards(ctx.You(), 1)) == 0 || !ctx.May(ctx.You(), model.Purpose{Action: model.ActionReveal}) {
+		return false
+	}
+	return ctx.Object(revealTop(ctx, ctx.You(), 1)[0]).Types.Has(model.CardTypeArtifact)
 }

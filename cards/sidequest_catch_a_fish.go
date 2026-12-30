@@ -15,6 +15,7 @@ func sidequestCatchAFish() *model.OracleCard {
 				if !card.Types.Has(model.CardTypeArtifact) && !card.Types.Has(model.CardTypeCreature) || !ctx.May(ctx.You(), model.Purpose{Action: model.ActionPutIntoHand}) {
 					return
 				}
+				ctx.Reveal(top...)
 				if len(ctx.PutIntoHand(top...)) == 0 {
 					return
 				}

@@ -43,7 +43,7 @@ func teamControls(subtype string, granted model.KeywordSet) model.Continuous {
 }
 
 // partnerWithSearch is the triggered ability "partner with [name]" also represents (702.124j): "When this permanent enters, target player may search their library
-// for a card named [name], reveal it, put it into their hand, then shuffle." Nothing is revealed, as the engine has no hidden information to show.
+// for a card named [name], reveal it, put it into their hand, then shuffle" (701.23a).
 func partnerWithSearch(name string) model.TriggeredAbility {
 	return model.Whenever(model.Enters(model.This()), model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) {
 		for _, p := range players {
@@ -53,12 +53,13 @@ func partnerWithSearch(name string) model.TriggeredAbility {
 }
 
 // searchForNamedCard is "[player] may search their library for a card named [name], reveal it, put it into their hand, then shuffle" (701.23, 701.24a).
-// Nothing is revealed, as the engine has no hidden information to show.
 func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 	if !ctx.May(p, model.Purpose{Action: model.ActionSearch}) {
 		return
 	}
-	ctx.PutIntoHand(ctx.Search(p, 1, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }})...)
+	found := ctx.Search(p, 1, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == name }})
+	ctx.Reveal(found...)
+	ctx.PutIntoHand(found...)
 	ctx.Shuffle(p) // 701.24a: even a search that finds nothing
 }
 

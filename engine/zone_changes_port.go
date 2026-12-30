@@ -42,6 +42,10 @@ func (g *zoneChangesPort) Until(id model.ObjectID) objects.Until {
 	return g.objects.Object(id).Until()
 }
 
+func (g *zoneChangesPort) ShownOnTop(id model.ObjectID) { rememberShown((*Game)(g), id) }
+func (g *zoneChangesPort) KnownMoved(was, now model.ObjectID) {
+	g.knowledge.Moved((*knowingPort)(g), was, now)
+}
 func (g *zoneChangesPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *zoneChangesPort) State(id model.ObjectID) layers.ObjectState {
 	return g.objects.Object(id).ObjectState

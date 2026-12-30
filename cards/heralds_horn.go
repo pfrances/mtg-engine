@@ -15,6 +15,7 @@ func heraldsHorn() *model.OracleCard {
 				if !ofChosenType(creature()).Matches(ctx, ctx.Object(top[0])) || !ctx.May(ctx.You(), model.Purpose{Action: model.ActionPutIntoHand}) {
 					return
 				}
+				ctx.Reveal(top...)
 				ctx.PutIntoHand(top...)
 			})).Paragraph(3),
 		},

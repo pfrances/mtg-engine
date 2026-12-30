@@ -24,7 +24,7 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format players turn outcome objects batch layers combat monarch permanents casting stackResolving effects triggers " +
+	"engine.Game": "format players turn outcome objects batch layers combat monarch knowledge permanents casting stackResolving effects triggers " +
 		"-catalog " +
 		"pcg -rng -driver -checks -sampled waiting -tellingGoaded",
 	"casting.Casting":            "castThisTurn",
@@ -102,6 +102,8 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Attack":                       "Attacker Defender Planeswalker -Exert",
 	"model.Block":                        "Blocker Attacker",
 	"monarch.Monarch":                    "player held since otherSince",
+	"knowing.Knowledge":                  "known",
+	"knowing.known":                      "card player",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
 	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp -limited -doneKey",

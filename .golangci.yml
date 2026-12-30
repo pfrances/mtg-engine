@@ -325,6 +325,15 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/model$
             - mtg-engine/engine/internal/monarch$
+        # What the players know is a list of cards and players: it needs nothing but the words of model.
+        "knowing mechanic":
+          files:
+            - "${base-path}/engine/internal/knowing/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/engine/internal/knowing$
         "continuous mechanic":
           files:
             - "${base-path}/engine/internal/continuous/**"

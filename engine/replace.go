@@ -76,10 +76,12 @@ func (a *applying) ChooseOption(p model.PlayerID, purpose model.Purpose, options
 	return o.Number
 }
 
-// MayReveal shows nothing: the engine has no hidden information, so the choice is all there is to revealing, and the card stays where it is (701.20b).
-// TODO(#113): show the card revealed, once a player sees only what they may.
+// MayReveal shows the card to every player, and the card stays where it is (701.20b).
 func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {
 	options := choosing.ObjectOptions(a.Hand(p, f))
-	_, revealed := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
+	o, revealed := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
+	if revealed {
+		a.g.knowledge.Reveal((*knowingPort)(a.g), []model.ObjectID{o.Object})
+	}
 	return revealed
 }

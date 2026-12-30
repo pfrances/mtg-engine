@@ -58,10 +58,11 @@ func Cycling(cost Cost) ActivatedAbility {
 
 // Typecycling returns "[type]cycling [cost]": "[cost], Discard this card: Search your library for a [type] card, reveal it, and put it into your hand.
 // Then shuffle your library" (702.29e), for the cards of the type. It is a cycling ability (702.29f), and carries [KeywordCycling].
-// Nothing is revealed, as the engine has no hidden information to show.
 func Typecycling(cost Cost, cards ObjectFilter) ActivatedAbility {
 	return cycling(cost, func(ctx Ctx) {
-		ctx.PutIntoHand(ctx.Search(ctx.You(), 1, cards)...)
+		found := ctx.Search(ctx.You(), 1, cards)
+		ctx.Reveal(found...)
+		ctx.PutIntoHand(found...)
 		ctx.Shuffle(ctx.You()) // 701.24a: even a search that finds nothing
 	})
 }

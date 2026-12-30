@@ -6,7 +6,7 @@ type Discarding struct {
 	N int
 	// Filter is which cards of the hand may be discarded: "a nonland card". The zero value is any card, and every other field speaks of those it allows.
 	Filter ObjectFilter
-	// YouChoose has you, the controller of the spell or ability, choose the N cards of the hand of each player discarding, unless AtRandom or Hand: "You choose a card from it" (701.9b).
+	// YouChoose has you, the controller of the spell or ability, choose the N cards of the hand of each player discarding, unless AtRandom or Hand: "Target player reveals their hand. You choose a card from it" (701.9b). The player reveals the hand, all of it.
 	YouChoose bool
 	// AtRandom has the N cards picked at random (701.9b).
 	AtRandom bool

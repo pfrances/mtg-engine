@@ -20,6 +20,7 @@ func lootExuberantExplorer() *model.OracleCard {
 						return !o.Types.Has(model.CardTypeCreature) || o.ManaValue() > lands
 					})
 					if chosen, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, fitting); ok {
+						ctx.Reveal(chosen)
 						ctx.PutOntoBattlefield(model.Entering{}, chosen)
 						top = slices.DeleteFunc(top, func(id model.ObjectID) bool { return id == chosen })
 					}

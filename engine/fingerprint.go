@@ -91,6 +91,7 @@ func (w *writer) game() {
 	g.batch.FingerprintEvents((*mechanicWriter)(w))
 	g.triggers.Fingerprint((*mechanicWriter)(w))
 	g.effects.Fingerprint((*mechanicWriter)(w))
+	g.knowledge.Fingerprint((*mechanicWriter)(w))
 	g.permanents.Fingerprint((*mechanicWriter)(w))
 	g.casting.Fingerprint((*mechanicWriter)(w))
 	w.line("waiting")

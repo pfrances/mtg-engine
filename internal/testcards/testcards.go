@@ -516,6 +516,7 @@ func cultivate() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				basicLands := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand), Supertypes: model.NewSupertypeSet(model.SupertypeBasic)}
 				found := ctx.Search(ctx.You(), 2, basicLands)
+				ctx.Reveal(found...)
 				if onto, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, found); ok {
 					ctx.PutOntoBattlefield(model.Entering{Tapped: true}, onto)
 					ctx.PutIntoHand(slices.DeleteFunc(found, func(id model.ObjectID) bool { return id == onto })...)

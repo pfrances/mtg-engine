@@ -79,10 +79,14 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	if !g.objects.Known(id) {
 		return Object{}, false
 	}
-	c := g.characteristics(id)
+	return g.objectRead(id, g.characteristics(id)), true
+}
+
+// objectRead returns the object of the ID, which one has had, as [Game.Object] reads it, with those characteristics.
+func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 	seen := g.objectWith(id, c)
 	obj := g.objects.Object(id)
-	o = Object{
+	o := Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
 		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors, Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
@@ -96,7 +100,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 			o.Controller = g.layers.PhasedOutController((*layersPort)(g), id)
 		}
 	}
-	return o, true
+	return o
 }
 
 // causes returns the events that caused the triggered ability on the stack to trigger (603.2); nil for a state trigger (603.8), which no event causes, and for anything else.
