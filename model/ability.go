@@ -31,6 +31,8 @@ type Static struct {
 	// its own object alone, unconditionally. It functions everywhere (113.6a), so it has no Zones, and applies before the other effects of its layer (613.3), in 7a for power
 	// and toughness (613.4a).
 	CharacteristicDefining bool
+	// anchor is the anchor word of the ability [Anchored] returns; "" for any other.
+	anchor string
 }
 
 // PowerAndToughnessEqualTo returns "[This object]'s power and toughness are each equal to [a number]" (Nightmare), a characteristic-defining ability (604.3a)

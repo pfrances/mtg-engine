@@ -577,6 +577,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Ornithopter of Paradise",
+		"Outpost Siege",
 		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
@@ -5306,6 +5307,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Thopter"),
 			Toughness: 2,
 		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
+	case "Outpost Siege":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Outpost Siege",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "As this enchantment enters, choose Khans or Dragons.\n• Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card.\n• Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target."}, true
 	case "Oversold Cemetery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Oversold Cemetery",
@@ -12069,6 +12076,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Ornithopter of Paradise"},
 			ManaValue: 2,
 			Keywords:  []string{"Flying"},
+		}, true
+	case "Outpost Siege":
+		return printed{
+			Name: "Outpost Siege", Layout: "normal",
+			Faces:         []string{"Outpost Siege"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Oversold Cemetery":
 		return printed{

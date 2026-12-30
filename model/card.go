@@ -157,8 +157,14 @@ func newCard(v CopiableValues) *OracleCard {
 	v.Partners = slices.Clone(v.Partners)
 	v.Abilities = slices.Clone(v.Abilities)
 	for i, a := range v.Abilities {
-		if t, ok := a.(TriggeredAbility); ok {
-			v.Abilities[i] = t.printedIn(v.Oracle)
+		switch a := a.(type) {
+		case TriggeredAbility:
+			v.Abilities[i] = a.printedIn(v.Oracle)
+		case Static:
+			if a.anchor != "" {
+				v.Abilities[i] = a.printedIn(v.Oracle)
+			}
+		case ManaAbility, TriggeredManaAbility, ActivatedAbility, SpellAbility, ParameterizedKeyword:
 		}
 	}
 	return &OracleCard{faces: []CopiableValues{v}, layout: LayoutNormal}

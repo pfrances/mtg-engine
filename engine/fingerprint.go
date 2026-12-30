@@ -985,6 +985,7 @@ func (w *writer) object(o *model.Object) {
 	if o.Chosen != (model.Chosen{}) {
 		w.text(o.Chosen.CreatureType)
 		w.num(int(o.Chosen.Color))
+		w.text(o.Chosen.Word)
 	}
 }
 

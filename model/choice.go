@@ -135,4 +135,6 @@ const (
 	ActionFight
 	// ActionChooseCardKind is choosing a kind of card, as "land or nonland", with an option of choices.OptionKindText for each.
 	ActionChooseCardKind
+	// ActionChooseAnchorWord is choosing an anchor word as a permanent enters (614.12c), with an option of choices.OptionKindText for each word.
+	ActionChooseAnchorWord
 )

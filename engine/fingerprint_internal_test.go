@@ -54,7 +54,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.TriggeredManaAbility": "TapsFor Adds",
 	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
 	"model.ActivatedAbility":     "-Cost -CostChange SorcerySpeed Loyalty -Condition OncePerTurn Effect Keyword",
-	"model.Static":               "Effect Zones CharacteristicDefining",
+	"model.Static":               "Effect Zones CharacteristicDefining -anchor",
 	"model.Continuous":           "Objects Mods Rules -Replacements",
 	"model.SpellAbility":         "Effect",
 	"model.ParameterizedKeyword": "Keyword N Cost From Quality",
@@ -66,7 +66,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
-	"model.Chosen":               "CreatureType Color",
+	"model.Chosen":               "CreatureType Color Word",
 	"model.OptionalPaid":         "Kicked Squad Replicated",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
