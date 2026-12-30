@@ -2559,6 +2559,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fire Diamond": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fire Whip": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2637,6 +2647,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Forgotten Cave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Forsaken Monument": {
@@ -4389,6 +4409,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Mana Geyser": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mana Leak": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5547,6 +5577,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rapacious Dragon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Reality Shift": {
@@ -7774,6 +7814,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Unexpected Windfall": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

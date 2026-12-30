@@ -366,5 +366,6 @@ func All() []*model.OracleCard {
 		darksteelJuggernaut(), graazUnstoppableJuggernaut(), steelOverseer(), nevinyrralsDisk(), shimmerMyr(), spireGolem(),
 		nettlecyst(), adaptiveOmnitool(),
 		lightningBolt(), magmaquake(), breathWeapon(), blasphemousAct(),
+		fireDiamond(), forgottenCave(), manaGeyser(), unexpectedWindfall(), rapaciousDragon(),
 	}
 }

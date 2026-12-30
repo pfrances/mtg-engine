@@ -264,6 +264,7 @@ func generatedNames() []string {
 		"Fevered Visions",
 		"Fiery Temper",
 		"Fight for the Throne",
+		"Fire Diamond",
 		"Fire Whip",
 		"Fireblast",
 		"Firemane Commando",
@@ -272,6 +273,7 @@ func generatedNames() []string {
 		"Flux Channeler",
 		"Foreboding Ruins",
 		"Forest",
+		"Forgotten Cave",
 		"Forsaken Monument",
 		"Fortified Village",
 		"Foundry Inspector",
@@ -447,6 +449,7 @@ func generatedNames() []string {
 		"Magmaquake",
 		"Magnificent End",
 		"Malfunctioning Holodeck",
+		"Mana Geyser",
 		"Mana Leak",
 		"Managorger Hydra",
 		"Marauding Mako",
@@ -563,6 +566,7 @@ func generatedNames() []string {
 		"Rain-Slicked Copse",
 		"Raised by Giants",
 		"Rampant Growth",
+		"Rapacious Dragon",
 		"Reality Shift",
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
@@ -786,6 +790,7 @@ func generatedNames() []string {
 		"Undead Butler",
 		"Undead Warchief",
 		"Underground River",
+		"Unexpected Windfall",
 		"Unification",
 		"Unnatural Growth",
 		"Unwinding Clock",
@@ -2760,6 +2765,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 5,
 		}, Oracle: "Flying\nWizards you control get +2/+1 and have flying.\nWhenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token."}, true
+	case "Fire Diamond":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fire Diamond",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{T}: Add {R}."}, true
 	case "Fire Whip":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fire Whip",
@@ -2821,6 +2832,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Forest"),
 		}, Oracle: "({T}: Add {G}.)"}, true
+	case "Forgotten Cave":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Forgotten Cave",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {R}.\nCycling {R} ({R}, Discard this card: Draw a card.)"}, true
 	case "Forsaken Monument":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Forsaken Monument",
@@ -4263,6 +4279,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Ward {2} (Whenever this artifact becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhen this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield."}, true
+	case "Mana Geyser":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mana Geyser",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Add {R} for each tapped land your opponents control."}, true
 	case "Mana Leak":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Mana Leak",
@@ -5111,6 +5133,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Rapacious Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Rapacious Dragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhen this creature enters, create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
 	case "Reactor Raid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reactor Raid",
@@ -6801,6 +6832,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Underground River",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add {U} or {B}. This land deals 1 damage to you."}, true
+	case "Unexpected Windfall":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Unexpected Windfall",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "As an additional cost to cast this spell, discard a card.\nDraw two cards and create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
 	case "Unification":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Unification",
@@ -9071,6 +9108,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Fight"},
 		}, true
+	case "Fire Diamond":
+		return printed{
+			Name: "Fire Diamond", Layout: "normal",
+			Faces:         []string{"Fire Diamond"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Fire Whip":
 		return printed{
 			Name: "Fire Whip", Layout: "normal",
@@ -9128,6 +9172,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Forest", Layout: "normal",
 			Faces:         []string{"Forest"},
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Forgotten Cave":
+		return printed{
+			Name: "Forgotten Cave", Layout: "normal",
+			Faces:         []string{"Forgotten Cave"},
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Forsaken Monument":
 		return printed{
@@ -10400,6 +10451,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Ward"},
 		}, true
+	case "Mana Geyser":
+		return printed{
+			Name: "Mana Geyser", Layout: "normal",
+			Faces:         []string{"Mana Geyser"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Mana Leak":
 		return printed{
 			Name: "Mana Leak", Layout: "normal",
@@ -11214,6 +11272,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rampant Growth"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Rapacious Dragon":
+		return printed{
+			Name: "Rapacious Dragon", Layout: "normal",
+			Faces:         []string{"Rapacious Dragon"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Treasure"},
 		}, true
 	case "Reality Shift":
 		return printed{
@@ -12821,6 +12887,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Underground River", Layout: "normal",
 			Faces:         []string{"Underground River"},
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Unexpected Windfall":
+		return printed{
+			Name: "Unexpected Windfall", Layout: "normal",
+			Faces:         []string{"Unexpected Windfall"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure"},
 		}, true
 	case "Unification":
 		return printed{
