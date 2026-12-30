@@ -2239,6 +2239,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Exemplar of Light": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Exorcise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4960,6 +4970,16 @@
 		"vintage": "legal"
 	},
 	"Palladium Myr": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Panharmonicon": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -7785,6 +7805,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Welcoming Vampire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

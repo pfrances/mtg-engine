@@ -154,6 +154,7 @@ type PlayerLost struct {
 // CountersPut is counters of a kind having been put on an object (122.6), one for each kind put at once, those it entered the battlefield with included.
 type CountersPut struct {
 	Object ObjectID
+	Putter PlayerID // who put them (122.6a)
 	Kind   CounterKind
 	// Had and Has are the numbers of counters of the kind on it before and after.
 	Had, Has int

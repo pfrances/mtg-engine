@@ -101,10 +101,10 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"monarch.Monarch":                    "player held since otherSince",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
-	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp",
+	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp -limited",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
-	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword replicate chapter -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
+	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword replicate chapter onceEachTurn -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
 	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
 	"triggering.lookBack":                "permanents exiled",
 	"triggering.permanentBefore":         "id controller -abilities",
@@ -143,7 +143,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.PlayerLost":                  "Player",
 	"model.AttackerDeclared":            "Attacker Player Attacked Defending",
 	"model.TappedForMana":               "Permanent Player",
-	"model.CountersPut":                 "Object Kind Had Has EnteredThisTurn",
+	"model.CountersPut":                 "Object Putter Kind Had Has EnteredThisTurn",
 	"model.CountersRemoved":             "Object Kind Had Has",
 	"model.Discarded":                   "Player Object To ExiledThisWay",
 	"model.Drawn":                       "Player Nth",

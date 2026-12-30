@@ -722,6 +722,9 @@ func (a TriggeredAbility) check() error {
 		// It would be removed from the stack and trigger again, for ever, with nothing to choose (603.3c-d, 603.8), a loop the engine doesn't end in a draw (104.4b).
 		return errors.New("a state trigger with targets or modes")
 	}
+	if a.IsStateTrigger() && a.onceEachTurn {
+		return errors.New("a state trigger that triggers only once each turn, which the engine doesn't limit") // 603.8
+	}
 	return a.sample.check()
 }
 

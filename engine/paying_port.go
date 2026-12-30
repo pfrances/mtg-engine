@@ -134,7 +134,7 @@ func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
 }
 
 func (g *payingPort) WaitingTriggers() int                     { return g.triggers.WaitingCount() }
-func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince(n) }
+func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince((*triggersPort)(g), n) }
 func (g *payingPort) Label(id model.ObjectID) string           { return label((*Game)(g), id) }
 func (g *payingPort) CheckInGame(p model.PlayerID) error       { return (*Game)(g).checkInGame(p) }
 func (g *payingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }

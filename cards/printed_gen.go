@@ -232,6 +232,7 @@ func generatedNames() []string {
 		"Everflowing Chalice",
 		"Evolution Sage",
 		"Evolving Wilds",
+		"Exemplar of Light",
 		"Exorcise",
 		"Exotic Orchard",
 		"Experimental Augury",
@@ -505,6 +506,7 @@ func generatedNames() []string {
 		"Painful Truths",
 		"Palace Jailer",
 		"Palladium Myr",
+		"Panharmonicon",
 		"Paradise Druid",
 		"Patchwork Banner",
 		"Path of Ancestry",
@@ -787,6 +789,7 @@ func generatedNames() []string {
 		"Wall of Omens",
 		"Warleader's Call",
 		"Wayfarer's Bauble",
+		"Welcoming Vampire",
 		"Whiptongue Hydra",
 		"Whirler Rogue",
 		"Whisperer of the Wilds",
@@ -2506,6 +2509,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Evolving Wilds",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle."}, true
+	case "Exemplar of Light":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Exemplar of Light",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever you gain life, put a +1/+1 counter on this creature.\nWhenever you put one or more +1/+1 counters on this creature, draw a card. This ability triggers only once each turn."}, true
 	case "Exorcise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Exorcise",
@@ -4673,6 +4685,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "{T}: Add {C}{C}."}, true
+	case "Panharmonicon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Panharmonicon",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."}, true
 	case "Paradise Druid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Paradise Druid",
@@ -6785,6 +6803,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}, {T}, Sacrifice this artifact: Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Welcoming Vampire":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Welcoming Vampire",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Vampire"),
+			Power:     2,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever one or more other creatures you control with power 2 or less enter, draw a card. This ability triggers only once each turn."}, true
 	case "Whiptongue Hydra":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Whiptongue Hydra",
@@ -8567,6 +8594,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Evolving Wilds", Layout: "normal",
 			Faces: []string{"Evolving Wilds"},
+		}, true
+	case "Exemplar of Light":
+		return printed{
+			Name: "Exemplar of Light", Layout: "normal",
+			Faces:         []string{"Exemplar of Light"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Exorcise":
 		return printed{
@@ -10542,6 +10577,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Palladium Myr", Layout: "normal",
 			Faces:     []string{"Palladium Myr"},
 			ManaValue: 3,
+		}, true
+	case "Panharmonicon":
+		return printed{
+			Name: "Panharmonicon", Layout: "normal",
+			Faces:     []string{"Panharmonicon"},
+			ManaValue: 4,
 		}, true
 	case "Paradise Druid":
 		return printed{
@@ -12564,6 +12605,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Wayfarer's Bauble", Layout: "normal",
 			Faces:     []string{"Wayfarer's Bauble"},
 			ManaValue: 1,
+		}, true
+	case "Welcoming Vampire":
+		return printed{
+			Name: "Welcoming Vampire", Layout: "normal",
+			Faces:         []string{"Welcoming Vampire"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Whiptongue Hydra":
 		return printed{

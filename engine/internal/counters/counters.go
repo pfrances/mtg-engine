@@ -258,9 +258,10 @@ func (g enteringRuling) View(source model.ObjectID, you model.PlayerID) model.Vi
 	return g.EnteringView(source, you, g.as)
 }
 
-// PutEntering puts on the permanent that entered the counters it enters with, as [EnteringWith] returned them.
-func PutEntering(g adding, id model.ObjectID, c model.Counters) {
-	addProposed(g, model.ProposedCounters{Object: id, Counters: c})
+// PutEntering puts on the permanent that entered the counters it enters with, as [EnteringWith] returned them: the putter, its controller as it entered,
+// puts them, no effect naming another player (122.6a).
+func PutEntering(g adding, putter model.PlayerID, id model.ObjectID, c model.Counters) {
+	addProposed(g, model.ProposedCounters{Putter: putter, Object: id, Counters: c})
 }
 
 // compleatedLoyalty is the loyalty a Phyrexian mana symbol paid with life takes from what a planeswalker with compleated enters with (702.150a).
@@ -327,7 +328,7 @@ func addProposed(g adding, p model.ProposedCounters) {
 			had := g.CountersOn(p.Object).Of(kind)
 			Add(g, p.Object, kind, n)
 			g.Record(model.CountersPut{
-				Object: p.Object, Kind: kind, Had: had, Has: had + n,
+				Object: p.Object, Putter: p.Putter, Kind: kind, Had: had, Has: had + n,
 				EnteredThisTurn: g.EnteredThisTurn(p.Object),
 			})
 		} else {

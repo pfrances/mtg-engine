@@ -20,7 +20,9 @@ type TriggeredAbility struct {
 	keyword   Keyword  // the keyword ability it is (702.1); 0 for none
 	replicate ManaCost // the cost of the replicate it is (702.56a); zero for another ability
 	chapter   int      // the number in its chapter symbol (715.2a); 0 for one that is no chapter ability
-	err       error    // why it isn't a triggered ability, if it isn't
+	// onceEachTurn is whether it reads "This ability triggers only once each turn".
+	onceEachTurn bool
+	err          error // why it isn't a triggered ability, if it isn't
 }
 
 // Whenever returns the triggered ability with the trigger condition and the effect (603.1), be it written "when", "whenever" or "at".
@@ -79,6 +81,19 @@ func (a TriggeredAbility) FunctioningIn(zones ...Zone) TriggeredAbility {
 	a.stated = NewZoneSet(zones...)
 	return a
 }
+
+// TriggersOnceEachTurn returns the ability with "This ability triggers only once each turn": that ability of that object, whoever controls it, doesn't trigger again
+// in a turn it has triggered in, not even an additional time (603.2d). A new object has not triggered it (400.7).
+func (a TriggeredAbility) TriggersOnceEachTurn() TriggeredAbility {
+	if a.onceEachTurn {
+		a = a.failing(errors.New("a triggered ability limited to once each turn twice"))
+	}
+	a.onceEachTurn = true
+	return a
+}
+
+// IsTriggeredOnceEachTurn reports whether it triggers only once each turn ([TriggeredAbility.TriggersOnceEachTurn]).
+func (a TriggeredAbility) IsTriggeredOnceEachTurn() bool { return a.onceEachTurn }
 
 // Paragraph returns the ability printed as the paragraph of its face's Oracle text, from 1 (113.2c), which is its text.
 func (a TriggeredAbility) Paragraph(n int) TriggeredAbility {

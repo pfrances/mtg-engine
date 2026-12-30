@@ -27,11 +27,11 @@ func (g *activatingPort) SetLoyaltyActivatedTurn(id model.ObjectID, turn int) {
 	g.objects.SetLoyaltyActivatedTurn(id, turn)
 }
 func (g *activatingPort) ActivatedIn(id model.ObjectID, k cardtext.AbilityKey, turn int) bool {
-	return g.objects.ActivatedIn(id, k, turn)
+	return g.objects.UsedIn(id, k, turn)
 }
 
 func (g *activatingPort) MarkActivated(id model.ObjectID, k cardtext.AbilityKey, turn int) {
-	g.objects.MarkActivated(id, k, turn)
+	g.objects.MarkUsed(id, k, turn)
 }
 func (g *activatingPort) SetX(id model.ObjectID, x int) { g.objects.SetX(id, x) }
 func (g *activatingPort) SetPaid(id model.ObjectID, paid []model.ObjectID) {

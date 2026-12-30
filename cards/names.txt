@@ -222,6 +222,7 @@ Evacuation
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
+Exemplar of Light
 Exorcise
 Exotic Orchard
 Experimental Augury
@@ -495,6 +496,7 @@ Own the Day
 Painful Truths
 Palace Jailer
 Palladium Myr
+Panharmonicon
 Paradise Druid
 Patchwork Banner
 Path of Ancestry
@@ -777,6 +779,7 @@ Walking Ballista
 Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
+Welcoming Vampire
 Whiptongue Hydra
 Whirler Rogue
 Whisperer of the Wilds
