@@ -567,6 +567,7 @@ Open the Vaults
 Opt
 Optimization Annex
 Ornithopter of Paradise
+Outpost Siege
 Oversold Cemetery
 Overwhelming Stampede
 Own the Day
@@ -680,6 +681,7 @@ Seraph Sanctuary
 Seraph of the Sword
 Serra Angel
 Serra Inquisitors
+Serra's Emissary
 Serum Visions
 Servant of the Scale
 Seven of Nine, Tertiary Adjunct
@@ -909,6 +911,7 @@ Whisperer of the Wilds
 White Sun's Twilight
 Wight of Precinct Six
 Windborn Muse
+Windcrag Siege
 Windfall
 Witch's Clinic
 Witch's Cottage

@@ -65,6 +65,12 @@ type AddChosenType struct{}
 
 func (AddChosenType) isMod() {}
 
+// ProtectionFromChosenCardType is "have protection from the chosen card type" (702.16a, 613.1f): the card type the source of the static ability chose
+// as it entered (607.2d), no protection if it chose none (607.5a). It isn't a granted [ProtectionFrom], whose quality can't be what another object chose.
+type ProtectionFromChosenCardType struct{}
+
+func (ProtectionFromChosenCardType) isMod() {}
+
 // SetColors is "becomes [color]" or "is [color]": the colors the object is, which replace those it had (105.3, 613.1e); none for "becomes colorless".
 // It changes neither the mana cost nor the color indicator.
 type SetColors struct{ Colors Colors }

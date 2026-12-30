@@ -21,7 +21,7 @@ The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen
 
 ## Oracle text
 
-Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)` (113.2c), so the text shown is always the Oracle text.
+Each ability points at its own paragraph of the Oracle text with `.Paragraph(n)` (113.2c), so the text shown is always the Oracle text. An ability an anchor word marks (614.12c) needs no `.Paragraph`: `Anchored` gives a triggered one the line of its word.
 
 ## Composition
 

@@ -111,7 +111,7 @@ func (a TriggeredAbility) printedIn(oracle string) TriggeredAbility {
 	}
 	var paragraphs []string
 	for line := range strings.SplitSeq(oracle, "\n") {
-		if strings.HasPrefix(line, "• ") && len(paragraphs) > 0 { // a mode, of the modal ability above it (700.2)
+		if strings.HasPrefix(line, "• ") && len(paragraphs) > 0 { // a mode, of the modal ability above it (700.2), or an anchored ability (614.12c)
 			paragraphs[len(paragraphs)-1] += "\n" + line
 			continue
 		}

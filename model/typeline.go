@@ -15,6 +15,15 @@ const (
 	CardTypeSorcery
 )
 
+// cardTypeNames are the names of the card types, as a type line says them.
+var cardTypeNames = [...]string{ //nolint:gochecknoglobals // a lookup table, read-only
+	CardTypeArtifact: "artifact", CardTypeBattle: "battle", CardTypeCreature: "creature", CardTypeEnchantment: "enchantment", CardTypeInstant: "instant",
+	CardTypeKindred: "kindred", CardTypeLand: "land", CardTypePlaneswalker: "planeswalker", CardTypeSorcery: "sorcery",
+}
+
+// String returns the name of the card type, "" for none.
+func (t CardType) String() string { return cardTypeNames[t] }
+
 // TypeSet is a set of card types: an object can have several, such as an artifact creature (205.2a). Its zero value is the empty set.
 type TypeSet uint16
 

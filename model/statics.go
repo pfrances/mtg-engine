@@ -93,11 +93,38 @@ type CantBeBlocked struct {
 
 func (CantBeBlocked) isRulesMod() {}
 
+// AdditionalTrigger is "If [something] causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers an additional time" (603.2d):
+// once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+type AdditionalTrigger interface {
+	RulesMod
+	// CausedBy reports whether the event is what the rule says causes the ability to trigger.
+	CausedBy(v View, e Event) bool
+}
+
 // AdditionalTriggerOnEntering is "If [an object matching Entering] entering causes a triggered ability of [a permanent of the Scope] to trigger, that ability
-// triggers an additional time" (603.2d): once more for each such rule, but not a delayed or reflexive one, which isn't an ability of the permanent.
+// triggers an additional time", an [AdditionalTrigger].
 type AdditionalTriggerOnEntering struct{ Entering ObjectFilter }
 
 func (AdditionalTriggerOnEntering) isRulesMod() {}
+
+// CausedBy implements [AdditionalTrigger].
+func (r AdditionalTriggerOnEntering) CausedBy(v View, e Event) bool {
+	entered, ok := e.(EnteredZone)
+	return ok && entered.To == ZoneBattlefield && r.Entering.Matches(v, v.Object(entered.Object))
+}
+
+// AdditionalTriggerOnAttacking is "If a creature attacking causes a triggered ability of [a permanent of the Scope] to trigger, that ability triggers
+// an additional time", an [AdditionalTrigger]: the cause is a creature being declared as an attacker (508.1m), whoever controls it. Only trigger conditions
+// about attacking are counted again (603.2d): a "becomes tapped" ability of an attacker triggers once.
+type AdditionalTriggerOnAttacking struct{}
+
+func (AdditionalTriggerOnAttacking) isRulesMod() {}
+
+// CausedBy implements [AdditionalTrigger].
+func (AdditionalTriggerOnAttacking) CausedBy(_ View, e Event) bool {
+	_, ok := e.(AttackerDeclared)
+	return ok
+}
 
 // CantAttack is "[the creatures of the Scope] can't attack" (508.1c), defender's restriction (702.3b).
 type CantAttack struct{}

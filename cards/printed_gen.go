@@ -577,6 +577,7 @@ func generatedNames() []string {
 		"Opt",
 		"Optimization Annex",
 		"Ornithopter of Paradise",
+		"Outpost Siege",
 		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
@@ -690,6 +691,7 @@ func generatedNames() []string {
 		"Seraph of the Sword",
 		"Serra Angel",
 		"Serra Inquisitors",
+		"Serra's Emissary",
 		"Serum Visions",
 		"Servant of the Scale",
 		"Seven of Nine, Tertiary Adjunct",
@@ -919,6 +921,7 @@ func generatedNames() []string {
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
 		"Windborn Muse",
+		"Windcrag Siege",
 		"Windfall",
 		"Witch's Clinic",
 		"Witch's Cottage",
@@ -5306,6 +5309,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Thopter"),
 			Toughness: 2,
 		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
+	case "Outpost Siege":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Outpost Siege",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "As this enchantment enters, choose Khans or Dragons.\n• Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card.\n• Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target."}, true
 	case "Oversold Cemetery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Oversold Cemetery",
@@ -6139,6 +6148,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn."}, true
+	case "Serra's Emissary":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra's Emissary",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     7,
+			Toughness: 7,
+		}, Oracle: "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type."}, true
 	case "Serum Visions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Serum Visions",
@@ -7852,6 +7870,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Windcrag Siege":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Windcrag Siege",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "As this enchantment enters, choose Mardu or Jeskai.\n• Mardu — If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\n• Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn."}, true
 	case "Windfall":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Windfall",
@@ -12070,6 +12094,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 2,
 			Keywords:  []string{"Flying"},
 		}, true
+	case "Outpost Siege":
+		return printed{
+			Name: "Outpost Siege", Layout: "normal",
+			Faces:         []string{"Outpost Siege"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Oversold Cemetery":
 		return printed{
 			Name: "Oversold Cemetery", Layout: "normal",
@@ -12869,6 +12900,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Serra Inquisitors"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Serra's Emissary":
+		return printed{
+			Name: "Serra's Emissary", Layout: "normal",
+			Faces:         []string{"Serra's Emissary"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Serum Visions":
 		return printed{
@@ -14515,6 +14554,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Windcrag Siege":
+		return printed{
+			Name: "Windcrag Siege", Layout: "normal",
+			Faces:         []string{"Windcrag Siege"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Windfall":
 		return printed{
