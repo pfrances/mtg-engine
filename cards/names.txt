@@ -206,6 +206,7 @@ Dragonlord's Servant
 Dragonmaster Outcast
 Dragonskull Summit
 Dragonspeaker Shaman
+Dragonstorm Globe
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -338,6 +339,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Haven of the Spirit Dragon
 Hazoret's Monument
 Headless Rider
 Heart-Shaped Herb
@@ -715,6 +717,7 @@ Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
 Tamiyo's Safekeeping
+Taurean Mauler
 Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler

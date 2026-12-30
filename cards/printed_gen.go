@@ -216,6 +216,7 @@ func generatedNames() []string {
 		"Dragonmaster Outcast",
 		"Dragonskull Summit",
 		"Dragonspeaker Shaman",
+		"Dragonstorm Globe",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
 		"Dress Down",
@@ -348,6 +349,7 @@ func generatedNames() []string {
 		"Harmless Offering",
 		"Harmonious Grovestrider",
 		"Harmonize",
+		"Haven of the Spirit Dragon",
 		"Hazoret's Monument",
 		"Headless Rider",
 		"Heart-Shaped Herb",
@@ -725,6 +727,7 @@ func generatedNames() []string {
 		"Talisman of Indulgence",
 		"Talisman of Progress",
 		"Tamiyo's Safekeeping",
+		"Taurean Mauler",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
@@ -2438,6 +2441,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Dragon spells you cast cost {2} less to cast."}, true
+	case "Dragonstorm Globe":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dragonstorm Globe",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Each Dragon you control enters with an additional +1/+1 counter on it.\n{T}: Add one mana of any color."}, true
 	case "Drana, Kalastria Bloodchief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Drana, Kalastria Bloodchief",
@@ -3439,6 +3448,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw three cards."}, true
+	case "Haven of the Spirit Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Haven of the Spirit Dragon",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.\n{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand."}, true
 	case "Hazoret's Monument":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Hazoret's Monument",
@@ -6368,6 +6382,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life. (A permanent with hexproof and indestructible can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)"}, true
+	case "Taurean Mauler":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Taurean Mauler",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Shapeshifter"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Changeling (This card is every creature type.)\nWhenever an opponent casts a spell, you may put a +1/+1 counter on this creature."}, true
 	case "Teferi's Protection":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Teferi's Protection",
@@ -8901,6 +8924,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Dragonstorm Globe":
+		return printed{
+			Name: "Dragonstorm Globe", Layout: "normal",
+			Faces:     []string{"Dragonstorm Globe"},
+			ManaValue: 3,
+		}, true
 	case "Drana, Kalastria Bloodchief":
 		return printed{
 			Name: "Drana, Kalastria Bloodchief", Layout: "normal",
@@ -9842,6 +9871,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Harmonize"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Haven of the Spirit Dragon":
+		return printed{
+			Name: "Haven of the Spirit Dragon", Layout: "normal",
+			Faces: []string{"Haven of the Spirit Dragon"},
 		}, true
 	case "Hazoret's Monument":
 		return printed{
@@ -12551,6 +12585,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Tamiyo's Safekeeping"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Taurean Mauler":
+		return printed{
+			Name: "Taurean Mauler", Layout: "normal",
+			Faces:         []string{"Taurean Mauler"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Changeling"},
 		}, true
 	case "Teferi's Protection":
 		return printed{
