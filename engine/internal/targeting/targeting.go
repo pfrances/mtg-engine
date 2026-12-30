@@ -306,10 +306,11 @@ func playerCanBeTargetedBy(g playerShielding, p model.PlayerID, source model.Obj
 // false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack.
 func AnnounceAsPut(g announcingAsPut, id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
 	modes, targets, division, ok := ChooseAnnounced(g, id, optionsFor(g, a, g.SightOf(id), id), p)
-	if ok {
-		SetChoices(g, id, modes, targets, division)
+	if !ok || len(modes) == 0 {
+		return false // 700.2b: of a spell or an activated ability no mode may be chosen, of a triggered one it removes it
 	}
-	return ok
+	SetChoices(g, id, modes, targets, division)
+	return true
 }
 
 // Options returns what can be chosen for a spell or ability that isn't on the stack yet, as its source, read in the state as ([Announce]), and you, its controller,
@@ -377,7 +378,7 @@ func legalTargets(g finding, instance model.TargetInstance, v Sight, spell model
 }
 
 // ChooseAnnounced has the player choose, among the options, the modes and targets of the spell or ability they put on the stack, then announce the divisions
-// among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if no mode is chosen, or none can be.
+// among the targets (601.2b-d, 603.3c-d), the division being nil if nothing is divided; ok is false if fewer modes can be chosen than required.
 func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool) {
 	if !choosing.Announceable(o) {
 		return nil, nil, nil, false
@@ -387,7 +388,10 @@ func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choices.Options, p mod
 		most = min(most, len(o.Modes))
 	}
 	chosen := []choices.Option{{}}
-	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
+	switch {
+	case len(o.Modes) == 0:
+		chosen = nil // none can be chosen, and none is required
+	case len(o.Modes) > 1 || o.Least != 1 || most != 1:
 		c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
 		for i, m := range o.Modes {
 			c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindText, Number: i, Text: m.Text})
@@ -415,7 +419,7 @@ func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choices.Options, p mod
 		}
 		division[i] = chooseDivision(g, id, t.Divide, targets[i], texts[i], p)
 	}
-	return modes, targets, division, len(modes) > 0
+	return modes, targets, division, true
 }
 
 // chooseDivision has the player announce how the amount is divided among the targets of an instance of the word "target", each receiving at least 1 (601.2d),

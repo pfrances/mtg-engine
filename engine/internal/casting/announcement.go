@@ -46,7 +46,7 @@ type announcementAsking interface {
 // then what they name for the total cost (601.2b-d, 601.2f). X is chosen before the modes and targets, as those that are legal may depend on it:
 // with priority, among every value the rules allow up to the most they could pay ([Casting.announceableX]), a cast they then can't pay being reversed (601.2e, 734.1);
 // during a resolution, among the values they can pay ([Casting.payableX], 608.2d).
-// ok is false if no mode is chosen, or none can be; what was announced before the modes is kept.
+// ok is false if fewer modes can be chosen than the spell requires; what was announced before the modes is kept.
 func (c *Casting) ask(g announcementAsking, a announcement) (announced spellcast.Announced, ok bool) {
 	cc, cand := a.cc, a.cand
 	p, id := cc.p, cc.id

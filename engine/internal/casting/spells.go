@@ -174,7 +174,7 @@ func (c *Casting) Perform(g interface {
 	if g.HasPriority(p) && g.Exists(id) {
 		cc := newCastCtx(p, id)
 		if begun, _, _ := c.matching(g, cc, proposal, 0); len(begun) > 0 {
-			announced, _ = c.ask(g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with no mode chosen, the cast says why
+			announced, _ = c.ask(g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with too few modes to choose from, the cast says why
 		}
 	}
 	_, err := c.Cast(g, p, id, nil, proposal, announced)
@@ -594,11 +594,11 @@ func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int
 }
 
 // Choose has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
-// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid,
+// the form, among those in which as many modes as it requires have a legal choice of targets (700.2a), which additional cost, the optional costs paid,
 // then what they announce ([Casting.ask]), asked about the spell or ability resolving.
 // X is asked, for an additional or alternative cost that has it (107.3a); it is 0 for an {X} in a mana cost that isn't paid (107.3b).
 // What they can pay doesn't count the damage a mana source deals them for its mana, so a value they then can't pay may be offered.
-// ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
+// ok is false if some choice can't be made: in no form do enough modes have a legal choice of targets. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
 func (c *Casting) Choose(g announcementAsking, begun Begun, resolving model.ObjectID) (proposal spellcast.Proposal, announced spellcast.Announced, ok bool) {
 	cc, begin := begun.cc, begun.candidates
 	p := cc.p
