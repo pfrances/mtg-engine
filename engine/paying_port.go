@@ -79,7 +79,7 @@ func (g *payingPort) SpendAsThough(p model.PlayerID) model.SpendAsThough {
 }
 
 func (g *payingPort) HasPriority(p model.PlayerID) bool { return g.turn.HasPriority((*turnPort)(g), p) }
-func (g *payingPort) RetainPriority()                   { g.turn.RetainPriority((*turnPort)(g)) }
+func (g *payingPort) RetainPriority()                   { (*Game)(g).retainPriority() }
 func (g *payingPort) Declaring() bool                   { return g.combat.AwaitsDeclaration() }
 func (g *payingPort) Resolving() bool                   { return g.stackResolving.InProgress() }
 

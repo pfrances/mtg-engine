@@ -44,8 +44,7 @@ type performing struct {
 
 // do does the action of [Game.Perform].
 func (a performing) do(g *Game) error {
-	switch a.kind {
-	case ActionKindPass:
+	if a.kind == ActionKindPass {
 		if err := g.checkInGame(a.player); err != nil {
 			return fmt.Errorf("passing priority: %w", err)
 		}
@@ -54,6 +53,13 @@ func (a performing) do(g *Game) error {
 		}
 		g.turn.PassPriority((*turnPort)(g))
 		return nil
+	}
+	return g.duringAct(func() error { return a.play(g) })
+}
+
+// play does the action if it is another than passing: casting a spell, activating an ability or taking a special action.
+func (a performing) play(g *Game) error {
+	switch a.kind { //nolint:exhaustive // passing is do's
 	case ActionKindPlayLand:
 		return activating.PlayLand((*activatingPort)(g), a.player, a.object, a.proposal.Way.Form)
 	case ActionKindCast:

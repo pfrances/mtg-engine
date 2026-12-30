@@ -53,8 +53,10 @@ type castingSpell struct {
 }
 
 func (a castingSpell) do(g *Game) error {
-	_, err := g.casting.Cast((*castingPort)(g), a.player, a.card, nil, a.choices.Proposal, a.choices.Announced)
-	return err
+	return g.duringAct(func() error {
+		_, err := g.casting.Cast((*castingPort)(g), a.player, a.card, nil, a.choices.Proposal, a.choices.Announced)
+		return err
+	})
 }
 
 // activatingAbility is [Game.ActivateAbility].
@@ -66,7 +68,9 @@ type activatingAbility struct {
 }
 
 func (a activatingAbility) do(g *Game) error {
-	return activating.Activate((*activatingPort)(g), a.player, a.object, a.ability, a.choices.Announced)
+	return g.duringAct(func() error {
+		return activating.Activate((*activatingPort)(g), a.player, a.object, a.ability, a.choices.Announced)
+	})
 }
 
 // tappingForMana is [Game.TapForMana].
@@ -77,7 +81,9 @@ type tappingForMana struct {
 }
 
 func (a tappingForMana) do(g *Game) error {
-	return paying.TapForMana((*payingPort)(g), a.player, a.permanent, paying.ManaChoice(a.choice))
+	return g.duringAct(func() error {
+		return paying.TapForMana((*payingPort)(g), a.player, a.permanent, paying.ManaChoice(a.choice))
+	})
 }
 
 // playingLand is [Game.PlayLandAs].
@@ -88,7 +94,9 @@ type playingLand struct {
 }
 
 func (a playingLand) do(g *Game) error {
-	return activating.PlayLand((*activatingPort)(g), a.player, a.card, a.face)
+	return g.duringAct(func() error {
+		return activating.PlayLand((*activatingPort)(g), a.player, a.card, a.face)
+	})
 }
 
 // passing is [Game.PassPriority].

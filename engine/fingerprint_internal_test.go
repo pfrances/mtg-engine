@@ -102,7 +102,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Attack":                       "Attacker Defender Planeswalker -Exert",
 	"model.Block":                        "Blocker Attacker",
 	"monarch.Monarch":                    "player held since otherSince",
-	"knowing.Knowledge":                  "known",
+	"knowing.Knowledge":                  "known tops",
 	"knowing.known":                      "card player",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",

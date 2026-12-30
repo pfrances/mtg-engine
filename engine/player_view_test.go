@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -13,6 +14,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -286,6 +288,233 @@ func TestRule401_5_TheNextCardIsSeenOnceTheTopCardIsDrawn(t *testing.T) {
 	if got := v.Library(0); len(got) != 0 {
 		t.Errorf("ViewOf(0).Library(0) = %v once its last card is drawn, want none", got)
 	}
+}
+
+// TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast checks that the card under the one cast from the top of a library is seen by nobody while the spell is being cast,
+// as its generic mana is chosen (601.2h), and by those Garruk's Horde or Augur of Autumn shows it to once it is cast (601.2i): whether it is cast by its choices or as listed,
+// the choice being made at once or waited for.
+func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
+	t.Parallel()
+
+	cast := func(g *engine.Game, id model.ObjectID) error { return g.CastSpell(0, id, engine.CastChoices{}) }
+	tests := []struct {
+		name       string
+		permanents []engine.Permanent
+		others     bool // the other players see the top card too
+		cast       func(g *engine.Game, id model.ObjectID) error
+	}{
+		{name: "revealed", permanents: []engine.Permanent{{Card: "Garruk's Horde"}}, others: true, cast: cast},
+		{name: "looked at", permanents: []engine.Permanent{{Card: "Augur of Autumn"}, {Card: "Hill Giant"}, {Card: "Birds of Paradise"}}, cast: cast},
+		{name: "as listed", permanents: []engine.Permanent{{Card: "Garruk's Horde"}}, others: true, cast: func(g *engine.Game, id model.ObjectID) error {
+			for _, a := range g.Actions(0) {
+				if a.Kind == engine.ActionKindCast && a.Object == id {
+					return g.Perform(0, a)
+				}
+			}
+			return engine.ErrNoSuchAction
+		}},
+	}
+	for _, tc := range tests {
+		for _, waits := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, waiting %t", tc.name, waits), func(t *testing.T) {
+				t.Parallel()
+
+				asked := 0
+				hidden := func(g *engine.Game) {
+					asked++
+					wantTopCards(t, g, g.ViewOf(0), 0, false)
+					wantTopCards(t, g, g.ViewOf(1), 0, false)
+				}
+				var chooser engine.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+					if c.Purpose.Action == model.ActionPayMana {
+						hidden(g)
+					}
+					return nil
+				}}
+				if waits {
+					chooser = waiter{}
+				}
+				lands := len(tc.permanents)
+				g := mustStartAt(t, engine.Config{Chooser: chooser}, topCardStart(append(slices.Clone(tc.permanents),
+					engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Island"})...))
+				for _, land := range g.Permanents(0)[lands:] {
+					mustTapForMana(t, g, 0, land)
+				}
+				wantTopCards(t, g, g.ViewOf(0), 0, true)
+
+				if err := tc.cast(g, g.Library(0)[1]); err != nil {
+					t.Fatalf("casting the top card returned unexpected error: %v", err)
+				}
+				if waits {
+					if _, ok := g.Question(); !ok {
+						t.Fatal("the game waits for no choice, want the mana to pay")
+					}
+					hidden(g)
+					hidden(g.Clone())
+					mustAnswer(t, g, 0)
+				}
+
+				if asked == 0 {
+					t.Fatal("the mana was never chosen, want the top card looked at then")
+				}
+				if got := len(g.Library(0)); got != 1 {
+					t.Fatalf("the library has %d cards, want 1", got)
+				}
+				wantTopCards(t, g, g.ViewOf(0), 0, true)
+				wantTopCards(t, g, g.ViewOf(1), 0, tc.others)
+			})
+		}
+	}
+}
+
+// TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated checks that a card its cost puts on top of a library as an ability, a mana ability included, is activated is hidden from the other player
+// for the rest of the activation (602.2b), and shown to them by Garruk's Horde once it is activated; its owner may know it, having put it there (401.4). Cards that would go to a graveyard may go on top of the library instead.
+func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		kind    engine.ActionKind
+		ability model.Ability
+		direct  func(g *engine.Game, id model.ObjectID) error // does it by the method given the choices, if something is asked still once the top card changed
+	}{
+		{name: "activated", kind: engine.ActionKindActivate, ability: model.ActivatedAbility{
+			Cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}, SacrificeSelf: true}, Effect: model.Do(func(model.Ctx) {}), // asks of the permanent once the card discarded is on top
+		}, direct: func(g *engine.Game, id model.ObjectID) error {
+			return g.ActivateAbility(0, id, 0, engine.CastChoices{Paid: g.Hand(0)})
+		}},
+		{name: "mana", kind: engine.ActionKindMana, ability: model.ManaAbility{
+			Cost: model.Cost{SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor, // asks the color once the permanent is on top
+		}},
+	}
+	for _, tc := range tests {
+		for _, listed := range []bool{true, false} {
+			if !listed && tc.direct == nil {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s, listed %t", tc.name, listed), func(t *testing.T) {
+				t.Parallel()
+
+				recycler := model.Permanent(model.CopiableValues{Name: "Test Recycler", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{tc.ability}})
+				putting := model.Permanent(model.CopiableValues{Name: "Test Putting On Top", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+					model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+						Text:    "If a card would be put into a graveyard, you may put it on top of its owner's library instead.",
+						May:     model.ActionPutDiscardOnTop,
+						Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+						Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+							m.To, m.Position = model.ZoneLibrary, model.LibraryPositionTop
+							return m
+						},
+					}}}}},
+				}})
+				cards, asked := 2, 0
+				chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+					if len(g.Library(0)) > cards {
+						asked++
+						wantTopCards(t, g, g.ViewOf(1), 0, false)
+					}
+					return []int{0}
+				}}
+				s := topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Test Putting On Top"}, engine.Permanent{Card: "Test Recycler"})
+				s.Players[0].Hand = []string{"Hill Giant"}
+				g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, recycler, putting)}, s)
+
+				if id := g.Permanents(0)[2]; listed {
+					mustPerform(t, g, mustListed(t, g, tc.kind, id))
+				} else if err := tc.direct(g, id); err != nil {
+					t.Fatalf("activating the ability of the permanent %d returned unexpected error: %v", id, err)
+				}
+
+				if asked == 0 {
+					t.Fatal("nothing was asked once the top card changed, want the top card looked at then")
+				}
+				wantTopCards(t, g, g.ViewOf(1), 0, true)
+			})
+		}
+	}
+}
+
+// TestRule401_5_TheNewTopCardIsSeenOnceASpellCastWhileResolvingIsCast checks 401.5, 608.2g: the card under one cast as a spell resolves is seen by nobody as its mana is chosen,
+// and by those Garruk's Horde shows it to at the resolving spell's next choice.
+func TestRule401_5_TheNewTopCardIsSeenOnceASpellCastWhileResolvingIsCast(t *testing.T) {
+	t.Parallel()
+
+	var asked []model.Action
+	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+		if len(g.Library(0)) == 1 {
+			asked = append(asked, c.Purpose.Action)
+			for viewer := range model.PlayerID(2) {
+				wantTopCards(t, g, g.ViewOf(viewer), 0, c.Purpose.Action != model.ActionPayMana)
+			}
+		}
+		if c.Purpose.Action == model.ActionCast {
+			return []int{0}
+		}
+		return nil
+	}}
+	caster := instant("Test Caster", model.Do(func(ctx model.Ctx) {
+		ctx.MayCastFor(ctx.LookAtTop(ctx.You(), 1)[0], model.CostFromAnotherEffect(func(model.Object) model.Cost { return model.Cost{Mana: model.ManaCost{Generic: 1}} }))
+		ctx.May(ctx.You(), model.Purpose{Action: model.ActionDraw})
+	}))
+	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Mountain"})
+	s.Players[0].Hand = []string{"Test Caster"}
+	g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, caster)}, s)
+	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
+	for _, land := range g.Permanents(0)[1:] {
+		mustTapForMana(t, g, 0, land)
+	}
+	passAll(g)
+
+	if want := []model.Action{model.ActionPayMana, model.ActionDraw}; !slices.Equal(asked, want) {
+		t.Errorf("asked for %v once the top card was cast, want %v", asked, want)
+	}
+}
+
+// TestRule401_5_TheNewTopCardIsSeenAsWhatTriggeredOnTheCastIsPutOnTheStack checks 401.5, 601.2i, 603.3d: the card under the one cast is shown by Garruk's Horde
+// as the ability that triggered on the cast is put on the stack, its target chosen: the spell has become cast.
+func TestRule401_5_TheNewTopCardIsSeenAsWhatTriggeredOnTheCastIsPutOnTheStack(t *testing.T) {
+	t.Parallel()
+
+	watching := model.Permanent(model.CopiableValues{Name: "Test Watching", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})),
+	}})
+	asked := 0
+	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+		if len(g.Library(0)) == 1 {
+			asked++
+			wantTopCards(t, g, g.ViewOf(0), 0, true)
+			wantTopCards(t, g, g.ViewOf(1), 0, true)
+		}
+		return nil
+	}}
+	g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, watching)},
+		topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Test Watching"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"}))
+	for _, land := range g.Permanents(0)[2:] {
+		mustTapForMana(t, g, 0, land)
+	}
+	if err := g.CastSpell(0, g.Library(0)[1], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, the top card) returned unexpected error: %v", err)
+	}
+
+	if asked == 0 {
+		t.Fatal("no target was chosen, want the top card looked at then")
+	}
+}
+
+// TestRule401_5_ARefusedCastHidesNoLaterTopCard checks 401.5, 601.2e: a cast that is refused is over, and Garruk's Horde shows the card on top once the one there is drawn.
+func TestRule401_5_ARefusedCastHidesNoLaterTopCard(t *testing.T) {
+	t.Parallel()
+
+	s := topCardStart(engine.Permanent{Card: "Garruk's Horde"})
+	s.Step = model.StepUpkeep
+	g := mustStartAt(t, engine.Config{}, s)
+	if err := g.CastSpell(0, g.Library(0)[1], engine.CastChoices{}); err == nil {
+		t.Fatal("CastSpell(0, the top card) in the upkeep without mana returned no error, want it refused")
+	}
+	mustPassUntil(t, g, 3, model.StepDraw)
+
+	wantTopCards(t, g, g.ViewOf(0), 0, true)
+	wantTopCards(t, g, g.ViewOf(1), 0, true)
 }
 
 // topCardStart is a start of the main phase of player 0, of two players who each have a Forest under a Grizzly Bears in their library, with the permanents,

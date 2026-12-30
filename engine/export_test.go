@@ -28,6 +28,8 @@ func CheckKind(err error) string {
 		return "not deterministic"
 	case errors.Is(err, ErrIllegalChoice):
 		return "illegal choice"
+	case errors.Is(err, ErrUnseenOption):
+		return "unseen option"
 	default:
 		return "card data"
 	}

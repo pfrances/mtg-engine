@@ -46,7 +46,7 @@ func (g *castingPort) HasPriority(p model.PlayerID) bool {
 func (g *castingPort) CanActAtSorcerySpeed(p model.PlayerID) bool {
 	return g.turn.CanActAtSorcerySpeed((*turnPort)(g), p)
 }
-func (g *castingPort) RetainPriority()                    { g.turn.RetainPriority((*turnPort)(g)) }
+func (g *castingPort) RetainPriority()                    { (*Game)(g).retainPriority() }
 func (g *castingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
 func (g *castingPort) Label(id model.ObjectID) string {
 	return label((*Game)(g), id)

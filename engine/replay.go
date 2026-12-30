@@ -25,6 +25,9 @@ var ErrNoChoice = errors.New("no choice to answer")
 // ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
 var ErrIllegalChoice = errors.New("illegal choice")
 
+// ErrUnseenOption is what [Checks.Report] is told of a choice that offers a player a card of a hidden zone they don't see (400.2), see [Checks.Choices].
+var ErrUnseenOption = errors.New("an option the asked player doesn't see")
+
 // ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Question]), or while a [Chooser] is making one.
 // Once the game is over, such an act returns [ErrGameOver] instead (104.1), though [Game.Answer] still makes the choice.
 var ErrWaiting = errors.New("the game waits for a choice")
@@ -161,6 +164,7 @@ func (g *Game) ask(c choices.Choice) []int {
 		j.next++
 		return a.chosen
 	}
+	g.checkSeen(&c)
 	g.waiting = &c
 	chosen, now := g.driver.chooser.Choose(g, copyOfChoice(c))
 	if !now && g.driver.acting && j.kept != nil {
