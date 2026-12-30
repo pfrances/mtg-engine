@@ -30,7 +30,7 @@ func activations(g *engine.Game, id model.ObjectID) []int {
 	var abilities []int
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
-			abilities = append(abilities, a.Ability)
+			abilities = append(abilities, engine.AbilityIndex(g, id, a.Ability))
 		}
 	}
 	return abilities

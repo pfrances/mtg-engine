@@ -42,11 +42,11 @@ type agent struct {
 	stats     *Stats
 }
 
-// playable is a card to play, cast or suspend, or a permanent to turn face up, whose ability is -1, or an ability of an object to activate. Casting and suspending a card share their key,
+// playable is a card to play, cast or suspend, or a permanent to turn face up, whose ability is none, or an ability of an object to activate. Casting and suspending a card share their key,
 // so a cast given up also leaves its suspension aside for the rest of the step.
 type playable struct {
 	object  model.ObjectID
-	ability int
+	ability model.AbilityID
 }
 
 // newAgent returns an agent whose choices are those of the seed, which counts what it does in stats.
@@ -228,7 +228,7 @@ func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 	actions := g.Actions(p)
 	for _, act := range actions {
-		if key := (playable{act.Object, -1}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
+		if key := (playable{object: act.Object}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
 			if err := g.Perform(p, act); err == nil {
 				return true
 			}
@@ -236,7 +236,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 		}
 	}
 	actions = slices.DeleteFunc(actions, func(act engine.Action) bool {
-		key := playable{act.Object, -1}
+		key := playable{object: act.Object}
 		if act.Kind == engine.ActionKindActivate {
 			key.ability = act.Ability
 		}
@@ -288,7 +288,7 @@ func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bo
 // special has the player take the special action as the action says, counted in done, or in refused if the game refuses it, and reports whether it was taken.
 func (a *agent) special(g *engine.Game, p model.PlayerID, act engine.Action, done, refused *int) bool {
 	if err := g.Perform(p, act); err != nil {
-		a.failed[playable{act.Object, -1}] = true
+		a.failed[playable{object: act.Object}] = true
 		a.refused(refused, err)
 		return false
 	}
@@ -318,6 +318,6 @@ func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
 		}
 		n.again()
 	}
-	a.failed[playable{act.Object, -1}] = true
+	a.failed[playable{object: act.Object}] = true
 	return false
 }

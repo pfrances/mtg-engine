@@ -141,7 +141,11 @@ type manaAbilitiesActivating interface {
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent player p controls that the choice names (305.6, 605.1a), with priority (605.3a).
 func TapForMana(g manaTapping, p model.PlayerID, id model.ObjectID, choice ManaChoice) error {
-	c, ability, err := readyToActivate(g, p, id, choice.Ability)
+	c, err := manaSourceOf(g, p, id)
+	if err != nil {
+		return err
+	}
+	ability, err := readyToActivate(g, p, id, c, choice.Ability)
 	if err != nil {
 		return err
 	}
@@ -153,9 +157,14 @@ func TapForMana(g manaTapping, p model.PlayerID, id model.ObjectID, choice ManaC
 	return nil
 }
 
-// ActivateChoosing is [TapForMana] for the mana ability of the index, the player choosing the color it adds, if it has them choose one, as it resolves (605.3b).
-func ActivateChoosing(g manaTapping, p model.PlayerID, id model.ObjectID, index int) error {
-	_, ability, err := readyToActivate(g, p, id, index)
+// ActivateChoosing is [TapForMana] for the mana ability named (113.2c), the player choosing the color it adds, if it has them choose one, as it resolves (605.3b).
+func ActivateChoosing(g manaTapping, p model.PlayerID, id model.ObjectID, named model.AbilityID) error {
+	c, err := manaSourceOf(g, p, id)
+	if err != nil {
+		return err
+	}
+	index := c.AbilityIndex(named)
+	ability, err := readyToActivate(g, p, id, c, index)
 	if err != nil {
 		return err
 	}
@@ -187,23 +196,27 @@ func chooseColor(g colorChoosing, p model.PlayerID, id model.ObjectID, ability *
 	return g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionAddMana}, Options: options, Least: 1, Most: 1})[0].Color
 }
 
-// readyToActivate returns the mana ability of the index of the permanent, with its characteristics, or why player p can't activate it now (605.3a).
-func readyToActivate(g manaTapping, p model.PlayerID, id model.ObjectID, index int) (layers.Characteristics, *cardtext.ManaDef, error) {
+// manaSourceOf returns the characteristics of the permanent, or why player p can't activate a mana ability of it now (605.3a).
+func manaSourceOf(g manaTapping, p model.PlayerID, id model.ObjectID) (layers.Characteristics, error) {
 	if err := checkManaSource(g, p, id); err != nil {
-		return layers.Characteristics{}, nil, fmt.Errorf("tapping %s for mana: %w", g.Label(id), err)
+		return layers.Characteristics{}, fmt.Errorf("tapping %s for mana: %w", g.Label(id), err)
 	}
-	c := g.Characteristics(id)
+	return g.Characteristics(id), nil
+}
+
+// readyToActivate returns the mana ability of the index among those of the permanent, whose characteristics c is, or why player p can't activate it now (605.3a).
+func readyToActivate(g manaTapping, p model.PlayerID, id model.ObjectID, c layers.Characteristics, index int) (*cardtext.ManaDef, error) {
 	ability := manaAt(c, index)
 	if ability == nil {
-		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
+		return nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrNoManaAbility)
 	}
 	if !permitted(g, p, id, ability) {
-		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrActivationCondition) // 602.5b
+		return nil, fmt.Errorf("tapping %s for mana: %w", c.Name, ErrActivationCondition) // 602.5b
 	}
 	if err := checkCost(g, p, id, abilityPayment(id, ability), 0, nil); err != nil {
-		return c, nil, fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
+		return nil, fmt.Errorf("tapping %s for mana: %w", c.Name, err) // 605.3, 602.2b
 	}
-	return c, ability, nil
+	return ability, nil
 }
 
 // checkManaSource returns why player p can't activate a mana ability of the permanent, if they can't.
@@ -229,11 +242,11 @@ func activateWithPriority(g manaTapping, p model.PlayerID, id model.ObjectID, ab
 	g.RetainPriority()
 }
 
-// ListedManaAbility is a mana ability player p may activate with priority (605.3a): the permanent, the index of the ability among its abilities, its cost,
+// ListedManaAbility is a mana ability player p may activate with priority (605.3a): the permanent, which of its abilities it is, its cost,
 // whether it can be paid now, and whether the game activates it itself to pay a cost ([manaSources]).
 type ListedManaAbility struct {
 	Object        model.ObjectID
-	Ability       int
+	Ability       model.AbilityID
 	Cost          model.Cost
 	Payable       bool
 	AutoActivated bool
@@ -247,13 +260,13 @@ func ManaAbilities(g checking, p model.PlayerID, allows func(model.ObjectID) boo
 			if g.Controller(id) != p {
 				continue
 			}
-			for i, ab := range g.Characteristics(id).Abilities {
+			for _, ab := range g.Characteristics(id).Abilities {
 				a, ok := ab.Def.(*cardtext.ManaDef)
 				if !ok || !allows(id) {
 					continue
 				}
 				payable := checkCost(g, p, id, abilityPayment(id, a), 0, nil) == nil && permitted(g, p, id, a)
-				if !yield(ListedManaAbility{Object: id, Ability: i, Cost: a.Cost, Payable: payable, AutoActivated: !irreversible(a)}) {
+				if !yield(ListedManaAbility{Object: id, Ability: ab.ID(), Cost: a.Cost, Payable: payable, AutoActivated: !irreversible(a)}) {
 					return
 				}
 			}

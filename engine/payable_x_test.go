@@ -250,7 +250,7 @@ func TestRule602_2b_TheValuesOfXOfAnActivationAreThoseThatCanBePaid(t *testing.T
 			g := mustXStart(t, mustCatalog(t), nil, mine, nil)
 			drana := lastPermanent(g) // the last of her controller's
 
-			if got := g.ActivationOptions(0, drana, dranasAbility, engine.CastChoices{}).X; !slices.Equal(got, tc.want) {
+			if got := g.ActivationOptions(0, drana, engine.AbilityAt(g, drana, dranasAbility), engine.CastChoices{}).X; !slices.Equal(got, tc.want) {
 				t.Errorf("ActivationOptions(0, Drana).X = %v, want %v", got, tc.want)
 			}
 		})
@@ -274,7 +274,7 @@ func TestRule602_2b_AnAbilityThatCostsLessTakesALargerX(t *testing.T) {
 	})
 	g := mustXStart(t, mustCatalog(t, relic), nil, []string{"Swamp", "Lightning Greaves", "Library of Leng", "Test Relic"}, nil)
 
-	got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X
+	got := g.ActivationOptions(0, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), 0), engine.CastChoices{}).X
 	if want := []int{0, 1, 2, 3}; !slices.Equal(got, want) { // {3} and {1}, less {3}, paid with the Swamp
 		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want %v", got, want)
 	}
@@ -287,7 +287,7 @@ func TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal(t *testing.T
 	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{XLife: 1})), nil, []string{"Test Relic"}, nil)
 	engine.SetLife(g, 0, 3)
 
-	got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X
+	got := g.ActivationOptions(0, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), 0), engine.CastChoices{}).X
 	if want := []int{0, 1, 2, 3}; !slices.Equal(got, want) {
 		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want %v", got, want)
 	}
@@ -299,7 +299,7 @@ func TestRule602_2b_OnlyAnActivationCostWithXHasValuesOfX(t *testing.T) {
 
 	g := mustXStart(t, mustCatalog(t, artifactWithCost(model.Cost{Life: 1})), nil, []string{"Test Relic"}, nil)
 
-	if got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X; got != nil {
+	if got := g.ActivationOptions(0, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), 0), engine.CastChoices{}).X; got != nil {
 		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want none", got)
 	}
 }
@@ -311,12 +311,12 @@ func TestRule602_2_OnlyAnAbilityThePlayerMayBeginToActivateHasValuesOfX(t *testi
 
 	swamps := []string{"Swamp", "Swamp", "Swamp"}
 	g := mustXStart(t, mustCatalog(t), nil, []string{"Drana, Kalastria Bloodchief"}, swamps)
-	if got := g.ActivationOptions(1, lastPermanent(g), dranasAbility, engine.CastChoices{}).X; got != nil {
+	if got := g.ActivationOptions(1, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), dranasAbility), engine.CastChoices{}).X; got != nil {
 		t.Errorf("ActivationOptions(1, player 0's Drana).X = %v, want none", got)
 	}
 
 	g = mustXStart(t, mustCatalog(t), nil, append(slices.Clone(swamps), "Drana, Kalastria Bloodchief"), []string{"Linvala, Keeper of Silence"})
-	if got := g.ActivationOptions(0, lastPermanent(g), dranasAbility, engine.CastChoices{}).X; got != nil {
+	if got := g.ActivationOptions(0, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), dranasAbility), engine.CastChoices{}).X; got != nil {
 		t.Errorf("ActivationOptions(0, Drana under Linvala).X = %v, want none", got)
 	}
 
@@ -326,7 +326,7 @@ func TestRule602_2_OnlyAnAbilityThePlayerMayBeginToActivateHasValuesOfX(t *testi
 	})
 	s := startAt(model.StepUpkeep, engine.Permanent{Card: "Slow Relic"})
 	g = mustStartAt(t, engine.Config{Catalog: mustCatalog(t, slow)}, s)
-	if got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X; got != nil {
+	if got := g.ActivationOptions(0, lastPermanent(g), engine.AbilityAt(g, lastPermanent(g), 0), engine.CastChoices{}).X; got != nil {
 		t.Errorf("ActivationOptions(0, Slow Relic in the upkeep).X = %v, want none", got)
 	}
 }

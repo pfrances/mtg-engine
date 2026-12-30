@@ -196,6 +196,11 @@ func RowOf(table []Row, id model.ObjectID) Row {
 	return table[slices.IndexFunc(table, func(r Row) bool { return r.ID == id })]
 }
 
+// AbilityIndex returns the place among its abilities of the one the id names (113.2c), or -1 if it has it no longer.
+func (c *Characteristics) AbilityIndex(id model.AbilityID) int {
+	return slices.IndexFunc(c.Abilities, func(ab cardtext.Ability) bool { return ab.ID() == id })
+}
+
 // StaticsIn returns the static abilities an object with the characteristics has that function in the zone (113.6, 604.2).
 func StaticsIn(c *Characteristics, z model.Zone) iter.Seq2[*cardtext.Ability, *cardtext.StaticDef] {
 	return func(yield func(*cardtext.Ability, *cardtext.StaticDef) bool) {

@@ -112,7 +112,7 @@ func TestRule702_122a_AVehicleIsCrewedByOtherUntappedCreaturesItsControllerContr
 			t.Errorf("ActivateAbility(0, Cultivator's Caravan) crewed by %s = %v, want %v", name, err, engine.ErrIllegalPaid)
 		}
 	}
-	if got := g.ActivationOptions(0, vehicle, caravanCrew, engine.CastChoices{}).Paid; !slices.Equal(got, []model.ObjectID{second}) {
+	if got := g.ActivationOptions(0, vehicle, engine.AbilityAt(g, vehicle, caravanCrew), engine.CastChoices{}).Paid; !slices.Equal(got, []model.ObjectID{second}) {
 		t.Errorf("Paid = %v, want the untapped Hill Giant %d alone", got, second)
 	}
 }
@@ -134,7 +134,7 @@ func TestRule107_1b_ACreatureOfNegativePowerLowersTheTotal(t *testing.T) {
 	if err := g.ActivateAbility(0, vehicle, caravanCrew, crewing(hill, bear)); !errors.Is(err, engine.ErrIllegalPaid) {
 		t.Errorf("crewed by a 3 and a -1 = %v, want %v", err, engine.ErrIllegalPaid)
 	}
-	if got := g.ActivationOptions(0, vehicle, caravanCrew, engine.CastChoices{}).Paid; !slices.Contains(got, bear) {
+	if got := g.ActivationOptions(0, vehicle, engine.AbilityAt(g, vehicle, caravanCrew), engine.CastChoices{}).Paid; !slices.Contains(got, bear) {
 		t.Errorf("Paid = %v, want Grizzly Bears among them: any number of creatures may be tapped", got)
 	}
 	if err := g.ActivateAbility(0, vehicle, caravanCrew, crewing(hill, bear, rat)); err != nil {
@@ -261,7 +261,7 @@ func TestRule601_2g_ACreatureTappedForTheManaDoesntCrew(t *testing.T) {
 		if !c.want {
 			continue
 		}
-		paid := g.ActivationOptions(0, vehicle, caravanCrew, engine.CastChoices{}).Paid
+		paid := g.ActivationOptions(0, vehicle, engine.AbilityAt(g, vehicle, caravanCrew), engine.CastChoices{}).Paid
 		if len(paid) == 0 {
 			t.Fatalf("%s: Paid = none", c.name)
 		}
@@ -316,7 +316,7 @@ func TestRule601_2g_APowerThatTappingForTheManaLowersIsCountedLower(t *testing.T
 		vehicle, bear := ids[0], ids[3]
 		engine.Tap(g, vehicle)
 
-		paid := g.ActivationOptions(0, vehicle, caravanCrew, engine.CastChoices{}).Paid
+		paid := g.ActivationOptions(0, vehicle, engine.AbilityAt(g, vehicle, caravanCrew), engine.CastChoices{}).Paid
 		if got := payableAbility(g, 0, vehicle, caravanCrew); got != c.want || slices.Contains(paid, bear) != c.want {
 			t.Errorf("%d Forests: Payable = %t, Paid = %v, want payable %t", c.forests, got, paid, c.want)
 		}

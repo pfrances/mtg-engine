@@ -122,13 +122,24 @@ type EffectID int
 type AbilityKey struct {
 	// Face is the face it is printed on; nil for one granted.
 	Face *Face
-	// Grantor is the permanent whose static ability grants it, and Effect the resolution's effect that does; 0 otherwise.
+	// Grantor is the permanent whose static ability grants it, and Effect the resolution's effect that grants it, or grants it that static ability; 0 otherwise.
 	Grantor model.ObjectID
 	Effect  EffectID
-	// Part is its place in the face's list of abilities, or that of the grantor's static ability in the grantor's face; 0 for an effect's.
+	// Part is its place in the face's list of abilities, or that of the grantor's static ability in the grantor's face, or among the grants of the effect that grants it that; 0 for an effect's.
 	Part int
 	// Mod is the place of the grant among the modifications of the effect that grants it (607.5); 0 for one printed.
 	Mod int
+}
+
+// ID returns the name the public API gives the ability of the key, granted at grantedAt, 0 if it is printed: the face by its name, which a game played again compiles anew.
+// It tells apart the abilities an object has one after the other too, but for two printed on faces of one name, which what is kept over time,
+// as what was done once each turn, keeps the key for.
+func (k AbilityKey) ID(grantedAt Timestamp) model.AbilityID {
+	id := model.AbilityID{Grantor: k.Grantor, Effect: int(k.Effect), Part: k.Part + 1, Mod: k.Mod, GrantedAt: int(grantedAt)} // from 1: the zero id names nothing
+	if k.Face != nil {
+		id.Face = k.Face.Name
+	}
+	return id
 }
 
 // Timestamp is a place in the game's one order of timestamps (613.7). 0 is earlier than every timestamp given: that of a printed ability ([Ability].GrantedAt).
@@ -141,6 +152,9 @@ type Ability struct {
 	// GrantedAt is the timestamp of the effect that grants it, or of the resolution's copy effect that gives it (613.7a); 0 for one printed.
 	GrantedAt Timestamp
 }
+
+// ID returns the name the public API gives the ability ([AbilityKey.ID]).
+func (a Ability) ID() model.AbilityID { return a.Key.ID(a.GrantedAt) }
 
 // compileAbility returns what the ability does, an ability of a face whose abilities usually function in the zones (113.6).
 func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {

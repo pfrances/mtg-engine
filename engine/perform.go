@@ -18,6 +18,8 @@ var ErrNoSuchAction = errors.New("no such action")
 
 // Perform has player p, who has priority, do the action, as [Game.Actions] lists it: pass, play the land as the face listed, cast the card the way listed,
 // suspend the card, or activate the ability, a mana ability included. It reads the action's Kind, Object, Proposal and Ability, not what it says of the cost.
+// An action listed earlier does what it listed or nothing: its ability is the one it named whatever abilities the object has gained or lost since (113.2c),
+// refused if the object has it no longer, and an object that has changed zones is a new one, which the action isn't about (400.7).
 // The choices casting or activating takes, the Chooser makes as they are announced (601.2b-d, 602.2b): for a spell with a cost paid any number of times,
 // how many times it is paid ([model.ActionChooseTimes]), the value of X ([model.ActionChooseX]),
 // then the modes, the targets, the division among them ([model.ActionDivide]) and what is named for the cost; for a mana ability, the color it adds ([model.ActionAddMana]).
@@ -36,7 +38,7 @@ type performing struct {
 	player   model.PlayerID
 	kind     ActionKind
 	object   model.ObjectID
-	ability  int
+	ability  model.AbilityID
 	proposal spellcast.Proposal
 }
 

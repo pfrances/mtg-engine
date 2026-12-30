@@ -188,7 +188,7 @@ func TestRule107_3a_WhatAnAbilityCanTargetDependsOnX(t *testing.T) {
 	engine.PutOntoBattlefield(g, 1, "Hill Giant")
 
 	for x, want := range map[int]int{2: 0, 3: 1} {
-		if got := len(g.ActivationOptions(0, id, 0, engine.CastChoices{X: x}).Modes); got != want {
+		if got := len(g.ActivationOptions(0, id, engine.AbilityAt(g, id, 0), engine.CastChoices{X: x}).Modes); got != want {
 			t.Errorf("modes that can be chosen with X = %d: %d, want %d", x, got, want)
 		}
 	}

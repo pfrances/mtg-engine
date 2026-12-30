@@ -20,7 +20,7 @@ func TestTrumpetingCarnosaurDealsDamageFromTheHand(t *testing.T) {
 	})
 	carnosaur, liliana := g.Hand(0)[0], g.Permanents(1)[0]
 
-	options := g.ActivationOptions(0, carnosaur, 1, engine.CastChoices{})
+	options := g.ActivationOptions(0, carnosaur, listedAbility(t, g, carnosaur, 0), engine.CastChoices{})
 	if len(options.Modes) != 1 || len(options.Modes[0].Targets) != 1 || !slices.Equal(options.Modes[0].Targets[0].Candidates, []model.Target{model.TargetObject(liliana)}) {
 		t.Fatalf("ActivationOptions() = %+v, want one target, among Liliana alone", options)
 	}
@@ -43,11 +43,12 @@ func TestTrumpetingCarnosaurOffersNoTargetOnTheBattlefield(t *testing.T) {
 
 	g := mustGameAt(t, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
-		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20}},
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Trumpeting Carnosaur"}}, {Life: 20}},
 		Battlefield: []engine.Permanent{{Card: "Trumpeting Carnosaur"}},
 	})
 
-	if options := g.ActivationOptions(0, g.Permanents(0)[0], 1, engine.CastChoices{}); len(options.Modes) != 0 {
+	discard := listedAbility(t, g, g.Hand(0)[0], 0) // listed for the card in the hand alone
+	if options := g.ActivationOptions(0, g.Permanents(0)[0], discard, engine.CastChoices{}); len(options.Modes) != 0 {
 		t.Errorf("ActivationOptions() = %+v, want none", options)
 	}
 }

@@ -88,7 +88,7 @@ func TestRule602_2b_AnAbilityDiscardsACardOfTheKindItsCostNames(t *testing.T) {
 		return engine.CastChoices{Targets: oneEach(model.TargetPlayer(1)), Paid: []model.ObjectID{c}}
 	}
 
-	if got, want := names(g, g.ActivationOptions(0, assault, 0, engine.CastChoices{}).Paid), []string{"Forest"}; !slices.Equal(got, want) {
+	if got, want := names(g, g.ActivationOptions(0, assault, engine.AbilityAt(g, assault, 0), engine.CastChoices{}).Paid), []string{"Forest"}; !slices.Equal(got, want) {
 		t.Errorf("ActivationOptions(0, Seismic Assault).Paid = %q, want %q", got, want)
 	}
 	if err := g.ActivateAbility(0, assault, 0, face(bear)); !errors.Is(err, engine.ErrIllegalPaid) {

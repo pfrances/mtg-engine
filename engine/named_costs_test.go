@@ -345,7 +345,7 @@ func TestRule118_3_EachPermanentListedToTapCanPay(t *testing.T) {
 				want = ids[3:4]
 			}
 
-			if got := g.ActivationOptions(0, ids[0], 0, engine.CastChoices{}).Paid; !slices.Equal(got, want) {
+			if got := g.ActivationOptions(0, ids[0], engine.AbilityAt(g, ids[0], 0), engine.CastChoices{}).Paid; !slices.Equal(got, want) {
 				t.Errorf("ActivationOptions(0, Lumen-Class Frigate, station).Paid = %q, want %q", names(g, got), names(g, want))
 			}
 			if got := offered(g, 0, ids[0])[0].Payable; got != tc.pays {
@@ -710,7 +710,7 @@ func TestRule602_2b_ThePermanentsListedToTapAreThoseThatPayWithTheValueOfXAnnoun
 	g, ids := newNamedCostGame(t, []*model.OracleCard{banner}, "Rallying Banner", "Grizzly Bears")
 
 	for x, want := range [][]model.ObjectID{ids[1:], nil} {
-		if got := g.ActivationOptions(0, ids[0], 0, engine.CastChoices{X: x}).Paid; !slices.Equal(got, want) {
+		if got := g.ActivationOptions(0, ids[0], engine.AbilityAt(g, ids[0], 0), engine.CastChoices{X: x}).Paid; !slices.Equal(got, want) {
 			t.Errorf("ActivationOptions(0, Rallying Banner).Paid with X = %d = %q, want %q", x, names(g, got), names(g, want))
 		}
 	}
@@ -1173,7 +1173,7 @@ func TestRule118_3_ACostIsRefusedWithoutAsManyZombiesAsItTaps(t *testing.T) {
 			t.Errorf("ActivateAbility(0, Cryptbreaker) naming %s = %v, want %v", name, err, engine.ErrIllegalPaid)
 		}
 	}
-	if got := g.ActivationOptions(0, ids[0], 1, engine.CastChoices{}).Paid; len(got) != 0 {
+	if got := g.ActivationOptions(0, ids[0], engine.AbilityAt(g, ids[0], 1), engine.CastChoices{}).Paid; len(got) != 0 {
 		t.Errorf("ActivationOptions(0, Cryptbreaker).Paid = %v, want none with two untapped Zombies", got)
 	}
 }
@@ -1199,7 +1199,7 @@ func TestRule601_2g_TheZombiesTappedForTheManaAreNotCountedForTheCost(t *testing
 		g, ids := newNamedCostGame(t, []*model.OracleCard{cryptolithRiteCard()}, board...)
 		zombies := ids[:c.zombies]
 
-		offered := g.ActivationOptions(0, zombies[0], 1, engine.CastChoices{}).Paid
+		offered := g.ActivationOptions(0, zombies[0], engine.AbilityAt(g, zombies[0], 1), engine.CastChoices{}).Paid
 		if got := payableAbility(g, 0, zombies[0], 1); got != c.want || (len(offered) > 0) != c.want {
 			t.Errorf("%s: Payable = %t, Paid = %v, want payable %t", c.name, got, offered, c.want)
 		}
@@ -1218,7 +1218,7 @@ func TestRule601_2g_TheZombiesTappedForTheManaAreNotCountedForTheCost(t *testing
 // payableAbility reports whether player p's ability of the index of the object is listed Payable.
 func payableAbility(g *engine.Game, p model.PlayerID, id model.ObjectID, ability int) bool {
 	return slices.ContainsFunc(g.Actions(p), func(a engine.Action) bool {
-		return a.Kind == engine.ActionKindActivate && a.Object == id && a.Ability == ability && a.Payable
+		return a.Kind == engine.ActionKindActivate && a.Object == id && a.Ability == engine.AbilityAt(g, id, ability) && a.Payable
 	})
 }
 
@@ -1231,7 +1231,7 @@ func TestRule601_2g_AnArtifactNeededForTheManaIsNotTappedForTheCost(t *testing.T
 		board := append([]string{"Whirler Rogue", suppressionField, "Darksteel Myr", "Darksteel Myr", caravan}, slices.Repeat([]string{"Forest"}, forests)...)
 		g, ids := newNamedCostGame(t, nil, board...)
 
-		offered := g.ActivationOptions(0, ids[0], 1, engine.CastChoices{}).Paid
+		offered := g.ActivationOptions(0, ids[0], engine.AbilityAt(g, ids[0], 1), engine.CastChoices{}).Paid
 
 		if len(offered) != want || slices.Contains(offered, ids[4]) != (want == 3) {
 			t.Errorf("%d Forests: Paid = %v, want %d artifacts, the Caravan %d among them only with two Forests", forests, offered, want, ids[4])

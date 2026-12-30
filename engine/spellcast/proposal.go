@@ -29,10 +29,16 @@ type Proposal struct {
 
 // Permission names a permission to cast spells in force (601.3), the one a player casts a spell through: they choose it, as it has consequences
 // (Kess exiles the spell, Lurrus is used up for the turn). The zero Permission is "the only one that allows it".
-type Permission struct{ ref rules.Ref }
+// It is plain data, which names the same permission in a clone and in a game played again.
+type Permission struct {
+	ref     rules.Ref // the rule's, without the key of the static ability it is of
+	ability model.AbilityID
+}
 
-// Through returns the Permission that names the rule in force ref is of.
-func Through(ref rules.Ref) Permission { return Permission{ref: ref} }
+// Through returns the Permission that names a rule in force, by its ref without a key and its static ability ([rules.Rule.Plain]).
+func Through(ref rules.Ref, ability model.AbilityID) Permission {
+	return Permission{ref: ref, ability: ability}
+}
 
 // Source returns the object the permission comes from: the card itself, a permanent, the spell or ability that created it; 0 for the rules of the game.
 func (p Permission) Source() model.ObjectID { return p.ref.Source }

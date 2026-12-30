@@ -208,7 +208,7 @@ func TestPerformAsksNothingOfAPlayerWhoMayNotBegin(t *testing.T) {
 		[]string{"Stroke of Genius"}, []string{"Lightning Greaves", "Grizzly Bears", "Drana, Kalastria Bloodchief", "Swamp", "Swamp", "Island", "Island", "Island"}, []string{"Linvala, Keeper of Silence"})
 	stroke := mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0])
 
-	drana := engine.Action{Kind: engine.ActionKindActivate, Object: g.Permanents(0)[2]}
+	drana := engine.Action{Kind: engine.ActionKindActivate, Object: g.Permanents(0)[2], Ability: engine.AbilityAt(g, g.Permanents(0)[2], 0)}
 	if err := g.Perform(0, drana); !errors.Is(err, engine.ErrCantActivate) {
 		t.Errorf("Perform of an activation Linvala prohibits error = %v, want %v", err, engine.ErrCantActivate)
 	}
