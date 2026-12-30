@@ -388,7 +388,10 @@ func ChooseAnnounced(g choiceAsking, id model.ObjectID, o choices.Options, p mod
 		most = min(most, len(o.Modes))
 	}
 	chosen := []choices.Option{{}}
-	if len(o.Modes) > 1 || o.Least != 1 || most != 1 {
+	switch {
+	case len(o.Modes) == 0:
+		chosen = nil // none can be chosen, and none is required
+	case len(o.Modes) > 1 || o.Least != 1 || most != 1:
 		c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionChooseMode}, Least: o.Least, Most: most, MoreThanOnce: o.MoreThanOnce}
 		for i, m := range o.Modes {
 			c.Options = append(c.Options, choices.Option{Kind: choices.OptionKindText, Number: i, Text: m.Text})

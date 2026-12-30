@@ -9,9 +9,9 @@ import (
 	"mtg-engine/model"
 )
 
-// Announceable reports whether modes can be chosen among the options: there are enough of those that can be (700.2a).
+// Announceable reports whether as many modes as required can be chosen among the options (700.2a); none may be required, and then none need be among them.
 func Announceable(o choices.Options) bool {
-	return len(o.Modes) > 0 && (o.MoreThanOnce || len(o.Modes) >= o.Least)
+	return len(o.Modes) >= o.Least || o.MoreThanOnce && len(o.Modes) > 0
 }
 
 // Legal reports whether the options of the indexes can be chosen.
