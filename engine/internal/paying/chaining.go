@@ -29,18 +29,18 @@ type chain struct {
 
 // chainState is where the search stands.
 type chainState struct {
-	next  int    // the source whose ways asking nothing are tried next; the number of sources once those asking mana are
-	least int    // the first of its options it may be activated with, as one alike it before it was
-	used  uint64 // the sources that ask mana activated, one bit each
-	pool  model.Mana
-	life  int
+	next   int    // the source whose ways asking nothing are tried next; the number of sources once those asking mana are
+	least  int    // the first of its options it may be activated with, as one alike it before it was
+	used   uint64 // the sources that ask mana activated, one bit each
+	pool   model.Mana
+	allows allowance
 }
 
 // canPayChaining is [canPayWith] where a way of activating a source asks mana: whether some activations of the sources, each once at most and one after another, each paid from the mana
 // there is by then, leave mana that pays the cost. No source pays what it asks itself, as its mana isn't there yet (601.2h).
 //
 // The ways that ask nothing come first, as any order that pays stays one with them first; then those that ask mana, in any order. Sources alike are activated first ones first.
-func canPayChaining(pool model.Mana, cost model.ManaCost, life int, sources []manaSource, limit tapLimit) bool {
+func canPayChaining(pool model.Mana, cost model.ManaCost, allows allowance, sources []manaSource, limit tapLimit) bool {
 	asking := slices.Clone(sources)
 	slices.SortStableFunc(asking, func(a, b manaSource) int { return cmp.Compare(boolToInt(b.asksMana()), boolToInt(a.asksMana())) })
 	c := &chain{cost: cost, limit: limit, failed: map[chainState]bool{}, most: cost.ManaValue()}
@@ -62,7 +62,7 @@ func canPayChaining(pool model.Mana, cost model.ManaCost, life int, sources []ma
 			c.asking = min(c.asking+1, chainedSources)
 		}
 	}
-	return available >= cost.ManaValue() && c.pays(chainState{pool: c.capped(pool), life: life})
+	return available >= cost.ManaValue() && c.pays(chainState{pool: c.capped(pool), allows: allows})
 }
 
 // pays reports whether the mana can be paid from where the search stands.
@@ -101,11 +101,12 @@ func (c *chain) activateFree(at chainState) bool {
 	taken := false
 	for j := at.least; j < len(s.options); j++ {
 		o := s.options[j]
-		if o.asksMana() || o.life > at.life {
+		left, within := at.allows.take(o)
+		if o.asksMana() || !within {
 			continue
 		}
 		taken = true
-		next := chainState{next: i + 1, used: at.used | bit, pool: c.capped(withMana(at.pool, o.mana)), life: at.life - o.life}
+		next := chainState{next: i + 1, used: at.used | bit, pool: c.capped(withMana(at.pool, o.mana)), allows: left}
 		if c.isTwin(i + 1) {
 			next.least = j
 		}
@@ -114,7 +115,7 @@ func (c *chain) activateFree(at chainState) bool {
 		}
 	}
 	// With no limit, leaving out a source that asks nothing and may ask nothing never helps, as mana added never makes a cost harder to pay.
-	return c.limit.stays == nil && (!taken || s.costly()) && c.leave(at)
+	return c.limit.stays == nil && (!taken || s.costly() || slices.ContainsFunc(s.options, at.allows.bounds)) && c.leave(at)
 }
 
 // leave goes on without the ways that ask nothing of the source next, nor of those alike it.
@@ -123,7 +124,7 @@ func (c *chain) leave(at chainState) bool {
 	for c.isTwin(next) {
 		next++
 	}
-	return c.pays(chainState{next: next, used: at.used, pool: at.pool, life: at.life})
+	return c.pays(chainState{next: next, used: at.used, pool: at.pool, allows: at.allows})
 }
 
 // activateAsking goes on from each way that asks mana of the sources not yet activated, paid each way the pool can.
@@ -134,11 +135,12 @@ func (c *chain) activateAsking(at chainState) bool {
 			continue
 		}
 		for _, o := range s.options {
-			if !o.asksMana() || o.life > at.life {
+			after, within := at.allows.take(o)
+			if !o.asksMana() || !within {
 				continue
 			}
 			if anyPaying(at.pool, at.pool, o.asks, func(left model.Mana) bool {
-				return c.activate(s.id, chainState{next: at.next, used: at.used | bit, pool: c.capped(withMana(left, o.mana)), life: at.life - o.life})
+				return c.activate(s.id, chainState{next: at.next, used: at.used | bit, pool: c.capped(withMana(left, o.mana)), allows: after})
 			}) {
 				return true
 			}

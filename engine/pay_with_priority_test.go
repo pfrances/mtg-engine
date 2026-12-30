@@ -325,8 +325,8 @@ func TestRule601_2g_XIsPaidWithManaFromSourcesTheGameTaps(t *testing.T) {
 	}
 }
 
-// TestACastIsPaidWithoutTheManaAbilityThatDealsDamage is about the game's policy, not a rule (see paying.manaSources): Ancient Tomb and two Forests could each help to pay the {1}{G} of Grizzly Bears. The game leaves out the Tomb,
-// as it couldn't undo the damage if the cast were illegal: it taps the Forests, though the Tomb entered first, and player 0 is dealt no damage.
+// TestACastIsPaidWithoutTheManaAbilityThatDealsDamage checks the order of the offer (#605): Ancient Tomb and two Forests could each help to pay the {1}{G} of Grizzly Bears. The Forests pay with no ability the game can't take back, so theirs are offered first,
+// so engine.DefaultChooser, which takes the first offered, taps the Forests, though the Tomb entered first, and player 0 is dealt no damage.
 func TestACastIsPaidWithoutTheManaAbilityThatDealsDamage(t *testing.T) {
 	t.Parallel()
 

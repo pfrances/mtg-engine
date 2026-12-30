@@ -47,14 +47,14 @@ type Action struct {
 	// It is payable only if something they could name is still nameable once the mana is there (601.2g-h): tapping a permanent for mana may disqualify another, as a creature
 	// whose power then falls below what Savage Order asks of the one sacrificed, and a permanent to tap goes without its own mana.
 	// It doesn't see an effect lasting "for as long as" that permanent is untapped (611.2b) end as it is tapped: the cost it listed payable is then refused.
-	// A mana ability the game can't undo, which deals damage, as Ancient Tomb's, pays life, as Spire of Industry's, or sacrifices its permanent, as a Treasure's, isn't counted: with priority the game never activates it for them (see paying.manaSources).
+	// Every mana ability they could activate as they pay counts (601.2g), those that deal damage, as Ancient Tomb's, pay life, as Spire of Industry's, or sacrifice their permanent, as a Treasure's, included.
 	// It is computed for Cost, so it doesn't see what the modes and targets chosen change of it: under Elderwood Scion, Heartless Act may be
 	// listed unpayable with {B}, though cast at the Scion it costs {B}; [TotalCost.Payable], which [Game.CastCost] returns, is the same check of the exact cost.
 	// It doesn't look at whether there is a legal target either.
 	Payable bool
-	// AutoActivated is, for ActionKindMana, whether the game activates the ability itself as the player pays a cost with priority (601.2g);
-	// false for one it can't undo, which deals damage, pays life or sacrifices its permanent, and which only performing this action or [Game.TapForMana] activates then.
-	AutoActivated bool
+	// Irreversible is, for ActionKindMana, whether activating the ability can't be taken back, as it deals damage, pays life or sacrifices its permanent:
+	// the engine then reverses no mana ability if the cast or activation it helps pay for turns out illegal (#625).
+	Irreversible bool
 }
 
 // Actions returns what player p can do now, if they have priority: pass, play a land, cast the cards they can from any zone, in any of the ways they can,
@@ -101,7 +101,7 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 	}
 	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {
-		actions = append(actions, Action{Kind: ActionKindMana, Object: m.Object, Ability: m.Ability, Cost: m.Cost, Payable: m.Payable, AutoActivated: m.AutoActivated})
+		actions = append(actions, Action{Kind: ActionKindMana, Object: m.Object, Ability: m.Ability, Cost: m.Cost, Payable: m.Payable, Irreversible: m.Irreversible})
 	}
 	return actions
 }

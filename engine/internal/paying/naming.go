@@ -75,7 +75,7 @@ func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those in a naming without whose mana they can pay the rest (118.3, 601.2g-h),
 // the members of one such naming first. What they sacrifice, return, discard or choose is all they may name ([mayName]), as it leaves the mana as payable, but for a permanent
-// whose mana ability sacrifices it, counted where no player has priority (608.2g): naming it may have the spell refused. Tapping for that mana may still disqualify one of them, which the cast or the activation then refuses.
+// whose mana ability sacrifices it: naming it may have the spell refused. Tapping for that mana may still disqualify one of them, which the cast or the activation then refuses.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
 	nameable := mayName(g, p, id, cost)
@@ -117,7 +117,7 @@ func payableNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.
 	if !ok || !cost.LegalX(x) || checkUnnamed(g, p, id, pay, x, sources) != nil {
 		return foundNaming{}, false
 	}
-	if len(sources) > 0 && !canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, g.PayableLife(p), sources, openLimit(g, p, id, pay, now, must, &found)) {
+	if len(sources) > 0 && !canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, allowing(g.PayableLife(p)), sources, openLimit(g, p, id, pay, now, must, &found)) {
 		return foundNaming{}, false
 	}
 	return found, true
@@ -228,7 +228,7 @@ func payableInFull(g checking, p model.PlayerID, id model.ObjectID, pay payment.
 	if !pay.Cost().LegalX(x) || checkNamed(g, p, id, pay) != nil || checkUnnamed(g, p, id, pay, x, sources) != nil {
 		return false
 	}
-	return len(sources) == 0 || canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, g.PayableLife(p), sources, exhaustiveLimit(g, p, id, pay))
+	return len(sources) == 0 || canPayAnyWay(fundsFor(g, p, pay.Use(), sources), pay, x, allowing(g.PayableLife(p)), sources, exhaustiveLimit(g, p, id, pay))
 }
 
 // canPayNaming returns why player p couldn't pay the cost naming these for it, if they couldn't, as [canAfford] counts their mana.

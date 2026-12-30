@@ -1,7 +1,6 @@
 package engine_test
 
 import (
-	"errors"
 	"slices"
 	"testing"
 
@@ -33,31 +32,5 @@ func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testi
 	}
 	if got := permanentNames(g, 0); slices.Contains(got, treasureName) {
 		t.Errorf("Permanents(0) = %q, want the Treasure sacrificed as the cost", got)
-	}
-}
-
-// TestTreasureIsNotSacrificedToPayForASpellTheGameCasts is about the game's policy, not a rule: the game never taps for mana, to pay for a spell, a permanent
-// whose mana ability can't be undone, which sacrificing a Treasure is (see paying.manaSources), as the cast may turn out illegal; the player taps it themselves first.
-func TestTreasureIsNotSacrificedToPayForASpellTheGameCasts(t *testing.T) {
-	t.Parallel()
-
-	cfg, decks := testConfig(t, model.TreasureToken())
-	g := mustNewGameFrom(t, cfg, decks)
-	mustPassUntil(t, g, 1, model.StepPrecombatMain)
-	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
-	ring := engine.PutInHand(g, 0, "Sol Ring")[0]
-
-	err := g.CastSpell(0, ring, engine.CastChoices{})
-
-	if !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastSpell(0, Sol Ring) with only a Treasure error = %v, want %v", err, engine.ErrNotEnoughMana)
-	}
-	if !controls(g, 0, treasure) {
-		t.Errorf("Permanents(0) = %q, want the Treasure not sacrificed", permanentNames(g, 0))
-	}
-	for _, a := range g.Actions(0) {
-		if a.Kind == engine.ActionKindCast && a.Object == ring && a.Payable {
-			t.Errorf("Actions(0) lists Sol Ring as payable with only a Treasure: %+v", a)
-		}
 	}
 }

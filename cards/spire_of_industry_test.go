@@ -42,8 +42,8 @@ func TestSpireOfIndustryPaysLifeForAnyColorWithAnArtifact(t *testing.T) {
 	}
 }
 
-// TestSpireOfIndustryIsListedAsItCanBeActivated checks that its second ability is payable only with an artifact (602.5b), and that the game never activates it as a
-// cost is paid with priority, the life it asks being paid for good (601.2g).
+// TestSpireOfIndustryIsListedAsItCanBeActivated checks that its second ability is payable only with an artifact (602.5b), and listed as one the game can't take back,
+// the life it asks being paid for good.
 func TestSpireOfIndustryIsListedAsItCanBeActivated(t *testing.T) {
 	t.Parallel()
 
@@ -72,8 +72,8 @@ func TestSpireOfIndustryIsListedAsItCanBeActivated(t *testing.T) {
 			if i < 0 {
 				t.Fatalf("Actions(0) = %v, want Spire of Industry's second ability listed", actions)
 			}
-			if a := actions[i]; a.Payable != tc.want || a.AutoActivated {
-				t.Errorf("Actions(0) lists Spire of Industry's second ability with Payable %t and AutoActivated %t, want %t and false", a.Payable, a.AutoActivated, tc.want)
+			if a := actions[i]; a.Payable != tc.want || !a.Irreversible {
+				t.Errorf("Actions(0) lists Spire of Industry's second ability with Payable %t and Irreversible %t, want %t and true", a.Payable, a.Irreversible, tc.want)
 			}
 		})
 	}

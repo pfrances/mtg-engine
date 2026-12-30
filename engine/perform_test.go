@@ -476,7 +476,7 @@ func TestRule602_2b_TheCreaturesToTapAreThoseThatPayWithTheXAnnounced(t *testing
 }
 
 // TestRule117_1d_ActionsListsTheManaAbilities checks 117.1d, 605.3a: a player with priority may activate the mana abilities of their permanents, which are listed
-// after their other actions, telling those the game activates itself to pay a cost from those it can't undo, as Ancient Tomb's damage and a Treasure's sacrifice.
+// after their other actions, telling those that can't be taken back, as Ancient Tomb's damage and a Treasure's sacrifice.
 func TestRule117_1d_ActionsListsTheManaAbilities(t *testing.T) {
 	t.Parallel()
 
@@ -484,9 +484,9 @@ func TestRule117_1d_ActionsListsTheManaAbilities(t *testing.T) {
 	engine.PutTokenOntoBattlefield(g, 0, treasureName)
 
 	want := []string{
-		"Forest payable=true auto=true",
-		"Ancient Tomb payable=true auto=false",
-		"Treasure Token payable=true auto=false",
+		"Forest payable=true irreversible=false",
+		"Ancient Tomb payable=true irreversible=true",
+		"Treasure Token payable=true irreversible=true",
 	}
 	if got := manaListed(g); !slices.Equal(got, want) {
 		t.Errorf("Actions(0) lists the mana abilities %q, want %q", got, want)
@@ -592,7 +592,7 @@ func TestRule118_3_ATappedPermanentsManaAbilityIsNotPayable(t *testing.T) {
 	tap := mustListed(t, g, engine.ActionKindMana, g.Permanents(0)[0])
 	mustPerform(t, g, tap)
 
-	if got, want := manaListed(g), []string{"Forest payable=false auto=true"}; !slices.Equal(got, want) {
+	if got, want := manaListed(g), []string{"Forest payable=false irreversible=false"}; !slices.Equal(got, want) {
 		t.Errorf("Actions(0) lists the mana abilities %q, want %q", got, want)
 	}
 	if err := g.Perform(0, tap); !errors.Is(err, engine.ErrTapped) {
@@ -816,7 +816,7 @@ func manaListed(g *engine.Game) []string {
 	for _, a := range g.Actions(0) {
 		switch {
 		case a.Kind == engine.ActionKindMana:
-			listed = append(listed, fmt.Sprintf("%s payable=%t auto=%t", g.Name(a.Object), a.Payable, a.AutoActivated))
+			listed = append(listed, fmt.Sprintf("%s payable=%t irreversible=%t", g.Name(a.Object), a.Payable, a.Irreversible))
 		case len(listed) > 0:
 			listed = append(listed, "another kind of action after a mana ability")
 		}

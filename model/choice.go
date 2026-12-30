@@ -52,7 +52,8 @@ const (
 	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice] or [ActionDiscard].
 	ActionCast
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
-	// ability lets the player choose one. A choice of none is the player having activated all they want.
+	// ability lets the player choose one. A choice of none is the player having activated all they want. They come in the order that has a player who takes the first
+	// lose little for good: the mana abilities that can be taken back first, then those that deal damage or cost life, then sacrifices, and last those that would take their last life.
 	ActionActivateMana
 	// ActionCopy is choosing what a permanent enters as a copy of (707.5, 614.1c): none, if the effect says "you may" and the player declines.
 	ActionCopy
