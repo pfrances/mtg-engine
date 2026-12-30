@@ -165,7 +165,7 @@ func NewZoneChangeProcess(g zoneChangeCollecting, e model.ProposedZoneChange, en
 }
 
 // commandZone is the replacement effect the rules give the owner of a commander (903.9b): one that would be put into its owner's hand or library, from anywhere,
-// may be put into the command zone instead.
+// may be put into the command zone instead. One already in that zone is put there from nowhere, as when scrying moves it within its library (701.22a).
 // It gets one opportunity at an event, as 614.5 has it, where 903.9b lets it apply more than once. That is the same for every card: it would be offered again only once
 // another effect, after its opportunity, had the event put the commander into a hand or library again, and every effect that puts a card there instead replaces its being put
 // into a graveyard or exile (Wheel of Sun and Moon, Progenitus), but The Grand Calcutron's, which no format allows.
@@ -173,7 +173,7 @@ func commandZone() model.Replacement[model.ProposedZoneChange] {
 	return model.Replacement[model.ProposedZoneChange]{
 		Text: "If this commander would be put into its owner's hand or library, its owner may put it into the command zone instead.",
 		Applies: func(_ model.View, m model.ProposedZoneChange) bool {
-			return m.To == model.ZoneHand || m.To == model.ZoneLibrary
+			return m.From != m.To && (m.To == model.ZoneHand || m.To == model.ZoneLibrary)
 		},
 		Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
 			m.To = model.ZoneCommand
