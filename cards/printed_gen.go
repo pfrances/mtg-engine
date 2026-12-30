@@ -356,6 +356,7 @@ func generatedNames() []string {
 		"Heart-Shaped Herb",
 		"Heartless Act",
 		"Hedron Archive",
+		"Hellkite Charger",
 		"Herald of Eternal Dawn",
 		"Herald's Horn",
 		"Heraldic Banner",
@@ -518,6 +519,7 @@ func generatedNames() []string {
 		"Night's Whisper",
 		"Nightmare",
 		"Niv-Mizzet, the Firemind",
+		"Nogi, Draco-Zealot",
 		"Nomad Outpost",
 		"Norn's Choirmaster",
 		"Norn's Decree",
@@ -796,6 +798,7 @@ func generatedNames() []string {
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
 		"Typhoid Rats",
+		"Tyrant's Familiar",
 		"U.S.S. Defiant, Mirror Migrant",
 		"U.S.S. Defiant, Tough Little Ship",
 		"U.S.S. Enterprise-C, Time-Tossed",
@@ -3496,6 +3499,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards."}, true
+	case "Hellkite Charger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Hellkite Charger",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying, haste\nWhenever this creature attacks, you may pay {5}{R}{R}. If you do, untap all attacking creatures and after this phase, there is an additional combat phase."}, true
 	case "Herald of Eternal Dawn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Herald of Eternal Dawn",
@@ -4807,6 +4819,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flying\nWhenever you draw a card, Niv-Mizzet deals 1 damage to any target.\n{T}: Draw a card."}, true
+	case "Nogi, Draco-Zealot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Nogi, Draco-Zealot",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Kobold", "Shaman"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Dragon spells you cast cost {1} less to cast.\nWhenever Nogi attacks, if you control three or more Dragons, until end of turn, Nogi becomes a Dragon with base power and toughness 5/5 and gains flying."}, true
 	case "Nomad Outpost":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Nomad Outpost",
@@ -6894,6 +6916,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)"}, true
+	case "Tyrant's Familiar":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Tyrant's Familiar",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying, haste\nLieutenant — As long as you control your commander, this creature gets +2/+2 and has \"Whenever this creature attacks, it deals 7 damage to target creature defending player controls.\""}, true
 	case "U.S.S. Defiant, Mirror Migrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "U.S.S. Defiant, Mirror Migrant",
@@ -9938,6 +9969,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Hedron Archive"},
 			ManaValue: 4,
 		}, true
+	case "Hellkite Charger":
+		return printed{
+			Name: "Hellkite Charger", Layout: "normal",
+			Faces:         []string{"Hellkite Charger"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Haste"},
+		}, true
 	case "Herald of Eternal Dawn":
 		return printed{
 			Name: "Herald of Eternal Dawn", Layout: "normal",
@@ -11116,6 +11155,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Nogi, Draco-Zealot":
+		return printed{
+			Name: "Nogi, Draco-Zealot", Layout: "normal",
+			Faces:         []string{"Nogi, Draco-Zealot"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Nomad Outpost":
 		return printed{
@@ -13108,6 +13154,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch"},
+		}, true
+	case "Tyrant's Familiar":
+		return printed{
+			Name: "Tyrant's Familiar", Layout: "normal",
+			Faces:         []string{"Tyrant's Familiar"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Haste", "Lieutenant"},
 		}, true
 	case "U.S.S. Defiant, Mirror Migrant":
 		return printed{

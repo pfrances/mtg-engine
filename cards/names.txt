@@ -346,6 +346,7 @@ Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
+Hellkite Charger
 Herald of Eternal Dawn
 Herald's Horn
 Heraldic Banner
@@ -508,6 +509,7 @@ Nevinyrral's Disk
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
+Nogi, Draco-Zealot
 Nomad Outpost
 Norn's Choirmaster
 Norn's Decree
@@ -786,6 +788,7 @@ Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+Tyrant's Familiar
 U.S.S. Defiant, Mirror Migrant
 U.S.S. Defiant, Tough Little Ship
 U.S.S. Enterprise-C, Time-Tossed
