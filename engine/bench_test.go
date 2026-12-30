@@ -204,7 +204,7 @@ func BenchmarkResolve(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				again()
-				if _, ok := g.Waiting(); ok {
+				if _, ok := engine.Waiting(g); ok {
 					if err := g.Answer([]int{1}); err != nil {
 						b.Fatal(err)
 					}
@@ -447,7 +447,7 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 	putOntoBattlefield(g, 0, "Necrogen Rotpriest", "Castle Vantress", "Skrelv, Defector Mite", "Training Grounds", "Suppression Field")
 	putOntoBattlefield(g, 1, "Grand Abolisher")
 	for g.Turn() < 2 || g.Step() != model.StepPrecombatMain {
-		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
+		if p, ok := engine.DeclaringPlayer(g); ok && g.Step() == model.StepDeclareAttackers {
 			if err := g.DeclareAttackers(p, nil); err != nil {
 				b.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}
@@ -459,7 +459,7 @@ func BenchmarkActionsWithActivationRulesInForce(b *testing.B) {
 			passRound(g)
 		}
 	}
-	for p, ok := g.PriorityPlayer(); ok && p != 0; p, ok = g.PriorityPlayer() {
+	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
 		g.PassPriority() // the players before player 0 in turn order pass priority
 	}
 	benchActions(b, g)

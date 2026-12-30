@@ -184,12 +184,12 @@ func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 
 	g := cleanupGame(t, waiter{}, [2]int{3, 9})
 	for range 12 {
-		if _, ok := g.Waiting(); ok {
+		if _, ok := engine.Waiting(g); ok {
 			break
 		}
 		passRound(g)
 	}
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g)
 	if !ok || c.Player != activePlayer || c.Purpose.Action != model.ActionDiscard || g.Step() != model.StepCleanup {
 		t.Fatalf("Waiting() = %+v, %t at %v, want player 1's discard in the cleanup step", c, ok, g.Step())
 	}
@@ -384,7 +384,7 @@ func TestRule514_3a_AStateBasedActionInTheCleanupStepGivesPriority(t *testing.T)
 	mustPassUntil(t, g, g.Turn(), model.StepEnd)
 	passAll(g)
 
-	if p, ok := g.PriorityPlayer(); g.Step() != model.StepCleanup || !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); g.Step() != model.StepCleanup || !ok || p != 0 {
 		t.Errorf("Step() = %v, PriorityPlayer() = %d, %t, want %v, 0, true", g.Step(), p, ok, model.StepCleanup)
 	}
 }

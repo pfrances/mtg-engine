@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -57,25 +58,37 @@ func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 }
 
 // play has the agent play the game until it ends, the turn is past stopAfter or the battlefield holds more than mostPermanents; a game that neither ends nor lets a player act is an error, in a clone as in the game.
+// It does what [engine.Game.Question] asks, one question at a time. The choices the act before led to are answered before the game is left at a limit.
 func (s *simulation) play(g *engine.Game) error {
-	if err := s.answerAll(g); err != nil {
-		return err
-	}
-	for !g.IsOver() && g.Turn() <= s.stopAfter && !s.crowded(g) {
+	for q, ok := g.Question(); ok; q, ok = g.Question() {
+		if q.Kind == engine.QuestionKindChoice {
+			if err := s.answer(g, q.Choice); err != nil {
+				return err
+			}
+			continue
+		}
+		if g.Turn() > s.stopAfter || s.crowded(g) {
+			return nil
+		}
 		if s.agent.beginTurn(g) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
 			if err := s.rollout(g); err != nil {
 				return err
 			}
 		}
-		if !s.agent.act(g) {
-			return fmt.Errorf("the game neither ended nor let a player act on turn %d", g.Turn())
+		if !s.agent.act(g, q) {
+			return stuck(g)
 		}
 		s.stats.Acts++
-		if err := s.answerAll(g); err != nil {
-			return err
-		}
+	}
+	if !g.IsOver() {
+		return stuck(g)
 	}
 	return nil
+}
+
+// stuck returns the error of a game that neither ended nor lets a player act.
+func stuck(g *engine.Game) error {
+	return fmt.Errorf("the game neither ended nor let a player act on turn %d", g.Turn())
 }
 
 // crowded reports whether the battlefield holds more permanents than the game is played with.
@@ -90,15 +103,13 @@ func (s *simulation) crowded(g *engine.Game) bool {
 	return permanents > s.mostPermanents
 }
 
-// answerAll answers the choices the game waits for, as the default chooser would.
-func (s *simulation) answerAll(g *engine.Game) error {
-	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
-		chosen, _ := engine.DefaultChooser{}.Choose(g, c)
-		if err := g.Answer(chosen); err != nil {
-			return fmt.Errorf("answering a choice the game waits for with %v: %v", chosen, err)
-		}
-		s.stats.Answers++
+// answer answers the choice the game waits for, as the default chooser would.
+func (s *simulation) answer(g *engine.Game, c choices.Choice) error {
+	chosen, _ := engine.DefaultChooser{}.Choose(g, c)
+	if err := g.Answer(chosen); err != nil {
+		return fmt.Errorf("answering a choice the game waits for with %v: %v", chosen, err)
 	}
+	s.stats.Answers++
 	return nil
 }
 

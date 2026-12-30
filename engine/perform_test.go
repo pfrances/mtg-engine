@@ -23,7 +23,7 @@ func TestRule117_3d_PerformingPassPassesPriority(t *testing.T) {
 	}
 	mustPerform(t, g, pass)
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", p, ok)
 	}
 }
@@ -271,7 +271,7 @@ func TestPerformWaitsForAChoiceMadeLater(t *testing.T) {
 
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 	for _, chosen := range [][]int{{1}, {0}} {
-		if _, ok := g.Waiting(); !ok {
+		if _, ok := engine.Waiting(g); !ok {
 			t.Fatal("the game waits for no choice")
 		}
 		if err := g.Answer(chosen); err != nil {
@@ -337,7 +337,7 @@ func TestPerformKeepsNothingOfTheAction(t *testing.T) {
 	mustPerform(t, g, cast)
 	cast.Optional[0] = 7
 	for range 7 { // the lands, as they are tapped
-		if _, ok := g.Waiting(); !ok {
+		if _, ok := engine.Waiting(g); !ok {
 			break
 		}
 		if err := g.Answer([]int{0}); err != nil {

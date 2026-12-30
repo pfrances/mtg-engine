@@ -118,7 +118,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 		t.Fatalf("NewGame() returned unexpected error: %v", err)
 	}
 	KeepEvery(g, 100) // once the game kept, which keeps itself every actsKept acts, waits for the mulligans
-	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
+	for c, ok := Waiting(g); ok; c, ok = Waiting(g) {
 		chosen, _ := DefaultChooser{}.Choose(g, c)
 		if err := g.Answer(chosen); err != nil {
 			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
@@ -264,7 +264,7 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 	for g.turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
-	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
 		declared := blocks
 		if p != 1 {
 			declared = nil
@@ -335,7 +335,7 @@ func mustPlayCloningScenario(t *testing.T, g *Game, compare func(when string)) {
 	for g.turn.Step() != model.StepDeclareBlockers {
 		g.PassPriority()
 	}
-	for p, ok := g.DeclaringPlayer(); ok; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); ok; p, ok = DeclaringPlayer(g) {
 		var blocks []model.Block
 		if p == 1 {
 			blocks = []model.Block{{Blocker: blocker, Attacker: taken}}

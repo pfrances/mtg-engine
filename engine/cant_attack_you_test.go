@@ -65,7 +65,7 @@ func TestRule508_1c_ACreatureWithNobodyElseToAttackCantAttack(t *testing.T) {
 		t.Errorf("CanAttack(Grizzly Bears) = true, want false")
 	}
 	passRound(g)
-	if p, ok := g.DeclaringPlayer(); ok || g.Step() != model.StepDeclareAttackers {
+	if p, ok := engine.DeclaringPlayer(g); ok || g.Step() != model.StepDeclareAttackers {
 		t.Errorf("DeclaringPlayer() = %d, %t in %v, want nobody in the declare attackers step", p, ok, g.Step())
 	}
 }

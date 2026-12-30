@@ -33,7 +33,7 @@ func TestRule701_40b_AManifestedCreatureCardIsTurnedFaceUpByPayingItsManaCost(t 
 	if got.FaceDown || got.Name != "Hill Giant" || got.Power != 3 || got.Toughness != 3 || len(g.Stack()) != 0 {
 		t.Errorf("Object(%d) = %+v, Stack() = %v, want a face-up Hill Giant and an empty stack", id, got, g.Stack())
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -164,7 +164,7 @@ func TestRule117_3c_APlayerWhoTurnsAPermanentFaceUpRetainsPriority(t *testing.T)
 		g.PassPriority()
 	}
 
-	if who, ok := g.PriorityPlayer(); !ok || who != 0 || g.Step() != step {
+	if who, ok := engine.PriorityPlayer(g); !ok || who != 0 || g.Step() != step {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v, want player 0 with priority still in step %v", who, ok, g.Step(), step)
 	}
 }

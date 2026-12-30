@@ -60,6 +60,7 @@ func (c CastChoices) clone() CastChoices {
 }
 
 // CastSpell has the player cast a card (601.2) from the zone it is in, which a permission must allow (601.3), with the choices they make for it.
+// It is [Game.Perform] of the cast with those choices given at once rather than asked.
 // A refusal at one of the stages of casting is a [*spellcast.Error] that says its [spellcast.Stage]; [errors.Is] and [errors.AsType] reach the reason through it:
 // [ErrNoPermission], [ErrNoSuchWay] or [ErrWhichPermission], [ErrCantCastNow], [ErrCantCastLand] or a [*spellcast.ProhibitedError], [ErrIllegalX], [ErrIllegalTimes],
 // [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].

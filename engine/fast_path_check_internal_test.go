@@ -47,7 +47,7 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	Attach(g, formula, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
 
-	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
 		g.PassPriority()
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {

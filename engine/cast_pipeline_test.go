@@ -131,7 +131,7 @@ func priorityToPlayer0(t *testing.T, g *engine.Game) {
 func mustPassToPlayer(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 	for range g.PlayerCount() {
-		if who, ok := g.PriorityPlayer(); ok && who == p {
+		if who, ok := engine.PriorityPlayer(g); ok && who == p {
 			return
 		}
 		g.PassPriority()

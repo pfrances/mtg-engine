@@ -75,7 +75,7 @@ func mustPlayFourPlayers(t *testing.T, chooser Chooser, at func(g *Game, when st
 				SetLife(g, 3, 1)
 			}
 		}
-		if p, ok := g.DeclaringPlayer(); ok {
+		if p, ok := DeclaringPlayer(g); ok {
 			mustDeclare(t, g, p)
 		} else {
 			g.PassPriority()
@@ -512,7 +512,7 @@ func combatStates(t *testing.T) []state {
 	third := PutOntoBattlefield(g, 2, "Grizzly Bears")
 	GiveUntilEndOfTurn(g, dreadmaw, model.NewKeywordSet(model.KeywordDeathtouch))
 	GiveUntilEndOfTurn(g, bears, model.NewKeywordSet(model.KeywordDoubleStrike))
-	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
 		g.PassPriority()
 	}
 	add("attackers to declare", g)
@@ -527,7 +527,7 @@ func combatStates(t *testing.T) []state {
 	}); err != nil {
 		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
 	}
-	for p, ok := g.DeclaringPlayer(); !ok || p != 1; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); !ok || p != 1; p, ok = DeclaringPlayer(g) {
 		g.PassPriority()
 	}
 	add("blockers to declare", g)
@@ -826,7 +826,7 @@ func powerOfCard(name, target, read string) *model.OracleCard {
 // mustPassToEndStep passes priority until the end step, in a game with nothing to attack with that has not declared attackers.
 func mustPassToEndStep(g *Game) {
 	for g.turn.Step() != model.StepEnd {
-		if p, ok := g.DeclaringPlayer(); ok {
+		if p, ok := DeclaringPlayer(g); ok {
 			_ = g.DeclareAttackers(p, nil) // declaring nothing is legal for the player the game waits on
 			continue
 		}

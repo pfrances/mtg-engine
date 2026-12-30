@@ -268,7 +268,7 @@ func TestRule117_3c_APlayerWhoSuspendsACardReceivesPriorityAndThePassesBeforeItC
 	}
 	g.PassPriority()
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != model.StepPrecombatMain {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 || g.Step() != model.StepPrecombatMain {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 1 in the precombat main phase", p, ok, g.Step())
 	}
 }

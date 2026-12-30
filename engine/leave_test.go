@@ -18,7 +18,7 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	g := mustNewGame(t, 4)
 	passAll(g) // player 0 draws from an empty library and loses
 
-	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 		t.Fatalf("PriorityPlayer() in the draw step after player 0 lost = %d, %t, want 1, true", got, ok)
 	}
 	for range 3 { // the three players left pass
@@ -27,7 +27,7 @@ func TestRule800_4j_TurnContinuesWithoutTheActivePlayer(t *testing.T) {
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() after the three remaining players passed = %v, want %v", got, model.StepPrecombatMain)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 		t.Errorf("PriorityPlayer() at the start of %v = %d, %t, want 1, true", g.Step(), got, ok)
 	}
 }

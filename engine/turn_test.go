@@ -48,7 +48,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 
 	g := newStockedGame(t)
 	for _, p := range []model.PlayerID{0, 1, 2, 3} {
-		if got, ok := g.PriorityPlayer(); !ok || got != p {
+		if got, ok := engine.PriorityPlayer(g); !ok || got != p {
 			t.Fatalf("PriorityPlayer() = %d, %t, want %d, true", got, ok, p)
 		}
 		g.PassPriority()
@@ -57,7 +57,7 @@ func TestRule117_PriorityPassesInTurnOrder(t *testing.T) {
 	if got := g.Step(); got != model.StepDraw {
 		t.Errorf("Step() after 4 passes = %v, want %v", got, model.StepDraw)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() after 4 passes = %d, %t, want 0, true", got, ok)
 	}
 }
@@ -137,7 +137,7 @@ func TestRule117_3c_ThePlayerWhoActsReceivesPriorityAgain(t *testing.T) {
 				t.Fatalf("player %d's action returned unexpected error: %v", tc.actor, err)
 			}
 
-			if got, ok := g.PriorityPlayer(); !ok || got != tc.actor {
+			if got, ok := engine.PriorityPlayer(g); !ok || got != tc.actor {
 				t.Fatalf("PriorityPlayer() after acting = %d, %t, want %d, true", got, ok, tc.actor)
 			}
 			stack := len(g.Stack())
@@ -182,7 +182,7 @@ func TestRule117_5_StateBasedActionsThenWaitingTriggersBeforePriority(t *testing
 	if got, want := []model.ObjectID{g.Source(stack[1]), g.Source(stack[2])}, []model.ObjectID{zulaport, ishaisID}; !slices.Equal(got, want) {
 		t.Errorf("sources of the abilities, bottom first = %v, want %v: Zulaport Cutthroat's, then Ishai's", got, want)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", got, ok)
 	}
 }
@@ -232,7 +232,7 @@ func TestRule514_3a_PlayersReceivePriorityInCleanupOnlyIfSomethingHappens(t *tes
 	if got := len(g.Stack()); got != 1 {
 		t.Fatalf("len(Stack()) = %d, want 1: Zulaport Cutthroat's ability", got)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
 
@@ -298,7 +298,7 @@ func TestRule103_8_PlayerZeroReceivesPriorityInTheirUpkeepAsTheGameStarts(t *tes
 	decks := []engine.Deck{{Library: slices.Repeat([]string{"Island"}, 10)}, {Library: slices.Repeat([]string{"Island"}, 10)}}
 	g := mustNewGameWithOpeningHands(t, engine.Config{}, decks)
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 || g.Step() != model.StepUpkeep || g.Turn() != 1 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 || g.Step() != model.StepUpkeep || g.Turn() != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v of turn %d, want 0 in the upkeep of turn 1", p, ok, g.Step(), g.Turn())
 	}
 }

@@ -15,7 +15,7 @@ func TestRule506_4_APlaneswalkerThatStaysRemovedFromCombatIsListedOnceHoweverOft
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
 	walker := PutOntoBattlefield(g, 1, "Vraska, Betrayal's Sting")
 	PutCounters(g, walker, model.CounterKindLoyalty, 5) // one with none goes to its owner's graveyard (704.5i)
-	for p, ok := g.DeclaringPlayer(); !ok || p != 0; p, ok = g.DeclaringPlayer() {
+	for p, ok := DeclaringPlayer(g); !ok || p != 0; p, ok = DeclaringPlayer(g) {
 		g.PassPriority()
 	}
 	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1, Planeswalker: walker}}); err != nil {

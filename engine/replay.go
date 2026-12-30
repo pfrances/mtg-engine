@@ -25,7 +25,8 @@ var ErrNoChoice = errors.New("no choice to answer")
 // ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
 var ErrIllegalChoice = errors.New("illegal choice")
 
-// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Waiting]), or while a [Chooser] is making one.
+// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Question]), or while a [Chooser] is making one.
+// Once the game is over, such an act returns [ErrGameOver] instead (104.1), though [Game.Answer] still makes the choice.
 var ErrWaiting = errors.New("the game waits for a choice")
 
 // ErrNotDeterministic is returned when a choice is answered and doing the acts again doesn't come to it: the effect of a card isn't deterministic, or keeps a state of its own.
@@ -118,6 +119,8 @@ func (d *driver) stop() {
 // An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
 func (g *Game) act(a act) error {
 	switch {
+	case g.waiting != nil && g.outcome.Over():
+		return ErrGameOver // 104.1: a choice the ended game still waits for keeps no player from being told so
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
@@ -159,9 +162,7 @@ func (g *Game) ask(c choices.Choice) []int {
 		return a.chosen
 	}
 	g.waiting = &c
-	asked := c
-	asked.Options, asked.Owners = slices.Clone(c.Options), slices.Clone(c.Owners)
-	chosen, now := g.driver.chooser.Choose(g, asked)
+	chosen, now := g.driver.chooser.Choose(g, copyOfChoice(c))
 	if !now && g.driver.acting && j.kept != nil {
 		g.driver.stop()
 	}
@@ -180,17 +181,6 @@ func (g *Game) ask(c choices.Choice) []int {
 		j.next++
 	}
 	return chosen
-}
-
-// Waiting returns the choice the game waits for: one its [Chooser] didn't make at once, or, in a clone made while a choice was being made, that choice.
-// Until [Game.Answer] answers it, no player has priority and the game doesn't go on. ok is false if the game waits for none.
-func (g *Game) Waiting() (c choices.Choice, ok bool) {
-	if g.waiting == nil {
-		return choices.Choice{}, false
-	}
-	c = *g.waiting
-	c.Options = slices.Clone(c.Options)
-	return c, true
 }
 
 // Answer makes the choice the game waits for, choosing the options of the indexes, and has the game go on.

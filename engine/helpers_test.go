@@ -374,14 +374,14 @@ func mustPassUntil(t *testing.T, g *engine.Game, turn int, s model.Step) {
 		if g.Turn() > turn {
 			t.Fatalf("Turn() = %d, want %d to reach %v", g.Turn(), turn, s)
 		}
-		if p, ok := g.DeclaringPlayer(); ok && g.Step() == model.StepDeclareAttackers {
+		if p, ok := engine.DeclaringPlayer(g); ok && g.Step() == model.StepDeclareAttackers {
 			attacks := requiredAttacks(g, p)
 			if err := g.DeclareAttackers(p, attacks); err != nil {
 				t.Fatalf("DeclareAttackers(%d, %+v) returned unexpected error: %v", p, attacks, err)
 			}
 			continue
 		}
-		if p, ok := g.DeclaringPlayer(); ok {
+		if p, ok := engine.DeclaringPlayer(g); ok {
 			if err := g.DeclareBlockers(p, nil); err != nil {
 				t.Fatalf("DeclareBlockers(%d, nil) returned unexpected error: %v", p, err)
 			}

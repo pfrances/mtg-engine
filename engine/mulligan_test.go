@@ -295,7 +295,7 @@ func TestRule121_4_APlayerWhoCantDrawTheirWholeStartingHandLosesAsTheFirstTurnBe
 
 	og := newOpeningGameOf(t, model.FormatNoCommander, [][]string{distinctCards(), distinctCards()[:6], distinctCards()[:7]}, nil)
 
-	if p, ok := og.PriorityPlayer(); !ok || p != 0 || og.Step() != model.StepUpkeep {
+	if p, ok := engine.PriorityPlayer(og.Game); !ok || p != 0 || og.Step() != model.StepUpkeep {
 		t.Fatalf("PriorityPlayer() = %d, %t in step %v, want 0 in the upkeep", p, ok, og.Step())
 	}
 	if got, want := []bool{og.HasLost(0), og.HasLost(1), og.HasLost(2)}, []bool{false, true, false}; !slices.Equal(got, want) {
@@ -332,7 +332,7 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 		{player: 1, action: model.ActionMulligan, answer: []int{}, other: []int{0}},
 	}
 	for _, step := range steps {
-		c, ok := g.Waiting()
+		c, ok := engine.Waiting(g)
 		if !ok || c.Player != step.player || c.Purpose.Action != step.action {
 			t.Fatalf("Waiting() = %+v, %t, want player %d's choice for %v", c, ok, step.player, step.action)
 		}
@@ -355,7 +355,7 @@ func TestOpeningHandChoicesAreWaitedForAndCloned(t *testing.T) {
 		}
 	}
 
-	if c, ok := g.Waiting(); ok {
+	if c, ok := engine.Waiting(g); ok {
 		t.Fatalf("Waiting() = %+v after the last answer, want none", c)
 	}
 	if got, want := state(g), state(atOnce.Game); got != want {

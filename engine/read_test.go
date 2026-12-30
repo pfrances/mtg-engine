@@ -653,7 +653,7 @@ func TestBlockOptionsListTheBlocksThePlayerMayDeclare(t *testing.T) {
 		t.Errorf("BlockOptions(1) in the declare attackers step = %+v, want none: blockers are declared in the next step", got)
 	}
 	passAll(g)
-	if p, ok := g.DeclaringPlayer(); !ok || p != 1 || g.Step() != model.StepDeclareBlockers {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 || g.Step() != model.StepDeclareBlockers {
 		t.Fatalf("DeclaringPlayer() = %d, %t in step %v, want player 1 declaring blockers", p, ok, g.Step())
 	}
 

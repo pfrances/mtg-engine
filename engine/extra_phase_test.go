@@ -140,7 +140,7 @@ func mustStepsToTheNextTurn(t *testing.T, g *engine.Game) []model.Step {
 	turn := g.Turn()
 	steps := []model.Step{g.Step()}
 	for range 100 {
-		if p, ok := g.DeclaringPlayer(); ok {
+		if p, ok := engine.DeclaringPlayer(g); ok {
 			if err := g.DeclareAttackers(p, nil); err != nil {
 				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}

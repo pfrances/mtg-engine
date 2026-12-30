@@ -109,7 +109,7 @@ func TestRule117_3c_StateBasedActionsBeforeTheActorGetsPriorityBack(t *testing.T
 			if !g.HasLost(0) {
 				t.Errorf("HasLost(0) right after acting = false, want true")
 			}
-			if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+			if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 				t.Errorf("PriorityPlayer() after player 0 lost = %d, %t, want 1, true", got, ok)
 			}
 		})

@@ -56,7 +56,7 @@ func TestRule608_2g_CascadeCastsTheSpellAboveTheResolvingOne(t *testing.T) {
 	if got := names(g, g.Stack()); !slices.Equal(got, []string{bloodbraid, lightUp}) {
 		t.Errorf("Stack() = %q, want Light Up the Stage above Bloodbraid Elf", got)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want player 0, who receives priority once the cascade has resolved", p, ok)
 	}
 }
@@ -563,7 +563,7 @@ func TestRule608_2d_CastDuringAResolutionWaitsForTheChoicesOfAGame(t *testing.T)
 	passAll(g)
 	var purposes []model.Action
 	for {
-		c, ok := g.Waiting()
+		c, ok := engine.Waiting(g)
 		if !ok {
 			break
 		}

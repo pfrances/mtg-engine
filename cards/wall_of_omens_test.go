@@ -25,7 +25,7 @@ func TestWallOfOmensDrawsACardAsItEntersAndCantAttack(t *testing.T) {
 	}
 	passRound(g) // precombat main
 	passRound(g) // beginning of combat
-	if p, ok := g.DeclaringPlayer(); ok || g.CanAttack(wall) {
-		t.Errorf("DeclaringPlayer() = %d, %t and CanAttack(Wall of Omens) = %t, want nobody and false", p, ok, g.CanAttack(wall))
+	if q, _ := g.Question(); q.Kind != engine.QuestionKindPriority || g.CanAttack(wall) {
+		t.Errorf("Question() = %+v and CanAttack(Wall of Omens) = %t, want a question of priority and false", q, g.CanAttack(wall))
 	}
 }

@@ -34,7 +34,7 @@ func TestRule117_4_APlayerWhoPassedAndLeftDoesntPassForAnother(t *testing.T) {
 	g.PassPriority() // player 1, and player 0 leaves
 	g.PassPriority() // player 2
 
-	if p, ok := g.PriorityPlayer(); g.Step() != model.StepPrecombatMain || !ok || p != 3 {
+	if p, ok := engine.PriorityPlayer(g); g.Step() != model.StepPrecombatMain || !ok || p != 3 {
 		t.Fatalf("Step(), PriorityPlayer() = %v, %d, %t, want %v, 3, true: player 3 hasn't passed", g.Step(), p, ok, model.StepPrecombatMain)
 	}
 	g.PassPriority()

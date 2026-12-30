@@ -49,7 +49,7 @@ func arbitraryAnswer(c choices.Choice) []int {
 func answered(t *testing.T, g *engine.Game, inClones bool) *engine.Game {
 	t.Helper()
 
-	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
+	for c, ok := engine.Waiting(g); ok; c, ok = engine.Waiting(g) {
 		if inClones {
 			g = g.Clone()
 		}
@@ -117,7 +117,7 @@ func newChoosyGame(t *testing.T, catalog *engine.Catalog, seed uint64, every int
 
 // actArbitrarily has the player the game waits for do something arbitrary, the same thing in the same game with the same randomness.
 func actArbitrarily(g *engine.Game, r *rand.Rand) {
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		var attacks []model.Attack
 		for _, id := range g.Permanents(p) {
 			if d := model.PlayerID(r.IntN(3)); r.IntN(2) == 0 && d != p && !g.HasLost(d) {
@@ -133,7 +133,7 @@ func actArbitrarily(g *engine.Game, r *rand.Rand) {
 		}
 		return
 	}
-	p, ok := g.PriorityPlayer()
+	p, ok := engine.PriorityPlayer(g)
 	if hand := g.Hand(p); ok && len(hand) > 0 && len(g.Stack()) < 4 && r.IntN(3) == 0 {
 		id := hand[r.IntN(len(hand))]
 		if slices.Contains([]string{"Edict", "Gamble", "Nature's Lore"}, g.Name(id)) && g.CastSpell(p, id, engine.CastChoices{}) == nil {

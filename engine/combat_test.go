@@ -19,10 +19,10 @@ func TestRule508_1_ActivePlayerDeclaresAttackersBeforePriority(t *testing.T) {
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustReachDeclareAttackers(t, g)
 
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 {
 		t.Errorf("DeclaringPlayer() as the declare attackers step begins = %d, %t, want 0, true", p, ok)
 	}
-	if p, ok := g.PriorityPlayer(); ok {
+	if p, ok := engine.PriorityPlayer(g); ok {
 		t.Errorf("PriorityPlayer() before attackers are declared = %d, true, want _, false", p)
 	}
 
@@ -30,10 +30,10 @@ func TestRule508_1_ActivePlayerDeclaresAttackersBeforePriority(t *testing.T) {
 		t.Fatalf("DeclareAttackers(0, Grizzly Bears attacking 2) returned unexpected error: %v", err)
 	}
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() after attackers are declared = %d, true, want _, false", p)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() after attackers are declared = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -102,7 +102,7 @@ func TestRule508_1a_OnlyUntappedCreaturesYouControlCanAttack(t *testing.T) {
 			if tapped, _ := g.IsTapped(bears); tapped {
 				t.Errorf("IsTapped(Grizzly Bears) after an illegal declaration = true, want false")
 			}
-			if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
+			if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 {
 				t.Errorf("DeclaringPlayer() after an illegal declaration = %d, %t, want 0, true", p, ok)
 			}
 		})
@@ -151,7 +151,7 @@ func TestRule509_1_BlockersAreNotDeclaredInTheDeclareAttackersStep(t *testing.T)
 	if err := g.DeclareBlockers(0, nil); !errors.Is(err, engine.ErrCantDeclareNow) {
 		t.Errorf("DeclareBlockers(0, nil) in the declare attackers step error = %v, want %v", err, engine.ErrCantDeclareNow)
 	}
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 || g.Step() != model.StepDeclareAttackers {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 || g.Step() != model.StepDeclareAttackers {
 		t.Errorf("DeclaringPlayer() = %d, %t in step %v, want player 0 still declaring attackers", p, ok, g.Step())
 	}
 }
@@ -170,21 +170,21 @@ func TestRule802_4_DefendingPlayersDeclareBlockersInAPNAPOrder(t *testing.T) {
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attackers[0], Defender: 3}, model.Attack{Attacker: attackers[1], Defender: 1})
 	passAll(g)
 
-	if p, ok := g.DeclaringPlayer(); !ok || p != 1 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 {
 		t.Fatalf("DeclaringPlayer() as the declare blockers step begins = %d, %t, want 1, true", p, ok)
 	}
 	if err := g.DeclareBlockers(3, nil); !errors.Is(err, engine.ErrCantDeclareNow) {
 		t.Errorf("DeclareBlockers(3, nil) before player 1 declared error = %v, want %v", err, engine.ErrCantDeclareNow)
 	}
 	mustDeclareBlockers(t, g, 1)
-	if p, ok := g.DeclaringPlayer(); !ok || p != 3 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 3 {
 		t.Fatalf("DeclaringPlayer() after player 1 declared = %d, %t, want 3, true: player 2 isn't attacked", p, ok)
 	}
-	if p, ok := g.PriorityPlayer(); ok {
+	if p, ok := engine.PriorityPlayer(g); ok {
 		t.Errorf("PriorityPlayer() before player 3 declared = %d, true, want _, false", p)
 	}
 	mustDeclareBlockers(t, g, 3)
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() after every defending player declared = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -234,7 +234,7 @@ func TestRule509_1a_BlockersAreUntappedCreaturesBlockingAttackersOfTheirControll
 			if err := g.DeclareBlockers(1, blocks); !errors.Is(err, tc.wantErr) {
 				t.Errorf("DeclareBlockers(1, %+v) error = %v, want %v", blocks, err, tc.wantErr)
 			}
-			if p, ok := g.DeclaringPlayer(); !ok || p != 1 {
+			if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 {
 				t.Errorf("DeclaringPlayer() after an illegal declaration = %d, %t, want 1, true", p, ok)
 			}
 		})
@@ -567,7 +567,7 @@ func TestRule509_1b_OnlyPlayersWhoCanBlockDeclareBlockers(t *testing.T) {
 			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
 			passAll(g)
 
-			if p, ok := g.DeclaringPlayer(); ok != tc.wantBlock {
+			if p, ok := engine.DeclaringPlayer(g); ok != tc.wantBlock {
 				t.Errorf("DeclaringPlayer() with %s attacking player 1, who controls %q = %d, %t, want _, %t", tc.attacker, tc.blockers, p, ok, tc.wantBlock)
 			}
 		})
@@ -755,14 +755,14 @@ func TestRule702_19b_AnswerRefusesADivisionThatAssignsTheNonLethalPlayerDamage(t
 	passAll(g)
 	mustDeclareBlockers(t, g, 1, model.Block{Blocker: blockers[0], Attacker: attacker}, model.Block{Blocker: blockers[1], Attacker: attacker})
 	passAll(g) // combat damage
-	if c, ok := g.Waiting(); !ok || c.Purpose.Action != model.ActionAssignDamage {
+	if c, ok := engine.Waiting(g); !ok || c.Purpose.Action != model.ActionAssignDamage {
 		t.Fatalf("Waiting() = %+v, %t, want the division of combat damage", c, ok)
 	}
 
 	if err := g.Answer([]int{2, 2, 2, 2, 2, 2}); !errors.Is(err, engine.ErrIllegalChoice) {
 		t.Errorf("Answer(all damage to the player) = %v, want %v", err, engine.ErrIllegalChoice)
 	}
-	if _, ok := g.Waiting(); !ok {
+	if _, ok := engine.Waiting(g); !ok {
 		t.Error("Waiting() = false after an illegal answer, want true")
 	}
 	mustAnswer(t, g, 0, 0, 1, 1, 2, 2)

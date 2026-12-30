@@ -212,19 +212,18 @@ func mustPassTo(t *testing.T, g *engine.Game, turn int, step model.Step) {
 		if g.Turn() == turn && g.Step() == step {
 			return
 		}
-		if p, ok := g.DeclaringPlayer(); ok {
-			var err error
-			if g.Step() == model.StepDeclareAttackers {
-				err = g.DeclareAttackers(p, nil)
-			} else {
-				err = g.DeclareBlockers(p, nil)
-			}
-			if err != nil {
-				t.Fatalf("declaring nothing: %v", err)
-			}
-			continue
+		var err error
+		switch q, _ := g.Question(); q.Kind {
+		case engine.QuestionKindAttackers:
+			err = g.DeclareAttackers(q.Player, nil)
+		case engine.QuestionKindBlockers:
+			err = g.DeclareBlockers(q.Player, nil)
+		case engine.QuestionKindPriority, engine.QuestionKindChoice:
+			g.PassPriority()
 		}
-		g.PassPriority()
+		if err != nil {
+			t.Fatalf("declaring nothing: %v", err)
+		}
 	}
 	t.Fatalf("Turn(), Step() = %d, %v, want %d, %v", g.Turn(), g.Step(), turn, step)
 }

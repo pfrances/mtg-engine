@@ -21,7 +21,7 @@ func TestRule504_1_AStartAtTheDrawStepDrawsTheTopCard(t *testing.T) {
 	if got := names(g, g.Hand(0)); !cmp.Equal(got, []string{"Forest"}) {
 		t.Errorf("Hand(0) = %v, want [Forest]: the active player draws the top card of their library as the draw step begins", got)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 || g.Step() != model.StepDraw {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 || g.Step() != model.StepDraw {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v, want 0 in the draw step", p, ok, g.Step())
 	}
 }
@@ -110,7 +110,7 @@ func TestRule800_4j_AStartWhoseActivePlayerLosesGoesOnWithoutThem(t *testing.T) 
 	if got := len(g.Hand(0)); got != 0 {
 		t.Errorf("len(Hand(0)) = %d, want 0", got)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != model.StepDraw {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 || g.Step() != model.StepDraw {
 		t.Errorf("PriorityPlayer() = %d, %t in step %v, want 1 in the draw step", p, ok, g.Step())
 	}
 }
@@ -136,7 +136,7 @@ func TestRule800_4k_AStartWhoseActivePlayerLosesBeforeTheirTurnBegan(t *testing.
 			if g.Turn() != 4 || g.ActivePlayer() != 1 {
 				t.Errorf("Turn() = %d, ActivePlayer() = %d, want turn 4 of player 1", g.Turn(), g.ActivePlayer())
 			}
-			if p, ok := g.PriorityPlayer(); !ok || p != 1 || g.Step() != model.StepUpkeep {
+			if p, ok := engine.PriorityPlayer(g); !ok || p != 1 || g.Step() != model.StepUpkeep {
 				t.Errorf("PriorityPlayer() = %d, %t in step %v, want 1 in the upkeep", p, ok, g.Step())
 			}
 		})
@@ -184,7 +184,7 @@ func TestRule514_1_AStartAtTheCleanupStepWaitsForTheDiscard(t *testing.T) {
 		{Life: 20, Library: []string{"Island"}},
 	}})
 
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g)
 	if !ok || c.Player != 0 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's discard", c, ok)
 	}

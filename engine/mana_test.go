@@ -26,7 +26,7 @@ func TestRule305_6_BasicLandTapsForItsColor(t *testing.T) {
 	if got := g.ManaInPool(0, model.ColorBlue); got != 1 {
 		t.Errorf("ManaInPool(0, %v) = %d, want 1", model.ColorBlue, got)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true: a mana ability doesn't pass priority", got, ok)
 	}
 }
@@ -126,7 +126,7 @@ func TestRule117_4_ActivatingAManaAbilityRestartsThePasses(t *testing.T) {
 	if got := g.Step(); got != model.StepUpkeep {
 		t.Errorf("Step() = %v, want %v: player 0 hasn't passed since player 1 acted", got, model.StepUpkeep)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
 }

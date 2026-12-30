@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/model"
@@ -131,3 +132,32 @@ func (g *Game) ManaInPool(p model.PlayerID, c model.Color) int {
 
 // LibrarySize returns the number of cards in the player's library; 0 for an ID no player has.
 func (g *Game) LibrarySize(p model.PlayerID) int { return len(g.Library(p)) }
+
+// The reads of one kind of [Question], which the engine's tests make their claims through: a consumer of the engine reads [Game.Question].
+
+// PriorityPlayer returns the player the game asks to act or pass (117.1); ok is false when it asks none.
+func PriorityPlayer(g *Game) (p model.PlayerID, ok bool) {
+	q, ok := g.Question()
+	if !ok || q.Kind != QuestionKindPriority {
+		return 0, false
+	}
+	return q.Player, true
+}
+
+// DeclaringPlayer returns the player the game asks to declare attackers (508.1) or blockers (509.1); ok is false when it asks none.
+func DeclaringPlayer(g *Game) (p model.PlayerID, ok bool) {
+	q, ok := g.Question()
+	if !ok || (q.Kind != QuestionKindAttackers && q.Kind != QuestionKindBlockers) {
+		return 0, false
+	}
+	return q.Player, true
+}
+
+// Waiting returns the choice the game asks a player to make (608.2d); ok is false when it asks none.
+func Waiting(g *Game) (c choices.Choice, ok bool) {
+	q, ok := g.Question()
+	if !ok || q.Kind != QuestionKindChoice {
+		return choices.Choice{}, false
+	}
+	return q.Choice, true
+}

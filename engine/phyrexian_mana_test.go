@@ -650,7 +650,7 @@ func TestRule601_2b_CastRefusedForManaIsRefusedBeforeAnyChoiceIsWaitedFor(t *tes
 			if err := g.CastSpell(0, legionnaire, engine.CastChoices{}); !errors.Is(err, engine.ErrNotEnoughMana) {
 				t.Errorf("CastSpell(0, Porcelain Legionnaire) with no mana in the pool error = %v, want %v", err, engine.ErrNotEnoughMana)
 			}
-			if c, ok := g.Waiting(); ok {
+			if c, ok := engine.Waiting(g); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the cast was refused", c)
 			}
 			if got := g.Hand(0); !slices.Contains(got, legionnaire) {
@@ -673,7 +673,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 	engine.AddMana(g, 0, B)
 	engine.SetLife(g, 0, 3)
 	answerWithLife := func() error {
-		c, ok := g.Waiting()
+		c, ok := engine.Waiting(g)
 		if !ok {
 			t.Fatalf("Waiting() = none, want the choice of how to pay a {B/P}")
 		}
@@ -690,7 +690,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 	if !errors.Is(err, engine.ErrNotEnoughLife) || errors.Is(err, engine.ErrNotDeterministic) {
 		t.Errorf("Answer(life) the second time error = %v, want %v and not %v", err, engine.ErrNotEnoughLife, engine.ErrNotDeterministic)
 	}
-	if c, ok := g.Waiting(); ok {
+	if c, ok := engine.Waiting(g); ok {
 		t.Errorf("Waiting() = %+v, want no choice: the cast was refused", c)
 	}
 	if got := g.Hand(0); !slices.Contains(got, spell) {
@@ -724,7 +724,7 @@ func waitingForHowToPay() engine.Chooser {
 func answerPhyrexianWithLife(t *testing.T, g *engine.Game) error {
 	t.Helper()
 
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g)
 	if !ok || c.Purpose.Action != model.ActionPayPhyrexian {
 		t.Fatalf("Waiting() = %+v, %t, want the choice of how to pay a Phyrexian mana symbol", c, ok)
 	}
@@ -756,7 +756,7 @@ func castDismemberRefusedForLife(t *testing.T, g *engine.Game, dismember model.O
 	if err := answerPhyrexianWithLife(t, g); !errors.Is(err, engine.ErrNotEnoughLife) {
 		t.Fatalf("Answer(life) the second time error = %v, want %v", err, engine.ErrNotEnoughLife)
 	}
-	if c, ok := g.Waiting(); ok {
+	if c, ok := engine.Waiting(g); ok {
 		t.Fatalf("Waiting() = %+v, want no choice: the cast was refused", c)
 	}
 }
@@ -839,7 +839,7 @@ func TestRule602_2b_ActivationRefusedForLifeIsRefusedBeforeAnyChoiceIsWaitedFor(
 
 			err := g.ActivateAbility(0, skrelv, skrelvsAbility, engine.CastChoices{Targets: oneEach(model.TargetObject(bears))})
 			wantStage(t, err, spellcast.StagePayment, engine.ErrNotEnoughLife)
-			if c, ok := g.Waiting(); ok {
+			if c, ok := engine.Waiting(g); ok {
 				t.Errorf("Waiting() = %+v, want no choice: the activation was refused", c)
 			}
 			if tapped, _ := g.IsTapped(skrelv); tapped {
