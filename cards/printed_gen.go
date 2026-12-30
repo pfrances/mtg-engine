@@ -189,6 +189,7 @@ func generatedNames() []string {
 		"Curious Altisaur",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
+		"Darksteel Angel",
 		"Darksteel Citadel",
 		"Darksteel Juggernaut",
 		"Darksteel Myr",
@@ -537,6 +538,7 @@ func generatedNames() []string {
 		"Nevinyrral's Disk",
 		"Night's Whisper",
 		"Nightmare",
+		"Niv-Mizzet, Ghost Counsel",
 		"Niv-Mizzet, the Firemind",
 		"Nogi, Draco-Zealot",
 		"Nomad Outpost",
@@ -2282,6 +2284,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent draws a card, then you draw a card for each opponent who drew a card this way."}, true
+	case "Darksteel Angel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Darksteel Angel",
+			ManaCost:  model.ManaCost{Generic: 9},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying, indestructible\nYou can't lose the game and your opponents can't win the game.\nCreatures you control can't have -1/-1 counters put on them."}, true
 	case "Darksteel Citadel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Darksteel Citadel",
@@ -4979,6 +4990,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Nightmare", "Horse"),
 		}, Oracle: "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control."}, true
+	case "Niv-Mizzet, Ghost Counsel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Niv-Mizzet, Ghost Counsel",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2, model.ColorBlack: 2}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Spirit", "Dragon"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying\nWhenever you gain life, you may pay that much life. If you do, draw that many cards.\n{T}: Each opponent loses 1 life and you gain 1 life."}, true
 	case "Niv-Mizzet, the Firemind":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Niv-Mizzet, the Firemind",
@@ -9065,6 +9086,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Darksteel Angel":
+		return printed{
+			Name: "Darksteel Angel", Layout: "normal",
+			Faces:     []string{"Darksteel Angel"},
+			ManaValue: 9,
+			Keywords:  []string{"Flying", "Indestructible"},
+		}, true
 	case "Darksteel Citadel":
 		return printed{
 			Name: "Darksteel Citadel", Layout: "normal",
@@ -11558,6 +11586,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Nightmare"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Niv-Mizzet, Ghost Counsel":
+		return printed{
+			Name: "Niv-Mizzet, Ghost Counsel", Layout: "normal",
+			Faces:         []string{"Niv-Mizzet, Ghost Counsel"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Flying"},
 		}, true
 	case "Niv-Mizzet, the Firemind":

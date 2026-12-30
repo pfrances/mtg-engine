@@ -179,6 +179,7 @@ Curiosity Crafter
 Curious Altisaur
 Curzon Dax, Bound by Blood
 Cut a Deal
+Darksteel Angel
 Darksteel Citadel
 Darksteel Juggernaut
 Darksteel Myr
@@ -527,6 +528,7 @@ Nettlecyst
 Nevinyrral's Disk
 Night's Whisper
 Nightmare
+Niv-Mizzet, Ghost Counsel
 Niv-Mizzet, the Firemind
 Nogi, Draco-Zealot
 Nomad Outpost
