@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -345,5 +346,37 @@ func TestRule608_2e_EachPlayersTokensAreCreatedAtOnce(t *testing.T) {
 		if got, want := g.Life(p), life+2; got != want {
 			t.Errorf("Life(%d) = %d, want %d", p, got, want)
 		}
+	}
+}
+
+// TestRule401_5_TheCardUnderATokenIsTheTopCardRevealed checks 401.5, 108.2b: with Garruk's Horde in play, a player goes on seeing the card under a token put on top of the library.
+func TestRule401_5_TheCardUnderATokenIsTheTopCardRevealed(t *testing.T) {
+	t.Parallel()
+
+	var shown []string
+	ask := instant("Put Then Ask", model.On(anyPermanent(), func(ctx model.Ctx, permanents []model.ObjectID) {
+		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, permanents...)
+		ctx.May(1, model.Purpose{Action: model.ActionShuffle})
+	}))
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionShuffle {
+			shown = nil // an act may be done again to be checked (Checks.Replay)
+			for _, id := range v.Library(0) {
+				shown = append(shown, v.Name(id))
+			}
+		}
+		return nil
+	}}
+	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true}, engine.Permanent{Card: "Garruk's Horde"})
+	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Put Then Ask"}, Library: []string{"Mountain", "Forest"}}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, ask), Chooser: chooser}, start)
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
+		t.Fatalf("CastSpell(Put Then Ask) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+
+	if len(shown) < 2 || shown[1] != "Forest" {
+		t.Errorf("the library of player 0 as player 1 sees it, bottom first = %q, want Forest second", shown)
 	}
 }

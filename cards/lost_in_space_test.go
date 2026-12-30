@@ -76,3 +76,28 @@ func TestLostInSpaceOwnerChoosesTheTopOrBottom(t *testing.T) {
 		})
 	}
 }
+
+// TestLostInSpaceSurveilsTheCardUnderATokenPutOnTop checks "Surveil 1." with a token of the caster's own put on top of their library: it is there until state-based
+// actions are performed (704.5d), and is no card (108.2b), so the card under it is surveilled (701.25a).
+func TestLostInSpaceSurveilsTheCardUnderATokenPutOnTop(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameChoosingAt(t, positionPicker{at: model.LibraryPositionTop, asked: new([]choices.Choice)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Lost in Space"}, Library: []string{"Island", "Mountain"}},
+			{Life: 20},
+		},
+		Battlefield: append(slices.Repeat([]engine.Permanent{{Card: "Island"}}, 4), engine.Permanent{Card: "Grizzly Bears", Token: true}),
+	})
+	bears := g.Permanents(0)[4]
+
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(bears)}}}); err != nil {
+		t.Fatalf("CastSpell(0, Lost in Space) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+
+	if got := names(g, g.Library(0)); !slices.Equal(got, []string{"Island"}) {
+		t.Errorf("Library(0) = %q, want Island alone, Mountain surveilled into the graveyard", got)
+	}
+}
