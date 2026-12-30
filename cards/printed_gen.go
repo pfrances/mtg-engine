@@ -39,6 +39,7 @@ func generatedNames() []string {
 		"Arcane Signet",
 		"Archangel Avacyn",
 		"Archmage's Charm",
+		"Archon of Cruelty",
 		"Ardenvale Tactician",
 		"Army of the Damned",
 		"Arrogant Wurm",
@@ -52,6 +53,7 @@ func generatedNames() []string {
 		"Aura Graft",
 		"Austere Command",
 		"Avacyn, Angel of Hope",
+		"Avacyn, Angel of Horror",
 		"Ayara, First of Locthwain",
 		"Azorius Signet",
 		"Azusa, Lost but Seeking",
@@ -245,6 +247,7 @@ func generatedNames() []string {
 		"Elegy Acolyte",
 		"Elemental Bond",
 		"Elmar, Ulvenwald Informant",
+		"Elspeth, Sun's Champion",
 		"Elvish Mystic",
 		"Embrace Oblivion",
 		"Emergency Regeneration",
@@ -495,6 +498,7 @@ func generatedNames() []string {
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
+		"Memnarch, the Warden",
 		"Memorial to Folly",
 		"Memory Guardian",
 		"Merchant of Truth",
@@ -882,6 +886,7 @@ func generatedNames() []string {
 		"Welcoming Vampire",
 		"Whiptongue Hydra",
 		"Whirler Rogue",
+		"Whirlwind of Thought",
 		"Whisperer of the Wilds",
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
@@ -1140,6 +1145,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 3}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one —\n• Counter target spell.\n• Target player draws two cards.\n• Gain control of target nonland permanent with mana value 1 or less."}, true
+	case "Archon of Cruelty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Archon of Cruelty",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Archon"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Flying\nWhenever this creature enters or attacks, target opponent sacrifices a creature or planeswalker of their choice, discards a card, and loses 3 life. You draw a card and gain 3 life."}, true
 	case "Ardenvale Tactician":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ardenvale Tactician",
@@ -1242,6 +1256,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      8,
 			Toughness:  8,
 		}, Oracle: "Flying, vigilance, indestructible\nOther permanents you control have indestructible."}, true
+	case "Avacyn, Angel of Horror":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Avacyn, Angel of Horror",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 3}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      8,
+			Toughness:  8,
+		}, Oracle: "Flying, deathtouch\nWhenever Avacyn or another nontoken creature you control dies, return that card to the battlefield under your control at the beginning of the next end step."}, true
 	case "Avacyn, the Purifier":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:           "Avacyn, the Purifier",
@@ -2676,6 +2700,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "Haste\nWhenever you cast your second spell each turn, untap target creature, then investigate. (Create a colorless Clue artifact token with \"{2}, Sacrifice this artifact: Draw a card.\")\nPartner—Friends forever (You can have two commanders if both have this ability.)"}, true
+	case "Elspeth, Sun's Champion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Elspeth, Sun's Champion",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+			Subtypes:   model.ListOf("Elspeth"),
+			Loyalty:    4,
+		}, Oracle: "+1: Create three 1/1 white Soldier creature tokens.\n−3: Destroy all creatures with power 4 or greater.\n−7: You get an emblem with \"Creatures you control get +2/+2 and have flying.\""}, true
 	case "Elvish Mystic":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Elvish Mystic",
@@ -4663,6 +4696,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "You can't get poison counters.\nCreatures you control can't have -1/-1 counters put on them.\nCreatures your opponents control lose infect."}, true
+	case "Memnarch, the Warden":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Memnarch, the Warden",
+			ManaCost:   model.ManaCost{Generic: 10},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Wizard"),
+			Power:      8,
+			Toughness:  9,
+		}, Oracle: "Indestructible\nWhen Memnarch enters, create two 1/1 colorless Myr artifact creature tokens.\nWhenever Memnarch attacks, draw a card for each artifact you control."}, true
 	case "Memorial to Folly":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Memorial to Folly",
@@ -7552,6 +7595,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.\nTap two untapped artifacts you control: Target creature can't be blocked this turn."}, true
+	case "Whirlwind of Thought":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Whirlwind of Thought",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever you cast a noncreature spell, draw a card."}, true
 	case "Whisperer of the Wilds":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Whisperer of the Wilds",
@@ -7934,6 +7983,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Archon of Cruelty":
+		return printed{
+			Name: "Archon of Cruelty", Layout: "normal",
+			Faces:         []string{"Archon of Cruelty"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Ardenvale Tactician":
 		return printed{
 			Name: "Ardenvale Tactician // Dizzying Swoop", Layout: "adventure",
@@ -8031,6 +8088,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Indestructible", "Vigilance"},
+		}, true
+	case "Avacyn, Angel of Horror":
+		return printed{
+			Name: "Avacyn, Angel of Horror", Layout: "normal",
+			Faces:         []string{"Avacyn, Angel of Horror"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Deathtouch", "Flying"},
 		}, true
 	case "Ayara, First of Locthwain":
 		return printed{
@@ -9411,6 +9476,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
 			Keywords:      []string{"Investigate", "Haste", "Partner"},
+		}, true
+	case "Elspeth, Sun's Champion":
+		return printed{
+			Name: "Elspeth, Sun's Champion", Layout: "normal",
+			Faces:         []string{"Elspeth, Sun's Champion"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Elvish Mystic":
 		return printed{
@@ -11217,6 +11289,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Melira, Sylvok Outcast"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Memnarch, the Warden":
+		return printed{
+			Name: "Memnarch, the Warden", Layout: "normal",
+			Faces:     []string{"Memnarch, the Warden"},
+			ManaValue: 10,
+			Keywords:  []string{"Indestructible"},
 		}, true
 	case "Memorial to Folly":
 		return printed{
@@ -13978,6 +14057,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Whirler Rogue"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Whirlwind of Thought":
+		return printed{
+			Name: "Whirlwind of Thought", Layout: "normal",
+			Faces:         []string{"Whirlwind of Thought"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorRed),
 		}, true
 	case "Whisperer of the Wilds":
 		return printed{

@@ -29,6 +29,7 @@ Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
 Archmage's Charm
+Archon of Cruelty
 Ardenvale Tactician
 Army of the Damned
 Arrogant Wurm
@@ -42,6 +43,7 @@ Augur of Autumn
 Aura Graft
 Austere Command
 Avacyn, Angel of Hope
+Avacyn, Angel of Horror
 Ayara, First of Locthwain
 Azorius Signet
 Azusa, Lost but Seeking
@@ -235,6 +237,7 @@ Elder Gargaroth
 Elegy Acolyte
 Elemental Bond
 Elmar, Ulvenwald Informant
+Elspeth, Sun's Champion
 Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
@@ -485,6 +488,7 @@ Mazemind Tome
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
+Memnarch, the Warden
 Memorial to Folly
 Memory Guardian
 Merchant of Truth
@@ -872,6 +876,7 @@ Wayfarer's Bauble
 Welcoming Vampire
 Whiptongue Hydra
 Whirler Rogue
+Whirlwind of Thought
 Whisperer of the Wilds
 White Sun's Twilight
 Wight of Precinct Six
