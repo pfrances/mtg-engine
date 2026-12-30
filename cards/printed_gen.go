@@ -430,6 +430,7 @@ func generatedNames() []string {
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
+		"Kenrith's Transformation",
 		"Kes, Evolving Telepath",
 		"Kess, Dissident Mage",
 		"Khenra Eternal",
@@ -4121,6 +4122,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "First strike, haste\nWhenever Kellogg attacks, create a Treasure token.\nSacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery."}, true
+	case "Kenrith's Transformation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kenrith's Transformation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nWhen this Aura enters, draw a card.\nEnchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. (It loses all other card types and creature types.)"}, true
 	case "Kes, Evolving Telepath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kes, Evolving Telepath",
@@ -10879,6 +10887,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"First strike", "Treasure", "Haste"},
+		}, true
+	case "Kenrith's Transformation":
+		return printed{
+			Name: "Kenrith's Transformation", Layout: "normal",
+			Faces:         []string{"Kenrith's Transformation"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Enchant"},
 		}, true
 	case "Kes, Evolving Telepath":
 		return printed{
