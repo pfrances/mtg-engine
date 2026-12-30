@@ -117,6 +117,14 @@ func (v *view) PermanentsEntered(permanents model.ObjectFilter) int {
 	return v.g.permanents.Entered(v, permanents)
 }
 
+func (v *view) PermanentsLeft(permanents model.ObjectFilter) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.PermanentsLeft)
+	return v.g.permanents.Left(v, permanents)
+}
+
 func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {
 	if v.over {
 		return 0

@@ -641,6 +641,12 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 			}}}}),
 		},
 		{
+			name: "against_what_left_this_turn", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= v.PermanentsLeft(model.ObjectFilter{})
+			}}}}),
+		},
+		{
 			name: "against_what_is_goaded", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return v.Goaded(1) && c.Spell.ManaValue() <= 2

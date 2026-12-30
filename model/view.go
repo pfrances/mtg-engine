@@ -45,6 +45,9 @@ type View interface {
 	// PermanentsEntered returns how many of the permanents that entered the battlefield this turn match, each as it was as it entered, its controller
 	// the player under whose control it did (608.2i, 611.3c), whether or not it is still there.
 	PermanentsEntered(permanents ObjectFilter) int
+	// PermanentsLeft returns how many of the permanents that left the battlefield this turn match, each as it last existed there, its controller
+	// the player who controlled it then (608.2h, 608.2i).
+	PermanentsLeft(permanents ObjectFilter) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).

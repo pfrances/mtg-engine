@@ -45,5 +45,8 @@ func (pm *Permanents) Entered(v model.View, f model.ObjectFilter) int {
 	return n
 }
 
-// ForgetEntered forgets the permanents that entered, as a turn begins.
-func (pm *Permanents) ForgetEntered() { pm.entries = pm.entries[:0] }
+// ForgetTurnPermanents forgets the permanents that entered and left the battlefield, as a turn begins.
+func (pm *Permanents) ForgetTurnPermanents() {
+	pm.entries = pm.entries[:0]
+	pm.departures = pm.departures[:0]
+}

@@ -18,6 +18,9 @@ func (g *batchPort) CollectTriggered(events []model.Event) {
 func (g *batchPort) NoteEntered(events []model.Event) {
 	g.permanents.NoteEntered((*permanentsPort)(g), events)
 }
+func (g *batchPort) NoteLeft(events []model.Event) []model.ObjectID {
+	return g.permanents.NoteLeft((*permanentsPort)(g), events)
+}
 func (g *batchPort) CollectStateTriggers() {
 	g.triggers.CollectStateTriggers((*triggersPort)(g))
 }
