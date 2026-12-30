@@ -121,7 +121,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedRulesMod":               "Scope Mod",
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
-	"casting.spellCast":                  "player spell via",
+	"casting.spellCast":                  "spell via",
 	"permanents.entry":                   "as",
 	"model.Object": "Characteristics Colors ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
 		"AttachedTo Chosen",

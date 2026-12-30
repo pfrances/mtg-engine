@@ -631,7 +631,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "against_the_spells_cast", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= v.SpellsCast(c.Player, model.ObjectFilter{})
+				return c.Spell.ManaValue() <= v.SpellsCast(model.ObjectFilter{})
 			}}}}),
 		},
 		{

@@ -237,8 +237,11 @@ func TestRule800_4b_ACardPutOntoTheBattlefieldUnderAPlayerWhoLeftStaysWhereItIs(
 func TestRule800_4i_TheSpellsAPlayerWhoLeftCastAreStillCounted(t *testing.T) {
 	t.Parallel()
 
-	var cast int
-	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { cast = ctx.SpellsCast(1, model.ObjectFilter{}) })
+	var cast, castBy1 int
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) {
+		cast = ctx.SpellsCast(model.ObjectFilter{})
+		castBy1 = ctx.SpellsCast(model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Controller == 1 }})
+	})
 	mustPassToPlayer(t, g, 1)
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
 	resolveStack(t, g)
@@ -247,8 +250,8 @@ func TestRule800_4i_TheSpellsAPlayerWhoLeftCastAreStillCounted(t *testing.T) {
 	mustCastWith(t, g, 0, "Probe", engine.CastChoices{})
 	resolveStack(t, g)
 
-	if cast != 1 {
-		t.Errorf("SpellsCast(1) of a player who left = %d, want 1", cast)
+	if cast != 2 || castBy1 != 1 {
+		t.Errorf("SpellsCast of a player who left = %d (total, Opt and Probe), %d (by player 1), want 2, 1", cast, castBy1)
 	}
 }
 

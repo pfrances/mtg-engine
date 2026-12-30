@@ -200,13 +200,13 @@ func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
 func (sampleView) DeclareAttackersStepBegan() bool               { return false }
-func (v sampleView) SpellsCast(PlayerID, ObjectFilter) int {
+func (v sampleView) SpellsCast(ObjectFilter) int {
 	if v.held {
 		return 1
 	}
 	return 0
 }
-func (v sampleView) PermanentsEntered(PlayerID, ObjectFilter) int {
+func (v sampleView) PermanentsEntered(ObjectFilter) int {
 	if v.held {
 		return 1
 	}

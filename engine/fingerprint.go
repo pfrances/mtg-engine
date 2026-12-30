@@ -989,9 +989,9 @@ func (w *writer) object(o *model.Object) {
 }
 
 // spellCast writes the spell cast this turn as it was as it became cast, and the rule it was cast through.
-func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
-	w.seenBy(o.ID, p)
-	w.num(int(p))
+func (w *writer) spellCast(o *model.Object, via rules.Ref) {
+	w.seenBy(o.ID, o.Controller)
+	w.num(int(o.Controller))
 	w.object(o)
 	r := &via
 	w.num(int(r.Origin))

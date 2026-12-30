@@ -366,7 +366,11 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 // CastNth is "[players] cast their [n]th [spell] each turn" (603.2): "your first noncreature spell each turn" is CastNth(You(), 1, noncreature).
 // The rank is among the spells that match as each became cast (601.2i), and is part of the event, so it isn't checked again as the ability resolves.
 func CastNth(who Players, n int, spell ObjectFilter) TriggerCondition[List[SpellCast]] {
-	c := Cast(who, A(ObjectFilter{Where: func(v View, o Object) bool { return spell.Matches(v, o) && v.SpellsCast(o.Controller, spell) == n }}))
+	c := Cast(who, A(ObjectFilter{Where: func(v View, o Object) bool {
+		return spell.Matches(v, o) && v.SpellsCast(ObjectFilter{Where: func(v View, s Object) bool {
+			return s.Controller == o.Controller && spell.Matches(v, s)
+		}}) == n
+	}}))
 	if err := A(spell).check(); err != nil {
 		c = c.failing(err)
 	}

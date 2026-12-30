@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func goddricCloakedReveler() *model.OracleCard {
-	celebration := func(v model.View, _ model.Object) bool { return v.PermanentsEntered(v.You(), nonland()) >= 2 }
+	celebration := func(v model.View, _ model.Object) bool { return v.PermanentsEntered(youControl(nonland())) >= 2 }
 	firebreath := model.ActivatedAbility{Cost: model.Cost{Mana: cost(0, red)}, Effect: model.Do(func(ctx model.Ctx) {
 		ctx.Create(model.UntilEndOfTurn, model.Continuous{
 			Objects: model.TheseObjects(ctx.Permanents(youControl(dragon()))),

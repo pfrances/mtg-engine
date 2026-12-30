@@ -44,8 +44,8 @@ func (w *mechanicWriter) Targets(targets []model.Target) { (*writer)(w).targets(
 func (w *mechanicWriter) ZoneChangeReplacements(rs []replacement.Of[model.ProposedZoneChange]) {
 	(*writer)(w).zoneChangeReplacements(rs)
 }
-func (w *mechanicWriter) SpellCast(p model.PlayerID, spell *model.Object, via rules.Ref) {
-	(*writer)(w).spellCast(p, spell, via)
+func (w *mechanicWriter) SpellCast(spell *model.Object, via rules.Ref) {
+	(*writer)(w).spellCast(spell, via)
 }
 func (w *mechanicWriter) Object(o *model.Object) {
 	(*writer)(w).seenBy(o.ID, o.Controller)

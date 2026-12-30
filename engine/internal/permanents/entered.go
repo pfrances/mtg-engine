@@ -34,11 +34,11 @@ func (pm *Permanents) NoteEntered(g entering, events []model.Event) {
 	}
 }
 
-// Entered returns how many of the permanents that entered this turn under p's control match, each as it entered.
-func (pm *Permanents) Entered(v model.View, p model.PlayerID, f model.ObjectFilter) int {
+// Entered returns how many of the permanents that entered this turn match, each as it entered.
+func (pm *Permanents) Entered(v model.View, f model.ObjectFilter) int {
 	n := 0
 	for _, e := range pm.entries {
-		if e.as.Controller == p && f.Matches(v, e.as) {
+		if f.Matches(v, e.as) {
 			n++
 		}
 	}
