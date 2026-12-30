@@ -74,7 +74,7 @@ func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
 }
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those in a naming without whose mana they can pay the rest (118.3, 601.2g-h),
-// the members of one such naming first. What they sacrifice, discard or choose is all they may name ([mayName]), as it leaves the mana as payable, but for a permanent
+// the members of one such naming first. What they sacrifice, return, discard or choose is all they may name ([mayName]), as it leaves the mana as payable, but for a permanent
 // whose mana ability sacrifices it, counted where no player has priority (608.2g): naming it may have the spell refused. Tapping for that mana may still disqualify one of them, which the cast or the activation then refuses.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
@@ -238,7 +238,7 @@ func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 }
 
 // mayName returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
-// the permanents they control that match what they sacrifice (701.21a), the cards of their hand but the source that match what they discard (701.9a), or the permanents and cards
+// the permanents they control that match what they sacrifice (701.21a) or return (400.3), the cards of their hand but the source that match what they discard (701.9a), or the permanents and cards
 // in exile that match what they choose (118.8); none for a cost that has them name nothing.
 func mayName(g nameableListing, p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
 	among := g.Battlefield()
@@ -247,7 +247,7 @@ func mayName(g nameableListing, p model.PlayerID, source model.ObjectID, cost mo
 	switch {
 	case payment.TapsNamed(cost):
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p && !g.Tapped(id) }
-	case cost.SacrificeN.N > 0:
+	case cost.SacrificeN.N > 0 || cost.Return.N > 0:
 		pays = func(id model.ObjectID) bool { return g.Controller(id) == p }
 	case cost.Discard.N > 0:
 		among = g.HandOf(p)
@@ -258,7 +258,7 @@ func mayName(g nameableListing, p model.PlayerID, source model.ObjectID, cost mo
 	default:
 		return nil
 	}
-	if payment.TapsNamed(cost) && cost.Tap || cost.SacrificeN.N > 0 && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or sacrificed twice
+	if payment.TapsNamed(cost) && cost.Tap || (cost.SacrificeN.N > 0 || cost.Return.N > 0) && cost.SacrificeSelf { // 107.5, 118.3: the cost taps or sacrifices the source besides, and nothing is tapped or leaves twice
 		among = slices.DeleteFunc(slices.Clone(among), func(id model.ObjectID) bool { return id == source })
 	}
 	matches := g.Matcher(source, p)
@@ -323,6 +323,8 @@ func namedFilter(cost model.Cost) *model.ObjectFilter {
 		return cost.TapUntapped.Filter
 	case cost.SacrificeN.N > 0:
 		return cost.SacrificeN.Filter
+	case cost.Return.N > 0:
+		return cost.Return.Filter
 	case cost.Discard.N > 0:
 		return cost.Discard.Filter
 	}
@@ -376,6 +378,8 @@ func announceAmong(g namedAnnouncing, p model.PlayerID, cost model.Cost, nameabl
 	switch {
 	case cost.SacrificeN.N > 0:
 		purpose.Action = model.ActionSacrifice
+	case cost.Return.N > 0:
+		purpose.Action = model.ActionReturnToHand
 	case cost.Discard.N > 0:
 		purpose.Action = model.ActionDiscard
 	}
@@ -386,7 +390,7 @@ func announceAmong(g namedAnnouncing, p model.PlayerID, cost model.Cost, nameabl
 	return named
 }
 
-// namedCount returns how many objects a cost that counts them has its controller name besides counters (601.2b, 602.2b): the number they tap, sacrifice or discard,
+// namedCount returns how many objects a cost that counts them has its controller name besides counters (601.2b, 602.2b): the number they tap, sacrifice, return or discard,
 // or the one they choose; 0 for none. A cost has one such part at most, as what they name is one list ([model.OracleCard.Check]).
 func namedCount(c model.Cost) int {
 	switch {
@@ -394,6 +398,8 @@ func namedCount(c model.Cost) int {
 		return c.TapUntapped.N
 	case c.SacrificeN.N > 0:
 		return c.SacrificeN.N
+	case c.Return.N > 0:
+		return c.Return.N
 	case c.Discard.N > 0:
 		return c.Discard.N
 	case c.Choose != nil:

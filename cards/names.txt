@@ -467,6 +467,7 @@ Marchesa's Decree
 Maro
 Martok, Hero of the Empire
 Master Biomancer
+Master Transmuter
 Master of Etherium
 Matter Reshaper
 Maturation Chamber
@@ -726,6 +727,7 @@ Talisman of Dominance
 Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
+Tamiyo's Logbook
 Tamiyo's Safekeeping
 Taurean Mauler
 Teferi's Protection
@@ -843,6 +845,7 @@ Vulcan
 Võx, Child of the Collective
 Walking Ballista
 Wall of Omens
+War Room
 Warleader's Call
 Warstorm Surge
 Wayfarer's Bauble

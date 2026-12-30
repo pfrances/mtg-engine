@@ -477,6 +477,7 @@ func generatedNames() []string {
 		"Maro",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
+		"Master Transmuter",
 		"Master of Etherium",
 		"Matter Reshaper",
 		"Maturation Chamber",
@@ -736,6 +737,7 @@ func generatedNames() []string {
 		"Talisman of Hierarchy",
 		"Talisman of Indulgence",
 		"Talisman of Progress",
+		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
 		"Taurean Mauler",
 		"Teferi's Protection",
@@ -853,6 +855,7 @@ func generatedNames() []string {
 		"Võx, Child of the Collective",
 		"Walking Ballista",
 		"Wall of Omens",
+		"War Room",
 		"Warleader's Call",
 		"Warstorm Surge",
 		"Wayfarer's Bauble",
@@ -4517,6 +4520,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types."}, true
+	case "Master Transmuter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Master Transmuter",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Artificer"),
+			Power:     1,
+			Toughness: 2,
+		}, Oracle: "{U}, {T}, Return an artifact you control to its owner's hand: You may put an artifact card from your hand onto the battlefield."}, true
 	case "Master of Etherium":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Master of Etherium",
@@ -6465,6 +6477,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you."}, true
+	case "Tamiyo's Logbook":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tamiyo's Logbook",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Book"),
+		}, Oracle: "{5}{U}, {T}: Draw a card. This ability costs {1} less to activate for each other artifact you control."}, true
 	case "Tamiyo's Safekeeping":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Tamiyo's Safekeeping",
@@ -7345,6 +7364,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Wall"),
 			Toughness: 4,
 		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
+	case "War Room":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "War Room",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."}, true
 	case "Warleader's Call":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Warleader's Call",
@@ -10926,6 +10950,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
+	case "Master Transmuter":
+		return printed{
+			Name: "Master Transmuter", Layout: "normal",
+			Faces:         []string{"Master Transmuter"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Master of Etherium":
 		return printed{
 			Name: "Master of Etherium", Layout: "normal",
@@ -12765,6 +12796,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
+	case "Tamiyo's Logbook":
+		return printed{
+			Name: "Tamiyo's Logbook", Layout: "normal",
+			Faces:         []string{"Tamiyo's Logbook"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Tamiyo's Safekeeping":
 		return printed{
 			Name: "Tamiyo's Safekeeping", Layout: "normal",
@@ -13613,6 +13651,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Defender"},
+		}, true
+	case "War Room":
+		return printed{
+			Name: "War Room", Layout: "normal",
+			Faces: []string{"War Room"},
 		}, true
 	case "Warleader's Call":
 		return printed{

@@ -376,5 +376,8 @@ func All() []*model.OracleCard {
 		hellkiteCharger(), nogiDracoZealot(), tyrantsFamiliar(),
 		atsushiTheBlazingSky(), countOnLuck(), chaosWarp(), breachingDragonstorm(),
 		sarkhanDragonAscendant(), spitFlame(), thunderbreakRegent(),
+		warRoom(),
+		masterTransmuter(),
+		tamiyosLogbook(),
 	}
 }

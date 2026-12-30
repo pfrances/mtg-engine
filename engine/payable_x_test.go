@@ -257,6 +257,29 @@ func TestRule602_2b_TheValuesOfXOfAnActivationAreThoseThatCanBePaid(t *testing.T
 	}
 }
 
+// TestRule602_2b_AnAbilityThatCostsLessTakesALargerX checks 602.2b, 601.2f: the values of X of an ability that itself says it costs less count what it takes off.
+// No card of the catalog has both, so an artifact of the test does: "{X}, {1}: …. This ability costs {1} less to activate for each artifact you control.".
+func TestRule602_2b_AnAbilityThatCostsLessTakesALargerX(t *testing.T) {
+	t.Parallel()
+
+	relic := model.Permanent(model.CopiableValues{
+		Name: "Test Relic", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{
+			Cost: model.Cost{Mana: model.ManaCost{X: 1, Generic: 1}},
+			CostChange: func(v model.View) model.CostChange {
+				return model.CostChange{Generic: -len(v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), Controller: model.You()}))}
+			},
+			Effect: model.Do(func(model.Ctx) {}),
+		}},
+	})
+	g := mustXStart(t, mustCatalog(t, relic), nil, []string{"Swamp", "Lightning Greaves", "Library of Leng", "Test Relic"}, nil)
+
+	got := g.ActivationOptions(0, lastPermanent(g), 0, engine.CastChoices{}).X
+	if want := []int{0, 1, 2, 3}; !slices.Equal(got, want) { // {3} and {1}, less {3}, paid with the Swamp
+		t.Errorf("ActivationOptions(0, Test Relic).X = %v, want %v", got, want)
+	}
+}
+
 // TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal checks 107.3a, 119.4: an ability whose cost is "Pay X life".
 func TestRule119_4_TheValuesOfXLifeOfAnActivationGoUpToTheLifeTotal(t *testing.T) {
 	t.Parallel()

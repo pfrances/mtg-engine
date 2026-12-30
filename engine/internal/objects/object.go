@@ -45,7 +45,7 @@ func (c *Card) IsCopy() bool { return c.copy }
 func (c *Card) CommandZoneCasts() int { return c.commandZoneCasts }
 
 // CastRecord is what was chosen and paid as a spell was cast (601.2b-h), or an ability activated (602.2b) or put on the stack (603.3c-d): its modes, targets,
-// division and X, the alternative cost paid and what was sacrificed, discarded or chosen to pay, and the replacement effects that came with it as it was cast. It isn't read
+// division and X, the alternative cost paid and what was sacrificed, returned, discarded or chosen to pay, and the replacement effects that came with it as it was cast. It isn't read
 // by the layers, so it is no part of the [layers.ObjectState]. The permanent a spell becomes keeps only the costs paid (400.7d): its X is 0 (107.3m), and it has
 // no modes or targets; a copy of a spell copies the choices (707.10, [Object.CopiedCast]). Its slices are read-only once chosen, so shared by clones.
 type CastRecord struct {
@@ -65,7 +65,7 @@ type CastRecord struct {
 	OptionalPaid model.OptionalPaid
 	// Replicate is the instance of replicate whose cost OptionalPaid counts, which alone triggers (702.56b).
 	Replicate cardtext.AbilityKey
-	// Paid are the objects sacrificed, discarded or chosen as an additional or alternative cost (601.2b, 601.2h).
+	// Paid are the objects sacrificed, returned, discarded or chosen as an additional or alternative cost (601.2b, 601.2h).
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	LifeSymbols int

@@ -82,7 +82,7 @@ func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, n
 		return n.note(c, n.divide(c)), true
 	case action == 0 && c.LeastTotal > 0: // the creatures that crew
 		return n.reachTotal(c), true
-	case action == model.ActionSacrifice || action == model.ActionDiscard || action == 0: // the zero Action names what a cost taps or chooses
+	case action == model.ActionSacrifice || action == model.ActionReturnToHand || action == model.ActionDiscard || action == 0: // the zero Action names what a cost taps or chooses
 		return n.agent.rng.Perm(len(c.Options))[:c.Least], true
 	}
 	return n.standsIn.Choose(g, c)

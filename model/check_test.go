@@ -789,7 +789,7 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 }
 
 // TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave checks 118.8 that a spell's additional cost that discards, taps, sacrifices or removes counters from the card or permanent
-// whose ability it would be is rejected, as a spell is none, and that one that pays life, X life included, isn't.
+// whose ability it would be is rejected, as a spell is none, that one with a part the engine has no spell pay is too, and that one that pays life, X life included, isn't.
 func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T) {
 	t.Parallel()
 
@@ -808,6 +808,7 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
 		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}},
 		{name: "taps_permanents_for_their_power", cost: model.Cost{TapPower: model.PowerCost{Least: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
+		{name: "pays_life_for_the_colors_of_the_commanders", cost: model.Cost{LifePerCommanderColor: true}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -852,7 +853,7 @@ func TestCheckRejectsAChoiceOfAdditionalCostThatIsNone(t *testing.T) {
 	}
 }
 
-// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
+// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, returns, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
 func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 	t.Parallel()
 
@@ -868,6 +869,9 @@ func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "sacrifices_one_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
+		{name: "returns_one", cost: model.Cost{Return: model.NamedCost{N: 1, Filter: creature}}},
+		{name: "returns_two_of_what_it_does_not_say", cost: model.Cost{Return: model.NamedCost{N: 2}}, wantErr: true},
+		{name: "returns_and_chooses", cost: model.Cost{Return: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 		{name: "discards_one", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}}},
 		{name: "discards_two_of_what_it_does_not_say", cost: model.Cost{Discard: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "discards_and_chooses", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},

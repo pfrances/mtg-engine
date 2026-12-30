@@ -683,12 +683,17 @@ func chosenColor(g conditionReading, p model.PlayerID, id model.ObjectID) colorS
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).
 func commanderIdentityColors(g commanderIdentityReading, p model.PlayerID) colorSet {
+	identity, _ := CommanderIdentity(g, p)
+	return colorsWhere(identity.Has)
+}
+
+// CommanderIdentity returns the color identity of player p's commanders (903.4), and whether it is defined, which it isn't without a commander (903.4f).
+func CommanderIdentity(g commanderIdentityReading, p model.PlayerID) (colors model.Colors, defined bool) {
 	var commanders []model.CopiableValues
 	for _, commander := range g.Commanders(p) {
 		commanders = append(commanders, g.CardCopiable(commander))
 	}
-	identity := model.CommanderColorIdentity(commanders...)
-	return colorsWhere(identity.Has)
+	return model.CommanderColorIdentity(commanders...), len(commanders) > 0
 }
 
 // activateManaAbility has player p pay the cost of the ability of the permanent they control ([PayCost], [abilityPayment] the payment), as for any activated ability (605.3), then adds to their pool the mana resolve returns as the ability

@@ -38,6 +38,8 @@ type TriggeredManaDef struct{ model.TriggeredManaAbility }
 type ActivatedDef struct {
 	// Cost is its activation cost (602.1a), which may be {0}, its zero value.
 	Cost model.Cost
+	// CostChange is what it says it costs more or less to activate ([model.ActivatedAbility.CostChange]); nil for nothing.
+	CostChange func(model.View) model.CostChange
 	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d); Loyalty whether it is a loyalty ability (606.2), which its controller activates as a sorcery
 	// and only if none of its permanent's loyalty abilities has been activated this turn (606.3).
 	SorcerySpeed, Loyalty bool
@@ -148,7 +150,7 @@ func compileAbility(a model.Ability, usual model.ZoneSet) AbilityDef {
 	case model.TriggeredManaAbility:
 		return &TriggeredManaDef{a}
 	case model.ActivatedAbility:
-		return &ActivatedDef{Cost: a.Cost, Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, Condition: a.Condition, OncePerTurn: a.OncePerTurn, keyword: a.Keyword, does: &a.Effect}
+		return &ActivatedDef{Cost: a.Cost, CostChange: a.CostChange, Zones: cmp.Or(a.Zones(), usual), SorcerySpeed: a.SorcerySpeed, Loyalty: a.Loyalty, Condition: a.Condition, OncePerTurn: a.OncePerTurn, keyword: a.Keyword, does: &a.Effect}
 	case model.TriggeredAbility:
 		return &TriggeredDef{Ability: &a, Zones: cmp.Or(a.Zones(), usual)}
 	case model.Static:

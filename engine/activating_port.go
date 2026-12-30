@@ -140,6 +140,10 @@ func (g *activatingPort) View(source model.ObjectID, you model.PlayerID) model.V
 	return (*Game)(g).view(source, you)
 }
 
+func (g *activatingPort) CommanderIdentity(p model.PlayerID) (colors model.Colors, defined bool) {
+	return paying.CommanderIdentity((*payingPort)(g), p)
+}
+
 func (g *activatingPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }

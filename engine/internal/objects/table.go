@@ -372,7 +372,7 @@ func (t *Table) SetTargets(id model.ObjectID, targets [][]model.Target) {
 // SetX notes the value announced for the X of the ability on the stack (107.3a).
 func (t *Table) SetX(id model.ObjectID, x int) { t.byID[id].cast.X = x }
 
-// SetPaid notes what was sacrificed, discarded or chosen to pay for the ability on the stack (602.2b).
+// SetPaid notes what was sacrificed, returned, discarded or chosen to pay for the ability on the stack (602.2b).
 func (t *Table) SetPaid(id model.ObjectID, paid []model.ObjectID) { t.byID[id].cast.Paid = paid }
 
 // ExertedIn reports whether the permanent was exerted during the turn (701.43a).

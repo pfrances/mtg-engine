@@ -6,6 +6,9 @@ import "errors"
 // activates it by putting it on the stack and paying its cost (602.2), and it does what Effect says as it resolves.
 type ActivatedAbility struct {
 	Cost Cost
+	// CostChange is "This ability costs {N} less (or more) to activate for each ..." (602.2b, 601.2f), counted as the total cost is determined; You is the player who activates it.
+	// It has a LeastMana only with a reduction, which no check of the card says. nil for none.
+	CostChange func(View) CostChange
 	// SorcerySpeed reports whether it reads "Activate only as a sorcery" (602.5d).
 	SorcerySpeed bool
 	// Loyalty reports whether it is a loyalty ability (606.2): its cost is putting loyalty counters on its permanent or removing them (606.4), and its controller may activate
