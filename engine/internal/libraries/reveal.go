@@ -10,7 +10,7 @@ import (
 
 // revealing is what revealing cards from the top of a library until one is sought asks.
 type revealing interface {
-	held
+	cardsHeld
 	randomlyArranging
 	viewing
 	Reveal(ids []model.ObjectID) // to every player
@@ -23,7 +23,7 @@ func revealUntil(g revealing, p model.PlayerID, sought model.ObjectFilter) {
 	var others []model.ObjectID
 	found := model.ObjectID(0)
 	v := g.View(0, p)
-	for _, id := range slices.Backward(g.LibraryOf(p)) {
+	for _, id := range slices.Backward(g.LibraryCards(p)) {
 		if sought.Matches(v, v.Object(id)) {
 			found = id
 			break

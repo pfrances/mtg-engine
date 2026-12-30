@@ -380,3 +380,113 @@ func TestRule401_5_TheCardUnderATokenIsTheTopCardRevealed(t *testing.T) {
 		t.Errorf("the library of player 0 as player 1 sees it, bottom first = %q, want Forest second", shown)
 	}
 }
+
+// oblation is Oblation: the owner of target nonland permanent shuffles it into their library, then draws two cards.
+func oblation() *model.OracleCard {
+	nonland := model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}
+	return instant("Oblation", model.On(model.TargetPermanent(nonland), func(ctx model.Ctx, permanents []model.ObjectID) {
+		for _, id := range permanents {
+			owner := ctx.Object(id).Owner
+			ctx.PutIntoLibrary(model.LibraryPlacement{}, id)
+			ctx.Shuffle(owner)
+			ctx.Draw(2, owner)
+		}
+	}))
+}
+
+// resolveOnOwnToken has player 0, whose library is the one given, cast the spell on a Grizzly Bears token of theirs and resolve it.
+func resolveOnOwnToken(t *testing.T, cfg engine.Config, spell string, library ...string) *engine.Game {
+	t.Helper()
+
+	start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true})
+	start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{spell}, Library: library}
+	g := mustStartAt(t, cfg, start)
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
+		t.Fatalf("CastSpell(%s) returned unexpected error: %v", spell, err)
+	}
+	resolveStack(t, g)
+	return g
+}
+
+// TestRule121_1_ADrawPassesOverATokenInTheLibrary checks that the token Oblation shuffles in, in the library until state-based actions are performed (704.5d),
+// is no card there (108.2b), wherever the shuffle puts it: the two cards drawn are the library's.
+func TestRule121_1_ADrawPassesOverATokenInTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	for seed := range uint64(8) {
+		g := resolveOnOwnToken(t, engine.Config{Catalog: mustCatalog(t, oblation()), Seed: seed}, "Oblation", "Forest", "Mountain")
+
+		if got := names(g, g.Hand(0)); !slices.Contains(got, "Forest") || !slices.Contains(got, "Mountain") {
+			t.Errorf("seed %d: Hand(0) = %q, want Forest and Mountain", seed, got)
+		}
+	}
+}
+
+// TestRule121_4_ADrawFromALibraryWithATokenAloneFindsNoCard checks 121.4, 704.5b: with the token alone in the library, the player draws from a library with no cards in it.
+func TestRule121_4_ADrawFromALibraryWithATokenAloneFindsNoCard(t *testing.T) {
+	t.Parallel()
+
+	g := resolveOnOwnToken(t, engine.Config{Catalog: mustCatalog(t, oblation())}, "Oblation")
+
+	if !g.HasLost(0) {
+		t.Error("player 0 is still in the game, want them to have lost for drawing with no card in their library")
+	}
+}
+
+// TestRule701_20a_ATokenInTheLibraryIsNoCardRevealedUntilOneIsSought has Oblation's draws replaced by revealing until a nonland card: the token shuffled in, a nonland
+// object, is no card (108.2b), wherever the shuffle puts it, so Opt is the card found.
+func TestRule701_20a_ATokenInTheLibraryIsNoCardRevealedUntilOneIsSought(t *testing.T) {
+	t.Parallel()
+
+	revealing := model.Permanent(model.CopiableValues{
+		Name: "Test Revealing Draw", Types: model.NewTypeSet(model.CardTypeEnchantment),
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDraw]{
+			Text:    "If you would draw a card, instead reveal cards from the top of your library until you reveal a nonland card and put that card into your hand.",
+			Applies: func(v model.View, e model.ProposedDraw) bool { return e.Player == v.You() },
+			Modify: func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw {
+				e.Instead = &model.RevealUntil{Card: model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}}
+				return e
+			},
+		}}}}}},
+	})
+	for seed := range uint64(8) {
+		start := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears", Token: true}, engine.Permanent{Card: "Test Revealing Draw"})
+		start.Players[0] = engine.PlayerStart{Life: 20, Hand: []string{"Oblation"}, Library: []string{"Opt"}}
+		g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, oblation(), revealing), Seed: seed}, start)
+
+		if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
+			t.Fatalf("CastSpell(Oblation) returned unexpected error: %v", err)
+		}
+		resolveStack(t, g)
+
+		if got := names(g, g.Hand(0)); !slices.Equal(got, []string{"Opt"}) {
+			t.Errorf("seed %d: Hand(0) = %q, want Opt", seed, got)
+		}
+	}
+}
+
+// TestRule701_23a_ASearchFindsNoTokenInTheLibrary checks 701.23a, 108.2b: a search of a library looks for a card, which the token put there is not.
+func TestRule701_23a_ASearchFindsNoTokenInTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	var offered []string
+	search := instant("Put Then Search", model.On(anyPermanent(), func(ctx model.Ctx, permanents []model.ObjectID) {
+		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, permanents...)
+		ctx.Search(ctx.You(), 1, model.ObjectFilter{})
+	}))
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionSearch {
+			offered = nil // an act may be done again to be checked (Checks.Replay)
+			for _, o := range c.Options {
+				offered = append(offered, v.Name(o.Object))
+			}
+		}
+		return nil
+	}}
+
+	resolveOnOwnToken(t, engine.Config{Catalog: mustCatalog(t, search), Chooser: chooser}, "Put Then Search", "Forest", "Mountain")
+
+	if !slices.Equal(offered, []string{"Forest", "Mountain"}) {
+		t.Errorf("the cards offered = %q, want Forest and Mountain alone", offered)
+	}
+}

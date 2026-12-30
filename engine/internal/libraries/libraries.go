@@ -21,6 +21,11 @@ type held interface {
 	LibraryOf(p model.PlayerID) []model.ObjectID // the objects in the player's library, the top one last (401.2): not to be kept
 }
 
+// cardsHeld is what taking the cards of a library asks.
+type cardsHeld interface {
+	LibraryCards(p model.PlayerID) []model.ObjectID // the cards in the player's library, which a token there is none of (108.2b), the top one last: not to be kept
+}
+
 // reading is what answering a referee about a library asks.
 type reading interface {
 	held
@@ -70,6 +75,7 @@ type randomlyArranging interface {
 // searching is what searching a library asks (701.23a).
 type searching interface {
 	held
+	cardsHeld
 	viewing
 	Look(p model.PlayerID, ids []model.ObjectID) // which the others don't see
 	Choose(c choices.Choice) []choices.Option
@@ -110,12 +116,12 @@ func propose(g drawing, p model.PlayerID, drawn []model.LeftZone, had replacemen
 // draw moves the top card of the player's library to their hand (121.1), records that they drew it (603.2) and returns what happened;
 // ok is false if they drew none, as with no card there, which the player is noted to have tried (121.4).
 func draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
-	library := g.LibraryOf(p)
-	if len(library) == 0 {
+	cards := g.LibraryCards(p)
+	if len(cards) == 0 {
 		g.NoteDrawFromEmpty(p)
 		return left, false
 	}
-	top := library[len(library)-1]
+	top := cards[len(cards)-1]
 	left = g.Move(objects.ZoneChange{ID: top, Enters: layers.ObjectState{Zone: model.ZoneHand}})
 	if left.To != model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
 		return left, false
@@ -158,7 +164,7 @@ func PutInRandomOrder(g randomlyArranging, cards []model.ObjectID, at model.Libr
 func Search(g searching, p model.PlayerID, n int, f model.ObjectFilter, resolving model.ObjectID) []model.ObjectID {
 	g.Look(p, g.LibraryOf(p))
 	var matching []model.ObjectID
-	for _, id := range g.LibraryOf(p) {
+	for _, id := range g.LibraryCards(p) {
 		v := g.View(0, p)
 		if f.Matches(v, v.Object(id)) {
 			matching = append(matching, id)

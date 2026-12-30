@@ -128,6 +128,15 @@ func (t *Table) Emblems() []model.ObjectID { return t.emblems }
 // Library returns the objects in player p's library, the top one last (401.2): its cards, and any token put there, which stays until state-based actions are performed (704.5d).
 func (t *Table) Library(p model.PlayerID) []model.ObjectID { return t.byOwner[p].library }
 
+// LibraryCards returns the cards of player p's library, the top one last (401.2): its objects but the tokens, which are no cards (108.2b, 111.6). It is not to be modified.
+func (t *Table) LibraryCards(p model.PlayerID) []model.ObjectID {
+	library := t.byOwner[p].library
+	if !slices.ContainsFunc(library, t.IsToken) {
+		return library
+	}
+	return slices.DeleteFunc(slices.Clone(library), t.IsToken)
+}
+
 // Hand returns the cards in player p's hand.
 func (t *Table) Hand(p model.PlayerID) []model.ObjectID { return t.byOwner[p].hand }
 
