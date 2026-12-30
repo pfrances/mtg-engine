@@ -26,6 +26,9 @@ func (g *zoneChangesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return 
 func (g *zoneChangesPort) PutInLibrary(id model.ObjectID, cardsAbove int) {
 	g.objects.PutInLibrary(id, cardsAbove)
 }
+func (g *zoneChangesPort) Arranged(owner model.PlayerID, cards []model.ObjectID) {
+	g.knowledge.Arranged(owner, cards)
+}
 func (g *zoneChangesPort) MarkToken(c model.CardID)        { g.objects.MarkToken(c) }
 func (g *zoneChangesPort) MarkEmblem(c model.CardID)       { g.objects.MarkEmblem(c) }
 func (g *zoneChangesPort) MarkCopy(c model.CardID)         { g.objects.MarkCopy(c) }

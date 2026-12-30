@@ -411,6 +411,208 @@ func TestRule406_3_ThePlayerWhoLookedAtACardExiledFaceDownGoesOnLookingAtIt(t *t
 	}
 }
 
+// TestRule400_2_ACardSeenInAPublicZoneStaysKnownInTheHandOrOnTheLibrary checks that every player, who saw a card in a public zone (400.2), goes on seeing it in the hand it goes to,
+// or on top of the library it is put on.
+func TestRule400_2_ACardSeenInAPublicZoneStaysKnownInTheHandOrOnTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	stays := func(_ model.Ctx, id model.ObjectID) model.ObjectID { return id }
+	toHand := func(ctx model.Ctx, id model.ObjectID) { ctx.ReturnToHand(id) }
+	theHand := func(g *engine.Game) []model.ObjectID { return g.Hand(1) }
+	theLibrary := func(g *engine.Game) []model.ObjectID { return g.Library(1) }
+	inTheHand, onTheLibrary := []string{"Typhoid Rats"}, []string{"", "", "", "Typhoid Rats"}
+	for name, tc := range map[string]struct {
+		first func(model.Ctx, model.ObjectID) model.ObjectID // where Typhoid Rats of player 1 go from the battlefield, and the object they become
+		then  func(model.Ctx, model.ObjectID)
+		cards func(*engine.Game) []model.ObjectID
+		want  []string // those cards, as every player sees them
+	}{
+		"from_the_battlefield": {first: stays, then: toHand, cards: theHand, want: inTheHand},
+		"from_a_graveyard": {first: func(ctx model.Ctx, id model.ObjectID) model.ObjectID { return ctx.PutIntoGraveyard(id)[0].Became },
+			then: toHand, cards: theHand, want: inTheHand},
+		"from_exile": {first: func(ctx model.Ctx, id model.ObjectID) model.ObjectID { return ctx.Exile(id)[0].Became },
+			then: func(ctx model.Ctx, id model.ObjectID) { ctx.PutIntoHand(id) }, cards: theHand, want: inTheHand},
+		"to_a_library": {first: stays, then: func(ctx model.Ctx, id model.ObjectID) { ctx.PutIntoLibrary(model.LibraryPlacement{}, id) },
+			cards: theLibrary, want: onTheLibrary},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var rats, there model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { there = tc.first(ctx, rats) }, func(ctx model.Ctx) { tc.then(ctx, there) })
+			rats = engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, tc.cards(g), [][]string{tc.want, tc.want, tc.want})
+		})
+	}
+}
+
+// TestRule708_9_EveryPlayerSeesTheFaceDownPermanentThatLeaves checks that the card of a manifested permanent returned to its owner's hand, which they reveal as they move it (708.9),
+// stays known to every player there.
+func TestRule708_9_EveryPlayerSeesTheFaceDownPermanentThatLeaves(t *testing.T) {
+	t.Parallel()
+
+	var manifested model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.Manifest(ctx.You()) }, func(ctx model.Ctx) { ctx.ReturnToHand(manifested) })
+	castKnowing(t, g, 0)
+	manifested = g.Permanents(0)[0]
+	castKnowing(t, g, 1)
+
+	wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {"Grizzly Bears"}, {"Grizzly Bears"}})
+}
+
+// TestRule401_4_OnlyTheOwnerKnowsWhereCardsPutAtOnceIntoTheirLibraryAre checks that of two permanents put into their owner's library at one time, which every player saw,
+// only the owner knows which is where, as they arrange them and don't reveal the order (401.4).
+func TestRule401_4_OnlyTheOwnerKnowsWhereCardsPutAtOnceIntoTheirLibraryAre(t *testing.T) {
+	t.Parallel()
+
+	var both []model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.PutIntoLibrary(model.LibraryPlacement{}, both...) })
+	both = []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Typhoid Rats"), engine.PutOntoBattlefield(g, 1, "Island")}
+	castKnowing(t, g, 0)
+
+	unseen := []string{"", "", "", "", ""}
+	wantSeen(t, g, g.Library(1), [][]string{unseen, {"", "", "", "Island", "Typhoid Rats"}, unseen})
+}
+
+// TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone checks that a card exiled face down, then put into its owner's hand, is known there to the players who saw it
+// before it was turned face down, who go on looking at it in exile (406.3), and to no other but its owner.
+func TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		shows   func(model.Ctx, model.ObjectID)
+		another string // what another player sees of the card in the hand
+	}{
+		"revealed": {shows: func(ctx model.Ctx, id model.ObjectID) { ctx.Reveal(id) }, another: "Grizzly Bears"},
+		"unseen":   {shows: func(model.Ctx, model.ObjectID) {}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var card model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) {
+				top := ctx.UnseenTopCards(ctx.You(), 1)[0]
+				tc.shows(ctx, top)
+				card = ctx.ExileFaceDown(top)[0].Became
+			}, func(ctx model.Ctx) { ctx.PutIntoHand(card) })
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {tc.another}, {tc.another}})
+		})
+	}
+}
+
+// TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone checks that the controller of a manifested permanent, phased out or not, may look at its card, and no other player,
+// not even the one who controlled it before (708.5), while it reads to them all as the 2/2 creature with no name it is (708.2a).
+func TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		then   func(g *engine.Game, id model.ObjectID) func(model.Ctx)
+		looker model.PlayerID
+	}{
+		"its_controller": {then: func(*engine.Game, model.ObjectID) func(model.Ctx) { return func(model.Ctx) {} }, looker: 0},
+		"stolen": {then: func(g *engine.Game, id model.ObjectID) func(model.Ctx) {
+			engine.Create(g, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+			return func(model.Ctx) {}
+		}, looker: 1},
+		"phased_out": {then: func(_ *engine.Game, id model.ObjectID) func(model.Ctx) {
+			return func(ctx model.Ctx) { ctx.PhaseOut(id) }
+		}, looker: 0},
+		"stolen_then_phased_out": {then: func(g *engine.Game, id model.ObjectID) func(model.Ctx) {
+			engine.Create(g, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
+			return func(ctx model.Ctx) { ctx.PhaseOut(id) }
+		}, looker: 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var then func(model.Ctx)
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.Manifest(ctx.You()) }, func(ctx model.Ctx) { then(ctx) })
+			castKnowing(t, g, 0)
+			id := g.Permanents(0)[0]
+			then = tc.then(g, id)
+			castKnowing(t, g, 1)
+
+			for p := range model.PlayerID(3) {
+				under, ok := g.ViewOf(p).LookAtFaceDown(id)
+				if want := p == tc.looker; ok != want {
+					t.Errorf("LookAtFaceDown(the manifested permanent) of player %d's view returned ok = %t, want %t", p, ok, want)
+				}
+				if ok && (under.Name != "Grizzly Bears" || !under.FaceDown) {
+					t.Errorf("LookAtFaceDown(the manifested permanent) of player %d's view = %+v, want a face-down Grizzly Bears", p, under)
+				}
+				if o, _ := g.ViewOf(p).Object(id); o.Name != "" || !o.FaceDown {
+					t.Errorf("Object(the manifested permanent) of player %d's view = %+v, want it face down with no name", p, o)
+				}
+			}
+		})
+	}
+}
+
+// TestRule406_3_ACardExiledFaceDownIsLookedAtByWhoLookedAtItAlone checks that the player who looked at a card before it was exiled face down may look at it there, as at a face-down permanent
+// they control, and no other; nothing lies under a face-up object, or one no player has had.
+func TestRule406_3_ACardExiledFaceDownIsLookedAtByWhoLookedAtItAlone(t *testing.T) {
+	t.Parallel()
+
+	var bears model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { bears = ctx.ExileFaceDown(ctx.LookAtTop(ctx.You(), 1)...)[0].Became })
+	forest := engine.PutOntoBattlefield(g, 0, "Forest")
+	castKnowing(t, g, 0)
+
+	for name, tc := range map[string]struct {
+		player model.PlayerID
+		object model.ObjectID
+		under  string
+	}{
+		"looked_at":      {player: 0, object: bears, under: "Grizzly Bears"},
+		"not_looked_at":  {player: 1, object: bears},
+		"face_up":        {player: 0, object: forest},
+		"no_such_object": {player: 0, object: 999},
+	} {
+		if under, ok := g.ViewOf(tc.player).LookAtFaceDown(tc.object); ok != (tc.under != "") || under.Name != tc.under {
+			t.Errorf("%s: LookAtFaceDown(%d) of player %d's view = %q, %t, want %q", name, tc.object, tc.player, under.Name, ok, tc.under)
+		}
+	}
+}
+
+// TestRule903_3_AFaceDownCommanderIsToldAsOneToWhoMayLookAtItAlone checks that of a manifested commander, a designation of its card that would name it (903.3), only its controller,
+// who may look at it (708.5), is told it is one.
+func TestRule903_3_AFaceDownCommanderIsToldAsOneToWhoMayLookAtItAlone(t *testing.T) {
+	t.Parallel()
+
+	const commander = "Niv-Mizzet, the Firemind"
+	var card model.ObjectID
+	manifest := instant("Test Manifesting", model.Do(func(ctx model.Ctx) {
+		ctx.PutIntoLibrary(model.LibraryPlacement{}, card)
+		ctx.Manifest(ctx.You())
+	}))
+	keeping := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionReturnToCommandZone {
+			return []int{}
+		}
+		return nil
+	}}
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander, Chooser: keeping, Catalog: mustCatalog(t, manifest)}, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
+		{Life: 40, Graveyard: []string{commander}, Commanders: []engine.Commander{{Card: commander}}},
+		{Life: 40, Commanders: []engine.Commander{{Card: commander}}},
+	}})
+	card = g.Graveyard(0)[0]
+	mustCastWith(t, g, 0, "Test Manifesting", engine.CastChoices{})
+	passAll(g)
+	manifested := g.Permanents(0)[0]
+
+	for p, told := range map[model.PlayerID]bool{0: true, 1: false} {
+		if o, ok := g.ViewOf(p).Object(manifested); !ok || o.Commander != told {
+			t.Errorf("Object(the manifested commander) of player %d's view = %+v, %t, want Commander = %t", p, o, ok, told)
+		}
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()

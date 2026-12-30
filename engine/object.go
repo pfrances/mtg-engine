@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -31,6 +32,14 @@ func (g *Game) characteristicsIn(id model.ObjectID, st layers.ObjectState) layer
 // controller returns the player who controls the object (108.4), the only way the engine reads it ([layers.Layers.Controller]).
 func (g *Game) controller(id model.ObjectID) model.PlayerID {
 	return g.layers.Controller((*layersPort)(g), id)
+}
+
+// controllerPhasedOutToo is [Game.controller], but for a phased-out permanent the player it would phase in under (702.26d).
+func (g *Game) controllerPhasedOutToo(id model.ObjectID) model.PlayerID {
+	if obj := g.objects.Object(id); obj.Zone == objects.ZonePhasedOut && !obj.CeasedToExist { // one that has ceased to exist keeps the controller it last had (608.2h)
+		return g.layers.PhasedOutController((*layersPort)(g), id)
+	}
+	return g.controller(id)
 }
 
 // IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for what isn't a permanent.

@@ -12,14 +12,14 @@ import (
 
 // PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
 // but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there,
-// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e) or been shown it (701.20a).
+// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e), been shown it (701.20a)
+// or seen it in a public zone before it went there.
+// It alone also tells what lies under a face-down object the player may look at ([PlayerView.LookAtFaceDown]).
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
 //
-// TODO(#113): show the cards the player saw go from a public zone to a hidden one, and those of the face-down spells and permanents they control (708.5).
-// TODO(#113): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
+// TODO(#616): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
 // TODO(#602): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
-// TODO(#113): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
-// TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
+// TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 type PlayerView struct {
 	g      *Game
 	player model.PlayerID
@@ -88,9 +88,31 @@ func rememberShown(g *Game, id model.ObjectID) {
 	}
 }
 
-// seesUnder reports whether the player sees which card the one exiled face down is: they looked at it, and go on looking at it while it is in exile (406.3).
-func (v PlayerView) seesUnder(id model.ObjectID) bool {
-	return v.g.objects.Object(id).Facing == layers.ExiledFaceDown && v.g.knowledge.Knows(v.player, id)
+// mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown or saw, which they go on looking at while it is in exile (406.3),
+// or a face-down spell or permanent they control, even phased out (708.5). It is false for a face-up object and for an ID no object has had.
+func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
+	if !v.g.objects.Known(id) {
+		return false
+	}
+	switch v.g.objects.Object(id).Facing {
+	case layers.FaceUp:
+		return false
+	case layers.ExiledFaceDown:
+		return v.g.knowledge.Knows(v.player, id)
+	case layers.Manifested:
+	}
+	return v.g.controllerPhasedOutToo(id) == v.player
+}
+
+// LookAtFaceDown returns the face-down object with its card's characteristics, those it would have face up, if the player may look at it (406.3, 708.5); ok is false otherwise.
+// It stays face down: [Object.FaceDown] is true.
+func (v PlayerView) LookAtFaceDown(id model.ObjectID) (o Object, ok bool) {
+	if !v.mayLookUnder(id) {
+		return Object{}, false
+	}
+	st := v.g.objects.Object(id).ObjectState
+	st.Facing = layers.FaceUp
+	return v.g.objectRead(id, v.g.characteristicsIn(id, st)), true
 }
 
 // seen returns the objects with 0 in the place of each one the player doesn't see. It writes in ids, which are the caller's own.
@@ -110,16 +132,20 @@ func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v
 func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Hand(p)) }
 
 // Object is [Game.Object], with ok false for one the player doesn't see too, and the characteristics of its card for a card exiled face down that they may look at, which has none (406.3a).
+// A face-down permanent reads as the permanent it is (708.2), whose card [PlayerView.LookAtFaceDown] tells.
+// Of a face-down object they may not look at, it doesn't tell whether its card is a commander, which would name it (903.3).
 func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if !v.sees(id) {
 		return Object{}, false
 	}
-	if v.seesUnder(id) {
-		st := v.g.objects.Object(id).ObjectState
-		st.Facing = layers.FaceUp
-		return v.g.objectRead(id, v.g.characteristicsIn(id, st)), true
+	if v.g.objects.Object(id).Facing == layers.ExiledFaceDown && v.mayLookUnder(id) {
+		return v.LookAtFaceDown(id)
 	}
-	return v.g.Object(id)
+	o, ok = v.g.Object(id)
+	if o.FaceDown && !v.mayLookUnder(id) {
+		o.Commander = false
+	}
+	return o, ok
 }
 
 // CastOptions is [Game.CastOptions] for the player, with none for a card they don't see.

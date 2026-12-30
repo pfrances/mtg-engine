@@ -1,4 +1,4 @@
-// Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e) or were shown (701.20a),
+// Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e), were shown (701.20a) or saw in a public zone,
 // for as long as they can follow the card, and which top card of a library an effect may show while a player acts (401.5). It forgets where a player would have to guess: it never tells one more than they saw.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package knowing
@@ -20,6 +20,8 @@ type placing interface {
 type following interface {
 	placing
 	CardName(id model.ObjectID) string
+	ExiledFaceDown(id model.ObjectID) bool // 406.3
+	Count() model.PlayerID                 // how many players started the game
 }
 
 // revealing is what revealing cards asks.
@@ -72,49 +74,63 @@ func (k *Knowledge) Reveal(g revealing, cards []model.ObjectID) {
 		if z := g.Zone(card); z != model.ZoneLibrary && z != model.ZoneHand {
 			continue
 		}
-		for p := range g.Count() {
-			k.learn(p, card)
-		}
+		k.learnByAll(g.Count(), card)
 	}
 }
 
-// Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0. A player who knew a card in a library
-// knows it still in its owner's hand, or in exile, where one who looked at it goes on looking at it face down (406.3). In a library, its owner alone does, who put it there:
-// they don't tell the others where (401.4). Anywhere else it is seen by all.
+// Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0.
+//
+// A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent, which its owner reveals as they move it (708.9).
+//
+// A card in a library, or exiled face down, which not every player saw, is followed by those who know it: in its owner's hand, or in exile, where one who looked at it goes on looking at it
+// face down (406.3). In a library, its owner alone does, who put it there: they don't tell the others where (401.4).
 //
 // A card put from a hand into a library has the players forget that hand: one who saw which of its cards are left would learn whether it was one they knew.
 // One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
 //
-// TODO(#113): forget the hand too as one of its cards is put face down into a public zone (406.3, 708.2), which no card of the catalog does.
+// TODO(#616): forget the hand too as one of its cards is put face down into a public zone (406.3, 708.2), which no card of the catalog does.
 func (k *Knowledge) Moved(g following, was, now model.ObjectID) {
 	from := g.Zone(was)
 	var to model.Zone
 	if now != 0 {
 		to = g.Zone(now)
 	}
+	unseen := from == model.ZoneLibrary || g.ExiledFaceDown(was)
 	switch {
-	case from == model.ZoneLibrary && (to == model.ZoneHand || to == model.ZoneExile):
+	case unseen && (to == model.ZoneHand || to == model.ZoneExile):
 		for i := range k.known {
 			if k.known[i].card == was {
 				k.known[i].card = now
 			}
 		}
-	case from == model.ZoneLibrary && to == model.ZoneLibrary:
-		owner := g.Owner(was)
-		knew := k.Knows(owner, was)
-		k.forgetCard(was)
-		if knew {
-			k.learn(owner, now)
-		}
+	case unseen && to == model.ZoneLibrary:
+		k.keepForOwner(g.Owner(was), was, now)
 	case from == model.ZoneHand && to == model.ZoneLibrary:
 		k.forgetZone(g, model.ZoneHand, g.Owner(was))
 		k.learn(g.Owner(was), now)
+	case from != model.ZoneHand && (to == model.ZoneHand || to == model.ZoneLibrary):
+		k.forgetCard(was)
+		k.learnByAll(g.Count(), now)
 	default:
 		if from == model.ZoneHand {
 			k.forgetNamesakes(g, was)
 		}
 		k.forgetCard(was)
 	}
+}
+
+// keepForOwner has the card, put from its owner's library or from face down in exile into their library, known to them alone, and only if they knew it.
+func (k *Knowledge) keepForOwner(owner model.PlayerID, was, now model.ObjectID) {
+	knew := k.Knows(owner, was)
+	k.forgetCard(was)
+	if knew {
+		k.learn(owner, now)
+	}
+}
+
+// Arranged has the players but their owner forget where each of the cards is, put into their library at one time: the owner arranges them as they wish and doesn't reveal the order (401.4).
+func (k *Knowledge) Arranged(owner model.PlayerID, cards []model.ObjectID) {
+	k.forget(func(e known) bool { return e.player != owner && slices.Contains(cards, e.card) })
 }
 
 // PutInRandomOrder has the players forget the cards, put in a library in an order nobody chose nor saw. One card alone is where it was put.
@@ -144,6 +160,12 @@ func (k *Knowledge) NewOnTop(owner model.PlayerID, card model.ObjectID) bool {
 func (k *Knowledge) learn(p model.PlayerID, card model.ObjectID) {
 	if !k.Knows(p, card) {
 		k.known = append(k.known, known{card: card, player: p})
+	}
+}
+
+func (k *Knowledge) learnByAll(players model.PlayerID, card model.ObjectID) {
+	for p := range players {
+		k.learn(p, card)
 	}
 }
 

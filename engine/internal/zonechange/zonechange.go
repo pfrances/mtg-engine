@@ -186,6 +186,7 @@ type arriving interface {
 	Owner(id model.ObjectID) model.PlayerID
 	LibraryOf(p model.PlayerID) []model.ObjectID // the objects in the player's library, the top one last (401.2)
 	PutInLibrary(id model.ObjectID, cardsAbove int)
+	Arranged(owner model.PlayerID, cards []model.ObjectID) // put there at one time, in an order the others aren't told (401.4)
 }
 
 // settling is what settling how an object enters asks, before anything has moved (614.12).
@@ -512,6 +513,13 @@ func putInLibraries(g arriving, arrivals []arrival) {
 		// The deepest first, each with the i cards yet to be put above it: those go above it, or right above it at the same position.
 		for i, a := range slices.Backward(theirs) {
 			g.PutInLibrary(a.id, i+int(a.at))
+		}
+		if len(theirs) > 1 {
+			cards := make([]model.ObjectID, len(theirs))
+			for i, a := range theirs {
+				cards[i] = a.id
+			}
+			g.Arranged(owner, cards)
 		}
 		arrivals = others
 	}
