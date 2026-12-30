@@ -47,6 +47,7 @@ B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
 Barren Moor
+Basilisk Collar
 Battle of Wolf 359
 Battlefield Forge
 Beast Whisperer
@@ -158,6 +159,7 @@ Counterspell
 Court of Grace
 Crashing Tide
 Craw Giant
+Crucible of Fire
 Cryptbreaker
 Cryptic Command
 Cultivate
@@ -197,7 +199,9 @@ Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragonlord's Servant
 Dragonskull Summit
+Dragonspeaker Shaman
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -329,6 +333,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Hazoret's Monument
 Headless Rider
 Heart-Shaped Herb
 Heartless Act

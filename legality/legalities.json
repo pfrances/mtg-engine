@@ -489,6 +489,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Basilisk Collar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Battle of Wolf 359": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1599,6 +1609,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Crucible of Fire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Cryptbreaker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -1989,12 +2009,32 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dragonlord's Servant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Dragonskull Summit": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragonspeaker Shaman": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3305,6 +3345,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Hazoret's Monument": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

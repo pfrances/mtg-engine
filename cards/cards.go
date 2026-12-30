@@ -367,5 +367,6 @@ func All() []*model.OracleCard {
 		nettlecyst(), adaptiveOmnitool(),
 		lightningBolt(), magmaquake(), breathWeapon(), blasphemousAct(),
 		fireDiamond(), forgottenCave(), manaGeyser(), unexpectedWindfall(), rapaciousDragon(),
+		dragonlordsServant(), dragonspeakerShaman(), hazoretsMonument(), crucibleOfFire(), basiliskCollar(),
 	}
 }
