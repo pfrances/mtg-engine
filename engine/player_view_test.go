@@ -524,6 +524,34 @@ func topCardStart(permanents ...engine.Permanent) engine.Start {
 	return engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}, Battlefield: permanents}
 }
 
+// TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone checks 400.2: as player 1 chooses what they discard to Mind Rot, player 0 is told that they are asked, not the cards of their hand they are asked about.
+func TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Forest", "Island", "Swamp"}}},
+	})
+	priority := engine.Question{Kind: engine.QuestionKindPriority}
+	for p := range model.PlayerID(2) {
+		if got, ok := g.ViewOf(p).Question(); !ok || !cmp.Equal(got, priority) {
+			t.Errorf("Question() as player %d sees it before the spell = %+v, %t, want %+v", p, got, ok, priority)
+		}
+	}
+	mustCastWith(t, g, 0, "Mind Rot", engine.CastChoices{Targets: oneEach(model.TargetPlayer(1))}, model.ColorBlack, model.ColorBlack, model.ColorBlack)
+	passAll(g)
+
+	asked, _ := g.Question()
+	if asked.Player != 1 || len(asked.Choice.Options) != 3 {
+		t.Fatalf("Question() = %+v, want player 1's choice among three cards", asked)
+	}
+	for p, want := range []engine.Question{{Kind: engine.QuestionKindChoice, Player: 1}, asked} {
+		if got, ok := g.ViewOf(model.PlayerID(p)).Question(); !ok || !cmp.Equal(got, want) {
+			t.Errorf("Question() as player %d sees it = %+v, %t, want %+v", p, got, ok, want)
+		}
+	}
+}
+
 // wantTopCards reports an error unless the view of the library of player p shows its top card as seen says, and no other card of it.
 func wantTopCards(t *testing.T, g *engine.Game, v engine.PlayerView, p model.PlayerID, seen bool) {
 	t.Helper()
@@ -558,7 +586,7 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 		"ActivateAbility": act, "Answer": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
 		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
-		"SetChooser": driver, "Question": driver, "IsOver": driver, "Winner": driver,
+		"SetChooser": driver, "IsOver": driver, "Winner": driver,
 		"ViewOf": "makes the view",
 	}
 	methods := mustReadExportedMethods(t)
