@@ -463,6 +463,20 @@ func TestRule708_9_EveryPlayerSeesTheFaceDownPermanentThatLeaves(t *testing.T) {
 	wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {"Grizzly Bears"}, {"Grizzly Bears"}})
 }
 
+// TestRule401_4_OnlyTheOwnerKnowsWhereCardsPutAtOnceIntoTheirLibraryAre checks that of two permanents put into their owner's library at one time, which every player saw,
+// only the owner knows which is where, as they arrange them and don't reveal the order (401.4).
+func TestRule401_4_OnlyTheOwnerKnowsWhereCardsPutAtOnceIntoTheirLibraryAre(t *testing.T) {
+	t.Parallel()
+
+	var both []model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.PutIntoLibrary(model.LibraryPlacement{}, both...) })
+	both = []model.ObjectID{engine.PutOntoBattlefield(g, 1, "Typhoid Rats"), engine.PutOntoBattlefield(g, 1, "Island")}
+	castKnowing(t, g, 0)
+
+	unseen := []string{"", "", "", "", ""}
+	wantSeen(t, g, g.Library(1), [][]string{unseen, {"", "", "", "Island", "Typhoid Rats"}, unseen})
+}
+
 // TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone checks that a card exiled face down, then put into its owner's hand, is known there to the players who saw it
 // before it was turned face down, who go on looking at it in exile (406.3), and to no other but its owner.
 func TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone(t *testing.T) {

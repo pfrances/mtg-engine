@@ -128,6 +128,11 @@ func (k *Knowledge) keepForOwner(owner model.PlayerID, was, now model.ObjectID) 
 	}
 }
 
+// Arranged has the players but their owner forget where each of the cards is, put into their library at one time: the owner arranges them as they wish and doesn't reveal the order (401.4).
+func (k *Knowledge) Arranged(owner model.PlayerID, cards []model.ObjectID) {
+	k.forget(func(e known) bool { return e.player != owner && slices.Contains(cards, e.card) })
+}
+
 // PutInRandomOrder has the players forget the cards, put in a library in an order nobody chose nor saw. One card alone is where it was put.
 func (k *Knowledge) PutInRandomOrder(cards []model.ObjectID) {
 	if len(cards) > 1 {
