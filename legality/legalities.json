@@ -389,6 +389,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Atsushi, the Blazing Sky": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Augur of Autumn": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -619,6 +629,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Bitter Reunion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Bitter Triumph": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -818,6 +838,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Breaching Dragonstorm": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
 	},
 	"Breath Weapon": {
 		"commander": "legal",
@@ -1080,6 +1110,26 @@
 		"vintage": "legal"
 	},
 	"Chancellor Gorkon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Chandra's Ignition": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Chaos Warp": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -1569,6 +1619,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Count on Luck": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Counterspell": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2009,6 +2069,26 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dragon Tempest": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragon's Hoard": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dragonlord's Servant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2047,6 +2127,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Dragonstorm Globe": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Drana, Kalastria Bloodchief": {
@@ -3369,6 +3459,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Haven of the Spirit Dragon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hazoret's Monument": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3417,6 +3517,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Hellkite Charger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Herald of Eternal Dawn": {
@@ -4609,6 +4719,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mazemind Tome": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"McCoy, Not a Bricklayer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5023,6 +5143,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Nogi, Draco-Zealot": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -6029,6 +6159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sarkhan, Dragon Ascendant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Satyr Wayfinder": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6719,6 +6859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spit Flame": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spot, Felis catus": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7137,6 +7287,16 @@
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Taurean Mauler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Teferi's Protection": {
@@ -7569,6 +7729,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Thunderbreak Regent": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Time Warp": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7615,6 +7785,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tome of Legends": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7785,6 +7965,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tyrant's Familiar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

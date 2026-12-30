@@ -9,6 +9,11 @@ func dragon() model.ObjectFilter {
 	return model.ObjectFilter{Subtypes: model.ListOf(subtypeDragon)}
 }
 
+// dragonsYouControl is "the number of Dragons you control", for the source of an entering ability's damage.
+func dragonsYouControl(v model.View, _ model.ObjectID) int {
+	return len(v.Permanents(youControl(dragon())))
+}
+
 // dragonSpellsCostLess is "Dragon spells you cast cost {n} less to cast.".
 func dragonSpellsCostLess(n int) model.Static {
 	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostLess(n, youCastSpellOf(subtypeDragon))}}}}

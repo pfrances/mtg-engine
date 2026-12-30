@@ -37,6 +37,7 @@ Assimilate the Wounded
 Assimilation Assessor
 Astral Cornucopia
 Atraxa, Praetors' Voice
+Atsushi, the Blazing Sky
 Augur of Autumn
 Aura Graft
 Austere Command
@@ -60,6 +61,7 @@ Biotransference
 Birds of Paradise
 Bishop of Wings
 Bite Down
+Bitter Reunion
 Bitter Triumph
 Black Knight
 Blasphemous Act
@@ -80,6 +82,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Breaching Dragonstorm
 Breath Weapon
 Breeding Pool
 Breena, the Demagogue
@@ -107,6 +110,8 @@ Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
+Chandra's Ignition
+Chaos Warp
 Charcoal Diamond
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
@@ -155,6 +160,7 @@ Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
+Count on Luck
 Counterspell
 Court of Grace
 Crashing Tide
@@ -199,10 +205,13 @@ Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragon Tempest
+Dragon's Hoard
 Dragonlord's Servant
 Dragonmaster Outcast
 Dragonskull Summit
 Dragonspeaker Shaman
+Dragonstorm Globe
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -335,11 +344,13 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Haven of the Spirit Dragon
 Hazoret's Monument
 Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
+Hellkite Charger
 Herald of Eternal Dawn
 Herald's Horn
 Heraldic Banner
@@ -459,6 +470,7 @@ Master Biomancer
 Master of Etherium
 Matter Reshaper
 Maturation Chamber
+Mazemind Tome
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
@@ -501,6 +513,7 @@ Nevinyrral's Disk
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
+Nogi, Draco-Zealot
 Nomad Outpost
 Norn's Choirmaster
 Norn's Decree
@@ -601,6 +614,7 @@ Rune of Flight
 S.S. Botany Bay
 Sai, Master Thopterist
 Sam Kirk, Xenoanthropologist
+Sarkhan, Dragon Ascendant
 Satyr Wayfinder
 Scattered Groves
 Scavenger Grounds
@@ -670,6 +684,7 @@ Speaker of the Heavens
 Spectacle Mage
 Spire Golem
 Spire of Industry
+Spit Flame
 Spot, Felis catus
 Starfleet Communicator
 Starnheim Aspirant
@@ -712,6 +727,7 @@ Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
 Tamiyo's Safekeeping
+Taurean Mauler
 Teferi's Protection
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
@@ -755,11 +771,13 @@ Three Visits
 Thrill of Possibility
 Throne of the High City
 Thrummingbird
+Thunderbreak Regent
 Time Warp
 Timeline Culler
 Tireless Tracker
 Tobias Andrion
 Tom Paris, Risk-Taker
+Tome of Legends
 Toxic Deluge
 Training Center
 Training Grounds
@@ -777,6 +795,7 @@ Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
 Typhoid Rats
+Tyrant's Familiar
 U.S.S. Defiant, Mirror Migrant
 U.S.S. Defiant, Tough Little Ship
 U.S.S. Enterprise-C, Time-Tossed

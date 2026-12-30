@@ -370,5 +370,11 @@ func All() []*model.OracleCard {
 		dragonlordsServant(), dragonspeakerShaman(), hazoretsMonument(), crucibleOfFire(), basiliskCollar(),
 		lathlissDragonQueen(), utvaraHellkite(), dragonmasterOutcast(), shivanDevastator(), terrorOfMountVelus(),
 		scourgeOfValkas(), warstormSurge(), firespitterWhelp(),
+		chandrasIgnition(), dragonTempest(), bitterReunion(),
+		havenOfTheSpiritDragon(), dragonstormGlobe(), taureanMauler(),
+		dragonsHoard(), mazemindTome(), tomeOfLegends(),
+		hellkiteCharger(), nogiDracoZealot(), tyrantsFamiliar(),
+		atsushiTheBlazingSky(), countOnLuck(), chaosWarp(), breachingDragonstorm(),
+		sarkhanDragonAscendant(), spitFlame(), thunderbreakRegent(),
 	}
 }
