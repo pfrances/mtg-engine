@@ -14,9 +14,10 @@ type unwinding interface {
 	Unwinding() bool
 }
 
-// entries is how the permanents that entered this turn are noted, the permanents' own to tell.
-type entries interface {
+// turnPermanents is how the permanents that entered or left the battlefield this turn are noted, the permanents' own to tell.
+type turnPermanents interface {
 	NoteEntered(events []model.Event)
+	NoteLeft(events []model.Event) []model.ObjectID
 }
 
 // triggering is how the events of a batch, then the state of the game, are checked for the triggered abilities they trigger (603.2, 603.8).
@@ -74,7 +75,7 @@ type settlement interface {
 // closing is what closing a batch asks.
 type closing interface {
 	unwinding
-	entries
+	turnPermanents
 	triggering
 	attachments
 	settlement
@@ -174,10 +175,11 @@ func (b *Batch) close(g closing) {
 	for len(b.events) > 0 || b.Unsettled(g.Changes()) {
 		b.before = nil
 		events := b.events
-		b.events = nil        // a batch of its own for what triggered, which keeps the events
-		g.NoteEntered(events) // before what triggers on an entry counts it
+		b.events = nil              // a batch of its own for what triggered, which keeps the events
+		g.NoteEntered(events)       // before what triggers on an entry counts it
+		hosts := g.NoteLeft(events) // before what triggers on a departure counts it
 		g.CollectTriggered(events)
-		if hosts := leftTheBattlefield(events); len(hosts) > 0 {
+		if len(hosts) > 0 {
 			g.UnattachFrom(hosts)
 		}
 		b.settle(g)
@@ -189,18 +191,6 @@ func (b *Batch) close(g closing) {
 
 // Unsettled reports whether something the layers read changed since the game last settled, given how many changes there have been ([layers.Layers.Changes]).
 func (b *Batch) Unsettled(changes int) bool { return changes != b.settledAt }
-
-// leftTheBattlefield returns the permanents that left the battlefield in the events, in order: what is attached to one becomes unattached (701.3d).
-// A phased-out permanent that leaves isn't one, as the rules see it come from no zone (702.26d, 702.26k).
-func leftTheBattlefield(events []model.Event) []model.ObjectID {
-	var ids []model.ObjectID
-	for _, e := range events {
-		if left, ok := e.(model.LeftZone); ok && left.From == model.ZoneBattlefield {
-			ids = append(ids, left.Object)
-		}
-	}
-	return ids
-}
 
 // settle applies what the rules make of a change to the game at once, as a batch of events closes:
 //   - the effects whose condition no longer holds end and those of the resolution in progress whose condition now holds begin (611.2b), and those with nothing left to apply to are dropped (400.7);

@@ -1,6 +1,8 @@
-// Package permanents keeps who controls the permanents (110.2), and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43).
+// Package permanents keeps who controls the permanents (110.2), the permanents that entered or left the battlefield this turn (608.2h, 608.2i, 611.3c),
+// and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43).
 // Each permanent has a controller, and is "summoning sick" until they have controlled it continuously since their most recent turn began (302.6).
-// The package keeps who controlled each permanent as the game last settled ([Permanents.NoteControlChanges]); what else it changes is the objects'.
+// The package keeps who controlled each permanent as the game last settled ([Permanents.NoteControlChanges]), and those that entered or left this turn;
+// what else it changes is the objects'.
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package permanents
 
@@ -97,12 +99,13 @@ type controlReading interface {
 	Controller(id model.ObjectID) model.PlayerID
 }
 
-// Permanents are who controls the permanents, and their destroying, sacrificing, tapping and untapping.
+// Permanents are who controls the permanents, those that entered or left the battlefield this turn, and their destroying, sacrificing, tapping and untapping.
 type Permanents struct {
 	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under,
 	// with that player: what [Permanents.NoteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []objects.Controlled
 	entries             turnEntries
+	departures          turnDepartures
 }
 
 // Controls reports whether player p controls the object, a permanent (110.2); false for an object that isn't on the battlefield, a phased-out permanent included (702.26b).

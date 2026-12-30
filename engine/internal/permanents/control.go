@@ -61,10 +61,12 @@ func (pm *Permanents) CopyInto(into Permanents) Permanents {
 	c.controlledByEffects = into.controlledByEffects
 	into.entries = append(into.entries[:0], pm.entries...)
 	c.entries = into.entries
+	into.departures = append(into.departures[:0], pm.departures...)
+	c.departures = into.departures
 	return c
 }
 
-// Fingerprint writes the control the permanents noted and those that entered this turn.
+// Fingerprint writes the control the permanents noted and those that entered or left the battlefield this turn.
 func (pm *Permanents) Fingerprint(w writer) {
 	w.Line("controlledByEffects")
 	for _, c := range pm.controlledByEffects {
@@ -74,6 +76,10 @@ func (pm *Permanents) Fingerprint(w writer) {
 	for i := range pm.entries {
 		w.LineOf("entries", i)
 		w.Object(&pm.entries[i].as)
+	}
+	for i := range pm.departures {
+		w.LineOf("departures", i)
+		w.Object(&pm.departures[i].as)
 	}
 }
 

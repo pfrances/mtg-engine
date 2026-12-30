@@ -38,12 +38,16 @@ type View interface {
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
 	// for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m); 0 for any other triggered ability.
 	X() int
-	// SpellsCast returns how many of the spells the player has cast this turn match, each as it became cast (601.2i); one being cast isn't counted until it is cast,
-	// so "another spell" is SpellsCast(you, ObjectFilter{}) > 0.
-	SpellsCast(p PlayerID, spells ObjectFilter) int
-	// PermanentsEntered returns how many of the permanents that entered the battlefield this turn under the player's control match, each as it was as it entered
-	// (608.2i, 611.3c), whether or not it is still there.
-	PermanentsEntered(p PlayerID, permanents ObjectFilter) int
+	// SpellsCast returns how many of the spells cast this turn match, each as it became cast, its controller the player who cast it (601.2a, 601.2i);
+	// one being cast isn't counted until it is cast, so "another spell" you cast is SpellsCast(ObjectFilter{Controller: You()}) > 0.
+	// A zero Controller or [You] counts a player who has since left the game too (800.4i); [AnOpponent] matches only opponents still in it ([PlayerFilter.Matches]).
+	SpellsCast(spells ObjectFilter) int
+	// PermanentsEntered returns how many of the permanents that entered the battlefield this turn match, each as it was as it entered, its controller
+	// the player under whose control it did (608.2i, 611.3c), whether or not it is still there.
+	PermanentsEntered(permanents ObjectFilter) int
+	// PermanentsLeft returns how many of the permanents that left the battlefield this turn match, each as it last existed there, its controller
+	// the player who controlled it then (608.2h, 608.2i).
+	PermanentsLeft(permanents ObjectFilter) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).

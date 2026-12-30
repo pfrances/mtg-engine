@@ -101,20 +101,28 @@ func (v *view) depends(f layers.Fact) {
 func (v *view) You() model.PlayerID    { return v.you }
 func (v *view) Source() model.ObjectID { return v.source }
 func (v *view) X() int                 { return v.x }
-func (v *view) SpellsCast(p model.PlayerID, spells model.ObjectFilter) int {
-	if v.over || !v.g.players.IsPlayer(p) {
+func (v *view) SpellsCast(spells model.ObjectFilter) int {
+	if v.over {
 		return 0
 	}
 	v.depends(layers.SpellsCast)
-	return v.g.casting.SpellsCast(v, p, spells)
+	return v.g.casting.SpellsCast(v, spells)
 }
 
-func (v *view) PermanentsEntered(p model.PlayerID, permanents model.ObjectFilter) int {
+func (v *view) PermanentsEntered(permanents model.ObjectFilter) int {
 	if v.over {
 		return 0
 	}
 	v.depends(layers.PermanentsEntered)
-	return v.g.permanents.Entered(v, p, permanents)
+	return v.g.permanents.Entered(v, permanents)
+}
+
+func (v *view) PermanentsLeft(permanents model.ObjectFilter) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.PermanentsLeft)
+	return v.g.permanents.Left(v, permanents)
 }
 
 func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {

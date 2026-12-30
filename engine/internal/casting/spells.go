@@ -425,7 +425,7 @@ func (c *Casting) putOnStack(g spellPlacing, cc *castCtx, cand candidate, announ
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(g, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.RecordTargeted(spell)                                                                                   // 601.2c
 	g.PaySpellCost(p, spell, cost, announced.X)
-	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.permission.Ref})
+	c.castThisTurn = append(c.castThisTurn, spellCast{spell: g.View(spell, p).Object(spell), via: cand.permission.Ref})
 	g.SpellsCastChanged()
 	for e := range applied.ids() {
 		g.UseUp(e) // 611.2f

@@ -21,6 +21,7 @@ func (g *permanentsPort) Choose(c choices.Choice) []choices.Option { return (*Ga
 func (g *permanentsPort) Active() model.PlayerID                   { return g.turn.Active() }
 func (g *permanentsPort) Object(id model.ObjectID) model.Object    { return (*Game)(g).objectOf(id) }
 func (g *permanentsPort) EntriesChanged()                          { g.layers.ChangedIfRead(layers.PermanentsEntered) }
+func (g *permanentsPort) DeparturesChanged()                       { g.layers.ChangedIfRead(layers.PermanentsLeft) }
 func (g *permanentsPort) APNAP(active model.PlayerID, among []model.PlayerID) []model.PlayerID {
 	return g.players.APNAP(active, among)
 }

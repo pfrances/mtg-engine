@@ -416,6 +416,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"casting.spellCast.spell":                    "what the spell was as it became cast",
 	"combat.declaration.as":                      "what the creature was as it was declared as an attacker",
 	"permanents.entry.as":                        "what the permanent was as it entered",
+	"permanents.departure.as":                    "what the permanent was as it left the battlefield",
 	"layers.Effect.Objects":                      "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"layers.Effect.Parts":                        "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",
 	"continuous.effect.rules":                    "nothing changes an effect once it is created but what is left of its shield, a value (the effects of `continuous`)",

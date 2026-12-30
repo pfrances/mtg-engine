@@ -366,10 +366,9 @@ type turnSpells []spellCast
 // reset forgets the spells cast, as a turn begins.
 func (s *turnSpells) reset() { *s = (*s)[:0] }
 
-// spellCast is a spell cast this turn (601.2i): who cast it, what it was as it became cast, and the permission it was cast through.
+// spellCast is a spell cast this turn (601.2i): what it was as it became cast (its Controller is who cast it, 601.2a), and the permission it was cast through.
 // The counts read it: Lurrus's once each turn, Rule of Law, and what Ethersworn Canonist or Muldrotha would ask.
 type spellCast struct {
-	player model.PlayerID
-	spell  model.Object
-	via    rules.Ref
+	spell model.Object
+	via   rules.Ref
 }

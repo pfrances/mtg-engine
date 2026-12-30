@@ -631,13 +631,19 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "against_the_spells_cast", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= v.SpellsCast(c.Player, model.ObjectFilter{})
+				return c.Spell.ManaValue() <= v.SpellsCast(model.ObjectFilter{})
 			}}}}),
 		},
 		{
 			name: "against_what_entered_this_turn", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
 				return v.EnteredThisTurn(1) && c.Spell.ManaValue() <= 2
+			}}}}),
+		},
+		{
+			name: "against_what_left_this_turn", wantErr: true,
+			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
+				return c.Spell.ManaValue() <= v.PermanentsLeft(model.ObjectFilter{})
 			}}}}),
 		},
 		{

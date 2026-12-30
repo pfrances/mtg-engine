@@ -62,6 +62,7 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"Permanents":                "always",
 	"Players":                   "always",
 	"PermanentsEntered":         "PermanentsEntered",
+	"PermanentsLeft":            "PermanentsLeft",
 	"PlayersAttackedThisCombat": "always",
 	"PlayersAttackedThisTurn":   "always",
 	"PoisonCounters":            "always",
