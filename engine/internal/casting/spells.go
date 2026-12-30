@@ -255,7 +255,7 @@ func (c *Casting) Cast(g interface {
 	}
 	cc := newCastCtxIn(p, id, granted)
 	if granted != nil {
-		proposal.Via = spellcast.Through(granted.Ref) // through it and no other (608.2g)
+		proposal.Via = spellcast.Through(granted.Plain()) // through it and no other (608.2g)
 	}
 	cand, announced, err := c.propose(g, cc, proposal, announced) // 601.3, 601.2b-e
 	if err != nil {
@@ -344,7 +344,7 @@ func (c *Casting) castCandidates(g candidateListing, cc *castCtx) []candidate {
 				def := g.Copiable(id, form)
 				for additional := range max(1, len(def.AdditionalCostChoice)) {
 					for _, opt := range subsets(onceCosts(def)) {
-						candidates = append(candidates, candidate{Way: way.Way, Via: spellcast.Through(permission.Ref), Optional: opt, AdditionalChoice: additional, id: id, permission: permission, alt: way.alt})
+						candidates = append(candidates, candidate{Way: way.Way, Via: spellcast.Through(permission.Plain()), Optional: opt, AdditionalChoice: additional, id: id, permission: permission, alt: way.alt})
 					}
 				}
 			}

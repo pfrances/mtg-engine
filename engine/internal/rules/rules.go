@@ -73,6 +73,14 @@ type Rule[T any] struct {
 	Mod   T
 }
 
+// Plain returns the name of the rule as plain data: its ref without the key of its static ability, which holds the face a catalog compiled,
+// and that ability by its id (113.2c), which a copy effect that gives it again changes (613.7a).
+func (r *Rule[T]) Plain() (Ref, model.AbilityID) {
+	ref := r.Ref
+	ref.Key = cardtext.AbilityKey{}
+	return ref, r.Ref.Key.ID(r.Stamp.GrantedAt())
+}
+
 // views is what reading the rules of one kind among the effects asks of the game.
 type views interface {
 	// View returns the game as the source sees it for the player.

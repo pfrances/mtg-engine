@@ -465,3 +465,84 @@ func mirrorweave() *model.OracleCard {
 		},
 	})
 }
+
+// TestAPermissionListedNamesItsAbilityWhereverTheGameIsPlayed checks a promise of the API (#112): the permission Lurrus of the Dream-Den gives, as an action lists it,
+// is the one the same game played again with a catalog compiled again gives.
+func TestAPermissionListedNamesItsAbilityWhereverTheGameIsPlayed(t *testing.T) {
+	t.Parallel()
+
+	_, cast := mustListLurrusCast(t)
+	replayed, _ := mustListLurrusCast(t)
+
+	mustPerform(t, replayed, cast)
+}
+
+// TestRule601_3_ACastListedIsRefusedOnceItsPermissionIsLost checks 601.3, 613.1f: under Humility, Lurrus of the Dream-Den has lost the ability that permits
+// the cast listed before, which is refused.
+func TestRule601_3_ACastListedIsRefusedOnceItsPermissionIsLost(t *testing.T) {
+	t.Parallel()
+
+	g, cast := mustListLurrusCast(t)
+
+	engine.PutOntoBattlefield(g, 0, "Humility")
+
+	if err := g.Perform(0, cast); !errors.Is(err, engine.ErrNoPermission) {
+		t.Errorf("Perform() of a cast Lurrus permitted, under Humility, error = %v, want %v", err, engine.ErrNoPermission)
+	}
+}
+
+// TestRule613_7a_ACastListedIsRefusedOnceItsPermissionIsGivenByACopy checks 613.7a, 601.3: a land's permission to cast from the graveyard, granted by a creature that becomes a copy of one
+// granting another, is another permission, and the cast listed through the first is refused.
+func TestRule613_7a_ACastListedIsRefusedOnceItsPermissionIsGivenByACopy(t *testing.T) {
+	t.Parallel()
+
+	permitting := func(name string, atMost int) *model.OracleCard {
+		return grantingPermanent(name, model.CardTypeCreature, model.CardTypeLand, model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+			From: model.ZoneGraveyard, Spells: model.AnySpell, ManaValue: model.Always(model.AtMost(atMost)),
+		}}}}})
+	}
+	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Test Two"}, engine.Permanent{Card: "Test Three"}, engine.Permanent{Card: "Forest"})
+	s.Players[0].Graveyard = []string{"Grizzly Bears"}
+	s.Players[0].Hand = []string{"Mirrorweave"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, permitting("Test Two", 2), permitting("Test Three", 3), mirrorweave())}, s)
+	three := g.Permanents(0)[1]
+	bears := g.Graveyard(0)[0]
+	listed := mustListed(t, g, engine.ActionKindCast, bears) // the first listed: through the permission Test Two grants, the earlier
+
+	mustCastOn(t, g, "Mirrorweave", three, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+
+	if err := g.Perform(0, listed); !errors.Is(err, engine.ErrNoSuchWay) {
+		t.Errorf("Perform() of a cast through a permission given anew by a copy error = %v, want %v", err, engine.ErrNoSuchWay)
+	}
+}
+
+// mustListLurrusCast starts a game, with a catalog compiled for it, in which player 0 may cast the Grizzly Bears in their graveyard through Lurrus of the Dream-Den,
+// and returns it with the action listed to do so.
+func mustListLurrusCast(t *testing.T) (*engine.Game, engine.Action) {
+	t.Helper()
+
+	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Lurrus of the Dream-Den"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"})
+	s.Players[0].Graveyard = []string{"Grizzly Bears"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, lurrusOfTheDreamDen())}, s)
+	return g, mustListed(t, g, engine.ActionKindCast, g.Graveyard(0)[0])
+}
+
+// lurrusOfTheDreamDen is Lurrus but for its companion ability (702.139a), which the engine has none of.
+func lurrusOfTheDreamDen() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:       "Lurrus of the Dream-Den",
+		ManaCost:   model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+		Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+		Types:      model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:   model.ListOf("Cat", "Nightmare"),
+		Power:      3,
+		Toughness:  2,
+		Keywords:   model.NewKeywordSet(model.KeywordLifelink),
+		Oracle:     "Lifelink\nDuring each of your turns, you may cast one permanent spell with mana value 2 or less from your graveyard.",
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+			From: model.ZoneGraveyard, PerTurn: 1, OnYourTurn: true,
+			Spells:    func(_ model.View, c model.Casting) bool { return c.Spell.Types.IsPermanent() },
+			ManaValue: model.Always(model.AtMost(2)),
+		}}}}}},
+	})
+}

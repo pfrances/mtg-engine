@@ -38,6 +38,9 @@ func StaticStamp(object, grantedAt cardtext.Timestamp, characteristicDefining bo
 	return Stamp{characteristicDefining: characteristicDefining, at: max(object, grantedAt), grantedAt: grantedAt}
 }
 
+// GrantedAt returns the timestamp of the effect that granted the static ability whose effect this is, or created it, a copy effect's; 0 for a printed one (613.7a).
+func (a Stamp) GrantedAt() cardtext.Timestamp { return a.grantedAt }
+
 // Compare orders the stamps as their effects apply: a negative number if a's applies first.
 func (a Stamp) Compare(b Stamp) int {
 	return cmp.Or(firstIf(a.characteristicDefining, b.characteristicDefining), cmp.Compare(a.at, b.at), cmp.Compare(a.grantedAt, b.grantedAt), firstIf(!a.made, !b.made))
