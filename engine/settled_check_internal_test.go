@@ -28,13 +28,7 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 			if test.waits {
 				g.driver.chooser = unanswering{}
 			}
-			if err := g.act(func(g *Game) error {
-				g.layers.Changed()
-				if test.waits {
-					g.ask(choices.Choice{Player: 0, Options: []choices.Option{{Kind: choices.OptionKindNumber, Number: 1}, {Kind: choices.OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
-				}
-				return nil
-			}); err != nil {
+			if err := g.act(changingUnsettled{waits: test.waits}); err != nil {
 				t.Fatalf("act() returned unexpected error: %v", err)
 			}
 			if test.waits {
@@ -50,4 +44,17 @@ func TestChecksTellAnUnsettledAct(t *testing.T) {
 			}
 		})
 	}
+}
+
+// changingUnsettled is an act that changes what the layers read without closing a batch, and, if it waits, asks for a choice after that.
+type changingUnsettled struct {
+	waits bool
+}
+
+func (a changingUnsettled) do(g *Game) error {
+	g.layers.Changed()
+	if a.waits {
+		g.ask(choices.Choice{Player: 0, Options: []choices.Option{{Kind: choices.OptionKindNumber, Number: 1}, {Kind: choices.OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
+	}
+	return nil
 }

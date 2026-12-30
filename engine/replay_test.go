@@ -864,3 +864,89 @@ func TestClonesGoOnConcurrently(t *testing.T) {
 		}
 	}
 }
+
+// TestActsKeepWhatTheyWereGiven checks #112: the game keeps its own copy of the slices a player gives as they act, so that the caller can change them afterwards
+// and the act is still done again as it was done, which the checks of the next act do (engine.Checks.Replay).
+func TestActsKeepWhatTheyWereGiven(t *testing.T) {
+	t.Parallel()
+
+	for name, act := range map[string]func(t *testing.T, g *engine.Game){
+		"CastSpell": func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			targets := [][]model.Target{{model.TargetPlayer(1)}}
+			mustCastWith(t, g, 0, "Stroke of Genius", engine.CastChoices{X: 1, Targets: targets}, model.ColorBlue, model.ColorBlue, model.ColorBlue, model.ColorBlue)
+			targets[0][0] = model.TargetPlayer(0)
+		},
+		"ActivateAbility": func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			breaker := engine.PutOntoBattlefield(g, 0, "Cryptbreaker")
+			paid := engine.PutInHand(g, 0, "Grizzly Bears")
+			engine.AddMana(g, 0, model.ColorBlack)
+			engine.AddMana(g, 0, model.ColorBlack)
+			if err := g.ActivateAbility(0, breaker, 0, engine.CastChoices{Paid: paid}); err != nil {
+				t.Fatalf("ActivateAbility(0, Cryptbreaker) returned unexpected error: %v", err)
+			}
+			paid[0] = breaker
+		},
+		"Perform": func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			rout := engine.PutInHand(g, 0, "Rout")[0]
+			for range 7 {
+				engine.AddMana(g, 0, model.ColorWhite)
+			}
+			actions := g.Actions(0)
+			i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Object == rout && len(a.Optional) == 1 })
+			if i < 0 {
+				t.Fatalf("Actions(0) = %+v, want Rout cast with flash among them", actions)
+			}
+			if err := g.Perform(0, actions[i]); err != nil {
+				t.Fatalf("Perform(0, Rout) returned unexpected error: %v", err)
+			}
+			actions[i].Optional[0] = 1
+		},
+		"DeclareAttackers": func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			attacks := []model.Attack{{Attacker: engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), Defender: 1}}
+			passToDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, attacks...)
+			attacks[0] = model.Attack{}
+		},
+		"DeclareBlockers": func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			attacker, blocker := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+			passToDeclareAttackers(t, g)
+			mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 1})
+			passAll(g)
+			blocks := []model.Block{{Blocker: blocker, Attacker: attacker}}
+			mustDeclareBlockers(t, g, 1, blocks...)
+			blocks[0] = model.Block{}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewMainPhaseWith(t, nil)
+			engine.KeepEvery(g, 20) // so that the game kept is older than the act whose slice is changed
+			act(t, g)
+			g.PassPriority()
+		})
+	}
+}
+
+// passToDeclareAttackers passes priority until the game waits for the attackers to be declared.
+func passToDeclareAttackers(t *testing.T, g *engine.Game) {
+	t.Helper()
+
+	for range 3 {
+		if _, ok := g.DeclaringPlayer(); ok {
+			return
+		}
+		passAll(g)
+	}
+	t.Fatalf("Step() = %v, want the game waiting for attackers", g.Step())
+}

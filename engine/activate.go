@@ -2,7 +2,6 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/activating"
-	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
 )
@@ -29,14 +28,12 @@ var ErrCantActivate = rules.ErrCantActivate
 // of [spellcast.StagePayment], as a spell is (601.2h, 602.2b).
 func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, chosen CastChoices) error {
 	chosen = chosen.clone()
-	return g.act(func(g *Game) error {
-		return activating.Activate((*activatingPort)(g), p, id, ability, chosen.Announced)
-	})
+	return g.act(activatingAbility{player: p, object: id, ability: ability, choices: chosen})
 }
 
 // TapForMana activates the "{T}: Add ..." mana ability of a permanent the player controls that the choice names (305.6, 605.1a), with the choices it needs:
 // it taps the permanent and adds the mana to the player's pool at once (605.3b). To pay for a spell or an ability the player needn't tap first: casting or activating it
 // activates the mana abilities its cost needs (601.2g), as this does, except those that deal damage, pay life or sacrifice their permanent, which the player activates beforehand, with this or [Game.Perform].
 func (g *Game) TapForMana(p model.PlayerID, id model.ObjectID, choice ManaChoice) error {
-	return g.act(func(g *Game) error { return paying.TapForMana((*payingPort)(g), p, id, paying.ManaChoice(choice)) })
+	return g.act(tappingForMana{player: p, permanent: id, choice: choice})
 }

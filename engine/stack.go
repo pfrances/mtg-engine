@@ -65,10 +65,7 @@ func (c CastChoices) clone() CastChoices {
 // [ErrIllegalPaid], [ErrNotEnoughMana] or [ErrNotEnoughLife]. Other refusals, such as [ErrNoPriority] or one for the targets, the division or the modes, aren't a [*spellcast.Error].
 func (g *Game) CastSpell(p model.PlayerID, id model.ObjectID, chosen CastChoices) error {
 	chosen = chosen.clone()
-	return g.act(func(g *Game) error {
-		_, err := g.casting.Cast((*castingPort)(g), p, id, nil, chosen.Proposal, chosen.Announced)
-		return err
-	})
+	return g.act(castingSpell{player: p, card: id, choices: chosen})
 }
 
 // TotalCost is the total cost of a spell for the choices it would be cast with (601.2f), and whether the player can pay it.

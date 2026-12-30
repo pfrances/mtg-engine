@@ -36,7 +36,7 @@ func (g *Game) DamageStep() model.DamageStep { return g.combat.DamageStep((*comb
 // but for the mana abilities that can't be, which [ErrNotReversed] tells of.
 func (g *Game) DeclareAttackers(p model.PlayerID, attacks []model.Attack) error {
 	attacks = slices.Clone(attacks)
-	return g.act(func(g *Game) error { return g.combat.DeclareAttackers((*combatPort)(g), p, attacks) })
+	return g.act(declaringAttackers{player: p, attacks: attacks})
 }
 
 // CanAttack reports whether the active player can declare the permanent as an attacker: a creature they control that [Game.DeclareAttackers] accepts,
@@ -91,5 +91,5 @@ func (g *Game) MinimumBlockers(attacker model.ObjectID) int {
 // Once the last of them has declared, the active player receives priority (509.2).
 func (g *Game) DeclareBlockers(p model.PlayerID, blocks []model.Block) error {
 	blocks = slices.Clone(blocks)
-	return g.act(func(g *Game) error { return g.combat.DeclareBlockers((*combatPort)(g), p, blocks) })
+	return g.act(declaringBlockers{player: p, blocks: blocks})
 }
