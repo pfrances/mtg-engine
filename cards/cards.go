@@ -356,5 +356,6 @@ func All() []*model.OracleCard {
 		heraldOfEternalDawn(), giadaFontOfHope(), starnheimAspirant(),
 		silverMyr(), palladiumMyr(), ornithopterOfParadise(), darksteelCitadel(), lonelySandbar(), remoteIsle(),
 		thoughtMonitor(), memoryGuardian(), broodstar(), masterOfEtherium(), chiefOfTheFoundry(), etheriumSculptor(), foundryInspector(),
+		saiMasterThopterist(), vedalkenArchmage(), researchThief(), thopterSpyNetwork(), myrRetriever(), ichorWellspring(), meteorGolem(),
 	}
 }

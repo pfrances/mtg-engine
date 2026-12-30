@@ -347,6 +347,7 @@ func generatedNames() []string {
 		"Humility",
 		"I.K.S. Negh'Var, Imperial Flagship",
 		"Ichor Rats",
+		"Ichor Wellspring",
 		"Ilysian Caryatid",
 		"Imperial Hullbreachers",
 		"Impulse",
@@ -450,6 +451,7 @@ func generatedNames() []string {
 		"Merfolk of the Pearl Trident",
 		"Metallic Mimic",
 		"Metastatic Evangel",
+		"Meteor Golem",
 		"Metropolis Reformer",
 		"Midgar, City of Mako",
 		"Midnight Reaper",
@@ -467,6 +469,7 @@ func generatedNames() []string {
 		"Mutilate",
 		"Mutual Destruction",
 		"Myr Galvanizer",
+		"Myr Retriever",
 		"Mystic Monastery",
 		"Nakia, Wakandan Operative",
 		"Nature's Lore",
@@ -544,6 +547,7 @@ func generatedNames() []string {
 		"Relentless Drednok",
 		"Reliquary Tower",
 		"Remote Isle",
+		"Research Thief",
 		"Rest in Peace",
 		"Return to Dust",
 		"Reya Dawnbringer",
@@ -566,6 +570,7 @@ func generatedNames() []string {
 		"Rule of Law",
 		"Rune of Flight",
 		"S.S. Botany Bay",
+		"Sai, Master Thopterist",
 		"Sam Kirk, Xenoanthropologist",
 		"Satyr Wayfinder",
 		"Scattered Groves",
@@ -699,6 +704,7 @@ func generatedNames() []string {
 		"The Sword of Kahless",
 		"Thickest in the Thicket",
 		"Thirst for Knowledge",
+		"Thopter Spy Network",
 		"Thought Monitor",
 		"Thought Vessel",
 		"Thoughtcast",
@@ -754,6 +760,7 @@ func generatedNames() []string {
 		"Vanquish the Horde",
 		"Vanquisher's Banner",
 		"Vault of Champions",
+		"Vedalken Archmage",
 		"Vedalken Orrery",
 		"Veiled Crocodile",
 		"Venerated Rotpriest",
@@ -3376,6 +3383,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, each player gets a poison counter."}, true
+	case "Ichor Wellspring":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ichor Wellspring",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters or is put into a graveyard from the battlefield, draw a card."}, true
 	case "Ilysian Caryatid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ilysian Caryatid",
@@ -4261,6 +4274,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "Whenever another nontoken creature you control enters, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Meteor Golem":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Meteor Golem",
+			ManaCost:  model.ManaCost{Generic: 7},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "When this creature enters, destroy target nonland permanent an opponent controls."}, true
 	case "Metropolis Reformer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Metropolis Reformer",
@@ -4380,6 +4402,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Other Myr creatures you control get +1/+1.\n{1}, {T}: Untap each other Myr you control."}, true
+	case "Myr Retriever":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Myr Retriever",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "When this creature dies, return another target artifact card from your graveyard to your hand."}, true
 	case "Mystic Monastery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Mystic Monastery",
@@ -4947,6 +4978,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Remote Isle",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Research Thief":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Research Thief",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Moonfolk", "Wizard"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flash\nFlying\nWhenever an artifact creature you control deals combat damage to a player, draw a card."}, true
 	case "Rest in Peace":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rest in Peace",
@@ -5111,6 +5151,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Spacecraft"),
 		}, Oracle: "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.\nStation\n8+ | Flying\nWhenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield."}, true
+	case "Sai, Master Thopterist":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Sai, Master Thopterist",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Artificer"),
+			Power:      1,
+			Toughness:  4,
+		}, Oracle: "Whenever you cast an artifact spell, create a 1/1 colorless Thopter artifact creature token with flying.\n{1}{U}, Sacrifice two artifacts: Draw a card."}, true
 	case "Sam Kirk, Xenoanthropologist":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Sam Kirk, Xenoanthropologist",
@@ -6102,6 +6152,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw three cards. Then discard two cards unless you discard an artifact card."}, true
+	case "Thopter Spy Network":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Thopter Spy Network",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, if you control an artifact, create a 1/1 colorless Thopter artifact creature token with flying.\nWhenever one or more artifact creatures you control deal combat damage to a player, draw a card."}, true
 	case "Thought Monitor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Thought Monitor",
@@ -6513,6 +6569,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Vault of Champions",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you have two or more opponents.\n{T}: Add {W} or {B}."}, true
+	case "Vedalken Archmage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Vedalken Archmage",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Vedalken", "Wizard"),
+			Toughness: 2,
+		}, Oracle: "Whenever you cast an artifact spell, draw a card."}, true
 	case "Vedalken Orrery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Vedalken Orrery",
@@ -9287,6 +9351,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Infect"},
 		}, true
+	case "Ichor Wellspring":
+		return printed{
+			Name: "Ichor Wellspring", Layout: "normal",
+			Faces:     []string{"Ichor Wellspring"},
+			ManaValue: 2,
+		}, true
 	case "Ilysian Caryatid":
 		return printed{
 			Name: "Ilysian Caryatid", Layout: "normal",
@@ -10053,6 +10123,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Proliferate"},
 		}, true
+	case "Meteor Golem":
+		return printed{
+			Name: "Meteor Golem", Layout: "normal",
+			Faces:     []string{"Meteor Golem"},
+			ManaValue: 7,
+		}, true
 	case "Metropolis Reformer":
 		return printed{
 			Name: "Metropolis Reformer", Layout: "normal",
@@ -10168,6 +10244,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Myr Galvanizer", Layout: "normal",
 			Faces:     []string{"Myr Galvanizer"},
 			ManaValue: 3,
+		}, true
+	case "Myr Retriever":
+		return printed{
+			Name: "Myr Retriever", Layout: "normal",
+			Faces:     []string{"Myr Retriever"},
+			ManaValue: 2,
 		}, true
 	case "Mystic Monastery":
 		return printed{
@@ -10717,6 +10799,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Cycling"},
 		}, true
+	case "Research Thief":
+		return printed{
+			Name: "Research Thief", Layout: "normal",
+			Faces:         []string{"Research Thief"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Flying", "Flash"},
+		}, true
 	case "Rest in Peace":
 		return printed{
 			Name: "Rest in Peace", Layout: "normal",
@@ -10875,6 +10965,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 3,
 			Keywords:  []string{"Station"},
 			PTBox:     &model.PT{Power: 3, Toughness: 5},
+		}, true
+	case "Sai, Master Thopterist":
+		return printed{
+			Name: "Sai, Master Thopterist", Layout: "normal",
+			Faces:         []string{"Sai, Master Thopterist"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Sam Kirk, Xenoanthropologist":
 		return printed{
@@ -11830,6 +11927,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Thopter Spy Network":
+		return printed{
+			Name: "Thopter Spy Network", Layout: "normal",
+			Faces:         []string{"Thopter Spy Network"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Thought Monitor":
 		return printed{
 			Name: "Thought Monitor", Layout: "normal",
@@ -12231,6 +12335,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Vault of Champions", Layout: "normal",
 			Faces:         []string{"Vault of Champions"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
+	case "Vedalken Archmage":
+		return printed{
+			Name: "Vedalken Archmage", Layout: "normal",
+			Faces:         []string{"Vedalken Archmage"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Vedalken Orrery":
 		return printed{
