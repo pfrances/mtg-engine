@@ -93,6 +93,7 @@ func generatedNames() []string {
 		"Borg Scout Sphere",
 		"Borne Upon a Wind",
 		"Brainstorm",
+		"Brainsurge",
 		"Breaching Dragonstorm",
 		"Breath Weapon",
 		"Breeding Pool",
@@ -201,6 +202,7 @@ func generatedNames() []string {
 		"Demonic Tutor",
 		"Desert",
 		"Desolate Lighthouse",
+		"Despark",
 		"Destiny Spinner",
 		"Destroy Evil",
 		"Devoted Druid",
@@ -718,6 +720,7 @@ func generatedNames() []string {
 		"Stop Cold",
 		"Stratagem Emulator",
 		"Stroke of Genius",
+		"Stroke of Midnight",
 		"Sulfur Falls",
 		"Sulfuric Vortex",
 		"Sulfurous Springs",
@@ -1559,6 +1562,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw three cards, then put two cards from your hand on top of your library in any order."}, true
+	case "Brainsurge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Brainsurge",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw four cards, then put two cards from your hand on top of your library in any order."}, true
 	case "Breaching Dragonstorm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Breaching Dragonstorm",
@@ -2352,6 +2361,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Desolate Lighthouse",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{1}{U}{R}, {T}: Draw a card, then discard a card."}, true
+	case "Despark":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Despark",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlack: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile target permanent with mana value 4 or greater."}, true
 	case "Destiny Spinner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Destiny Spinner",
@@ -6336,6 +6351,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target player draws X cards."}, true
+	case "Stroke of Midnight":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Stroke of Midnight",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token."}, true
 	case "Sulfur Falls":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Sulfur Falls",
@@ -8293,6 +8314,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Brainsurge":
+		return printed{
+			Name: "Brainsurge", Layout: "normal",
+			Faces:         []string{"Brainsurge"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Breaching Dragonstorm":
 		return printed{
 			Name: "Breaching Dragonstorm", Layout: "normal",
@@ -9061,6 +9089,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Desolate Lighthouse", Layout: "normal",
 			Faces:         []string{"Desolate Lighthouse"},
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
+	case "Despark":
+		return printed{
+			Name: "Despark", Layout: "normal",
+			Faces:         []string{"Despark"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
 	case "Destiny Spinner":
 		return printed{
@@ -12764,6 +12799,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Stroke of Genius"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Stroke of Midnight":
+		return printed{
+			Name: "Stroke of Midnight", Layout: "normal",
+			Faces:         []string{"Stroke of Midnight"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Sulfur Falls":
 		return printed{

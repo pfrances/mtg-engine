@@ -83,6 +83,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Brainsurge
 Breaching Dragonstorm
 Breath Weapon
 Breeding Pool
@@ -191,6 +192,7 @@ Deliver from Chaos
 Demonic Tutor
 Desert
 Desolate Lighthouse
+Despark
 Destiny Spinner
 Destroy Evil
 Devoted Druid
@@ -708,6 +710,7 @@ Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
 Stroke of Genius
+Stroke of Midnight
 Sulfur Falls
 Sulfuric Vortex
 Sulfurous Springs
