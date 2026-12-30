@@ -7,7 +7,7 @@ mtg-engine is unofficial Fan Content permitted under the Fan Content Policy. Not
 ## Roadmap
 
 1. Hide from each player what they can't see ([#113](https://github.com/pfrances/mtg-engine/issues/113)).
-2. Play the newest Commander precons: the four Star Trek decks are in the catalog, so Foundations is in progress and Reality Fracture comes next, then Marvel ([#491](https://github.com/pfrances/mtg-engine/issues/491)).
+2. Play the newest Commander precons: the four Star Trek decks are in the catalog, Foundations and Reality Fracture are in progress, and Marvel comes next ([#491](https://github.com/pfrances/mtg-engine/issues/491)).
 3. Let a consumer observe game events, for deckbuilding metrics ([#245](https://github.com/pfrances/mtg-engine/issues/245)).
 
 The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full backlog.
@@ -16,12 +16,13 @@ The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full ba
 
 As of 2026-12-30:
 
+- An effect can make an object another color or add one to its colors, in layer 5 (#595).
+- A player's view of the game: `Game.ViewOf` hides the cards that player can't see and shows the top card of a library when an effect does, and the simulation's agent decides from its own view (#591, #593).
+- Multiverse Reforged, the first Reality Fracture precon, lacks 21 cards (#592, #594, #595).
 - One decision loop: `Game.Question` tells what the game waits on and whom it asks (#585), and an action names its ability by an id that stays the same, so it can be kept and performed later (#589). The journal of a game holds what players do as plain values (#579, #581).
 - A card's color identity counts every part of the card, its rules text included (#588).
-- The Foundations precons are nearly whole: of about 69 different cards each, Wretched Ranks lacks 3, Calling All Angels and Keen Engineering 4, Tramplesaurus Rex 9 and Reign of Dragons 17 (#574, #577, #582, #584, #586).
+- The Foundations precons are nearly whole: of about 69 different cards each, Wretched Ranks lacks 3, Calling All Angels and Keen Engineering 4, Tramplesaurus Rex 8 and Reign of Dragons 17 (#574, #577, #582, #584, #586).
 - An activated ability can cost less for each thing its player controls, and a cost can return permanents to their owners' hands (#586).
-- A triggered ability can be limited to once each turn, in the wordings of Exemplar of Light, Vanguard Seraph and Nykthos Paragon (#578).
-- A static ability can read a life total, a hand, the spells cast this turn, the step or where a commander is, and applies as soon as that changes (#572).
 
 ## License
 
