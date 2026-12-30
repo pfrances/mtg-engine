@@ -101,12 +101,20 @@ func (v *view) depends(f layers.Fact) {
 func (v *view) You() model.PlayerID    { return v.you }
 func (v *view) Source() model.ObjectID { return v.source }
 func (v *view) X() int                 { return v.x }
-func (v *view) SpellsCast(p model.PlayerID) int {
+func (v *view) SpellsCast(p model.PlayerID, spells model.ObjectFilter) int {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
 	v.depends(layers.SpellsCast)
-	return v.g.casting.SpellsCast(p)
+	return v.g.casting.SpellsCast(v, p, spells)
+}
+
+func (v *view) PermanentsEntered(p model.PlayerID, permanents model.ObjectFilter) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.PermanentsEntered)
+	return v.g.permanents.Entered(v, p, permanents)
 }
 
 func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {
@@ -121,6 +129,19 @@ func (v *view) PlayersAttackedThisCombat(p model.PlayerID) int {
 		return 0
 	}
 	return v.g.combat.PlayersAttackedThisCombat(p)
+}
+
+func (v *view) AttackersThisCombat(p model.PlayerID) []model.Object {
+	if v.over {
+		return nil
+	}
+	if v.table != nil { // the layers aren't told as attackers are declared: what they compute can't read them
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads the attackers of the combat as the layers apply, where the game can't tell", v.source))
+		}
+		return nil
+	}
+	return v.g.combat.AttackersThisCombat(p)
 }
 
 func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
@@ -185,6 +206,22 @@ func (v *view) Life(p model.PlayerID) int {
 	}
 	v.depends(layers.LifeTotals)
 	return v.g.players.Life(p)
+}
+
+func (v *view) LifeGained(p model.PlayerID) int {
+	if v.over || !v.g.players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.LifeTotals)
+	return v.g.players.LifeGained(p)
+}
+
+func (v *view) LifeLost(p model.PlayerID) int {
+	if v.over || !v.g.players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.LifeTotals)
+	return v.g.players.LifeLost(p)
 }
 
 func (v *view) StartingLife() int {

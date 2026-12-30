@@ -102,6 +102,7 @@ type Permanents struct {
 	// controlledByEffects are the permanents that an effect of layer 2 gave, as the game last settled, to a player other than the one they entered the battlefield under,
 	// with that player: what [Permanents.NoteControlChanges] compares the layers' next table with. A permanent that phased out keeps its entry while it is phased out (702.26d).
 	controlledByEffects []objects.Controlled
+	entries             turnEntries
 }
 
 // Controls reports whether player p controls the object, a permanent (110.2); false for an object that isn't on the battlefield, a phased-out permanent included (702.26b).

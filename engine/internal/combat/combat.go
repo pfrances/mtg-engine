@@ -127,6 +127,8 @@ type fingerprintWriter interface {
 	ObjectIDs(ids []model.ObjectID)
 	Recipient(r model.Recipient)
 	Flag(v bool)
+	// Object writes the object as it was.
+	Object(o *model.Object)
 }
 
 // declarationChecks is what checking the attacks or blocks a player may declare asks.
@@ -238,6 +240,11 @@ func (c *Combat) PlayersAttackedThisCombat(p model.PlayerID) int {
 // AttackedThisTurn reports whether the creature was declared as an attacker this turn.
 func (c *Combat) AttackedThisTurn(creature model.ObjectID) bool {
 	return c.history.attackedThisTurn(creature)
+}
+
+// AttackersThisCombat returns the creatures player p declared as attackers in the current combat phase, each as it was then (508.6, 608.2i).
+func (c *Combat) AttackersThisCombat(p model.PlayerID) []model.Object {
+	return c.history.attackersThisCombat(p)
 }
 
 // ForgetAttacks forgets the attacks made, as a turn begins.
@@ -368,10 +375,12 @@ func (c *Combat) DeclareAttackers(g interface {
 	c.attacks = append(c.attacks, declared...) // after those put onto the battlefield attacking (508.4)
 	c.attackersDeclared = len(c.attacks) > 0
 	c.declaring = nil
-	for _, a := range declared {
-		c.history.declare(p, a.Attacker, recipientOf(a))
-	}
 	g.LayersChanged()
+	// Each is kept as it now is, attacking (608.2i), before what triggers on its attack changes it.
+	for _, a := range declared {
+		c.history.declare(p, g.Object(a.Attacker), recipientOf(a))
+	}
+	g.LayersChanged() // what reads who attacked (508.6) reads them
 	exert(g, p, declared)
 	for _, a := range declared {
 		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: recipientOf(a), Defending: a.Defender}) // 508.1m

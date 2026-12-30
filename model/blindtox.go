@@ -172,6 +172,13 @@ func (v sampleView) Players() []PlayerID    { return v.players }
 func (v sampleView) InGame(p PlayerID) bool { return slices.Contains(v.players, p) }
 func (sampleView) Life(PlayerID) int        { return 40 }
 func (sampleView) StartingLife() int        { return 40 }
+func (v sampleView) LifeGained(PlayerID) int {
+	if v.held {
+		return 1
+	}
+	return 0
+}
+func (v sampleView) LifeLost(p PlayerID) int { return v.LifeGained(p) }
 func (v sampleView) Permanents(ObjectFilter) []ObjectID {
 	if v.held {
 		return []ObjectID{1}
@@ -193,7 +200,13 @@ func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
 func (sampleView) DeclareAttackersStepBegan() bool               { return false }
-func (v sampleView) SpellsCast(PlayerID) int {
+func (v sampleView) SpellsCast(PlayerID, ObjectFilter) int {
+	if v.held {
+		return 1
+	}
+	return 0
+}
+func (v sampleView) PermanentsEntered(PlayerID, ObjectFilter) int {
 	if v.held {
 		return 1
 	}
@@ -207,9 +220,15 @@ func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
 }
 func (v sampleView) PlayersAttackedThisCombat(p PlayerID) int { return v.PlayersAttackedThisTurn(p) }
 func (v sampleView) AttackedThisTurn(ObjectID) bool           { return v.held }
-func (v sampleView) EnteredThisTurn(ObjectID) bool            { return v.held }
-func (v sampleView) DiedThisTurn(ObjectID) bool               { return v.held }
-func (v sampleView) Attacking(ObjectID) bool                  { return v.held }
-func (v sampleView) Goaded(ObjectID) bool                     { return v.held }
-func (v sampleView) Monarch() (PlayerID, bool)                { return 0, v.held }
-func (sampleView) Paid() []ObjectID                           { return nil }
+func (v sampleView) AttackersThisCombat(PlayerID) []Object {
+	if v.held {
+		return []Object{{}}
+	}
+	return nil
+}
+func (v sampleView) EnteredThisTurn(ObjectID) bool { return v.held }
+func (v sampleView) DiedThisTurn(ObjectID) bool    { return v.held }
+func (v sampleView) Attacking(ObjectID) bool       { return v.held }
+func (v sampleView) Goaded(ObjectID) bool          { return v.held }
+func (v sampleView) Monarch() (PlayerID, bool)     { return 0, v.held }
+func (sampleView) Paid() []ObjectID                { return nil }

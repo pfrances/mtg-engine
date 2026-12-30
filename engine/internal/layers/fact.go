@@ -6,11 +6,12 @@ type Fact uint8
 
 // The facts.
 const (
-	LifeTotals Fact = 1 << iota // the players' life totals (119.1)
-	Hands                       // the cards in the players' hands (402.1)
-	SpellsCast                  // the spells cast this turn (601.2i)
-	Steps                       // the step, and whether a declare attackers step of the turn has begun (500.1, 508.1)
-	Commanders                  // the objects of the players' commanders' cards (903.3)
+	LifeTotals        Fact = 1 << iota // the players' life totals (119.1)
+	Hands                              // the cards in the players' hands (402.1)
+	SpellsCast                         // the spells cast this turn (601.2i)
+	Steps                              // the step, and whether a declare attackers step of the turn has begun (500.1, 508.1)
+	Commanders                         // the objects of the players' commanders' cards (903.3)
+	PermanentsEntered                  // the permanents that entered this turn
 )
 
 // Read notes that an effect read the fact as the layers applied, so that what they computed depends on it.

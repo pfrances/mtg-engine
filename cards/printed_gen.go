@@ -38,6 +38,7 @@ func generatedNames() []string {
 		"Arcane Sanctum",
 		"Arcane Signet",
 		"Archangel Avacyn",
+		"Archfiend of Despair",
 		"Archmage's Charm",
 		"Archon of Cruelty",
 		"Ardenvale Tactician",
@@ -352,6 +353,7 @@ func generatedNames() []string {
 		"Gnat Miser",
 		"Go for the Throat",
 		"God-Eternal Bontu",
+		"Goddric, Cloaked Reveler",
 		"Goreclaw, Terror of Qal Sisma",
 		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
@@ -526,6 +528,7 @@ func generatedNames() []string {
 		"Mind Rot",
 		"Mind Stone",
 		"Mind's Eye",
+		"Minion of the Mighty",
 		"Mire Triton",
 		"Misleading Signpost",
 		"Moan of the Unhallowed",
@@ -562,6 +565,7 @@ func generatedNames() []string {
 		"Null Profusion",
 		"Nykthos Paragon",
 		"Nyxborn Rollicker",
+		"Ob Nixilis, the Ascended",
 		"Occult Epiphany",
 		"Okoye, Mighty and Adored",
 		"Omniscience",
@@ -593,6 +597,7 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Plan for All Outcomes",
 		"Planet Killer",
 		"Platinum Angel",
 		"Platinum Emperion",
@@ -1163,6 +1168,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flash\nFlying, vigilance\nWhen Archangel Avacyn enters, creatures you control gain indestructible until end of turn.\nWhen a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep."}, true
+	case "Archfiend of Despair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Archfiend of Despair",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Demon"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Flying\nYour opponents can't gain life.\nAt the beginning of each end step, each opponent loses life equal to the life that player lost this turn. (Damage causes loss of life.)"}, true
 	case "Archmage's Charm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Archmage's Charm",
@@ -3505,6 +3519,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      5,
 			Toughness:  6,
 		}, Oracle: "Menace\nWhen God-Eternal Bontu enters, sacrifice any number of other permanents, then draw that many cards.\nWhen God-Eternal Bontu dies or is put into exile from the battlefield, you may put her into her owner's library third from the top."}, true
+	case "Goddric, Cloaked Reveler":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Goddric, Cloaked Reveler",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Haste\nCelebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and \"{R}: Dragons you control get +1/+0 until end of turn.\" (He loses all other creature types.)"}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Goreclaw, Terror of Qal Sisma",
@@ -4922,6 +4946,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever an opponent draws a card, you may pay {1}. If you do, draw a card."}, true
+	case "Minion of the Mighty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Minion of the Mighty",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Kobold"),
+			Toughness: 1,
+		}, Oracle: "Menace\nPack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, you may put a Dragon creature card from your hand onto the battlefield tapped and attacking."}, true
 	case "Mire Triton":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mire Triton",
@@ -5185,6 +5217,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nEnchanted creature gets +1/+1."}, true
+	case "Ob Nixilis, the Ascended":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ob Nixilis, the Ascended",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying\nWhen Ob Nixilis enters, destroy all tapped creatures your opponents control. You gain 1 life for each creature destroyed this way.\nAt the beginning of each end step, if you gained life this turn, create a 4/4 white Angel creature token with flying."}, true
 	case "Occult Epiphany":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Occult Epiphany",
@@ -5406,6 +5448,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Plan for All Outcomes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Plan for All Outcomes",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, the owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library.\nWhenever you cast your first noncreature spell each turn, empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")"}, true
 	case "Planet Killer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Planet Killer",
@@ -8152,6 +8200,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance", "Transform", "Flash"},
 		}, true
+	case "Archfiend of Despair":
+		return printed{
+			Name: "Archfiend of Despair", Layout: "normal",
+			Faces:         []string{"Archfiend of Despair"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Archmage's Charm":
 		return printed{
 			Name: "Archmage's Charm", Layout: "normal",
@@ -10397,6 +10453,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Menace"},
 		}, true
+	case "Goddric, Cloaked Reveler":
+		return printed{
+			Name: "Goddric, Cloaked Reveler", Layout: "normal",
+			Faces:         []string{"Goddric, Cloaked Reveler"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Celebration", "Haste"},
+		}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return printed{
 			Name: "Goreclaw, Terror of Qal Sisma", Layout: "normal",
@@ -11658,6 +11722,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Mind's Eye"},
 			ManaValue: 5,
 		}, true
+	case "Minion of the Mighty":
+		return printed{
+			Name: "Minion of the Mighty", Layout: "normal",
+			Faces:         []string{"Minion of the Mighty"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Pack tactics", "Menace"},
+		}, true
 	case "Mire Triton":
 		return printed{
 			Name: "Mire Triton", Layout: "normal",
@@ -11912,6 +11984,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Bestow"},
 		}, true
+	case "Ob Nixilis, the Ascended":
+		return printed{
+			Name: "Ob Nixilis, the Ascended", Layout: "normal",
+			Faces:         []string{"Ob Nixilis, the Ascended"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Occult Epiphany":
 		return printed{
 			Name: "Occult Epiphany", Layout: "normal",
@@ -12130,6 +12210,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Plains", Layout: "normal",
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Plan for All Outcomes":
+		return printed{
+			Name: "Plan for All Outcomes", Layout: "normal",
+			Faces:         []string{"Plan for All Outcomes"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Surveil", "Empower Jace"},
 		}, true
 	case "Planet Killer":
 		return printed{

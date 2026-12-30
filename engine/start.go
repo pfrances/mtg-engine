@@ -113,6 +113,8 @@ type Permanent struct {
 // and triggered abilities before the active player receives priority (117.3a, 117.5). An untap step goes on to the upkeep (502.4).
 // An active player who has lost by then at an untap or upkeep step left the game before their turn began, which doesn't begin (800.4k): the next player's turn begins,
 // numbered as the start's. From the draw step on, their turn goes on without them (800.4j).
+// Nothing has happened in its turn before the step it begins at: what a card reads of this turn, such as the spells cast, the life lost or the permanents
+// that entered, starts empty.
 // The game may already be waiting for a choice ([Game.Question]), or be over. The start's objects are new objects (400.7), whose IDs follow the order [Start] gives.
 // It returns [ErrTooFewPlayers] for fewer than two players, then the errors [NewGame] returns for the configuration, [ErrNoFormat] and those of its checks, before the start's other errors:
 // an error for a start whose fields break their own docs, wrapping [ErrUnknownCard] where it applies.

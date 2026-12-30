@@ -25,14 +25,25 @@ func (h *history) playersAttackedThisCombat(p model.PlayerID) int {
 
 // attackedThisTurn reports whether the creature was declared as an attacker this turn.
 func (h *history) attackedThisTurn(creature model.ObjectID) bool {
-	return slices.ContainsFunc(h.declarations, func(d declaration) bool { return d.attacker == creature })
+	return slices.ContainsFunc(h.declarations, func(d declaration) bool { return d.as.ID == creature })
+}
+
+// attackersThisCombat returns the creatures p declared as attackers in the current combat phase, in order, each as it was then.
+func (h *history) attackersThisCombat(p model.PlayerID) []model.Object {
+	var attackers []model.Object
+	for _, d := range h.declarations[h.combatStart:] {
+		if d.by == p {
+			attackers = append(attackers, d.as)
+		}
+	}
+	return attackers
 }
 
 // forget forgets the attacks made, as a turn begins.
 func (h *history) forget() { *h = history{declarations: h.declarations[:0]} }
 
-func (h *history) declare(by model.PlayerID, attacker model.ObjectID, attacked model.Recipient) {
-	h.declarations = append(h.declarations, declaration{by: by, attacker: attacker, attacked: attacked})
+func (h *history) declare(by model.PlayerID, as model.Object, attacked model.Recipient) {
+	h.declarations = append(h.declarations, declaration{by: by, as: as, attacked: attacked})
 }
 
 // endCombat has the next declarations be those of another combat.
@@ -49,7 +60,7 @@ func (h *history) fingerprint(w fingerprintWriter) {
 	w.Open()
 	for _, d := range h.declarations {
 		w.Num(int(d.by))
-		w.Num(int(d.attacker))
+		w.Object(&d.as)
 		w.Recipient(d.attacked)
 	}
 	w.Close()
@@ -59,7 +70,7 @@ func (h *history) fingerprint(w fingerprintWriter) {
 // declaration is one creature a player declared as an attacker.
 type declaration struct {
 	by       model.PlayerID
-	attacker model.ObjectID
+	as       model.Object    // the attacking creature as it was declared, which what looks back reads (608.2i)
 	attacked model.Recipient // a player, or a planeswalker, which isn't its controller
 }
 

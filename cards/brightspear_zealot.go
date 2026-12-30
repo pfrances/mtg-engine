@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func brightspearZealot() *model.OracleCard {
-	secondSpell := func(v model.View, _ model.Object) bool { return v.SpellsCast(v.You()) >= 2 }
+	secondSpell := func(v model.View, _ model.Object) bool { return v.SpellsCast(v.You(), model.ObjectFilter{}) >= 2 }
 	return creatureCard(face("Brightspear Zealot", model.CopiableValues{
 		Keywords: keywords(model.KeywordVigilance),
 		Abilities: []model.Ability{

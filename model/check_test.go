@@ -167,6 +167,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "blocks_or_becomes_blocked_by_two_kinds", card: creature(model.Whenever(model.BlocksOrBecomesBlocked(model.This(), model.This(), model.This()), model.Do(nothing))), wantErr: true},
 		{name: "becomes_blocked_by_one_or_more_as_at_least", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 1, model.ObjectFilter{}), model.Do(nothing))), wantErr: true},
 		{name: "draws_no_card_of_the_turn", card: creature(model.Whenever(model.DrawsNthCard(model.You(), 0), model.Do(nothing))), wantErr: true},
+		{name: "casts_no_spell_of_the_turn", card: creature(model.Whenever(model.CastNth(model.You(), 0, model.ObjectFilter{}), model.Do(nothing))), wantErr: true},
 		{name: "draws_the_first_card_of_the_turn", card: creature(model.Whenever(model.DrawsNthCard(model.You(), 1), model.Do(nothing)))},
 		{name: "puts_counters_of_no_kind", card: creature(model.Whenever(model.PutsCounters(model.You(), 0, model.This()), model.Do(nothing))), wantErr: true},
 		{name: "once_each_turn_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing)).TriggersOnceEachTurn().TriggersOnceEachTurn()), wantErr: true},
@@ -630,7 +631,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{
 			name: "against_the_spells_cast", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: func(v model.View, c model.Casting) bool {
-				return c.Spell.ManaValue() <= v.SpellsCast(c.Player)
+				return c.Spell.ManaValue() <= v.SpellsCast(c.Player, model.ObjectFilter{})
 			}}}}),
 		},
 		{

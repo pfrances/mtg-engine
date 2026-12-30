@@ -238,7 +238,7 @@ func TestRule800_4i_TheSpellsAPlayerWhoLeftCastAreStillCounted(t *testing.T) {
 	t.Parallel()
 
 	var cast int
-	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { cast = ctx.SpellsCast(1) })
+	g := mustNewGameToProbePlayer1(t, func(ctx model.Ctx) { cast = ctx.SpellsCast(1, model.ObjectFilter{}) })
 	mustPassToPlayer(t, g, 1)
 	mustCastWith(t, g, 1, "Opt", engine.CastChoices{}, U)
 	resolveStack(t, g)

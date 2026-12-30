@@ -16,6 +16,10 @@ type View interface {
 	InGame(p PlayerID) bool
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
+	// LifeGained returns the life the player has gained this turn (119.9).
+	LifeGained(p PlayerID) int
+	// LifeLost returns the life the player has lost this turn, by effects, damage and payments (119.3, 119.4, 120.3a), whatever they have gained.
+	LifeLost(p PlayerID) int
 	// StartingLife returns the life total each player started the game with (103.4): "your starting life total".
 	StartingLife() int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".
@@ -34,8 +38,12 @@ type View interface {
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
 	// for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m); 0 for any other triggered ability.
 	X() int
-	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
-	SpellsCast(p PlayerID) int
+	// SpellsCast returns how many of the spells the player has cast this turn match, each as it became cast (601.2i); one being cast isn't counted until it is cast,
+	// so "another spell" is SpellsCast(you, ObjectFilter{}) > 0.
+	SpellsCast(p PlayerID, spells ObjectFilter) int
+	// PermanentsEntered returns how many of the permanents that entered the battlefield this turn under the player's control match, each as it was as it entered
+	// (608.2i, 611.3c), whether or not it is still there.
+	PermanentsEntered(p PlayerID, permanents ObjectFilter) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).
@@ -48,6 +56,9 @@ type View interface {
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
+	// AttackersThisCombat returns the creatures the player declared as attackers in the current combat phase, each as it was as it was declared (508.6, 608.2i),
+	// whether or not it is still there. None where the game can't tell them: as the layers apply.
+	AttackersThisCombat(p PlayerID) []Object
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool

@@ -28,6 +28,7 @@ Arasta of the Endless Web
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
+Archfiend of Despair
 Archmage's Charm
 Archon of Cruelty
 Ardenvale Tactician
@@ -342,6 +343,7 @@ Gnarling Targ
 Gnat Miser
 Go for the Throat
 God-Eternal Bontu
+Goddric, Cloaked Reveler
 Goreclaw, Terror of Qal Sisma
 Graaz, Unstoppable Juggernaut
 Grand Abolisher
@@ -516,6 +518,7 @@ Midnight Reaper
 Mind Rot
 Mind Stone
 Mind's Eye
+Minion of the Mighty
 Mire Triton
 Misleading Signpost
 Moan of the Unhallowed
@@ -552,6 +555,7 @@ Noxious Ghoul
 Null Profusion
 Nykthos Paragon
 Nyxborn Rollicker
+Ob Nixilis, the Ascended
 Occult Epiphany
 Okoye, Mighty and Adored
 Omniscience
@@ -583,6 +587,7 @@ Phyresis Outbreak
 Phyrexian Arena
 Phyrexian Fleshgorger
 Plains
+Plan for All Outcomes
 Planet Killer
 Platinum Angel
 Platinum Emperion

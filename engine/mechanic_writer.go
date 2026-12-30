@@ -47,6 +47,10 @@ func (w *mechanicWriter) ZoneChangeReplacements(rs []replacement.Of[model.Propos
 func (w *mechanicWriter) SpellCast(p model.PlayerID, spell *model.Object, via rules.Ref) {
 	(*writer)(w).spellCast(p, spell, via)
 }
+func (w *mechanicWriter) Object(o *model.Object) {
+	(*writer)(w).seenBy(o.ID, o.Controller)
+	(*writer)(w).object(o)
+}
 func (w *mechanicWriter) Triggering(t *model.Triggering) { (*writer)(w).triggering(t) }
 func (w *mechanicWriter) Characteristics(c *layers.Characteristics) {
 	(*writer)(w).characteristics(c)
