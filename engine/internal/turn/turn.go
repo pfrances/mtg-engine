@@ -76,7 +76,7 @@ type turnOpening interface {
 	LayersChanged()                             // a view lists the players from the active one
 	ResetLandsPlayed(p model.PlayerID)          // 305.2
 	ResetSpellsCast()                           // 601.2i
-	ResetCardsDrawn()                           // 603.2
+	ResetTurnTallies()                          // the cards drawn and the life gains counted (603.2)
 	ForgetAttacks()                             // 508.6
 	TurnWouldHaveBegun(p model.PlayerID)        // 800.4m
 	PhaseInAfterLeft(left, next model.PlayerID) // 702.26n
@@ -397,7 +397,7 @@ func (t *Turn) beginTurn(g interface {
 	t.number++
 	g.ResetLandsPlayed(t.active)
 	g.ResetSpellsCast()
-	g.ResetCardsDrawn()
+	g.ResetTurnTallies()
 	g.ForgetAttacks()
 	t.attackersStepBegan = false
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.

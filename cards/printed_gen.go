@@ -651,6 +651,7 @@ func generatedNames() []string {
 		"Stratagem Emulator",
 		"Stroke of Genius",
 		"Sulfur Falls",
+		"Sulfuric Vortex",
 		"Summon: Choco/Mog",
 		"Sun Titan",
 		"Sunblast Angel",
@@ -763,6 +764,7 @@ func generatedNames() []string {
 		"Valentin, Dean of the Vein",
 		"Valorous Stance",
 		"Vampire Nighthawk",
+		"Vanguard Seraph",
 		"Vanquish the Horde",
 		"Vanquisher's Banner",
 		"Vault of Champions",
@@ -5777,6 +5779,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Sulfur Falls",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped unless you control an Island or a Mountain.\n{T}: Add {U} or {R}."}, true
+	case "Sulfuric Vortex":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sulfuric Vortex",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of each player's upkeep, this enchantment deals 2 damage to that player.\nIf a player would gain life, that player gains no life instead."}, true
 	case "Summon: Choco/Mog":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Summon: Choco/Mog",
@@ -6608,6 +6616,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)"}, true
+	case "Vanguard Seraph":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Vanguard Seraph",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Warrior"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever you gain life for the first time each turn, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)"}, true
 	case "Vanquish the Horde":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Vanquish the Horde",
@@ -11611,6 +11628,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Sulfur Falls"},
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 		}, true
+	case "Sulfuric Vortex":
+		return printed{
+			Name: "Sulfuric Vortex", Layout: "normal",
+			Faces:         []string{"Sulfuric Vortex"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Summon: Choco/Mog":
 		return printed{
 			Name: "Summon: Choco/Mog", Layout: "saga",
@@ -12426,6 +12450,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying", "Lifelink"},
+		}, true
+	case "Vanguard Seraph":
+		return printed{
+			Name: "Vanguard Seraph", Layout: "normal",
+			Faces:         []string{"Vanguard Seraph"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Surveil"},
 		}, true
 	case "Vanquish the Horde":
 		return printed{

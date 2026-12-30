@@ -458,6 +458,12 @@ func PutsCounters(who Players, kind CounterKind, on Objects) TriggerCondition[Li
 	return c
 }
 
+// GainsLifeForTheFirstTime is "[players] gain life for the first time each turn": the first life gain event of the turn of that player (119.9), whether or not the
+// permanent was there for it.
+func GainsLifeForTheFirstTime(who Players) TriggerCondition[GainedLife] {
+	return GainsLife(who).keeping(func(e GainedLife) bool { return e.Nth == 1 })
+}
+
 // Sacrifices is "[players] sacrifice [permanents]" (701.21a), which looks back at them as they were on the battlefield (603.10a):
 // it triggers once for each permanent, or once for those sacrificed at once when the parts say "one or more" (603.2c).
 func Sacrifices(who Players, o Objects) TriggerCondition[List[Sacrificed]] {

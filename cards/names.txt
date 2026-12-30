@@ -641,6 +641,7 @@ Stop Cold
 Stratagem Emulator
 Stroke of Genius
 Sulfur Falls
+Sulfuric Vortex
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
@@ -753,6 +754,7 @@ Unwinding Clock
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
+Vanguard Seraph
 Vanquish the Horde
 Vanquisher's Banner
 Vault of Champions

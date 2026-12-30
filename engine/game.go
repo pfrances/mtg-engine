@@ -126,7 +126,7 @@ func NewGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	return g, g.act(func(g *Game) error {
 		opening.DrawHands((*openingPort)(g)) // 103.5
-		g.players.ResetCardsDrawn()          // they are drawn in no turn
+		g.players.ResetTurnTallies()         // they are drawn in no turn
 		g.turn.BeginStep((*turnPort)(g), model.StepUntap)
 		return nil
 	})

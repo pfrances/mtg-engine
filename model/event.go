@@ -189,6 +189,7 @@ type Drawn struct {
 type GainedLife struct {
 	Player PlayerID
 	Amount int
+	Nth    int // which of the player's life gains of the turn it is, from 1
 }
 
 // Sacrificed is a player sacrificing a permanent (701.21a): one for each, following its move from the battlefield, wherever a replacement effect has it go.

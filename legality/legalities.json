@@ -6429,6 +6429,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sulfuric Vortex": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Summon: Choco/Mog": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7544,6 +7554,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Vanguard Seraph": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
