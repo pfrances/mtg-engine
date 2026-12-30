@@ -746,6 +746,12 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		Modify:  func(_ model.Replacing, e model.ProposedLifeGain) model.ProposedLifeGain { return e },
 		This:    true,
 	}
+	ownLifeLoss := model.Replacement[model.ProposedLifeLoss]{
+		Text:    "Test text.",
+		Applies: func(model.View, model.ProposedLifeLoss) bool { return true },
+		Modify:  func(_ model.Replacing, e model.ProposedLifeLoss) model.ProposedLifeLoss { return e },
+		This:    true,
+	}
 	ownDraw := model.Replacement[model.ProposedDraw]{
 		Text:    "Test text.",
 		Applies: func(model.View, model.ProposedDraw) bool { return true },
@@ -780,6 +786,7 @@ func TestRule614_1_CheckRejectsAnEventReplacementWithoutItsParts(t *testing.T) {
 		{name: "skipped_step", ability: replacing(skip)},
 		{name: "skipped_step_of_its_own_object", ability: replacing(ownSkip), wantErr: true},
 		{name: "life_gain_of_its_own_object", ability: replacing(ownLifeGain), wantErr: true},
+		{name: "life_loss_of_its_own_object", ability: replacing(ownLifeLoss), wantErr: true},
 		{name: "draw_of_its_own_object", ability: replacing(ownDraw), wantErr: true},
 		{name: "damage", ability: replacing(damage)},
 		{name: "damage_prevented", ability: replacing(preventing)},

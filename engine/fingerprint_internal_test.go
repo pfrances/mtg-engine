@@ -90,6 +90,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedStep]":        "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedLifeGain]":    "Text Kind -Applies -Modify May This",
+	"model.Replacement[mtg-engine/model.ProposedLifeLoss]":    "Text Kind -Applies -Modify May This",
 	"model.Replacement[mtg-engine/model.ProposedDraw]":        "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
@@ -155,6 +156,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Discarded":                       "Player Object To ExiledThisWay",
 	"model.Drawn":                           "Player Nth",
 	"model.GainedLife":                      "Player Amount Nth",
+	"model.LostLife":                        "Player Amount",
 	"model.Sacrificed":                      "Player Object",
 	"model.BlockerDeclared":                 "Blocker Attacker Attacked Defending",
 	"model.BecameUnblocked":                 "Attacker Defending",
@@ -258,7 +260,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.DamageDealt](), reflect.TypeFor[model.CombatDamage](), reflect.TypeFor[model.BecameTarget](), reflect.TypeFor[model.SpellCast](),
 		reflect.TypeFor[model.Proliferated](), reflect.TypeFor[model.Connived](), reflect.TypeFor[model.Scried](), reflect.TypeFor[model.Surveilled](), reflect.TypeFor[model.PlayerLost](), reflect.TypeFor[model.AttackerDeclared](),
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.CountersRemoved](), reflect.TypeFor[model.Discarded](), reflect.TypeFor[model.Drawn](), reflect.TypeFor[model.GainedLife](),
-		reflect.TypeFor[model.Sacrificed](), reflect.TypeFor[model.Exerted](),
+		reflect.TypeFor[model.Sacrificed](), reflect.TypeFor[model.Exerted](), reflect.TypeFor[model.LostLife](),
 		reflect.TypeFor[model.BlockerDeclared](),
 		reflect.TypeFor[model.BecameUnblocked](),
 	},
@@ -271,7 +273,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	// A generic type is listed once for each of its instantiations: [model.Replacement] for each type of event of [model.Proposed].
 	reflect.TypeFor[model.ReplacementEffect](): {
 		reflect.TypeFor[model.Replacement[model.ProposedZoneChange]](), reflect.TypeFor[model.Replacement[model.ProposedCounters]](), reflect.TypeFor[model.Replacement[model.ProposedProliferate]](), reflect.TypeFor[model.Replacement[model.ProposedStep]](),
-		reflect.TypeFor[model.Replacement[model.ProposedDamage]](), reflect.TypeFor[model.Replacement[model.ProposedLifeGain]](), reflect.TypeFor[model.Replacement[model.ProposedDraw]](),
+		reflect.TypeFor[model.Replacement[model.ProposedDamage]](), reflect.TypeFor[model.Replacement[model.ProposedLifeGain]](), reflect.TypeFor[model.Replacement[model.ProposedDraw]](), reflect.TypeFor[model.Replacement[model.ProposedLifeLoss]](),
 	},
 	reflect.TypeFor[model.Ability](): {
 		reflect.TypeFor[model.ManaAbility](), reflect.TypeFor[model.TriggeredManaAbility](), reflect.TypeFor[model.ActivatedAbility](), reflect.TypeFor[model.TriggeredAbility](), reflect.TypeFor[model.Static](),

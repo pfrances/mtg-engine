@@ -31,6 +31,8 @@ func All() []*model.OracleCard {
 		embraceOblivion(),
 		supernaturalStamina(),
 		exploration(),
+		exquisiteBlood(),
+		bloodletterOfAclazotz(),
 		azusaLostButSeeking(),
 		explore(),
 		macetailHystrodon(),
@@ -356,6 +358,46 @@ func exploration() *model.OracleCard {
 		Oracle:   "You may play an additional land on each of your turns.",
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}}},
+		},
+	})
+}
+
+func exquisiteBlood() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Exquisite Blood",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Whenever an opponent loses life, you gain that much life.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.LosesLife(model.AnOpponent()), func(lost model.LostLife) model.Effect {
+				return model.Do(func(ctx model.Ctx) { ctx.GainLife(lost.Amount, ctx.You()) })
+			}).Paragraph(1),
+		},
+	})
+}
+
+func bloodletterOfAclazotz() *model.OracleCard {
+	const text = "If an opponent would lose life during your turn, they lose twice that much life instead."
+	return model.Permanent(model.CopiableValues{
+		Name:      "Bloodletter of Aclazotz",
+		ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 3}, Generic: 1},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Vampire", "Demon"),
+		Power:     2,
+		Toughness: 4,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle:    "Flying\n" + text + " (Damage causes loss of life.)",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedLifeLoss]{
+				Text: text,
+				Applies: func(v model.View, e model.ProposedLifeLoss) bool {
+					return v.ActivePlayer() == v.You() && model.AnOpponent().Matches(v, e.Player)
+				},
+				Modify: func(_ model.Replacing, e model.ProposedLifeLoss) model.ProposedLifeLoss {
+					e.Amount *= 2
+					return e
+				},
+			}}}}},
 		},
 	})
 }

@@ -18,18 +18,26 @@ type lifeChanges interface {
 	LifeChanged()
 }
 
-// losing is what the players ask as a player loses life.
+// recording is how the players record the events of the game.
+type recording interface {
+	Record(e model.Event)
+}
+
+// losing is what the players ask as a player loses life: the rules in force and the events of the game.
+// It also asks what the replacement effects make of the loss (614.1).
 type losing interface {
 	lifeRules
 	lifeChanges
+	recording
+	ReplaceLifeLoss(e model.ProposedLifeLoss) model.ProposedLifeLoss
 }
 
 // gaining is what the players ask as a player gains life: the rules in force, the replacement effects (614.1) and the events of the game.
 type gaining interface {
 	lifeRules
 	lifeChanges
+	recording
 	ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain
-	Record(e model.Event)
 }
 
 // fingerprintWriter is what the players write their state in, for the game's fingerprint.
@@ -186,14 +194,20 @@ func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 	return n
 }
 
-// LoseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it.
+// LoseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it, and records it.
+// They lose what the replacement effects make of n (614.1), which see no loss that can't happen (614.17c).
 func (ps Players) LoseLife(g losing, p model.PlayerID, n int) int {
 	if n <= 0 || g.CantLoseLife(p) {
 		return 0
 	}
+	n = g.ReplaceLifeLoss(model.ProposedLifeLoss{Player: p, Amount: n}).Amount
+	if n <= 0 {
+		return 0 // a loss replaced by none doesn't happen (614.7)
+	}
 	ps[p].life -= n
 	ps[p].lifeLost += n
 	g.LifeChanged()
+	g.Record(model.LostLife{Player: p, Amount: n}) // 119.3
 	return n
 }
 

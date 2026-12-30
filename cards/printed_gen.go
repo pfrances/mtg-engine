@@ -86,6 +86,7 @@ func generatedNames() []string {
 		"Blood Tyrant",
 		"Blood-Sport Champion",
 		"Bloodbraid Elf",
+		"Bloodletter of Aclazotz",
 		"Bloodrock Cyclops",
 		"Bog Wraith",
 		"Boggart Brute",
@@ -277,6 +278,7 @@ func generatedNames() []string {
 		"Experimental Augury",
 		"Exploration",
 		"Explore",
+		"Exquisite Blood",
 		"Exsanguinate",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
@@ -1566,6 +1568,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Haste (This creature can attack and {T} as soon as it comes under your control.)\nCascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)"}, true
+	case "Bloodletter of Aclazotz":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bloodletter of Aclazotz",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 3}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Vampire", "Demon"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Flying\nIf an opponent would lose life during your turn, they lose twice that much life instead. (Damage causes loss of life.)"}, true
 	case "Bloodrock Cyclops":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Bloodrock Cyclops",
@@ -2953,6 +2964,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may play an additional land this turn.\nDraw a card."}, true
+	case "Exquisite Blood":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exquisite Blood",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever an opponent loses life, you gain that much life."}, true
 	case "Exsanguinate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Exsanguinate",
@@ -8636,6 +8653,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
 			Keywords:      []string{"Haste", "Cascade"},
 		}, true
+	case "Bloodletter of Aclazotz":
+		return printed{
+			Name: "Bloodletter of Aclazotz", Layout: "normal",
+			Faces:         []string{"Bloodletter of Aclazotz"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Bloodrock Cyclops":
 		return printed{
 			Name: "Bloodrock Cyclops", Layout: "normal",
@@ -9989,6 +10014,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Explore"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Exquisite Blood":
+		return printed{
+			Name: "Exquisite Blood", Layout: "normal",
+			Faces:         []string{"Exquisite Blood"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Exsanguinate":
 		return printed{

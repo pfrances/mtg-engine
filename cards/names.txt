@@ -76,6 +76,7 @@ Bloated Contaminator
 Blood Tyrant
 Blood-Sport Champion
 Bloodbraid Elf
+Bloodletter of Aclazotz
 Bloodrock Cyclops
 Bog Wraith
 Boggart Brute
@@ -267,6 +268,7 @@ Exotic Orchard
 Experimental Augury
 Exploration
 Explore
+Exquisite Blood
 Exsanguinate
 Extraction Integrant
 Ezri Dax, Newly Joined

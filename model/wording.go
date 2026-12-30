@@ -462,6 +462,18 @@ func GainsLife(who Players) TriggerCondition[GainedLife] {
 	return c
 }
 
+// LosesLife is "[players] lose life" (119.3): it triggers once for each life loss event, however much life it is.
+func LosesLife(who Players) TriggerCondition[LostLife] {
+	c := Each(func(v View, e LostLife) bool {
+		_, ok := who.player(v, e.Player)
+		return ok
+	})
+	if err := who.check(); err != nil {
+		c = c.failing(err)
+	}
+	return c
+}
+
 // PutsCounters is "[players] put one or more [kind] counters on [permanents]" (122.6): it triggers once for each permanent the counters are put on at once, however many
 // they are, or once for those put at once when the parts say "one or more" (603.2c). Those a permanent enters the battlefield with are put on it (122.6a).
 func PutsCounters(who Players, kind CounterKind, on Objects) TriggerCondition[List[CountersPut]] {

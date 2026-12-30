@@ -192,6 +192,12 @@ type GainedLife struct {
 	Nth    int // which of the player's life gains of the turn it is, from 1
 }
 
+// LostLife is a player losing life (119.3), by damage (120.3a), by paying it (119.4) or by an effect: one event for each time they lose it, however much it is; losing 0 is none.
+type LostLife struct {
+	Player PlayerID
+	Amount int
+}
+
 // Sacrificed is a player sacrificing a permanent (701.21a): one for each, following its move from the battlefield, wherever a replacement effect has it go.
 type Sacrificed struct {
 	Player PlayerID // who controlled it
@@ -227,6 +233,7 @@ const (
 	eventKindExerted
 	eventKindCountersRemoved
 	eventKindConnived
+	eventKindLostLife
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -253,6 +260,7 @@ func (Discarded) kind() EventKinds       { return eventKindDiscarded }
 func (Untapped) kind() EventKinds        { return eventKindUntapped }
 func (Drawn) kind() EventKinds           { return eventKindDrawn }
 func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
+func (LostLife) kind() EventKinds        { return eventKindLostLife }
 func (Sacrificed) kind() EventKinds      { return eventKindSacrificed }
 func (Tapped) kind() EventKinds          { return eventKindTapped }
 func (Exerted) kind() EventKinds         { return eventKindExerted }
