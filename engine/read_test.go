@@ -578,7 +578,7 @@ func TestActivationOptionsListTheTargetsAndWhatTheCostSacrifices(t *testing.T) {
 	g, kellogg, tokens, bears := newKelloggGame(t, 2)
 	engine.PutTokenOntoBattlefield(g, 1, treasureName)
 
-	o := g.ActivationOptions(0, kellogg, kelloggGainsControl, engine.CastChoices{})
+	o := g.ActivationOptions(0, kellogg, engine.AbilityAt(g, kellogg, kelloggGainsControl), engine.CastChoices{})
 
 	want := []model.Target{model.TargetObject(kellogg), model.TargetObject(bears)}
 	if len(o.Modes) != 1 || len(o.Modes[0].Targets) != 1 || !slices.Equal(o.Modes[0].Targets[0].Candidates, want) {
@@ -600,7 +600,7 @@ func TestActivationOptionsListThePermanentsTheCostTaps(t *testing.T) {
 	engine.Tap(g, giant)
 	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
-	if got, want := g.ActivationOptions(0, frigate, 0, engine.CastChoices{}).Paid, []model.ObjectID{bears}; !slices.Equal(got, want) {
+	if got, want := g.ActivationOptions(0, frigate, engine.AbilityAt(g, frigate, 0), engine.CastChoices{}).Paid, []model.ObjectID{bears}; !slices.Equal(got, want) {
 		t.Errorf("ActivationOptions(0, Lumen-Class Frigate, station).Paid = %q, want player 0's untapped Grizzly Bears alone", names(g, got))
 	}
 }
@@ -626,11 +626,11 @@ func TestActivationOptionsAreNoneButForAnActivatedAbilityOfAPermanent(t *testing
 		{name: "an ID no object has had", id: 1 << 20, ability: 0},
 	}
 	for _, tc := range tests {
-		if o := g.ActivationOptions(0, tc.id, tc.ability, engine.CastChoices{}); len(o.Modes) != 0 || len(o.Paid) != 0 {
+		if o := g.ActivationOptions(0, tc.id, engine.AbilityAt(g, tc.id, tc.ability), engine.CastChoices{}); len(o.Modes) != 0 || len(o.Paid) != 0 {
 			t.Errorf("ActivationOptions(%s) = %+v, want none", tc.name, o)
 		}
 	}
-	if o := g.ActivationOptions(0, drana, 0, engine.CastChoices{X: 2}); len(o.Modes) != 1 {
+	if o := g.ActivationOptions(0, drana, engine.AbilityAt(g, drana, 0), engine.CastChoices{X: 2}); len(o.Modes) != 1 {
 		t.Errorf("ActivationOptions(0, Drana, 0) = %+v, want its one mode", o)
 	}
 }

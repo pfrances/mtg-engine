@@ -37,11 +37,11 @@ func (g *Game) CastOptions(p model.PlayerID, id model.ObjectID, chosen CastChoic
 	return g.casting.Options((*castingPort)(g), p, id, chosen.Proposal, chosen.Announced)
 }
 
-// ActivationOptions returns what player p can choose as they activate the ability of the index among the object's abilities, the index [Game.ActivateAbility] takes,
+// ActivationOptions returns what player p can choose as they activate the ability of the object, the one an [Action] names,
 // with the value of X in chosen, as [Game.CastOptions] does for a spell (602.2b, 601.2b-c): its modes with their targets, what they can name for its cost,
 // the permanents to tap, to sacrifice or to return, or the cards to discard (118.3, 400.3, 701.9a, 701.21a), and the values of X they can pay ([choices.Options].X), whatever X is in chosen.
-// It returns none for an ID no object has, for an index that isn't an activated ability's, a mana ability's included (605.3b),
+// It returns none for an ID no object has, for an ability that isn't an activated ability the object has, a mana ability included (605.3b),
 // and for an ability that doesn't function in the zone the object is in (113.6).
-func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability int, chosen CastChoices) choices.Options {
+func (g *Game) ActivationOptions(p model.PlayerID, id model.ObjectID, ability model.AbilityID, chosen CastChoices) choices.Options {
 	return activating.Options((*activatingPort)(g), p, id, ability, chosen.Announced)
 }

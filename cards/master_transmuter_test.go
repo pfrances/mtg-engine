@@ -34,7 +34,7 @@ func TestMasterTransmuterReturnsAnArtifactItsControllerControls(t *testing.T) {
 			transmuter := mustPermanentNamed(t, g, 0, "Master Transmuter").ID
 			returned := mustPermanentNamed(t, g, 0, tc.returned).ID
 
-			if got := g.ActivationOptions(0, transmuter, 0, engine.CastChoices{}).Paid; !slices.Contains(got, returned) {
+			if got := g.ActivationOptions(0, transmuter, listedAbility(t, g, transmuter, 0), engine.CastChoices{}).Paid; !slices.Contains(got, returned) {
 				t.Errorf("ActivationOptions(0, Master Transmuter).Paid = %v, want %s among them", got, tc.returned)
 			}
 			if err := g.ActivateAbility(0, transmuter, 0, engine.CastChoices{Paid: []model.ObjectID{returned}}); err != nil {
@@ -74,7 +74,7 @@ func TestMasterTransmuterReturnsNothingButAnArtifactItsControllerControls(t *tes
 			transmuter := mustPermanentNamed(t, g, 0, "Master Transmuter").ID
 			other := mustPermanentNamed(t, g, tc.other.EnteredUnder, tc.other.Card).ID
 
-			if got := g.ActivationOptions(0, transmuter, 0, engine.CastChoices{}).Paid; slices.Contains(got, other) {
+			if got := g.ActivationOptions(0, transmuter, listedAbility(t, g, transmuter, 0), engine.CastChoices{}).Paid; slices.Contains(got, other) {
 				t.Errorf("ActivationOptions(0, Master Transmuter).Paid = %v, want %s left out", got, tc.other.Card)
 			}
 			if err := g.ActivateAbility(0, transmuter, 0, engine.CastChoices{Paid: []model.ObjectID{other}}); !errors.Is(err, engine.ErrIllegalPaid) {

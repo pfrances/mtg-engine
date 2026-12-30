@@ -537,3 +537,21 @@ func ManaAbilityKeys(g *Game, id model.ObjectID) (total, distinct int) {
 	}
 	return total, len(keys)
 }
+
+// AbilityAt returns the name of the ability of the index among those of the object, as [Action.Ability] has it; the zero one, which names none, past them.
+func AbilityAt(g *Game, id model.ObjectID, i int) model.AbilityID {
+	if _, ok := g.Object(id); !ok {
+		return model.AbilityID{}
+	}
+	abilities := g.characteristics(id).Abilities
+	if i < 0 || i >= len(abilities) {
+		return model.AbilityID{}
+	}
+	return abilities[i].ID()
+}
+
+// AbilityIndex returns the index among the abilities of the object of the one named.
+func AbilityIndex(g *Game, id model.ObjectID, ability model.AbilityID) int {
+	c := g.characteristics(id)
+	return c.AbilityIndex(ability)
+}

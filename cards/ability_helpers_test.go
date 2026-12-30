@@ -34,3 +34,14 @@ func assertCantActivate(t *testing.T, g *engine.Game, name string, ability int, 
 		t.Errorf("ActivateAbility(0, %s, %d) returned no error, want it refused", name, ability)
 	}
 }
+
+// listedAbility returns the id of the ability of the object that is listed to player 0 at the place n, counted from 0, among those of its activated and mana abilities.
+func listedAbility(t *testing.T, g *engine.Game, id model.ObjectID, n int) model.AbilityID {
+	t.Helper()
+
+	listed := slices.DeleteFunc(g.Actions(0), func(a engine.Action) bool { return a.Object != id || a.Ability == model.AbilityID{} })
+	if n >= len(listed) {
+		t.Fatalf("Actions(0) lists %d abilities of object %d, want one at %d", len(listed), id, n)
+	}
+	return listed[n].Ability
+}

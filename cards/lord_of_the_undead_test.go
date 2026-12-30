@@ -40,7 +40,7 @@ func TestLordOfTheUndeadReturnsAZombieCardFromYourGraveyard(t *testing.T) {
 	g := mustGameAt(t, s)
 	lord := mustPermanentNamed(t, g, 0, "Lord of the Undead").ID
 
-	targets := g.ActivationOptions(0, lord, 1, engine.CastChoices{}).Modes[0].Targets[0].Candidates
+	targets := g.ActivationOptions(0, lord, listedAbility(t, g, lord, 0), engine.CastChoices{}).Modes[0].Targets[0].Candidates
 	if len(targets) != 1 || targets[0].Object != mustCardIn(t, g, 0, "Severed Legion") {
 		t.Fatalf("the ability can target %v, want your Severed Legion alone", targets)
 	}

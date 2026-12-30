@@ -151,7 +151,7 @@ func TestRule118_3_AnAbilityThatTapsItsSourceIsNotPaidWithItsMana(t *testing.T) 
 		t.Fatalf("Actions(0) = %v, want the Scry ability payable with four Islands", g.Actions(0))
 	}
 
-	if err := g.ActivateAbility(0, castle, scry.Ability, engine.CastChoices{}); err != nil {
+	if err := g.ActivateAbility(0, castle, engine.AbilityIndex(g, castle, scry.Ability), engine.CastChoices{}); err != nil {
 		t.Fatalf("ActivateAbility(0, Castle Vantress, Scry) with four Islands returned unexpected error: %v", err)
 	}
 

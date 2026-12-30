@@ -66,8 +66,9 @@ func TestSpireOfIndustryIsListedAsItCanBeActivated(t *testing.T) {
 			g := mustGameAt(t, s)
 			spire := g.Permanents(0)[0]
 
+			second := listedAbility(t, g, spire, 1)
 			actions := g.Actions(0)
-			i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Object == spire && a.Ability == 1 })
+			i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Object == spire && a.Ability == second })
 			if i < 0 {
 				t.Fatalf("Actions(0) = %v, want Spire of Industry's second ability listed", actions)
 			}

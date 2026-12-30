@@ -88,7 +88,8 @@ func Perform(g interface {
 	costPaying
 	xListing
 	announcing
-}, p model.PlayerID, id model.ObjectID, ability int) error {
+}, p model.PlayerID, id model.ObjectID, named model.AbilityID) error {
+	ability := indexOf(g, id, named)
 	a, key, activations, err := mayBegin(g, p, id, ability)
 	if err != nil {
 		return err
@@ -175,7 +176,7 @@ func mayBegin(g interface {
 	}
 	a, key := activatedAt(g.Characteristics(id), ability)
 	if a == nil { // 602.1, 605.3b
-		return nil, none, RuleSet{}, fmt.Errorf("activating ability %d of %s: %w", ability, g.Name(id), ErrNoActivatedAbility)
+		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNoActivatedAbility)
 	}
 	if !a.Zones.Has(g.Zone(id)) {
 		return nil, none, RuleSet{}, fmt.Errorf("activating an ability of %s: %w", g.Name(id), ErrNotFunctioning) // 113.6
@@ -244,8 +245,8 @@ type listing interface {
 	Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options // the modes and their legal targets
 }
 
-// Options returns what player p can choose as they activate the ability of the index among the object's abilities, whatever the moment (601.2b-d, 602.2b): none for an ID
-// no object has or an index that isn't an activated ability's that functions where the object is.
+// Options returns what player p can choose as they activate the ability of the object, whatever the moment (601.2b-d, 602.2b): none for an ID
+// no object has or an ability that isn't an activated ability it has that functions where it is.
 func Options(g interface {
 	listing
 	ruleFinding
@@ -254,12 +255,12 @@ func Options(g interface {
 	abilityHolding
 	restrictionReading
 	NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID
-}, p model.PlayerID, id model.ObjectID, ability int, announced spellcast.Announced,
+}, p model.PlayerID, id model.ObjectID, named model.AbilityID, announced spellcast.Announced,
 ) choices.Options {
 	if !g.Exists(id) {
 		return choices.Options{}
 	}
-	a, key := activatedAt(g.Characteristics(id), ability)
+	a, key := activatedAt(g.Characteristics(id), indexOf(g, id, named))
 	if a == nil || !a.Zones.Has(g.Zone(id)) {
 		return choices.Options{}
 	}
@@ -269,6 +270,19 @@ func Options(g interface {
 	o.Paid = g.NameableToPay(p, id, activations.Payable(activations.Cost(g, id, a, announced.X), id), announced.X)
 	o.X = payableX(g, p, id, a, key, &activations)
 	return o
+}
+
+// indexOf returns the place among the abilities of the object, as they are now, of the one named (113.2c): -1 if it has it no longer, or there is no such object.
+func indexOf(g interface {
+	Exists(id model.ObjectID) bool
+	Characteristics(id model.ObjectID) layers.Characteristics
+}, id model.ObjectID, named model.AbilityID,
+) int {
+	if !g.Exists(id) {
+		return -1
+	}
+	c := g.Characteristics(id)
+	return c.AbilityIndex(named)
 }
 
 // activatedAt returns the activated ability, not a mana ability, that is the one of the index among the abilities of an object with the characteristics (602.1, 605.3b),

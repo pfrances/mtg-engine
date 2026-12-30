@@ -20,7 +20,7 @@ func TestZulAshurLetsYouCastAZombieCreatureCardFromYourGraveyardThisTurn(t *test
 	zul := mustPermanentNamed(t, g, 0, "Zul Ashur, Lich Lord").ID
 
 	var candidates []string
-	for _, c := range g.ActivationOptions(0, zul, 1, engine.CastChoices{}).Modes[0].Targets[0].Candidates {
+	for _, c := range g.ActivationOptions(0, zul, listedAbility(t, g, zul, 0), engine.CastChoices{}).Modes[0].Targets[0].Candidates {
 		candidates = append(candidates, mustObject(t, g, c.Object).Name)
 	}
 	if slices.Sort(candidates); !slices.Equal(candidates, []string{"Severed Legion", "Vengeful Dead"}) {

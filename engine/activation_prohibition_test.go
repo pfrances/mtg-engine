@@ -148,7 +148,7 @@ func TestRule602_5_AProhibitedManaAbilityCantBeActivated(t *testing.T) {
 	}
 	actions := g.Actions(1)
 	i := slices.IndexFunc(actions, func(a engine.Action) bool {
-		return a.Kind == engine.ActionKindActivate && a.Object == vantress && a.Ability == castleVantressScrying
+		return a.Kind == engine.ActionKindActivate && a.Object == vantress && engine.AbilityIndex(g, vantress, a.Ability) == castleVantressScrying
 	})
 	if i < 0 {
 		t.Fatal("Actions(1) doesn't list the scry of Castle Vantress, want it listed")

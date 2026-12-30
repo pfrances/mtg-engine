@@ -36,8 +36,8 @@ type Action struct {
 	spellcast.Proposal
 
 	Kind    ActionKind
-	Object  model.ObjectID // the card to play, cast or suspend, the permanent to turn face up, or the permanent, card or emblem whose ability to activate
-	Ability int            // for ActionKindActivate and ActionKindMana, the index of the ability among the object's abilities, static ones included, as they are now
+	Object  model.ObjectID  // the card to play, cast or suspend, the permanent to turn face up, or the permanent, card or emblem whose ability to activate
+	Ability model.AbilityID // for ActionKindActivate and ActionKindMana, which of the object's abilities
 	// Cost is an estimate: the total cost as the game is now (601.2f), before any mode, X or target is chosen; for ActionKindSuspend, the suspend cost (702.62a), and for ActionKindTurnFaceUp, the mana cost of the card (701.40b). It is what the player will pay
 	// unless what they choose as they cast changes it, as the value of X does, or a reduction that depends on the targets: the cost is only
 	// locked in after the targets (601.2c, 601.2f). [Game.CastCost] returns the exact cost for the choices.
@@ -91,13 +91,13 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		if !g.layers.MayHaveActivation((*layersPort)(g), id) {
 			continue
 		}
-		for i, ab := range g.characteristics(id).Abilities {
+		for _, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
 			if !ok || !a.Zones.Has(g.objects.Object(id).Zone) || activating.Restriction(port, p, id, a, ab.Key) != nil || !activations.Allows(port, id, a.Loyalty) {
 				continue
 			}
 			cost := activations.Cost(port, id, a, 0)
-			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: i, Cost: cost, Payable: affords(id, activations.Payable(cost, id), 0)})
+			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: ab.ID(), Cost: cost, Payable: affords(id, activations.Payable(cost, id), 0)})
 		}
 	}
 	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {

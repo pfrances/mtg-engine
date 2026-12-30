@@ -622,7 +622,7 @@ func offered(g *engine.Game, p model.PlayerID, id model.ObjectID) map[int]engine
 	actions := map[int]engine.Action{}
 	for _, a := range g.Actions(p) {
 		if a.Kind == engine.ActionKindActivate && a.Object == id {
-			actions[a.Ability] = a
+			actions[engine.AbilityIndex(g, id, a.Ability)] = a
 		}
 	}
 	return actions
