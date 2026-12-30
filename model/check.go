@@ -328,8 +328,8 @@ func (c *Continuous) checkStatic() error {
 }
 
 // checkDefining returns why the static ability can't be a characteristic-defining ability, if it can't (604.3a): it defines its own object's characteristics alone,
-// unconditionally, so its scope is This with no condition; it defines subtypes, power or toughness only, so its modifications are [SetCreatureTypes] or [SetPT];
-// it functions everywhere (113.6a), so it says no zones. It sets no colors yet, which color identity would have to read (903.4, #587), nor does any engine part read a characteristic-defining ability's rules or replacement effects.
+// unconditionally, so its scope is This with no condition; it defines colors, subtypes, power or toughness only, so its modifications are [SetColors], [SetCreatureTypes] or [SetPT];
+// it functions everywhere (113.6a), so it says no zones. No card here has one that adds a color ([AddColors]), which is refused, nor does any engine part read a characteristic-defining ability's rules or replacement effects.
 func (s Static) checkDefining() error {
 	m, _ := s.Effect.Objects.(Matching) // a scope that isn't one is rejected by [Continuous.checkStatic]
 	only := m.Filter
@@ -339,9 +339,9 @@ func (s Static) checkDefining() error {
 	}
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
-		case SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT:
-			return errors.New("a characteristic-defining ability that defines what isn't subtypes, power or toughness") // 604.3a(1)
+		case SetColors, SetCreatureTypes, SetPT:
+		case SetTypes, AddTypes, AddSubtypes, AddChosenType, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT:
+			return errors.New("a characteristic-defining ability that defines what isn't colors, subtypes, power or toughness") // 604.3a(1)
 		}
 	}
 	return nil

@@ -842,6 +842,7 @@ Training Center
 Training Grounds
 Tranquil Landscape
 Tranquil Thicket
+Transguild Courier
 Transwarp Hub
 Treasure Nabber
 Tribble Cluster

@@ -852,6 +852,7 @@ func generatedNames() []string {
 		"Training Grounds",
 		"Tranquil Landscape",
 		"Tranquil Thicket",
+		"Transguild Courier",
 		"Transwarp Hub",
 		"Treasure Nabber",
 		"Tribble Cluster",
@@ -7354,6 +7355,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Tranquil Thicket",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "This land enters tapped.\n{T}: Add {G}.\nCycling {G} ({G}, Discard this card: Draw a card.)"}, true
+	case "Transguild Courier":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Transguild Courier",
+			ManaCost:  model.ManaCost{Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Transguild Courier is all colors."}, true
 	case "Transwarp Hub":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Transwarp Hub",
@@ -14132,6 +14142,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Tranquil Thicket"},
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Transguild Courier":
+		return printed{
+			Name: "Transguild Courier", Layout: "normal",
+			Faces:         []string{"Transguild Courier"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen),
 		}, true
 	case "Transwarp Hub":
 		return printed{

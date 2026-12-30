@@ -978,7 +978,7 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 // and the stack, where the engine doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
 // a static ability that functions off the battlefield with a rule, or one that functions in a zone other than the battlefield and graveyards, or is granted
 // off the battlefield, and modifies other objects than its own (113.6b);
-// and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
+// and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't colors, subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	t.Parallel()
 
@@ -1188,6 +1188,9 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "static_ability_in_no_zone_there_is", card: artifact(model.Static{Zones: 1, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: haste}}), wantErr: true},
 		{name: "characteristic_defining_ability", card: artifact(model.PowerAndToughnessEqualTo(func(model.View) int { return 1 }))},
 		{name: "characteristic_defining_ability_of_other_objects", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}}), wantErr: true},
+		{name: "characteristic_defining_ability_that_adds_a_color", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddColors{Colors: model.NewColors(model.ColorBlue)}},
+		}}), wantErr: true},
 		{name: "characteristic_defining_ability_of_a_chosen_type", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.AddChosenType{}}}}), wantErr: true},
 		{name: "characteristic_defining_ability_with_a_condition", card: artifact(model.Static{CharacteristicDefining: true, Effect: model.Continuous{
 			Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(model.View, model.Object) bool { return true }}}, Mods: setPT,

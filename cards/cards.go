@@ -376,7 +376,7 @@ func All() []*model.OracleCard {
 		lathlissDragonQueen(), utvaraHellkite(), dragonmasterOutcast(), shivanDevastator(), terrorOfMountVelus(),
 		scourgeOfValkas(), warstormSurge(), firespitterWhelp(),
 		chandrasIgnition(), dragonTempest(), bitterReunion(),
-		havenOfTheSpiritDragon(), dragonstormGlobe(), taureanMauler(),
+		havenOfTheSpiritDragon(), dragonstormGlobe(), taureanMauler(), transguildCourier(),
 		dragonsHoard(), mazemindTome(), tomeOfLegends(),
 		hellkiteCharger(), nogiDracoZealot(), tyrantsFamiliar(),
 		atsushiTheBlazingSky(), countOnLuck(), chaosWarp(), breachingDragonstorm(),
