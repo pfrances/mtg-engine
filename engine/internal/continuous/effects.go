@@ -1,4 +1,4 @@
-// Package continuous keeps the continuous effects that resolving spells and abilities create (611.2) and their shields (615.7):
+// Package continuous keeps the continuous effects that resolving spells and abilities create (611.2) and their shields (615.7), and the copy effects of permanents that enter as a copy for a duration (707.5):
 // it creates them, ends them, and says what the rules in force about a player come to (613.10, 613.11).
 // It asks the game for each thing that is another's, through the interfaces it declares.
 package continuous
@@ -109,7 +109,7 @@ type manaSpendingRules interface {
 
 // Effects are the continuous effects of a game.
 type Effects struct {
-	// effects lists the continuous effects created by resolving spells and abilities that haven't ended (611.2), in the order they were created: their timestamp order (613.7b).
+	// effects lists the continuous effects created by resolving spells and abilities (611.2), and by entering as a copy for a duration, that haven't ended, in the order they were created: their timestamp order (613.7b).
 	effects []effect
 	// unstarted lists the effects of the resolution in progress whose duration hasn't started (611.2b), in the order they were created.
 	unstarted []unstarted
@@ -238,7 +238,7 @@ func (ce *Effects) Create(g creation, source model.ObjectID, you model.PlayerID,
 	ce.start(g, e, scope)
 }
 
-// Copy creates the copy effect that has the permanents become copies with the values, until the point (707.4, 613.2a): the values are fixed as it is created (707.2b, 611.2d).
+// Copy creates the copy effect that has the permanents become copies with the values, until the point, a resolution's (707.4) or that of a permanent entering as a copy for a duration (707.5, 611.2a, 613.2a): the values are fixed as it is created (707.2b, 611.2d).
 func (ce *Effects) Copy(g creation, source model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face, permanents ...model.ObjectID) {
 	e := effect{Source: source, You: you, Parts: cardtext.NewParts(cardtext.CopyOf{Values: values}), until: durationOf(you, g.Number(), until)}
 	ce.start(g, e, model.TheseObjects(permanents))

@@ -174,6 +174,19 @@ type enteringWithCounters interface {
 	PutEntersWith(putter model.PlayerID, id model.ObjectID, c model.Counters) // on the permanent that entered
 }
 
+// copyingOnEntry is how what enters as a copy for a duration gets the copy effect (611.2a).
+type copyingOnEntry interface {
+	NoteCopy(id model.ObjectID, values *cardtext.Face) // the triggered abilities its card has from then on (707.5)
+	CopyUntil(id model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face)
+}
+
+// finishingEntry is what giving the permanent that entered what it enters with asks.
+type finishingEntry interface {
+	copyingOnEntry
+	enteringWithCounters
+	attachingOnEntry
+}
+
 // becoming is what the new object a zone change makes is made of.
 type becoming interface {
 	CardOf(id model.ObjectID) model.CardID
@@ -209,8 +222,7 @@ type moveMaking interface {
 	Record(e model.Event) // in the batch (603.2)
 	becoming
 	arriving
-	attachingOnEntry
-	enteringWithCounters
+	finishingEntry
 }
 
 // zoneMoving is what one zone change asks.
@@ -618,8 +630,17 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	if to == model.ZoneBattlefield {
 		o.Tapped = p.Tapped
 	}
+	// A copy for a duration is given by a continuous effect, which ends it, not by the object's state, which lasts as long as the object (611.2a).
+	var copied *cardtext.Face
+	if p.AsCopy != nil && p.AsCopy.Until.Point != 0 {
+		copied, o.CopiedFace = o.CopiedFace, nil
+	}
 	moved := putObject(g, o)
 	g.KnownMoved(id, moved)
+	if copied != nil {
+		g.NoteCopy(moved, copied)
+		g.CopyUntil(moved, m.Enters.Controller, p.AsCopy.Until, copied)
+	}
 	if to == model.ZoneBattlefield {
 		g.PutEntersWith(m.Enters.Controller, moved, s.counters)
 		if m.AttachTo != 0 {

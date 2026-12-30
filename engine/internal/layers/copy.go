@@ -17,7 +17,8 @@ func Copied(of Characteristics, except func(v *model.CopiableValues)) model.Copi
 	return values
 }
 
-// becomeCopy returns the copiable values the latest copy effect of a resolution gives the permanent (707.4, 613.2a, 613.7b), and the effect's timestamp;
+// becomeCopy returns the copiable values the latest stored copy effect, a resolution's or that of one entering as a copy for a duration,
+// gives the permanent (707.4, 707.5, 613.2a, 613.7b), and the effect's timestamp;
 // nil and 0 if none applies to it.
 func becomeCopy(g resolutions, id model.ObjectID) (*cardtext.Face, cardtext.Timestamp) {
 	for i := g.EffectCount() - 1; i >= 0; i-- {

@@ -1819,6 +1819,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cursed Mirror": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Curzon Dax, Bound by Blood": {
 		"commander": "legal",
 		"legacy": "legal",

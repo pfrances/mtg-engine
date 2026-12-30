@@ -7,12 +7,13 @@ import (
 )
 
 // Stamp is an effect's place in the order its layer applies the effects in (613.7). The effects of characteristic-defining abilities apply first (613.3, 613.4a),
-// then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability or, a resolution's copy effect, created it, 0 if it is printed. A static ability's effect
+// then the others by timestamp, then, for a static ability's effect, by the timestamp of the effect that granted the ability or, a stored copy effect, created it, 0 if it is printed. A static ability's effect
 // has its object's timestamp, or that effect's if it is later (613.7a), so that an object's own static abilities apply before those granted to it at the same timestamp,
 // which apply in the order they were granted, as their relative order remains (613.7a). At equal values, a static ability's effect applies before what its object's
 // cast made it and its keyword counters.
 //
-// The copy an object entered as (707.5) is made with no timestamp, so that it applies before any copy effect a resolution creates.
+// The copy an object entered as (707.5) is made with no timestamp, so that it applies before any copy effect a resolution creates; one for a duration is a stored effect,
+// with the timestamp it takes as the permanent enters (613.7b).
 //
 // Two effects are equal only if they have the same timestamp and are both static abilities' (an object's own, or those one effect granted to several objects,
 // whose timestamp is the grant's, 613.7a) or both what casting or copying made objects: a bestowed Aura (702.103b), or the copies several entered as.
@@ -27,7 +28,7 @@ type Stamp struct {
 	made bool
 }
 
-// EffectStamp returns the stamp of a continuous effect a resolution created at the timestamp (613.7b).
+// EffectStamp returns the stamp of a stored continuous effect, a resolution's or that of one entering as a copy for a duration, created at the timestamp (613.7b).
 func EffectStamp(at cardtext.Timestamp) Stamp { return Stamp{at: at} }
 
 // madeStamp returns the stamp of what its cast or copy made an object with the timestamp, or of its keyword counters with theirs (613.7c).

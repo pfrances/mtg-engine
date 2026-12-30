@@ -389,8 +389,8 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 }
 
 // Copiable returns the copiable values the object has (707.2) once layer 1 has applied (613.2c): those of the card, or the form it is, or would be, cast in (601.3e, 709.3b, 716.3b, 719.3b),
-// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a): the latest one a resolution created (707.4, 613.7b),
-// or else the one it entered with (707.5). A face-down object in the form it is has the values of its face-down status instead, whatever it copies (708.2, 708.10). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
+// or, for a permanent that is a copy and the form it is, the values of the copy effect (613.2a): the latest stored one, a resolution's or that of one entering as a copy for a duration (707.4, 613.7b),
+// or else the one it entered with for as long as it is that permanent (707.5). A face-down object in the form it is has the values of its face-down status instead, whatever it copies (708.2, 708.10). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *cardtext.Face {
 	o := g.Layered(id)

@@ -132,6 +132,14 @@ func (g *zoneChangesPort) CountersItEntersWith(id model.ObjectID, st layers.Obje
 	return counters.EnteringWith((*countersPort)(g), id, st, lifeSymbols, c)
 }
 
+func (g *zoneChangesPort) NoteCopy(id model.ObjectID, values *cardtext.Face) {
+	g.objects.NoteCopy(id, values)
+}
+
+func (g *zoneChangesPort) CopyUntil(id model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face) {
+	g.effects.Copy((*effectsPort)(g), id, you, until, values, id)
+}
+
 func (g *zoneChangesPort) PutEntersWith(putter model.PlayerID, id model.ObjectID, c model.Counters) {
 	counters.PutEntering((*countersPort)(g), putter, id, c)
 }

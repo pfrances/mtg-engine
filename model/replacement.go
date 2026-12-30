@@ -233,30 +233,38 @@ type EntersAsCopy struct {
 	// Except is the exception to the copying process (707.9), which modifies the copiable values the copy acquires (707.9b), as a name, or adds an ability to them (707.9a).
 	// It changes the values it is given, a copy of those of what it copies: it must clone what it adds to. nil for none.
 	Except func(v *CopiableValues)
+	// Until is how long it is a copy, "until end of turn" (611.2a); the zero [Duration] for as long as it is that permanent.
+	Until Duration
 }
 
 // MayEnterAsCopy returns "You may have [this permanent] enter as a copy of [something], except ..." (614.1c, 707.5), a card's own ability:
 // as it applies, before it enters (614.12a), the player it would enter under the control of may choose a permanent on the battlefield that matches of,
 // and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12).
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
-	return mayEnterAsCopy(text, Matching{Filter: of}, except)
+	return mayEnterAsCopy(text, Matching{Filter: of}, Duration{}, except)
+}
+
+// MayEnterAsCopyUntil returns "As [this permanent] enters, you may have it become a copy of [something] until [end of turn], except ..." (614.1c, 707.5):
+// [MayEnterAsCopy] for a copy that ends at the point, the permanent being itself again from then on (611.2a, 514.2).
+func MayEnterAsCopyUntil(until Duration, text string, of ObjectFilter, except func(v *CopiableValues)) Static {
+	return mayEnterAsCopy(text, Matching{Filter: of}, until, except)
 }
 
 // MayEnterAsCopyOfCard returns "You may have [this permanent] enter as a copy of [a card] in a graveyard, except ..." (614.1c, 707.5):
 // [MayEnterAsCopy] for the cards of every graveyard that match of.
 func MayEnterAsCopyOfCard(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
-	return mayEnterAsCopy(text, Matching{Zones: NewZoneSet(ZoneGraveyard), Filter: of}, except)
+	return mayEnterAsCopy(text, Matching{Zones: NewZoneSet(ZoneGraveyard), Filter: of}, Duration{}, except)
 }
 
 // mayEnterAsCopy returns "You may have [this permanent] enter as a copy of [one of among], except ...".
-func mayEnterAsCopy(text string, among Matching, except func(v *CopiableValues)) Static {
+func mayEnterAsCopy(text string, among Matching, until Duration, except func(v *CopiableValues)) Static {
 	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
 		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if id, ok := r.MayChooseObject(m.Controller, Purpose{Action: ActionCopy}, among); ok {
-				m.AsCopy = &EntersAsCopy{Of: id, Except: except}
+				m.AsCopy = &EntersAsCopy{Of: id, Except: except, Until: until}
 			}
 			return m
 		},
