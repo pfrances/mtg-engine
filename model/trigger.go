@@ -197,6 +197,20 @@ func (t *Triggering) First() int { return t.first }
 // Causes returns the events that caused the ability to trigger (603.2d), at least one, or none for a state trigger (603.8).
 func (t *Triggering) Causes() []Event { return slices.Clone(t.causes) }
 
+// SourceLeftItsZone reports whether the source leaving its zone is among what caused the ability to trigger, as for "when this dies" (400.7e).
+func (t *Triggering) SourceLeftItsZone(source ObjectID) bool {
+	return slices.ContainsFunc(t.causes, func(e Event) bool {
+		switch e := e.(type) { //nolint:gochecksumtype // only these say that an object left its zone
+		case LeftZone:
+			return e.Object == source
+		case Sacrificed: // 701.21a: it follows the permanent's move
+			return e.Object == source
+		default:
+			return false
+		}
+	})
+}
+
 // If reports whether the condition of the intervening "if" clause holds (603.4); true without one.
 func (t *Triggering) If(v View) bool { return t.onlyIf == nil || t.onlyIf(v) }
 

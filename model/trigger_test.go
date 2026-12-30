@@ -107,6 +107,44 @@ func TestRule603_8_AnAbilityThatTriggersOnAnyEventIsNoStateTrigger(t *testing.T)
 	}
 }
 
+// TestRule400_7e_AnAbilityTriggeredByItsSourceLeavingItsZoneIsToldFromOthers checks 400.7e, 701.21a: an ability that dying or being sacrificed caused to trigger
+// is one that triggered as its source left its zone, and not one that its source entering, or another object leaving, caused to.
+func TestRule400_7e_AnAbilityTriggeredByItsSourceLeavingItsZoneIsToldFromOthers(t *testing.T) {
+	t.Parallel()
+
+	const source, other = 1, 2 // battlefield's source is object 1
+	died := func(id model.ObjectID) model.Event {
+		return model.LeftZone{Object: id, Became: 9, From: model.ZoneBattlefield, To: model.ZoneGraveyard}
+	}
+	creature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}
+	tests := []struct {
+		name    string
+		ability model.TriggeredAbility
+		event   model.Event
+		want    bool
+	}{
+		{name: "it_dies", ability: model.Whenever(model.Dies(model.This()), model.Do(nothing)), event: died(source), want: true},
+		{name: "it_is_sacrificed", ability: model.Whenever(model.Sacrifices(model.You(), model.This()), model.Do(nothing)), event: model.Sacrificed{Object: source}, want: true},
+		{name: "it_enters", ability: model.Whenever(model.Enters(model.This()), model.Do(nothing)), event: model.EnteredZone{Object: source, To: model.ZoneBattlefield}},
+		{name: "a_creature_dies", ability: model.Whenever(model.Dies(model.A(creature)), model.Do(nothing)), event: died(other)},
+		{name: "a_creature_is_sacrificed", ability: model.Whenever(model.Sacrifices(model.You(), model.A(creature)), model.Do(nothing)), event: model.Sacrificed{Object: other}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			triggered := tt.ability.Triggers(battlefield{}, model.Batch{Events: []model.Event{tt.event}})
+
+			if len(triggered) != 1 {
+				t.Fatalf("len(Triggers()) = %d, want 1", len(triggered))
+			}
+			if got := triggered[0].SourceLeftItsZone(source); got != tt.want {
+				t.Errorf("SourceLeftItsZone() = %t, want %t", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestRule603_2c_EachQuantifierOfEachPartOfAnEventTellsApartItsOccurrences checks 603.2c, 510.2, 120.1: of the same combat damage,
 // each quantifier of what deals it and of what is dealt it, a player or a creature, makes its own occurrences: "a" one for each object or player it names,
 // "one or more" one for all of them.

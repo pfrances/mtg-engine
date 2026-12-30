@@ -8,7 +8,7 @@ import (
 )
 
 // TestMyrRetrieverReturnsAnotherArtifactCardOfYourGraveyardAsItDies checks "When this creature dies, return another target artifact card from your graveyard to your hand.":
-// not itself, nor a card that is no artifact, nor an opponent's.
+// not itself, another Myr Retriever being another card, nor a card that is no artifact, nor an opponent's.
 func TestMyrRetrieverReturnsAnotherArtifactCardOfYourGraveyardAsItDies(t *testing.T) {
 	t.Parallel()
 
@@ -17,6 +17,7 @@ func TestMyrRetrieverReturnsAnotherArtifactCardOfYourGraveyardAsItDies(t *testin
 		want              []string
 	}{
 		{graveyard: []string{"Grizzly Bears", "Sol Ring"}, want: []string{"Sol Ring"}},
+		{graveyard: []string{"Myr Retriever"}, want: []string{"Myr Retriever"}},
 		{graveyard: []string{"Grizzly Bears"}, theirs: []string{"Sol Ring"}},
 	} {
 		s := mainPhase([]string{"Day of Judgment"}, permanentsNamed("Myr Retriever", "Plains", "Plains", "Plains", "Plains")...)
