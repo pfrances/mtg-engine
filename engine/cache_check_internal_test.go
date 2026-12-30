@@ -193,8 +193,8 @@ func TestChecksCompareCharacteristicsComputedAlone(t *testing.T) {
 
 // TestChecksCompareCharacteristicsReadTogether checks that the checks compare the characteristics of an object, read from the table it shares with the others leaving
 // together, with the row computed for it alone (608.2h, 800.4a) (#248): player 1's Teferi, Mage of Zhalfir reaches their graveyard, which holds
-// a Grizzly Bears card and Biotransference. Biotransference's card, compiled with its static ability functioning in the graveyard too, which model.Check refuses (113.6b),
-// as a catalog that let it through would compile it, makes the Bears card an artifact in the table they share as player 1 leaves the game, and not in the Bears' own, which the read is told of.
+// a Grizzly Bears card and Biotransference. Biotransference's card, compiled with its static ability functioning in the graveyard too, and told by hand
+// that it affects no other object from there, as a catalog that missed it would, makes the Bears card an artifact in the table they share as player 1 leaves the game, and not in the Bears' own, which the read is told of.
 func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	t.Parallel()
 
@@ -206,7 +206,9 @@ func TestChecksCompareCharacteristicsReadTogether(t *testing.T) {
 	static := forged.Abilities[0].(model.Static)
 	static.Zones = model.NewZoneSet(model.ZoneBattlefield, model.ZoneGraveyard)
 	forged.Abilities[0] = static
-	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(cardtext.Compile(model.Permanent(forged)), 1, false), model.ZoneGraveyard, 1) // which [PutCardInHand] would refuse
+	entry := cardtext.Compile(model.Permanent(forged))
+	entry.ReachesFromGraveyard = false
+	zonechange.PutCard((*zoneChangesPort)(g), g.objects.NewCard(entry, 1, false), model.ZoneGraveyard, 1)
 	SetLife(g, 1, 0)
 	told.reset()
 

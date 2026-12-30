@@ -32,6 +32,7 @@ func generatedNames() []string {
 		"Angelic Destiny",
 		"Angelic Field Marshal",
 		"Angelic Sleuth",
+		"Anger",
 		"Anguished Unmaking",
 		"Anticipate",
 		"Arasta of the Endless Web",
@@ -1133,6 +1134,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nWhenever another permanent you control leaves the battlefield, if it had counters on it, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
+	case "Anger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Anger",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Incarnation"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Haste\nAs long as this card is in your graveyard and you control a Mountain, creatures you control have haste."}, true
 	case "Anguished Unmaking":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Anguished Unmaking",
@@ -8227,6 +8237,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Investigate"},
+		}, true
+	case "Anger":
+		return printed{
+			Name: "Anger", Layout: "normal",
+			Faces:         []string{"Anger"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Haste"},
 		}, true
 	case "Anguished Unmaking":
 		return printed{

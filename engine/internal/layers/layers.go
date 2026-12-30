@@ -50,10 +50,10 @@ type derived struct {
 
 // Summary tells, for a generation, which of the layers' and the triggers' work can be skipped, as nothing in the game calls for it.
 // Each part is deduced from the battlefield, the emblems and the continuous effects as they are, so that a permanent that enters, leaves or turns its other face up
-// is counted as what it is now, and nothing keeps a count by hand.
+// is counted as what it is now, and nothing keeps a count by hand. The graveyard cards that affect other objects from there ([graveyardSources]) count as the emblems do.
 type Summary struct {
 	// Layered are the zones of the objects that the static abilities that apply in a layer (a [model.Continuous] with Mods) of the permanents on the battlefield and of the emblems may affect,
-	// as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; and, for each static ability a resolution's effect grants, the battlefield and the zones it may affect (613.1f, [cardtext.Parts].GrantsStatics).
+	// and of the graveyard cards that affect other objects from there ([graveyardSources]), as the faces they have up give them after layer 1 (613.2) ([cardtext.Face].LayeredReach), the battlefield whenever there is one; and, for each static ability a resolution's effect grants, the battlefield and the zones it may affect (613.1f, [cardtext.Parts].GrantsStatics).
 	// An object in another zone whose own effects apply in no layer there has its characteristics computed alone ([Layers.CharacteristicsIn]): only what applies to an object
 	// changes its row of the table (613.1), and only the effects of resolutions, fixed as they began (611.2c), may apply to it; the game's checks compare it with the table.
 	// Counting zones rather than whether such an ability exists pays for itself, measured with go test ./engine (in ./sim since #248) -run '^$' -bench 'BenchmarkActionsMidGame|BenchmarkGame/no_clones'
@@ -115,6 +115,7 @@ func (l *Layers) Changes() int { return l.changes }
 // An object that has ceased to exist keeps the ones it last had (608.2h).
 //
 // A static ability's effect applies to whatever its text indicates at the moment (611.3a), and may read other objects: while a permanent on the battlefield, or an emblem,
+// or a graveyard card ([graveyardSources]),
 // has one that applies in a layer to an object in the zone of this one ([Summary].Layered), the characteristics are computed with those of the whole battlefield, in one table (613.1), which
 // [Layers.BattlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
@@ -166,7 +167,7 @@ func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c
 	*c = *RowOf(l.TableIn(g, id, st), id).Characteristics
 }
 
-// Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent or an emblem applies in a layer
+// Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent, an emblem or a graveyard card applies in a layer
 // in its zone ([Summary].Layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
 	return l.computedAlone(g, id, g.Layered(id), st)
@@ -308,7 +309,7 @@ func (l *Layers) summarize(g interface {
 		s.GrantedTriggers |= p.GrantsTriggers
 		s.Activations |= p.GrantsActivations
 	}
-	for _, ids := range [...][]model.ObjectID{g.Battlefield(), g.Emblems()} {
+	for _, ids := range [...][]model.ObjectID{g.Battlefield(), g.Emblems(), graveyardSources(g)} {
 		for _, id := range ids {
 			o := g.Layered(id)
 			f := l.FaceUp(g, id)
@@ -325,7 +326,7 @@ func (l *Layers) summarize(g interface {
 }
 
 // BattlefieldLayers returns the table of the characteristics of the permanents on the battlefield, in the order they entered it, then of the emblems,
-// whose static abilities apply from the command zone (114.4), with the layers applied (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
+// whose static abilities apply from the command zone (114.4), then of the graveyard cards that affect other objects from there ([graveyardSources]), with the layers applied (613.1): a static ability's effect applies to what its text indicates at that moment (611.3a), which may be any of them. The table is read-only.
 //
 // It is computed once for each generation, that is until something the layers read for the battlefield changes ([Layers.Changed]):
 // what it reads of an object off the battlefield, the object itself, isn't kept, as an effect's filter reads the permanents as the layers have made
@@ -350,7 +351,7 @@ func (l *Layers) BattlefieldLayers(g game) []Row {
 // OwnState returns the state the object is in.
 func (l *Layers) OwnState(g board, id model.ObjectID) ObjectState { return g.Layered(id).ObjectState }
 
-// TableIn returns the table of the characteristics of the permanents on the battlefield and the emblems, then of the object id in the state, with the layers applied (613.1),
+// TableIn returns the table of the characteristics of the permanents on the battlefield, the emblems and the graveyard cards that affect other objects, then of the object id in the state, with the layers applied (613.1),
 // computed afresh.
 func (l *Layers) TableIn(g tableGame, id model.ObjectID, st ObjectState) []Row {
 	return l.tableWith(g, []model.ObjectID{id}, func(o model.ObjectID) ObjectState {
@@ -361,19 +362,22 @@ func (l *Layers) TableIn(g tableGame, id model.ObjectID, st ObjectState) []Row {
 	})
 }
 
-// Table returns the table of the characteristics of the permanents on the battlefield, the emblems and the other objects, each in the state it is in, with the layers applied (613.1),
+// Table returns the table of the characteristics of the permanents on the battlefield, the emblems, the graveyard cards that affect other objects and the others, each in the state it is in, with the layers applied (613.1),
 // computed afresh.
 func (l *Layers) Table(g tableGame, others []model.ObjectID) []Row {
 	return l.tableWith(g, others, func(id model.ObjectID) ObjectState { return l.OwnState(g, id) })
 }
 
-// tableWith is [Layers.Table] with each object in the state stateOf gives it.
+// tableWith is [Layers.Table] with each object in the state stateOf gives it. The graveyard cards that affect other objects ([graveyardSources]) are in every table,
+// among the objects off the battlefield, so that a value that reads one of them reads it as the layers have made it so far ([underWay]).
 func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(model.ObjectID) ObjectState) []Row {
 	ids := slices.Concat(g.Battlefield(), g.Emblems())
 	listed := len(ids)
-	for _, id := range others {
-		if !slices.Contains(ids, id) {
-			ids = append(ids, id)
+	for _, off := range [...][]model.ObjectID{graveyardSources(g), others} {
+		for _, id := range off {
+			if !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
 		}
 	}
 	table := make([]Row, len(ids))

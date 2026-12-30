@@ -20,19 +20,22 @@ type Face struct {
 	// WatchesItself reports whether one of its static abilities has a replacement effect that watches for its own object's events ([model.Replacement].This), of any type:
 	// what the zone change of an object that wasn't on the battlefield before the event reads its characteristics for (614.12).
 	WatchesItself bool
-	// LayeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent or emblem has one
+	// LayeredIn are the zones in which one of its static abilities applies in a layer (113.6, 613.1): an object whose face has none in its zone, while no permanent, emblem or graveyard card has one
 	// that reaches that zone, has its characteristics computed alone.
 	LayeredIn model.ZoneSet
-	// LayeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield, or in the command zone, may affect, the battlefield included,
+	// LayeredReach are the zones of the objects its static abilities that apply in a layer on the battlefield, in the command zone or, for other objects ([Face].ReachesFromGraveyard), in a graveyard may affect, the battlefield included,
 	// and those the static abilities they grant may affect ([Parts.GrantsStatics]): which the game's summary counts.
 	LayeredReach model.ZoneSet
 	// ActivatedIn are the zones its activated abilities that aren't mana abilities function in (113.6).
 	ActivatedIn model.ZoneSet
 	// GrantsActivations are the zones in which an activated ability its static abilities grant functions ([Parts.GrantsActivations]).
 	GrantsActivations model.ZoneSet
+	// ReachesFromGraveyard reports whether one of its static abilities that apply in a layer functions in a graveyard and may affect other objects than its own (113.6b),
+	// as Anger's does: the layers then read it from there.
+	ReachesFromGraveyard bool
 	// Controls reports whether one of its static abilities changes the controller of a permanent (613.1b), which the game's summary counts.
 	Controls bool
-	// GrantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield, or in the command zone, grant can trigger on,
+	// GrantsTriggers are the kinds of events the triggered abilities its static abilities that function on the battlefield, in the command zone or, for other objects, in a graveyard grant can trigger on,
 	// which the game's summary counts.
 	GrantsTriggers model.EventKinds
 	// Becomes are what each of its alternative costs makes the spell cast for it become ([model.AlternativeCost.Becomes]), in the order of [model.CopiableValues].AlternativeCosts;
@@ -73,8 +76,10 @@ func (f *Face) build(v model.CopiableValues, usual model.ZoneSet) {
 		if !ok {
 			continue
 		}
-		// Where the game's summary counts it from: the battlefield, or, for an emblem's, the command zone (114.4).
-		counted := s.Zones.Has(model.ZoneBattlefield) || s.Zones.Has(model.ZoneCommand)
+		fromGraveyard := s.Zones.Has(model.ZoneGraveyard) && len(s.Effect.Parts.Mods) > 0 && s.Effect.reaches|s.Effect.Parts.GrantsStatics != 0
+		f.ReachesFromGraveyard = f.ReachesFromGraveyard || fromGraveyard
+		// Where the game's summary counts it from: the battlefield, the command zone for an emblem's (114.4), or a graveyard for one that affects other objects from there.
+		counted := s.Zones.Has(model.ZoneBattlefield) || s.Zones.Has(model.ZoneCommand) || fromGraveyard
 		if len(s.Effect.Parts.Mods) > 0 {
 			f.LayeredIn |= s.Zones
 			if counted {

@@ -604,7 +604,7 @@ func (ta *Abilities) lastKnownTriggerKinds(g sourceTraits, id model.ObjectID) mo
 // a static ability that grants a triggered ability the catalog doesn't count ([cardtext.Face].GrantsTriggers) leaves a permanent out.
 func (ta *Abilities) recomputeSources(g sourceRecomputing, b *batch, sources []possibleSource) {
 	for _, r := range g.Table() {
-		if slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
+		if r.State.Zone != model.ZoneBattlefield || slices.ContainsFunc(sources, func(s possibleSource) bool { return s.id == r.ID }) {
 			continue
 		}
 		for _, ab := range r.Characteristics.Abilities {
