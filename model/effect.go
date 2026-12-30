@@ -16,6 +16,7 @@ type Effect struct {
 	announcement Announcement
 	resolve      []resolveMode // for each mode
 	reflexive    []Effect      // the effects of the reflexive triggered abilities it can create, or what they are checked by
+	once         *doneOnce     // for one that reads "Do this only once each turn" (603.2h); nil for another
 	err          error         // why it isn't an effect, if it isn't
 }
 
@@ -145,6 +146,8 @@ func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
 			e = e.failing(fmt.Errorf("mode %q: %w", m.text, m.effect.err))
 		case len(m.effect.resolve) != 1 || m.effect.announcement.Modal:
 			e = e.failing(fmt.Errorf("mode %q: no effect, or a modal one", m.text))
+		case m.effect.once != nil:
+			e = e.failing(fmt.Errorf("mode %q: done once each turn, which the whole effect is", m.text))
 		case m.text == "":
 			e = e.failing(errors.New("a mode without text"))
 		default:

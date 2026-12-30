@@ -125,8 +125,8 @@ func (g *zoneChangesPort) CountersItEntersWith(id model.ObjectID, st layers.Obje
 	return counters.EnteringWith((*countersPort)(g), id, st, lifeSymbols, c)
 }
 
-func (g *zoneChangesPort) PutEntersWith(id model.ObjectID, c model.Counters) {
-	counters.PutEntering((*countersPort)(g), id, c)
+func (g *zoneChangesPort) PutEntersWith(putter model.PlayerID, id model.ObjectID, c model.Counters) {
+	counters.PutEntering((*countersPort)(g), putter, id, c)
 }
 
 func (g *zoneChangesPort) ReturnAfter(id model.ObjectID, u objects.Until) {

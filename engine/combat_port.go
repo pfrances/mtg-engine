@@ -62,8 +62,10 @@ func (g *combatPort) PayAttackCost(p model.PlayerID, cost model.ManaCost) error 
 	return paying.PayDeclaration((*payingPort)(g), p, cost)
 }
 
-func (g *combatPort) WaitingTriggers() int               { return g.triggers.WaitingCount() }
-func (g *combatPort) ForgetTriggersBetween(from, to int) { g.triggers.ForgetBetween(from, to) }
+func (g *combatPort) WaitingTriggers() int { return g.triggers.WaitingCount() }
+func (g *combatPort) ForgetTriggersBetween(from, to int) {
+	g.triggers.ForgetBetween((*triggersPort)(g), from, to)
+}
 
 func (g *combatPort) BeginSimultaneous()   { g.batch.Begin() }
 func (g *combatPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }

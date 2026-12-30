@@ -35,6 +35,7 @@ type Table struct {
 	// lastKnownFree is where the next objects to cease to exist keep their last known information ([Table.keepLastKnown]): slots of a block no object points to yet,
 	// which only this table hands out, so a copy of the table starts with none of them.
 	lastKnownFree []layers.Characteristics
+	stacked       []stackedAbility // [Table.SetSourceAbility]
 }
 
 // NewTable returns the table of a game of n players that has no card yet.

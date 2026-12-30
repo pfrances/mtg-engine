@@ -136,6 +136,13 @@ func Event[E model.Proposed](g replacingAlone, e E) E {
 	return Replace(g, NewProcess(e, For(g, e)))
 }
 
+// LifeGain is [Event] for life that would be gained, which would be no life gain event once an effect has made it none, so that no other then applies (119.10).
+func LifeGain(g replacingAlone, e model.ProposedLifeGain) model.ProposedLifeGain {
+	r := NewProcess(e, For(g, e))
+	r.Happens = func(e model.ProposedLifeGain) bool { return e.Amount > 0 }
+	return Replace(g, r)
+}
+
 // ForEntering is [For] for an event about a permanent that isn't on the battlefield yet, as the counters it enters with being put on it (614.1c, 122.6):
 // it is read as it would exist there (614.12), so that its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"),
 // not its general ones ("on a creature you control"), nor those of the permanents entering with it, which don't exist before the event.

@@ -20,7 +20,9 @@ type TriggeredAbility struct {
 	keyword   Keyword  // the keyword ability it is (702.1); 0 for none
 	replicate ManaCost // the cost of the replicate it is (702.56a); zero for another ability
 	chapter   int      // the number in its chapter symbol (715.2a); 0 for one that is no chapter ability
-	err       error    // why it isn't a triggered ability, if it isn't
+	// onceEachTurn is whether it reads "This ability triggers only once each turn".
+	onceEachTurn bool
+	err          error // why it isn't a triggered ability, if it isn't
 }
 
 // Whenever returns the triggered ability with the trigger condition and the effect (603.1), be it written "when", "whenever" or "at".
@@ -79,6 +81,19 @@ func (a TriggeredAbility) FunctioningIn(zones ...Zone) TriggeredAbility {
 	a.stated = NewZoneSet(zones...)
 	return a
 }
+
+// TriggersOnceEachTurn returns the ability with "This ability triggers only once each turn": that ability of that object, whoever controls it, doesn't trigger again
+// in a turn it has triggered in, not even an additional time (603.2d). A new object has not triggered it (400.7).
+func (a TriggeredAbility) TriggersOnceEachTurn() TriggeredAbility {
+	if a.onceEachTurn {
+		a = a.failing(errors.New("a triggered ability limited to once each turn twice"))
+	}
+	a.onceEachTurn = true
+	return a
+}
+
+// IsTriggeredOnceEachTurn reports whether it triggers only once each turn ([TriggeredAbility.TriggersOnceEachTurn]).
+func (a TriggeredAbility) IsTriggeredOnceEachTurn() bool { return a.onceEachTurn }
 
 // Paragraph returns the ability printed as the paragraph of its face's Oracle text, from 1 (113.2c), which is its text.
 func (a TriggeredAbility) Paragraph(n int) TriggeredAbility {
@@ -160,11 +175,14 @@ type Triggering struct {
 	sample *Effect // what its ability was checked by
 }
 
-// Check returns why its effect isn't one, or isn't one of the same modes and instances of the word "target" as the effect its ability was checked by, if it isn't:
+// Check returns why its effect isn't one, or isn't one of the same modes, instances of the word "target" and "once each turn" as the effect its ability was checked by, if it isn't:
 // the effect of an ability built from what its trigger event determined may be. A game that trusts its cards doesn't check it; see the engine's Config.Checks.
 func (t *Triggering) Check() error {
-	if err := t.effect.check(); err != nil {
+	if err := t.effect.checkTriggered(); err != nil {
 		return err
+	}
+	if (t.effect.once == nil) != (t.sample.once == nil) {
+		return errors.New("\"Do this only once each turn\" that depends on what the trigger event determined") // 603.2h: the sample limits the ability
 	}
 	got, want := t.effect.announcement, t.sample.announcement
 	if got.Modal != want.Modal || !slices.EqualFunc(got.Modes, want.Modes, func(a, b AnnouncedMode) bool { return len(a.Targets) == len(b.Targets) }) {

@@ -67,6 +67,12 @@ func (t *Table) Fingerprint(w fingerprintWriter) {
 		w.LineOf("objects", id)
 		t.byID[id].fingerprint(w, model.ObjectID(id))
 	}
+	for i, s := range t.stacked { // none for a game no ability done once each turn has been on the stack of
+		w.LineOf("once each turn on the stack", i)
+		w.Num(int(s.id))
+		w.Num(int(s.ability.source))
+		fingerprintAbilityKey(w, s.ability.key)
+	}
 }
 
 // FingerprintZones writes the lists of the zones the players share.
@@ -118,16 +124,20 @@ func fingerprintAbilityKey(w fingerprintWriter, k cardtext.AbilityKey) {
 	w.Num(k.Mod)
 }
 
-// fingerprint writes the abilities activated, nothing for an object none of whose abilities that are activated once each turn has been.
+// fingerprint writes the abilities used, activated or triggered, nothing for an object none of whose abilities limited to once each turn has been.
 func (u abilityUses) fingerprint(w fingerprintWriter) {
 	if u.turn == 0 && len(u.keys) == 0 {
 		return
 	}
-	w.Text("activated")
+	w.Text("used")
 	w.Num(u.turn)
 	w.Open()
-	for _, k := range u.keys {
-		fingerprintAbilityKey(w, k)
+	for _, use := range u.keys {
+		fingerprintAbilityKey(w, use.key)
+		if use.taker != 0 {
+			w.Text("taken")
+			w.Num(use.taker)
+		}
 	}
 	w.Close()
 }

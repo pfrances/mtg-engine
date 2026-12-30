@@ -2299,6 +2299,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Exemplar of Light": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Exorcise": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4929,6 +4939,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Nykthos Paragon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Nyxborn Rollicker": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5100,6 +5120,16 @@
 		"vintage": "legal"
 	},
 	"Palladium Myr": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Panharmonicon": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6629,6 +6659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sulfuric Vortex": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Summon: Choco/Mog": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7759,6 +7799,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Vanguard Seraph": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Vanquish the Horde": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8015,6 +8065,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Welcoming Vampire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

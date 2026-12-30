@@ -38,6 +38,16 @@ func (g *resolvingPort) Controller(id model.ObjectID) model.PlayerID {
 	return (*Game)(g).controller(id)
 }
 
+func (g *resolvingPort) SourceAbility(id model.ObjectID) objects.SourceAbility {
+	return g.objects.SourceAbility(id)
+}
+func (g *resolvingPort) DoneThisTurn(a objects.SourceAbility, p model.PlayerID) bool {
+	return g.objects.DoneIn(a, p, g.turn.Number())
+}
+func (g *resolvingPort) MarkDone(a objects.SourceAbility, p model.PlayerID) {
+	g.objects.MarkDone(a, p, g.turn.Number())
+}
+
 func (g *resolvingPort) SightOf(id model.ObjectID) resolving.Sight {
 	return (*targetingView)((*Game)(g).viewOf(id))
 }

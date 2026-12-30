@@ -164,7 +164,7 @@ type attachingOnEntry interface {
 
 // enteringWithCounters is how what enters gets the counters it enters with (614.1c, 122.6).
 type enteringWithCounters interface {
-	PutEntersWith(id model.ObjectID, c model.Counters) // on the permanent that entered
+	PutEntersWith(putter model.PlayerID, id model.ObjectID, c model.Counters) // on the permanent that entered
 }
 
 // becoming is what the new object a zone change makes is made of.
@@ -596,7 +596,7 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	}
 	moved := putObject(g, o)
 	if to == model.ZoneBattlefield {
-		g.PutEntersWith(moved, s.counters)
+		g.PutEntersWith(m.Enters.Controller, moved, s.counters)
 		if m.AttachTo != 0 {
 			g.EnterAttached(moved, m.AttachTo) // 303.4b, 701.3a. It ticks the clock again (613.7e), harmless: the Aura only receives a later timestamp than it entered with, before anything reads it
 		}

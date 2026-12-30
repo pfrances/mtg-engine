@@ -41,6 +41,21 @@ func (g *triggersPort) GrantedTriggers() model.EventKinds {
 func (g *triggersPort) ReplicatePaid(id model.ObjectID) cardtext.AbilityKey {
 	return g.objects.Object(id).Cast().Replicate
 }
+func (g *triggersPort) TriggeredThisTurn(id model.ObjectID, k cardtext.AbilityKey) bool {
+	return g.objects.UsedIn(id, k, g.turn.Number())
+}
+func (g *triggersPort) MarkTriggered(id model.ObjectID, k cardtext.AbilityKey) {
+	g.objects.MarkUsed(id, k, g.turn.Number())
+}
+func (g *triggersPort) DoneThisTurn(a objects.SourceAbility, p model.PlayerID) bool {
+	return g.objects.DoneIn(a, p, g.turn.Number())
+}
+func (g *triggersPort) SetSourceAbility(id model.ObjectID, a objects.SourceAbility) {
+	g.objects.SetSourceAbility(id, a)
+}
+func (g *triggersPort) UnmarkTriggered(id model.ObjectID, k cardtext.AbilityKey) {
+	g.objects.UnmarkUsed(id, k, g.turn.Number())
+}
 func (g *triggersPort) MonarchAbilities() (model.PlayerID, []model.TriggeredAbility) {
 	return g.monarch.Abilities()
 }

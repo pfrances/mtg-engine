@@ -19,7 +19,7 @@ func (g *playersPort) CantLoseLife(p model.PlayerID) bool {
 }
 
 func (g *playersPort) ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain {
-	return replacement.Event((*replacementPort)(g), e)
+	return replacement.LifeGain((*replacementPort)(g), e)
 }
 
 func (g *playersPort) LifeChanged() { g.layers.ChangedIfRead(layers.LifeTotals) }

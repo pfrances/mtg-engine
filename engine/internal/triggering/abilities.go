@@ -79,8 +79,21 @@ type designating interface {
 	MonarchAbilities() (controller model.PlayerID, abilities []model.TriggeredAbility) // 726.2
 }
 
+// limiting is what limiting an ability that triggers only once each turn asks: whether it has this turn, which the object keeps.
+type limiting interface {
+	TriggeredThisTurn(id model.ObjectID, k cardtext.AbilityKey) bool
+	MarkTriggered(id model.ObjectID, k cardtext.AbilityKey)
+	DoneThisTurn(a objects.SourceAbility, p model.PlayerID) bool // one done once each turn stops triggering for who has done it (603.2h)
+}
+
+// unlimiting is how an ability that triggers only once each turn has not after all, as what triggered it is reversed (734.1).
+type unlimiting interface {
+	UnmarkTriggered(id model.ObjectID, k cardtext.AbilityKey)
+}
+
 // collecting is what collecting the abilities a batch of events triggers asks.
 type collecting interface {
+	limiting
 	sourceScanning
 	viewing
 	sourceReading
@@ -98,7 +111,8 @@ type enteringX interface {
 type putting interface {
 	enteringX
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
-	SetTriggered(id model.ObjectID, t *model.Triggering, x int)                   // what the ability on the stack was triggered by, and its X
+	SetTriggered(id model.ObjectID, t *model.Triggering, x int) // what the ability on the stack was triggered by, and its X
+	SetSourceAbility(id model.ObjectID, a objects.SourceAbility)
 	SetSourceTurnedOver(id model.ObjectID, n int)                                 // what the ability on the stack counts its source's transformations from (701.27g)
 	AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
 	RemoveObject(id model.ObjectID)
@@ -189,18 +203,21 @@ func isChapter(a objects.OnStack) bool {
 func (ta *Abilities) CeaseWaiting() { ta.pending = slices.Delete(ta.pending, 0, len(ta.pending)) }
 
 // ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before an action that turns out illegal (601.2e, 734.1).
-func (ta *Abilities) ForgetSince(n int) { ta.ForgetBetween(n, len(ta.pending)) }
+func (ta *Abilities) ForgetSince(g unlimiting, n int) { ta.ForgetBetween(g, n, len(ta.pending)) }
 
 // ForgetBetween forgets those that triggered after from of them waited and until to of them did, keeping the later ones, as the game reverses one part of an action and
 // not another (734.1). The last to have triggered are no longer counted, and the delayed ones among those forgotten haven't triggered, so they wait again (603.7b):
 // a reversed action leaves no trace.
-func (ta *Abilities) ForgetBetween(from, to int) {
+func (ta *Abilities) ForgetBetween(g unlimiting, from, to int) {
 	if to == len(ta.pending) {
 		ta.triggerings -= to - from
 	}
 	for _, t := range ta.pending[from:to] {
 		if t.usedUp != nil {
 			ta.awaitAgain(*t.usedUp)
+		}
+		if t.limited != (cardtext.AbilityKey{}) {
+			g.UnmarkTriggered(t.Source, t.limited)
 		}
 	}
 	ta.pending = slices.Delete(ta.pending, from, to)
@@ -247,6 +264,9 @@ func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put
 func (ta *Abilities) putTrigger(g putting, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
+	if t.doneKey != (cardtext.AbilityKey{}) {
+		g.SetSourceAbility(id, objects.NewSourceAbility(t.Source, t.doneKey))
+	}
 	if t.Ability == noAbilityIndex {
 		g.SetSourceTurnedOver(id, t.turnedOverAtCreation) // 701.27g: since it was created, not since it was put on the stack
 	}
@@ -307,6 +327,12 @@ func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.Tri
 	err := a.Check()
 	if err == nil && a.IsStateTrigger() {
 		err = errors.New("a state trigger, which the engine checks on objects' abilities alone") // 603.8
+	}
+	if err == nil && a.IsTriggeredOnceEachTurn() {
+		err = errors.New("once each turn, which the engine limits on objects' abilities alone")
+	}
+	if err == nil && a.IsDoneOnceEachTurn() {
+		err = errors.New("an action done once each turn, which the engine limits on objects' abilities alone") // 603.2h
 	}
 	if err != nil && g.ChecksCards() {
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
@@ -384,15 +410,37 @@ func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 			if _, ok := a.Ability.ReplicateCost(); ok && ab.Key != g.ReplicatePaid(s.id) {
 				continue // each instance triggers for the payments made for it alone, so none for a cost not paid (702.56a, 702.56b)
 			}
+			once := a.Ability.IsTriggeredOnceEachTurn()
+			if once && g.TriggeredThisTurn(s.id, ab.Key) {
+				continue
+			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(g), ability: a}
+			if a.Ability.IsDoneOnceEachTurn() {
+				if g.DoneThisTurn(objects.NewSourceAbility(s.id, ab.Key), t.controller) {
+					continue // 603.2h
+				}
+				t.doneKey = ab.Key
+			}
 			triggered := ta.triggers(g, b, s, t, a.Ability)
 			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)
 				triggered = more.add(triggered)
+			}
+			if once && len(triggered) > 0 {
+				triggered = onlyOnce(g, triggered, ab.Key)
 			}
 			found = append(found, triggered...)
 		}
 	}
 	return found
+}
+
+// onlyOnce returns the first of the triggerings of an ability that triggers only once each turn, which has then triggered: the others are not triggered, those
+// that would be additional ones (603.2d) included.
+func onlyOnce(g limiting, triggered []foundTrigger, k cardtext.AbilityKey) []foundTrigger {
+	g.MarkTriggered(triggered[0].Source, k)
+	first := triggered[0]
+	first.limited = k
+	return []foundTrigger{first}
 }
 
 // number gives the triggering its ID, which tells it from the others (603.2c).

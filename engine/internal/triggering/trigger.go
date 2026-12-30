@@ -42,6 +42,10 @@ type pendingTrigger struct {
 	turnedOverAtCreation int
 	// usedUp is the delayed triggered ability that triggered as this one, which waits again if the triggering is reversed (603.7b, 734.1); nil for any other.
 	usedUp *delayedTriggeredAbility
+	// limited is the ability of its source that triggers only once each turn and did as this one, which hasn't if the triggering is reversed (734.1); zero for any other.
+	limited cardtext.AbilityKey
+	// doneKey is which ability of its source it is, for one that reads "Do this only once each turn" (603.2h); zero for any other.
+	doneKey cardtext.AbilityKey
 }
 
 // fingerprint writes the triggered ability waiting to be put on the stack, but not the ability it is, which its source's abilities tell.

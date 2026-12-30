@@ -50,6 +50,7 @@ type Players []player
 type player struct {
 	landsPlayed int  // lands played this turn
 	cardsDrawn  int  // cards drawn this turn
+	lifeGains   int  // times they have gained life this turn (119.9)
 	drewInStep  bool // has drawn a card in the current step
 	pool        pool
 	life        int
@@ -166,9 +167,13 @@ func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 		return 0
 	}
 	n = g.ReplaceLifeGain(model.ProposedLifeGain{Player: p, Amount: n}).Amount
+	if n <= 0 {
+		return 0 // a gain replaced by none is no life gain event (119.9, 119.10)
+	}
 	ps[p].life += n
 	g.LifeChanged()
-	g.Record(model.GainedLife{Player: p, Amount: n}) // 119.9
+	ps[p].lifeGains++
+	g.Record(model.GainedLife{Player: p, Amount: n, Nth: ps[p].lifeGains}) // 119.9
 	return n
 }
 
@@ -250,10 +255,11 @@ func (ps Players) DrewCard(p model.PlayerID) int {
 	return ps[p].cardsDrawn
 }
 
-// ResetCardsDrawn counts the cards every player has drawn anew, as a turn begins (603.2).
-func (ps Players) ResetCardsDrawn() {
+// ResetTurnTallies counts the cards every player has drawn and the times they have gained life anew, as a turn begins (603.2).
+func (ps Players) ResetTurnTallies() {
 	for i := range ps {
 		ps[i].cardsDrawn = 0
+		ps[i].lifeGains = 0
 	}
 }
 
@@ -333,6 +339,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	pl := &ps[p]
 	w.Num(pl.landsPlayed)
 	w.Num(pl.cardsDrawn)
+	w.Num(pl.lifeGains)
 	w.Flag(pl.drewInStep)
 	pl.pool.fingerprint(w)
 	w.Num(pl.life)

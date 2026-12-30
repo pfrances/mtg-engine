@@ -176,6 +176,9 @@ func Fuse(left, right Effect) Effect {
 	if left.announcement.Modal || right.announcement.Modal || len(left.resolve) != 1 || len(right.resolve) != 1 {
 		return Effect{err: errors.New("a fused effect with a half that is modal or does nothing")}
 	}
+	if left.once != nil || right.once != nil {
+		return Effect{err: errors.New("a fused effect with a half done once each turn, which no spell is")} // 603.2h
+	}
 	n := len(left.announcement.Modes[0].Targets)
 	targets := slices.Concat(left.announcement.Modes[0].Targets, right.announcement.Modes[0].Targets)
 	e := newEffect(func(ctx Ctx, legal [][]Target, division [][]int) {

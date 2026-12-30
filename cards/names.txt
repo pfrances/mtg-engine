@@ -228,6 +228,7 @@ Evacuation
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
+Exemplar of Light
 Exorcise
 Exotic Orchard
 Experimental Augury
@@ -491,6 +492,7 @@ Norn's Decree
 Nova Hellkite
 Noxious Ghoul
 Null Profusion
+Nykthos Paragon
 Nyxborn Rollicker
 Okoye, Mighty and Adored
 Omniscience
@@ -509,6 +511,7 @@ Padeem, Consul of Innovation
 Painful Truths
 Palace Jailer
 Palladium Myr
+Panharmonicon
 Paradise Druid
 Patchwork Banner
 Path of Ancestry
@@ -661,6 +664,7 @@ Stop Cold
 Stratagem Emulator
 Stroke of Genius
 Sulfur Falls
+Sulfuric Vortex
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
@@ -774,6 +778,7 @@ Unwinding Clock
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
+Vanguard Seraph
 Vanquish the Horde
 Vanquisher's Banner
 Vault of Champions
@@ -800,6 +805,7 @@ Walking Ballista
 Wall of Omens
 Warleader's Call
 Wayfarer's Bauble
+Welcoming Vampire
 Whiptongue Hydra
 Whirler Rogue
 Whisperer of the Wilds

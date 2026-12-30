@@ -258,6 +258,12 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 	if cost, _ := a.ReplicateCost(); cost.Extra != (model.ManaCost{}) {
 		w.manaCost(&cost.Extra)
 	}
+	if a.IsTriggeredOnceEachTurn() {
+		w.text("once each turn")
+	}
+	if a.IsDoneOnceEachTurn() {
+		w.text("done once")
+	}
 	if n := a.Chapter(); n > 0 {
 		w.text("chapter")
 		w.num(n)
@@ -648,6 +654,7 @@ func (w *writer) event(e model.Event) {
 		w.text("gainedLife")
 		w.num(int(e.Player))
 		w.num(e.Amount)
+		w.num(e.Nth)
 	case model.Sacrificed:
 		w.text("sacrificed")
 		w.num(int(e.Player))
@@ -674,6 +681,7 @@ func (w *writer) event(e model.Event) {
 	case model.CountersPut:
 		w.text("countersPut")
 		w.num(int(e.Object))
+		w.num(int(e.Putter))
 		w.num(int(e.Kind))
 		w.num(e.Had)
 		w.num(e.Has)
