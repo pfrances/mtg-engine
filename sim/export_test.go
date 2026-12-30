@@ -10,7 +10,7 @@ const ChooseTries = chooseTries
 func PlayOrCastOrActivate(g *engine.Game, seed uint64) (acted, drew bool) {
 	var stats Stats
 	a := newAgent(seed, &stats)
-	a.beginTurn(g)
+	a.beginTurn(g.Turn())
 	before := a.src
 	acted = a.playOrCastOrActivate(g, 0)
 	return acted, a.src != before
@@ -21,7 +21,7 @@ func PlayOrCastOrActivate(g *engine.Game, seed uint64) (acted, drew bool) {
 func CastOnce(g *engine.Game, seed uint64, cast engine.Action) Stats {
 	var stats Stats
 	a := newAgent(seed, &stats)
-	a.beginTurn(g) // what the game refuses is noted for the turn
+	a.beginTurn(g.Turn()) // what the game refuses is noted for the turn
 	a.cast(g, 0, cast)
 	return stats
 }
@@ -30,7 +30,7 @@ func CastOnce(g *engine.Game, seed uint64, cast engine.Action) Stats {
 func ActivateOnce(g *engine.Game, seed uint64, activation engine.Action) Stats {
 	var stats Stats
 	a := newAgent(seed, &stats)
-	a.beginTurn(g)
+	a.beginTurn(g.Turn())
 	a.activate(g, 0, activation)
 	return stats
 }
@@ -53,7 +53,7 @@ func DeclareBlockersOnce(g *engine.Game, seed uint64) Stats {
 // and whether it drew from its source of randomness the second time.
 func LookAgain(g *engine.Game, seed uint64) (did Stats, drew bool) {
 	a := newAgent(seed, &did)
-	a.beginTurn(g)
+	a.beginTurn(g.Turn())
 	a.playOrCastOrActivate(g, 0)
 	before := a.src
 	a.playOrCastOrActivate(g, 0)

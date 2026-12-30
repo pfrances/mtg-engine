@@ -55,7 +55,7 @@ func (noMana) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) 
 	return engine.DefaultChooser{}.Choose(g, c)
 }
 
-// TestAgentCountsAsRefusedACastTheGameSaysItCanPay checks that a cast refused for its mana, though [engine.Game.CastCost] says the choices the agent announced can be paid for,
+// TestAgentCountsAsRefusedACastTheGameSaysItCanPay checks that a cast refused for its mana, though [engine.PlayerView.CastCost] says the choices the agent announced can be paid for,
 // is counted as refused and not made again (#134): the game's chooser activates no mana for Diplomatic Relations, whose first target the agent isn't asked for, there being one.
 // Where player 1 has Charix, the Raging Isle, too, the agent's choices at it can't be paid for, and it is those of the next try that are refused.
 func TestAgentCountsAsRefusedACastTheGameSaysItCanPay(t *testing.T) {
@@ -87,7 +87,7 @@ func TestAgentCountsAsRefusedACastTheGameSaysItCanPay(t *testing.T) {
 	}
 }
 
-// TestAgentCountsAsUnpayableWhatCastCostCantPayEither checks that casts refused for their mana are counted as unpayable, not as refused, where [engine.Game.CastCost], asked with what
+// TestAgentCountsAsUnpayableWhatCastCostCantPayEither checks that casts refused for their mana are counted as unpayable, not as refused, where [engine.PlayerView.CastCost], asked with what
 // the agent announced, can't pay for them either (#112): two modes chosen in either order, and damage divided with one target or two, at Charix, the Raging Isle, which costs {2} more.
 func TestAgentCountsAsUnpayableWhatCastCostCantPayEither(t *testing.T) {
 	t.Parallel()

@@ -26,14 +26,14 @@ type announcement struct {
 // newAnnouncement returns the announcement of the action of player p, among its options. ok is false if they hold fewer modes than it needs, as for a spell with nothing
 // to target (601.2c), which [engine.Action.Payable] doesn't tell. The X its cost may have, among the values the player can pay ([choices.Options].X),
 // is drawn up to half the permanents they control above the least one, the least being taken where the one drawn isn't among them.
-func (a *agent) newAnnouncement(g *engine.Game, p model.PlayerID, action engine.Action, options choices.Options) (n *announcement, ok bool) {
+func (a *agent) newAnnouncement(v engine.PlayerView, p model.PlayerID, action engine.Action, options choices.Options) (n *announcement, ok bool) {
 	if len(options.Modes) < max(options.Least, 1) {
 		return nil, false
 	}
 	n = &announcement{agent: a, action: action, avoid: map[model.Target]bool{}}
 	if xs := options.X; len(xs) > 0 {
 		n.least, n.x = xs[0], xs[0]
-		if larger := n.least + a.rng.IntN(len(g.Permanents(p))/2+1); slices.Contains(xs, larger) {
+		if larger := n.least + a.rng.IntN(len(v.Permanents(p))/2+1); slices.Contains(xs, larger) {
 			n.x = larger
 		}
 	}
@@ -41,7 +41,7 @@ func (a *agent) newAnnouncement(g *engine.Game, p model.PlayerID, action engine.
 }
 
 // perform has player p perform the action with the choices of the announcement, and returns why the game refused it, if it did.
-func (n *announcement) perform(g *engine.Game, p model.PlayerID) error {
+func (n *announcement) perform(g table, p model.PlayerID) error {
 	n.asked, n.targets, n.otherModes = nil, nil, 0
 	n.standsIn = g.SetChooser(n)
 	defer g.SetChooser(n.standsIn)
@@ -77,7 +77,7 @@ func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, n
 	case action == model.ActionChooseMode:
 		return n.note(c, n.modes(c)), true
 	case action == model.ActionTarget:
-		return n.note(c, n.target(g, c)), true
+		return n.note(c, n.target(g.ViewOf(c.Player), c)), true
 	case action == model.ActionDivide:
 		return n.note(c, n.divide(c)), true
 	case action == 0 && c.LeastTotal > 0: // the creatures that crew
@@ -104,7 +104,7 @@ func (n *announcement) modes(c choices.Choice) []int {
 // target chooses a number of targets at random for an instance of the word "target", at least 1 where it may have one, among the candidates at random:
 // those that aren't the player's, of those the ones not to avoid first, one of each owner at most where the choice says so (601.2c),
 // then any it still needs, of which a choice that says so needs none.
-func (n *announcement) target(g *engine.Game, c choices.Choice) []int {
+func (n *announcement) target(v engine.PlayerView, c choices.Choice) []int {
 	order := n.agent.rng.Perm(len(c.Options))
 	slices.SortStableFunc(order, func(i, j int) int { // the ones to avoid last
 		switch x, y := n.avoid[targetOf(c.Options[i])], n.avoid[targetOf(c.Options[j])]; {
@@ -119,7 +119,7 @@ func (n *announcement) target(g *engine.Game, c choices.Choice) []int {
 	wanted := low + n.agent.rng.IntN(c.Most-low+1)
 	var chosen []int
 	for _, i := range order {
-		if len(chosen) < wanted && !mine(g, c.Player, targetOf(c.Options[i])) && !ownerTaken(c, chosen, i) {
+		if len(chosen) < wanted && !mine(v, c.Player, targetOf(c.Options[i])) && !ownerTaken(c, chosen, i) {
 			chosen = append(chosen, i)
 		}
 	}
@@ -160,11 +160,11 @@ func targetOf(o choices.Option) model.Target {
 }
 
 // mine reports whether the target is the player or what they control.
-func mine(g *engine.Game, p model.PlayerID, t model.Target) bool {
+func mine(v engine.PlayerView, p model.PlayerID, t model.Target) bool {
 	if t.Object == 0 {
 		return t.Player == p
 	}
-	o, ok := g.Object(t.Object)
+	o, ok := v.Object(t.Object)
 	return ok && o.Controller == p
 }
 
