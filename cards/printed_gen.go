@@ -920,6 +920,7 @@ func generatedNames() []string {
 		"White Sun's Twilight",
 		"Wight of Precinct Six",
 		"Windborn Muse",
+		"Windcrag Siege",
 		"Windfall",
 		"Witch's Clinic",
 		"Witch's Cottage",
@@ -7859,6 +7860,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 3,
 		}, Oracle: "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you."}, true
+	case "Windcrag Siege":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Windcrag Siege",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "As this enchantment enters, choose Mardu or Jeskai.\n• Mardu — If a creature attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\n• Jeskai — At the beginning of your upkeep, create a 1/1 red Goblin creature token. It gains lifelink and haste until end of turn."}, true
 	case "Windfall":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Windfall",
@@ -14529,6 +14536,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Windcrag Siege":
+		return printed{
+			Name: "Windcrag Siege", Layout: "normal",
+			Faces:         []string{"Windcrag Siege"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 		}, true
 	case "Windfall":
 		return printed{

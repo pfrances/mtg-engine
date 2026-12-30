@@ -9,14 +9,14 @@ import (
 
 // additionalReading is what telling how many additional times an ability triggers asks.
 type additionalReading interface {
-	AdditionalTriggerRules() []rules.Rule[model.AdditionalTriggerOnEntering]
+	AdditionalTriggerRules() []rules.Rule[model.AdditionalTrigger]
 }
 
 // additional is what one batch of events needs to tell how many times the abilities of permanents trigger (603.2d). The rules in force are read
-// once, and only for a batch in which something that entered the battlefield causes an ability to trigger.
+// once, and only for a batch in which an ability of a permanent triggers on an event.
 type additional struct {
 	g     additionalReading
-	rules []rules.Rule[model.AdditionalTriggerOnEntering]
+	rules []rules.Rule[model.AdditionalTrigger]
 	read  bool
 }
 
@@ -44,13 +44,8 @@ func (a *additional) add(found []foundTrigger) []foundTrigger {
 
 // times returns how many additional times the ability triggers as f.
 func (a *additional) times(f foundTrigger) int {
-	var entered []model.ObjectID
-	for _, e := range f.triggering.Causes() {
-		if e, ok := e.(model.EnteredZone); ok && e.To == model.ZoneBattlefield {
-			entered = append(entered, e.Object)
-		}
-	}
-	if len(entered) == 0 {
+	causes := f.triggering.Causes()
+	if len(causes) == 0 {
 		return 0
 	}
 	if !a.read {
@@ -59,7 +54,7 @@ func (a *additional) times(f foundTrigger) int {
 	n := 0
 	for i := range a.rules {
 		r := &a.rules[i]
-		if r.Covers(r.View.Object(f.Source)) && slices.ContainsFunc(entered, func(id model.ObjectID) bool { return r.Mod.Entering.Matches(r.View, r.View.Object(id)) }) {
+		if r.Covers(r.View.Object(f.Source)) && slices.ContainsFunc(causes, func(e model.Event) bool { return r.Mod.CausedBy(r.View, e) }) {
 			n++
 		}
 	}

@@ -395,5 +395,6 @@ func All() []*model.OracleCard {
 		restlessSpire(),
 		restlessAnchorage(),
 		outpostSiege(),
+		windcragSiege(),
 	}
 }

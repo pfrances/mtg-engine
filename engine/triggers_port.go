@@ -70,8 +70,8 @@ func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Ability {
 }
 func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return (*Game)(g).controller(id) }
 
-func (g *triggersPort) AdditionalTriggerRules() []rules.Rule[model.AdditionalTriggerOnEntering] {
-	return rules.InForce[model.AdditionalTriggerOnEntering]((*rulesPort)(g))
+func (g *triggersPort) AdditionalTriggerRules() []rules.Rule[model.AdditionalTrigger] {
+	return rules.InForce[model.AdditionalTrigger]((*rulesPort)(g))
 }
 
 func (g *triggersPort) Stack() []model.ObjectID { return g.objects.Stack() }
