@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/model"
@@ -20,5 +21,7 @@ func (g *playersPort) CantLoseLife(p model.PlayerID) bool {
 func (g *playersPort) ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain {
 	return replacement.Event((*replacementPort)(g), e)
 }
+
+func (g *playersPort) LifeChanged() { g.layers.ChangedIfRead(layers.LifeTotals) }
 
 func (g *playersPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }

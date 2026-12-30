@@ -149,6 +149,7 @@ func (g *castingPort) ObjectWith(id model.ObjectID, c layers.Characteristics) mo
 	return (*Game)(g).objectWith(id, c)
 }
 
+func (g *castingPort) SpellsCastChanged()            { g.layers.ChangedIfRead(layers.SpellsCast) }
 func (g *castingPort) Name(id model.ObjectID) string { return (*Game)(g).name(id) }
 func (g *castingPort) ChecksCards() bool             { return g.checks.Cards }
 func (g *castingPort) Report(err error)              { g.checks.Report(err) }

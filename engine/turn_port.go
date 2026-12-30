@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/discarding"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/replacement"
@@ -42,6 +43,7 @@ func (g *turnPort) EmptyPools(turnEnds bool)             { g.players.EmptyPools(
 func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpellsCast() }
 func (g *turnPort) ResetCardsDrawn()                     { g.players.ResetCardsDrawn() }
 func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttacks() }
+func (g *turnPort) StepChanged()                         { g.layers.ChangedIfRead(layers.Steps) }
 func (g *turnPort) LayersChanged()                       { g.layers.Changed() }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) {
 	g.players.ForgetStepDraws()

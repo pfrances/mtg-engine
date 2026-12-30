@@ -13,9 +13,21 @@ type lifeRules interface {
 	CantLoseLife(p model.PlayerID) bool
 }
 
+// lifeChanges is how what reads a life total is told it changed.
+type lifeChanges interface {
+	LifeChanged()
+}
+
+// losing is what the players ask as a player loses life.
+type losing interface {
+	lifeRules
+	lifeChanges
+}
+
 // gaining is what the players ask as a player gains life: the rules in force, the replacement effects (614.1) and the events of the game.
 type gaining interface {
 	lifeRules
+	lifeChanges
 	ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain
 	Record(e model.Event)
 }
@@ -155,16 +167,18 @@ func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 	}
 	n = g.ReplaceLifeGain(model.ProposedLifeGain{Player: p, Amount: n}).Amount
 	ps[p].life += n
+	g.LifeChanged()
 	g.Record(model.GainedLife{Player: p, Amount: n}) // 119.9
 	return n
 }
 
 // LoseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it.
-func (ps Players) LoseLife(g lifeRules, p model.PlayerID, n int) int {
+func (ps Players) LoseLife(g losing, p model.PlayerID, n int) int {
 	if n <= 0 || g.CantLoseLife(p) {
 		return 0
 	}
 	ps[p].life -= n
+	g.LifeChanged()
 	return n
 }
 

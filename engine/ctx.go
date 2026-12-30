@@ -90,6 +90,14 @@ func (g *Game) viewOf(id model.ObjectID) *view {
 	return &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
 }
 
+// depends has the layers note that what they compute depends on the fact, where the view is theirs ([view.table]):
+// what is read outside them is read as it is, and kept nowhere.
+func (v *view) depends(f layers.Fact) {
+	if v.table != nil {
+		v.g.layers.Read(f)
+	}
+}
+
 func (v *view) You() model.PlayerID    { return v.you }
 func (v *view) Source() model.ObjectID { return v.source }
 func (v *view) X() int                 { return v.x }
@@ -97,6 +105,7 @@ func (v *view) SpellsCast(p model.PlayerID) int {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
+	v.depends(layers.SpellsCast)
 	return v.g.casting.SpellsCast(p)
 }
 
@@ -130,6 +139,7 @@ func (v *view) Step() model.Step {
 	if v.over {
 		return 0
 	}
+	v.depends(layers.Steps)
 	return v.g.turn.Step()
 }
 
@@ -137,6 +147,7 @@ func (v *view) DeclareAttackersStepBegan() bool {
 	if v.over {
 		return false
 	}
+	v.depends(layers.Steps)
 	return v.g.turn.DeclareAttackersStepBegan()
 }
 
@@ -172,6 +183,7 @@ func (v *view) Life(p model.PlayerID) int {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
+	v.depends(layers.LifeTotals)
 	return v.g.players.Life(p)
 }
 
@@ -224,6 +236,7 @@ func (v *view) Commanders(p model.PlayerID) []model.ObjectID {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return nil
 	}
+	v.depends(layers.Commanders)
 	return v.g.objects.CommanderObjects(p)
 }
 
@@ -235,6 +248,7 @@ func (v *view) Graveyard(p model.PlayerID, f model.ObjectFilter) []model.ObjectI
 }
 
 func (v *view) Hand(p model.PlayerID, f model.ObjectFilter) []model.ObjectID {
+	v.depends(layers.Hands)
 	return v.matching(v.g.Hand(p), &f)
 }
 

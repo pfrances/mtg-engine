@@ -9,14 +9,16 @@ import (
 	"mtg-engine/model"
 )
 
-// Layers is the layers of a game (613): what they keep of it, which is the clock of the timestamp order (613.7), the count of its changes and what was deduced
-// of the game for a generation of it, and the algorithm that computes characteristics. What they read of the game, they ask it through a [game]; the writer of anything
+// Layers is the layers of a game (613): what they keep of it, which is the clock of the timestamp order (613.7), the count of its changes, the facts its effects have
+// read and what was deduced of the game for a generation of it, and the algorithm that computes characteristics. What they read of the game, they ask it through a [game]; the writer of anything
 // a card's view may read tells them ([Layers.Changed]).
 type Layers struct {
 	// clock is the last timestamp given ([Layers.Tick]).
 	clock cardtext.Timestamp
 	// changes counts the changes to what the layers read for the battlefield ([Layers.Changed]): between two changes, the game is at one generation, which the count names.
 	changes int
+	// read are the facts the effects have read since the last change, a change of which starts a new generation too ([Layers.ChangedIfRead]).
+	read Fact
 	// derived is what the layers deduce of what they read, for the generation it was deduced at.
 	derived derived
 	// underWay is what the computations of tables under way share, none between two acts.
@@ -85,12 +87,15 @@ func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
 // What the layers read for the battlefield changes only where this is called: an emblem put into the command zone, a permanent entering it, in its state, tapped or attached, leaving it, phasing in or out,
 // another face of it turned up, its counters, tapped or untapped, what it is attached to and what its cast made it, a continuous effect created or ended,
 // a player getting poison counters, a player leaving the game, whom the views of the others no longer count as an opponent, a new turn, whose active player the views list first, a new monarch,
-// a card entering or leaving a graveyard. A [model.Continuous] reads nothing else.
+// a card entering or leaving a graveyard. What a [model.Continuous] may read besides changes often, and is told only once it was read: a [Fact] ([Layers.ChangedIfRead]).
 // Control is one of the continuous effects it reads: it changes with them.
 //
 // The game settles as a batch of events closes, so one must close after each call: whoever makes the change brackets it and calls this before the bracket ends,
 // or records an event after it, as a turn beginning does with its first step. An act that ends with a change not settled is told to the game's checks (engine's Checks.Report).
-func (l *Layers) Changed() { l.changes++ }
+func (l *Layers) Changed() {
+	l.changes++
+	l.read = 0 // nothing is computed of the new generation
+}
 
 // Suppose has read see the game as it sets it for the while: read may change what the layers read, as tapping permanents does, and must put it back before it returns,
 // with nothing else changed, no event recorded and nothing settled. The layers compute what it reads afresh, then are as they were, but for the reads they counted.

@@ -23,6 +23,7 @@ func generatedNames() []string {
 		"Ancient Greenwarden",
 		"Ancient Tomb",
 		"Angel of Finality",
+		"Angel of Vitality",
 		"Angel of the Ruins",
 		"Angelic Destiny",
 		"Angelic Field Marshal",
@@ -85,6 +86,7 @@ func generatedNames() []string {
 		"Brainstorm",
 		"Breeding Pool",
 		"Breena, the Demagogue",
+		"Brightspear Zealot",
 		"Brokers Confluence",
 		"Burning Inquiry",
 		"Canopy Vista",
@@ -429,6 +431,7 @@ func generatedNames() []string {
 		"Marauding Mako",
 		"Marble Diamond",
 		"Marchesa's Decree",
+		"Maro",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Matter Reshaper",
@@ -539,6 +542,7 @@ func generatedNames() []string {
 		"Rhonas the Indomitable",
 		"Rhonas's Monument",
 		"Right of Vengeance",
+		"Righteous Valkyrie",
 		"Ripjaw Raptor",
 		"Risa",
 		"Rishkar's Expertise",
@@ -904,6 +908,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhen this creature enters, exile target player's graveyard."}, true
+	case "Angel of Vitality":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Angel of Vitality",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Flying\nIf you would gain life, you gain that much life plus 1 instead.\nThis creature gets +2/+2 as long as you have 25 or more life."}, true
 	case "Angel of the Ruins":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Angel of the Ruins",
@@ -1392,6 +1405,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  3,
 		}, Oracle: "Flying\nWhenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that attacking player draws a card and you put two +1/+1 counters on a creature you control."}, true
+	case "Brightspear Zealot":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Brightspear Zealot",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Vigilance\nThis creature gets +2/+0 as long as you've cast two or more spells this turn."}, true
 	case "Brokers Confluence":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Brokers Confluence",
@@ -4082,6 +4104,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, you become the monarch.\nWhenever a creature attacks you or a planeswalker you control, that creature's controller loses 1 life."}, true
+	case "Maro":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Maro",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeCreature),
+			Subtypes: model.ListOf("Elemental"),
+		}, Oracle: "Maro's power and toughness are each equal to the number of cards in your hand."}, true
 	case "Martok, Hero of the Empire":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Martok, Hero of the Empire",
@@ -4897,6 +4926,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste."}, true
+	case "Righteous Valkyrie":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Righteous Valkyrie",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel", "Cleric"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Flying\nWhenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2."}, true
 	case "Ripjaw Raptor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ripjaw Raptor",
@@ -6848,6 +6886,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Angel of Vitality":
+		return printed{
+			Name: "Angel of Vitality", Layout: "normal",
+			Faces:         []string{"Angel of Vitality"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Angel of the Ruins":
 		return printed{
 			Name: "Angel of the Ruins", Layout: "normal",
@@ -7300,6 +7346,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Brightspear Zealot":
+		return printed{
+			Name: "Brightspear Zealot", Layout: "normal",
+			Faces:         []string{"Brightspear Zealot"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Brokers Confluence":
 		return printed{
@@ -9794,6 +9848,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Maro":
+		return printed{
+			Name: "Maro", Layout: "normal",
+			Faces:         []string{"Maro"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Martok, Hero of the Empire":
 		return printed{
 			Name: "Martok, Hero of the Empire", Layout: "normal",
@@ -10571,6 +10632,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Right of Vengeance"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Righteous Valkyrie":
+		return printed{
+			Name: "Righteous Valkyrie", Layout: "normal",
+			Faces:         []string{"Righteous Valkyrie"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Ripjaw Raptor":
 		return printed{

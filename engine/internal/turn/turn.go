@@ -56,6 +56,7 @@ type passing interface {
 type stepStart interface {
 	AttackersDeclared() bool                                               // 508.8
 	StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) // 603.2
+	StepChanged()                                                          // told to the layers only if they read the step (layers.Layers.ChangedIfRead)
 	SkipsStep(s model.Step, p model.PlayerID) bool                         // 614.10
 }
 
@@ -343,6 +344,10 @@ func (t *Turn) begin(g stepGame, s model.Step) {
 		return
 	}
 	t.step = s
+	if s == model.StepDeclareAttackers {
+		t.attackersStepBegan = true
+	}
+	g.StepChanged()
 	g.ForgetPasses()
 	if s.IsMain() {
 		t.mains++
@@ -420,7 +425,6 @@ func (t *Turn) turnBasedActions(g interface {
 	case model.StepPrecombatMain:
 		g.AddLoreCounters(t.active) // 505.4
 	case model.StepDeclareAttackers:
-		t.attackersStepBegan = true
 		g.BeginAttackDeclaration() // 508.1
 	case model.StepDeclareBlockers:
 		g.BeginBlockDeclaration() // 509.1, 802.4

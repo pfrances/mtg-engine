@@ -32,10 +32,18 @@ type objectAdding interface {
 	Add(o objects.Spec) model.ObjectID // on top of its zone
 }
 
+// zoneTelling is how the layers are told of an object entering or leaving a zone the permanents' characteristics may read.
+type zoneTelling interface {
+	LayersChanged()
+	HandChanged() // told to the layers only if they read a hand (layers.Layers.ChangedIfRead)
+}
+
 // objectPutting is what putting a new object into its zone asks.
 type objectPutting interface {
 	objectAdding
-	LayersChanged()
+	zoneTelling
+	IsCommander(id model.ObjectID) bool // 903.3
+	CommanderMoved()                    // told to the layers only if they read where a commander is (layers.Layers.ChangedIfRead)
 }
 
 // cardPutting is what putting an object that comes under its controller's control asks.
@@ -113,7 +121,7 @@ type takingOut interface {
 	characterizedKnowing
 	lastKnownReading
 	departing
-	LayersChanged()
+	zoneTelling
 }
 
 // ceasing is what having an object cease to exist asks.
@@ -269,8 +277,9 @@ func PutAbility(g abilityPutting, source model.ObjectID, ability objects.OnStack
 func putObject(g objectPutting, o objects.Spec) model.ObjectID {
 	o.Timestamp = g.Tick()
 	id := g.Add(o)
-	if readByPermanents(o.Zone) {
-		g.LayersChanged()
+	tellLayers(g, o.Zone)
+	if g.IsCommander(id) {
+		g.CommanderMoved()
 	}
 	return id
 }
@@ -633,14 +642,22 @@ func takeOut(g takingOut, id model.ObjectID) {
 	if in == model.ZoneBattlefield {
 		g.RemoveFromCombat(id)
 	}
-	if readByPermanents(in) {
+	tellLayers(g, in)
+}
+
+// tellLayers tells the layers that an object entered or left the zone, if the permanents' characteristics may read it (611.3a).
+func tellLayers(g zoneTelling, z model.Zone) {
+	switch {
+	case alwaysRenews(z):
 		g.LayersChanged()
+	case z == model.ZoneHand:
+		g.HandChanged()
 	}
 }
 
-// readByPermanents reports whether the permanents' characteristics may read the objects of the zone (model.Continuous), so that one entering or leaving it changes what the layers
-// read (611.3a): the battlefield, and the graveyards, whose cards an effect may count, as Soulless One's does.
-func readByPermanents(z model.Zone) bool {
+// alwaysRenews reports whether an object entering or leaving the zone always changes what the layers read (611.3a), as the permanents' characteristics read the objects
+// of the battlefield and of the graveyards, whose cards an effect may count, as Soulless One's does: for the other zones the layers are told only of what an effect has read.
+func alwaysRenews(z model.Zone) bool {
 	return z == model.ZoneBattlefield || z == model.ZoneGraveyard
 }
 

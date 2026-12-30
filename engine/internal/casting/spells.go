@@ -66,6 +66,12 @@ type payableChecking interface {
 	Affording(p model.PlayerID) func(id model.ObjectID, pay payment.Payment, x int) bool
 }
 
+// castRecording is what telling the game of a spell cast asks: the events of the game, and the layers, which an effect counting the spells cast may make compute again.
+type castRecording interface {
+	SpellsCastChanged() // told to the layers only if they read the spells cast (layers.Layers.ChangedIfRead)
+	Record(e model.Event)
+}
+
 // spellPlacing is what moving a spell onto the stack, paying its cost and recording it as cast asks (601.2a, 601.2c, 601.2h-i, 611.2f, 903.8).
 type spellPlacing interface {
 	views
@@ -75,7 +81,7 @@ type spellPlacing interface {
 	Move(m objects.ZoneChange) model.LeftZone
 	RecordTargeted(id model.ObjectID)
 	UseUp(effect cardtext.EffectID)
-	Record(e model.Event)
+	castRecording
 	RetainPriority()
 }
 
@@ -427,6 +433,7 @@ func (c *Casting) putOnStack(g spellPlacing, cc *castCtx, cand candidate, announ
 	g.RecordTargeted(spell)                                                                                   // 601.2c
 	g.PaySpellCost(p, spell, cost, announced.X)
 	c.castThisTurn = append(c.castThisTurn, spellCast{player: p, spell: g.View(spell, p).Object(spell), via: cand.permission.Ref})
+	g.SpellsCastChanged()
 	for e := range applied.ids() {
 		g.UseUp(e) // 611.2f
 	}

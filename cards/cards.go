@@ -347,7 +347,7 @@ func All() []*model.OracleCard {
 		sepharaSkysBlade(),
 		charcoalDiamond(), barrenMoor(), bojukaBog(), memorialToFolly(), witchsCottage(), castleLocthwain(), geierReachSanitarium(),
 		alwaysWatching(), thrabenWatcher(), lyraDawnbringer(), segovianAngel(), angelicFieldMarshal(),
-		bishopOfWings(), dazzlingAngel(), youthfulValkyrie(), seraphSanctuary(), radiantFountain(), inspiringOverseer(), linvalaThePreserver(),
+		bishopOfWings(), dazzlingAngel(), youthfulValkyrie(), righteousValkyrie(), angelOfVitality(), maro(), brightspearZealot(), seraphSanctuary(), radiantFountain(), inspiringOverseer(), linvalaThePreserver(),
 		marbleDiamond(), secludedSteppe(), cutADeal(), secretRendezvous(),
 		dayOfJudgment(), cleansingNova(), destroyEvil(), exorcise(), invokeTheDivine(),
 		angelOfFinality(), angelOfTheRuins(), sunblastAngel(),
