@@ -295,13 +295,21 @@ func (r *Process[E]) modify(g replacing, i, most int) {
 	}
 }
 
-// reown has the affected object's own effects ([model.Replacement].This) be those given, none of which has applied yet, in place of those it had.
+// reown has the affected object's own effects ([model.Replacement].This) be those given, those of the copy it now is, in place of those it had. Those that have
+// had their opportunity are kept, applying no more, and so has one of the copy's with the text of one of them: it is the same ability, which the copy brought back,
+// as a card that copies a card of its name has (614.5).
 func (r *Process[E]) reown(affected model.ObjectID, own []Of[E]) {
 	rs, applied := own, make([]bool, len(own), len(own)+len(r.Effects))
-	for i := range r.Effects {
-		if !r.Effects[i].Replacement.This || r.Effects[i].Source != affected {
-			rs, applied = append(rs, r.Effects[i]), append(applied, r.applied[i])
+	for i, x := range r.Effects {
+		if x.Replacement.This && x.Source == affected {
+			if !r.applied[i] {
+				continue // lost with what it was
+			}
+			for k := range own {
+				applied[k] = applied[k] || own[k].Replacement.Text == x.Replacement.Text
+			}
 		}
+		rs, applied = append(rs, x), append(applied, r.applied[i])
 	}
 	r.Effects, r.applied = rs, applied
 }

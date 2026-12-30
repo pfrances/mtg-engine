@@ -239,7 +239,7 @@ type EntersAsCopy struct {
 
 // MayEnterAsCopy returns "You may have [this permanent] enter as a copy of [something], except ..." (614.1c, 707.5), a card's own ability:
 // as it applies, before it enters (614.12a), the player it would enter under the control of may choose a permanent on the battlefield that matches of,
-// and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12).
+// and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12), one that has it enter as a copy among them.
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
 	return mayEnterAsCopy(text, Matching{Filter: of}, Duration{}, except)
 }
@@ -261,7 +261,7 @@ func mayEnterAsCopy(text string, among Matching, until Duration, except func(v *
 	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
-		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if id, ok := r.MayChooseObject(m.Controller, Purpose{Action: ActionCopy}, among); ok {
 				m.AsCopy = &EntersAsCopy{Of: id, Except: except, Until: until}
