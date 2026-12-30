@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -118,5 +119,108 @@ func TestRule120_8_DamagePreventedBelowZeroTakesNothingFromTheLifeLost(t *testin
 
 	if got := g.Life(1); got != 38 {
 		t.Errorf("Life(1) = %d, want 38", got)
+	}
+}
+
+// TestRule614_1a_BloodletterDoublesTheLifeAnOpponentLoses checks 614.1a, 120.4c: on the turn of Bloodletter of Aclazotz's controller, an opponent loses twice the life
+// an effect or damage would have them lose. The damage dealt is the same, so lifelink gains no more, and Exquisite Blood gains what is lost.
+func TestRule614_1a_BloodletterDoublesTheLifeAnOpponentLoses(t *testing.T) {
+	t.Parallel()
+
+	black, colorless := model.ColorBlack, model.ColorColorless
+	tests := []struct {
+		name     string
+		also     string // another permanent of player 0's
+		loseLife func(t *testing.T, g *engine.Game)
+		want     []int // the life totals of players 0 and 1
+	}{
+		{name: "damage_from_lifelink", loseLife: attackPlayerOne("Relentless Drednok"), want: []int{41, 38}},
+		{name: "an_effect_that_reads_the_life_lost", loseLife: func(t *testing.T, g *engine.Game) {
+			t.Helper()
+
+			mustCastWith(t, g, 0, "Exsanguinate", engine.CastChoices{X: 1}, black, black, colorless)
+			mustResolveStack(t, g)
+		}, want: []int{46, 38}},
+		{name: "a_trigger_on_the_life_lost", also: "Exquisite Blood", loseLife: attackPlayerOne("Hill Giant"), want: []int{46, 34}},
+		{name: "two_Bloodletters", also: "Bloodletter of Aclazotz", loseLife: attackPlayerOne("Hill Giant"), want: []int{40, 28}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustNewGameInMainPhase(t)
+			engine.PutOntoBattlefield(g, 0, "Bloodletter of Aclazotz")
+			if tc.also != "" {
+				engine.PutOntoBattlefield(g, 0, tc.also)
+			}
+			tc.loseLife(t, g)
+
+			if got := []int{g.Life(0), g.Life(1)}; !slices.Equal(got, tc.want) {
+				t.Errorf("life of players 0 and 1 = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// attackPlayerOne has player 0 attack player 1 with the creature, and what that triggers resolve.
+func attackPlayerOne(creature string) func(t *testing.T, g *engine.Game) {
+	return func(t *testing.T, g *engine.Game) {
+		t.Helper()
+
+		id := engine.PutOntoBattlefield(g, 0, creature)
+		mustReachDeclareAttackers(t, g)
+		mustDeclareAttackers(t, g, model.Attack{Attacker: id, Defender: 1})
+		mustPassUntil(t, g, 1, model.StepCombatDamage)
+		mustResolveStack(t, g)
+	}
+}
+
+// TestRule119_4_PayingLifeIsLosingItWhichIsReplaced checks 119.4, 614.1a: player 1 pays 3 life for Bitter Triumph on the turn of Bloodletter of Aclazotz's controller,
+// which they can with 3 life, and lose 6.
+func TestRule119_4_PayingLifeIsLosingItWhichIsReplaced(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhase(t)
+	engine.SetLife(g, 1, 3) // before Bloodletter of Aclazotz, which would double the loss that sets it
+	engine.PutOntoBattlefield(g, 0, "Bloodletter of Aclazotz")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	g.PassPriority() // player 1 receives priority
+	triumph := engine.PutInHand(g, 1, "Bitter Triumph")[0]
+	engine.AddMana(g, 1, model.ColorBlack)
+	engine.AddMana(g, 1, model.ColorColorless)
+	choices := engine.CastChoices{Targets: oneEach(model.TargetObject(bears)), AdditionalChoice: pay3Life}
+	if err := g.CastSpell(1, triumph, choices); err != nil {
+		t.Fatalf("CastSpell(1, Bitter Triumph, %+v) returned unexpected error: %v", choices, err)
+	}
+
+	if got := g.Life(1); got != -3 {
+		t.Errorf("Life(1) = %d, want -3", got)
+	}
+}
+
+// TestRule101_4_LifeLossReplacementChoicesAreMadeInAPNAPOrder checks 101.4, 616.1: player 2 is attacked before player 1, and each orders the two Bloodletters of Aclazotz
+// that would double what they lose at once, player 1 first.
+func TestRule101_4_LifeLossReplacementChoicesAreMadeInAPNAPOrder(t *testing.T) {
+	t.Parallel()
+
+	chooser := &asked{}
+	g := mustNewGameInMainPhaseWith(t, chooser)
+	engine.PutOntoBattlefield(g, 0, "Bloodletter of Aclazotz")
+	engine.PutOntoBattlefield(g, 0, "Bloodletter of Aclazotz")
+	giant := engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	mustReachDeclareAttackers(t, g)
+	mustDeclareAttackers(t, g, model.Attack{Attacker: giant, Defender: 2}, model.Attack{Attacker: bears, Defender: 1})
+	mustPassUntil(t, g, 1, model.StepCombatDamage)
+
+	var players []model.PlayerID
+	for _, c := range chooser.choices {
+		if c.Purpose.Action == model.ActionApplyReplacement {
+			players = append(players, c.Player)
+		}
+	}
+	if want := []model.PlayerID{1, 2}; !slices.Equal(players, want) {
+		t.Errorf("players asked which replacement applies = %v, want %v", players, want)
 	}
 }

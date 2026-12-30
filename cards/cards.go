@@ -66,6 +66,7 @@ func All() []*model.OracleCard {
 		swordsToPlowshares(),
 		thrummingbird(),
 		exploration(), azusaLostButSeeking(), exquisiteBlood(),
+		bloodletterOfAclazotz(),
 		blackKnight(), motherOfRunes(),
 		holyMantle(),
 		explore(),

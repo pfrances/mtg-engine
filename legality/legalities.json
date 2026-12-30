@@ -779,6 +779,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Bloodletter of Aclazotz": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Bloodrock Cyclops": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -4,7 +4,7 @@ package model
 // "If a card would be put into a graveyard from anywhere, exile it instead" (614.1a) and "[This permanent] enters tapped" (614.1c-d) watch for a zone change ([ProposedZoneChange]),
 // Vorinclex's "put twice that many of each of those kinds of counters" for counters put ([ProposedCounters]), Tekuthal's "proliferate twice instead" for a player proliferating ([ProposedProliferate]),
 // Eon Hub's "players skip their upkeep steps" for a step that would begin ([ProposedStep]),
-// Alhammarret's Archive's "you gain twice that much life instead" for life that would be gained ([ProposedLifeGain]) and "draw two cards instead" for a draw ([ProposedDraw]),
+// Alhammarret's Archive's "you gain twice that much life instead" for life that would be gained ([ProposedLifeGain]) and "draw two cards instead" for a draw ([ProposedDraw]), Bloodletter of Aclazotz's "they lose twice that much life instead" for life that would be lost ([ProposedLifeLoss]),
 // Twinflame Tyrant's "it deals double that damage instead" and every prevention effect (615.1) for damage that would be dealt ([ProposedDamage]).
 // It applies to the event Applies reports, which Modify then changes; each applies once at most to a given event (614.5), and the replacements
 // that apply to the same event are applied in the order of 616.1, which the Kind decides first, then the player who controls what the event affects ([Proposed]).
@@ -58,7 +58,7 @@ type Replacing interface {
 // each as the replacements that apply to it so far have made it (616.1f). A new kind of event is a type added here.
 // TODO(#428): creating tokens (614.16) and destroying (614.8) aren't events a replacement can watch.
 type Proposed interface {
-	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep | ProposedLifeGain | ProposedDraw
+	ProposedZoneChange | ProposedCounters | ProposedProliferate | ProposedDamage | ProposedStep | ProposedLifeGain | ProposedLifeLoss | ProposedDraw
 	// Affected returns what the event affects (616.1): the object, whose controller, or owner if it has none, chooses the order of the replacements that apply to it,
 	// or 0 and the player who does, for an event that affects a player.
 	Affected() (ObjectID, PlayerID)
@@ -411,6 +411,16 @@ type ProposedLifeGain struct {
 
 // Affected returns the player who would gain the life (616.1).
 func (g ProposedLifeGain) Affected() (ObjectID, PlayerID) { return 0, g.Player }
+
+// ProposedLifeLoss is a player losing life (119.3) that would happen, by damage (120.4c), by paying it (119.4) or by an effect, as the replacements that apply to it
+// so far have made it. A player who can't lose life loses none (119.8, 614.17c).
+type ProposedLifeLoss struct {
+	Player PlayerID
+	Amount int
+}
+
+// Affected returns the player who would lose the life (616.1).
+func (l ProposedLifeLoss) Affected() (ObjectID, PlayerID) { return 0, l.Player }
 
 // ProposedDraw is a player drawing that would happen (121.1), as the replacements that apply to it so far have made it (614.11):
 // each card an instruction has a player draw is a draw of its own (121.2).
