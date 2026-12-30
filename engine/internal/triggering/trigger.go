@@ -36,6 +36,8 @@ type pendingTrigger struct {
 	Triggered
 
 	controller model.PlayerID
+	// at is the last timestamp of the game's clock as it triggered, what an event that happens later is told from by (610.3b).
+	at cardtext.Timestamp
 	// ability is what it is on the stack: its source's triggered ability, or [cardtext.NoAbility].
 	ability objects.OnStack
 	// turnedOverAtCreation is, for a delayed or reflexive one ([noAbilityIndex]), the number of times its source had transformed when it was created (701.27g, 603.12).
@@ -58,6 +60,7 @@ func (p *pendingTrigger) fingerprint(w writer) {
 	w.Triggering(p.triggering)
 	w.Num(int(p.controller))
 	w.Num(p.turnedOverAtCreation)
+	w.Num(int(p.at))
 }
 
 // foundTrigger is an ability that triggered, with the index in the batch of the first event that triggered it.

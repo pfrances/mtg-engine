@@ -114,3 +114,115 @@ func TestRule610_3b_AnOpponentWhoWasTheMonarchAlreadyDoesntCount(t *testing.T) {
 	wantMonarch(t, g, 1)
 	wantExile(t, g, "Grizzly Bears")
 }
+
+// palaceJailerStart is player 1's Grizzly Bears, facing player 0's Test Summoner and, in their graveyard, Palace Jailer, with a crown for each player;
+// the Summoner puts Palace Jailer onto the battlefield, doing before and after what they are given.
+func palaceJailerStart(t *testing.T, before, after func(model.Ctx)) (g *engine.Game, summon func()) {
+	t.Helper()
+
+	summoner := model.Permanent(model.CopiableValues{
+		Name: "Test Summoner", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{Effect: model.Do(func(ctx model.Ctx) {
+			before(ctx)
+			ctx.PutOntoBattlefield(model.Entering{}, ctx.Graveyard(ctx.You(), model.ObjectFilter{})...)
+			after(ctx)
+		})}},
+	})
+	s := crownStart(2, permanentOfPlayer(0, "Test Summoner"), permanentOfPlayer(1, "Grizzly Bears"))
+	s.Players[0].Graveyard = []string{"Palace Jailer"}
+	g = mustStartAt(t, engine.Config{Catalog: mustCatalog(t, crown(), summoner)}, s)
+	return g, func() {
+		t.Helper()
+
+		if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Summoner"), 0, engine.CastChoices{}); err != nil {
+			t.Fatalf("ActivateAbility(0, Test Summoner) returned unexpected error: %v", err)
+		}
+		passAll(g)
+		passAll(g)
+		passAll(g)
+	}
+}
+
+func nothingElse(model.Ctx) {}
+
+func crownPlayer1(ctx model.Ctx) { ctx.BecomeMonarch(1) }
+
+// TestRule610_3b_AnOpponentCrownedAfterTheAbilityTriggeredAndBeforeItIsPutOnTheStackCounts checks 610.3b: the effect that had Palace Jailer enter goes on to make an opponent the monarch.
+func TestRule610_3b_AnOpponentCrownedAfterTheAbilityTriggeredAndBeforeItIsPutOnTheStackCounts(t *testing.T) {
+	t.Parallel()
+
+	g, summon := palaceJailerStart(t, nothingElse, crownPlayer1)
+	summon()
+
+	wantExile(t, g)
+	if len(g.Stack()) != 0 {
+		t.Fatalf("Stack() = %v, want both abilities resolved", g.Stack())
+	}
+}
+
+// TestRule610_3b_AnOpponentCrownedBeforeTheAbilityTriggeredDoesntCount checks 610.3b: the effect makes the opponent the monarch, then has Palace Jailer enter.
+func TestRule610_3b_AnOpponentCrownedBeforeTheAbilityTriggeredDoesntCount(t *testing.T) {
+	t.Parallel()
+
+	g, summon := palaceJailerStart(t, crownPlayer1, nothingElse)
+	summon()
+
+	wantExile(t, g, "Grizzly Bears")
+}
+
+// TestRule610_3b_AnOpponentWhoTakesTheCrownOfALeavingMonarchWhileTheAbilityWaitsCounts checks 610.3b and 726.4: the effect that had Palace Jailer enter
+// goes on to deal the monarch lethal damage, so the active player takes the crown as state-based actions are performed.
+func TestRule610_3b_AnOpponentWhoTakesTheCrownOfALeavingMonarchWhileTheAbilityWaitsCounts(t *testing.T) {
+	t.Parallel()
+
+	summoner := model.Permanent(model.CopiableValues{
+		Name: "Test Summoner", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{Effect: model.Do(func(ctx model.Ctx) {
+			ctx.PutOntoBattlefield(model.Entering{}, ctx.Graveyard(ctx.You(), model.ObjectFilter{})...)
+			ctx.Damage(ctx.Source(), 20, model.RecipientPlayers(2)...)
+		})}},
+	})
+	s := crownStart(3, permanentOfPlayer(1, "Test Summoner"), permanentOfPlayer(0, "Grizzly Bears"))
+	s.Players[1].Graveyard = []string{"Palace Jailer"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, crown(), summoner)}, s)
+	mustCrown(t, g, 2)
+	mustPassToPlayer(t, g, 1)
+	if err := g.ActivateAbility(1, mustPermanentNamed(t, g, "Test Summoner"), 0, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(1, Test Summoner) returned unexpected error: %v", err)
+	}
+	for range 3 {
+		passRound(g)
+	}
+
+	wantExile(t, g)
+	if len(g.Stack()) != 0 {
+		t.Fatalf("Stack() = %v, want both abilities resolved", g.Stack())
+	}
+}
+
+// TestRule610_3b_AnOpponentCrownedJustBeforeTheTriggerEventDoesntCount checks 610.3b where nothing happens between the opponent being crowned and the event the ability triggers on.
+func TestRule610_3b_AnOpponentCrownedJustBeforeTheTriggerEventDoesntCount(t *testing.T) {
+	t.Parallel()
+
+	jailer := model.Permanent(model.CopiableValues{
+		Name: "Test Jailer", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{
+			model.ActivatedAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.BecomeMonarch(1)
+				ctx.GainLife(1, ctx.You())
+			})},
+			model.Whenever(model.GainsLife(model.You()), model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, ids []model.ObjectID) {
+				ctx.ExileUntilOpponentBecomesMonarch(ids...)
+			})),
+		},
+	})
+	s := crownStart(2, permanentOfPlayer(0, "Test Jailer"), permanentOfPlayer(1, "Grizzly Bears"))
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, crown(), jailer)}, s)
+	if err := g.ActivateAbility(0, mustPermanentNamed(t, g, "Test Jailer"), 0, engine.CastChoices{}); err != nil {
+		t.Fatalf("ActivateAbility(0, Test Jailer) returned unexpected error: %v", err)
+	}
+	passAll(g)
+	passAll(g)
+
+	wantExile(t, g, "Grizzly Bears")
+}

@@ -22,9 +22,15 @@ type checking interface {
 	Report(err error)
 }
 
+// timing is what telling when an ability triggered asks.
+type timing interface {
+	Latest() cardtext.Timestamp // the last timestamp the game's clock gave
+}
+
 // creating is what creating a delayed or reflexive triggered ability asks.
 type creating interface {
 	checking
+	timing
 	TurnedOver(id model.ObjectID) int // the times the permanent has transformed (701.27g)
 }
 
@@ -100,6 +106,7 @@ type collecting interface {
 	additionalReading
 	paying
 	designating
+	timing
 }
 
 // enteringX is what reading the value of X of the spell that became a permanent asks (107.3m).
@@ -111,7 +118,7 @@ type enteringX interface {
 type putting interface {
 	enteringX
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
-	SetTriggered(id model.ObjectID, t *model.Triggering, x int) // what the ability on the stack was triggered by, and its X
+	SetTriggered(id model.ObjectID, t *model.Triggering, at cardtext.Timestamp, x int) // what the ability on the stack was triggered by, when, and its X
 	SetSourceAbility(id model.ObjectID, a objects.SourceAbility)
 	SetSourceTurnedOver(id model.ObjectID, n int)                                 // what the ability on the stack counts its source's transformations from (701.27g)
 	AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
@@ -263,7 +270,7 @@ func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put
 // an ability for which no mode is chosen, or for which there is no legal choice, is removed from the stack instead.
 func (ta *Abilities) putTrigger(g putting, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
-	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
+	g.SetTriggered(id, t.triggering, t.at, ta.xAsEntered(g, t))
 	if t.doneKey != (cardtext.AbilityKey{}) {
 		g.SetSourceAbility(id, objects.NewSourceAbility(t.Source, t.doneKey))
 	}
@@ -295,11 +302,12 @@ func (ta *Abilities) TriggerReflexive(g creating, source model.ObjectID, you mod
 		return
 	}
 	ta.checkTriggering(g, source, t)
-	ta.triggerings++
-	ta.pending = append(ta.pending, pendingTrigger{
-		Source: source, Ability: noAbilityIndex, ID: ta.triggerings, Condition: reflexive.String(), triggering: t,
+	triggered := pendingTrigger{
+		Source: source, Ability: noAbilityIndex, Condition: reflexive.String(), triggering: t,
 		controller: you, ability: cardtext.NoAbility{}, turnedOverAtCreation: g.TurnedOver(source),
-	})
+	}
+	ta.number(g, &triggered)
+	ta.pending = append(ta.pending, triggered)
 }
 
 // CreateDelayed creates the delayed triggered ability (603.7a): events that happened before it was created don't trigger it, as it is checked only against the batches that close later.
@@ -391,7 +399,7 @@ func (ta *Abilities) triggered(g collecting, events []model.Event) []pendingTrig
 		next[f.event]++
 	}
 	for i := range triggered {
-		ta.number(&triggered[i])
+		ta.number(g, &triggered[i])
 	}
 	return triggered
 }
@@ -443,10 +451,10 @@ func onlyOnce(g limiting, triggered []foundTrigger, k cardtext.AbilityKey) []fou
 	return []foundTrigger{first}
 }
 
-// number gives the triggering its ID, which tells it from the others (603.2c).
-func (ta *Abilities) number(t *pendingTrigger) {
+// number gives the triggering its ID, which tells it from the others (603.2c), and notes when it triggered.
+func (ta *Abilities) number(g timing, t *pendingTrigger) {
 	ta.triggerings++
-	t.ID = ta.triggerings
+	t.ID, t.at = ta.triggerings, g.Latest()
 }
 
 // triggers returns the ability of a card, a, once for each time it triggers on the events of the batch its source sees (603.2c)

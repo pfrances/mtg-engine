@@ -16,12 +16,11 @@ func (r *resolution) ExileUntilOpponentBecomesMonarch(ids ...model.ObjectID) []m
 	if r.over {
 		return nil
 	}
-	put := r.g.objects.Object(r.object).Timestamp // when the spell or ability was put onto the stack
-	if r.g.monarch.OpponentBecameSince(r.you, put) {
+	since := r.g.objects.Object(r.object).EventsSince()
+	if r.g.monarch.OpponentBecameSince(r.you, since) {
 		return nil // 610.3a, 610.3b
 	}
-	// TODO(#543): a triggered ability's event counts from its triggering (610.3b), not from when it was put onto the stack.
-	return r.exileUntil(objects.Until{Since: put, Opponents: r.you}, ids)
+	return r.exileUntil(objects.Until{Since: since, Opponents: r.you}, ids)
 }
 
 // exileUntil exiles the objects until the event, which has not occurred yet, each to return to the zone it was exiled from (610.3).

@@ -69,7 +69,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Chosen":               "CreatureType Color Word CardType",
 	"model.OptionalPaid":         "Kicked Squad Replicated",
 	"model.List[string]":         "elems",
-	"objects.Object": "Object cast card -ability triggering warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
+	"objects.Object": "Object cast card -ability triggering triggeredAt warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
 	"layers.Object":           "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController Timestamp KeywordStamps Counters AttachedTo",
 	"objects.PhasedOutStatus": "Under InUntapStepOf Indirectly",
@@ -108,7 +108,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"knowing.known":                      "card player",
 	"model.ProposedDamage":               "Source To Amount Combat",
 	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
-	"triggering.pendingTrigger":          "Triggered controller -ability turnedOverAtCreation -usedUp -limited -doneKey",
+	"triggering.pendingTrigger":          "Triggered controller at -ability turnedOverAtCreation -usedUp -limited -doneKey",
 	"triggering.Triggered":               "Source Ability ID Condition triggering",
 	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
 	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword replicate chapter onceEachTurn -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen

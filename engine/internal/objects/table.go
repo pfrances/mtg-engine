@@ -346,10 +346,10 @@ func (t *Table) CardTriggers(id model.ObjectID) (model.ZoneSet, model.EventKinds
 // TriggerKinds returns the kinds of events a triggered ability of one of the game's cards that functions in the zone (113.6) can trigger on.
 func (t *Table) TriggerKinds(z model.Zone) model.EventKinds { return t.triggerKinds[z] }
 
-// SetTriggered gives the ability on the stack what it was triggered by (603.3) and its value of X (107.3m).
-func (t *Table) SetTriggered(id model.ObjectID, triggering *model.Triggering, x int) {
+// SetTriggered gives the ability on the stack what it was triggered by (603.3), when, and its value of X (107.3m).
+func (t *Table) SetTriggered(id model.ObjectID, triggering *model.Triggering, at cardtext.Timestamp, x int) {
 	o := &t.byID[id]
-	o.triggering, o.cast.X = triggering, x
+	o.triggering, o.triggeredAt, o.cast.X = triggering, at, x
 }
 
 // SetColorsSpent notes the colors of the mana spent to cast the spell (601.2h).

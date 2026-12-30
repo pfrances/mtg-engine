@@ -29,6 +29,7 @@ func All() []*model.OracleCard {
 		turnToFrog(),
 		transguildCourier(),
 		anger(),
+		palaceJailer(),
 		embraceOblivion(),
 		supernaturalStamina(),
 		exploration(),
@@ -2391,6 +2392,25 @@ func opt() *model.OracleCard {
 				ctx.Scry(ctx.You(), 1)
 				ctx.Draw(1, ctx.You())
 			})},
+		},
+	})
+}
+
+func palaceJailer() *model.OracleCard {
+	theirs := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.AnOpponent()}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Palace Jailer",
+		ManaCost:  model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorWhite: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Soldier"),
+		Power:     2,
+		Toughness: 2,
+		Oracle:    "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch.",
+		Abilities: []model.Ability{
+			model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) { ctx.BecomeMonarch(ctx.You()) })).Paragraph(1),
+			model.Whenever(model.Enters(model.This()), model.On(model.TargetPermanent(theirs), func(ctx model.Ctx, targets []model.ObjectID) {
+				ctx.ExileUntilOpponentBecomesMonarch(targets...)
+			})).Paragraph(2),
 		},
 	})
 }
