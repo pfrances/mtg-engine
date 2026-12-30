@@ -73,7 +73,7 @@ func (l *Layers) applyCounters(g board, table []Row) {
 		if noncreaturePermanent(table[i].State, table[i].Characteristics) {
 			continue // 208.3a: its counters show once it is a creature
 		}
-		c := g.Object(table[i].ID).Counters
+		c := g.Layered(table[i].ID).Counters
 		n := c.Of(model.CounterKindPlusOnePlusOne) - c.Of(model.CounterKindMinusOneMinusOne)
 		table[i].Characteristics.Power += n
 		table[i].Characteristics.Toughness += n
@@ -97,7 +97,7 @@ func (l *Layers) layeredEffects(g interface {
 		effects = append(effects, layeredEffect{stamp: EffectStamp(e.Timestamp), parts: &e.Parts, source: -1, you: e.You, effect: e.ID, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
-		o := g.Object(r.ID)
+		o := g.Layered(r.ID)
 		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
@@ -121,7 +121,7 @@ func (l *Layers) layeredEffects(g interface {
 // It adds no effect that is already there, so that once the effects hold those of every row, what it adds is what a part granted since; it leaves the order of the effects to its caller.
 func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect) []layeredEffect {
 	for i, r := range table {
-		o := g.Object(r.ID)
+		o := g.Layered(r.ID)
 		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
