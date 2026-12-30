@@ -235,17 +235,32 @@ type EntersAsCopy struct {
 	Except func(v *CopiableValues)
 	// Until is how long it is a copy, "until end of turn" (611.2a); the zero [Duration] for as long as it is that permanent.
 	Until Duration
+	// Lasting is, under a copy until a point, the copy effect with no duration that applied to the permanent's entering before it, as that of a card it copied, whose
+	// values it has again once this one ends (611.2a); nil for none.
+	Lasting *EntersAsCopy
+}
+
+// then returns the copy effect a permanent enters with once next applies after c, nil for none: next, with the lasting one that stays under it, if it ends.
+func (c *EntersAsCopy) then(next EntersAsCopy) *EntersAsCopy {
+	if c != nil && next.Until.Point != 0 {
+		next.Lasting = c
+		if c.Until.Point != 0 {
+			next.Lasting = c.Lasting
+		}
+	}
+	return &next
 }
 
 // MayEnterAsCopy returns "You may have [this permanent] enter as a copy of [something], except ..." (614.1c, 707.5), a card's own ability:
 // as it applies, before it enters (614.12a), the player it would enter under the control of may choose a permanent on the battlefield that matches of,
-// and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12).
+// and it enters as a copy of it (616.1c), with the copy's own replacement effects that modify how it enters (707.5, 614.12), one that has it enter as a copy among them.
 func MayEnterAsCopy(text string, of ObjectFilter, except func(v *CopiableValues)) Static {
 	return mayEnterAsCopy(text, Matching{Filter: of}, Duration{}, except)
 }
 
 // MayEnterAsCopyUntil returns "As [this permanent] enters, you may have it become a copy of [something] until [end of turn], except ..." (614.1c, 707.5):
-// [MayEnterAsCopy] for a copy that ends at the point, the permanent being itself again from then on (611.2a, 514.2).
+// [MayEnterAsCopy] for a copy that ends at the point, the permanent being from then on what it was without it (611.2a, 514.2): itself, or the copy it would enter as
+// by the effects that applied before ([EntersAsCopy].Lasting).
 func MayEnterAsCopyUntil(until Duration, text string, of ObjectFilter, except func(v *CopiableValues)) Static {
 	return mayEnterAsCopy(text, Matching{Filter: of}, until, except)
 }
@@ -261,10 +276,10 @@ func mayEnterAsCopy(text string, among Matching, until Duration, except func(v *
 	return itsOwn(0, Replacement[ProposedZoneChange]{
 		Text:    text,
 		Kind:    ReplacementKindCopy,
-		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield && m.AsCopy == nil },
+		Applies: func(_ View, m ProposedZoneChange) bool { return m.To == ZoneBattlefield },
 		Modify: func(r Replacing, m ProposedZoneChange) ProposedZoneChange {
 			if id, ok := r.MayChooseObject(m.Controller, Purpose{Action: ActionCopy}, among); ok {
-				m.AsCopy = &EntersAsCopy{Of: id, Except: except, Until: until}
+				m.AsCopy = m.AsCopy.then(EntersAsCopy{Of: id, Except: except, Until: until})
 			}
 			return m
 		},
