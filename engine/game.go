@@ -2,7 +2,7 @@
 //
 // Each read of an ordered zone lists its objects from the bottom up, the last one on top: a library (401.2), a graveyard (404.1) and the stack (405.2).
 // Each read of another zone lists them in the order they were put there: a hand, exile and the command zone, and the battlefield in the order its permanents entered it.
-// These reads are the referee's: they show every zone, the hidden ones included (400.2).
+// These reads are the referee's: they show every zone, the hidden ones included (400.2); [PlayerView] has a player's.
 package engine
 
 import (
@@ -233,13 +233,13 @@ func (g *Game) Step() model.Step             { return g.turn.Step() }
 func (g *Game) Turn() int { return g.turn.Number() }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
-// The order is hidden from the players (401.2): this is the referee's read.
+// The order is hidden from the players (401.2): this is the referee's read, and [PlayerView.Library] a player's.
 func (g *Game) Library(p model.PlayerID) []model.ObjectID {
 	return libraries.Cards((*librariesPort)(g), p)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.
-// The other players can't look at them (402.3): this is the referee's read.
+// The other players can't look at them (402.3): this is the referee's read, and [PlayerView.Hand] a player's.
 func (g *Game) Hand(p model.PlayerID) []model.ObjectID {
 	if !g.players.IsPlayer(p) {
 		return nil

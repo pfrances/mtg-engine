@@ -3,7 +3,7 @@ package engine
 import "mtg-engine/model"
 
 // Player is a player of the game (102.1) as a consumer of the engine reads them, through [Game.Player]. Its values are the game's at the read, not followed afterwards.
-// It is the referee's read, as [Game.Object] and the reads of the zones are, the hidden zones included (400.2).
+// It is the referee's read, as [Game.Object] and the reads of the zones are, the hidden zones included (400.2); [PlayerView] is a player's.
 type Player struct {
 	ID model.PlayerID
 	// Life is their life total (119.1).
