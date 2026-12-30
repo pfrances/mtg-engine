@@ -34,6 +34,9 @@ var ErrNotEnoughCounters = errors.New("not enough counters to pay the cost")
 // ErrCantPutCounters is returned when a player activates an ability whose cost puts counters on its permanent, none of which a rule in force lets be put (614.17b, 601.2h).
 var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost puts from being put")
 
+// ErrUndefinedCost is returned when a player activates an ability whose cost refers to a number that is undefined for them: that of the colors of the color identity of a commander they don't have (903.4f).
+var ErrUndefinedCost = errors.New("the cost refers to the color identity of a commander the player doesn't have")
+
 // ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap or to sacrifice, the cards to discard or the object to choose,
 // matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 var ErrIllegalPaid = errors.New("illegal object named for the cost")
@@ -228,6 +231,9 @@ func checkUnnamed(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 		if err := CheckTap(g, id); err != nil {
 			return err // 107.5, 302.6, 602.5a
 		}
+	}
+	if cost.LifePerCommanderColor {
+		return ErrUndefinedCost // 903.4f
 	}
 	pool := fundsFor(g, p, pay.Use(), sources)
 	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all

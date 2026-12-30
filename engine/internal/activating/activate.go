@@ -82,7 +82,7 @@ func Perform(g interface {
 	abilityChecking
 	restrictionReading
 	ruleFinding
-	lazyReading
+	costDetermining
 	activationPayment
 	abilityStacking
 	costPaying
@@ -121,7 +121,7 @@ func Activate(g interface {
 	abilityChecking
 	restrictionReading
 	ruleFinding
-	lazyReading
+	costDetermining
 	activationPayment
 	abilityStacking
 	costPaying
@@ -249,7 +249,7 @@ type listing interface {
 func Options(g interface {
 	listing
 	ruleFinding
-	lazyReading
+	costDetermining
 	xListing
 	abilityHolding
 	restrictionReading
@@ -292,7 +292,7 @@ type xListing interface {
 func payableX(g interface {
 	abilityHolding
 	restrictionReading
-	lazyReading
+	costDetermining
 	xListing
 }, p model.PlayerID, source model.ObjectID, a *cardtext.ActivatedDef, key cardtext.AbilityKey, activations *RuleSet,
 ) []int {

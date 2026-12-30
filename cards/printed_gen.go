@@ -853,6 +853,7 @@ func generatedNames() []string {
 		"Võx, Child of the Collective",
 		"Walking Ballista",
 		"Wall of Omens",
+		"War Room",
 		"Warleader's Call",
 		"Warstorm Surge",
 		"Wayfarer's Bauble",
@@ -7345,6 +7346,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Wall"),
 			Toughness: 4,
 		}, Oracle: "Defender\nWhen this creature enters, draw a card."}, true
+	case "War Room":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "War Room",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."}, true
 	case "Warleader's Call":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Warleader's Call",
@@ -13613,6 +13619,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Defender"},
+		}, true
+	case "War Room":
+		return printed{
+			Name: "War Room", Layout: "normal",
+			Faces: []string{"War Room"},
 		}, true
 	case "Warleader's Call":
 		return printed{

@@ -8449,6 +8449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"War Room": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Warleader's Call": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -35,7 +35,7 @@ type Cost struct {
 	TapUntapped NamedCost
 
 	// The rest are parts the cost of a spell can't have: those of the permanent or card whose ability it is, which only an activated ability's cost has (602.1b), and,
-	// a limit of the engine rather than a rule, those that tap permanents or remove counters from among them.
+	// a limit of the engine rather than a rule, those that tap permanents or remove counters from among them, or count the life to pay.
 
 	// Tap is {T} (107.5): tapping the permanent whose ability it is.
 	Tap bool
@@ -46,6 +46,9 @@ type Cost struct {
 	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
 	// (113.6j, 113.6m).
 	ExileFromGraveyard bool
+	// LifePerCommanderColor is "Pay life equal to the number of colors in your commanders' color identity" (119.4, 903.4). The engine counts it into Life as it determines the total cost
+	// (601.2f, 602.2b). For a player without a commander that number is undefined (903.4f): the total cost still has it, and can't be paid.
+	LifePerCommanderColor bool
 	// TapPower is "tap any number of untapped [filter] you control with total power N or greater" (702.122a), which crew costs: the permanents its controller names as they activate
 	// the ability, tapped as they pay, as those of TapUntapped. Its zero value is none.
 	TapPower PowerCost
@@ -64,7 +67,7 @@ func (c Cost) HasX() bool { return c.Mana.X > 0 || c.XLife > 0 }
 // LegalX reports whether x is a value that can be announced for X in the cost (107.3a): not negative (107.1b), and 0 for a cost without X (107.3).
 func (c Cost) LegalX(x int) bool { return x >= 0 && (x == 0 || c.HasX()) }
 
-// LifeFor returns the life the cost has its payer pay with the value x announced for X (107.3a, 119.4).
+// LifeFor returns the life the cost has its payer pay with the value x announced for X (107.3a, 119.4), but for what it has still to count ([Cost.LifePerCommanderColor]).
 func (c Cost) LifeFor(x int) int {
 	return c.Life + c.XLife*x
 }
@@ -86,7 +89,7 @@ func (c Cost) Plus(d Cost) (Cost, error) {
 	for _, part := range [...]Cost{c, d} {
 		if part.actsAsAnAbility() {
 			return Cost{}, errors.New("a cost of a spell that discards the card, or taps, sacrifices or puts counters on or removes them from the permanent whose ability it would be," +
-				" or that removes counters from among permanents or taps them for their total power, which the engine doesn't have a spell pay") // 602.1b, 118.8
+				" or that removes counters from among permanents, taps them for their total power or counts the life to pay, which the engine doesn't have a spell pay") // 602.1b, 118.8
 		}
 		if err := part.checkNamed(); err != nil {
 			return Cost{}, err
@@ -107,10 +110,10 @@ func (c Cost) Plus(d Cost) (Cost, error) {
 }
 
 // actsAsAnAbility reports whether the cost has a part the engine has an activated ability alone pay: it discards or exiles from a graveyard the card whose ability it is, or taps,
-// sacrifices, or puts counters on or removes them from the permanent whose ability it is (602.1b); or, a limit of the engine, it taps permanents or removes counters from among them
-// in a way the engine has no spell pay.
+// sacrifices, or puts counters on or removes them from the permanent whose ability it is (602.1b); or, a limit of the engine, it taps permanents, removes counters from among them
+// or counts the life to pay in a way the engine has no spell pay.
 func (c Cost) actsAsAnAbility() bool {
-	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 || c.TapPower.Least != 0
+	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 || c.TapPower.Least != 0 || c.LifePerCommanderColor
 }
 
 // actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.
