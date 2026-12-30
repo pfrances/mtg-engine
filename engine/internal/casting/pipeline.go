@@ -185,8 +185,27 @@ type candidate struct {
 	alt        model.AlternativeCost             // the one Way.AlternativeCost names, resolved as the candidate is built (118.9); zero for the mana cost
 	x          int
 	xs         pricing.XValues
+	// costs is what [Casting.readCosts] read, once, for every stage to read.
+	costs candidateCosts
 	// times is how many times the player pays the spell's optional cost paid any number of times, which [candidate.Optional] doesn't list (601.2b); 0 until announced.
 	times int
+}
+
+// matches reports whether the candidate is one the proposal names, cast the way given: its additional cost, its optional costs paid once and, if the proposal
+// names one, its permission.
+func (cand *candidate) matches(way spellcast.Way, proposal spellcast.Proposal) bool {
+	return cand.Way == way && cand.AdditionalChoice == proposal.AdditionalChoice && slices.Equal(cand.Optional, proposal.Optional) &&
+		(proposal.Via == spellcast.Permission{} || cand.Via == proposal.Via)
+}
+
+// candidateCosts is the cost of a candidate: its mana cost or alternative cost (118.9), as the card or the permission has it, paid with its additional cost (118.8, 118.9d),
+// but for the additional cost's mana, as the card's Cast changes its own cost alone ([Casting.ownCost]); or, as unpayable, why the engine can't have a spell pay the two
+// together ([model.Cost.Plus]). ownHasX reports whether the mana cost or alternative cost has X (107.3b).
+type candidateCosts struct {
+	read      bool
+	paid      model.Cost
+	ownHasX   bool
+	unpayable error
 }
 
 // subsets returns the sets of the indices, the empty one first.
@@ -318,7 +337,7 @@ func manaValueWithX(spell model.Object) func(x int) int {
 
 // xIsZero reports whether the only legal value of X in the spell's mana cost is 0: they pay neither its mana cost nor an alternative cost with X (107.3b).
 func xIsZero(cand candidate, c model.Casting) bool {
-	return c.Spell.ManaCost.X > 0 && !cand.alt.Cost(c.Spell).HasX()
+	return c.Spell.ManaCost.X > 0 && !cand.costs.ownHasX
 }
 
 // orNoPermission returns the refusal of the stage furthest along, err, or, if no stage refused the spell, that no permission allows it (601.3):

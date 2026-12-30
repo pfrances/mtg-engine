@@ -35,6 +35,8 @@ type candidateListing interface {
 type candidateChecking interface {
 	castingReading
 	ruleReading
+	ChecksCards() bool
+	Report(err error)
 }
 
 // beginning is what listing what a player may begin to cast a card as asks (601.3).
@@ -112,7 +114,7 @@ func (c *Casting) canBegin(g beginning, cc *castCtx) (candidates []candidate, er
 	}
 	var furthest spellcast.Stage
 	for _, cand := range c.castCandidates(g, cc) {
-		xs, e := c.checkBeginning(g, cc, cand)
+		xs, e := c.checkBeginning(g, cc, &cand)
 		if e == nil {
 			cand.xs = xs
 			candidates = append(candidates, cand)
@@ -153,7 +155,7 @@ func (c *Casting) Cost(g interface {
 	return cost, c.canAffordCast(g, cc, cand, cost, spell, g.Affording(p)), nil
 }
 
-// Perform casts the card as proposed, with priority ([Casting.Cast]), having the player choose X, the modes, targets and divisions and what they name for the additional cost
+// Perform casts the card as proposed, with priority ([Casting.Cast]), having the player choose X, the modes, targets and divisions and what they name for the total cost
 // (601.2b-d) if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
 // X is chosen first, as the modes and targets that are legal may depend on it, among every value the rules allow up to the most they could pay ([Casting.announceableX]).
 func (c *Casting) Perform(g interface {
@@ -173,7 +175,7 @@ func (c *Casting) Perform(g interface {
 		if begun, _, _ := c.matching(g, cc, proposal, 0); len(begun) > 0 {
 			announced.Times = c.chooseTimes(g, cc, begun[0], id)
 			announced.X = g.ChooseX(p, id, c.announceableX(g, cc, proposal), begun[0].xs.Min())
-			c.chooseAnnounced(g, cc, proposal, &announced, id)
+			c.chooseAnnounced(g, cc, begun[0], &announced, id)
 		}
 	}
 	_, err := c.Cast(g, p, id, nil, proposal, announced)
@@ -199,8 +201,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (mo
 	cc.spell = casting.Spell
 	def := g.Copiable(id, cand.Way.Form)
 	_, base := c.ownCost(g, cc, cand, casting)
-	additional := def.AdditionalPaid(cand.AdditionalChoice)
-	base.Mana = base.Mana.Plus(additional.Mana)
+	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, c.repeatedCost(g, cc, cand.Way), cand)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
@@ -220,13 +221,18 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (mo
 	base.Mana = effects.Apply(base.Mana) // 601.2f: never below {0}
 	base = totalCostEffects(in, casting, base)
 	base.Mana = pricing.LeavingX(base.Mana, cand.x)
-	// TODO(#562, 118.9): the parts of an alternative cost other than its mana and its life are dropped.
-	total := additional
-	total.Mana = base.Mana
-	total.Life += base.Life // 601.2f: the life of the cost (118.9) besides the additional cost's
-	// The X life of each (118.9d), X being one value for both (107.3i).
-	total.XLife += base.XLife
-	return total, &cc.spell, fromResolutions
+	return base, &cc.spell, fromResolutions
+}
+
+// readCosts reads the costs of the candidate, the spell it would be given, unless they were read, so that a cost an effect computes is computed once.
+func (*Casting) readCosts(g copiableReading, cand *candidate, casting model.Casting) {
+	if cand.costs.read {
+		return
+	}
+	own := cand.alt.Cost(casting.Spell)
+	paid, unpayable := own.Plus(g.Copiable(cand.id, cand.Way.Form).AdditionalPaid(cand.AdditionalChoice))
+	paid.Mana = own.Mana
+	cand.costs = candidateCosts{read: true, paid: paid, ownHasX: own.HasX(), unpayable: unpayable}
 }
 
 // Cast is the one sequence of 601.2 (601.2a-i), whether the player casts with priority or as an effect has them cast a spell as another resolves (608.2g),
@@ -296,7 +302,7 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 	cc.modes, cc.targets = modes, slices.Concat(announced.Targets...)
 	var legal []candidate
 	for _, cand := range begun {
-		if _, e := c.checkChosen(g, cc, cand); e != nil {
+		if _, e := c.checkChosen(g, cc, &cand); e != nil {
 			if stage := stageOf(e); stage > furthest {
 				furthest, err = stage, e
 			}
@@ -351,11 +357,12 @@ func (c *Casting) castCandidates(g candidateListing, cc *castCtx) []candidate {
 // checkBeginning returns why the player can't begin to cast the candidate (601.3), through stages 1 to 3, as a [spellcast.Error], or nil.
 // X isn't chosen yet: xs is the values of X that the permission's mana values allow and no prohibition's forbids (601.3a), and the candidate may begin
 // if there is one. With X 0 by the rules (107.3b), or a cost without X, it is checked as [Casting.checkChosen] does.
-func (c *Casting) checkBeginning(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
-	casting := c.casting(g, cc, cand)
-	s := chosenX(cand, casting)
-	s.choosing = casting.Spell.ManaCost.X > 0 && !xIsZero(cand, casting) // 601.3a: X isn't chosen yet
-	k, err := c.checkStages(g, cc, cand, casting, s)
+func (c *Casting) checkBeginning(g candidateChecking, cc *castCtx, cand *candidate) (pricing.XValues, error) {
+	casting := c.casting(g, cc, *cand)
+	c.readCosts(g, cand, casting)
+	s := chosenX(*cand, casting)
+	s.choosing = casting.Spell.ManaCost.X > 0 && !xIsZero(*cand, casting) // 601.3a: X isn't chosen yet
+	k, err := c.checkStages(g, cc, *cand, casting, s)
 	if err != nil || !s.choosing {
 		return k.chosen(err)
 	}
@@ -369,9 +376,10 @@ func (c *Casting) checkBeginning(g candidateChecking, cc *castCtx, cand candidat
 
 // checkChosen returns why the player can't cast the candidate with the value of X they chose, through stages 1 to 3, as a [spellcast.Error], or nil (601.2e);
 // xs is then that value, for a cost with X.
-func (c *Casting) checkChosen(g candidateChecking, cc *castCtx, cand candidate) (pricing.XValues, error) {
-	casting := c.casting(g, cc, cand)
-	k, err := c.checkStages(g, cc, cand, casting, chosenX(cand, casting))
+func (c *Casting) checkChosen(g candidateChecking, cc *castCtx, cand *candidate) (pricing.XValues, error) {
+	casting := c.casting(g, cc, *cand)
+	c.readCosts(g, cand, casting)
+	k, err := c.checkStages(g, cc, *cand, casting, chosenX(*cand, casting))
 	return k.chosen(err)
 }
 
@@ -384,6 +392,11 @@ func (c *Casting) checkStages(g candidateChecking, cc *castCtx, cand candidate, 
 	switch {
 	case !c.permits(cand.permission, casting) || !s.allows(k.limit):
 		return k, refused(spellcast.StagePermission, ErrNoPermission)
+	case cand.costs.unpayable != nil:
+		if g.ChecksCards() { // no catalog could check the cost another effect computes
+			g.Report(fmt.Errorf("casting %s: %w", g.Copiable(cand.id, cand.Way.Form).Name, cand.costs.unpayable))
+		}
+		return k, refused(spellcast.StageCost, cand.costs.unpayable) // 601.2h: what can't be paid
 	case !cc.duringResolution() && !timing(casting, asThoughFlash(cc.p, cand, g.Copiable(cand.id, cand.Way.Form), casting, in.flash)):
 		return k, refused(spellcast.StageTiming, ErrCantCastNow)
 	case cand.x > 0 && xIsZero(cand, casting):
@@ -435,7 +448,7 @@ type optionListing interface {
 	spellReading
 	TargetingIn(c layers.Characteristics) objects.OnStack
 	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options // the modes and their legal targets
-	Nameable(p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID                                         // for the additional cost of a spell (118.8)
+	NameableToPay(p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID                             // for the total cost of a spell (601.2b)
 }
 
 // xListing is what listing the values of X a player can pay for a spell asks (601.2f-h).
@@ -458,9 +471,29 @@ func (c *Casting) Options(g interface {
 	cc := newCastCtx(p, id)
 	ability := g.TargetingIn(c.castAs(g, cc, proposal.Way))
 	o := g.SpellOptions(ability.Announcement(nil), id, c.castState(g, id, p, proposal.Way), p, announced.X)
-	o.Paid = g.Nameable(p, id, g.Copiable(id, proposal.Way.Form).AdditionalPaid(proposal.AdditionalChoice))
+	if cand, ok := c.proposed(g, cc, proposal, announced); ok {
+		total, spell, _ := c.costToCast(g, cc, cand)
+		o.Paid = g.NameableToPay(p, id, c.payable(g, cc, total, spell, cand), announced.X)
+	}
 	o.X = c.payableX(g, cc, proposal)
 	return o
+}
+
+// proposed returns a candidate the proposal names, with the X and the times announced, whether or not the player may begin to cast it now;
+// ok is false if there is none, or if its costs can't be paid together.
+func (c *Casting) proposed(g beginning, cc *castCtx, proposal spellcast.Proposal, announced spellcast.Announced) (cand candidate, ok bool) {
+	way := c.wayOf(g, cc, proposal)
+	if checkTimes(c.repeatedCost(g, cc, way) != nil, announced.Times) != nil {
+		return candidate{}, false
+	}
+	for _, cand := range c.castCandidates(g, cc) {
+		if cand.matches(way, proposal) {
+			cand.x, cand.times = announced.X, announced.Times
+			c.readCosts(g, &cand, c.casting(g, cc, cand))
+			return cand, cand.costs.unpayable == nil
+		}
+	}
+	return candidate{}, false
 }
 
 // payableX returns the values of X, ascending, with which the player of the context may begin to cast the card in the way of the proposal (601.3a)
@@ -511,15 +544,15 @@ func (c *Casting) matching(g beginning, cc *castCtx, proposal spellcast.Proposal
 	matched := false
 	candidates := c.castCandidates(g, cc)
 	for _, cand := range candidates {
-		if cand.Way != way || cand.AdditionalChoice != proposal.AdditionalChoice || !slices.Equal(cand.Optional, proposal.Optional) || (proposal.Via != spellcast.Permission{} && cand.Via != proposal.Via) {
+		if !cand.matches(way, proposal) {
 			continue
 		}
 		matched = true
 		cand.x = x
-		xs, e := c.checkBeginning(g, cc, cand)
+		xs, e := c.checkBeginning(g, cc, &cand)
 		if e != nil {
 			if stageOf(e) == spellcast.StageProhibition { // no value of X gets around it: the refusal names every rule that forbids the one chosen (601.2e)
-				if _, chosen := c.checkChosen(g, cc, cand); chosen != nil {
+				if _, chosen := c.checkChosen(g, cc, &cand); chosen != nil {
 					e = chosen
 				}
 			}
@@ -561,9 +594,9 @@ func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int
 }
 
 // Choose has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
-// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the modes, targets and divisions, and what they name for the additional cost.
+// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the modes, targets and divisions, and what they name for the total cost.
 // They aren't asked for X, which is 0: right for an {X} in a mana cost that isn't paid (107.3b).
-// TODO(#561, 107.3a): have them choose the X of an additional or alternative cost. ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the additional cost, it names nothing, and the cast is refused (118.8).
+// TODO(#561, 107.3a): have them choose the X of an additional or alternative cost. ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
 func (c *Casting) Choose(g interface {
 	payableChecking
 	spellAnnouncing
@@ -585,8 +618,9 @@ func (c *Casting) Choose(g interface {
 	proposal.AdditionalChoice = c.chooseAdditional(g, cc, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.AdditionalChoice != proposal.AdditionalChoice })
 	proposal.Optional = c.chooseOptional(g, cc, proposal.Way.Form, begin, resolving)
-	announced.Times = c.chooseTimes(g, cc, begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })], resolving)
-	if !c.chooseAnnounced(g, cc, proposal, &announced, resolving) {
+	cand := begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })]
+	announced.Times = c.chooseTimes(g, cc, cand, resolving)
+	if !c.chooseAnnounced(g, cc, cand, &announced, resolving) {
 		return spellcast.Proposal{}, spellcast.Announced{}, false
 	}
 	return proposal, announced, true
@@ -615,21 +649,23 @@ func (c *Casting) chooseAdditional(g interface {
 	return chosen[0].Number
 }
 
-// spellAnnouncing is what having the player choose the modes, the targets, the divisions and what the additional cost names of a spell asks (601.2b-d).
+// spellAnnouncing is what having the player choose the modes, the targets, the divisions and what the total cost names of a spell asks (601.2b-d).
 type spellAnnouncing interface {
 	spellReading
 	TargetingIn(c layers.Characteristics) objects.OnStack
 	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options
 	ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
-	AnnounceNamed(p model.PlayerID, id model.ObjectID, cost model.Cost, object model.ObjectID) []model.ObjectID
+	AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, about model.ObjectID) []model.ObjectID
 }
 
-// chooseAnnounced has the player choose the modes, targets and divisions of the spell they cast as proposed, with the X announced, then what they name for its additional cost (601.2b-d), into announced,
+// chooseAnnounced has the player choose the modes, targets and divisions of the spell they cast as the candidate, with the X and the times announced, then what they name for its total cost (601.2b-d, 601.2f), into announced,
 // asked about the object: the spell or ability resolving that has them cast it (608.2g), or else the card. ok is false if no mode is chosen, or none can be.
-func (c *Casting) chooseAnnounced(g spellAnnouncing, cc *castCtx, proposal spellcast.Proposal, announced *spellcast.Announced, object model.ObjectID) (ok bool) {
+func (c *Casting) chooseAnnounced(g interface {
+	spellAnnouncing
+	costDetermining
+}, cc *castCtx, cand candidate, announced *spellcast.Announced, object model.ObjectID) (ok bool) {
 	p, id := cc.p, cc.id
-	way := proposal.Way
-	announcement, options := c.announcing(g, cc, way, announced.X)
+	announcement, options := c.announcing(g, cc, cand.Way, announced.X)
 	modes, targets, division, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
 		return false
@@ -638,7 +674,10 @@ func (c *Casting) chooseAnnounced(g spellAnnouncing, cc *castCtx, proposal spell
 		announced.Modes = modes
 	}
 	announced.Targets, announced.Division = targets, division
-	announced.Paid = g.AnnounceNamed(p, id, g.Copiable(id, way.Form).AdditionalPaid(proposal.AdditionalChoice), object)
+	cc.modes, cc.targets = modes, slices.Concat(targets...) // the total cost may depend on them (601.2f)
+	cand.x, cand.times = announced.X, announced.Times
+	total, spell, _ := c.costToCast(g, cc, cand)
+	announced.Paid = g.AnnounceNamedToPay(p, id, c.payable(g, cc, total, spell, cand), announced.X, object)
 	return true
 }
 
@@ -648,9 +687,10 @@ func (c *Casting) announcing(g spellAnnouncing, cc *castCtx, way spellcast.Way, 
 	return announcement, g.SpellOptions(announcement, cc.id, c.castState(g, cc.id, cc.p, way), cc.p, x)
 }
 
-// ownCost returns the mana cost of the candidate, or its alternative cost (118.9), and that cost as the card's own Cast changes it (118.9d).
+// ownCost returns the cost of the candidate but for the mana of its additional cost ([candidateCosts]), its mana that of its mana cost or alternative cost (118.9),
+// and that cost as the card's own Cast changes it (118.9d).
 func (*Casting) ownCost(g costDetermining, cc *castCtx, cand candidate, casting model.Casting) (printed, changed model.Cost) {
-	printed = cand.alt.Cost(casting.Spell)
+	printed = cand.costs.paid
 	changed = printed
 	if def := g.Copiable(cand.id, cand.Way.Form); def.Cast != nil {
 		changed = def.Cast(g.View(cand.id, cc.p), casting, printed)

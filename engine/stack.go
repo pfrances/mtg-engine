@@ -82,7 +82,7 @@ type TotalCost struct {
 // and checked as [Game.CastSpell] does them (601.2a-e), which they may change, as a cost effect for the spells that target a permanent does,
 // and whether p can pay it as [Action.Payable] says (601.2g-h): Diplomatic Relations listed payable at {2}{G} may not be when it targets Charix, the Raging Isle, then {4}{G}.
 // It is exact where [Action.Cost], determined before any target, is an estimate. It doesn't check that p has priority,
-// nor that what chosen.Paid names for the spell's additional cost is legal, which [Game.CastSpell] refuses with [ErrIllegalPaid],
+// nor that what chosen.Paid names for the spell's total cost is legal, which [Game.CastSpell] refuses with [ErrIllegalPaid],
 // and it changes nothing: the card stays where it is. A refusal is the one [Game.CastSpell] would return before payment: up to 601.2e,
 // or a value of X for a total cost without X (107.3, 118.9d).
 func (g *Game) CastCost(p model.PlayerID, id model.ObjectID, chosen CastChoices) (TotalCost, error) {

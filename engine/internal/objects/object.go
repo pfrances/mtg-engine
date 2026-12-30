@@ -65,7 +65,7 @@ type CastRecord struct {
 	OptionalPaid model.OptionalPaid
 	// Replicate is the instance of replicate whose cost OptionalPaid counts, which alone triggers (702.56b).
 	Replicate cardtext.AbilityKey
-	// Paid are the objects sacrificed, discarded or chosen as an additional cost (601.2b, 601.2h).
+	// Paid are the objects sacrificed, discarded or chosen as an additional or alternative cost (601.2b, 601.2h).
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
 	LifeSymbols int

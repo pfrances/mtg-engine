@@ -245,6 +245,7 @@ func generatedNames() []string {
 		"Fiery Temper",
 		"Fight for the Throne",
 		"Fire Whip",
+		"Fireblast",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flux Channeler",
@@ -561,6 +562,7 @@ func generatedNames() []string {
 		"Segovian Angel",
 		"Seifer, Balamb Rival",
 		"Seismic Assault",
+		"Sephara, Sky's Blade",
 		"Seraph Sanctuary",
 		"Serra Angel",
 		"Serra Inquisitors",
@@ -2547,6 +2549,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target."}, true
+	case "Fireblast":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fireblast",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "You may sacrifice two Mountains rather than pay this spell's mana cost.\nFireblast deals 4 damage to any target."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -5022,6 +5030,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Discard a land card: This enchantment deals 2 damage to any target."}, true
+	case "Sephara, Sky's Blade":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Sephara, Sky's Blade",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      7,
+			Toughness:  7,
+		}, Oracle: "You may pay {W} and tap four untapped creatures you control with flying rather than pay this spell's mana cost.\nFlying, lifelink\nOther creatures you control with flying have indestructible. (Damage and effects that say \"destroy\" don't destroy them.)"}, true
 	case "Seraph Sanctuary":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Seraph Sanctuary",
@@ -8293,6 +8311,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Fireblast":
+		return printed{
+			Name: "Fireblast", Layout: "normal",
+			Faces:         []string{"Fireblast"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{
 			Name: "Fleet Captain Christopher Pike", Layout: "normal",
@@ -10563,6 +10588,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Seismic Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Sephara, Sky's Blade":
+		return printed{
+			Name: "Sephara, Sky's Blade", Layout: "normal",
+			Faces:         []string{"Sephara, Sky's Blade"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Lifelink"},
 		}, true
 	case "Seraph Sanctuary":
 		return printed{

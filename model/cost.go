@@ -1,6 +1,9 @@
 package model
 
-import "errors"
+import (
+	"cmp"
+	"errors"
+)
 
 // Cost is a cost (118.1): a mana cost, life to pay, and objects to tap, sacrifice, discard or choose. A card writes what it costs besides, or instead of, its mana cost
 // (118.8, 118.9), an activated ability's activation cost (602.1a), or a cost an effect asks for as it resolves (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
@@ -26,7 +29,13 @@ type Cost struct {
 	// pay (601.2h, 602.2b). The card being cast, or whose ability it is, isn't one of them. [View.Paid] is those discarded as it resolves. Its zero value is none.
 	Discard NamedCost
 
-	// The rest are the costs of an activated ability only (602.1b), which the cost of a spell can't have.
+	// TapUntapped is "tap N untapped [filter] you control" (118.3): N permanents its controller controls that match and are untapped, which they name as they activate the ability or cast the spell
+	// and which are tapped as they pay (601.2h, 602.2b). Their summoning sickness doesn't matter (302.6), and [View.Paid] is them as it resolves. Its zero value is none.
+	// The permanent whose ability it is isn't one of them if the cost has Tap too: that one is tapped for {T} (107.5).
+	TapUntapped NamedCost
+
+	// The rest are parts the cost of a spell can't have: those of the permanent or card whose ability it is, which only an activated ability's cost has (602.1b), and,
+	// a limit of the engine rather than a rule, those that tap permanents or remove counters from among them.
 
 	// Tap is {T} (107.5): tapping the permanent whose ability it is.
 	Tap bool
@@ -37,10 +46,6 @@ type Cost struct {
 	// ExileFromGraveyard is "Exile this card from your graveyard" (701.13a), which only a card in a graveyard can pay: an activated ability with it functions there alone
 	// (113.6j, 113.6m).
 	ExileFromGraveyard bool
-	// TapUntapped is "tap N untapped [filter] you control" (118.3): N permanents its controller controls that match and are untapped, which they name as they activate the ability
-	// and which are tapped as they pay (602.2b). Their summoning sickness doesn't matter (302.6), and [View.Paid] is them as it resolves. Its zero value is none.
-	// The permanent whose ability it is isn't one of them if the cost has Tap too: that one is tapped for {T} (107.5).
-	TapUntapped NamedCost
 	// TapPower is "tap any number of untapped [filter] you control with total power N or greater" (702.122a), which crew costs: the permanents its controller names as they activate
 	// the ability, tapped as they pay, as those of TapUntapped. Its zero value is none.
 	TapPower PowerCost
@@ -74,12 +79,38 @@ type CountersAmongCost struct {
 	Filter *ObjectFilter
 }
 
-// actsAsAnAbility reports whether the cost is one only an activated ability can have (602.1b): it discards or exiles from a graveyard the card whose ability it is, taps,
-// sacrifices, or puts counters on or removes them from the permanent whose ability it is, or from among permanents.
+// Plus returns the cost of a spell whose caster pays both, its mana cost or alternative cost and an additional one (118.8, 118.9d, 601.2f): every part of each.
+// It returns an error for costs the engine can't have a spell pay together: one has a part the engine pays for an activated ability alone,
+// or both have objects to name, as what is named for a cost is one list (601.2b).
+func (c Cost) Plus(d Cost) (Cost, error) {
+	for _, part := range [...]Cost{c, d} {
+		if part.actsAsAnAbility() {
+			return Cost{}, errors.New("a cost of a spell that discards the card, or taps, sacrifices or puts counters on or removes them from the permanent whose ability it would be," +
+				" or that removes counters from among permanents or taps them for their total power, which the engine doesn't have a spell pay") // 602.1b, 118.8
+		}
+		if err := part.checkNamed(); err != nil {
+			return Cost{}, err
+		}
+	}
+	if c.partsToName() > 0 && d.partsToName() > 0 {
+		return Cost{}, errors.New("two costs of a spell that each have objects to name") // 601.2b, 601.2f
+	}
+	sum := c
+	sum.Mana = c.Mana.Plus(d.Mana)
+	sum.Life += d.Life
+	sum.XLife += d.XLife // X is one value for both (107.3i)
+	sum.Choose = cmp.Or(c.Choose, d.Choose)
+	sum.SacrificeN = cmp.Or(c.SacrificeN, d.SacrificeN)
+	sum.Discard = cmp.Or(c.Discard, d.Discard)
+	sum.TapUntapped = cmp.Or(c.TapUntapped, d.TapUntapped)
+	return sum, nil
+}
+
+// actsAsAnAbility reports whether the cost has a part the engine has an activated ability alone pay: it discards or exiles from a graveyard the card whose ability it is, or taps,
+// sacrifices, or puts counters on or removes them from the permanent whose ability it is (602.1b); or, a limit of the engine, it taps permanents or removes counters from among them
+// in a way the engine has no spell pay.
 func (c Cost) actsAsAnAbility() bool {
-	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 ||
-		c.TapPower.Least != 0 ||
-		c.TapUntapped.N != 0
+	return c.DiscardSelf || c.ExileFromGraveyard || c.actsOnItsPermanent() || c.RemoveCountersAmong.N != 0 || c.TapPower.Least != 0
 }
 
 // actsOnItsPermanent reports whether the cost acts on the permanent whose ability it is: it taps or sacrifices it, or puts counters on it or removes them from it.
@@ -97,6 +128,14 @@ func (c Cost) checkNamed() error {
 	if c.TapPower.Least < 0 || c.TapPower.Least > 0 && c.TapPower.Filter == nil {
 		return errors.New("a cost that taps permanents for their power without saying which, or how much")
 	}
+	if c.partsToName() > 1 {
+		return errors.New("a cost with two parts to name, of those that tap, sacrifice, discard or choose an object")
+	}
+	return nil
+}
+
+// partsToName returns how many parts of the cost have its payer name objects.
+func (c Cost) partsToName() int {
 	parts := 0
 	for _, named := range [...]bool{
 		c.TapPower.Least > 0,
@@ -109,10 +148,7 @@ func (c Cost) checkNamed() error {
 			parts++
 		}
 	}
-	if parts > 1 {
-		return errors.New("a cost with two parts to name, of those that tap, sacrifice, discard or choose an object")
-	}
-	return nil
+	return parts
 }
 
 // NamedCost is what a cost has its payer name before they pay it (601.2b, 602.2b): a number of objects that match a filter. Its zero value is none.

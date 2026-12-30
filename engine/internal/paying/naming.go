@@ -74,11 +74,11 @@ func namings(among []model.ObjectID, n int) iter.Seq[[]model.ObjectID] {
 }
 
 // NameableToPay returns what player p may name for the cost and then pay it, as [canAfford] says: of the permanents to tap, those in a naming without whose mana they can pay the rest (118.3, 601.2g-h),
-// the members of one such naming first. What they sacrifice, discard or choose is all they may name ([Nameable]), as it leaves the mana as payable: it is asked with priority,
-// when no mana ability counted sacrifices its permanent. Tapping for that mana may still disqualify one of them, which the activation then refuses.
+// the members of one such naming first. What they sacrifice, discard or choose is all they may name ([mayName]), as it leaves the mana as payable, but for a permanent
+// whose mana ability sacrifices it, counted where no player has priority (608.2g): naming it may have the spell refused. Tapping for that mana may still disqualify one of them, which the cast or the activation then refuses.
 func NameableToPay(g affordabilityChecking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
 	cost := pay.Cost()
-	nameable := Nameable(g, p, id, cost)
+	nameable := mayName(g, p, id, cost)
 	if !payment.TapsNamed(cost) {
 		return nameable
 	}
@@ -111,7 +111,7 @@ type foundNaming struct {
 // ok is false if there is nothing. It doesn't try the namings one by one: the search for a way to pay the mana asks, of the sources it taps, whether a naming is left ([openLimit]).
 func payableNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, must model.ObjectID) (found foundNaming, ok bool) {
 	cost := pay.Cost()
-	now := Nameable(g, p, id, cost)
+	now := mayName(g, p, id, cost)
 	found.named, ok = namingAmong(cost, stillToName(g, p, id, cost, now, nil, false), must) // what they name if nothing is tapped for the mana
 	sources = usableSources(g, p, sources, id, pay)
 	if !ok || !cost.LegalX(x) || checkUnnamed(g, p, id, pay, x, sources) != nil {
@@ -177,7 +177,7 @@ func stillToName(g stayChecking, p model.PlayerID, id model.ObjectID, cost model
 	}
 	if disqualifies && len(tapped) > 0 {
 		g.SupposeTapped(tapped, func() {
-			after := Nameable(g, p, id, cost)
+			after := mayName(g, p, id, cost)
 			left.ids = slices.DeleteFunc(left.ids, func(o model.ObjectID) bool { return !slices.Contains(after, o) })
 			lowerPowers(g, left.power)
 		})
@@ -192,7 +192,7 @@ const namingsCompared = 1 << 10
 // and each naming tried in full (engine's Checks.RecomputeEvery). Past [namingsCompared] namings, one that pays is still a difference if the search found none.
 func compareNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource, must model.ObjectID, found bool) {
 	tried, full := 0, false
-	for named := range allNamings(pay.Cost(), Nameable(g, p, id, pay.Cost())) {
+	for named := range allNamings(pay.Cost(), mayName(g, p, id, pay.Cost())) {
 		if tried++; tried > namingsCompared {
 			break
 		}
@@ -237,10 +237,10 @@ func canPayNaming(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 	return checkCost(g, p, id, pay, x, usableSources(g, p, sources, id, pay))
 }
 
-// Nameable returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
+// mayName returns what player p may name to pay the cost, of the ability of the source or of the source as a spell: the untapped permanents they control that match what they tap (118.3),
 // the permanents they control that match what they sacrifice (701.21a), the cards of their hand but the source that match what they discard (701.9a), or the permanents and cards
 // in exile that match what they choose (118.8); none for a cost that has them name nothing.
-func Nameable(g nameableListing, p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
+func mayName(g nameableListing, p model.PlayerID, source model.ObjectID, cost model.Cost) []model.ObjectID {
 	among := g.Battlefield()
 	filter := namedFilter(cost)
 	var pays func(id model.ObjectID) bool
@@ -329,10 +329,10 @@ func namedFilter(cost model.Cost) *model.ObjectFilter {
 	return cost.Choose
 }
 
-// checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: objects all different, that they may name ([Nameable]), as many as it counts ([namedCount]).
+// checkNamed returns [ErrIllegalPaid] unless what player p names to pay the cost is what it has them name: objects all different, that they may name ([mayName]), as many as it counts ([namedCount]).
 func checkNamed(g nameableListing, p model.PlayerID, id model.ObjectID, pay payment.Payment) error {
 	cost, named := pay.Cost(), pay.Named()
-	nameable := Nameable(g, p, id, cost)
+	nameable := mayName(g, p, id, cost)
 	for i, o := range named {
 		if !slices.Contains(nameable, o) || slices.Contains(named[:i], o) {
 			return ErrIllegalPaid
@@ -350,24 +350,20 @@ func checkNamed(g nameableListing, p model.PlayerID, id model.ObjectID, pay paym
 	return nil
 }
 
-// AnnounceNamed has player p name what the cost of the object has them name besides counters (601.2b), as the object resolving asks them to, and returns it: none if there isn't enough
-// for them to name, which [checkCost] refuses (118.3, 118.8).
-func AnnounceNamed(g namedAnnouncing, p model.PlayerID, id model.ObjectID, cost model.Cost, resolving model.ObjectID) []model.ObjectID {
-	return announceAmong(g, p, cost, Nameable(g, p, id, cost), resolving)
-}
-
-// namedPaying is what having a player name what they pay an activation with asks (602.2b).
+// namedPaying is what having a player name what they pay a spell or an activation with asks (601.2b, 602.2b).
 type namedPaying interface {
 	namedAnnouncing
 	affordabilityChecking
 }
 
-// AnnounceNamedToPay is [AnnounceNamed] for the cost of an activation of the object, among what they may name and then pay it ([NameableToPay], 602.2b).
-func AnnounceNamedToPay(g namedPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) []model.ObjectID {
+// AnnounceNamedToPay has player p name what the cost of the object has them name besides counters, among what they may name and then pay it ([NameableToPay], 601.2b, 602.2b),
+// asked about the object given, as the spell or ability resolving that has them cast it is (608.2g), and returns it: none if there isn't enough for them to name,
+// which [checkCost] refuses (118.3, 118.8).
+func AnnounceNamedToPay(g namedPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, about model.ObjectID) []model.ObjectID {
 	if pay.Cost().TapPower.Least > 0 {
-		return announcePower(g, p, id, pay, x)
+		return announcePower(g, p, id, pay, x) // the cost of an activation only (crew), asked about its object
 	}
-	return announceAmong(g, p, pay.Cost(), NameableToPay(g, p, id, pay, x), id)
+	return announceAmong(g, p, pay.Cost(), NameableToPay(g, p, id, pay, x), about)
 }
 
 // announceAmong has player p name, among the nameable, as many as the cost has them name, asked about the object; none if there are fewer.

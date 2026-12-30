@@ -22,11 +22,15 @@ const (
 	AlternativeCostKindWithoutPayingManaCost
 	// AlternativeCostKindFromAnotherEffect is a cost another effect applies to the spell rather than its mana cost, other than casting it without paying its mana cost,
 	// which no keyword names (118.9: "applied to it from another effect"). The rules tell it apart only by the effect that applies it, as the engine does by the
-	// permission ([CastPermission]): Bolas's Citadel's life. A cost listed in a card's own text that no keyword names (Force of Will) is another kind, which comes with its card.
-	// Until then the catalog refuses one among a card's [CopiableValues].AlternativeCosts, but not as the Instead of a permission of its own, which it can't tell from an effect's.
+	// permission ([CastPermission]): Bolas's Citadel's life. A cost listed in a card's own text that no keyword names is
+	// [AlternativeCostKindRatherThanPayingManaCost], so the catalog refuses one of this kind among a card's [CopiableValues].AlternativeCosts, but not as the Instead
+	// of a permission of its own, which it can't tell from an effect's.
 	AlternativeCostKindFromAnotherEffect
+	// AlternativeCostKindRatherThanPayingManaCost is "You may [pay a cost] rather than pay this spell's mana cost" (118.9), a cost of the card's own text that no keyword names:
+	// [RatherThanPayingManaCost].
+	AlternativeCostKindRatherThanPayingManaCost
 
-	alternativeCostKindLast = AlternativeCostKindFromAnotherEffect // the last member: [alternativeCostKinds] walks up to it
+	alternativeCostKindLast = AlternativeCostKindRatherThanPayingManaCost // the last member: [alternativeCostKinds] walks up to it
 )
 
 // String returns the name the rules give the cost, "none" for the mana cost.
@@ -50,6 +54,8 @@ func (k AlternativeCostKind) String() string {
 		return "without paying its mana cost"
 	case AlternativeCostKindFromAnotherEffect:
 		return "from another effect"
+	case AlternativeCostKindRatherThanPayingManaCost:
+		return "rather than paying its mana cost"
 	}
 	return fmt.Sprintf("AlternativeCostKind(%d)", k)
 }
@@ -59,7 +65,7 @@ func (k AlternativeCostKind) keyword() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback:
 		return true
-	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
 	return false
 }
@@ -72,7 +78,8 @@ func (k AlternativeCostKind) usable() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
-	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect:
+	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect,
+		AlternativeCostKindRatherThanPayingManaCost:
 	}
 	return false
 }
@@ -111,6 +118,14 @@ func (a AlternativeCost) Cost(spell Object) Cost {
 	return a.of(spell)
 }
 
+// constant returns the cost if it is the same for every spell, as a keyword's is, and ok false for none and for one another effect computes ([CostFromAnotherEffect]).
+func (a AlternativeCost) constant() (cost Cost, ok bool) {
+	if a.of == nil || a.kind == AlternativeCostKindFromAnotherEffect {
+		return Cost{}, false
+	}
+	return a.of(Object{}), true
+}
+
 // Becomes returns what the spell cast for it becomes as it is put on the stack (601.2a, 611.2f, 702.103b): the modifications of an effect the rules apply to it alone,
 // which lasts as long as the rule says, and the permanent the spell becomes keeps (400.7a); nil for none. Each has a [Fixed] value, if it has one.
 func (a AlternativeCost) Becomes() []Mod { return slices.Clone(a.becomes) }
@@ -135,6 +150,12 @@ func WithoutPayingManaCost() AlternativeCost {
 // Bolas's Citadel's "pay life equal to its mana value rather than pay its mana cost". It is the cost for the spell as it would be on the stack.
 func CostFromAnotherEffect(of func(spell Object) Cost) AlternativeCost {
 	return AlternativeCost{kind: AlternativeCostKindFromAnotherEffect, of: of}
+}
+
+// RatherThanPayingManaCost returns "You may [pay the cost] rather than pay this spell's mana cost" (118.9), an alternative cost a card's own text lists
+// ([CopiableValues].AlternativeCosts), which its caster may pay wherever they may cast it for its mana cost.
+func RatherThanPayingManaCost(cost Cost) AlternativeCost {
+	return alternative(AlternativeCostKindRatherThanPayingManaCost, cost)
 }
 
 // Warp returns "Warp [cost]" (702.185a): "You may cast this card from your hand by paying [cost] rather than its mana cost", a permission of the card's own,

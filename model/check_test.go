@@ -238,6 +238,7 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 	}
 	citadel := model.CostFromAnotherEffect(func(spell model.Object) model.Cost { return model.Cost{Life: spell.ManaValue()} })
 	withoutPaying := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}
+	sacrificeOne := model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}
 	anotherEffects := model.CastPermission{From: model.ZoneHand, Spells: model.AnySpell, Instead: citadel}
 	tests := []struct {
 		name    string
@@ -321,6 +322,35 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 			// Engine limit: a way names its cost by kind, which castState reads for what the spell becomes among a face's costs, and "using its warp ability" names one of the two.
 			name: "two_warps", wantErr: true,
 			card: artifact(ownRules(model.Warp(model.Cost{}), model.Warp(model.Cost{Life: 1}))),
+		},
+		{
+			// A permission's cost is a spell's (118.9, 601.2f): none acts on the permanent whose ability it would be.
+			name: "warp_that_taps_its_permanent", wantErr: true,
+			card: artifact(ownRules(model.Warp(model.Cost{Tap: true}))),
+		},
+		{
+			name: "static_permission_of_a_cost_that_taps_its_permanent", wantErr: true,
+			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{From: model.ZoneGraveyard, Spells: model.AnySpell, Instead: model.Warp(model.Cost{Tap: true}).Instead})}),
+		},
+		{
+			name: "warp_that_sacrifices_with_an_additional_sacrifice", wantErr: true, // 601.2b: what is named is one list
+			card: artifact(model.CopiableValues{AdditionalCost: sacrificeOne, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(sacrificeOne)}}}),
+		},
+		{
+			name: "warp_that_sacrifices_with_an_additional_cost_of_life",
+			card: artifact(model.CopiableValues{AdditionalCost: model.Cost{Life: 1}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(sacrificeOne)}}}),
+		},
+		{
+			name: "warp_that_sacrifices_with_a_choice_of_additional_cost_that_discards", wantErr: true,
+			card: artifact(model.CopiableValues{AdditionalCostChoice: []model.Cost{{Life: 1}, {Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}}, Own: model.CastRules{Permissions: []model.CastPermission{model.Warp(sacrificeOne)}}}),
+		},
+		{
+			name: "rather_than_paying_its_mana_cost_that_taps_its_permanent", wantErr: true,
+			card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.RatherThanPayingManaCost(model.Cost{Tap: true})}}),
+		},
+		{
+			name: "rather_than_paying_its_mana_cost_with_an_additional_sacrifice", wantErr: true,
+			card: artifact(model.CopiableValues{AdditionalCost: sacrificeOne, AlternativeCosts: []model.AlternativeCost{model.RatherThanPayingManaCost(sacrificeOne)}}),
 		},
 		{
 			name: "warp_and_bestow",
@@ -765,7 +795,8 @@ func TestCheckRejectsAnAdditionalCostOnlyAnActivatedAbilityCanHave(t *testing.T)
 		{name: "sacrifices_itself", cost: model.Cost{SacrificeSelf: true}, wantErr: true},
 		{name: "removes_its_counters", cost: model.Cost{RemoveCounters: model.CounterCost{Kind: model.CounterKindMinusOneMinusOne, N: 1}}, wantErr: true},
 		{name: "removes_counters_from_among_permanents", cost: model.Cost{RemoveCountersAmong: model.CountersAmongCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
-		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
+		{name: "taps_an_untapped_permanent", cost: model.Cost{TapUntapped: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}}},
+		{name: "taps_permanents_for_their_power", cost: model.Cost{TapPower: model.PowerCost{Least: 1, Filter: &model.ObjectFilter{}}}, wantErr: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

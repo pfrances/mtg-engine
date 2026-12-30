@@ -159,7 +159,7 @@ func (g *activatingPort) CheckTap(id model.ObjectID) error {
 }
 
 func (g *activatingPort) AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
-	return paying.AnnounceNamedToPay((*payingPort)(g), p, id, cost, x)
+	return paying.AnnounceNamedToPay((*payingPort)(g), p, id, cost, x, id)
 }
 
 func (g *activatingPort) InHand(p model.PlayerID, id model.ObjectID) bool {

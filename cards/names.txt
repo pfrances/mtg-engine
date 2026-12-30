@@ -235,6 +235,7 @@ Fevered Visions
 Fiery Temper
 Fight for the Throne
 Fire Whip
+Fireblast
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flux Channeler
@@ -551,6 +552,7 @@ Secret Rendezvous
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
+Sephara, Sky's Blade
 Seraph Sanctuary
 Serra Angel
 Serra Inquisitors

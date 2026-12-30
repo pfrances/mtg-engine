@@ -343,6 +343,8 @@ func All() []*model.OracleCard {
 		signInBlood(), ambitionsCost(), cemeteryRecruitment(), infernalIdol(),
 		mireTriton(), undeadButler(), eternalTaskmaster(), gravecrawler(), zulAshurLichLord(),
 		carrionFeeder(), godEternalBontu(),
+		fireblast(),
+		sepharaSkysBlade(),
 		charcoalDiamond(), barrenMoor(), bojukaBog(), memorialToFolly(), witchsCottage(), castleLocthwain(), geierReachSanitarium(),
 		alwaysWatching(), thrabenWatcher(), lyraDawnbringer(), segovianAngel(), angelicFieldMarshal(),
 		bishopOfWings(), dazzlingAngel(), youthfulValkyrie(), seraphSanctuary(), radiantFountain(), inspiringOverseer(), linvalaThePreserver(),
