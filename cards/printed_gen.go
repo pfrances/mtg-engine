@@ -112,6 +112,7 @@ func generatedNames() []string {
 		"Careful Study",
 		"Carnage Tyrant",
 		"Carrion Feeder",
+		"Cascade Bluffs",
 		"Castle Locthwain",
 		"Castle Vantress",
 		"Cavalry Master",
@@ -295,11 +296,13 @@ func generatedNames() []string {
 		"Fight for the Throne",
 		"Fire Diamond",
 		"Fire Whip",
+		"Fire-Lit Thicket",
 		"Fireblast",
 		"Firemane Commando",
 		"Firespitter Whelp",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
+		"Flooded Grove",
 		"Flux Channeler",
 		"Foreboding Ruins",
 		"Forest",
@@ -356,6 +359,7 @@ func generatedNames() []string {
 		"Grave Titan",
 		"Graveborn Muse",
 		"Gravecrawler",
+		"Graven Cairns",
 		"Gravity Sphere",
 		"Gray Merchant of Asphodel",
 		"Grenzo, Havoc Raiser",
@@ -648,6 +652,7 @@ func generatedNames() []string {
 		"Rom and Leeta, Unlikely Pair",
 		"Rout",
 		"Royal Trooper",
+		"Rugged Prairie",
 		"Ruinous Ultimatum",
 		"Rule of Law",
 		"Rune of Flight",
@@ -843,6 +848,7 @@ func generatedNames() []string {
 		"Turbulent Wetlands",
 		"Turn to Frog",
 		"Tuvok, Chief Tactical Officer",
+		"Twilight Mire",
 		"Twinflame Tyrant",
 		"Twinshot Sniper",
 		"Type-03 Borg Vessel",
@@ -914,6 +920,7 @@ func generatedNames() []string {
 		"Withering Torment",
 		"Wojek Investigator",
 		"Wolfsbane, Highland Hero",
+		"Wooded Bastion",
 		"Worf, Defiant Commander",
 		"Worf, Son of Mogh",
 		"World at War",
@@ -1728,6 +1735,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "This creature can't block.\nSacrifice a creature: Put a +1/+1 counter on this creature."}, true
+	case "Cascade Bluffs":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Cascade Bluffs",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{U/R}, {T}: Add {U}{U}, {U}{R}, or {R}{R}."}, true
 	case "Castle Locthwain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Castle Locthwain",
@@ -3059,6 +3071,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Aura"),
 		}, Oracle: "Enchant creature you control\nEnchanted creature has \"{T}: This creature deals 1 damage to any target.\"\nSacrifice this Aura: It deals 1 damage to any target."}, true
+	case "Fire-Lit Thicket":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Fire-Lit Thicket",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}."}, true
 	case "Fireblast":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fireblast",
@@ -3101,6 +3118,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "When this creature enters, each player sacrifices a creature of their choice."}, true
+	case "Flooded Grove":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Flooded Grove",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{G/U}, {T}: Add {G}{G}, {G}{U}, or {U}{U}."}, true
 	case "Flux Channeler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Flux Channeler",
@@ -3545,6 +3567,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie."}, true
+	case "Graven Cairns":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Graven Cairns",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{B/R}, {T}: Add {B}{B}, {B}{R}, or {R}{R}."}, true
 	case "Gravity Sphere":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Gravity Sphere",
@@ -5822,6 +5849,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Whenever this creature blocks, it gets +2/+2 until end of turn."}, true
+	case "Rugged Prairie":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Rugged Prairie",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{R/W}, {T}: Add {R}{R}, {R}{W}, or {W}{W}."}, true
 	case "Ruinous Ultimatum":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Ruinous Ultimatum",
@@ -7266,6 +7298,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Flash\nWhen Tuvok enters during the declare attackers step, choose up to two target attacking creatures. For each of them, you may reselect which player or permanent that creature is attacking. (A creature can't attack its controller.)"}, true
+	case "Twilight Mire":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Twilight Mire",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{B/G}, {T}: Add {B}{B}, {B}{G}, or {G}{G}."}, true
 	case "Twinflame Tyrant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Twinflame Tyrant",
@@ -7809,6 +7846,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Trample (This creature can deal excess combat damage to the player she's attacking.)\n{2}{G}: Wolfsbane gets +2/+2 until end of turn. Activate only once each turn."}, true
+	case "Wooded Bastion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Wooded Bastion",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{G/W}, {T}: Add {G}{G}, {G}{W}, or {W}{W}."}, true
 	case "Worf, Defiant Commander":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Worf, Defiant Commander",
@@ -8647,6 +8689,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Carrion Feeder"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Cascade Bluffs":
+		return printed{
+			Name: "Cascade Bluffs", Layout: "normal",
+			Faces:         []string{"Cascade Bluffs"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 		}, true
 	case "Castle Locthwain":
 		return printed{
@@ -9955,6 +10003,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Enchant"},
 		}, true
+	case "Fire-Lit Thicket":
+		return printed{
+			Name: "Fire-Lit Thicket", Layout: "normal",
+			Faces:         []string{"Fire-Lit Thicket"},
+			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
+		}, true
 	case "Fireblast":
 		return printed{
 			Name: "Fireblast", Layout: "normal",
@@ -9992,6 +10046,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Fleshbag Marauder"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Flooded Grove":
+		return printed{
+			Name: "Flooded Grove", Layout: "normal",
+			Faces:         []string{"Flooded Grove"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
 		}, true
 	case "Flux Channeler":
 		return printed{
@@ -10385,6 +10445,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Gravecrawler"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Graven Cairns":
+		return printed{
+			Name: "Graven Cairns", Layout: "normal",
+			Faces:         []string{"Graven Cairns"},
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 		}, true
 	case "Gravity Sphere":
 		return printed{
@@ -12483,6 +12549,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Rugged Prairie":
+		return printed{
+			Name: "Rugged Prairie", Layout: "normal",
+			Faces:         []string{"Rugged Prairie"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
 	case "Ruinous Ultimatum":
 		return printed{
 			Name: "Ruinous Ultimatum", Layout: "normal",
@@ -13877,6 +13949,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flash"},
 		}, true
+	case "Twilight Mire":
+		return printed{
+			Name: "Twilight Mire", Layout: "normal",
+			Faces:         []string{"Twilight Mire"},
+			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorGreen),
+		}, true
 	case "Twinflame Tyrant":
 		return printed{
 			Name: "Twinflame Tyrant", Layout: "normal",
@@ -14390,6 +14468,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample"},
+		}, true
+	case "Wooded Bastion":
+		return printed{
+			Name: "Wooded Bastion", Layout: "normal",
+			Faces:         []string{"Wooded Bastion"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
 	case "Worf, Defiant Commander":
 		return printed{

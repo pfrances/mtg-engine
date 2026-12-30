@@ -1039,6 +1039,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Cascade Bluffs": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Castle Locthwain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2869,6 +2879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fire-Lit Thicket": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fireblast": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2915,6 +2935,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Flooded Grove": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -3470,6 +3500,16 @@
 		"vintage": "legal"
 	},
 	"Gravecrawler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Graven Cairns": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6399,6 +6439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Rugged Prairie": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ruinous Ultimatum": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8349,6 +8399,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Twilight Mire": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Twinflame Tyrant": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9054,6 +9114,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Wooded Bastion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

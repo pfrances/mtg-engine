@@ -12,8 +12,8 @@ import (
 func TestFilterLandsAddTwoManaOfTheirColorsForOneOfThem(t *testing.T) {
 	t.Parallel()
 
-	const white, blue, black = model.ColorWhite, model.ColorBlue, model.ColorBlack
-	basic := [...]string{white: "Plains", blue: "Island", black: "Swamp"}
+	const white, blue, black, red, green = model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen
+	basic := [...]string{white: "Plains", blue: "Island", black: "Swamp", red: "Mountain", green: "Forest"}
 	for _, tc := range []struct {
 		name          string
 		first, second model.Color
@@ -21,6 +21,13 @@ func TestFilterLandsAddTwoManaOfTheirColorsForOneOfThem(t *testing.T) {
 		{name: "Fetid Heath", first: white, second: black},
 		{name: "Mystic Gate", first: white, second: blue},
 		{name: "Sunken Ruins", first: blue, second: black},
+		{name: "Graven Cairns", first: black, second: red},
+		{name: "Fire-Lit Thicket", first: red, second: green},
+		{name: "Wooded Bastion", first: green, second: white},
+		{name: "Rugged Prairie", first: red, second: white},
+		{name: "Flooded Grove", first: green, second: blue},
+		{name: "Cascade Bluffs", first: blue, second: red},
+		{name: "Twilight Mire", first: black, second: green},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

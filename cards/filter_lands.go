@@ -30,3 +30,17 @@ func fetidHeath() *model.OracleCard { return filterLand("Fetid Heath", model.Hyb
 func mysticGate() *model.OracleCard { return filterLand("Mystic Gate", model.HybridSymbolWU) }
 
 func sunkenRuins() *model.OracleCard { return filterLand("Sunken Ruins", model.HybridSymbolUB) }
+
+func gravenCairns() *model.OracleCard { return filterLand("Graven Cairns", model.HybridSymbolBR) }
+
+func fireLitThicket() *model.OracleCard { return filterLand("Fire-Lit Thicket", model.HybridSymbolRG) }
+
+func woodedBastion() *model.OracleCard { return filterLand("Wooded Bastion", model.HybridSymbolGW) }
+
+func ruggedPrairie() *model.OracleCard { return filterLand("Rugged Prairie", model.HybridSymbolRW) }
+
+func floodedGrove() *model.OracleCard { return filterLand("Flooded Grove", model.HybridSymbolGU) }
+
+func cascadeBluffs() *model.OracleCard { return filterLand("Cascade Bluffs", model.HybridSymbolUR) }
+
+func twilightMire() *model.OracleCard { return filterLand("Twilight Mire", model.HybridSymbolBG) }
