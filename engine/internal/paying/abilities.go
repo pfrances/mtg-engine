@@ -399,7 +399,7 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f), and [unpaid] doesn't count them.
 	for want := cost.Cost().Mana.WithX(x); unpaid(want, g.SpendablePool(p, cost.Use())) != (model.ManaCost{}); {
 		sources := usableSources(g, p, manaSources(g, p), spell, cost)
-		options := offeredMana(g, p, spell, cost, want, sources)
+		options := offeredMana(g, p, spell, cost, x, want, sources)
 		c := choices.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}
 		chosen := g.Choose(c)
 		if len(chosen) == 0 {
@@ -416,9 +416,9 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 }
 
 // offeredMana returns the ways player p could activate a mana ability of the sources toward what they want for the cost ([helpfulMana], within [namedLimit]),
-// which the game's checks compare with those found in full.
-func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, want model.ManaCost, sources []manaSource) []choices.Option {
-	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)-pay.Life(0)
+// with x as the value of X, whose life stays theirs to pay (119.4), which the game's checks compare with those found in full.
+func offeredMana(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, want model.ManaCost, sources []manaSource) []choices.Option {
+	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)-pay.Life(x)
 	now := func(source model.ObjectID, o manaOption) (payable model.Mana, can bool) {
 		if o.generic == 0 && o.life == 0 {
 			return payable, true

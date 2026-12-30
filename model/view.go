@@ -198,8 +198,8 @@ type Ctx interface {
 	// X in the cost is 0. Mana they add and don't spend stays in their pool (106.4).
 	MayPayMana(p PlayerID, cost ManaCost) bool
 	// MayCastWithoutPaying has you cast the card, which you may, without paying its mana cost, as the spell or ability resolving directs (608.2g, 118.9, 601.2):
-	// the mana value of the resulting spell must be among the values, and its X is 0 (107.3b). No timing restriction applies and no player receives priority:
-	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs and additional cost,
+	// the mana value of the resulting spell must be among the values, and the X of its mana cost is 0 (107.3b). No timing restriction applies and no player receives priority:
+	// the spell goes on the stack above the resolving one, which goes on resolving. You choose its form, modes, targets, the division among them, optional costs, additional cost and the X of that cost (107.3a),
 	// and pay what the total cost is, with additional costs and cost increases (118.9d). It reports whether you cast it: you can't if you choose not to,
 	// if a rule prohibits it, if a land is cast, or if you can't pay or choose legally.
 	MayCastWithoutPaying(id ObjectID, values Numbers) bool
