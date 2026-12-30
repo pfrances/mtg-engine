@@ -79,26 +79,30 @@ func (a *agent) refused(n *int, err error) {
 	}
 }
 
-// act does what the player the game waits for does next, and reports whether there was one.
-func (a *agent) act(g *engine.Game) bool {
-	if p, ok := g.DeclaringPlayer(); ok {
-		if g.Step() == model.StepDeclareAttackers {
-			return a.declareAttackers(g, p)
-		}
-		return a.declareBlockers(g, p)
+// act does what the question asks of its player, a choice left to the simulation, and reports whether it did.
+func (a *agent) act(g *engine.Game, q engine.Question) bool {
+	switch q.Kind {
+	case engine.QuestionKindPriority:
+		a.actOrPass(g, q.Player)
+		return true
+	case engine.QuestionKindAttackers:
+		return a.declareAttackers(g, q.Player)
+	case engine.QuestionKindBlockers:
+		return a.declareBlockers(g, q.Player)
+	case engine.QuestionKindChoice:
 	}
-	p, ok := g.PriorityPlayer()
-	if !ok {
-		return false
-	}
+	return false
+}
+
+// actOrPass has the player, who has priority, act as likely as the policy says, or else pass.
+func (a *agent) actOrPass(g *engine.Game, p model.PlayerID) {
 	if a.step != g.Step() {
 		a.step, a.failed = g.Step(), map[playable]bool{}
 	}
 	if a.rng.IntN(100) < a.eagerness(g, p) && a.playOrCastOrActivate(g, p) {
-		return true
+		return
 	}
 	g.PassPriority()
-	return true
 }
 
 // declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.Game.MustAttack] says.

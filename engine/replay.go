@@ -26,6 +26,7 @@ var ErrNoChoice = errors.New("no choice to answer")
 var ErrIllegalChoice = errors.New("illegal choice")
 
 // ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Waiting]), or while a [Chooser] is making one.
+// Once the game is over, such an act returns [ErrGameOver] instead (104.1), though [Game.Answer] still makes the choice.
 var ErrWaiting = errors.New("the game waits for a choice")
 
 // ErrNotDeterministic is returned when a choice is answered and doing the acts again doesn't come to it: the effect of a card isn't deterministic, or keeps a state of its own.
@@ -118,6 +119,8 @@ func (d *driver) stop() {
 // An act that isn't possible, which returns an error, has changed nothing, unless the error is [ErrNotReversed]: then it has changed what that says, and is an act of the journal as any other.
 func (g *Game) act(a act) error {
 	switch {
+	case g.waiting != nil && g.outcome.Over():
+		return ErrGameOver // 104.1: a choice the ended game still waits for keeps no player from being told so
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
@@ -159,9 +162,7 @@ func (g *Game) ask(c choices.Choice) []int {
 		return a.chosen
 	}
 	g.waiting = &c
-	asked := c
-	asked.Options, asked.Owners = slices.Clone(c.Options), slices.Clone(c.Owners)
-	chosen, now := g.driver.chooser.Choose(g, asked)
+	chosen, now := g.driver.chooser.Choose(g, copyOfChoice(c))
 	if !now && g.driver.acting && j.kept != nil {
 		g.driver.stop()
 	}

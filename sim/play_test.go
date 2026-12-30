@@ -3,6 +3,7 @@ package sim_test
 import (
 	"testing"
 
+	"mtg-engine/cards"
 	"mtg-engine/engine"
 	"mtg-engine/engine/choices"
 	"mtg-engine/model"
@@ -152,4 +153,37 @@ func TestPlayRefusesAGameWithoutATurnToStopAfter(t *testing.T) {
 			t.Errorf("after Play(StopAfter %d), turn %d, stats = %+v, want the game as it was and nothing counted", stopAfter, g.Turn(), stats)
 		}
 	}
+}
+
+// TestPlayAnswersTheChoicesOfItsLastActBeforeItStops checks that a game left at a limit waits for no choice of the act that reached it: passing priority in the end step of the turn
+// to stop after leads to the next upkeep, where a triggered ability waits for its target (603.3d), which Play answers before it stops.
+func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
+	t.Parallel()
+
+	shrine := model.Permanent(model.CopiableValues{Name: "Shrine of Greetings", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.On(model.TargetAPlayer(), func(ctx model.Ctx, players []model.PlayerID) { ctx.GainLife(1, players...) })),
+	}})
+	catalog, err := engine.NewCatalog(append(cards.All(), shrine)...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	s := agentStart(model.StepEnd, owned(1, "Shrine of Greetings")...)
+	g := agentGameOf(t, catalog, s)
+	g.SetChooser(waitingChooser{})
+
+	var stats sim.Stats
+	if err := sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn}, &stats); err != nil {
+		t.Fatalf("Play() returned unexpected error: %v", err)
+	}
+	q, _ := g.Question()
+	if g.Turn() != s.Turn+1 || q.Kind != engine.QuestionKindPriority || stats.Answers != 1 {
+		t.Errorf("after Play() on turn %d, Question() = %+v with %d answers, want a question of priority on turn %d after 1 answer", g.Turn(), q, stats.Answers, s.Turn+1)
+	}
+}
+
+// waitingChooser makes no choice at once: the game waits for each.
+type waitingChooser struct{}
+
+func (waitingChooser) Choose(*engine.Game, choices.Choice) (chosen []int, now bool) {
+	return nil, false
 }

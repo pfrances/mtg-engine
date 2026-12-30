@@ -240,7 +240,8 @@ func (g *Game) PriorityPlayer() (p model.PlayerID, ok bool) {
 // DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
 // Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
 func (g *Game) DeclaringPlayer() (p model.PlayerID, ok bool) {
-	return g.combat.DeclaringPlayer((*combatPort)(g))
+	p, _, ok = g.combat.DeclaringPlayer((*combatPort)(g))
+	return p, ok
 }
 
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
@@ -275,7 +276,7 @@ func (g *Game) IsOver() bool { return g.outcome.Over() }
 // Winner reports the player who won; ok is false while the game goes on and when it ended in a draw.
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 
-// PassPriority passes priority to the next player in turn order (117.3d).
+// PassPriority passes priority to the next player in turn order (117.3d). It is [Game.Perform] of the pass, for whoever has priority.
 // It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {

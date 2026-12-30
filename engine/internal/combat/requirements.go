@@ -46,7 +46,7 @@ func (c *Combat) AttackOptions(g interface {
 	turnUnderWay
 	status
 }, p model.PlayerID) []model.Attack {
-	if q, ok := c.DeclaringPlayer(g); !ok || q != p || g.Step() != model.StepDeclareAttackers {
+	if !c.waitsOnAttackers(g, p) {
 		return nil
 	}
 	in := c.rulesInForce(g)

@@ -308,12 +308,15 @@ func (c *Combat) Withdraw(g events, p model.PlayerID) (lastAwaited bool) {
 	return true
 }
 
-// DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
-func (c *Combat) DeclaringPlayer(g status) (p model.PlayerID, ok bool) {
+// DeclaringPlayer reports the player the game waits on to declare, and whether it is attackers (508.1) rather than blockers (509.1), as the step says; ok is false when it waits on nobody.
+func (c *Combat) DeclaringPlayer(g interface {
+	turnUnderWay
+	status
+}) (p model.PlayerID, attackers, ok bool) {
 	if g.Over() || g.Waiting() || len(c.declaring) == 0 {
-		return 0, false
+		return 0, false, false
 	}
-	return c.declaring[0], true
+	return c.declaring[0], g.Step() == model.StepDeclareAttackers, true
 }
 
 // RemoveWhatStoppedBeing removes from combat the attacking and blocking creatures that stopped being creatures, and the attacked planeswalkers that stopped being planeswalkers (506.4).
@@ -349,7 +352,7 @@ func (c *Combat) DeclareAttackers(g interface {
 	if err := g.CheckInGame(p); err != nil {
 		return fmt.Errorf("declaring attackers: %w", err)
 	}
-	if q, ok := c.DeclaringPlayer(g); !ok || q != p || g.Step() != model.StepDeclareAttackers {
+	if !c.waitsOnAttackers(g, p) {
 		return fmt.Errorf("declaring attackers: %w", ErrCantDeclareNow)
 	}
 	in := c.rulesInForce(g)
@@ -578,13 +581,22 @@ func (c *Combat) DeclareBlockers(g interface {
 	return nil
 }
 
+// waitsOnAttackers reports whether the game waits on player p to declare attackers (508.1).
+func (c *Combat) waitsOnAttackers(g interface {
+	turnUnderWay
+	status
+}, p model.PlayerID) bool {
+	q, attackers, ok := c.DeclaringPlayer(g)
+	return ok && q == p && attackers
+}
+
 // waitsOnBlockers reports whether the game waits on player p to declare blockers (509.1).
 func (c *Combat) waitsOnBlockers(g interface {
 	turnUnderWay
 	status
 }, p model.PlayerID) bool {
-	q, ok := c.DeclaringPlayer(g)
-	return ok && q == p && g.Step() == model.StepDeclareBlockers
+	q, attackers, ok := c.DeclaringPlayer(g)
+	return ok && q == p && !attackers
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
