@@ -228,6 +228,109 @@ func TestRule400_2_ACardLeavingAHandHidesWhichOfItsTwinsIsLeft(t *testing.T) {
 	}
 }
 
+// TestRule701_44a_EveryPlayerSeesTheCardAnExploringPermanentReveals checks that every player sees the card explored (701.44a), where a nonland card stays and in the hand a land is put into,
+// a player who doesn't explore included.
+func TestRule701_44a_EveryPlayerSeesTheCardAnExploringPermanentReveals(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		lands         []string // put on top of the library
+		library, hand []string // as every player sees them, the caster's own hand aside
+	}{
+		"nonland": {library: []string{"", "", "Grizzly Bears"}, hand: []string{}},
+		"land":    {lands: []string{"Island"}, library: []string{"", "", ""}, hand: []string{"Island"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var bears model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.Explore(bears) })
+			bears = engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			engine.PutOnTopOfLibrary(g, 0, tc.lands...)
+			castKnowing(t, g, 0)
+
+			wantSeen(t, g, g.Library(0), [][]string{tc.library, tc.library, tc.library})
+			wantSeen(t, g, g.Hand(0), [][]string{tc.hand, tc.hand, tc.hand})
+		})
+	}
+}
+
+// TestRule701_20a_EveryPlayerSeesTheCardFoundRevealingFromTheTop checks that a player who reveals cards from the top of their library until they reveal a land shows it to every player, who know it in the hand,
+// and that none knows where the others went, on the bottom in a random order.
+func TestRule701_20a_EveryPlayerSeesTheCardFoundRevealingFromTheTop(t *testing.T) {
+	t.Parallel()
+
+	g := startKnowing(t, func(ctx model.Ctx) {
+		ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedDraw]{
+			Text:    "If a player would draw a card, they reveal cards from the top of their library until they reveal a land card instead.",
+			Applies: func(model.View, model.ProposedDraw) bool { return true },
+			Modify: func(_ model.Replacing, e model.ProposedDraw) model.ProposedDraw {
+				e.Instead = &model.RevealUntil{Card: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}}
+				return e
+			},
+		}}}})
+		ctx.Draw(1, ctx.You())
+	})
+	castKnowing(t, g, 0)
+
+	wantSeen(t, g, g.Hand(0), [][]string{{"Forest"}, {"Forest"}, {"Forest"}})
+	wantSeen(t, g, g.Library(0), [][]string{{"", ""}, {"", ""}, {"", ""}})
+}
+
+// TestRule701_20a_EveryPlayerSeesTheCardRevealedForALand checks that a player who reveals a card of their hand as Port Town enters shows it to every player,
+// though it stays in their hand (701.20b), and one who doesn't shows none.
+func TestRule701_20a_EveryPlayerSeesTheCardRevealedForALand(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		reveals bool
+		others  []string
+	}{
+		"revealed": {reveals: true, others: []string{"", "Island"}},
+		"declined": {others: []string{"", ""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowingWith(t, revealing(tc.reveals, new([]choices.Choice)))
+			land := engine.PutInHand(g, 0, "Port Town")[0]
+			engine.PutInHand(g, 0, "Hill Giant", "Island")
+			if _, err := g.PlayLand(0, land); err != nil {
+				t.Fatalf("PlayLand(Port Town) returned unexpected error: %v", err)
+			}
+
+			wantSeen(t, g, g.Hand(0), [][]string{{"Hill Giant", "Island"}, tc.others, tc.others})
+		})
+	}
+}
+
+// TestRule701_20a_EveryPlayerSeesTheHandOneOfItsCardsIsChosenFrom checks that a player who "reveals their hand" for another to choose the card they discard shows every player all of it:
+// the cards that can't be chosen, and a hand that leaves no choice (609.3). A player who chooses what they discard shows nothing.
+func TestRule701_20a_EveryPlayerSeesTheHandOneOfItsCardsIsChosenFrom(t *testing.T) {
+	t.Parallel()
+
+	nonland := model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeLand)}
+	for name, tc := range map[string]struct {
+		how          model.Discarding
+		hand         []string
+		owner, other []string // what is left of it, as they see it
+	}{
+		"a_choice":     {how: model.Discarding{N: 1, Filter: nonland, YouChoose: true}, hand: []string{"Hill Giant", "Island", "Typhoid Rats"}, owner: []string{"Island", "Typhoid Rats"}, other: []string{"Island", "Typhoid Rats"}},
+		"no_choice":    {how: model.Discarding{N: 1, Filter: nonland, YouChoose: true}, hand: []string{"Hill Giant", "Island"}, owner: []string{"Island"}, other: []string{"Island"}},
+		"owner_choice": {how: model.Discarding{N: 1}, hand: []string{"Hill Giant", "Island"}, owner: []string{"Island"}, other: []string{""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.Discard(tc.how, 1) })
+			engine.PutInHand(g, 1, tc.hand...)
+			castKnowing(t, g, 0)
+
+			wantSeen(t, g, g.Hand(1), [][]string{tc.other, tc.owner, tc.other})
+		})
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()

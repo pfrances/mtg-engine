@@ -13,12 +13,12 @@ type revealing interface {
 	held
 	randomlyArranging
 	viewing
+	Reveal(ids []model.ObjectID) // to every player
 	Move(m objects.ZoneChange) model.LeftZone
 }
 
 // revealUntil has player p reveal cards from the top of their library until they reveal one the filter matches (701.20a), put it into their hand, which doesn't draw it (121.5),
-// and put the others revealed this way on the bottom of their library in a random order: all of them if no card matches. Revealing shows nothing, as the engine has no hidden information.
-// TODO(#113): show the cards revealed, once a player sees only what they may.
+// and put the others revealed this way on the bottom of their library in a random order: all of them if no card matches.
 func revealUntil(g revealing, p model.PlayerID, sought model.ObjectFilter) {
 	var others []model.ObjectID
 	found := model.ObjectID(0)
@@ -30,7 +30,9 @@ func revealUntil(g revealing, p model.PlayerID, sought model.ObjectFilter) {
 		}
 		others = append(others, id)
 	}
+	g.Reveal(others)
 	if found != 0 {
+		g.Reveal([]model.ObjectID{found})
 		g.Move(objects.ZoneChange{ID: found, Enters: layers.ObjectState{Zone: model.ZoneHand}})
 	}
 	PutInRandomOrder(g, others, model.LibraryPositionBottom)

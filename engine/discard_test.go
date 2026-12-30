@@ -266,7 +266,7 @@ func TestRule609_3_AHandWithNoMoreCardsThatMayBeChosenThanAskedIsAskedNothing(t 
 	}
 }
 
-// thoughtseize is the card. Nothing is revealed, as the engine has no hidden information to show.
+// thoughtseize is the card.
 func thoughtseize() *model.OracleCard {
 	return model.Sorcery(model.CopiableValues{
 		Name:     "Thoughtseize",

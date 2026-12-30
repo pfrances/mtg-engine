@@ -43,7 +43,9 @@ type choosingCards interface {
 // picking is what picking the cards an instruction has a player discard asks.
 type picking interface {
 	choosingCards
-	Random() *rand.Rand // the game's random source
+	Random() *rand.Rand                       // the game's random source
+	HandOf(p model.PlayerID) []model.ObjectID // not to be kept
+	Reveal(ids []model.ObjectID)              // to every player
 }
 
 // instruction is what is asked of the spell or ability whose instruction has cards discarded.
@@ -110,7 +112,11 @@ func arrange(g arranging, players []model.PlayerID, discarded []model.LeftZone, 
 }
 
 // pick returns the cards of the player's hand that how has them discard: all of those that may be if they are no more than it says (609.3).
+// The player reveals their hand, all of it, for another to choose from it (701.20a).
 func pick(g picking, instr instruction, p model.PlayerID, how model.Discarding, resolving model.ObjectID) []model.ObjectID {
+	if how.YouChoose {
+		g.Reveal(g.HandOf(p))
+	}
 	among := instr.Hand(p, how.Filter)
 	switch {
 	case how.Hand || how.N >= len(among):
