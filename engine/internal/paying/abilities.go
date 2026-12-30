@@ -254,8 +254,8 @@ func checkManaSource(g manaSourceChecking, p model.PlayerID, id model.ObjectID) 
 func activateWithPriority(g manaTapping, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef, resolve func() model.Mana) error {
 	cost := abilityPayment(id, ability, spendOn(g, p, ability))
 	pool := g.SpendablePool(p, cost.Use())
-	cost = announceHybrid(g, p, id, cost, func(half payment.Payment) bool {
-		return canPayAnyWay(funds{open: pool}, half, 0, allowing(math.MaxInt), nil, tapLimit{})
+	cost = announceHybrid(g, p, id, cost, func(half payment.Payment, _ model.Color) int {
+		return rankPayable(canPayAnyWay(funds{open: pool}, half, 0, allowing(math.MaxInt), nil, tapLimit{}))
 	})
 	if err := checkCost(g, p, id, cost, 0, nil); err != nil {
 		return err
@@ -358,28 +358,29 @@ func readyPayment(g manaAbilitiesActivating, p model.PlayerID, id model.ObjectID
 	return announced, undo, checkCost(g, p, id, announced, x, nil)
 }
 
-// announceSpellHybrid has player p announce how they pay the hybrid mana symbols of the cost of a spell or an ability ([announceHybrid]), the half that leaves it payable
-// with the mana abilities of the sources, which they may still activate to pay (601.2g), put first.
+// announceSpellHybrid has player p announce how they pay the hybrid mana symbols of the cost of a spell or an ability ([announceHybrid]), put first the half that leaves it payable
+// with the mana abilities of the sources, which they may still activate to pay (601.2g), ranked as [rankHalf] says.
 // It doesn't look at what the cost names, which the mana's tapping may disqualify ([namedLimit]): the half put first may then be one that can't be paid.
 func announceSpellHybrid(g symbolAnnouncing, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) payment.Payment {
 	if pay.Cost().Mana.Hybrid == (model.HybridMana{}) {
 		return pay
 	}
 	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)
-	return announceHybrid(g, p, id, pay, func(half payment.Payment) bool {
-		return canPayAnyWay(pool, half, x, allowing(life), sources, tapLimit{})
+	return announceHybrid(g, p, id, pay, func(half payment.Payment, color model.Color) int {
+		return rankHalf(pool, half, color, x, allowing(life), sources)
 	})
 }
 
 // announceHybrid has player p announce, for each hybrid mana symbol of the cost, which of its halves they intend to pay (601.2b, 602.2b, 107.4e), before the total cost is paid (601.2h),
 // and returns the payment as they announced it, each symbol a colored one. Both halves are offered for every symbol, whatever the player can pay, as announcing what they can't
-// makes the cast or activation illegal (601.2h), which [checkCost] finds; the one that pays, as payable says, comes first, so that engine.DefaultChooser announces a legal one if there is one.
-func announceHybrid(g costChoosing, p model.PlayerID, id model.ObjectID, pay payment.Payment, payable func(payment.Payment) bool) payment.Payment {
+// makes the cast or activation illegal (601.2h), which [checkCost] finds; the one of the lower rank comes first, [math.MaxInt] ranking what can't be paid, so that engine.DefaultChooser
+// announces a legal one if there is one.
+func announceHybrid(g costChoosing, p model.PlayerID, id model.ObjectID, pay payment.Payment, rank func(half payment.Payment, color model.Color) int) payment.Payment {
 	for symbol := model.HybridSymbolWU; symbol <= model.HybridSymbolGU; symbol++ {
 		halves := symbol.Halves()
 		for pay.Cost().Mana.Hybrid[symbol] > 0 {
 			options := []choices.Option{{Kind: choices.OptionKindMana, Color: halves[0]}, {Kind: choices.OptionKindMana, Color: halves[1]}}
-			if !payable(pay.PayingHybrid(symbol, halves[0])) {
+			if rank(pay.PayingHybrid(symbol, halves[1]), halves[1]) < rank(pay.PayingHybrid(symbol, halves[0]), halves[0]) {
 				slices.Reverse(options)
 			}
 			chosen := g.Choose(choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionPayHybrid}, Options: options, Least: 1, Most: 1})
@@ -387,6 +388,14 @@ func announceHybrid(g costChoosing, p model.PlayerID, id model.ObjectID, pay pay
 		}
 	}
 	return pay
+}
+
+// rankPayable ranks a half of a hybrid mana symbol for [announceHybrid] by whether it can be paid.
+func rankPayable(can bool) int {
+	if can {
+		return 0
+	}
+	return math.MaxInt
 }
 
 // announcePhyrexian has player p announce, for each Phyrexian mana symbol of the cost, whether they intend to pay 2 life or one mana of its color (601.2b, 602.2b, 107.4f),
@@ -453,7 +462,9 @@ func activateManaAbilities(g manaAbilitiesActivating, p model.PlayerID, spell mo
 		ability := manaAt(g.Characteristics(o.Object), o.Number) // one of those offered, which tap their permanent
 		added, _ := manaAdded(g, p, o.Object, ability, ManaChoice{Ability: o.Number, Color: o.Color})
 		activation := abilityPayment(o.Object, ability, spendOn(g, p, ability)).Keeping(want.Symbols)
-		activation = announceHybrid(g, p, o.Object, activation, func(half payment.Payment) bool { return offer.helpsPaying(o, half.Cost().Mana) })
+		activation = announceHybrid(g, p, o.Object, activation, func(half payment.Payment, _ model.Color) int {
+			return rankPayable(offer.helpsPaying(o, half.Cost().Mana))
+		})
 		activateManaAbility(g, p, o.Object, activation, func() model.Mana { return added }, ability)
 		tapped = append(tapped, o.Object)
 		reversible = reversible && !irreversible(ability)

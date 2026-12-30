@@ -342,3 +342,77 @@ func TestRule601_2g_TwentyTreasuresAndEightLandsPayTwenty(t *testing.T) {
 func costing(name string, cost model.ManaCost) *model.OracleCard {
 	return model.Permanent(model.CopiableValues{Name: name, ManaCost: cost, Types: model.NewTypeSet(model.CardTypeArtifact)})
 }
+
+// TestRule601_2b_TheHybridHalfTheAbilitiesThatCanBeTakenBackPayIsOfferedFirst checks 601.2b, 107.4e: the {R/W} of Boros Recruit is payable with a Treasure either way and with a Plains as {W},
+// so engine.DefaultChooser, which takes the first offered, announces {W} though {R} is printed first, and keeps the Treasure.
+func TestRule601_2b_TheHybridHalfTheAbilitiesThatCanBeTakenBackPayIsOfferedFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, borosRecruit(), model.TreasureToken()), nil, []string{"Boros Recruit"}, []string{"Plains"}, nil)
+	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
+
+	if err := g.CastSpell(0, inHand(t, g, 0, "Boros Recruit"), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Boros Recruit) returned unexpected error: %v", err)
+	}
+
+	if !controls(g, 0, treasure) {
+		t.Errorf("Permanents(0) = %q, want the Treasure not sacrificed: the Plains pays {W}", permanentNames(g, 0))
+	}
+}
+
+// TestRule601_2b_AHybridHalfOnlyADamagingAbilityPaysIsOfferedFirstWhereNothingElseDoes checks 601.2b, 107.4e: the {R/W} of Boros Recruit is payable with Karplusan Forest's {R} alone,
+// which deals damage, so {R} is offered first all the same, and engine.DefaultChooser casts it.
+func TestRule601_2b_AHybridHalfOnlyADamagingAbilityPaysIsOfferedFirstWhereNothingElseDoes(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, borosRecruit(), karplusanForest()), nil, []string{"Boros Recruit"}, []string{"Karplusan Forest"}, nil)
+
+	if err := g.CastSpell(0, inHand(t, g, 0, "Boros Recruit"), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Boros Recruit) returned unexpected error: %v", err)
+	}
+}
+
+// TestRule601_2b_TheHybridHalfFloatingManaPaysIsOfferedFirst checks 601.2b, 107.4e: the Swamp was tapped before the cast, so its {B} is in the pool and pays
+// the {W/B} of Thopter Foundry, leaving one of two Treasures for the {U}: engine.DefaultChooser announces {B} though {W} is printed first.
+func TestRule601_2b_TheHybridHalfFloatingManaPaysIsOfferedFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, thopterFoundry(), model.TreasureToken()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindMana, permanentNamed(g, 0, "Swamp")))
+
+	if err := g.CastSpell(0, inHand(t, g, 0, "Thopter Foundry"), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Thopter Foundry) returned unexpected error: %v", err)
+	}
+
+	if got := len(g.Permanents(0)); got != 2 {
+		t.Errorf("Permanents(0) = %q, want one Treasure kept", permanentNames(g, 0))
+	}
+}
+
+// thopterFoundry is Thopter Foundry, {W/B}{U}, but for its ability.
+func thopterFoundry() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Thopter Foundry", ManaCost: model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWB: 1}, Symbols: model.Mana{model.ColorBlue: 1}},
+		Types: model.NewTypeSet(model.CardTypeArtifact),
+	})
+}
+
+// TestRule601_2b_TheHybridHalfThatSacrificesFewerTreasuresIsOfferedFirst checks 601.2b, 107.4e: the {U} of Thopter Foundry takes one of two Treasures, and its {W/B}
+// the Swamp as {B} or the other Treasure as {W}, so engine.DefaultChooser, which takes the first offered, announces {B} though {W} is printed first.
+func TestRule601_2b_TheHybridHalfThatSacrificesFewerTreasuresIsOfferedFirst(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, thopterFoundry(), model.TreasureToken()), nil, []string{"Thopter Foundry"}, []string{"Swamp"}, nil)
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+
+	if err := g.CastSpell(0, inHand(t, g, 0, "Thopter Foundry"), engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Thopter Foundry) returned unexpected error: %v", err)
+	}
+
+	if got := len(g.Permanents(0)); got != 2 {
+		t.Errorf("Permanents(0) = %q, want one Treasure kept", permanentNames(g, 0))
+	}
+}
