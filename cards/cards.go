@@ -385,5 +385,6 @@ func All() []*model.OracleCard {
 		massPolymorph(), syntheticDestiny(),
 		whirlwindOfThought(), elspethSunsChampion(), archonOfCruelty(), avacynAngelOfHorror(), memnarchTheWarden(),
 		darksteelAngel(), nivMizzetGhostCounsel(),
+		factOrFiction(), occultEpiphany(), currencyConverter(),
 	}
 }

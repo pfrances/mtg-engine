@@ -177,6 +177,7 @@ Cultivate
 Cultivator's Caravan
 Curiosity Crafter
 Curious Altisaur
+Currency Converter
 Curzon Dax, Bound by Blood
 Cut a Deal
 Darksteel Angel
@@ -264,6 +265,7 @@ Extraction Integrant
 Ezri Dax, Newly Joined
 Ezuri, Stalker of Spheres
 Fabled Passage
+Fact or Fiction
 Faithful Mending
 Fall from Favor
 Far // Away
@@ -539,6 +541,7 @@ Noxious Ghoul
 Null Profusion
 Nykthos Paragon
 Nyxborn Rollicker
+Occult Epiphany
 Okoye, Mighty and Adored
 Omniscience
 On the Shoulders of Giants

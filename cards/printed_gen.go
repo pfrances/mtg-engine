@@ -187,6 +187,7 @@ func generatedNames() []string {
 		"Cultivator's Caravan",
 		"Curiosity Crafter",
 		"Curious Altisaur",
+		"Currency Converter",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
 		"Darksteel Angel",
@@ -274,6 +275,7 @@ func generatedNames() []string {
 		"Ezri Dax, Newly Joined",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
+		"Fact or Fiction",
 		"Faithful Mending",
 		"Fall from Favor",
 		"Far // Away",
@@ -549,6 +551,7 @@ func generatedNames() []string {
 		"Null Profusion",
 		"Nykthos Paragon",
 		"Nyxborn Rollicker",
+		"Occult Epiphany",
 		"Okoye, Mighty and Adored",
 		"Omniscience",
 		"On the Shoulders of Giants",
@@ -2268,6 +2271,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 5,
 		}, Oracle: "Reach, vigilance\nWhenever a Dinosaur you control deals combat damage to a player, draw a card."}, true
+	case "Currency Converter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Currency Converter",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Whenever you discard a card, you may exile that card from your graveyard.\n{2}, {T}: Draw a card, then discard a card.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token."}, true
 	case "Curzon Dax, Bound by Blood":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Curzon Dax, Bound by Blood",
@@ -2899,6 +2908,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Fabled Passage",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land."}, true
+	case "Fact or Fiction":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fact or Fiction",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard."}, true
 	case "Faithful Mending":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Faithful Mending",
@@ -5082,6 +5097,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nEnchanted creature gets +1/+1."}, true
+	case "Occult Epiphany":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Occult Epiphany",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw X cards, then discard X cards. Create a 1/1 white Spirit creature token with flying for each card type among cards discarded this way."}, true
 	case "Okoye, Mighty and Adored":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Okoye, Mighty and Adored",
@@ -9072,6 +9093,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach", "Vigilance"},
 		}, true
+	case "Currency Converter":
+		return printed{
+			Name: "Currency Converter", Layout: "normal",
+			Faces:     []string{"Currency Converter"},
+			ManaValue: 1,
+			Keywords:  []string{"Treasure"},
+		}, true
 	case "Curzon Dax, Bound by Blood":
 		return printed{
 			Name: "Curzon Dax, Bound by Blood", Layout: "normal",
@@ -9683,6 +9711,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Fabled Passage", Layout: "normal",
 			Faces: []string{"Fabled Passage"},
+		}, true
+	case "Fact or Fiction":
+		return printed{
+			Name: "Fact or Fiction", Layout: "normal",
+			Faces:         []string{"Fact or Fiction"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Faithful Mending":
 		return printed{
@@ -11668,6 +11703,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Bestow"},
+		}, true
+	case "Occult Epiphany":
+		return printed{
+			Name: "Occult Epiphany", Layout: "normal",
+			Faces:         []string{"Occult Epiphany"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Okoye, Mighty and Adored":
 		return printed{
