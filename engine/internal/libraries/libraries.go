@@ -71,6 +71,7 @@ type randomlyArranging interface {
 type searching interface {
 	held
 	viewing
+	Look(p model.PlayerID, ids []model.ObjectID) // which the others don't see
 	Choose(c choices.Choice) []choices.Option
 }
 
@@ -151,10 +152,11 @@ func PutInRandomOrder(g randomlyArranging, cards []model.ObjectID, at model.Libr
 	return moved
 }
 
-// Search has player p search their library for n cards matching the filter (701.23a) and returns those they find.
+// Search has player p search their library, all of which they look at, for n cards matching the filter (701.23a) and returns those they find.
 // A search for cards with a stated quality may find fewer, or none, even if the library holds more (701.23b); one for any cards finds n, or all there are (701.23d).
 // A negative n is 0 (107.1b). A filter about "this" matches no card, as a search has no source.
 func Search(g searching, p model.PlayerID, n int, f model.ObjectFilter, resolving model.ObjectID) []model.ObjectID {
+	g.Look(p, g.LibraryOf(p))
 	var matching []model.ObjectID
 	for _, id := range g.LibraryOf(p) {
 		v := g.View(0, p)

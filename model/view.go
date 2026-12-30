@@ -267,6 +267,7 @@ type Ctx interface {
 	// Search has the player search their library for n cards that match (701.23a), and returns those they find, none for a player who has left the game (800.4a):
 	// "a card" is 1, "up to two basic land cards" 2. A search for cards with a stated quality may find fewer than n, or none, even if the library holds more (701.23b),
 	// and one for any cards finds n, or as many as there are (701.23d), so "up to n cards" of no stated quality isn't a search it makes.
+	// The player looks at the whole library, and no other player learns what they find: a text that says "reveal it" has [Ctx.Reveal] show it (701.23e).
 	Search(p PlayerID, n int, f ObjectFilter) []ObjectID
 	// Transform transforms the permanents (701.27a): each double-faced permanent turns over to its other face, and stays the same object (701.27c).
 	// A permanent that isn't a double-faced one, or whose other face is an instant or sorcery face, is left as it is (701.27d, 701.27e).

@@ -331,6 +331,53 @@ func TestRule701_20a_EveryPlayerSeesTheHandOneOfItsCardsIsChosenFrom(t *testing.
 	}
 }
 
+// TestRule701_23a_OnlyThePlayerWhoSearchesSeesTheLibrary checks that the player searching their library sees all of it as they choose (701.23a), and no other player does,
+// who doesn't learn which card was found either, though every player knew where it was: they see it only if it is revealed (701.23e). Then the library is shuffled, and known to none (701.24a).
+func TestRule701_23a_OnlyThePlayerWhoSearchesSeesTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	const reveal, tutor, revealingTutor = 0, 1, 2
+	for name, tc := range map[string]struct {
+		spell   int
+		another string // what another player sees in the hand
+	}{
+		"unrevealed": {spell: tutor, another: ""},
+		"revealed":   {spell: revealingTutor, another: "Grizzly Bears"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			searched := 0
+			chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+				if c.Purpose.Action != model.ActionSearch {
+					return nil
+				}
+				searched++
+				wantSeen(t, g, g.Library(0), [][]string{{"Forest", "Hill Giant", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
+				return []int{0}
+			}}
+			search := func(ctx model.Ctx, show func(ids ...model.ObjectID)) {
+				found := ctx.Search(ctx.You(), 1, model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Name == "Grizzly Bears" }})
+				show(found...)
+				ctx.PutIntoHand(found...)
+				ctx.Shuffle(ctx.You())
+			}
+			g := startKnowingWith(t, chooser,
+				func(ctx model.Ctx) { ctx.Reveal(ctx.LookAtTop(ctx.You(), 1)...) },
+				func(ctx model.Ctx) { search(ctx, func(...model.ObjectID) {}) },
+				func(ctx model.Ctx) { search(ctx, ctx.Reveal) })
+			castKnowing(t, g, reveal)
+			castKnowing(t, g, tc.spell)
+
+			if searched == 0 {
+				t.Error("player 0 was asked no card of the search, want one")
+			}
+			wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {tc.another}, {tc.another}})
+			wantSeen(t, g, g.Library(0), [][]string{{"", ""}, {"", ""}, {"", ""}})
+		})
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()
