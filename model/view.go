@@ -6,6 +6,9 @@ type View interface {
 	You() PlayerID
 	// Source returns the source of the ability (113.7), or the spell itself, which may have ceased to exist.
 	Source() ObjectID
+	// SourceBecame returns the object the source became, for an ability that triggered as its source left its zone, if it went to a public zone (400.7e): "another"
+	// leaves it out as it does the source (201.5). 0 otherwise.
+	SourceBecame() ObjectID
 	// Object returns the object as it is, or as it last was if it has ceased to exist (608.2h).
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
@@ -86,7 +89,7 @@ type View interface {
 
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
 // Every choice made during the resolution is made through it.
-// Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, X and Paid.
+// Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, SourceBecame, X and Paid.
 type Ctx interface {
 	View
 

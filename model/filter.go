@@ -18,7 +18,7 @@ type ObjectFilter struct {
 	Keywords, ExcludedKeywords KeywordSet
 	// Token is "token", and Nontoken "nontoken" (111.1).
 	Token, Nontoken bool
-	// This is the source itself (201.5), "this", and Another any other object: "another".
+	// This is the source itself (201.5), "this", and Another any other object: "another". Another also leaves out the object the source became ([View.SourceBecame]).
 	This, Another bool
 	// AttachedToSource is the object the source is attached to (301.5a, 303.4m): "enchanted creature", "equipped creature".
 	AttachedToSource bool
@@ -55,7 +55,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 		f.Colors != 0 && o.Colors&f.Colors == 0, o.Colors&f.ExcludedColors != 0,
 		o.Keywords.withBases()&f.Keywords != f.Keywords, o.Keywords.withBases()&f.ExcludedKeywords != 0, // 702.1d, 702.11e
 		f.Token && !o.Token, f.Nontoken && o.Token,
-		f.This && o.ID != v.Source(), f.Another && o.ID == v.Source(),
+		f.This && o.ID != v.Source(), f.Another && (o.ID == v.Source() || o.ID == v.SourceBecame()),
 		f.AttachedToSource && o.ID != v.Object(v.Source()).AttachedTo,
 		f.Attacking && !v.Attacking(o.ID),
 		f.Goaded && !v.Goaded(o.ID),

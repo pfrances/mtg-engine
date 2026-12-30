@@ -9,9 +9,10 @@ import (
 // watching is a view from object 1, of player 0.
 type watching struct{ model.View }
 
-func (watching) You() model.PlayerID        { return 0 }
-func (watching) Source() model.ObjectID     { return 1 }
-func (watching) InGame(model.PlayerID) bool { return true }
+func (watching) You() model.PlayerID          { return 0 }
+func (watching) Source() model.ObjectID       { return 1 }
+func (watching) SourceBecame() model.ObjectID { return 0 }
+func (watching) InGame(model.PlayerID) bool   { return true }
 
 // TestRule109_2_AFilterSaysWhatAnObjectIsNotWhereItIs checks 109.2, 109.3, 111.1, 109.5: each part of a filter, and its negation, on a creature, on a creature spell
 // (which a "noncreature" filter doesn't match), and on what isn't an object, which none matches.

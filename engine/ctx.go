@@ -25,9 +25,11 @@ import (
 type view struct {
 	g      *Game
 	source model.ObjectID
-	you    model.PlayerID
-	x      int // the value of X (107.3)
-	paid   []model.ObjectID
+	// sourceBecame is what [view.SourceBecame] returns.
+	sourceBecame model.ObjectID
+	you          model.PlayerID
+	x            int // the value of X (107.3)
+	paid         []model.ObjectID
 	// table is, while the layers apply, the objects as they have made them so far, which the view reads rather than compute them again.
 	table []layers.Row
 	// asIf is an object as it would exist, which the view reads it as: a permanent that would enter the battlefield, while the replacement effects apply to an event
@@ -87,7 +89,20 @@ func (g *Game) viewOfTable(into model.View, source model.ObjectID, you model.Pla
 // viewOf returns the game as the spell or ability on the stack sees it.
 func (g *Game) viewOf(id model.ObjectID) *view {
 	cast := g.objects.Object(id).Cast()
-	return &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
+	v := &view{g: g, source: g.source(id), you: g.controller(id), x: cast.X, paid: cast.Paid}
+	if t := g.objects.Object(id).Triggering(); t != nil && t.SourceLeftItsZone(v.source) {
+		v.sourceBecame, _ = g.foundAs(v.source) // 400.7e
+	}
+	return v
+}
+
+// foundAs returns the object id became as it left its zone, if it went to a public zone, where it can be found (400.7e, 400.7j).
+func (g *Game) foundAs(id model.ObjectID) (model.ObjectID, bool) {
+	became := g.objects.Became(id)
+	if became == 0 || g.objects.Object(became).Zone.IsHidden() {
+		return 0, false
+	}
+	return became, true
 }
 
 // depends has the layers note that what they compute depends on the fact, where the view is theirs ([view.table]):
@@ -98,9 +113,10 @@ func (v *view) depends(f layers.Fact) {
 	}
 }
 
-func (v *view) You() model.PlayerID    { return v.you }
-func (v *view) Source() model.ObjectID { return v.source }
-func (v *view) X() int                 { return v.x }
+func (v *view) You() model.PlayerID          { return v.you }
+func (v *view) Source() model.ObjectID       { return v.source }
+func (v *view) SourceBecame() model.ObjectID { return v.sourceBecame }
+func (v *view) X() int                       { return v.x }
 func (v *view) SpellsCast(spells model.ObjectFilter) int {
 	if v.over {
 		return 0
@@ -402,11 +418,7 @@ func (r *resolution) Became(id model.ObjectID) (model.ObjectID, bool) {
 	if r.over {
 		return 0, false
 	}
-	became := r.g.objects.Became(id)
-	if became == 0 || r.g.objects.Object(became).Zone.IsHidden() {
-		return 0, false
-	}
-	return became, true
+	return r.g.foundAs(id)
 }
 
 func (r *resolution) Choose(p model.PlayerID, purpose model.Purpose, among []model.ObjectID) (chosen model.ObjectID, ok bool) {
