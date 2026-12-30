@@ -37,6 +37,7 @@ Assimilate the Wounded
 Assimilation Assessor
 Astral Cornucopia
 Atraxa, Praetors' Voice
+Atsushi, the Blazing Sky
 Augur of Autumn
 Aura Graft
 Austere Command
@@ -81,6 +82,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Breaching Dragonstorm
 Breath Weapon
 Breeding Pool
 Breena, the Demagogue
@@ -109,6 +111,7 @@ Champion of Lambholt
 Champion of the Perished
 Chancellor Gorkon
 Chandra's Ignition
+Chaos Warp
 Charcoal Diamond
 Charix, the Raging Isle
 Chief Kyle, Transporter Tech
@@ -157,6 +160,7 @@ Contaminated Landscape
 Control Magic
 Coppercoat Vanguard
 Corrupted Resolve
+Count on Luck
 Counterspell
 Court of Grace
 Crashing Tide
