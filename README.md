@@ -16,11 +16,11 @@ The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full ba
 
 As of 2026-12-30:
 
-- 21 cards of the Calling All Angels precon are in the catalog (#566).
+- 20 cards of the Keen Engineering precon are in the catalog (#574).
+- A static ability can read a life total, a hand, the spells cast this turn, the step or where a commander is, and applies as soon as that changes (#572).
+- A spell cast as another resolves has its caster choose X for its additional or alternative cost (#571), and an alternative cost can have every part a cost has, as Fireblast's and Sephara's do (#568).
+- 35 cards of the Calling All Angels precon are in the catalog (#566, #569).
 - The public API is redesigned: attacks, choices, decks and triggered abilities have public types, and a cost is one type everywhere (#559, #563).
-- Abilities granted by a static ability are worked out only where they reach, and 2 more cards of the Wretched Ranks precon are in the catalog (#560).
-- 52 cards of the Wretched Ranks precon are in the catalog (#555, #556).
-- Cards in graveyards whose values read one another no longer overflow the stack (#557).
 
 ## License
 
