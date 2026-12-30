@@ -1150,6 +1150,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_static_ability_that_gives_a_keyword", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}))},
 		{name: "grant_of_a_static_ability_that_changes_types", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_changes_colors", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.SetColors{}}}})), wantErr: true},
+		{name: "grant_of_a_static_ability_that_adds_colors", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddColors{}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_adds_the_chosen_type", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddChosenType{}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_sets_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_modifies_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{

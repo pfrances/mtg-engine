@@ -446,6 +446,9 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.SetColors:
 		w.text("setColors")
 		w.bits(uint64(m.Colors))
+	case cardtext.AddColors:
+		w.text("addColors")
+		w.bits(uint64(m.Colors))
 	case cardtext.LoseAll:
 		w.text("loseAll")
 	case cardtext.AddKeywords:
@@ -906,6 +909,9 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.text("addChosenType")
 		case model.SetColors:
 			w.text("setColors")
+			w.bits(uint64(m.Colors))
+		case model.AddColors:
+			w.text("addColors")
 			w.bits(uint64(m.Colors))
 		case model.LoseKeywords:
 			w.text("loseKeywords")

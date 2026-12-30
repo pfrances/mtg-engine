@@ -37,6 +37,8 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		}
 	case cardtext.SetColors:
 		c.Colors = m.Colors
+	case cardtext.AddColors:
+		c.Colors |= m.Colors
 	case cardtext.LoseAll:
 		c.loseAll()
 	case cardtext.AddKeywords:
