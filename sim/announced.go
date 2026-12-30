@@ -20,18 +20,18 @@ func (n *announcement) note(c choices.Choice, chosen []int) []int {
 	return chosen
 }
 
-// payable reports whether player p can pay for the spell with what the last try chose, as [engine.Game.CastCost] says, so that a game that then refused it for its mana
+// payable reports whether the player can pay for the spell with what the last try chose, as [engine.PlayerView.CastCost] says, so that a game that then refused it for its mana
 // was wrong to (#134). Choices CastCost refuses count as payable: the game accepted them up to their payment.
-func (n *announcement) payable(g *engine.Game, p model.PlayerID) bool {
-	total, err := g.CastCost(p, n.action.Object, n.castChoices(g, p))
+func (n *announcement) payable(v engine.PlayerView) bool {
+	total, err := v.CastCost(n.action.Object, n.castChoices(v))
 	return err != nil || total.Payable
 }
 
-// castChoices returns what the last try chose as [engine.Game.CastCost] takes it. The game doesn't ask for a choice that has one answer, which is filled in here.
+// castChoices returns what the last try chose as [engine.PlayerView.CastCost] takes it. The game doesn't ask for a choice that has one answer, which is filled in here.
 // What is named for the cost is left out, CastCost not checking it.
-func (n *announcement) castChoices(g *engine.Game, p model.PlayerID) engine.CastChoices {
+func (n *announcement) castChoices(v engine.PlayerView) engine.CastChoices {
 	cast := engine.CastChoices{Proposal: n.action.Proposal, X: n.x}
-	options := g.CastOptions(p, n.action.Object, cast)
+	options := v.CastOptions(n.action.Object, cast)
 	asked := n.asked
 	// next returns the indexes chosen if the next choice asked is the one that matches, as they are asked in the order they are filled in.
 	next := func(matches func(choices.Choice) bool) (chosen []int, ok bool) {

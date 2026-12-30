@@ -87,6 +87,8 @@ func All() []*model.OracleCard {
 		seismicAssault(),
 		chameleonMasterOfDisguise(),
 		actOfTreason(),
+		augurOfAutumn(),
+		garruksHorde(),
 		combatCelebrant(),
 		chronomanticEscape(),
 		birdsOfParadise(),
@@ -2132,6 +2134,55 @@ func runeOfFlight() *model.OracleCard {
 				Objects: enchanted(model.ObjectFilter{Subtypes: model.ListOf(model.SubtypeEquipment)}),
 				Mods:    []model.Mod{model.GrantAbility{Ability: model.Static{Effect: model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}}, Mods: flying}}}},
 			}},
+		},
+	})
+}
+
+func augurOfAutumn() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Augur of Autumn",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorGreen: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Human", "Druid"),
+		Power:     2,
+		Toughness: 3,
+		Oracle:    "You may look at the top card of your library any time.\nYou may play lands from the top of your library.\nCoven — As long as you control three or more creatures with different powers, you may cast creature spells from the top of your library.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.MayLookAtTopCard{Players: model.You()}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.LandPermission{From: model.ZoneLibrary, Lands: model.AnyCard}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+				From:   model.ZoneLibrary,
+				Spells: func(v model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) && coven(v) },
+			}}}}},
+		},
+	})
+}
+
+// coven reports whether "you control three or more creatures with different powers".
+func coven(v model.View) bool {
+	powers := map[int]bool{}
+	for _, id := range v.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}) {
+		powers[v.Object(id).Power] = true
+	}
+	return len(powers) >= 3
+}
+
+func garruksHorde() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Garruk's Horde",
+		ManaCost:  model.ManaCost{Generic: 5, Symbols: model.Mana{model.ColorGreen: 2}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Beast"),
+		Power:     7,
+		Toughness: 7,
+		Keywords:  model.NewKeywordSet(model.KeywordTrample),
+		Oracle:    "Trample\nPlay with the top card of your library revealed.\nYou may cast creature spells from the top of your library. (Do this only any time you could cast that creature spell. You still pay the spell's costs.)",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.TopCardRevealed{Players: model.You()}}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{
+				From:   model.ZoneLibrary,
+				Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) },
+			}}}}},
 		},
 	})
 }

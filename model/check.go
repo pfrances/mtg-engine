@@ -434,7 +434,8 @@ func checkStaticRule(r ScopedRulesMod) error {
 	case AdditionalTriggerOnEntering:
 		return checkPermanentScope(r.Scope)
 	case CastPermission, CastProhibition, AsThoughFlash, LandPermission, NoMaximumHandSize, SetMaximumHandSize, ModifyMaximumHandSize, CantGainLife, CantLoseLife,
-		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, CantGetCounters, AdditionalLandPlays:
+		CantLoseGame, CantWinGame, PlayerKeywords, PlayerProtection, SpendMana, CantGetCounters, AdditionalLandPlays,
+		MayLookAtTopCard, TopCardRevealed:
 		return checkRuleThatSaysWhatItCovers(r)
 	}
 	return nil

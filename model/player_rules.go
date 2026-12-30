@@ -187,3 +187,21 @@ func (r SpendMana) check() error {
 	}
 	return nil
 }
+
+// MayLookAtTopCard is "[Players] may look at the top card of their library any time" (401.5): Bolas's Citadel's "You may look at the top card of your library any time" is [You].
+// It shows each of those players the top card of their own library, and nobody else.
+type MayLookAtTopCard struct{ Players PlayerFilter }
+
+func (MayLookAtTopCard) isRulesMod() {} // 401.5, 613.11
+
+// About reports whether the rule is about the player.
+func (r MayLookAtTopCard) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }
+
+// TopCardRevealed is "[Players] play with the top card of their library revealed" (401.5): Garruk's Horde's "Play with the top card of your library revealed" is [You].
+// It shows the top card of each of those players' libraries to every player.
+type TopCardRevealed struct{ Players PlayerFilter }
+
+func (TopCardRevealed) isRulesMod() {} // 401.5, 613.11
+
+// About reports whether the rule is about the player.
+func (r TopCardRevealed) About(v View, p PlayerID) bool { return r.Players.Matches(v, p) }

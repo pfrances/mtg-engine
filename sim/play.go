@@ -70,7 +70,7 @@ func (s *simulation) play(g *engine.Game) error {
 		if g.Turn() > s.stopAfter || s.crowded(g) {
 			return nil
 		}
-		if s.agent.beginTurn(g) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
+		if s.agent.beginTurn(g.Turn()) && s.rolloutEvery > 0 && g.Turn()%s.rolloutEvery == 0 {
 			if err := s.rollout(g); err != nil {
 				return err
 			}

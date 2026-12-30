@@ -28,9 +28,9 @@ const chooseTries = 3
 // agentStream is the stream of the agent's source of randomness: any fixed one will do, the seed alone picks the game.
 const agentStream = 199
 
-// agent plays every player's turns by a seeded policy, so that the game of a seed is the same each time: it plays a land, then, as likely as the policy says, casts a spell or activates an ability
+// agent plays every player's turns by a seeded policy, deciding from what that player may see ([engine.PlayerView]) and acting on the game, so that the game of a seed is the same each time: it plays a land, then, as likely as the policy says, casts a spell or activates an ability
 // it can pay for, chosen at random, at sorcery or at instant speed, with modes, X and targets chosen at random, targeting what isn't the player's where it can, each ability at most once a turn;
-// it attacks with most of its creatures that can attack ([engine.Game.CanAttack]), at the opponent with the least life it may attack or at a planeswalker, and blocks with some of its creatures.
+// it attacks with most of its creatures that can attack ([engine.PlayerView.CanAttack]), at the opponent with the least life it may attack or at a planeswalker, and blocks with some of its creatures.
 // It keeps what it saw of the turn and its source of randomness, so a clone of the game needs a copy of it.
 type agent struct {
 	turn      int
@@ -62,12 +62,12 @@ func (a *agent) copyFrom(o *agent) {
 	a.src = o.src
 }
 
-// beginTurn clears what the agent noted of the turn before, as a turn has just begun, and reports whether one has.
-func (a *agent) beginTurn(g *engine.Game) bool {
-	if g.Turn() == a.turn {
+// beginTurn clears what the agent noted of the turn before, if the turn of that number has just begun, and reports whether it has.
+func (a *agent) beginTurn(turn int) bool {
+	if turn == a.turn {
 		return false
 	}
-	a.turn, a.failed, a.activated = g.Turn(), map[playable]bool{}, map[playable]bool{}
+	a.turn, a.failed, a.activated = turn, map[playable]bool{}, map[playable]bool{}
 	return true
 }
 
@@ -80,7 +80,7 @@ func (a *agent) refused(n *int, err error) {
 }
 
 // act does what the question asks of its player, a choice left to the simulation, and reports whether it did.
-func (a *agent) act(g *engine.Game, q engine.Question) bool {
+func (a *agent) act(g table, q engine.Question) bool {
 	switch q.Kind {
 	case engine.QuestionKindPriority:
 		a.actOrPass(g, q.Player)
@@ -95,26 +95,28 @@ func (a *agent) act(g *engine.Game, q engine.Question) bool {
 }
 
 // actOrPass has the player, who has priority, act as likely as the policy says, or else pass.
-func (a *agent) actOrPass(g *engine.Game, p model.PlayerID) {
-	if a.step != g.Step() {
-		a.step, a.failed = g.Step(), map[playable]bool{}
+func (a *agent) actOrPass(g table, p model.PlayerID) {
+	v := g.ViewOf(p)
+	if a.step != v.Step() {
+		a.step, a.failed = v.Step(), map[playable]bool{}
 	}
-	if a.rng.IntN(100) < a.eagerness(g, p) && a.playOrCastOrActivate(g, p) {
+	if a.rng.IntN(100) < a.eagerness(v, p) && a.playOrCastOrActivate(g, p) {
 		return
 	}
 	g.PassPriority()
 }
 
-// declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.Game.MustAttack] says.
-// Each attack is one of the creature's options, as [engine.Game.AttackOptions] lists them: at the opponent with the least life among them, or at a planeswalker among them,
-// and at any of them for a creature that must attack. The agent exerts a creature that may be exerted half the time ([engine.Game.CanExert]).
+// declareAttackers declares attacks with most creatures the player controls that can attack and have power, and with each creature that must attack, as [engine.PlayerView.MustAttack] says.
+// Each attack is one of the creature's options, as [engine.PlayerView.AttackOptions] lists them: at the opponent with the least life among them, or at a planeswalker among them,
+// and at any of them for a creature that must attack. The agent exerts a creature that may be exerted half the time ([engine.PlayerView.CanExert]).
 // It reports whether a declaration was made.
-// A creature that must attack does so by one of its free options, as [engine.Game.AttackCost] tells them: no requirement has it pay (508.1d).
+// A creature that must attack does so by one of its free options, as [engine.PlayerView.AttackCost] tells them: no requirement has it pay (508.1d).
 // A declaration the game refuses, or one the player can't pay for, is made again without each of the attackers in turn, then with those that must attack alone,
 // which is free.
-func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
+func (a *agent) declareAttackers(g table, p model.PlayerID) bool {
+	v := g.ViewOf(p)
 	var attacks, musts []model.Attack
-	for options := g.AttackOptions(p); len(options) > 0; { // those of one creature follow each other
+	for options := v.AttackOptions(); len(options) > 0; { // those of one creature follow each other
 		id := options[0].Attacker
 		n := 1
 		for n < len(options) && options[n].Attacker == id {
@@ -122,22 +124,22 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 		}
 		own := options[:n]
 		options = options[n:]
-		if g.MustAttack(id) {
-			free := slices.DeleteFunc(slices.Clone(own), func(at model.Attack) bool { return g.AttackCost([]model.Attack{at}) != model.ManaCost{} })
-			attack := a.mayExert(g, free[a.rng.IntN(len(free))])
+		if v.MustAttack(id) {
+			free := slices.DeleteFunc(slices.Clone(own), func(at model.Attack) bool { return v.AttackCost([]model.Attack{at}) != model.ManaCost{} })
+			attack := a.mayExert(v, free[a.rng.IntN(len(free))])
 			attacks, musts = append(attacks, attack), append(musts, attack)
 			continue
 		}
-		if creature, _ := g.Object(id); creature.Power <= 0 || a.rng.IntN(100) >= attackChance {
+		if creature, _ := v.Object(id); creature.Power <= 0 || a.rng.IntN(100) >= attackChance {
 			continue
 		}
 		// The player comes before their planeswalkers in the options, so is the one attacked among equals.
-		attack := slices.MinFunc(own, func(x, y model.Attack) int { return life(g, x.Defender) - life(g, y.Defender) })
+		attack := slices.MinFunc(own, func(x, y model.Attack) int { return life(v, x.Defender) - life(v, y.Defender) })
 		walkers := slices.DeleteFunc(slices.Clone(own), func(at model.Attack) bool { return at.Planeswalker == 0 })
 		if len(walkers) > 0 && a.rng.IntN(100) < attackWalkerChance {
 			attack = walkers[a.rng.IntN(len(walkers))]
 		}
-		attacks = append(attacks, a.mayExert(g, attack))
+		attacks = append(attacks, a.mayExert(v, attack))
 	}
 	err := g.DeclareAttackers(p, attacks)
 	if err == nil {
@@ -165,14 +167,14 @@ func (a *agent) declareAttackers(g *engine.Game, p model.PlayerID) bool {
 }
 
 // mayExert returns the attack, exerting its creature half the times it may be.
-func (a *agent) mayExert(g *engine.Game, attack model.Attack) model.Attack {
-	attack.Exert = g.CanExert(attack.Attacker) && a.rng.IntN(100) < exertChance
+func (a *agent) mayExert(v engine.PlayerView, attack model.Attack) model.Attack {
+	attack.Exert = v.CanExert(attack.Attacker) && a.rng.IntN(100) < exertChance
 	return attack
 }
 
 // life returns the life total of player p, 0 for none.
-func life(g *engine.Game, p model.PlayerID) int {
-	player, _ := g.Player(p)
+func life(v engine.PlayerView, p model.PlayerID) int {
+	player, _ := v.Player(p)
 	return player.Life
 }
 
@@ -183,10 +185,11 @@ func (a *agent) attacked(attacks []model.Attack) {
 }
 
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
-// An attacker given fewer creatures than it needs ([engine.Game.MinimumBlockers]), as one with menace given one, is left unblocked.
+// An attacker given fewer creatures than it needs ([engine.PlayerView.MinimumBlockers]), as one with menace given one, is left unblocked.
 // A declaration the game refuses is made again with no block.
-func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
-	possible := g.BlockOptions(p)
+func (a *agent) declareBlockers(g table, p model.PlayerID) bool {
+	v := g.ViewOf(p)
+	possible := v.BlockOptions()
 	var blocks []model.Block
 	for _, i := range a.rng.Perm(len(possible)) {
 		b := possible[i]
@@ -198,7 +201,7 @@ func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 	for _, b := range blocks {
 		given[b.Attacker]++
 	}
-	blocks = slices.DeleteFunc(blocks, func(b model.Block) bool { return given[b.Attacker] < g.MinimumBlockers(b.Attacker) })
+	blocks = slices.DeleteFunc(blocks, func(b model.Block) bool { return given[b.Attacker] < v.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
 		a.refused(&a.stats.RefusedBlocks, err)
 		a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)
@@ -209,14 +212,14 @@ func (a *agent) declareBlockers(g *engine.Game, p model.PlayerID) bool {
 }
 
 // eagerness returns how likely player p is to act now, in percent.
-func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
-	stack := g.Stack()
-	main := g.Step() == model.StepPrecombatMain || g.Step() == model.StepPostcombatMain
+func (a *agent) eagerness(v engine.PlayerView, p model.PlayerID) int {
+	stack := v.Stack()
+	main := v.Step() == model.StepPrecombatMain || v.Step() == model.StepPostcombatMain
 	switch {
-	case main && g.ActivePlayer() == p && len(stack) == 0:
+	case main && v.ActivePlayer() == p && len(stack) == 0:
 		return actAtSorcerySpeed
 	case len(stack) > 0:
-		if top, ok := g.Object(stack[len(stack)-1]); ok && top.Controller != p {
+		if top, ok := v.Object(stack[len(stack)-1]); ok && top.Controller != p {
 			return actInResponse
 		}
 	}
@@ -225,8 +228,9 @@ func (a *agent) eagerness(g *engine.Game, p model.PlayerID) int {
 
 // playOrCastOrActivate has the player play a land, or else cast a spell, suspend a card, turn a permanent face up or activate an ability they can pay for, chosen at random,
 // and reports whether one was.
-func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
-	actions := g.Actions(p)
+func (a *agent) playOrCastOrActivate(g table, p model.PlayerID) bool {
+	v := g.ViewOf(p)
+	actions := v.Actions()
 	for _, act := range actions {
 		if key := (playable{object: act.Object}); act.Kind == engine.ActionKindPlayLand && !a.failed[key] {
 			if err := g.Perform(p, act); err == nil {
@@ -242,7 +246,7 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 		}
 		return act.Kind == engine.ActionKindPass || act.Kind == engine.ActionKindPlayLand || act.Kind == engine.ActionKindMana || !act.Payable || a.failed[key] || a.activated[key]
 	})
-	responding := len(g.Stack()) > 0
+	responding := len(v.Stack()) > 0
 	for _, i := range a.rng.Perm(len(actions)) {
 		act := actions[i]
 		var done bool
@@ -268,8 +272,9 @@ func (a *agent) playOrCastOrActivate(g *engine.Game, p model.PlayerID) bool {
 }
 
 // activate has the player activate the ability as the action says, at most once a turn, and reports whether it was activated.
-func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bool {
-	n, ok := a.newAnnouncement(g, p, act, g.ActivationOptions(p, act.Object, act.Ability, engine.CastChoices{}))
+func (a *agent) activate(g table, p model.PlayerID, act engine.Action) bool {
+	v := g.ViewOf(p)
+	n, ok := a.newAnnouncement(v, p, act, v.ActivationOptions(act.Object, act.Ability, engine.CastChoices{}))
 	if !ok {
 		a.failed[playable{act.Object, act.Ability}] = true
 		return false
@@ -286,7 +291,7 @@ func (a *agent) activate(g *engine.Game, p model.PlayerID, act engine.Action) bo
 }
 
 // special has the player take the special action as the action says, counted in done, or in refused if the game refuses it, and reports whether it was taken.
-func (a *agent) special(g *engine.Game, p model.PlayerID, act engine.Action, done, refused *int) bool {
+func (a *agent) special(g table, p model.PlayerID, act engine.Action, done, refused *int) bool {
 	if err := g.Perform(p, act); err != nil {
 		a.failed[playable{object: act.Object}] = true
 		a.refused(refused, err)
@@ -298,9 +303,10 @@ func (a *agent) special(g *engine.Game, p model.PlayerID, act engine.Action, don
 
 // cast has the player cast the card as the action says, and reports whether it was cast. Choices whose total cost the player can't pay, which the game refuses (601.2h),
 // are made again, chooseTries times in all, after which the player gives the spell up (#222). Any other refusal is counted, one for the mana of choices
-// [engine.Game.CastCost] says they can pay for included (#134).
-func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
-	n, ok := a.newAnnouncement(g, p, act, g.CastOptions(p, act.Object, engine.CastChoices{Proposal: act.Proposal}))
+// [engine.PlayerView.CastCost] says they can pay for included (#134).
+func (a *agent) cast(g table, p model.PlayerID, act engine.Action) bool {
+	v := g.ViewOf(p)
+	n, ok := a.newAnnouncement(v, p, act, v.CastOptions(act.Object, engine.CastChoices{Proposal: act.Proposal}))
 	for tries := 1; ok; tries++ {
 		err := n.perform(g, p)
 		if err == nil {
@@ -308,7 +314,7 @@ func (a *agent) cast(g *engine.Game, p model.PlayerID, act engine.Action) bool {
 			a.stats.Casts++
 			return true
 		}
-		if !errors.Is(err, engine.ErrNotEnoughMana) || n.payable(g, p) {
+		if !errors.Is(err, engine.ErrNotEnoughMana) || n.payable(v) {
 			a.refused(&a.stats.RefusedCasts, err)
 			break
 		}

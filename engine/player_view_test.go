@@ -33,7 +33,7 @@ func TestRule402_3_APlayerSeesTheirHandAndCountsTheOthers(t *testing.T) {
 	}
 }
 
-// TestRule401_2_NobodySeesALibraryAndAnybodyCountsIt checks that no player's view of a library, their own included, lists more than the number of its cards (401.2, 401.3).
+// TestRule401_2_NobodySeesALibraryAndAnybodyCountsIt checks that with no effect showing a top card, no player's view of a library, their own included, lists more than the number of its cards (401.2, 401.3).
 func TestRule401_2_NobodySeesALibraryAndAnybodyCountsIt(t *testing.T) {
 	t.Parallel()
 
@@ -185,6 +185,133 @@ func TestRule117_1_APlayerSeesTheirOwnActionsAlone(t *testing.T) {
 	}
 	if got := g.ViewOf(1).Actions(); len(got) != 0 {
 		t.Errorf("ViewOf(1).Actions() = %+v, want none", got)
+	}
+}
+
+// TestRule401_5_TheTopCardAStaticShowsIsSeenByThoseItSays checks who sees the top card of a library (401.5): the player who may look at theirs, Augur of Autumn's "you", sees it alone,
+// and every player sees one a player plays with revealed, Garruk's Horde's "you". Nobody sees the card under it, nor the top card of another library.
+func TestRule401_5_TheTopCardAStaticShowsIsSeenByThoseItSays(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		permanent string
+		seenBy    []bool // by the viewer, the top card of player 0's library
+	}{
+		{permanent: "Augur of Autumn", seenBy: []bool{true, false}},
+		{permanent: "Garruk's Horde", seenBy: []bool{true, true}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.permanent, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartAt(t, engine.Config{}, topCardStart(engine.Permanent{Card: tc.permanent}))
+			for viewer, seen := range tc.seenBy {
+				v := g.ViewOf(model.PlayerID(viewer))
+				wantTopCards(t, g, v, 0, seen)
+				wantTopCards(t, g, v, 1, false)
+			}
+		})
+	}
+}
+
+// TestRule401_5_TheTopCardIsHiddenOnceItsStaticIsGone checks that a top card is seen no more once the permanent that shows it has lost its abilities (611.3a, 613.1f).
+func TestRule401_5_TheTopCardIsHiddenOnceItsStaticIsGone(t *testing.T) {
+	t.Parallel()
+
+	for _, permanent := range []string{"Augur of Autumn", "Garruk's Horde"} {
+		t.Run(permanent, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartAt(t, engine.Config{}, topCardStart(engine.Permanent{Card: permanent}, engine.Permanent{Card: "Humility"}))
+			wantTopCards(t, g, g.ViewOf(0), 0, false)
+			wantTopCards(t, g, g.ViewOf(1), 0, false)
+		})
+	}
+}
+
+// TestRule401_5_TheControllerOfTheStaticIsItsYou checks that the top card shown is that of the library of the permanent's controller, its "you" (109.5),
+// who changes with its control: Act of Treason gives Augur of Autumn or Garruk's Horde to player 1.
+func TestRule401_5_TheControllerOfTheStaticIsItsYou(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		permanent string
+		others    bool // the other players see the top card too
+	}{
+		{permanent: "Augur of Autumn", others: false},
+		{permanent: "Garruk's Horde", others: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.permanent, func(t *testing.T) {
+			t.Parallel()
+
+			s := topCardStart(engine.Permanent{Card: tc.permanent})
+			s.Active, s.Players[1].Hand = 1, []string{"Act of Treason"}
+			s.Battlefield = append(s.Battlefield, engine.Permanent{Card: "Mountain", Owner: 1, EnteredUnder: 1},
+				engine.Permanent{Card: "Mountain", Owner: 1, EnteredUnder: 1}, engine.Permanent{Card: "Mountain", Owner: 1, EnteredUnder: 1})
+			g := mustStartAt(t, engine.Config{}, s)
+			for _, land := range g.Permanents(1) {
+				mustTapForMana(t, g, 1, land)
+			}
+			if err := g.CastSpell(1, g.Hand(1)[0], engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(0)[0]))}); err != nil {
+				t.Fatalf("CastSpell(1, Act of Treason) returned unexpected error: %v", err)
+			}
+			passAll(g)
+
+			wantTopCards(t, g, g.ViewOf(1), 1, true)
+			wantTopCards(t, g, g.ViewOf(1), 0, false)
+			wantTopCards(t, g, g.ViewOf(0), 1, tc.others)
+			wantTopCards(t, g, g.ViewOf(0), 0, false)
+		})
+	}
+}
+
+// TestRule401_5_TheNextCardIsSeenOnceTheTopCardIsDrawn checks that the card shown is the one on top at each read: once it is drawn, the next one, and none of an empty library.
+func TestRule401_5_TheNextCardIsSeenOnceTheTopCardIsDrawn(t *testing.T) {
+	t.Parallel()
+
+	s := topCardStart(engine.Permanent{Card: "Augur of Autumn"})
+	s.Step = model.StepUpkeep
+	g := mustStartAt(t, engine.Config{}, s)
+	v := g.ViewOf(0)
+	for _, turn := range []int{3, 5} {
+		top := g.Library(0)[len(g.Library(0))-1]
+		mustPassUntil(t, g, turn, model.StepDraw)
+		if _, ok := v.Object(top); ok {
+			t.Errorf("ViewOf(0).Object(%d), the card drawn as it was in the library, returned ok = true, want false", top)
+		}
+		wantTopCards(t, g, v, 0, true)
+		wantTopCards(t, g, g.ViewOf(1), 0, false)
+	}
+	if got := v.Library(0); len(got) != 0 {
+		t.Errorf("ViewOf(0).Library(0) = %v once its last card is drawn, want none", got)
+	}
+}
+
+// topCardStart is a start of the main phase of player 0, of two players who each have a Forest under a Grizzly Bears in their library, with the permanents,
+// which enter under player 0.
+func topCardStart(permanents ...engine.Permanent) engine.Start {
+	player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Grizzly Bears"}}
+	return engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player}, Battlefield: permanents}
+}
+
+// wantTopCards reports an error unless the view of the library of player p shows its top card as seen says, and no other card of it.
+func wantTopCards(t *testing.T, g *engine.Game, v engine.PlayerView, p model.PlayerID, seen bool) {
+	t.Helper()
+
+	library := g.Library(p)
+	want := make([]model.ObjectID, len(library))
+	if len(library) > 0 && seen {
+		want[len(want)-1] = library[len(library)-1]
+	}
+	if diff := cmp.Diff(want, v.Library(p)); diff != "" {
+		t.Errorf("Library(%d) of a view mismatch (-want +got):\n%s", p, diff)
+	}
+	if len(library) == 0 {
+		return
+	}
+	if _, ok := v.Object(library[len(library)-1]); ok != seen {
+		t.Errorf("Object(the top card of player %d's library) of a view returned ok = %t, want %t", p, ok, seen)
 	}
 }
 
