@@ -20,6 +20,7 @@ type lazyReading interface {
 
 // costDetermining is what determining the total cost of an activation asks (602.2b, 601.2f).
 type costDetermining interface {
+	ruleViews
 	lazyReading
 	CommanderIdentity(p model.PlayerID) (colors model.Colors, defined bool) // 903.4, 903.4f
 }
@@ -73,7 +74,7 @@ func (r *RuleSet) Allows(g lazyReading, source model.ObjectID, loyalty bool) boo
 	return true
 }
 
-// Cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the cost effects in force that
+// Cost returns the total cost of activating the ability of the source with the value x announced for X (602.2b, 601.2f): its cost, with what the ability itself and the cost effects in force that
 // cover the source add and take (Suppression Field, Training Grounds), in the order [pricing.Changes] says, X being generic mana while they apply,
 // and with the life it counts counted: a cost that still has some to count can't be paid ([model.Cost.LifePerCommanderColor]).
 // TODO(#158): this is asked for a [cardtext.ActivatedDef] only, so no effect changes a mana ability's cost: see [model.ActivationCostEffect].
@@ -85,6 +86,7 @@ func (r *RuleSet) Cost(g costDetermining, source model.ObjectID, a *cardtext.Act
 			effects.Add(c.Mod.CostChange)
 		}
 	}
+	effects.Add(r.ownChange(g, source, a))
 	cost := a.Cost
 	if cost.LifePerCommanderColor {
 		if identity, ok := g.CommanderIdentity(r.player); ok {
@@ -99,9 +101,17 @@ func (r *RuleSet) Cost(g costDetermining, source model.ObjectID, a *cardtext.Act
 	return cost
 }
 
-// reductions returns the most generic mana the cost effects in force, whichever sources they cover, may take off a cost (601.2f).
-func (r *RuleSet) reductions() int {
-	n := 0
+// ownChange returns what the ability of the source says of its own cost (601.2f), nothing for most.
+func (r *RuleSet) ownChange(g ruleViews, source model.ObjectID, a *cardtext.ActivatedDef) model.CostChange {
+	if a.CostChange == nil {
+		return model.CostChange{}
+	}
+	return a.CostChange(g.View(source, r.player))
+}
+
+// reductions returns the most generic mana the ability of the source itself, and the cost effects in force, whichever sources they cover, may take off its cost (601.2f).
+func (r *RuleSet) reductions(g ruleViews, source model.ObjectID, a *cardtext.ActivatedDef) int {
+	n := pricing.ReducedBy(r.ownChange(g, source, a))
 	for _, c := range r.costs {
 		n += pricing.ReducedBy(c.Mod.CostChange)
 	}

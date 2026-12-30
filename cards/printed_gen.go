@@ -737,6 +737,7 @@ func generatedNames() []string {
 		"Talisman of Hierarchy",
 		"Talisman of Indulgence",
 		"Talisman of Progress",
+		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
 		"Taurean Mauler",
 		"Teferi's Protection",
@@ -6476,6 +6477,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add {W} or {U}. This artifact deals 1 damage to you."}, true
+	case "Tamiyo's Logbook":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tamiyo's Logbook",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Book"),
+		}, Oracle: "{5}{U}, {T}: Draw a card. This ability costs {1} less to activate for each other artifact you control."}, true
 	case "Tamiyo's Safekeeping":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Tamiyo's Safekeeping",
@@ -12787,6 +12795,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Talisman of Progress"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Tamiyo's Logbook":
+		return printed{
+			Name: "Tamiyo's Logbook", Layout: "normal",
+			Faces:         []string{"Tamiyo's Logbook"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Tamiyo's Safekeeping":
 		return printed{

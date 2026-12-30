@@ -7289,6 +7289,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tamiyo's Logbook": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Tamiyo's Safekeeping": {
 		"commander": "legal",
 		"legacy": "legal",

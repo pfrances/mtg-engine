@@ -300,7 +300,7 @@ func payableX(g interface {
 		return nil
 	}
 	affords, mana := g.AffordingUpTo(p)
-	ceiling := pricing.XCeiling(a.Cost, mana, activations.reductions(), g.PayableLife(p))
+	ceiling := pricing.XCeiling(a.Cost, mana, activations.reductions(g, source, a), g.PayableLife(p))
 	return pricing.PayableValues(pricing.XValues{}, ceiling, func(x int) bool {
 		return affords(source, activations.Payable(activations.Cost(g, source, a, x), source), x)
 	})

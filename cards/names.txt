@@ -727,6 +727,7 @@ Talisman of Dominance
 Talisman of Hierarchy
 Talisman of Indulgence
 Talisman of Progress
+Tamiyo's Logbook
 Tamiyo's Safekeeping
 Taurean Mauler
 Teferi's Protection
