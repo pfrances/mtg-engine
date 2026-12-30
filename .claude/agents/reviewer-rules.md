@@ -1,7 +1,7 @@
 ---
 name: reviewer-rules
 description: Reviews a branch of mtg-engine against the Comprehensive Rules and the cards; for a perf change, checks the fast path gives the full computation's answer. Use on a new rule, mechanic or seam, or a perf change.
-tools: Read, Grep, Glob, Write, Bash, Skill
+tools: Read, Grep, Glob, Write, Bash
 model: sonnet
 ---
 
