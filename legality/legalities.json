@@ -6159,6 +6159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Sarkhan, Dragon Ascendant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Satyr Wayfinder": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6840,6 +6850,16 @@
 		"vintage": "legal"
 	},
 	"Spire of Industry": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Spit Flame": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -7704,6 +7724,16 @@
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Thunderbreak Regent": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

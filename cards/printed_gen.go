@@ -624,6 +624,7 @@ func generatedNames() []string {
 		"S.S. Botany Bay",
 		"Sai, Master Thopterist",
 		"Sam Kirk, Xenoanthropologist",
+		"Sarkhan, Dragon Ascendant",
 		"Satyr Wayfinder",
 		"Scattered Groves",
 		"Scavenger Grounds",
@@ -693,6 +694,7 @@ func generatedNames() []string {
 		"Spectacle Mage",
 		"Spire Golem",
 		"Spire of Industry",
+		"Spit Flame",
 		"Spot, Felis catus",
 		"Starfleet Communicator",
 		"Starnheim Aspirant",
@@ -779,6 +781,7 @@ func generatedNames() []string {
 		"Thrill of Possibility",
 		"Throne of the High City",
 		"Thrummingbird",
+		"Thunderbreak Regent",
 		"Time Warp",
 		"Timeline Culler",
 		"Tireless Tracker",
@@ -5612,6 +5615,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Whenever an opponent casts a creature spell, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
+	case "Sarkhan, Dragon Ascendant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Sarkhan, Dragon Ascendant",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Druid"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "When Sarkhan enters, you may behold a Dragon. If you do, create a Treasure token. (To behold a Dragon, choose a Dragon you control or reveal a Dragon card from your hand.)\nWhenever a Dragon you control enters, put a +1/+1 counter on Sarkhan. Until end of turn, Sarkhan becomes a Dragon in addition to his other types and gains flying."}, true
 	case "Satyr Wayfinder":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Satyr Wayfinder",
@@ -6132,6 +6145,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Spire of Industry",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact."}, true
+	case "Spit Flame":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Spit Flame",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Spit Flame deals 4 damage to target creature.\nWhenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand."}, true
 	case "Spot, Felis catus":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Spot, Felis catus",
@@ -6771,6 +6790,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Flying\nWhenever this creature deals combat damage to a player, proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)"}, true
+	case "Thunderbreak Regent":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Thunderbreak Regent",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nWhenever a Dragon you control becomes the target of a spell or ability an opponent controls, this creature deals 3 damage to that player."}, true
 	case "Time Warp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Time Warp",
@@ -11937,6 +11965,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Investigate"},
 		}, true
+	case "Sarkhan, Dragon Ascendant":
+		return printed{
+			Name: "Sarkhan, Dragon Ascendant", Layout: "normal",
+			Faces:         []string{"Sarkhan, Dragon Ascendant"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Behold", "Treasure"},
+		}, true
 	case "Satyr Wayfinder":
 		return printed{
 			Name: "Satyr Wayfinder", Layout: "normal",
@@ -12426,6 +12462,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Spire of Industry", Layout: "normal",
 			Faces: []string{"Spire of Industry"},
+		}, true
+	case "Spit Flame":
+		return printed{
+			Name: "Spit Flame", Layout: "normal",
+			Faces:         []string{"Spit Flame"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Spot, Felis catus":
 		return printed{
@@ -13046,6 +13089,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Proliferate"},
+		}, true
+	case "Thunderbreak Regent":
+		return printed{
+			Name: "Thunderbreak Regent", Layout: "normal",
+			Faces:         []string{"Thunderbreak Regent"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Time Warp":
 		return printed{

@@ -375,5 +375,6 @@ func All() []*model.OracleCard {
 		dragonsHoard(), mazemindTome(), tomeOfLegends(),
 		hellkiteCharger(), nogiDracoZealot(), tyrantsFamiliar(),
 		atsushiTheBlazingSky(), countOnLuck(), chaosWarp(), breachingDragonstorm(),
+		sarkhanDragonAscendant(), spitFlame(), thunderbreakRegent(),
 	}
 }
