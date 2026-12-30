@@ -430,6 +430,7 @@ func generatedNames() []string {
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
 		"Kellogg, Dangerous Mind",
+		"Kenrith's Transformation",
 		"Kes, Evolving Telepath",
 		"Kess, Dissident Mage",
 		"Khenra Eternal",
@@ -625,6 +626,8 @@ func generatedNames() []string {
 		"Remote Isle",
 		"Research Thief",
 		"Rest in Peace",
+		"Restless Anchorage",
+		"Restless Spire",
 		"Return to Dust",
 		"Reya Dawnbringer",
 		"Rhonas the Indomitable",
@@ -4121,6 +4124,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  2,
 		}, Oracle: "First strike, haste\nWhenever Kellogg attacks, create a Treasure token.\nSacrifice five Treasures: Gain control of target creature for as long as you control Kellogg. Activate only as a sorcery."}, true
+	case "Kenrith's Transformation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Kenrith's Transformation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Aura"),
+		}, Oracle: "Enchant creature\nWhen this Aura enters, draw a card.\nEnchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3. (It loses all other card types and creature types.)"}, true
 	case "Kes, Evolving Telepath":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Kes, Evolving Telepath",
@@ -5649,6 +5659,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
+	case "Restless Anchorage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Restless Anchorage",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {W} or {U}.\n{1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land.\nWhenever this land attacks, create a Map token."}, true
+	case "Restless Spire":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Restless Spire",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {U} or {R}.\n{U}{R}: Until end of turn, this land becomes a 2/1 blue and red Elemental creature with \"During your turn, this creature has first strike.\" It's still a land.\nWhenever this land attacks, scry 1."}, true
 	case "Return to Dust":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Return to Dust",
@@ -10880,6 +10900,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"First strike", "Treasure", "Haste"},
 		}, true
+	case "Kenrith's Transformation":
+		return printed{
+			Name: "Kenrith's Transformation", Layout: "normal",
+			Faces:         []string{"Kenrith's Transformation"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Enchant"},
+		}, true
 	case "Kes, Evolving Telepath":
 		return printed{
 			Name: "Kes, Evolving Telepath", Layout: "normal",
@@ -12281,6 +12309,19 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rest in Peace"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Restless Anchorage":
+		return printed{
+			Name: "Restless Anchorage", Layout: "normal",
+			Faces:         []string{"Restless Anchorage"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Restless Spire":
+		return printed{
+			Name: "Restless Spire", Layout: "normal",
+			Faces:         []string{"Restless Spire"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Scry"},
 		}, true
 	case "Return to Dust":
 		return printed{

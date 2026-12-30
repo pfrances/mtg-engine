@@ -388,5 +388,8 @@ func All() []*model.OracleCard {
 		factOrFiction(), occultEpiphany(), currencyConverter(),
 		jhoiraWeatherlightCorsair(), dackFaydenHelpingHand(), venserFerventForger(),
 		dreadhordeInvasion(), sunfall(), fateholdCharm(),
+		kenrithsTransformation(),
+		restlessSpire(),
+		restlessAnchorage(),
 	}
 }

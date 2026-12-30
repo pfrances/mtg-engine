@@ -331,6 +331,14 @@ func (w *writer) printed(c *model.Characteristics) {
 	w.bits(uint64(c.ColorIndicator))
 }
 
+// colors writes the colors of an object if they aren't those its mana cost and color indicator give it (202.2, 204.2), which are written as such: an effect's (105.3).
+func (w *writer) colors(colors, printed model.Colors) {
+	if colors != printed {
+		w.text("colors")
+		w.bits(uint64(colors))
+	}
+}
+
 func (w *writer) manaCost(c *model.ManaCost) {
 	ints(w, c.Symbols[:])
 	ints(w, c.Phyrexian[:])
@@ -363,6 +371,7 @@ func (w *writer) characteristics(c *layers.Characteristics) {
 	w.bits(uint64(c.Restrictions))
 	w.num(c.Power)
 	w.num(c.Toughness)
+	w.colors(c.Colors, c.Cost.Colors()|c.ColorIndicator)
 	w.bits(uint64(c.ColorIndicator))
 	w.filter(c.Enchant)
 }
@@ -434,6 +443,12 @@ func (w *writer) mod(m cardtext.Mod) {
 		w.list(m.Subtypes)
 	case cardtext.AddChosenType:
 		w.text("addChosenType")
+	case cardtext.SetColors:
+		w.text("setColors")
+		w.bits(uint64(m.Colors))
+	case cardtext.AddColors:
+		w.text("addColors")
+		w.bits(uint64(m.Colors))
 	case cardtext.LoseAll:
 		w.text("loseAll")
 	case cardtext.AddKeywords:
@@ -892,6 +907,12 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.list(m.Subtypes)
 		case model.AddChosenType:
 			w.text("addChosenType")
+		case model.SetColors:
+			w.text("setColors")
+			w.bits(uint64(m.Colors))
+		case model.AddColors:
+			w.text("addColors")
+			w.bits(uint64(m.Colors))
 		case model.LoseKeywords:
 			w.text("loseKeywords")
 			w.bits(uint64(m.Keywords))
@@ -934,6 +955,7 @@ func (w *writer) spellCast(p model.PlayerID, o *model.Object, via rules.Ref) {
 	w.seenBy(o.ID, p)
 	w.num(int(p))
 	w.printed(&o.Characteristics)
+	w.colors(o.Colors, o.ManaCost.Colors()|o.ColorIndicator)
 	w.num(int(o.ID))
 	w.num(int(o.Kind))
 	w.flag(o.Token)

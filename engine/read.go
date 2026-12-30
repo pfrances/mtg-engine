@@ -84,7 +84,7 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	obj := g.objects.Object(id)
 	o = Object{
 		ID: id, Kind: seen.Kind, Zone: seen.Zone, Owner: seen.Owner, Controller: seen.Controller, Token: seen.Token, Commander: seen.Commander,
-		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors(), Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
+		Name: seen.Name, ManaCost: seen.ManaCost, ManaValue: seen.ManaValue(), Colors: seen.Colors, Supertypes: seen.Supertypes, Types: seen.Types, Subtypes: seen.Subtypes,
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,

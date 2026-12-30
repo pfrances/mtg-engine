@@ -106,6 +106,22 @@ func (AddChosenType) Layer() Layer { return LayerType }
 
 func (AddChosenType) isMod() {}
 
+// SetColors is [model.SetColors].
+type SetColors struct{ Colors model.Colors }
+
+// Layer returns the color layer (613.1e).
+func (SetColors) Layer() Layer { return LayerColor }
+
+func (SetColors) isMod() {}
+
+// AddColors is [model.AddColors].
+type AddColors struct{ Colors model.Colors }
+
+// Layer returns the color layer (613.1e).
+func (AddColors) Layer() Layer { return LayerColor }
+
+func (AddColors) isMod() {}
+
 // LoseAll is [model.LoseAll].
 type LoseAll struct{}
 
@@ -190,6 +206,10 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		return AddSubtypes{m.Subtypes}, true
 	case model.AddChosenType:
 		return AddChosenType{}, true
+	case model.SetColors:
+		return SetColors{m.Colors}, true
+	case model.AddColors:
+		return AddColors{m.Colors}, true
 	case model.LoseAll:
 		return LoseAll{}, true
 	case model.AddKeywords:
@@ -217,7 +237,7 @@ func Reading(m Mod) (value model.Value[model.PT], reads bool) {
 		return m.PT, m.Reads
 	case ModifyPT:
 		return m.PT, m.Reads
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
 	}
 	return value, false
 }
@@ -234,7 +254,7 @@ func Bound(m Mod, read model.PT) Mod {
 		if s.Reads {
 			return ModifyPT{PT: model.Fixed(read)}
 		}
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
 	}
 	return m
 }

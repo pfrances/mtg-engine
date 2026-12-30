@@ -85,6 +85,8 @@ type Characteristics struct {
 	LostAll   bool
 	Power     int
 	Toughness int
+	// Colors are its colors (105.2): those its values give (202.2, 204.2) until layer 5 (613.1e).
+	Colors model.Colors
 	// ColorIndicator is the colors of its color indicator (204.2).
 	ColorIndicator model.Colors
 	// Enchant is its enchant ability (702.5a), which an Aura has; nil for none.
@@ -117,6 +119,7 @@ func ValuesAs(def *cardtext.Face, mv MVRule) Characteristics {
 		Keywords:     def.Keywords,
 		Restrictions: def.Restrictions,
 		Abilities:    def.Abilities,
+		Colors:       def.Colors(),
 		Power:        def.Power,
 		Toughness:    def.Toughness,
 		Enchant:      def.Enchant,

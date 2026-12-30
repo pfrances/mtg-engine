@@ -301,14 +301,13 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte",
 	"Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage",
-	"Turn to Frog",
 }
 
 // drawnPartlyWired are the partly wired cards the decks drawn from the catalog hold (see deckPool): those of simulationPartlyWired, and others the fixed decks don't get (#379).
 // Each is played without what catalog.Missing says it misses, which is an ability that doesn't happen or a choice not offered, and stops no game.
 // A card that comes to be partly wired is left out of the drawn decks, which each run of the daily simulation logs, until it is named here or wired whole.
 var drawnPartlyWired = slices.Concat(simulationPartlyWired, []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
-	"Bedrock Tortoise", "Leyline of Sanctity", "Liliana, Death's Majesty", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
+	"Bedrock Tortoise", "Leyline of Sanctity", "Lurrus of the Dream-Den", "Master Biomancer", "Null Profusion",
 	"Servant of the Scale", "Valentin, Dean of the Vein", "Walking Ballista",
 })
 

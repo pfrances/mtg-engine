@@ -13,7 +13,7 @@ func chromaticOrrery() *model.OracleCard {
 				Effect: model.Do(func(ctx model.Ctx) {
 					var colors model.Colors
 					for _, id := range ctx.Permanents(youControl(model.ObjectFilter{})) {
-						colors |= ctx.Object(id).Colors()
+						colors |= ctx.Object(id).Colors
 					}
 					ctx.Draw(colors.Count(), ctx.You())
 				}),

@@ -27,7 +27,7 @@ func (c *OracleCard) ColorIdentity() Colors {
 
 // colorsInIdentity returns the colors one face, or one set of alternative characteristics, gives its card's color identity.
 func (v *CopiableValues) colorsInIdentity() Colors {
-	colors := v.ColorIndicator | v.ManaCost.Colors() // 105.2c: colorless mana has no color; a Phyrexian mana symbol has its color (107.4f), a hybrid one both of its colors (107.4e)
+	colors := v.Colors() // 105.2c: colorless mana has no color; a Phyrexian mana symbol has its color (107.4f), a hybrid one both of its colors (107.4e)
 	symbols := strings.Join(textSymbol.FindAllString(reminderText.ReplaceAllString(v.Oracle, ""), -1), "")
 	for color := ColorWhite; color <= ColorGreen; color++ {
 		if strings.Contains(symbols, color.String()) { // the letter of the color is in each symbol of it (107.4)

@@ -4219,6 +4219,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Kenrith's Transformation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Kes, Evolving Telepath": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6160,6 +6170,26 @@
 		"vintage": "legal"
 	},
 	"Rest in Peace": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Restless Anchorage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Restless Spire": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

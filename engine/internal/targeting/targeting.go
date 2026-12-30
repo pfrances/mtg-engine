@@ -289,7 +289,7 @@ func canBeTargetedBy(g permanentShielding, id model.ObjectID, v Sight) bool {
 	case g.Controller(id) == you:
 		return true
 	}
-	return !c.Keywords.Has(model.KeywordHexproof) && !c.HexproofFrom(v.Cards().Object(source).Colors()) // 105.2
+	return !c.Keywords.Has(model.KeywordHexproof) && !c.HexproofFrom(v.Cards().Object(source).Colors) // 105.2
 }
 
 // playerCanBeTargetedBy reports whether the player can be the target of a spell or ability that player you controls: not if they have shroud (702.18a),
