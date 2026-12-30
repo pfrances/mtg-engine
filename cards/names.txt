@@ -1,6 +1,7 @@
 Abrade
 Academy Ruins
 Act of Treason
+Adaptive Omnitool
 Adept Watershaper
 Aether Spellbomb
 Aetherize
@@ -479,6 +480,7 @@ Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
 Negate
+Nettlecyst
 Nevinyrral's Disk
 Night's Whisper
 Nightmare

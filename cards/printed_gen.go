@@ -11,6 +11,7 @@ func generatedNames() []string {
 		"Abrade",
 		"Academy Ruins",
 		"Act of Treason",
+		"Adaptive Omnitool",
 		"Adept Watershaper",
 		"Aether Spellbomb",
 		"Aetherize",
@@ -489,6 +490,7 @@ func generatedNames() []string {
 		"Necrogen Rotpriest",
 		"Necrotic Hex",
 		"Negate",
+		"Nettlecyst",
 		"Nevinyrral's Disk",
 		"Night's Whisper",
 		"Nightmare",
@@ -853,6 +855,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)"}, true
+	case "Adaptive Omnitool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Adaptive Omnitool",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +1/+1 for each artifact you control.\nWhenever equipped creature attacks, look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\nEquip {3}"}, true
 	case "Adept Watershaper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Adept Watershaper",
@@ -4567,6 +4576,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target noncreature spell."}, true
+	case "Nettlecyst":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Nettlecyst",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +1/+1 for each artifact and/or enchantment you control.\nEquip {2}"}, true
 	case "Nevinyrral's Disk":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Nevinyrral's Disk",
@@ -7151,6 +7167,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Act of Treason"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Adaptive Omnitool":
+		return printed{
+			Name: "Adaptive Omnitool", Layout: "normal",
+			Faces:     []string{"Adaptive Omnitool"},
+			ManaValue: 2,
+			Keywords:  []string{"Equip"},
 		}, true
 	case "Adept Watershaper":
 		return printed{
@@ -10593,6 +10616,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Negate"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Nettlecyst":
+		return printed{
+			Name: "Nettlecyst", Layout: "normal",
+			Faces:     []string{"Nettlecyst"},
+			ManaValue: 3,
+			Keywords:  []string{"Equip", "Living weapon"},
 		}, true
 	case "Nevinyrral's Disk":
 		return printed{
