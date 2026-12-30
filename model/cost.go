@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-// Cost is a cost (118.1): a mana cost, life to pay, and objects to tap, sacrifice, discard or choose. A card writes what it costs besides, or instead of, its mana cost
+// Cost is a cost (118.1): a mana cost, life to pay, and objects to tap, sacrifice, return to hand, discard or choose. A card writes what it costs besides, or instead of, its mana cost
 // (118.8, 118.9), an activated ability's activation cost (602.1a), or a cost an effect asks for as it resolves (118.12a); its zero value is {0}, a cost paid by doing nothing (118.5).
 // The engine's reads show a total cost too (601.2f, engine.Action.Cost, engine.Game.CastCost): the mana cost, or the alternative one, with every other cost and change.
 // X isn't replaced by the value announced for it there: Mana.X and XLife say the cost has it ([Cost.HasX]), and Mana.Generic may then be below 0,
@@ -25,6 +25,10 @@ type Cost struct {
 	// "Sacrifice a [filter]", as a spell's additional cost says (118.8), has N 1. [View.Paid] is those sacrificed as it resolves. Its zero value is none.
 	// The permanent whose ability it is isn't one of them if the cost has SacrificeSelf too: it is sacrificed once.
 	SacrificeN NamedCost
+	// Return is "Return N [filter] you control to their owner's hand" (118.3, 400.3): the permanents the payer names as they activate the ability or cast the spell, tapped ones too,
+	// which are returned as they pay (601.2h, 602.2b). [View.Paid] is those returned as it resolves. Its zero value is none.
+	// The permanent whose ability it is may be one of them, unless the cost has SacrificeSelf too: nothing leaves twice.
+	Return NamedCost
 	// Discard is "discard N [filter] cards" (701.9a): the cards of their hand the payer names as they activate the ability or cast the spell, which are discarded as they
 	// pay (601.2h, 602.2b). The card being cast, or whose ability it is, isn't one of them. [View.Paid] is those discarded as it resolves. Its zero value is none.
 	Discard NamedCost
@@ -104,6 +108,7 @@ func (c Cost) Plus(d Cost) (Cost, error) {
 	sum.XLife += d.XLife // X is one value for both (107.3i)
 	sum.Choose = cmp.Or(c.Choose, d.Choose)
 	sum.SacrificeN = cmp.Or(c.SacrificeN, d.SacrificeN)
+	sum.Return = cmp.Or(c.Return, d.Return)
 	sum.Discard = cmp.Or(c.Discard, d.Discard)
 	sum.TapUntapped = cmp.Or(c.TapUntapped, d.TapUntapped)
 	return sum, nil
@@ -123,16 +128,16 @@ func (c Cost) actsOnItsPermanent() bool {
 
 // checkNamed returns why the engine can't play what the cost has the player name (601.2b, 602.2b), if it can't: it reads one list of it, so a cost has one part to name at most.
 func (c Cost) checkNamed() error {
-	for _, n := range [...]NamedCost{c.TapUntapped, c.SacrificeN, c.Discard} {
+	for _, n := range [...]NamedCost{c.TapUntapped, c.SacrificeN, c.Return, c.Discard} {
 		if n.N < 0 || n.N > 0 && n.Filter == nil {
-			return errors.New("a cost that taps, sacrifices or discards a number of objects without saying which")
+			return errors.New("a cost that taps, sacrifices, returns or discards a number of objects without saying which")
 		}
 	}
 	if c.TapPower.Least < 0 || c.TapPower.Least > 0 && c.TapPower.Filter == nil {
 		return errors.New("a cost that taps permanents for their power without saying which, or how much")
 	}
 	if c.partsToName() > 1 {
-		return errors.New("a cost with two parts to name, of those that tap, sacrifice, discard or choose an object")
+		return errors.New("a cost with two parts to name, of those that tap, sacrifice, return, discard or choose an object")
 	}
 	return nil
 }
@@ -144,6 +149,7 @@ func (c Cost) partsToName() int {
 		c.TapPower.Least > 0,
 		c.TapUntapped.N > 0,
 		c.SacrificeN.N > 0,
+		c.Return.N > 0,
 		c.Discard.N > 0,
 		c.Choose != nil,
 	} {

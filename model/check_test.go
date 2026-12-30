@@ -853,7 +853,7 @@ func TestCheckRejectsAChoiceOfAdditionalCostThatIsNone(t *testing.T) {
 	}
 }
 
-// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
+// TestCheckRejectsAnAdditionalCostWithTwoPartsToName checks (#360) that a spell's additional cost that sacrifices, returns, discards or chooses objects says which, and has one such part: the engine reads one list of what the player names.
 func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 	t.Parallel()
 
@@ -869,6 +869,9 @@ func TestCheckRejectsAnAdditionalCostWithTwoPartsToName(t *testing.T) {
 		{name: "sacrifices_two_of_what_it_does_not_say", cost: model.Cost{SacrificeN: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "sacrifices_one_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 		{name: "sacrifices_two_and_chooses", cost: model.Cost{SacrificeN: model.NamedCost{N: 2, Filter: creature}, Choose: creature}, wantErr: true},
+		{name: "returns_one", cost: model.Cost{Return: model.NamedCost{N: 1, Filter: creature}}},
+		{name: "returns_two_of_what_it_does_not_say", cost: model.Cost{Return: model.NamedCost{N: 2}}, wantErr: true},
+		{name: "returns_and_chooses", cost: model.Cost{Return: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},
 		{name: "discards_one", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}}},
 		{name: "discards_two_of_what_it_does_not_say", cost: model.Cost{Discard: model.NamedCost{N: 2}}, wantErr: true},
 		{name: "discards_and_chooses", cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: creature}, Choose: creature}, wantErr: true},

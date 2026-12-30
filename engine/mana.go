@@ -22,7 +22,7 @@ var (
 	ErrCantPutCounters = paying.ErrCantPutCounters
 	// ErrUndefinedCost is returned when a player activates an ability whose cost refers to a number that is undefined for them: that of the colors of the color identity of a commander they don't have (903.4f).
 	ErrUndefinedCost = paying.ErrUndefinedCost
-	// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap or to sacrifice, the cards to discard or the object to choose,
+	// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap, to sacrifice or to return, the cards to discard or the object to choose,
 	// matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 	ErrIllegalPaid = paying.ErrIllegalPaid
 	// ErrTapped is returned when a {T} cost names a permanent that's already tapped (107.5).

@@ -37,7 +37,7 @@ var ErrCantPutCounters = errors.New("a rule in force keeps the counters the cost
 // ErrUndefinedCost is returned when a player activates an ability whose cost refers to a number that is undefined for them: that of the colors of the color identity of a commander they don't have (903.4f).
 var ErrUndefinedCost = errors.New("the cost refers to the color identity of a commander the player doesn't have")
 
-// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap or to sacrifice, the cards to discard or the object to choose,
+// ErrIllegalPaid is returned when a player names for the cost of a spell or an ability something other than what it asks for: those to tap, to sacrifice or to return, the cards to discard or the object to choose,
 // matching what its text says, or any for a cost that has them name none (118.3, 118.8, 601.2b, 602.2b).
 var ErrIllegalPaid = errors.New("illegal object named for the cost")
 
@@ -113,6 +113,11 @@ type sacrificing interface {
 	Sacrifice(ids ...model.ObjectID)
 }
 
+// returning is what returning permanents to their owners' hands all at once as a cost asks (400.3, 601.2h).
+type returning interface {
+	ReturnToHand(ids ...model.ObjectID)
+}
+
 // discardingCards is what discarding cards all at once as a cost asks (701.9a, 601.2h).
 type discardingCards interface {
 	Discard(ids ...model.ObjectID)
@@ -166,6 +171,7 @@ type costPaying interface {
 	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
 	counterRemoving
 	sacrificing
+	returning
 	discardingCards
 	exiling
 }
@@ -177,7 +183,7 @@ type exiling interface {
 
 // canAfford reports whether player p could pay the cost of the object, with X at x: that they could name what the cost has them name (118.3, 118.8), and then pay it all with the mana in their pool
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
-// What they could tap is searched for with the payment ([payableNaming]); what they could sacrifice, discard or choose is tried in turn, another only once the payment has disqualified one.
+// What they could tap is searched for with the payment ([payableNaming]); what they could sacrifice, return, discard or choose is tried in turn, another only once the payment has disqualified one.
 func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
 	cost := pay.Cost()
 	if !namesSomething(cost) {
@@ -190,7 +196,7 @@ func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 		}
 		return ok
 	}
-	// What they sacrifice, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last.
+	// What they sacrifice, return, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last.
 	nameable := mayName(g, p, id, cost)
 	slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
 	disqualified := false
@@ -333,7 +339,7 @@ func PaySpellCost(g spellPaying, p model.PlayerID, id model.ObjectID, pay paymen
 }
 
 // PayCost has player p pay the cost, which [checkCost] says they can, with the value x announced for X (601.2h): every part of it, in the order the engine picks, as the rules allow any.
-// What is tapped is before anything leaves, and the permanents sacrificed leave last, at once: no part takes away what another is paid with.
+// What is tapped is before anything leaves, and the permanents sacrificed, then those returned, leave last, each group at once: no part takes away what another is paid with.
 // The object is what it is the cost of: the object whose activated ability it is, or the spell.
 // It returns the colors of the mana spent (105.2).
 func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) model.Colors {
@@ -352,6 +358,7 @@ func PayCost(g costPaying, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	g.RemoveChosenCounters(pay.Removed())
 	g.Discard(pay.Discarded(id)...)    // 701.9a
 	g.Sacrifice(pay.Sacrificed(id)...) // 701.21a
+	g.ReturnToHand(pay.Returned()...)  // 400.3
 	if cost.ExileFromGraveyard {
 		g.Exile(id) // 701.13a
 	}

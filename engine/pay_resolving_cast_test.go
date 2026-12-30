@@ -220,6 +220,52 @@ func TestRule601_2h_ASacrificedTreasureLeavesTheOtherManaAbilitiesToPay(t *testi
 	}
 }
 
+// TestRule601_2h_ATreasureTheCostReturnsAddsNoManaForIt checks 601.2h, 118.3: an instant cast as another resolves costs {1} and an artifact its caster controls, returned to its owner's hand (400.3).
+// A Treasure sacrificed for that mana isn't left to return, so the spell is cast only with another artifact to return.
+func TestRule601_2h_ATreasureTheCostReturnsAddsNoManaForIt(t *testing.T) {
+	t.Parallel()
+
+	// A spell of the test: the catalog has none that returns a permanent as a cost.
+	recall := model.Instant(model.CopiableValues{
+		Name: "Recall to the Workshop",
+		AdditionalCost: model.Cost{
+			Mana:   model.Generic(1),
+			Return: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}},
+		},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}},
+	})
+	for _, tc := range []struct {
+		name             string
+		artifacts        []string
+		permanents, hand []string // once the spell was cast, or not; the Island is their draw for the turn
+		asked            int      // how many artifacts they are asked to return
+	}{
+		{name: "the Treasure alone", artifacts: []string{treasureName}, permanents: []string{treasureName}, hand: []string{"Island", "Recall to the Workshop"}},
+		{name: "another artifact", artifacts: []string{"Lightning Greaves", treasureName}, hand: []string{"Island", "Lightning Greaves"}, asked: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := &asked{}
+			g := resolvingCast(t, rec, []*model.OracleCard{recall, recast()}, tc.artifacts...)
+			engine.PutInHand(g, 0, "Recall to the Workshop")
+
+			mustCastWith(t, g, 0, "Recast", engine.CastChoices{})
+			resolveStack(t, g)
+
+			if got := permanentNames(g, 0); !slices.Equal(got, tc.permanents) {
+				t.Errorf("Permanents(0) = %q, want %q", got, tc.permanents)
+			}
+			if got := rec.about(model.ActionReturnToHand).Least; got != tc.asked {
+				t.Errorf("asked for %d artifacts to return, want %d", got, tc.asked)
+			}
+			if got := names(g, g.Hand(0)); !slices.Equal(got, tc.hand) {
+				t.Errorf("Hand(0) = %q, want %q", got, tc.hand)
+			}
+		})
+	}
+}
+
 // TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasSacrificed checks 734.1, 106.4: under Trinisphere, Light Up the Stage costs {3}.
 // Player 0 sacrifices their Treasure and taps a Forest, then stops. The sacrifice can't be reversed, so they reverse no mana ability.
 func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasSacrificed(t *testing.T) {

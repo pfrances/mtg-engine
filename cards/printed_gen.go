@@ -477,6 +477,7 @@ func generatedNames() []string {
 		"Maro",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
+		"Master Transmuter",
 		"Master of Etherium",
 		"Matter Reshaper",
 		"Maturation Chamber",
@@ -4518,6 +4519,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 4,
 		}, Oracle: "Each other creature you control enters with a number of additional +1/+1 counters on it equal to this creature's power and as a Mutant in addition to its other types."}, true
+	case "Master Transmuter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Master Transmuter",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Artificer"),
+			Power:     1,
+			Toughness: 2,
+		}, Oracle: "{U}, {T}, Return an artifact you control to its owner's hand: You may put an artifact card from your hand onto the battlefield."}, true
 	case "Master of Etherium":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Master of Etherium",
@@ -10931,6 +10941,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Master Biomancer"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorGreen),
+		}, true
+	case "Master Transmuter":
+		return printed{
+			Name: "Master Transmuter", Layout: "normal",
+			Faces:         []string{"Master Transmuter"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Master of Etherium":
 		return printed{

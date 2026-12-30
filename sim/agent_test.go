@@ -411,6 +411,32 @@ func TestAgentNamesAtRandomThePermanentACostTaps(t *testing.T) {
 	}
 }
 
+// TestAgentNamesAtRandomTheArtifactACostReturns checks 602.2b: the agent names each of the two artifacts it may, in some game, for Master Transmuter's cost.
+func TestAgentNamesAtRandomTheArtifactACostReturns(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	g := agentGame(t, agentStart(model.StepPrecombatMain, owned(0, "Island", "Master Transmuter", "Darksteel Plate")...))
+	i := slices.IndexFunc(g.Actions(0), func(a engine.Action) bool {
+		return a.Kind == engine.ActionKindActivate && mustObject(t, g, a.Object).Name == "Master Transmuter"
+	})
+	if i < 0 {
+		t.Fatal("Actions(0) lists no ability of Master Transmuter")
+	}
+
+	returned := map[string]int{}
+	for seed := range uint64(seeds) {
+		clone := g.Clone()
+		sim.ActivateOnce(clone, seed, g.Actions(0)[i])
+		for _, id := range clone.Hand(0) {
+			returned[mustObject(t, clone, id).Name]++
+		}
+	}
+	if len(returned) != 2 {
+		t.Errorf("artifacts returned over %d seeds = %v, want each of the two in some game", seeds, returned)
+	}
+}
+
 // TestAgentCrewsWithCreaturesDrawnAtRandom checks 702.122a, 602.2b: the agent crews with creatures drawn at random until their power reaches the crew's, so it is never refused.
 func TestAgentCrewsWithCreaturesDrawnAtRandom(t *testing.T) {
 	t.Parallel()

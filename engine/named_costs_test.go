@@ -663,6 +663,23 @@ func TestRule603_2c_ASourceSacrificedWithAnotherCreatureDiesWithIt(t *testing.T)
 	}
 }
 
+// TestRule118_3_ASourceItsCostSacrificesIsNotReturnedToo checks 118.3: "Sacrifice this artifact, Return an artifact you control to its owner's hand" takes a second artifact.
+// The artifact is the test's own, as the catalog has none with both.
+func TestRule118_3_ASourceItsCostSacrificesIsNotReturnedToo(t *testing.T) {
+	t.Parallel()
+
+	relic := artifactWithCost(model.Cost{SacrificeSelf: true, Return: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}}})
+	g, ids := newNamedCostGame(t, []*model.OracleCard{relic}, "Test Relic", "Lightning Greaves")
+	source, greaves := ids[0], ids[1]
+
+	if err := g.ActivateAbility(0, source, 0, naming(source)); !errors.Is(err, engine.ErrIllegalPaid) {
+		t.Errorf("ActivateAbility(0, Test Relic) returning itself error = %v, want %v", err, engine.ErrIllegalPaid)
+	}
+	if err := g.ActivateAbility(0, source, 0, naming(greaves)); err != nil {
+		t.Errorf("ActivateAbility(0, Test Relic) returning Lightning Greaves returned unexpected error: %v", err)
+	}
+}
+
 // TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment checks 601.2h, 118.3: the creature another player controls can't pay Embrace Oblivion's additional cost (701.21a),
 // and the refusal is one of the payment, as for any part of a cost that can't be paid.
 func TestRule601_2h_ASpellWithAnIllegalPermanentToSacrificeIsRefusedAtThePayment(t *testing.T) {

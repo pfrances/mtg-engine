@@ -152,11 +152,11 @@ func abilityPayment(id model.ObjectID, a *cardtext.ManaDef) payment.Payment {
 
 // usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not mana the player may not spend on it (106.6),
 // not the permanents that paying it taps, whose ability it is or which its controller names, as they couldn't be tapped for it once tapped for mana; nor a mana ability that sacrifices
-// a permanent the cost sacrifices, a Treasure's, as none would be left to sacrifice. It is the only place that excludes them.
+// a permanent the cost sacrifices or returns, a Treasure's, as none would be left to sacrifice or return. It is the only place that excludes them.
 // It marks, among those left, the ways whose mana no mana ability may be paid with ([markReserved]).
 func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, id model.ObjectID, pay payment.Payment) []manaSource {
-	tapped, sacrificed := pay.Tapped(id), pay.Sacrificed(id)
-	if len(tapped) == 0 && len(sacrificed) == 0 && !slices.ContainsFunc(sources, manaSource.restricted) {
+	tapped, sacrificed, returned := pay.Tapped(id), pay.Sacrificed(id), pay.Returned()
+	if len(tapped) == 0 && len(sacrificed) == 0 && len(returned) == 0 && !slices.ContainsFunc(sources, manaSource.restricted) {
 		return sources
 	}
 	usable := make([]manaSource, 0, len(sources))
@@ -164,7 +164,7 @@ func usableSources(g spendRestricting, p model.PlayerID, sources []manaSource, i
 		if slices.Contains(tapped, s.id) {
 			continue
 		}
-		leaves := slices.Contains(sacrificed, s.id)
+		leaves := slices.Contains(sacrificed, s.id) || slices.Contains(returned, s.id)
 		refused := func(o manaOption) bool { return o.terms != nil && !g.Allows(p, *o.terms, pay.Use()) }
 		changed := func(o manaOption) bool { return leaves && o.sacrifice || refused(o) }
 		if slices.ContainsFunc(s.options, changed) {

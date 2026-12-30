@@ -109,6 +109,10 @@ func (g *payingPort) Sacrifice(ids ...model.ObjectID) {
 	g.permanents.Sacrifice((*permanentsPort)(g), ids...)
 }
 
+func (g *payingPort) ReturnToHand(ids ...model.ObjectID) {
+	zonechange.MoveOrCease((*zoneChangesPort)(g), ids, model.ZoneHand, func(model.ObjectID) bool { return true })
+}
+
 func (g *payingPort) Puttable(p model.ProposedCounters) model.Counters {
 	return counters.Puttable((*countersPort)(g), p)
 }

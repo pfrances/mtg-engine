@@ -4689,6 +4689,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Master Transmuter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Master of Etherium": {
 		"commander": "legal",
 		"legacy": "legal",
