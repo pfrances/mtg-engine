@@ -9,6 +9,7 @@ const phyrexian, human, druid = "Phyrexian", "Human", "Druid" // creature types 
 func All() []*model.OracleCard {
 	return []*model.OracleCard{
 		obNixilisTheAscended(), archfiendOfDespair(), planForAllOutcomes(), goddricCloakedReveler(), minionOfTheMighty(),
+		goldlustTriad(),
 		doctorDoomKingOfLatveria(), ironMongerSadisticTycoon(), kangTemporalTyrant(), prowlerClawedThief(), ultronUnlimited(), villainousHideout(),
 		gloriousPurpose(),
 		angelicSleuth(), fatefulAbsence(), searchThePremises(), wojekInvestigator(),
@@ -370,7 +371,7 @@ func All() []*model.OracleCard {
 		nettlecyst(), adaptiveOmnitool(),
 		lightningBolt(), magmaquake(), breathWeapon(), blasphemousAct(),
 		fireDiamond(), forgottenCave(), manaGeyser(), unexpectedWindfall(), rapaciousDragon(),
-		dragonlordsServant(), dragonspeakerShaman(), hazoretsMonument(), crucibleOfFire(), basiliskCollar(),
+		dragonlordsServant(), dragonspeakerShaman(), hazoretsMonument(), crucibleOfFire(), basiliskCollar(), bladeOfSelves(),
 		lathlissDragonQueen(), utvaraHellkite(), dragonmasterOutcast(), shivanDevastator(), terrorOfMountVelus(),
 		scourgeOfValkas(), warstormSurge(), firespitterWhelp(),
 		chandrasIgnition(), dragonTempest(), bitterReunion(),

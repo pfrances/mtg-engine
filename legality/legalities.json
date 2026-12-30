@@ -699,6 +699,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Blade of Selves": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Blasphemous Act": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3467,6 +3477,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Goldlust Triad": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Goreclaw, Terror of Qal Sisma": {

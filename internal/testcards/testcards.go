@@ -137,6 +137,10 @@ func All() []*model.OracleCard {
 		filterLand("Mystic Gate", model.HybridSymbolWU),
 		filterLand("Sunken Ruins", model.HybridSymbolUB),
 		filterLand("Cascade Bluffs", model.HybridSymbolUR),
+		goldlustTriad(),
+		goForTheThroat(),
+		misleadingSignpost(),
+		bladeOfSelves(),
 	}
 }
 
@@ -2212,6 +2216,76 @@ func garruksHorde() *model.OracleCard {
 				From:   model.ZoneLibrary,
 				Spells: func(_ model.View, c model.Casting) bool { return c.Spell.Types.Has(model.CardTypeCreature) },
 			}}}}},
+		},
+	})
+}
+
+func goldlustTriad() *model.OracleCard {
+	treasure := model.Do(func(ctx model.Ctx) { ctx.CreateTokens(model.TreasureToken(), 1) })
+	return model.Permanent(model.CopiableValues{
+		Name:     "Goldlust Triad",
+		ManaCost: model.ManaCost{Generic: 4, Symbols: model.Mana{model.ColorRed: 1}},
+		Types:    model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Dragon"),
+		Power:    4, Toughness: 3,
+		Keywords: model.NewKeywordSet(model.KeywordFlying),
+		Oracle: "Flying\nMyriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\n" +
+			"Whenever this creature deals combat damage to a player, create a Treasure token.",
+		Abilities: []model.Ability{
+			model.Myriad().Paragraph(2),
+			model.Whenever(model.DealCombatDamage(model.This(), model.APlayer()), treasure).Paragraph(3),
+		},
+	})
+}
+
+func goForTheThroat() *model.OracleCard {
+	nonartifactCreature := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), ExcludedTypes: model.NewTypeSet(model.CardTypeArtifact)}
+	return model.Instant(model.CopiableValues{
+		Name:     "Go for the Throat",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Destroy target nonartifact creature.",
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.TargetPermanent(nonartifactCreature), func(ctx model.Ctx, targets []model.ObjectID) {
+			ctx.Destroy(targets...)
+		})}},
+	})
+}
+
+func misleadingSignpost() *model.OracleCard {
+	attacking := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Attacking: true}
+	return model.Permanent(model.CopiableValues{
+		Name:     "Misleading Signpost",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Keywords: model.NewKeywordSet(model.KeywordFlash),
+		Oracle: "Flash\nWhen this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. (It can't attack its controller or their permanents.)\n" +
+			"{T}: Add {U}.",
+		Abilities: []model.Ability{
+			model.Whenever(model.DuringStep(model.StepDeclareAttackers, model.Enters(model.This())), model.On(model.TargetPermanent(attacking),
+				func(ctx model.Ctx, targets []model.ObjectID) {
+					for _, id := range targets {
+						ctx.ReselectAttack(id)
+					}
+				})).Paragraph(2),
+			model.AddsMana(model.Mana{model.ColorBlue: 1}),
+		},
+	})
+}
+
+func bladeOfSelves() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Blade of Selves",
+		ManaCost: model.ManaCost{Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Subtypes: model.ListOf("Equipment"),
+		Oracle: "Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\n" +
+			"Equip {4}",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{
+				Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+				Mods:    []model.Mod{model.GrantAbility{Ability: model.Myriad()}},
+			}},
+			model.Equip(model.Cost{Mana: model.ManaCost{Generic: 4}}),
 		},
 	})
 }

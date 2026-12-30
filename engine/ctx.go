@@ -191,6 +191,13 @@ func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }
 
+func (v *view) DefendingPlayer(creature model.ObjectID) (model.PlayerID, bool) {
+	if v.over {
+		return 0, false
+	}
+	return v.g.combat.DefendingPlayer(creature)
+}
+
 func (v *view) Goaded(creature model.ObjectID) bool {
 	if v.over {
 		return false
@@ -419,12 +426,19 @@ func (r *resolution) ChooseSome(p model.PlayerID, purpose model.Purpose, least, 
 }
 
 func (r *resolution) ChoosePlayer(p model.PlayerID, purpose model.Purpose, among []model.PlayerID) (chosen model.PlayerID, ok bool) {
+	return choosing.First(r.ChooseSomePlayers(p, purpose, 1, 1, among))
+}
+
+func (r *resolution) ChooseSomePlayers(p model.PlayerID, purpose model.Purpose, least, most int, among []model.PlayerID) []model.PlayerID {
 	var options []choices.Option
 	for _, q := range among {
 		options = append(options, choices.Option{Kind: choices.OptionKindPlayer, Player: q})
 	}
-	o, ok := choosing.First(r.choose(p, choices.Choice{Purpose: purpose, Options: options, Least: 1, Most: 1}))
-	return o.Player, ok
+	var players []model.PlayerID
+	for _, o := range r.choose(p, choices.Choice{Purpose: purpose, Options: options, Least: least, Most: most}) {
+		players = append(players, o.Player)
+	}
+	return players
 }
 
 func (r *resolution) ChooseNumber(p model.PlayerID, purpose model.Purpose, least, most int) int {

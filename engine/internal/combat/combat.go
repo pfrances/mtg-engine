@@ -144,7 +144,9 @@ type Combat struct {
 	// No player has priority while it isn't empty.
 	declaring []model.PlayerID
 	attacks   []model.Attack // the attacking creatures, in the order they started attacking
-	blocks    []model.Block  // the blocking creatures, in the order they were declared
+	// removedAttacks lists the attack each creature removed from combat was making, in the order they were removed: its defending player stays the one of it (508.5).
+	removedAttacks []model.Attack
+	blocks         []model.Block // the blocking creatures, in the order they were declared
 	// removedBlockers lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a creature.
 	removedBlockers []model.ObjectID
 	// attackingNothing lists the attacking creatures whose planeswalker was removed from combat while it stayed on the battlefield (506.4): one that changed controllers
@@ -170,6 +172,7 @@ func (c *Combat) CopyInto(into Combat) Combat {
 	return Combat{
 		declaring:           refill(into.declaring, c.declaring),
 		attacks:             refill(into.attacks, c.attacks),
+		removedAttacks:      refill(into.removedAttacks, c.removedAttacks),
 		blocks:              refill(into.blocks, c.blocks),
 		removedBlockers:     refill(into.removedBlockers, c.removedBlockers),
 		attackingNothing:    refill(into.attackingNothing, c.attackingNothing),
@@ -187,13 +190,10 @@ func refill[T any](into, from []T) []T { return append(into[:0], from...) }
 // Fingerprint writes all the combat has come to.
 func (c *Combat) Fingerprint(w fingerprintWriter) {
 	w.PlayerIDs(c.declaring)
-	w.Open()
-	for _, a := range c.attacks {
-		w.Num(int(a.Attacker))
-		w.Num(int(a.Defender))
-		w.Num(int(a.Planeswalker))
+	writeAttacks(w, c.attacks)
+	if len(c.removedAttacks) > 0 { // left out while nothing was removed
+		writeAttacks(w, c.removedAttacks)
 	}
-	w.Close()
 	w.Open()
 	for _, b := range c.blocks {
 		w.Num(int(b.Blocker))
@@ -216,6 +216,17 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 		w.Close()
 	}
 	c.history.fingerprint(w)
+}
+
+// writeAttacks writes the attacks to the fingerprint.
+func writeAttacks(w fingerprintWriter, attacks []model.Attack) {
+	w.Open()
+	for _, a := range attacks {
+		w.Num(int(a.Attacker))
+		w.Num(int(a.Defender))
+		w.Num(int(a.Planeswalker))
+	}
+	w.Close()
 }
 
 // AwaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
@@ -261,6 +272,17 @@ func (c *Combat) Attacking(id model.ObjectID) bool {
 	return slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id })
 }
 
+// DefendingPlayer returns the defending player for the creature: that of its attack, or of the last it made if it was removed from combat (508.5);
+// ok is false if it hasn't attacked this combat.
+func (c *Combat) DefendingPlayer(creature model.ObjectID) (p model.PlayerID, ok bool) {
+	for _, attacks := range [][]model.Attack{c.attacks, c.removedAttacks} {
+		if i := slices.IndexFunc(attacks, func(a model.Attack) bool { return a.Attacker == creature }); i >= 0 {
+			return attacks[i].Defender, true
+		}
+	}
+	return 0, false
+}
+
 // RemoveFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); DealCombatDamage skips it,
@@ -269,10 +291,11 @@ func (c *Combat) Attacking(id model.ObjectID) bool {
 func (c *Combat) RemoveFromCombat(g recompute, id model.ObjectID) {
 	c.removeBlocker(id)
 	c.removeAttacked(id)
-	if c.Attacking(id) {
+	if i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id }); i >= 0 {
 		g.LayersChanged()
+		c.removedAttacks = append(c.removedAttacks, c.attacks[i])
+		c.attacks = slices.Delete(c.attacks, i, i+1)
 	}
-	c.attacks = slices.DeleteFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id })
 	c.blocks = slices.DeleteFunc(c.blocks, func(b model.Block) bool { return b.Attacker == id })
 }
 

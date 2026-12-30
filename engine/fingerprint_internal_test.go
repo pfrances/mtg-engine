@@ -96,7 +96,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness Colors ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors ExcludedColors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Attacking Goaded Controller -Where",
-	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
+	"combat.Combat":                      "declaring attacks removedAttacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
 	"combat.declaration":                 "by as attacked",
 	"model.Attack":                       "Attacker Defender Planeswalker -Exert",
