@@ -8,7 +8,7 @@ func bedrockTortoise() *model.OracleCard {
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{
 					Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(),
-					Where: func(v model.View, _ model.Object) bool { return v.Players()[0] == v.You() }, // during your turn
+					Where: func(v model.View, _ model.Object) bool { return v.ActivePlayer() == v.You() }, // during your turn
 				}},
 				Mods: []model.Mod{model.AddKeywords{Keywords: keywords(model.KeywordHexproof)}},
 			}},
