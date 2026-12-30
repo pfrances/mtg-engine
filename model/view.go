@@ -72,7 +72,8 @@ type View interface {
 	// DiedThisTurn reports whether the card in a graveyard was put there from the battlefield this turn (700.4, 400.7).
 	DiedThisTurn(card ObjectID) bool
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
-	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
+	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3). For a creature that left the battlefield, it reports whether it was attacking as it left,
+	// its last known information (603.10a, 608.2h), until the combat phase ends.
 	Attacking(creature ObjectID) bool
 	// DefendingPlayer returns the defending player for the creature: the player it attacks, or whose planeswalker it attacks, as a reselection has left it, or those it
 	// was attacking before it was removed from combat (508.5, 508.7). ok is false if it hasn't attacked this combat.

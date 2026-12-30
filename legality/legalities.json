@@ -349,6 +349,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ares, God of War": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Army of the Damned": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3217,6 +3227,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Garna, Bloodfist of Keld": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Garruk's Horde": {

@@ -145,7 +145,7 @@ type Combat struct {
 	declaring []model.PlayerID
 	attacks   []model.Attack // the attacking creatures, in the order they started attacking
 	// removedAttacks lists the attack each creature removed from combat was making, in the order they were removed: its defending player stays the one of it (508.5).
-	removedAttacks []model.Attack
+	removedAttacks []removedAttack
 	blocks         []model.Block // the blocking creatures, in the order they were declared
 	// removedBlockers lists the blocking creatures removed from combat while they stayed on the battlefield (506.4): those that changed controllers or stopped being a creature.
 	removedBlockers []model.ObjectID
@@ -165,6 +165,14 @@ type Combat struct {
 	// what the division asked for is checked against (510.1e), by the game that waits for it and by its clones.
 	assigned []model.ProposedDamage
 	history  history
+}
+
+// removedAttack is the attack a creature was making as it was removed from combat (506.4).
+type removedAttack struct {
+	model.Attack
+
+	// asItLeft tells that leaving the battlefield is what removed it, so that it was attacking as it left, its last known information (603.10a, 608.2h).
+	asItLeft bool
 }
 
 // CopyInto returns a copy of the combat that shares with it no memory changed in place, made in what into holds where it is large enough.
@@ -192,7 +200,12 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 	w.PlayerIDs(c.declaring)
 	writeAttacks(w, c.attacks)
 	if len(c.removedAttacks) > 0 { // left out while nothing was removed
-		writeAttacks(w, c.removedAttacks)
+		w.Open()
+		for _, r := range c.removedAttacks {
+			writeAttack(w, r.Attack)
+			w.Flag(r.asItLeft)
+		}
+		w.Close()
 	}
 	w.Open()
 	for _, b := range c.blocks {
@@ -222,11 +235,16 @@ func (c *Combat) Fingerprint(w fingerprintWriter) {
 func writeAttacks(w fingerprintWriter, attacks []model.Attack) {
 	w.Open()
 	for _, a := range attacks {
-		w.Num(int(a.Attacker))
-		w.Num(int(a.Defender))
-		w.Num(int(a.Planeswalker))
+		writeAttack(w, a)
 	}
 	w.Close()
+}
+
+// writeAttack writes the attack to the fingerprint.
+func writeAttack(w fingerprintWriter, a model.Attack) {
+	w.Num(int(a.Attacker))
+	w.Num(int(a.Defender))
+	w.Num(int(a.Planeswalker))
 }
 
 // AwaitsDeclaration reports whether the game waits on a player to declare attackers or blockers (508.1, 509.1).
@@ -267,33 +285,43 @@ func (c *Combat) End() {
 	*c = Combat{history: c.history}
 }
 
-// Attacking reports whether the creature is attacking (508.1k).
+// Attacking reports whether the creature is attacking (508.1k), or, for one that left the battlefield, whether it was as it left (608.2h): that object is gone for good (400.7),
+// so the answer is about no permanent.
 func (c *Combat) Attacking(id model.ObjectID) bool {
-	return slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id })
+	return slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id }) ||
+		slices.ContainsFunc(c.removedAttacks, func(r removedAttack) bool { return r.Attacker == id && r.asItLeft })
 }
 
 // DefendingPlayer returns the defending player for the creature: that of its attack, or of the last it made if it was removed from combat (508.5);
 // ok is false if it hasn't attacked this combat.
 func (c *Combat) DefendingPlayer(creature model.ObjectID) (p model.PlayerID, ok bool) {
-	for _, attacks := range [][]model.Attack{c.attacks, c.removedAttacks} {
-		if i := slices.IndexFunc(attacks, func(a model.Attack) bool { return a.Attacker == creature }); i >= 0 {
-			return attacks[i].Defender, true
-		}
+	if i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == creature }); i >= 0 {
+		return c.attacks[i].Defender, true
+	}
+	if i := slices.IndexFunc(c.removedAttacks, func(r removedAttack) bool { return r.Attacker == creature }); i >= 0 {
+		return c.removedAttacks[i].Defender, true
 	}
 	return 0, false
 }
 
-// RemoveFromCombat removes a permanent that left the battlefield, phased out or changed controllers from combat (506.4), as the blocking creature and the attacked planeswalker it is.
+// RemoveFromCombat removes from combat a permanent that didn't leave the battlefield but phased out, changed controllers or stopped being a creature (506.4),
+// as the attacking creature, the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
 // A blocker that left keeps its block listed, since the attacker it blocked remains blocked (509.1h); DealCombatDamage skips it,
 // and so it does a blocker that is still on the battlefield but was removed ([Combat.removedBlockers]).
 // An attacker removed is no longer attacking (508.1k), which the layers read.
-func (c *Combat) RemoveFromCombat(g recompute, id model.ObjectID) {
+func (c *Combat) RemoveFromCombat(g recompute, id model.ObjectID) { c.remove(g, id, false) }
+
+// RemoveAsItLeaves is [Combat.RemoveFromCombat] for a permanent that left the battlefield, which keeps whether it was attacking as it left (608.2h).
+func (c *Combat) RemoveAsItLeaves(g recompute, id model.ObjectID) { c.remove(g, id, true) }
+
+// remove removes the permanent from combat, asItLeft as leaving the battlefield is what removes it.
+func (c *Combat) remove(g recompute, id model.ObjectID, asItLeft bool) {
 	c.removeBlocker(id)
 	c.removeAttacked(id)
 	if i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id }); i >= 0 {
 		g.LayersChanged()
-		c.removedAttacks = append(c.removedAttacks, c.attacks[i])
+		c.removedAttacks = append(c.removedAttacks, removedAttack{Attack: c.attacks[i], asItLeft: asItLeft})
 		c.attacks = slices.Delete(c.attacks, i, i+1)
 	}
 	c.blocks = slices.DeleteFunc(c.blocks, func(b model.Block) bool { return b.Attacker == id })
@@ -779,7 +807,7 @@ func (c *Combat) DealCombatDamage(g interface {
 	damageDividing
 	damaging
 }) {
-	// 506.4: an attacker that left the battlefield is no longer listed (RemoveFromCombat)
+	// 506.4: an attacker that left the battlefield is no longer listed (RemoveAsItLeaves)
 	pending := c.assigning(g)
 	for len(pending) > 0 {
 		next := max(slices.IndexFunc(pending, func(a model.Attack) bool { return !c.waitsForAnother(g, a, pending) }), 0)

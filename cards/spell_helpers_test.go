@@ -86,3 +86,14 @@ func powerToughness(t *testing.T, g *engine.Game, name string) [2]int {
 	o := mustPermanentNamed(t, g, 0, name)
 	return [2]int{o.Power, o.Toughness}
 }
+
+// mustOpponentCastAt has player 1, who has priority, cast the first card of their hand with the target, and resolves it.
+func mustOpponentCastAt(t *testing.T, g *engine.Game, target model.ObjectID, modes ...int) {
+	t.Helper()
+
+	choices := engine.CastChoices{Modes: modes, Targets: [][]model.Target{{model.TargetObject(target)}}}
+	if err := g.CastSpell(1, g.Hand(1)[0], choices); err != nil {
+		t.Fatalf("CastSpell(1, %s, %+v) returned unexpected error: %v", mustObject(t, g, g.Hand(1)[0]).Name, choices, err)
+	}
+	mustResolveStack(t, g)
+}

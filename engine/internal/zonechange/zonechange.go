@@ -112,8 +112,8 @@ type knowingTogether interface {
 
 // departing is what becomes of a permanent that left the battlefield, and of the table of the objects.
 type departing interface {
-	Remove(id model.ObjectID)           // from its zone's list, so that it ceases to exist
-	RemoveFromCombat(id model.ObjectID) // 506.4
+	Remove(id model.ObjectID)                 // from its zone's list, so that it ceases to exist
+	RemoveLeaverFromCombat(id model.ObjectID) // 506.4, 608.2h
 }
 
 // takingOut is what taking an object out of its zone asks.
@@ -693,7 +693,7 @@ func takeOut(g takingOut, id model.ObjectID) {
 	g.Remove(id)
 	in := g.Zone(id)
 	if in == model.ZoneBattlefield {
-		g.RemoveFromCombat(id)
+		g.RemoveLeaverFromCombat(id)
 	}
 	tellLayers(g, in)
 }
