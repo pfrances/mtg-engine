@@ -174,7 +174,7 @@ func (c *Casting) Perform(g interface {
 	if g.HasPriority(p) && g.Exists(id) {
 		cc := newCastCtx(p, id)
 		if begun, _, _ := c.matching(g, cc, proposal, 0); len(begun) > 0 {
-			announced, _ = c.ask(g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with no mode chosen, the cast says why
+			announced, _ = c.ask(g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with too few modes to choose from, the cast says why
 		}
 	}
 	_, err := c.Cast(g, p, id, nil, proposal, announced)

@@ -91,6 +91,92 @@ func TestRule601_2b_ModeIsChosenAsTheSpellIsCast(t *testing.T) {
 	}
 }
 
+// choosingNoMode is a Chooser that chooses no mode wherever it may.
+func choosingNoMode() picker {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionChooseMode {
+			return []int{}
+		}
+		return nil
+	}}
+}
+
+// upToOneGain returns the effect "choose up to one — you gain 1 life".
+func upToOneGain() model.Effect {
+	return model.ChooseUpToOne(model.NewMode("You gain 1 life.", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
+}
+
+// castingFromGraveyard starts a game with "Test Caster", which has its controller cast without paying its mana cost the card returned, a Charm with the effect in player 0's graveyard.
+func castingFromGraveyard(t *testing.T, chooser engine.Chooser, effect model.Effect) (g *engine.Game, id model.ObjectID) {
+	t.Helper()
+
+	cast := instant("Test Caster", model.Do(func(ctx model.Ctx) { ctx.MayCastWithoutPaying(id, model.AtLeast(0)) }))
+	g = newPlayerGame(t, 0, chooser, cast, instant("Charm", effect))
+	engine.PutInGraveyard(g, 0, "Charm")
+	id = g.Graveyard(0)[0]
+	return g, id
+}
+
+// TestRule608_2g_ASpellIsCastWithNoModeChosenDuringAResolution checks 601.2b, 608.2g: a "choose up to one" spell is cast with no mode chosen
+// while another spell resolves, as with priority, and does nothing.
+func TestRule608_2g_ASpellIsCastWithNoModeChosenDuringAResolution(t *testing.T) {
+	t.Parallel()
+
+	g, card := castingFromGraveyard(t, choosingNoMode(), upToOneGain())
+	mustCastWith(t, g, 0, "Test Caster", engine.CastChoices{})
+	passAll(g) // the Test Caster resolves
+
+	if got := names(g, g.Stack()); !slices.Equal(got, []string{"Charm"}) || slices.Contains(g.Graveyard(0), card) {
+		t.Fatalf("Stack() = %q, want the Charm, out of the graveyard", got)
+	}
+	if got := g.Modes(g.Stack()[0]); len(got) != 0 {
+		t.Errorf("Modes() = %v, want none", got)
+	}
+	passAll(g)
+	if got := g.Life(0); got != 40 {
+		t.Errorf("Life(0) = %d, want 40", got)
+	}
+}
+
+// TestRule601_2h_WhatACostNamesIsChosenWithNoModeChosen checks 601.2b, 601.2h, 602.2b: with no mode chosen, the player still chooses what the cost names,
+// for a spell cast or an ability activated.
+func TestRule601_2h_WhatACostNamesIsChosenWithNoModeChosen(t *testing.T) {
+	t.Parallel()
+
+	sacrifice := model.Cost{SacrificeN: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}}
+	rite := model.Instant(model.CopiableValues{Name: "Rite", AdditionalCost: sacrifice, Abilities: []model.Ability{model.SpellAbility{Effect: upToOneGain()}}})
+	altar := model.Permanent(model.CopiableValues{Name: "Altar", Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.ActivatedAbility{Cost: sacrifice, Effect: upToOneGain()}},
+	})
+	for name, kind := range map[string]engine.ActionKind{"a spell": engine.ActionKindCast, "an ability": engine.ActionKindActivate} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var named model.ObjectID
+			g := mustNewMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+				if c.Purpose.Action == model.ActionSacrifice {
+					return indexes(c, named)
+				}
+				return choosingNoMode().pick(v, c)
+			}}, rite, altar)
+			kept := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+			named = engine.PutOntoBattlefield(g, 0, "Hill Giant")
+			var source model.ObjectID
+			if kind == engine.ActionKindCast {
+				source = engine.PutInHand(g, 0, "Rite")[0]
+			} else {
+				source = engine.PutOntoBattlefield(g, 0, "Altar")
+			}
+
+			mustPerform(t, g, mustListed(t, g, kind, source))
+
+			if !controls(g, 0, kept) || controls(g, 0, named) {
+				t.Errorf("Bears still there %t, Giant still there %t, want true, false", controls(g, 0, kept), controls(g, 0, named))
+			}
+		})
+	}
+}
+
 // TestRule700_2d_ModesChosenMoreThanOnce checks 700.2d: without "You may choose the same mode more than once" a mode is chosen once; with it,
 // the spell is as if the mode appeared that many times in sequence, in the order printed, with the same target or others.
 func TestRule700_2d_ModesChosenMoreThanOnce(t *testing.T) {
