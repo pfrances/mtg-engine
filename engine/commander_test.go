@@ -249,6 +249,41 @@ func TestRule903_9b_CommanderPutIntoItsLibraryGoesToTheCommandZone(t *testing.T)
 	}
 }
 
+// TestRule903_9b_ACommanderThatStaysInItsLibraryIsNotOffered checks 903.9b, 701.22a: a commander its owner puts on the bottom as they scry is not put into
+// their library from anywhere, so they aren't asked to put it into the command zone instead.
+func TestRule903_9b_ACommanderThatStaysInItsLibraryIsNotOffered(t *testing.T) {
+	t.Parallel()
+
+	const commander = "Tobias Andrion"
+	offered := 0
+	cfg := engine.Config{Catalog: mustCatalog(t), Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionScry {
+			return []int{0}
+		}
+		if c.Purpose.Action == model.ActionReturnToCommandZone {
+			offered++
+		}
+		return nil
+	}}}
+	decks := commanderDecks(commander, commander)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island"} // for the draws, Opt's too
+	}
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutCommanderOnTopOfLibrary(g, 0, commander)
+
+	mustCastWith(t, g, 0, "Opt", engine.CastChoices{}, model.ColorBlue)
+	mustResolveStack(t, g)
+
+	if offered != 0 {
+		t.Errorf("offers to put the commander into the command zone = %d, want none", offered)
+	}
+	if got := names(g, g.Library(0)); len(got) == 0 || got[0] != commander {
+		t.Errorf("Library(0) after player 0 scried their commander to the bottom = %q, want %s first", got, commander)
+	}
+}
+
 // TestReplacementsOfferTheCommandersBeforeThoseOfStaticAbilities checks the order two replacements of a commander's return to hand are offered in, which
 // [engine.DefaultChooser] applies them in (616.1e lets its owner choose either): the one the rules give its owner (903.9b) comes before that of a permanent's
 // static ability, here Test Hand Exiler. The commander so goes to the command zone without being exiled, which Exile Watcher would see (#277).

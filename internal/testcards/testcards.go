@@ -145,6 +145,7 @@ func All() []*model.OracleCard {
 		goForTheThroat(),
 		misleadingSignpost(),
 		bladeOfSelves(),
+		opt(),
 	}
 }
 
@@ -2375,6 +2376,21 @@ func anger() *model.OracleCard {
 				Zones:  model.NewZoneSet(model.ZoneGraveyard),
 				Effect: model.Continuous{Objects: model.Matching{Filter: creatures}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordHaste)}}},
 			},
+		},
+	})
+}
+
+func opt() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Opt",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\nDraw a card.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Scry(ctx.You(), 1)
+				ctx.Draw(1, ctx.You())
+			})},
 		},
 	})
 }
