@@ -29,7 +29,7 @@ func (ta *Abilities) CollectStateTriggers(g stateChecking) {
 		if ta.yetToLeaveStack(g, f.Source, f.ability) {
 			continue
 		}
-		ta.number(&f.pendingTrigger)
+		ta.number(g, &f.pendingTrigger)
 		ta.pending = append(ta.pending, f.pendingTrigger)
 	}
 }

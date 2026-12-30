@@ -108,6 +108,8 @@ type Object struct {
 	ability OnStack
 	// triggering is the time a triggered ability on the stack triggered (603.2c), with what that determined; nil for anything else, and for an ability the engine itself puts on the stack, such as warp's.
 	triggering *model.Triggering
+	// triggeredAt is the last timestamp of the game's clock as that ability triggered; 0 for anything else.
+	triggeredAt cardtext.Timestamp
 	// warped reports whether the card in exile is a warped card (702.185b).
 	warped bool
 	tapped bool
@@ -163,6 +165,15 @@ func (o *Object) Ability() OnStack { return o.ability }
 
 // Triggering returns the time the triggered ability on the stack triggered (603.2c); nil for anything else.
 func (o *Object) Triggering() *model.Triggering { return o.triggering }
+
+// EventsSince returns the timestamp after which an event counts for an effect of the spell or ability on the stack that lasts until that event:
+// when it was put onto the stack (610.3a), or, for a triggered ability, when it triggered (610.3b).
+func (o *Object) EventsSince() cardtext.Timestamp {
+	if o.triggeredAt != 0 {
+		return o.triggeredAt
+	}
+	return o.Timestamp
+}
 
 // Tapped reports whether the permanent is tapped (110.5).
 func (o *Object) Tapped() bool { return o.tapped }

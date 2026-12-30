@@ -22,6 +22,8 @@ func (g *triggersPort) View(source model.ObjectID, you model.PlayerID) model.Vie
 	return (*Game)(g).view(source, you)
 }
 
+func (g *triggersPort) Latest() cardtext.Timestamp { return g.layers.Latest() }
+
 func (g *triggersPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
 func (g *triggersPort) CardTriggers(id model.ObjectID) (model.ZoneSet, model.EventKinds) {
 	return g.objects.CardTriggers(id)
@@ -86,8 +88,8 @@ func (g *triggersPort) XOf(id model.ObjectID) int { return g.objects.Object(id).
 func (g *triggersPort) PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID {
 	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
 }
-func (g *triggersPort) SetTriggered(id model.ObjectID, t *model.Triggering, x int) {
-	g.objects.SetTriggered(id, t, x)
+func (g *triggersPort) SetTriggered(id model.ObjectID, t *model.Triggering, at cardtext.Timestamp, x int) {
+	g.objects.SetTriggered(id, t, at, x)
 }
 func (g *triggersPort) SetSourceTurnedOver(id model.ObjectID, n int) {
 	g.objects.SetSourceTurnedOver(id, n)

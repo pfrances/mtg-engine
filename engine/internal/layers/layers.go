@@ -78,6 +78,9 @@ func (l *Layers) Tick() cardtext.Timestamp {
 	return l.clock
 }
 
+// Latest returns the last timestamp given, which every one given from now on is later than.
+func (l *Layers) Latest() cardtext.Timestamp { return l.clock }
+
 // Fingerprint writes what the layers keep of the game that the fingerprint tells: the clock. What they deduced is no part of what the game has come to,
 // nor is how many changes it took.
 func (l *Layers) Fingerprint(w fingerprintWriter) { w.Num(int(l.clock)) }
