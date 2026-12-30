@@ -78,7 +78,7 @@ func (l *Layers) recomputeActivations(g game, id model.ObjectID, zone model.Zone
 // and the engine doesn't look, as it settles, for what came under another's control (302.6, 506.4); what is said names which of the two is told.
 func (l *Layers) RecomputeControl(g game, what string) {
 	for _, r := range l.Table(g, nil) {
-		if raw := g.Object(r.ID).Controller; r.State.Controller != raw {
+		if raw := g.Layered(r.ID).Controller; r.State.Controller != raw {
 			_, report := g.Checks()
 			report(fmt.Errorf("%w: %s: object %d (%s) is controlled by player %d with no control effect counted, want player %d", ErrRecomputed, what, r.ID, r.Characteristics.Name, raw, r.State.Controller))
 			return

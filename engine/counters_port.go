@@ -85,7 +85,7 @@ func (g *countersPort) EnteringObject(as *layers.Row) model.Object {
 	return g.objects.ObjectIn(as.ID, as.Characteristics, as.State)
 }
 func (g *countersPort) EnteringView(source model.ObjectID, you model.PlayerID, as *layers.Row) model.View {
-	return (*replacementPort)(g).View(source, you, as)
+	return (*replacementPort)(g).ViewEntering(source, you, as)
 }
 func (g *countersPort) EnteringReplacements(p model.ProposedCounters, as *layers.Row) []replacement.Of[model.ProposedCounters] {
 	return replacement.ForEntering((*replacementPort)(g), p, as)

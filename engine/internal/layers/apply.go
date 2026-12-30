@@ -73,7 +73,7 @@ func (l *Layers) applyCounters(g board, table []Row) {
 		if noncreaturePermanent(table[i].State, table[i].Characteristics) {
 			continue // 208.3a: its counters show once it is a creature
 		}
-		c := g.Object(table[i].ID).Counters
+		c := g.Layered(table[i].ID).Counters
 		n := c.Of(model.CounterKindPlusOnePlusOne) - c.Of(model.CounterKindMinusOneMinusOne)
 		table[i].Characteristics.Power += n
 		table[i].Characteristics.Toughness += n
@@ -97,7 +97,7 @@ func (l *Layers) layeredEffects(g interface {
 		effects = append(effects, layeredEffect{stamp: EffectStamp(e.Timestamp), parts: &e.Parts, source: -1, you: e.You, effect: e.ID, started: true, exists: true, affected: affected})
 	}
 	for i, r := range table {
-		o := g.Object(r.ID)
+		o := g.Layered(r.ID)
 		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
@@ -121,7 +121,7 @@ func (l *Layers) layeredEffects(g interface {
 // It adds no effect that is already there, so that once the effects hold those of every row, what it adds is what a part granted since; it leaves the order of the effects to its caller.
 func (l *Layers) addStatics(g board, table []Row, effects []layeredEffect) []layeredEffect {
 	for i, r := range table {
-		o := g.Object(r.ID)
+		o := g.Layered(r.ID)
 		if o.CeasedToExist || o.IsAbility {
 			continue
 		}
@@ -322,7 +322,7 @@ func (l *Layers) reach(g interface {
 	}
 	// "you" is the controller of the effect's object as the layers have made it so far (613.1b, 613.8a(b), 109.5): the controller of a permanent or a spell,
 	// the would-be caster of a spell being cast (601.3e), the owner of a card elsewhere (108.4a).
-	*view = g.View(*view, table[e.source].ID, table[e.source].State.Controller, table)
+	*view = g.ViewOfTable(*view, table[e.source].ID, table[e.source].State.Controller, table)
 	affected := make([]bool, len(table))
 	for i, r := range table {
 		affected[i] = g.Indicates(e.objects, *view, r.ID, r.Characteristics, r.State)
@@ -336,7 +336,7 @@ func (l *Layers) readValues(g interface {
 	board
 	views
 }, e *layeredEffect, value model.Value[model.PT], table []Row, affected []bool, view *model.View) []model.PT {
-	*view = g.View(*view, table[e.source].ID, table[e.source].State.Controller, table)
+	*view = g.ViewOfTable(*view, table[e.source].ID, table[e.source].State.Controller, table)
 	values := make([]model.PT, len(table))
 	for i, r := range table {
 		if affected[i] {

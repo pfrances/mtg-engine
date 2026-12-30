@@ -7,8 +7,8 @@ type board interface {
 	// Battlefield lists the permanents in the order they entered the battlefield, and PhasedOut the phased-out ones (702.26b).
 	Battlefield() []model.ObjectID
 	PhasedOut() []model.ObjectID
-	Emblems() []model.ObjectID        // in the order they were put into the command zone, where their abilities function (114.4)
-	Object(id model.ObjectID) *Object // read only
+	Emblems() []model.ObjectID         // in the order they were put into the command zone, where their abilities function (114.4)
+	Layered(id model.ObjectID) *Object // read only
 	Owner(id model.ObjectID) model.PlayerID
 	// ObjectIn returns the object as a card sees it, with the characteristics, in the state.
 	ObjectIn(id model.ObjectID, c *Characteristics, st ObjectState) model.Object
@@ -37,9 +37,9 @@ type seats interface {
 
 // views is what the layers ask of the game as a card's text sees it.
 type views interface {
-	// View returns the game as the source sees it for the player while the layers apply to the table: its objects are as the layers have made them so far,
+	// ViewOfTable returns the game as the source sees it for the player while the layers apply to the table: its objects are as the layers have made them so far,
 	// read in place (613.8a). It fills again the view it returned before, if it is given one, rather than make another.
-	View(v model.View, source model.ObjectID, you model.PlayerID, table []Row) model.View
+	ViewOfTable(v model.View, source model.ObjectID, you model.PlayerID, table []Row) model.View
 }
 
 // checks is what the layers ask of the game's checks.

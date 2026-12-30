@@ -119,7 +119,7 @@ func (l *Layers) Changes() int { return l.changes }
 // [Layers.BattlefieldLayers] keeps for a permanent. Otherwise every effect that applies to it affects a set of objects locked in as it began (611.2c), and the table holds
 // the object alone. BenchmarkCharacteristicsUnderDressDown measures the former.
 func (l *Layers) Characteristics(g game, id model.ObjectID) (c Characteristics) {
-	o := g.Object(id)
+	o := g.Layered(id)
 	if o.IsAbility {
 		// An ability on the stack has no characteristics of its own; it goes by the name of its source, which its rules text refers to (201.5).
 		return Characteristics{Name: l.Characteristics(g, o.Source).Name}
@@ -136,7 +136,7 @@ func (l *Layers) Characteristics(g game, id model.ObjectID) (c Characteristics) 
 // The continuous effects that exist apply to it as they would there, and its own as the state generates them: what its cast made it, what it copies
 // and its keyword counters ([Layers.layeredEffects]), and those of the static abilities it has in that zone ([Layers.addStatics]).
 func (l *Layers) CharacteristicsIn(g game, id model.ObjectID, st ObjectState) (c Characteristics) {
-	l.compute(g, id, g.Object(id), st, &c)
+	l.compute(g, id, g.Layered(id), st, &c)
 	return c
 }
 
@@ -169,7 +169,7 @@ func (l *Layers) compute(g game, id model.ObjectID, o *Object, st ObjectState, c
 // Alone reports whether the object's characteristics in the state are computed alone ([Layers.CharacteristicsIn]): no static ability of a permanent or an emblem applies in a layer
 // in its zone ([Summary].Layered), nor any of its own there, and it copies nothing, becomes nothing and has no keyword counter, so that only the effects of resolutions apply to it.
 func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
-	return l.computedAlone(g, id, g.Object(id), st)
+	return l.computedAlone(g, id, g.Layered(id), st)
 }
 
 // computedAlone is [Layers.Alone] of the object o, which has the ID.
@@ -184,7 +184,7 @@ func (l *Layers) computedAlone(g summaryGame, id model.ObjectID, o *Object, st O
 // to 197,358 per BenchmarkGame/clones, since the layers compute nothing for
 // the cards in hand it skips.
 func (l *Layers) MayHaveActivation(g game, id model.ObjectID) bool {
-	o := g.Object(id)
+	o := g.Layered(id)
 	if o.Zone == model.ZoneBattlefield {
 		return true // a permanent's abilities are those the layers give it, whose table is kept ([Layers.BattlefieldLayers])
 	}
@@ -207,7 +207,7 @@ func (l *Layers) HasKeyword(g game, id model.ObjectID, k model.Keyword) bool {
 // For a permanent it is the controller layer 2 makes it (613.1b); for an object that has ceased to exist, or is about to and is known already ([Object.LastKnown]),
 // the one it last had (608.2h).
 func (l *Layers) Controller(g game, id model.ObjectID) model.PlayerID {
-	o := g.Object(id)
+	o := g.Layered(id)
 	if o.LastKnown != nil {
 		return o.LastKnownController
 	}
@@ -256,7 +256,7 @@ func (l *Layers) GivenWhilePhasedOut(g interface {
 		}
 	}
 	for _, a := range g.PhasedOut() {
-		if o := g.Object(a); o.AttachedTo == id && l.FaceUp(g, a).Controls {
+		if o := g.Layered(a); o.AttachedTo == id && l.FaceUp(g, a).Controls {
 			_, copied := becomeCopy(g, a)
 			give(StaticStamp(o.Timestamp, copied, false), l.PhasedOutController(g, a))
 		}
@@ -275,7 +275,7 @@ func (l *Layers) PhasedOutController(g interface {
 	if by, ok := l.GivenWhilePhasedOut(g, id); ok {
 		return by
 	}
-	return g.Object(id).Controller
+	return g.Layered(id).Controller
 }
 
 // Summary returns the summary of the generation ([Summary]), deduced once for each generation ([Layers.Changed]).
@@ -310,7 +310,7 @@ func (l *Layers) summarize(g interface {
 	}
 	for _, ids := range [...][]model.ObjectID{g.Battlefield(), g.Emblems()} {
 		for _, id := range ids {
-			o := g.Object(id)
+			o := g.Layered(id)
 			f := l.FaceUp(g, id)
 			s.Layered |= f.LayeredReach
 			s.Control = s.Control || f.Controls
@@ -348,7 +348,7 @@ func (l *Layers) BattlefieldLayers(g game) []Row {
 }
 
 // OwnState returns the state the object is in.
-func (l *Layers) OwnState(g board, id model.ObjectID) ObjectState { return g.Object(id).ObjectState }
+func (l *Layers) OwnState(g board, id model.ObjectID) ObjectState { return g.Layered(id).ObjectState }
 
 // TableIn returns the table of the characteristics of the permanents on the battlefield and the emblems, then of the object id in the state, with the layers applied (613.1),
 // computed afresh.
@@ -380,7 +380,7 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 	cs := make([]Characteristics, len(ids))
 	for i, id := range ids {
 		st := stateOf(id)
-		cs[i] = g.Object(id).printed(st.Form)
+		cs[i] = g.Layered(id).printed(st.Form)
 		table[i] = Row{ID: id, State: st, Characteristics: &cs[i]}
 	}
 	defer l.underWay.begin(table[listed:])()
@@ -393,7 +393,7 @@ func (l *Layers) tableWith(g tableGame, others []model.ObjectID, stateOf func(mo
 // or else the one it entered with (707.5). A face-down object in the form it is has the values of its face-down status instead, whatever it copies (708.2, 708.10). A split card is its halves combined everywhere but on the stack (709.4), which its definition is.
 // What reads the abilities of an object reads these, which the other layers don't change (613.1f).
 func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *cardtext.Face {
-	o := g.Object(id)
+	o := g.Layered(id)
 	if face, down := o.Facing.DownFace(); down && form == o.Form {
 		return face // 708.2, 708.10
 	}
@@ -411,7 +411,7 @@ func (l *Layers) Copiable(g copiedGame, id model.ObjectID, form model.Form) *car
 // FaceUp returns the face of the object that is up, as it is, [model.FormNormal] for the front one (712.6e). What reads the abilities of an object,
 // on the stack or the battlefield, reads this, not its card's front face. For a face-down object it is that of its face-down status, no face of its card (708.2).
 func (l *Layers) FaceUp(g copiedGame, id model.ObjectID) *cardtext.Face {
-	return l.Copiable(g, id, g.Object(id).Form)
+	return l.Copiable(g, id, g.Layered(id).Form)
 }
 
 // printed returns the characteristics printed on the object's card (109.3), or on the form it is cast in: what layer 1 starts from (613.1).
