@@ -52,8 +52,8 @@ func (g *payingPort) Tapped(id model.ObjectID) bool { return g.objects.Object(id
 func (g *payingPort) CountersOn(id model.ObjectID) model.Counters {
 	return g.objects.Object(id).Counters
 }
-func (g *payingPort) CardCopiable(c model.CardID) model.CopiableValues {
-	return g.objects.Card(c).Entry().CopiableValues
+func (g *payingPort) CardColorIdentity(c model.CardID) model.Colors {
+	return g.objects.Card(c).Entry().ColorIdentity
 }
 
 func (g *payingPort) Characteristics(id model.ObjectID) layers.Characteristics {

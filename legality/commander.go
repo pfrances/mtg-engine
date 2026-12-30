@@ -44,13 +44,12 @@ func (r *run) checkCommanders() model.Colors {
 	if r.commanders != nil {
 		r.reportf(r.commanders.Rule, r.commanders.Cards, "%s", r.commanders.Err)
 	}
-	var commanders []model.CopiableValues
-	for _, name := range distinct(r.deck.Commanders) {
-		if v, ok := r.catalog.Card(name); ok {
-			commanders = append(commanders, v)
-		}
+	var identity model.Colors
+	for _, name := range r.deck.Commanders {
+		colors, _ := r.catalog.ColorIdentity(name) // none for a card the catalog doesn't hold, which reportUnknown reports
+		identity |= colors
 	}
-	return model.CommanderColorIdentity(commanders...)
+	return identity
 }
 
 // checkCommanderSize checks that the deck has exactly as many cards as its format's decks have, its commanders included (903.5a, 702.124b, 903.12d).
@@ -77,7 +76,7 @@ func (r *run) checkIdentity(identity model.Colors, brawl bool) {
 		if !ok {
 			continue
 		}
-		if v.ColorIdentity()&^identity != 0 {
+		if colors, _ := r.catalog.ColorIdentity(name); colors&^identity != 0 {
 			outside = append(outside, name)
 		}
 		types, produced := basicLandTypesOf(v)

@@ -43,7 +43,7 @@ func TestRule202_2d_AHybridManaSymbolIsBothItsColors(t *testing.T) {
 			if got := card.ManaCost.Colors(); got != want {
 				t.Errorf("Colors() = %b, want %b", got, want)
 			}
-			if got := card.ColorIdentity(); got != want {
+			if got := model.Permanent(card).ColorIdentity(); got != want {
 				t.Errorf("ColorIdentity() = %b, want %b", got, want)
 			}
 		})

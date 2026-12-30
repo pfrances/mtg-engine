@@ -6,7 +6,6 @@ import (
 	"go/parser"
 	"go/token"
 	"math/rand/v2"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -94,26 +93,17 @@ func designations(cards []poolCard, values map[string]model.CopiableValues) []de
 	return slices.DeleteFunc(all, func(d designation) bool { return d.colors == 0 })
 }
 
-var (
-	reminderText = regexp.MustCompile(`\([^)]*\)`)
-	textSymbol   = regexp.MustCompile(`\{[^}]*\}`)
-)
-
 // deckColors returns the colors the commander of a deck that holds the card has in its color identity: those of the card's own color identity (903.4),
-// of which it reads the mana symbols of the rules text, reminder text left out (903.4c), and the back face and alternative characteristics (903.4d, 903.4e);
-// and those of the mana its basic land types let it produce (903.5d), which Breeding Pool has in reminder text alone.
-// TODO(#18): the color identity of the model has the mana cost and color indicator alone, and [legality.Check] with it.
+// and those of the mana its basic land types let it produce (903.5d).
 func deckColors(card *model.OracleCard) model.Colors {
 	faces := []model.CopiableValues{card.Front()}
 	for _, form := range card.Forms() {
 		faces = append(faces, form.Values)
 	}
-	var colors model.Colors
+	colors := card.ColorIdentity()
 	for _, face := range faces {
-		colors |= face.ColorIdentity()
-		symbols := strings.Join(textSymbol.FindAllString(reminderText.ReplaceAllString(face.Oracle, ""), -1), "")
 		for color := model.ColorWhite; color <= model.ColorGreen; color++ {
-			if strings.Contains(symbols, color.String()) || face.Types.Has(model.CardTypeLand) && face.Subtypes.Has(basicLands[color]) {
+			if face.Types.Has(model.CardTypeLand) && face.Subtypes.Has(basicLands[color]) {
 				colors |= model.NewColors(color)
 			}
 		}
@@ -334,18 +324,11 @@ func TestRule903_5_DrawnDecksAreCommanderDecks(t *testing.T) {
 			if err != nil {
 				t.Fatalf("legality.Check(Commander, the deck of %s) returned unexpected error: %v", deck.designated(), err)
 			}
-			var values []model.CopiableValues
 			var identity model.Colors // the combined color identity of the commanders (702.124c)
 			for _, name := range deck.commanders {
-				v, _ := catalog.Card(name)
-				values = append(values, v)
 				identity |= colors[name]
 			}
 			for _, v := range violations {
-				// TODO(#18): legality.Check takes Archangel Avacyn's color identity for white alone, without its red back face: deckColors checks its deck below.
-				if (v.Rule == "903.5c" || v.Rule == "903.5d") && model.CommanderColorIdentity(values...) != identity {
-					continue
-				}
 				t.Errorf("seed %d: the deck of %s breaks %s: %s %q", seed, deck.designated(), v.Rule, v.Reason, v.Cards)
 			}
 			if !slices.IsSorted(deck.spells) {

@@ -14,6 +14,7 @@ const warRoomDraw = 1
 
 // TestWarRoomCostsLifeForEachColorOfYourCommandersIdentity checks "{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card." (903.4, 601.2f):
 // the colors of both partners count, those of an opponent's commander don't, and a colorless commander costs no life.
+// A commander's color identity is its card's, its rules text, color indicator and back face included (903.4, 903.4d).
 func TestWarRoomCostsLifeForEachColorOfYourCommandersIdentity(t *testing.T) {
 	t.Parallel()
 
@@ -25,6 +26,10 @@ func TestWarRoomCostsLifeForEachColorOfYourCommandersIdentity(t *testing.T) {
 		{name: "colorless", commanders: []string{"Graaz, Unstoppable Juggernaut"}},
 		{name: "one color", commanders: []string{"Lyra Dawnbringer"}, want: 1},
 		{name: "two colors", commanders: []string{"Tobias Andrion"}, want: 2},
+		{name: "a color in the rules text", commanders: []string{"Lieutenant Hikaru Sulu"}, want: 2},
+		{name: "a color indicator", commanders: []string{"Rograkh, Son of Rohgahh"}, want: 1},
+		{name: "a back face's color indicator", commanders: []string{"Archangel Avacyn"}, want: 2},
+		{name: "a back face's mana cost", commanders: []string{"Valentin, Dean of the Vein"}, want: 2},
 		{name: "partners", commanders: []string{"Ishai, Ojutai Dragonspeaker", "Rograkh, Son of Rohgahh"}, want: 3},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

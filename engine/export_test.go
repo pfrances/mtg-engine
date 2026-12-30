@@ -362,7 +362,12 @@ func AtOnce(ctx model.Ctx, do func()) {
 func KeepEvery(g *Game, acts int) { g.driver.actsKept = acts }
 
 // ColorIdentity returns the color identity of the named card (903.4).
-func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity() }
+func ColorIdentity(g *Game, name string) model.Colors { return mustLookupCard(g, name).ColorIdentity }
+
+// ColorIdentityOfObject returns the color identity kept for what represents the object, none for what is no card (903.4, 108.2b).
+func ColorIdentityOfObject(g *Game, id model.ObjectID) model.Colors {
+	return g.objects.Entry(id).ColorIdentity
+}
 
 // HasKeyword reports whether the object has the keyword, as the layers make it.
 func HasKeyword(g *Game, id model.ObjectID, k model.Keyword) bool { return read(g, id).Keywords.Has(k) }

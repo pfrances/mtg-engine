@@ -467,7 +467,7 @@ func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players
 			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
 		}
 	}
-	return r.createTokens(cardtext.Compile(token), model.Entering{}, each)
+	return r.createTokens(cardtext.CompileToken(token), model.Entering{}, each)
 }
 
 func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
@@ -481,7 +481,7 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	if token.Check() != nil {
 		return nil
 	}
-	return r.createTokens(cardtext.Compile(token), how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
+	return r.createTokens(cardtext.CompileToken(token), how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
 }
 
 // createTokens creates a token of the definition under the control of each of the players, all at once, which enters as how says (111.2).
