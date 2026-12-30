@@ -46,10 +46,11 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 	case cardtext.LoseKeywords:
 		c.loseKeywords(m.Keywords)
 	case cardtext.Grant:
-		key := by.key
-		key.Mod = m.Index
-		c.Abilities = append(slices.Clip(c.Abilities), cardtext.Ability{Def: m.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
-		c.Keywords |= cardtext.KeywordsOf(m.Def)
+		c.grant(m, by)
+	case cardtext.ProtectionFromChosenCardType:
+		if g, ok := m.Of(by.chosen.CardType); ok {
+			c.grant(g, by)
+		}
 	case cardtext.AddEnchant:
 		c.Enchant = m.Enchants
 	case cardtext.SetPT:
@@ -60,6 +61,14 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		c.Power += fixed.Power
 		c.Toughness += fixed.Toughness
 	}
+}
+
+// grant has the object gain the ability the effect grants (613.1f).
+func (c *Characteristics) grant(g cardtext.Grant, by appliedBy) {
+	key := by.key
+	key.Mod = g.Index
+	c.Abilities = append(slices.Clip(c.Abilities), cardtext.Ability{Def: g.Def, Key: key, GrantedAt: by.at}) // the face's own slice isn't ours to write in
+	c.Keywords |= cardtext.KeywordsOf(g.Def)
 }
 
 // createdAt returns the abilities a resolution's copy effect gives, each with the effect's timestamp as that of the effect that created it (613.7a).

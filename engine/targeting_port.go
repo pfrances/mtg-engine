@@ -38,8 +38,8 @@ func (g *targetingPort) PlayerKeywords(p model.PlayerID) model.KeywordSet {
 	return g.effects.PlayerKeywords((*effectsPort)(g), p)
 }
 
-func (g *targetingPort) ProtectedFromEverything(p model.PlayerID) bool {
-	return g.effects.ProtectedFromEverything((*effectsPort)(g), p)
+func (g *targetingPort) ProtectedFrom(p model.PlayerID, source model.ObjectID) bool {
+	return g.effects.ProtectedFrom((*effectsPort)(g), p, source)
 }
 
 func (g *targetingPort) Count() model.PlayerID                       { return g.players.Count() }

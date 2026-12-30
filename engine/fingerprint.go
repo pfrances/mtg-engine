@@ -461,6 +461,9 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.Grant:
 		w.text("grant")
 		w.num(m.Index)
+	case cardtext.ProtectionFromChosenCardType:
+		w.text("protectionFromChosenCardType")
+		w.num(m.Index)
 	case cardtext.AddEnchant:
 		w.text("addEnchant")
 		w.filter(m.Enchants)
@@ -879,6 +882,7 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.PlayerProtection:
 		w.text("playerProtection")
 		w.num(int(m.Players))
+		w.filter(&m.Quality)
 	case model.CantBeCountered:
 		w.text("cantBeCountered")
 	case model.DamageCantBePrevented:
@@ -910,6 +914,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 			w.list(m.Subtypes)
 		case model.AddChosenType:
 			w.text("addChosenType")
+		case model.ProtectionFromChosenCardType:
+			w.text("protectionFromChosenCardType")
 		case model.SetColors:
 			w.text("setColors")
 			w.bits(uint64(m.Colors))
@@ -988,6 +994,7 @@ func (w *writer) object(o *model.Object) {
 		w.text(o.Chosen.CreatureType)
 		w.num(int(o.Chosen.Color))
 		w.text(o.Chosen.Word)
+		w.num(int(o.Chosen.CardType))
 	}
 }
 

@@ -691,6 +691,7 @@ func generatedNames() []string {
 		"Seraph of the Sword",
 		"Serra Angel",
 		"Serra Inquisitors",
+		"Serra's Emissary",
 		"Serum Visions",
 		"Servant of the Scale",
 		"Seven of Nine, Tertiary Adjunct",
@@ -6147,6 +6148,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Whenever this creature blocks or becomes blocked by one or more black creatures, this creature gets +2/+0 until end of turn."}, true
+	case "Serra's Emissary":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra's Emissary",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     7,
+			Toughness: 7,
+		}, Oracle: "Flying\nAs this creature enters, choose a card type.\nYou and creatures you control have protection from the chosen card type."}, true
 	case "Serum Visions":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Serum Visions",
@@ -12890,6 +12900,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Serra Inquisitors"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Serra's Emissary":
+		return printed{
+			Name: "Serra's Emissary", Layout: "normal",
+			Faces:         []string{"Serra's Emissary"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Serum Visions":
 		return printed{

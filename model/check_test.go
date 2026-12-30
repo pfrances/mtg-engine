@@ -1123,6 +1123,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "player_shroud_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerKeywords{Players: model.You(), Keywords: model.NewKeywordSet(model.KeywordShroud)}})), wantErr: true},
 		{name: "player_protection", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerProtection{Players: model.You()}}))},
 		{name: "player_protection_with_a_scope", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.PlayerProtection{Players: model.You()}})), wantErr: true},
+		{name: "player_protection_from_what_is_no_quality", card: artifact(ruling(model.ScopedRulesMod{Mod: model.PlayerProtection{Players: model.You(), Quality: model.ObjectFilter{This: true}}})), wantErr: true},
 		{name: "cost_to_attack", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}}))},
 		{name: "cost_to_attack_without_mana", card: artifact(ruling(model.ScopedRulesMod{Scope: model.Matching{}, Mod: model.CantAttackYouUnlessPaid{}})), wantErr: true},
 		{name: "cost_to_attack_of_a_set_of_objects", card: artifact(ruling(model.ScopedRulesMod{Scope: model.TheseObjects{1}, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}})), wantErr: true},

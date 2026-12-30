@@ -106,6 +106,27 @@ func (AddChosenType) Layer() Layer { return LayerType }
 
 func (AddChosenType) isMod() {}
 
+// ProtectionFromChosenCardType is [model.ProtectionFromChosenCardType]: it adds the protection ability of the card type chosen, which Of tells.
+type ProtectionFromChosenCardType struct {
+	// byType is "protection from [type]" (702.16a) of each card type, by the type.
+	byType []AbilityDef
+	// Index is its place among the modifications of the effect, as [Grant]'s.
+	Index int
+}
+
+// Layer returns the ability layer (613.1f).
+func (ProtectionFromChosenCardType) Layer() Layer { return LayerAbility }
+
+func (ProtectionFromChosenCardType) isMod() {}
+
+// Of returns the grant of the protection from the card type; ok is false for none.
+func (m ProtectionFromChosenCardType) Of(t model.CardType) (Grant, bool) {
+	if t == 0 {
+		return Grant{}, false
+	}
+	return Grant{Def: m.byType[t], Index: m.Index}, true
+}
+
 // SetColors is [model.SetColors].
 type SetColors struct{ Colors model.Colors }
 
@@ -206,6 +227,12 @@ func compile(m model.Mod, index int) (compiled Mod, ok bool) {
 		return AddSubtypes{m.Subtypes}, true
 	case model.AddChosenType:
 		return AddChosenType{}, true
+	case model.ProtectionFromChosenCardType:
+		byType := make([]AbilityDef, model.CardTypeSorcery+1)
+		for t := model.CardTypeArtifact; t <= model.CardTypeSorcery; t++ {
+			byType[t] = protection(model.ObjectFilter{Types: model.NewTypeSet(t)}, model.NewZoneSet(model.ZoneBattlefield))
+		}
+		return ProtectionFromChosenCardType{byType: byType, Index: index}, true
 	case model.SetColors:
 		return SetColors{m.Colors}, true
 	case model.AddColors:
@@ -237,7 +264,7 @@ func Reading(m Mod) (value model.Value[model.PT], reads bool) {
 		return m.PT, m.Reads
 	case ModifyPT:
 		return m.PT, m.Reads
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
 	}
 	return value, false
 }
@@ -254,7 +281,7 @@ func Bound(m Mod, read model.PT) Mod {
 		if s.Reads {
 			return ModifyPT{PT: model.Fixed(read)}
 		}
-	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, AddEnchant:
+	case CopyOf, Control, ControlOf, SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, LoseAll, AddKeywords, LoseKeywords, Grant, ProtectionFromChosenCardType, AddEnchant:
 	}
 	return m
 }
