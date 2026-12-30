@@ -19,6 +19,16 @@ func youControlACreatureWithPower(v model.View, n int) bool {
 }
 
 // totalPower is the total power of the creatures: the sum of their powers, negative ones included.
+// powerOf is the total power of the objects as given, such as those kept as they were.
+func powerOf(objects []model.Object) int {
+	total := 0
+	for _, o := range objects {
+		total += o.Power
+	}
+	return total
+}
+
+// totalPower is the total power of the objects as they are.
 func totalPower(v model.View, ids []model.ObjectID) int {
 	total := 0
 	for _, id := range ids {

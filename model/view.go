@@ -56,6 +56,9 @@ type View interface {
 	PlayersAttackedThisCombat(p PlayerID) int
 	// AttackedThisTurn reports whether the creature was declared as an attacker this turn (508.1k): one put onto the battlefield attacking never attacked (508.4).
 	AttackedThisTurn(creature ObjectID) bool
+	// AttackersThisCombat returns the creatures the player declared as attackers in the current combat phase, each as it was as it was declared (508.6, 608.2i),
+	// whether or not it is still there. None where the game can't tell them: as the layers apply.
+	AttackersThisCombat(p PlayerID) []Object
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool

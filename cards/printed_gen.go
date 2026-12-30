@@ -528,6 +528,7 @@ func generatedNames() []string {
 		"Mind Rot",
 		"Mind Stone",
 		"Mind's Eye",
+		"Minion of the Mighty",
 		"Mire Triton",
 		"Misleading Signpost",
 		"Moan of the Unhallowed",
@@ -4945,6 +4946,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever an opponent draws a card, you may pay {1}. If you do, draw a card."}, true
+	case "Minion of the Mighty":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Minion of the Mighty",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Kobold"),
+			Toughness: 1,
+		}, Oracle: "Menace\nPack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, you may put a Dragon creature card from your hand onto the battlefield tapped and attacking."}, true
 	case "Mire Triton":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Mire Triton",
@@ -11712,6 +11721,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Mind's Eye", Layout: "normal",
 			Faces:     []string{"Mind's Eye"},
 			ManaValue: 5,
+		}, true
+	case "Minion of the Mighty":
+		return printed{
+			Name: "Minion of the Mighty", Layout: "normal",
+			Faces:         []string{"Minion of the Mighty"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Pack tactics", "Menace"},
 		}, true
 	case "Mire Triton":
 		return printed{

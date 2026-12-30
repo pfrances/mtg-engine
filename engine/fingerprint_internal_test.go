@@ -98,7 +98,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 		"AttachedToSource Attacking Goaded Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
 	"combat.history":                     "declarations combatStart",
-	"combat.declaration":                 "by attacker attacked",
+	"combat.declaration":                 "by as attacked",
 	"model.Attack":                       "Attacker Defender Planeswalker -Exert",
 	"model.Block":                        "Blocker Attacker",
 	"monarch.Monarch":                    "player held since otherSince",

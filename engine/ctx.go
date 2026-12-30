@@ -131,6 +131,19 @@ func (v *view) PlayersAttackedThisCombat(p model.PlayerID) int {
 	return v.g.combat.PlayersAttackedThisCombat(p)
 }
 
+func (v *view) AttackersThisCombat(p model.PlayerID) []model.Object {
+	if v.over {
+		return nil
+	}
+	if v.table != nil { // the layers aren't told as attackers are declared: what they compute can't read them
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads the attackers of the combat as the layers apply, where the game can't tell", v.source))
+		}
+		return nil
+	}
+	return v.g.combat.AttackersThisCombat(p)
+}
+
 func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }

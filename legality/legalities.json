@@ -5199,6 +5199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Minion of the Mighty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mire Triton": {
 		"commander": "legal",
 		"legacy": "legal",
