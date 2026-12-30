@@ -16,11 +16,11 @@ The [open issues](https://github.com/pfrances/mtg-engine/issues) are the full ba
 
 As of 2026-12-30:
 
-- 20 cards of the Keen Engineering precon are in the catalog (#574).
+- The journal of a game holds what players do as plain values, and casting with priority or during a resolution asks for a spell's choices in one place: the first two steps towards one decision loop (#579, #581).
+- 22 cards of the Reign of Dragons precon are in the catalog (#582), and 43 of Keen Engineering's (#574, #577).
+- A triggered ability can be limited to once each turn, in the wordings of Exemplar of Light, Vanguard Seraph and Nykthos Paragon (#578).
 - A static ability can read a life total, a hand, the spells cast this turn, the step or where a commander is, and applies as soon as that changes (#572).
 - A spell cast as another resolves has its caster choose X for its additional or alternative cost (#571), and an alternative cost can have every part a cost has, as Fireblast's and Sephara's do (#568).
-- 35 cards of the Calling All Angels precon are in the catalog (#566, #569).
-- The public API is redesigned: attacks, choices, decks and triggered abilities have public types, and a cost is one type everywhere (#559, #563).
 
 ## License
 
