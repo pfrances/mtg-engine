@@ -580,6 +580,39 @@ func TestRule406_3_ACardExiledFaceDownIsLookedAtByWhoLookedAtItAlone(t *testing.
 	}
 }
 
+// TestRule903_3_AFaceDownCommanderIsToldAsOneToWhoMayLookAtItAlone checks that of a manifested commander, a designation of its card that would name it (903.3), only its controller,
+// who may look at it (708.5), is told it is one.
+func TestRule903_3_AFaceDownCommanderIsToldAsOneToWhoMayLookAtItAlone(t *testing.T) {
+	t.Parallel()
+
+	const commander = "Niv-Mizzet, the Firemind"
+	var card model.ObjectID
+	manifest := instant("Test Manifesting", model.Do(func(ctx model.Ctx) {
+		ctx.PutIntoLibrary(model.LibraryPlacement{}, card)
+		ctx.Manifest(ctx.You())
+	}))
+	keeping := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionReturnToCommandZone {
+			return []int{}
+		}
+		return nil
+	}}
+	g := mustStartAt(t, engine.Config{Format: model.FormatCommander, Chooser: keeping, Catalog: mustCatalog(t, manifest)}, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{
+		{Life: 40, Graveyard: []string{commander}, Commanders: []engine.Commander{{Card: commander}}},
+		{Life: 40, Commanders: []engine.Commander{{Card: commander}}},
+	}})
+	card = g.Graveyard(0)[0]
+	mustCastWith(t, g, 0, "Test Manifesting", engine.CastChoices{})
+	passAll(g)
+	manifested := g.Permanents(0)[0]
+
+	for p, told := range map[model.PlayerID]bool{0: true, 1: false} {
+		if o, ok := g.ViewOf(p).Object(manifested); !ok || o.Commander != told {
+			t.Errorf("Object(the manifested commander) of player %d's view = %+v, %t, want Commander = %t", p, o, ok, told)
+		}
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()

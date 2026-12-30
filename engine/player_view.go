@@ -20,7 +20,6 @@ import (
 // TODO(#616): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
 // TODO(#602): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
 // TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
-// TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
 	g      *Game
 	player model.PlayerID
@@ -134,6 +133,7 @@ func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.
 
 // Object is [Game.Object], with ok false for one the player doesn't see too, and the characteristics of its card for a card exiled face down that they may look at, which has none (406.3a).
 // A face-down permanent reads as the permanent it is (708.2), whose card [PlayerView.LookAtFaceDown] tells.
+// Of a face-down object they may not look at, it doesn't tell whether its card is a commander, which would name it (903.3).
 func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if !v.sees(id) {
 		return Object{}, false
@@ -141,7 +141,11 @@ func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if v.g.objects.Object(id).Facing == layers.ExiledFaceDown && v.mayLookUnder(id) {
 		return v.LookAtFaceDown(id)
 	}
-	return v.g.Object(id)
+	o, ok = v.g.Object(id)
+	if o.FaceDown && !v.mayLookUnder(id) {
+		o.Commander = false
+	}
+	return o, ok
 }
 
 // CastOptions is [Game.CastOptions] for the player, with none for a card they don't see.
