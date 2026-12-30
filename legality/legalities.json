@@ -1569,6 +1569,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Darksteel Citadel": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Darksteel Myr": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3969,6 +3979,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Lonely Sandbar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loot, Exuberant Explorer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4759,6 +4779,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ornithopter of Paradise": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Oversold Cemetery": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4805,6 +4835,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Palladium Myr": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5245,6 +5285,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Remote Isle": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5870,6 +5920,16 @@
 		"vintage": "legal"
 	},
 	"Silhana Ledgewalker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Silver Myr": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

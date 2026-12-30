@@ -165,6 +165,7 @@ func generatedNames() []string {
 		"Curious Altisaur",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
+		"Darksteel Citadel",
 		"Darksteel Myr",
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
@@ -405,6 +406,7 @@ func generatedNames() []string {
 		"Llanowar Tribe",
 		"Locutus of Borg",
 		"Locutus, the One Who Speaks",
+		"Lonely Sandbar",
 		"Loot, Exuberant Explorer",
 		"Loran of the Third Path",
 		"Lord of the Accursed",
@@ -484,11 +486,13 @@ func generatedNames() []string {
 		"Open the Vaults",
 		"Opt",
 		"Optimization Annex",
+		"Ornithopter of Paradise",
 		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
 		"Painful Truths",
 		"Palace Jailer",
+		"Palladium Myr",
 		"Paradise Druid",
 		"Patchwork Banner",
 		"Path of Ancestry",
@@ -533,6 +537,7 @@ func generatedNames() []string {
 		"Reject Imperfection",
 		"Relentless Drednok",
 		"Reliquary Tower",
+		"Remote Isle",
 		"Rest in Peace",
 		"Return to Dust",
 		"Reya Dawnbringer",
@@ -596,6 +601,7 @@ func generatedNames() []string {
 		"Sign in Blood",
 		"Silence",
 		"Silhana Ledgewalker",
+		"Silver Myr",
 		"Silver Surfer, Galactus's Herald",
 		"Simic Sky Swallower",
 		"Sink into Stupor",
@@ -1993,6 +1999,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent draws a card, then you draw a card for each opponent who drew a card this way."}, true
+	case "Darksteel Citadel":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Darksteel Citadel",
+			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
+		}, Oracle: "Indestructible\n{T}: Add {C}."}, true
 	case "Darksteel Myr":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Darksteel Myr",
@@ -3874,6 +3885,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Artifact creatures you control get +1/+1.\n{W}{B}, Discard this card: It deals 2 damage to target creature. You gain 2 life."}, true
+	case "Lonely Sandbar":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Lonely Sandbar",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\nCycling {U} ({U}, Discard this card: Draw a card.)"}, true
 	case "Loot, Exuberant Explorer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Loot, Exuberant Explorer",
@@ -4490,6 +4506,14 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
+	case "Ornithopter of Paradise":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Ornithopter of Paradise",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Thopter"),
+			Toughness: 2,
+		}, Oracle: "Flying\n{T}: Add one mana of any color."}, true
 	case "Oversold Cemetery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Oversold Cemetery",
@@ -4523,6 +4547,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "When this creature enters, you become the monarch.\nWhen this creature enters, exile target creature an opponent controls until an opponent becomes the monarch."}, true
+	case "Palladium Myr":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Palladium Myr",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "{T}: Add {C}{C}."}, true
 	case "Paradise Druid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Paradise Druid",
@@ -4852,6 +4885,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Reliquary Tower",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "You have no maximum hand size.\n{T}: Add {C}."}, true
+	case "Remote Isle":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Remote Isle",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
 	case "Rest in Peace":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rest in Peace",
@@ -5313,6 +5351,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nThis creature can't be blocked except by creatures with flying."}, true
+	case "Silver Myr":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Silver Myr",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "{T}: Add {U}."}, true
 	case "Silver Surfer, Galactus's Herald":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Silver Surfer, Galactus's Herald",
@@ -7877,6 +7924,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Darksteel Citadel":
+		return printed{
+			Name: "Darksteel Citadel", Layout: "normal",
+			Faces:    []string{"Darksteel Citadel"},
+			Keywords: []string{"Indestructible"},
+		}, true
 	case "Darksteel Myr":
 		return printed{
 			Name: "Darksteel Myr", Layout: "normal",
@@ -9611,6 +9664,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
 		}, true
+	case "Lonely Sandbar":
+		return printed{
+			Name: "Lonely Sandbar", Layout: "normal",
+			Faces:         []string{"Lonely Sandbar"},
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Cycling"},
+		}, true
 	case "Loot, Exuberant Explorer":
 		return printed{
 			Name: "Loot, Exuberant Explorer", Layout: "normal",
@@ -10182,6 +10242,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Ornithopter of Paradise":
+		return printed{
+			Name: "Ornithopter of Paradise", Layout: "normal",
+			Faces:     []string{"Ornithopter of Paradise"},
+			ManaValue: 2,
+			Keywords:  []string{"Flying"},
+		}, true
 	case "Oversold Cemetery":
 		return printed{
 			Name: "Oversold Cemetery", Layout: "normal",
@@ -10218,6 +10285,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Palace Jailer"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Palladium Myr":
+		return printed{
+			Name: "Palladium Myr", Layout: "normal",
+			Faces:     []string{"Palladium Myr"},
+			ManaValue: 3,
 		}, true
 	case "Paradise Druid":
 		return printed{
@@ -10528,6 +10601,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Reliquary Tower", Layout: "normal",
 			Faces: []string{"Reliquary Tower"},
+		}, true
+	case "Remote Isle":
+		return printed{
+			Name: "Remote Isle", Layout: "normal",
+			Faces:         []string{"Remote Isle"},
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Cycling"},
 		}, true
 	case "Rest in Peace":
 		return printed{
@@ -10982,6 +11062,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof"},
+		}, true
+	case "Silver Myr":
+		return printed{
+			Name: "Silver Myr", Layout: "normal",
+			Faces:         []string{"Silver Myr"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Silver Surfer, Galactus's Herald":
 		return printed{

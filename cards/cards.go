@@ -354,5 +354,6 @@ func All() []*model.OracleCard {
 		defyDeath(), reyaDawnbringer(), emeriaShepherd(), angelicDestiny(),
 		firemaneCommando(), metropolisReformer(), nornsChoirmaster(), seraphOfTheSword(),
 		heraldOfEternalDawn(), giadaFontOfHope(), starnheimAspirant(),
+		silverMyr(), palladiumMyr(), ornithopterOfParadise(), darksteelCitadel(), lonelySandbar(), remoteIsle(),
 	}
 }
