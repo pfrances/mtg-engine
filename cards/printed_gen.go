@@ -12,9 +12,12 @@ func generatedNames() []string {
 		"Academy Ruins",
 		"Act of Treason",
 		"Adept Watershaper",
+		"Aether Spellbomb",
+		"Aetherize",
 		"Aggravated Assault",
 		"Alexander, Ship's Fool",
 		"Alhammarret's Archive",
+		"All Is Dust",
 		"Always Watching",
 		"Amanda Grayson, Logic's Link",
 		"Ambassador K'Ehleyr",
@@ -89,6 +92,7 @@ func generatedNames() []string {
 		"Brightspear Zealot",
 		"Brokers Confluence",
 		"Broodstar",
+		"Buried Ruin",
 		"Burning Inquiry",
 		"Canopy Vista",
 		"Canyon Slough",
@@ -266,6 +270,7 @@ func generatedNames() []string {
 		"Forsaken Monument",
 		"Fortified Village",
 		"Foundry Inspector",
+		"Foundry of the Consuls",
 		"Fractured Identity",
 		"Frantic Search",
 		"Frost Breath",
@@ -396,6 +401,7 @@ func generatedNames() []string {
 		"Kudo, King Among Bears",
 		"Kurn, Son of Mogh",
 		"Lashwhip Predator",
+		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
 		"Leyline of Sanctity",
 		"Library of Leng",
@@ -532,6 +538,7 @@ func generatedNames() []string {
 		"Propaganda",
 		"Proteus Staff",
 		"Prowler, Clawed Thief",
+		"Pull from Tomorrow",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
 		"Queen's Diamond",
@@ -633,6 +640,7 @@ func generatedNames() []string {
 		"Soltari Foot Soldier",
 		"Somberwald Alpha",
 		"Sophina, Spearsage Deserter",
+		"Soul-Guide Lantern",
 		"Soulless One",
 		"Spatial Contortion",
 		"Speaker of the Heavens",
@@ -841,6 +849,18 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 4,
 		}, Oracle: "Other tapped creatures you control have indestructible."}, true
+	case "Aether Spellbomb":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Aether Spellbomb",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{U}, Sacrifice this artifact: Return target creature to its owner's hand.\n{1}, Sacrifice this artifact: Draw a card."}, true
+	case "Aetherize":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Aetherize",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Return all attacking creatures to their owner's hand."}, true
 	case "Aggravated Assault":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Aggravated Assault",
@@ -864,6 +884,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "If you would gain life, you gain twice that much life instead.\nIf you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."}, true
+	case "All Is Dust":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "All Is Dust",
+			ManaCost: model.ManaCost{Generic: 7},
+			Types:    model.NewTypeSet(model.CardTypeKindred, model.CardTypeSorcery),
+			Subtypes: model.ListOf("Eldrazi"),
+		}, Oracle: "Each player sacrifices all permanents they control that are one or more colors."}, true
 	case "Always Watching":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Always Watching",
@@ -1447,6 +1474,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Beast"),
 		}, Oracle: "Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)\nFlying\nBroodstar's power and toughness are each equal to the number of artifacts you control."}, true
+	case "Buried Ruin":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Buried Ruin",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand."}, true
 	case "Burning Inquiry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Burning Inquiry",
@@ -2750,6 +2782,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 2,
 		}, Oracle: "Artifact spells you cast cost {1} less to cast."}, true
+	case "Foundry of the Consuls":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Foundry of the Consuls",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{5}, {T}, Sacrifice this land: Create two 1/1 colorless Thopter artifact creature tokens with flying."}, true
 	case "Fractured Identity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fractured Identity",
@@ -3805,6 +3842,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 7,
 		}, Oracle: "This spell costs {2} less to cast if your opponents control three or more creatures.\nReach"}, true
+	case "Launch Mishap":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Launch Mishap",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Counter target creature or planeswalker spell. Create a 1/1 colorless Thopter artifact creature token with flying."}, true
 	case "Lavinia, Azorius Renegade":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Lavinia, Azorius Renegade",
@@ -4865,6 +4908,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  3,
 		}, Oracle: "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever another Villain you control enters, Prowler connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)"}, true
+	case "Pull from Tomorrow":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Pull from Tomorrow",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Draw X cards, then discard a card."}, true
 	case "Qo'noS Quartermaster":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Qo'noS Quartermaster",
@@ -5634,6 +5683,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Soporific Springs",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "As this land enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}."}, true
+	case "Soul-Guide Lantern":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Soul-Guide Lantern",
+			ManaCost: model.ManaCost{Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card."}, true
 	case "Soulless One":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Soulless One",
@@ -6984,6 +7039,20 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Aether Spellbomb":
+		return printed{
+			Name: "Aether Spellbomb", Layout: "normal",
+			Faces:         []string{"Aether Spellbomb"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Aetherize":
+		return printed{
+			Name: "Aetherize", Layout: "normal",
+			Faces:         []string{"Aetherize"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Aggravated Assault":
 		return printed{
 			Name: "Aggravated Assault", Layout: "normal",
@@ -7004,6 +7073,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Alhammarret's Archive", Layout: "normal",
 			Faces:     []string{"Alhammarret's Archive"},
 			ManaValue: 5,
+		}, true
+	case "All Is Dust":
+		return printed{
+			Name: "All Is Dust", Layout: "normal",
+			Faces:     []string{"All Is Dust"},
+			ManaValue: 7,
 		}, true
 	case "Always Watching":
 		return printed{
@@ -7547,6 +7622,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     10,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying", "Affinity"},
+		}, true
+	case "Buried Ruin":
+		return printed{
+			Name: "Buried Ruin", Layout: "normal",
+			Faces: []string{"Buried Ruin"},
 		}, true
 	case "Burning Inquiry":
 		return printed{
@@ -8813,6 +8893,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Foundry Inspector"},
 			ManaValue: 3,
 		}, true
+	case "Foundry of the Consuls":
+		return printed{
+			Name: "Foundry of the Consuls", Layout: "normal",
+			Faces: []string{"Foundry of the Consuls"},
+		}, true
 	case "Fractured Identity":
 		return printed{
 			Name: "Fractured Identity", Layout: "normal",
@@ -9753,6 +9838,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Reach"},
+		}, true
+	case "Launch Mishap":
+		return printed{
+			Name: "Launch Mishap", Layout: "normal",
+			Faces:         []string{"Launch Mishap"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Lavinia, Azorius Renegade":
 		return printed{
@@ -10734,6 +10826,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Menace", "Connive"},
 		}, true
+	case "Pull from Tomorrow":
+		return printed{
+			Name: "Pull from Tomorrow", Layout: "normal",
+			Faces:         []string{"Pull from Tomorrow"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Qo'noS Quartermaster":
 		return printed{
 			Name: "Qo'noS Quartermaster", Layout: "normal",
@@ -11456,6 +11555,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Investigate", "Partner", "Menace"},
+		}, true
+	case "Soul-Guide Lantern":
+		return printed{
+			Name: "Soul-Guide Lantern", Layout: "normal",
+			Faces:     []string{"Soul-Guide Lantern"},
+			ManaValue: 1,
 		}, true
 	case "Soulless One":
 		return printed{

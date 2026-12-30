@@ -2,9 +2,12 @@ Abrade
 Academy Ruins
 Act of Treason
 Adept Watershaper
+Aether Spellbomb
+Aetherize
 Aggravated Assault
 Alexander, Ship's Fool
 Alhammarret's Archive
+All Is Dust
 Always Watching
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
@@ -79,6 +82,7 @@ Breena, the Demagogue
 Brightspear Zealot
 Brokers Confluence
 Broodstar
+Buried Ruin
 Burning Inquiry
 Canopy Vista
 Canyon Slough
@@ -256,6 +260,7 @@ Forest
 Forsaken Monument
 Fortified Village
 Foundry Inspector
+Foundry of the Consuls
 Fractured Identity
 Frantic Search
 Frost Breath
@@ -386,6 +391,7 @@ Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
 Lashwhip Predator
+Launch Mishap
 Lavinia, Azorius Renegade
 Leyline of Sanctity
 Library of Leng
@@ -522,6 +528,7 @@ Promise of Loyalty
 Propaganda
 Proteus Staff
 Prowler, Clawed Thief
+Pull from Tomorrow
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
@@ -623,6 +630,7 @@ Sol Ring
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
+Soul-Guide Lantern
 Soulless One
 Spatial Contortion
 Speaker of the Heavens
