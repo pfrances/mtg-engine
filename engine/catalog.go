@@ -64,6 +64,15 @@ func (c *Catalog) Card(name string) (v model.CopiableValues, ok bool) {
 	return e.CopiableValues, true
 }
 
+// ColorIdentity returns the color identity of the named card, every part of it counted (903.4); ok is false for a card the catalog doesn't hold.
+func (c *Catalog) ColorIdentity(name string) (identity model.Colors, ok bool) {
+	e, ok := c.lookup(name)
+	if !ok {
+		return 0, false
+	}
+	return e.ColorIdentity, true
+}
+
 // Missing returns what of the named card's Oracle text the engine doesn't play, which a game plays the card without ([model.PartlyWired]):
 // nil for a card it plays whole, or one the catalog doesn't hold.
 func (c *Catalog) Missing(name string) []string {

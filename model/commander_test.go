@@ -122,37 +122,6 @@ func TestRule702_124k_PairRuleBrokenNamesTheRuleAPairBreaks(t *testing.T) {
 	}
 }
 
-// TestRule903_4_CommanderColorIdentityIsTheUnionOfTheCommanders checks 903.4, 702.124c, 903.4f: the color identity of a player's commanders is the combined color identities of the cards,
-// none without a commander.
-func TestRule903_4_CommanderColorIdentityIsTheUnionOfTheCommanders(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name       string
-		commanders []string
-		want       model.Colors
-	}{
-		{name: "none", want: 0},
-		{name: "one", commanders: []string{thalia}, want: model.NewColors(model.ColorWhite)},
-		{name: "two", commanders: []string{thalia, karador}, want: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorGreen)},
-		{name: "the_same_twice", commanders: []string{karador, karador}, want: model.NewColors(model.ColorWhite, model.ColorBlack, model.ColorGreen)},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			var commanders []model.CopiableValues
-			for _, name := range tc.commanders {
-				commanders = append(commanders, cardNamed(t, name))
-			}
-
-			if got := model.CommanderColorIdentity(commanders...); got != tc.want {
-				t.Errorf("CommanderColorIdentity(%q) = %v, want %v", tc.commanders, got, tc.want)
-			}
-		})
-	}
-}
-
 // TestRule903_3_CommanderNotYetSupportedNamesTheVehiclesAndSpacecraftTheEngineRefuses checks 903.3: a legendary Vehicle card, or a legendary Spacecraft card with a power/toughness box, can be a commander,
 // which the engine doesn't yet allow (#157); a Spacecraft card without one can't be a commander at all.
 // No card of package cards is one yet, so the values are constructed: Shorikai, Genesis Engine's, and the type lines of the others.

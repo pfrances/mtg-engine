@@ -7,12 +7,12 @@ import "mtg-engine/model"
 
 // printed is what is printed on a card as a whole, in Scryfall's words where the model has none.
 type printed struct {
-	Name          string   // Scryfall's name of the card, which joins its faces' with " // " for a card with several
-	Layout        string   // Scryfall's layout of the card: "normal", "split", "adventure", "transform", "modal_dfc", "prototype"
-	Faces         []string // the names of its faces, the front one first, which [printedFace] knows
-	ManaValue     int      // its mana value (202.3)
-	ColorIdentity model.Colors
-	Keywords      []string // the keywords of its Oracle text, as Scryfall lists them
+	Name          string       // Scryfall's name of the card, which joins its faces' with " // " for a card with several
+	Layout        string       // Scryfall's layout of the card: "normal", "split", "adventure", "transform", "modal_dfc", "prototype"
+	Faces         []string     // the names of its faces, the front one first, which [printedFace] knows
+	ManaValue     int          // its mana value (202.3)
+	ColorIdentity model.Colors // Scryfall's, which the tests compare [model.OracleCard.ColorIdentity] with: the engine reads that one
+	Keywords      []string     // the keywords of its Oracle text, as Scryfall lists them
 	Prototype     *printedPrototype
 	// PTBox is the power and toughness box that belongs to an ability of its face that isn't a creature's, which has no power or toughness (208.3) until something makes it one:
 	// a Spacecraft's station symbol's (722.2b). nil for a card without one. A Vehicle's box is its face's power and toughness (301.7a).

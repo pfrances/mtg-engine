@@ -90,6 +90,8 @@ func TestRule903_5c_EveryCardIsWithinTheColorIdentityOfTheCommanders(t *testing.
 		{name: "a_card_of_the_identity", deck: thaliaDeck([]string{"Swords to Plowshares"}, copies("Plains", 98)), want: nil},
 		{name: "a_card_of_another_color", deck: thaliaDeck([]string{"Heartless Act"}, copies("Plains", 98)), want: []found{{Rule: "903.5c", Cards: []string{"Heartless Act"}}}},
 		{name: "a_phyrexian_mana_symbol", deck: thaliaDeck([]string{"Dismember"}, copies("Plains", 98)), want: []found{{Rule: "903.5c", Cards: []string{"Dismember"}}}},
+		{name: "a_mana_symbol_in_rules_text", deck: thaliaDeck([]string{"Castle Vantress"}, copies("Plains", 98)), want: []found{{Rule: "903.5c", Cards: []string{"Castle Vantress"}}}},
+		{name: "a_mana_symbol_in_reminder_text", deck: thaliaDeck([]string{"Trinisphere"}, copies("Plains", 98)), want: nil},
 		{name: "a_colorless_card", deck: thaliaDeck([]string{"Ancient Tomb"}, copies("Plains", 98)), want: nil},
 		{name: "a_card_of_a_gold_identity", deck: thaliaDeck([]string{"Shiko, Paragon of the Way"}, copies("Plains", 98)), want: []found{{Rule: "903.5c", Cards: []string{"Shiko, Paragon of the Way"}}}},
 		{
@@ -111,6 +113,37 @@ func TestRule903_5c_EveryCardIsWithinTheColorIdentityOfTheCommanders(t *testing.
 	}
 }
 
+// TestRule903_4_TheCommandersColorIdentityIsItsCards checks 903.4 through the deck check: a commander's color identity has the mana symbols of its rules text, its color indicator and its back face (903.4d),
+// and a colorless commander has none (903.5c).
+func TestRule903_4_TheCommandersColorIdentityIsItsCards(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		commander string
+		cards     []string
+		want      []found
+	}{
+		{name: "its_rules_text", commander: "Lieutenant Hikaru Sulu", cards: []string{"Counterspell", "Abrade"}, want: []found{{Rule: "903.5c", Cards: []string{"Abrade"}}}},
+		{name: "its_color_indicator", commander: "Rograkh, Son of Rohgahh", cards: []string{"Abrade", "Heartless Act"}, want: []found{{Rule: "903.5c", Cards: []string{"Heartless Act"}}}},
+		{name: "its_back_faces_color_indicator", commander: "Archangel Avacyn", cards: []string{"Abrade", "Swords to Plowshares"}},
+		{name: "its_back_faces_mana_cost", commander: "Valentin, Dean of the Vein", cards: []string{"Heartless Act", "Beast Within"}},
+		{name: "a_colorless_commander", commander: "Graaz, Unstoppable Juggernaut", cards: []string{"Sol Ring", "Abrade"}, want: []found{{Rule: "903.5c", Cards: []string{"Abrade"}}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := mustCheck(t, legality.Commander, legality.Deck{Commanders: []string{tc.commander}, Main: tc.cards})
+
+			want := append([]found{{Rule: "903.5a"}}, tc.want...) // the deck is those cards alone
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("Check(Commander, the deck of %s) mismatch (-want +got):\n%s", tc.commander, diff)
+			}
+		})
+	}
+}
+
 // TestRule903_5d_ACardWithABasicLandTypeProducesOnlyColorsOfTheIdentity checks 903.5d: a card with a basic land type is in a deck only if each color of mana it could produce is in the commander's color identity,
 // though a basic land has no color in its own.
 func TestRule903_5d_ACardWithABasicLandTypeProducesOnlyColorsOfTheIdentity(t *testing.T) {
@@ -124,6 +157,7 @@ func TestRule903_5d_ACardWithABasicLandTypeProducesOnlyColorsOfTheIdentity(t *te
 		{name: "a_land_of_the_identity", deck: thaliaDeck(copies("Plains", 99)), want: nil},
 		{name: "a_land_of_another_color", deck: thaliaDeck([]string{"Forest"}, copies("Plains", 98)), want: []found{{Rule: "903.5d", Cards: []string{"Forest"}}}},
 		{name: "many_lands_of_another_color", deck: thaliaDeck(copies("Forest", 3), copies("Island", 2), copies("Plains", 94)), want: []found{{Rule: "903.5d", Cards: []string{"Forest", "Island"}}}},
+		{name: "a_dual_land_with_another_color", deck: thaliaDeck([]string{"Breeding Pool"}, copies("Plains", 98)), want: []found{{Rule: "903.5d", Cards: []string{"Breeding Pool"}}}},
 		{name: "a_land_with_no_basic_land_type", deck: thaliaDeck([]string{"Reliquary Tower"}, copies("Plains", 98)), want: nil},
 		{name: "a_colorless_commander_and_a_basic_land", deck: legality.Deck{Commanders: []string{surfer}, Main: copies("Forest", 99)}, want: []found{{Rule: "903.5d", Cards: []string{"Forest"}}}},
 	}

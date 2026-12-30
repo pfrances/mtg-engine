@@ -30,6 +30,31 @@ func testToken(name string, abilities ...model.Ability) *model.OracleCard {
 	})
 }
 
+// TestRule903_4_ATokenHasNoColorIdentityOfItsOwn checks 903.4, 108.2b: a color identity is a card's, and a token is no card, so a green token with "{T}: Add {G}." has none.
+func TestRule903_4_ATokenHasNoColorIdentityOfItsOwn(t *testing.T) {
+	t.Parallel()
+
+	const oracle = "{T}: Add {G}."
+	elf := model.Permanent(model.CopiableValues{
+		Name: "Test Elf", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, ColorIndicator: model.NewColors(model.ColorGreen), Oracle: oracle,
+		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorGreen: 1}}},
+	})
+	var created []model.Object
+	cfg, decks := testConfig(t, tokenMaker(elf, 1, &created))
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+
+	mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+	mustResolveStack(t, g)
+
+	if len(created) != 1 {
+		t.Fatalf("tokens created = %d, want 1", len(created))
+	}
+	if got := engine.ColorIdentityOfObject(g, created[0].ID); got != 0 {
+		t.Errorf("color identity of the token = %b, want none", got)
+	}
+}
+
 // TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl checks 111.1, 111.2, 110.1: the tokens a spell creates are permanents on the battlefield,
 // owned and controlled by the player who creates them, with the characteristics the effect defines (111.3).
 func TestRule111_2_ATokenEntersTheBattlefieldUnderItsCreatorsControl(t *testing.T) {

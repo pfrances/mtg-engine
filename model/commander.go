@@ -1,20 +1,5 @@
 package model
 
-// ColorIdentity returns the card's color identity: the colors of the mana symbols in its mana cost and the colors of its color indicator (903.4).
-// TODO(#18): the mana symbols in its rules text, its characteristic-defining abilities and its back face count too.
-func (v *CopiableValues) ColorIdentity() Colors {
-	return v.ColorIndicator | v.ManaCost.Colors() // 105.2c: colorless mana has no color; a Phyrexian mana symbol has its color (107.4f), a hybrid one both of its colors (107.4e, 903.4)
-}
-
-// CommanderColorIdentity returns the combined color identities of a player's commanders (903.4, 702.124c), empty without a commander (903.4f).
-func CommanderColorIdentity(commanders ...CopiableValues) Colors {
-	var identity Colors
-	for _, c := range commanders {
-		identity |= c.ColorIdentity()
-	}
-	return identity
-}
-
 // DesignationRule is the rule that says each deck has a legendary card designated as its commander: 903.3, or 903.12c in a Brawl game.
 func DesignationRule(brawl bool) string {
 	if brawl {

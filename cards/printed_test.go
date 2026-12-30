@@ -84,9 +84,9 @@ func TestCardsArePrinted(t *testing.T) {
 				t.Errorf("%s lacks its printed face %s without saying it is partly wired for it", name, absent)
 			}
 		}
-		var identity model.Colors
+		var landColors model.Colors
 		for _, f := range faces {
-			identity |= f.ColorIdentity()
+			landColors |= basicLandTypeColors(f)
 			if want, ok := cards.PrintedFace(f.Name); ok {
 				comparePrinted(t, f, want)
 			}
@@ -94,13 +94,24 @@ func TestCardsArePrinted(t *testing.T) {
 		if got := card.Front().ManaCost.ManaValue(); got != p.ManaValue {
 			t.Errorf("%s has mana value %d, printed %d", name, got, p.ManaValue)
 		}
-		// TODO(#18): the color identity the model computes misses the mana symbols of the rules text and of the prototype, so it is at most the printed one.
-		if identity&^p.ColorIdentity != 0 {
-			t.Errorf("%s has color identity %b, printed %b", name, identity, p.ColorIdentity)
+		// Scryfall counts the colors of a land's basic land types in its color identity, which 903.4 leaves to 903.5d.
+		if got := card.ColorIdentity() | landColors; got != p.ColorIdentity {
+			t.Errorf("%s has color identity %b with its basic land types, printed %b", name, got, p.ColorIdentity)
 		}
 		compareKeywords(t, faces, p.Keywords)
 		comparePrototype(t, card, p)
 	}
+}
+
+// basicLandTypeColors returns the colors of the mana the basic land types of a land face let it produce (305.6).
+func basicLandTypeColors(f model.CopiableValues) model.Colors {
+	var colors model.Colors
+	for subtype, color := range map[string]model.Color{"Plains": model.ColorWhite, "Island": model.ColorBlue, "Swamp": model.ColorBlack, "Mountain": model.ColorRed, "Forest": model.ColorGreen} {
+		if f.Types.Has(model.CardTypeLand) && f.Subtypes.Has(subtype) {
+			colors |= model.NewColors(color)
+		}
+	}
+	return colors
 }
 
 // comparePrinted reports each of what is printed on the face that the face has otherwise.

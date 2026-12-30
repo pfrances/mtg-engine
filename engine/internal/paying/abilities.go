@@ -20,10 +20,10 @@ type tapChecking interface {
 	IsSummoningSick(id model.ObjectID) bool
 }
 
-// commanderIdentityReading is what reading a player's commanders and their copiable values for color identity asks (903.4).
+// commanderIdentityReading is what reading the color identity of a player's commanders asks (903.4).
 type commanderIdentityReading interface {
 	Commanders(p model.PlayerID) []model.CardID
-	CardCopiable(c model.CardID) model.CopiableValues
+	CardColorIdentity(c model.CardID) model.Colors
 }
 
 // manaAddedReading is what computing the mana a mana ability adds asks (605.3b, 608.2h, 903.4, 106.7).
@@ -689,11 +689,11 @@ func commanderIdentityColors(g commanderIdentityReading, p model.PlayerID) color
 
 // CommanderIdentity returns the color identity of player p's commanders (903.4), and whether it is defined, which it isn't without a commander (903.4f).
 func CommanderIdentity(g commanderIdentityReading, p model.PlayerID) (colors model.Colors, defined bool) {
-	var commanders []model.CopiableValues
-	for _, commander := range g.Commanders(p) {
-		commanders = append(commanders, g.CardCopiable(commander))
+	commanders := g.Commanders(p)
+	for _, commander := range commanders {
+		colors |= g.CardColorIdentity(commander) // of both, for a player with two (702.124c)
 	}
-	return model.CommanderColorIdentity(commanders...), len(commanders) > 0
+	return colors, len(commanders) > 0
 }
 
 // activateManaAbility has player p pay the cost of the ability of the permanent they control ([PayCost], [abilityPayment] the payment), as for any activated ability (605.3), then adds to their pool the mana resolve returns as the ability

@@ -112,14 +112,23 @@ type Entry struct {
 	// which a split card may not (709.3).
 	Forms  []FormFace
 	Layout model.Layout
+	// ColorIdentity is the card's color identity ([model.OracleCard.ColorIdentity]), which [Compile] gives a card; none for what is no card, such as a token (108.2b) or an emblem.
+	ColorIdentity model.Colors
 }
 
 // Compile returns the entry of the card. It doesn't check the card: [model.OracleCard.Check] does, which the engine's catalog calls first.
 func Compile(card *model.OracleCard) *Entry {
-	e := &Entry{Layout: card.Layout()}
-	front := card.Front()
+	e := CompileToken(card)
+	e.ColorIdentity = card.ColorIdentity()
+	return e
+}
+
+// CompileToken returns the entry of a token an effect creates, defined as a card is (111.3). It doesn't check it either.
+func CompileToken(token *model.OracleCard) *Entry {
+	e := &Entry{Layout: token.Layout()}
+	front := token.Front()
 	e.Face.build(front, front.UsualZones()) // its abilities are keyed on the face in the entry
-	for _, f := range card.Forms() {
+	for _, f := range token.Forms() {
 		e.Forms = append(e.Forms, FormFace{Form: f.Form, Face: NewFace(f.Values)})
 	}
 	return e
