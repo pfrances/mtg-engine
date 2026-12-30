@@ -139,13 +139,13 @@ type manaOffered struct {
 	offered *[]model.ObjectID
 }
 
-func (m manaOffered) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (m manaOffered) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionActivateMana && *m.offered == nil {
 		for _, option := range c.Options {
 			*m.offered = append(*m.offered, option.Object)
 		}
 	}
-	return m.DefaultChooser.Choose(g, c)
+	return m.DefaultChooser.Choose(v, c)
 }
 
 // TestAmbulatoryReactorsManaPaysTheOneOfAnArtifactOnly checks two Skycloud Expanses, one of them made an artifact creature by Destiny Spinner under Biotransference:

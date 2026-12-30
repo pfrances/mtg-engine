@@ -17,9 +17,9 @@ type paragonAnswers struct {
 	asked   *int
 }
 
-func (p paragonAnswers) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p paragonAnswers) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action != model.ActionPutCounters {
-		return p.DefaultChooser.Choose(g, c)
+		return p.DefaultChooser.Choose(v, c)
 	}
 	n := *p.asked
 	*p.asked++

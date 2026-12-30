@@ -204,7 +204,7 @@ func mustNewReplacementGame(t *testing.T, chooser engine.Chooser) *engine.Game {
 
 // replacementChooser chooses the replacement of the source among those to apply, and records each such choice; it chooses everything else as DefaultChooser does.
 func replacementChooser(source *model.ObjectID, asked *[]choices.Choice) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
 		}
@@ -274,7 +274,7 @@ func TestReplacementsOfferTheObjectsOwnFirst(t *testing.T) {
 	t.Parallel()
 
 	var asked []choices.Choice
-	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewReplacementGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c)
 		}

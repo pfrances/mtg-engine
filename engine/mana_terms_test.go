@@ -58,7 +58,7 @@ func TestRule106_6_RestrictedManaPaysNoCostAskedAsASpellResolves(t *testing.T) {
 			t.Parallel()
 
 			var asked []model.Action
-			g := gameWithReliquary(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := gameWithReliquary(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				asked = append(asked, c.Purpose.Action)
 				return nil
 			}}, tc.floated)
@@ -163,7 +163,7 @@ func TestRule601_2h_FloatingRestrictedManaPaysForTheSpellItAllows(t *testing.T) 
 func TestRule601_2h_FloatingRestrictedManaAsksForNoMore(t *testing.T) {
 	t.Parallel()
 
-	g := gameWithReliquary(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := gameWithReliquary(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana {
 			t.Errorf("player 0 is asked to activate a mana ability of %v, want their pool to pay", c.Options)
 		}
@@ -245,7 +245,7 @@ func TestRule106_6_RestrictedManaPaysNoAttackTax(t *testing.T) {
 
 	toll := testToll(model.Generic(2))
 	asked := false
-	cfg := engine.Config{Catalog: mustCatalog(t, testReliquary(), toll), Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, testReliquary(), toll), Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = asked || c.Purpose.Action == model.ActionActivateMana
 		return nil
 	}}}

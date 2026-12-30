@@ -267,8 +267,13 @@ func mustPlayer(t *testing.T, g *engine.Game, p model.PlayerID) engine.Player {
 	return player
 }
 
-// nameOf returns the name of the object, "" for an ID no object has had: for a [engine.Chooser] and a helper, which have no test to fail.
-func nameOf(g *engine.Game, id model.ObjectID) string {
+// objectReader is a game, or what a player sees of it.
+type objectReader interface {
+	Object(id model.ObjectID) (o engine.Object, ok bool)
+}
+
+// nameOf returns the name of the object, "" for an ID no object has had or one the player doesn't see: for a [engine.Chooser] and a helper, which have no test to fail.
+func nameOf(g objectReader, id model.ObjectID) string {
 	o, _ := g.Object(id)
 	return o.Name
 }
@@ -300,9 +305,9 @@ func mustPermanentNamed(t *testing.T, g *engine.Game, p model.PlayerID, name str
 // allTargets chooses as many targets as may be, and as [engine.DefaultChooser] does otherwise.
 type allTargets struct{}
 
-func (allTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (allTargets) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	chosen := make([]int, c.Most)
 	for i := range chosen {
@@ -350,9 +355,9 @@ func tappedOf(t *testing.T, g *engine.Game, name string) []bool {
 // attacks is a Chooser that has a creature attack the player, when it is asked whom the creature attacks.
 type attacks model.PlayerID
 
-func (a attacks) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (a attacks) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseAttacked {
-		return allTargets{}.Choose(g, c)
+		return allTargets{}.Choose(v, c)
 	}
 	return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
 		return o.Kind == choices.OptionKindPlayer && o.Player == model.PlayerID(a)
@@ -395,14 +400,14 @@ func mustGameWith(t *testing.T, start engine.Start, extra ...*model.OracleCard) 
 // targeting chooses the targets the objects of its names are, one of each name, and as [engine.DefaultChooser] does otherwise.
 type targeting []string
 
-func (names targeting) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (names targeting) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	var chosen []int
 	for _, name := range names {
 		i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
-			return o.Kind == choices.OptionKindObject && nameOf(g, o.Object) == name
+			return o.Kind == choices.OptionKindObject && nameOf(v, o.Object) == name
 		})
 		if i >= 0 && len(chosen) < c.Most {
 			chosen = append(chosen, i)

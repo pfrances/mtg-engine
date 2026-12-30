@@ -17,7 +17,7 @@ func newFrostTitanGame(t *testing.T, titans int) (*engine.Game, model.ObjectID) 
 	t.Helper()
 
 	var giant model.ObjectID
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if chosen := indexes(c, giant); chosen[0] >= 0 {
 			return chosen // the target of each trigger
 		}
@@ -161,7 +161,7 @@ func TestRule502_3_FrostTitanTapsAPermanentAsItEnters(t *testing.T) {
 	t.Parallel()
 
 	var giant model.ObjectID
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if chosen := indexes(c, giant); chosen[0] >= 0 {
 			return chosen // the target of the trigger
 		}

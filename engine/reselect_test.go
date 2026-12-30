@@ -15,7 +15,7 @@ func TestRule508_7c_OnlyOpponentsOfTheAttackersControllerAreReselected(t *testin
 	t.Parallel()
 
 	var offered []choices.Option
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseAttacked {
 			offered = c.Options
 		}
@@ -51,7 +51,7 @@ func TestRule508_7_ACreatureWhosePlaneswalkerLeftCombatDealsDamageToTheOneResele
 	t.Parallel()
 
 	var walker model.ObjectID
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseAttacked {
 			return nil
 		}

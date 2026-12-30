@@ -11,7 +11,7 @@ import (
 
 // choosesX returns a chooser that records what it is asked and announces the value of X.
 func choosesX(x int) *asked {
-	return &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseX {
 			return nil
 		}

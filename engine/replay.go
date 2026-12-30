@@ -166,7 +166,7 @@ func (g *Game) ask(c choices.Choice) []int {
 	}
 	g.checkSeen(&c)
 	g.waiting = &c
-	chosen, now := g.driver.chooser.Choose(g, copyOfChoice(c))
+	chosen, now := g.driver.chooser.Choose(g.ViewOf(c.Player), copyOfChoice(c))
 	if !now && g.driver.acting && j.kept != nil {
 		g.driver.stop()
 	}
@@ -178,7 +178,7 @@ func (g *Game) ask(c choices.Choice) []int {
 	if legal {
 		chosen = slices.Clone(chosen)
 	} else {
-		chosen, _ = DefaultChooser{}.Choose(g, c)
+		chosen, _ = DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
 	}
 	if g.driver.acting && j.kept != nil {
 		j.answers = append(j.answers, answer{c, chosen})

@@ -13,7 +13,7 @@ import (
 // panickingChooser is a chooser that panics on the first choice it is asked for, as an engine that breaks while it plays.
 type panickingChooser struct{}
 
-func (panickingChooser) Choose(*engine.Game, choices.Choice) ([]int, bool) {
+func (panickingChooser) Choose(engine.PlayerView, choices.Choice) ([]int, bool) {
 	panic("a chooser that breaks") //nolint:forbidigo // the panic of a broken engine is what the test plays
 }
 
@@ -184,6 +184,6 @@ func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 // waitingChooser makes no choice at once: the game waits for each.
 type waitingChooser struct{}
 
-func (waitingChooser) Choose(*engine.Game, choices.Choice) (chosen []int, now bool) {
+func (waitingChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
 	return nil, false
 }

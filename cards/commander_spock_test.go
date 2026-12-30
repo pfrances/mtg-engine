@@ -16,11 +16,11 @@ type decliner struct {
 	declined []model.Action
 }
 
-func (d decliner) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (d decliner) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if slices.Contains(d.declined, c.Purpose.Action) {
 		return nil, true
 	}
-	return d.DefaultChooser.Choose(g, c)
+	return d.DefaultChooser.Choose(v, c)
 }
 
 // TestCommanderSpockCastsOrPutsTheTopCardOrDrawsIt checks "reveal the top card of your library. You may cast that card without paying its mana cost if that spell's mana value

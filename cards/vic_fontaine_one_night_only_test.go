@@ -63,9 +63,9 @@ func TestVicFontaineGivesOneOrTwoCreaturesPowerAndLifelink(t *testing.T) {
 // fewestTargets chooses as few targets as it may.
 type fewestTargets struct{}
 
-func (fewestTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (fewestTargets) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	chosen := make([]int, c.Least)
 	for i := range chosen {

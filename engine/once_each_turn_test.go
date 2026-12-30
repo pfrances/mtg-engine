@@ -65,7 +65,7 @@ func TestRule734_1_AReversedTriggeringHasNotHappened(t *testing.T) {
 	asked := 0
 	cfg := engine.Config{
 		Catalog: mustCatalog(t, nanoformSentinel(), cryptolithRite()),
-		Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 			if c.Purpose.Action != model.ActionActivateMana {
 				return nil
 			}

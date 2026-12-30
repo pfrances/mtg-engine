@@ -39,9 +39,9 @@ func TestFieryTemperDiscardedToPayACostIsCastForItsMadnessCost(t *testing.T) {
 // atOpponent is a chooser whose players aim at player 1 and otherwise choose as [engine.DefaultChooser] does.
 type atOpponent struct{ engine.DefaultChooser }
 
-func (p atOpponent) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p atOpponent) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == 1 })}, true
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }

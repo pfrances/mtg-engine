@@ -67,9 +67,9 @@ func TestEonHubsSkipAStepOfAPlayerWhoHasLeftTheGame(t *testing.T) {
 // replacementChoosers notes who is asked to choose between replacement effects, and chooses as the default chooser does.
 type replacementChoosers []model.PlayerID
 
-func (c *replacementChoosers) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c *replacementChoosers) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionApplyReplacement {
 		*c = append(*c, choice.Player)
 	}
-	return engine.DefaultChooser{}.Choose(g, choice)
+	return engine.DefaultChooser{}.Choose(v, choice)
 }

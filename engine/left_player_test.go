@@ -59,7 +59,7 @@ func TestRule903_9a_TheLastSeatReturnsItsCommanderOnceAPlayerBeforeItLeft(t *tes
 	for p := range decks {
 		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
 	}
-	g := mustNewGameFrom(t, engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameFrom(t, engine.Config{Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToCommandZone {
 			return nil
 		}
@@ -112,7 +112,7 @@ func TestRule701_34a_TheLastSeatIsProliferatedOnceAPlayerBeforeItLeft(t *testing
 	t.Parallel()
 
 	var offered []model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionProliferate {
 			for _, o := range c.Options {
 				offered = append(offered, o.Player)
@@ -356,7 +356,7 @@ func TestRule601_2b_LifeComesFirstForAPlayerWhoCantPayItOnceTheyAnnouncedIt(t *t
 	t.Parallel()
 
 	var first []choices.OptionKind
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}

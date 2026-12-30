@@ -28,7 +28,7 @@ func TestSidequestCatchAFishPutsAnArtifactOrCreatureIntoItsControllersHandAndTra
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionPutIntoHand {
 					return nil
 				}

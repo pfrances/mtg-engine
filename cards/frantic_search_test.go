@@ -39,9 +39,9 @@ func TestFranticSearchLootsTwoAndUntapsUpToThreeLands(t *testing.T) {
 // untappingAll takes as many as it may of what is chosen for a purpose the text doesn't name, as the lands to untap, and chooses as [engine.DefaultChooser] does otherwise.
 type untappingAll struct{ engine.DefaultChooser }
 
-func (u untappingAll) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (u untappingAll) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose != (model.Purpose{}) {
-		return u.DefaultChooser.Choose(g, c)
+		return u.DefaultChooser.Choose(v, c)
 	}
 	chosen := make([]int, c.Most)
 	for i := range chosen {

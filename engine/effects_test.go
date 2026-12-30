@@ -140,11 +140,11 @@ func TestRule616_1_APlayersShieldsAreChosenForInTheOrderTheyApplyThem(t *testing
 
 			var asked []choices.Choice
 			prevent := preventingDamage(&asked)
-			g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			g := newThreePlayerGame(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionApplyReplacement {
 					return []int{tc.first}
 				}
-				chosen, _ := prevent.Choose(g, c)
+				chosen, _ := prevent.Choose(v, c)
 				return chosen
 			}})
 			mustPassUntil(t, g, 1, model.StepPrecombatMain)
@@ -302,7 +302,7 @@ func TestRule701_15b_OnePlayerGoadsSeveralCreatures(t *testing.T) {
 
 	var giant, rats model.ObjectID
 	goaded := 0
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		picked := indexes(c, []model.ObjectID{giant, rats}[min(goaded, 1)])
 		if picked[0] < 0 {
 			return nil

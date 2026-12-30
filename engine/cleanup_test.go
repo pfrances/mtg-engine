@@ -15,22 +15,22 @@ const activePlayer = model.PlayerID(1)
 // discardRecorder is a chooser that picks the cards its function returns for a discard, records every discard it is asked, and chooses everything else as DefaultChooser does.
 type discardRecorder struct {
 	asked  *[]choices.Choice
-	pick   func(g *engine.Game, c choices.Choice) []int // nil for DefaultChooser's
-	during func(g *engine.Game)                         // what the test looks at in the game as a discard is asked
+	pick   func(v engine.PlayerView, c choices.Choice) []int // nil for DefaultChooser's
+	during func(g *engine.Game)                              // what the test looks at in the game as a discard is asked
 }
 
-func (d discardRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (d discardRecorder) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionDiscard {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	*d.asked = append(*d.asked, c)
 	if d.during != nil {
-		d.during(g)
+		d.during(engine.Referee(v))
 	}
 	if d.pick == nil {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
-	return d.pick(g, c), true
+	return d.pick(v, c), true
 }
 
 // cleanupGame is a two-player game at the precombat main phase of player 1's first turn (turn 2), in which the players hold n[0] and n[1] cards, of
@@ -61,7 +61,7 @@ func TestRule514_1_TheActivePlayerDiscardsDownToSevenChoosingTheCards(t *testing
 
 	var asked []choices.Choice
 	var hand []model.ObjectID
-	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := cleanupGame(t, discardRecorder{asked: &asked, pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		return indexes(c, hand[2], hand[5])
 	}}, [2]int{3, 9})
 	hand = g.Hand(activePlayer)
@@ -179,7 +179,7 @@ func TestRule514_2_CardsAreDiscardedBeforeUntilEndOfTurnEffectsEnd(t *testing.T)
 func TestDiscardChoiceIsWaitedForAndCloned(t *testing.T) {
 	t.Parallel()
 
-	atOnce := cleanupGame(t, discardRecorder{asked: new([]choices.Choice), pick: func(*engine.Game, choices.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
+	atOnce := cleanupGame(t, discardRecorder{asked: new([]choices.Choice), pick: func(engine.PlayerView, choices.Choice) []int { return []int{3, 0} }}, [2]int{3, 9})
 	endTurn(t, atOnce)
 
 	g := cleanupGame(t, waiter{}, [2]int{3, 9})

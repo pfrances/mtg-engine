@@ -172,10 +172,10 @@ func TestRule701_9c_ACardDiscardedIntoAHiddenZoneHasNoCharacteristics(t *testing
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				switch {
 				case c.Purpose.Action == model.ActionDiscard:
-					return pickNamed("Grizzly Bears", "Forest")(g, c)
+					return pickNamed("Grizzly Bears", "Forest")(v, c)
 				case c.Purpose.Action == model.ActionPutDiscardOnTop && !tc.onTop:
 					return []int{}
 				}
@@ -205,7 +205,7 @@ func TestRule401_4_CardsDiscardedOntoALibraryAtOnceAreArrangedByTheirOwner(t *te
 	var asked []model.PlayerID
 	var offered []model.ObjectID
 	put := 0
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPutDiscardOnTop {
 			if put++; put > 2 {
 				return []int{}
@@ -238,7 +238,7 @@ func TestRule401_4_CardsDiscardedOntoALibraryAtOnceAreArrangedByTheirOwner(t *te
 
 // onTopInstead is a chooser that puts every card it may on top of its library instead of discarding it into the graveyard.
 func onTopInstead() picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPutDiscardOnTop {
 			return nil
 		}

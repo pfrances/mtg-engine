@@ -66,9 +66,9 @@ type takingMost struct {
 	asked *[][2]int
 }
 
-func (p takingMost) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p takingMost) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
-		return p.DefaultChooser.Choose(g, c)
+		return p.DefaultChooser.Choose(v, c)
 	}
 	*p.asked = append(*p.asked, [2]int{c.Least, c.Most})
 	for i := range c.Most {

@@ -68,7 +68,7 @@ func (n *announcement) count() {
 }
 
 // Choose makes the choices announced for the action, and has the chooser it stands in for make the others.
-func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (n *announcement) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	switch action := c.Purpose.Action; {
 	case c.Object != n.action.Object: // of another spell or ability, or of a permanent activated to pay for this one
 	case action == model.ActionChooseX:
@@ -77,7 +77,7 @@ func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, n
 	case action == model.ActionChooseMode:
 		return n.note(c, n.modes(c)), true
 	case action == model.ActionTarget:
-		return n.note(c, n.target(g.ViewOf(c.Player), c)), true
+		return n.note(c, n.target(v, c)), true
 	case action == model.ActionDivide:
 		return n.note(c, n.divide(c)), true
 	case action == 0 && c.LeastTotal > 0: // the creatures that crew
@@ -85,7 +85,7 @@ func (n *announcement) Choose(g *engine.Game, c choices.Choice) (chosen []int, n
 	case action == model.ActionSacrifice || action == model.ActionReturnToHand || action == model.ActionDiscard || action == 0: // the zero Action names what a cost taps or chooses
 		return n.agent.rng.Perm(len(c.Options))[:c.Least], true
 	}
-	return n.standsIn.Choose(g, c)
+	return n.standsIn.Choose(v, c)
 }
 
 // modes chooses as many modes as are needed or more, at random.

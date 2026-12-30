@@ -12,11 +12,11 @@ import (
 // choosingMode chooses the mode of that index, and as [engine.DefaultChooser] does otherwise.
 type choosingMode int
 
-func (m choosingMode) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (m choosingMode) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionChooseMode {
 		return []int{int(m)}, true
 	}
-	return engine.DefaultChooser{}.Choose(g, c)
+	return engine.DefaultChooser{}.Choose(v, c)
 }
 
 // atsushiDies has player 0 destroy Atsushi with Day of Judgment, their library ending in a Grizzly Bears under a Mountain, choosing the mode.

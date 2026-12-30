@@ -105,7 +105,7 @@ func TestChecksSampleAcrossAChoiceWaitedFor(t *testing.T) {
 		t.Fatalf("Waiting() = false, want the mulligan the game waits for")
 	}
 	for c, ok := Waiting(g); ok; c, ok = Waiting(g) {
-		chosen, _ := DefaultChooser{}.Choose(g, c)
+		chosen, _ := DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
 		if err := g.Answer(chosen); err != nil {
 			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
 		}

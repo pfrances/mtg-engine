@@ -88,10 +88,10 @@ type battlefieldPicker struct {
 	asked *[][3]int
 }
 
-func (p battlefieldPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p battlefieldPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionPutOntoBattlefield {
 		*p.asked = append(*p.asked, [3]int{int(c.Player), c.Least, c.Most})
-		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return nameOf(g, o.Object) == p.name })}, true
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return nameOf(v, o.Object) == p.name })}, true
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }

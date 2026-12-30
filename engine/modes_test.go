@@ -151,7 +151,7 @@ func TestRule603_3c_ModeOfATriggeredAbility(t *testing.T) {
 					model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), test.effect),
 				},
 			})
-			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionChooseMode {
 					return nil
 				}
@@ -383,7 +383,7 @@ func TestRule118_12_IfYouDoIsAboutTheChoice(t *testing.T) {
 					ctx.Draw(2, ctx.You())
 				}
 			}))
-			g := mustNewMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int { return test.pick }}, bargain)
+			g := mustNewMainPhaseWith(t, picker{pick: func(engine.PlayerView, choices.Choice) []int { return test.pick }}, bargain)
 			engine.SetLife(g, 0, test.life)
 			mustCastWith(t, g, 0, "Bargain", engine.CastChoices{})
 			hand := len(g.Hand(0))
@@ -408,7 +408,7 @@ func TestRule603_12_WhenYouDo(t *testing.T) {
 		}
 	}, destroyOrGain()))
 	var modes, targets int
-	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			targets++
 			return []int{1}
@@ -448,7 +448,7 @@ func TestRule608_2d_ChoicesOfAResolution(t *testing.T) {
 			ctx.ChooseOption(1, it, "death", "taxes"), ctx.Order(1, it, permanents)[0] == permanents[2], ctx.May(1, it))
 	}))
 	var asked []int
-	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Player != 1 || c.Purpose.Action != model.ActionExile {
 			t.Errorf("choice of player %d for %v, want player 1, %v", c.Player, c.Purpose.Action, model.ActionExile)
 		}
@@ -524,7 +524,7 @@ func TestRule603_3c_AsManyModesAsTheTextSays(t *testing.T) {
 					)),
 				},
 			})
-			g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseMode {
 					return []int{2, 0}
 				}
@@ -595,7 +595,7 @@ func TestRule800_4f_PlayerWhoLeftDoesntPay(t *testing.T) {
 			var asked []choices.Choice
 			cfg, decks := testConfig(t, tax)
 			decks = append(decks, decks[0])
-			cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				asked = append(asked, choices.Choice{Player: c.Player, Purpose: c.Purpose})
 				return []int{0}
 			}}
@@ -630,7 +630,7 @@ func TestRule101_4_PlayersAreInAPNAPOrder(t *testing.T) {
 	}))
 	cfg, decks := testConfig(t, each)
 	decks = append(decks, decks...)
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return []int{0}
 	}}
@@ -656,8 +656,8 @@ func TestRule603_3b_PlayersPutTheirTriggeredAbilitiesOneAfterTheOther(t *testing
 	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), gainTarget()))
 	watcher := testCreature("Watcher", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), model.On(anyPermanent(), func(model.Ctx, []model.ObjectID) {})))
 	skittish := testCreature("Skittish", model.Whenever(model.Each(func(v model.View, e model.BecameTarget) bool { return e.Object == v.Source() }), model.Do(func(model.Ctx) {})))
-	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
-		seen = append(seen, fmt.Sprint(c.Player, c.Purpose.Action == model.ActionOrderTriggers, len(c.Options), names(g, g.Stack()), len(g.Triggered())))
+	g := mustNewMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		seen = append(seen, fmt.Sprint(c.Player, c.Purpose.Action == model.ActionOrderTriggers, len(c.Options), names(v, v.Stack()), len(v.Triggered())))
 		if c.Purpose.Action == model.ActionTarget {
 			return []int{0}
 		}
@@ -691,7 +691,7 @@ func TestRule101_4_CommandersReturnInAPNAPOrder(t *testing.T) {
 	t.Parallel()
 
 	var asked []model.PlayerID
-	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return nil
 	}}}
@@ -754,7 +754,7 @@ func TestRule603_12_EachReflexiveAbilityIsItsOwn(t *testing.T) {
 		})
 	}, "when you draw a card this way", model.Do(func(ctx model.Ctx) { ctx.GainLife(10, ctx.You()) })))
 	var offered []choices.Option
-	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			offered = c.Options
 		}
@@ -833,7 +833,7 @@ func TestRule603_3d_UpToThatManyTargets(t *testing.T) {
 		damage, _ := dealt.First()
 		return model.On(model.UpTo(damage.Amount, anyPermanent()), func(ctx model.Ctx, targets []model.ObjectID) { ctx.GainLife(len(targets), ctx.You()) })
 	}))
-	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		most = append(most, c.Most)
 		return []int{1, 2}
 	}}, reaper)
@@ -894,10 +894,10 @@ func TestRule603_3b_ReflexiveAbilitiesAreOrdered(t *testing.T) {
 		})
 	}, "when you do", func(n int) model.Effect { return model.Do(func(ctx model.Ctx) { ctx.GainLife(n, ctx.You()) }) }))
 	for name, test := range map[string]struct {
-		pick func(g *engine.Game, c choices.Choice) []int
+		pick func(v engine.PlayerView, c choices.Choice) []int
 		want int // the life once the first of them resolved
 	}{
-		"as they triggered": {pick: func(*engine.Game, choices.Choice) []int { return nil }, want: 50},
+		"as they triggered": {pick: func(engine.PlayerView, choices.Choice) []int { return nil }, want: 50},
 		"the other way":     {pick: reversing, want: 41},
 	} {
 		t.Run(name, func(t *testing.T) {

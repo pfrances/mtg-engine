@@ -145,12 +145,12 @@ func TestRule722_2a_KavaronHasItsActivatedAbilityFromTwelveChargeCounters(t *tes
 func TestFellGravshipMillsThreeThenReturnsACreatureOrSpacecraftCard(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToHand {
 			return nil
 		}
 		for i, o := range c.Options {
-			if g.Name(o.Object) == "Grizzly Bears" {
+			if v.Name(o.Object) == "Grizzly Bears" {
 				return []int{i}
 			}
 		}

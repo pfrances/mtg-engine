@@ -110,7 +110,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedToOrderTheirTriggeredAbilitie
 	t.Parallel()
 
 	var asked []model.Action
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c.Purpose.Action)
 		return nil
 	}})
@@ -141,7 +141,7 @@ func TestRule104_2a_TheLastPlayerInTheGameIsntAskedAboutTheirCommander(t *testin
 	t.Parallel()
 
 	var asked []model.Action
-	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewAtraxaGameInTurn1(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c.Purpose.Action)
 		return nil
 	}})

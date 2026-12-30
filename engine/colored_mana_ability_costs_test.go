@@ -88,13 +88,13 @@ func TestRule601_2b_TheHalfOfAHybridSymbolInAManaAbilityIsTheOneThatPaysTheCost(
 
 	const blackBlack = 3 // the index of "Add {B}{B}" among the Heath's abilities
 	var announced []model.Color
-	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayHybrid {
 			announced = append(announced, c.Options[0].Color)
 		}
 		if c.Purpose.Action == model.ActionActivateMana {
 			for i, o := range c.Options {
-				if g.Name(o.Object) == "Fetid Heath" && o.Number == blackBlack {
+				if v.Name(o.Object) == "Fetid Heath" && o.Number == blackBlack {
 					return []int{i}
 				}
 			}

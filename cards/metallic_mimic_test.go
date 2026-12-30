@@ -12,13 +12,13 @@ import (
 // namingInTurn chooses the creature types of the list, one after the other, as permanents ask for them as they enter, and as [engine.DefaultChooser] does otherwise.
 type namingInTurn []string
 
-func (n *namingInTurn) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (n *namingInTurn) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseCreatureType {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	next := naming((*n)[0])
 	*n = (*n)[1:]
-	return next.Choose(g, c)
+	return next.Choose(v, c)
 }
 
 // TestMetallicMimicIsTheTypeChosenAndTheOthersOfItEnterWithACounter checks "This creature is the chosen type in addition to its other types."
@@ -147,14 +147,14 @@ func TestMetallicMimicLeavesAnOpponentsCreaturesAlone(t *testing.T) {
 // countingReplacementOrders names the Bear type, and counts the times a player is asked for a creature type, and which replacement effect to apply next.
 type countingReplacementOrders struct{ types, asked int }
 
-func (c *countingReplacementOrders) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c *countingReplacementOrders) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionApplyReplacement {
 		c.asked++
 	}
 	if choice.Purpose.Action == model.ActionChooseCreatureType {
 		c.types++
 	}
-	return naming("Bear").Choose(g, choice)
+	return naming("Bear").Choose(v, choice)
 }
 
 // TestMetallicMimicReplacesOnlyEntering checks that a creature of the chosen type leaving the battlefield is no event of the Mimic's,

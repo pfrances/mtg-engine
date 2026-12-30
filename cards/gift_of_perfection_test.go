@@ -44,8 +44,9 @@ func TestGiftOfPerfectionAssimilatesOneOfTheCreaturesRevealed(t *testing.T) {
 func TestGiftOfPerfectionShowsEveryPlayerTheCardsRevealed(t *testing.T) {
 	t.Parallel()
 
+	var g *engine.Game
 	asked := 0
-	chooser := watching{action: model.ActionPutOntoBattlefield, watch: func(g *engine.Game) {
+	chooser := watching{action: model.ActionPutOntoBattlefield, watch: func() {
 		asked++
 		for p := range model.PlayerID(3) {
 			for owner, want := range map[model.PlayerID][]string{1: {"Grizzly Bears", "Forest"}, 2: {"Hill Giant"}} {
@@ -55,7 +56,7 @@ func TestGiftOfPerfectionShowsEveryPlayerTheCardsRevealed(t *testing.T) {
 			}
 		}
 	}}
-	g := mustGameChoosingAt(t, chooser, engine.Start{
+	g = mustGameChoosingAt(t, chooser, engine.Start{
 		Turn: 3, Step: model.StepPrecombatMain,
 		Players: []engine.PlayerStart{
 			{Life: 20, Hand: []string{"Gift of Perfection"}},
@@ -77,12 +78,12 @@ type watching struct {
 	engine.DefaultChooser
 
 	action model.Action
-	watch  func(g *engine.Game)
+	watch  func()
 }
 
-func (w watching) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (w watching) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == w.action {
-		w.watch(g)
+		w.watch()
 	}
-	return w.DefaultChooser.Choose(g, c)
+	return w.DefaultChooser.Choose(v, c)
 }

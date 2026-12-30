@@ -12,9 +12,9 @@ import (
 // discardRecorder records the discards it is asked, and picks the last of the cards offered.
 type discardRecorder struct{ asked *[]choices.Choice }
 
-func (r discardRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (r discardRecorder) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionDiscard {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	*r.asked = append(*r.asked, c)
 	return []int{len(c.Options) - 1}, true

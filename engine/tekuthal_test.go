@@ -49,7 +49,7 @@ func TestRule616_1_TheProliferatingPlayerOrdersTheProliferateReplacements(t *tes
 
 	var original model.ObjectID
 	var asked []choices.Choice
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		switch c.Purpose.Action { //nolint:exhaustive // the other choices are DefaultChooser's
 		case model.ActionCopy:
 			return indexes(c, original)
@@ -84,7 +84,7 @@ func TestRule701_34a_EachProliferatingMakesItsOwnChoices(t *testing.T) {
 	t.Parallel()
 
 	var offered [][]choices.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}

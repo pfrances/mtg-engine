@@ -15,7 +15,7 @@ import (
 
 // choosing returns a chooser that has every choice of a color be that color, and the others be the default.
 func choosing(color model.Color) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		for i, o := range c.Options {
 			if o.Kind == choices.OptionKindColor && o.Color == color {
 				return []int{i}
@@ -88,11 +88,11 @@ func TestRule702_164b_EachOfSkrelvsGrantsIsAToxicAbilityOfItsOwn(t *testing.T) {
 	t.Parallel()
 
 	var second model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, second)
 		}
-		chosen, _ := choosing(W).Choose(g, c)
+		chosen, _ := choosing(W).Choose(v, c)
 		return chosen
 	}})
 	rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
@@ -194,11 +194,11 @@ func TestRule702_11e_AnEffectRemovingHexproofRemovesHexproofFrom(t *testing.T) {
 
 	color := W
 	var skrelvID model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
 			return indexes(c, skrelvID)
 		}
-		chosen, _ := choosing(color).Choose(g, c)
+		chosen, _ := choosing(color).Choose(v, c)
 		return chosen
 	}})
 	target := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")

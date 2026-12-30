@@ -325,9 +325,9 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 					wantTopCards(t, g, g.ViewOf(0), 0, false)
 					wantTopCards(t, g, g.ViewOf(1), 0, false)
 				}
-				var chooser engine.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+				var chooser engine.Chooser = picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 					if c.Purpose.Action == model.ActionPayMana {
-						hidden(g)
+						hidden(engine.Referee(v))
 					}
 					return nil
 				}}
@@ -408,8 +408,8 @@ func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) 
 					}}}}},
 				}})
 				cards, asked := 2, 0
-				chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
-					if len(g.Library(0)) > cards {
+				chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+					if g := engine.Referee(v); len(g.Library(0)) > cards {
 						asked++
 						wantTopCards(t, g, g.ViewOf(1), 0, false)
 					}
@@ -440,8 +440,8 @@ func TestRule401_5_TheNewTopCardIsSeenOnceASpellCastWhileResolvingIsCast(t *test
 	t.Parallel()
 
 	var asked []model.Action
-	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
-		if len(g.Library(0)) == 1 {
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if g := engine.Referee(v); len(g.Library(0)) == 1 {
 			asked = append(asked, c.Purpose.Action)
 			for viewer := range model.PlayerID(2) {
 				wantTopCards(t, g, g.ViewOf(viewer), 0, c.Purpose.Action != model.ActionPayMana)
@@ -479,8 +479,8 @@ func TestRule401_5_TheNewTopCardIsSeenAsWhatTriggeredOnTheCastIsPutOnTheStack(t 
 		model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.On(model.TargetPermanent(model.ObjectFilter{}), func(model.Ctx, []model.ObjectID) {})),
 	}})
 	asked := 0
-	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
-		if len(g.Library(0)) == 1 {
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if g := engine.Referee(v); len(g.Library(0)) == 1 {
 			asked++
 			wantTopCards(t, g, g.ViewOf(0), 0, true)
 			wantTopCards(t, g, g.ViewOf(1), 0, true)

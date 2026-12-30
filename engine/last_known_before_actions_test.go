@@ -233,7 +233,7 @@ func departureWatcher(name string) *model.OracleCard {
 
 // keepingOtherThan returns a chooser that keeps, under the legend rule, a permanent other than the one of the ID.
 func keepingOtherThan(gone *model.ObjectID) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionKeepLegendary {
 			return nil
 		}

@@ -12,9 +12,9 @@ import (
 // bottomer puts every card it scries on the bottom, and chooses as [engine.DefaultChooser] does otherwise.
 type bottomer struct{}
 
-func (bottomer) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (bottomer) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionScry {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	chosen := make([]int, c.Most)
 	for i := range chosen {

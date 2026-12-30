@@ -186,7 +186,7 @@ func TestRule903_9b_OwnerMayLeaveTheCommanderInTheirHand(t *testing.T) {
 	t.Parallel()
 
 	var asked []choices.Choice
-	cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToCommandZone {
 			return nil
 		}

@@ -172,7 +172,7 @@ func TestRule508_4_ACreaturePutAttackingIsNotDeclared(t *testing.T) {
 func TestRule508_4_ACreaturePutAttackingAttacksEvenIfItsControllerChoosesNothing(t *testing.T) {
 	t.Parallel()
 
-	nothing := picker{pick: func(*engine.Game, choices.Choice) []int { return []int{} }}
+	nothing := picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{} }}
 	g := newPlayerGame(t, 0, nothing, ambush())
 	passAll(g) // precombat main
 	mustResolveAmbush(t, g, 0, "Test Ambush")
@@ -193,8 +193,8 @@ func TestRule613_1_AnAttackingFilterAppliesToACreaturePutAttacking(t *testing.T)
 			Objects: model.Matching{Filter: model.ObjectFilter{Attacking: true}}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1})}},
 		}}},
 	})
-	looking := picker{pick: func(g *engine.Game, c choices.Choice) []int {
-		g.Object(c.Object)
+	looking := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		v.Object(c.Object)
 		return []int{0}
 	}}
 	g := newPlayerGame(t, 0, looking, ambush())
@@ -238,14 +238,14 @@ func ambush() *model.OracleCard {
 
 // attackingChooser chooses what a creature put onto the battlefield attacking attacks, the player or else their planeswalker, and counts the times it is asked.
 func attackingChooser(p model.PlayerID, planeswalker bool, asked *int) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseAttacked {
 			return nil
 		}
 		*asked++
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
 			if planeswalker {
-				return o.Kind == choices.OptionKindObject && slices.Contains(g.Permanents(p), o.Object)
+				return o.Kind == choices.OptionKindObject && slices.Contains(v.Permanents(p), o.Object)
 			}
 			return o.Kind == choices.OptionKindPlayer && o.Player == p
 		})}

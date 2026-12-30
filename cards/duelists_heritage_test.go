@@ -12,12 +12,12 @@ import (
 // targetRecorder chooses the last of the targets, keeping the names of those it could choose, and does what else it may.
 type targetRecorder struct{ offered *[]string }
 
-func (r targetRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (r targetRecorder) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
 		return []int{0}, true
 	}
 	for _, o := range c.Options {
-		*r.offered = append(*r.offered, nameOf(g, o.Object))
+		*r.offered = append(*r.offered, nameOf(v, o.Object))
 	}
 	return []int{len(c.Options) - 1}, true
 }

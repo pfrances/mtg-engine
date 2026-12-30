@@ -112,9 +112,9 @@ func mustAttackWithACommunicator(t *testing.T, c engine.Chooser) *engine.Game {
 // mostLands is a Chooser that puts as many cards onto the battlefield as it may, and chooses as [engine.DefaultChooser] does otherwise.
 type mostLands struct{}
 
-func (mostLands) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (mostLands) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	chosen := make([]int, c.Most)
 	for i := range chosen {
@@ -126,9 +126,9 @@ func (mostLands) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 // noLands is a Chooser that puts no card onto the battlefield when it may, and chooses as [engine.DefaultChooser] does otherwise.
 type noLands struct{}
 
-func (noLands) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (noLands) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return nil, true
 }

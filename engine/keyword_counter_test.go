@@ -191,7 +191,7 @@ func TestAKeywordCounterPutOnTheGameLeavesItsCloneAsItWas(t *testing.T) {
 
 // removingCounters returns a chooser that removes n counters of the kind, when counters are to be removed.
 func removingCounters(kind model.CounterKind, n int) picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionRemoveCounters {
 			return nil
 		}

@@ -37,7 +37,7 @@ func TestRule119_9_GainingLifeTriggersForEachLifeGainEventOfThatPlayerOnly(t *te
 func TestRule119_9_OneLifelinkSourceDealingDamageToSeveralAtOnceIsOneLifeGainEvent(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}

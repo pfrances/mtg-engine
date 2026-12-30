@@ -119,7 +119,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 	}
 	KeepEvery(g, 100) // once the game kept, which keeps itself every actsKept acts, waits for the mulligans
 	for c, ok := Waiting(g); ok; c, ok = Waiting(g) {
-		chosen, _ := DefaultChooser{}.Choose(g, c)
+		chosen, _ := DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
 		if err := g.Answer(chosen); err != nil {
 			t.Fatalf("Answer(%v) returned unexpected error: %v", chosen, err)
 		}
@@ -137,7 +137,7 @@ func TestAnsweredGameKeepsItselfAsBefore(t *testing.T) {
 // waitingChooser has the game wait for every choice.
 type waitingChooser struct{}
 
-func (waitingChooser) Choose(*Game, choices.Choice) (chosen []int, now bool) { return nil, false }
+func (waitingChooser) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // TestCloneSharesNoMemoryWithItsOriginal checks #104: a clone of a game shares no slice, map or pointer with it, field by field and into what they hold,
 // but the memory nothing changes in place, which both reach through the fields sharedByClones names, and what isn't the game's state (outsideTheGame);
@@ -443,9 +443,9 @@ type comparison struct {
 	shared []sharing
 }
 
-func (c *cloningChooser) Choose(g *Game, choice choices.Choice) (chosen []int, now bool) {
-	c.compare(g, fmt.Sprintf("choosing for %+v", choice.Purpose))
-	return DefaultChooser{}.Choose(g, choice)
+func (c *cloningChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, now bool) {
+	c.compare(v.g, fmt.Sprintf("choosing for %+v", choice.Purpose))
+	return DefaultChooser{}.Choose(v, choice)
 }
 
 // compare compares the game with a clone of it, and with the game its journal keeps, if it keeps one.

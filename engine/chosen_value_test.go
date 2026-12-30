@@ -11,7 +11,7 @@ import (
 
 // choosingType chooses the creature type as a permanent asks for one as it enters.
 func choosingType(subtype string) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseCreatureType {
 			return nil
 		}
@@ -70,11 +70,11 @@ func TestRule707_6_ACopyMakesItsOwnChoiceAsItEnters(t *testing.T) {
 
 	var of model.ObjectID
 	subtype := "Bear"
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionCopy {
-			return copyChooser(&of).pick(g, c)
+			return copyChooser(&of).pick(v, c)
 		}
-		return choosingType(subtype).(picker).pick(g, c)
+		return choosingType(subtype).(picker).pick(v, c)
 	}})
 	colorless := model.ColorColorless
 	mustCastWith(t, g, 0, "Metallic Mimic", engine.CastChoices{}, colorless, colorless)

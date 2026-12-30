@@ -96,7 +96,7 @@ func TestRule615_7_TheShieldCountsOnlyTheDamageDealtAtOnce(t *testing.T) {
 // preventingDamage returns a chooser that records the choices of which damage a shield prevents, and has each prevent, from the damage of the option of each index,
 // the amount of the same index among amounts; with no amounts, it makes the default choice.
 func preventingDamage(asked *[]choices.Choice, amounts ...int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPreventDamage {
 			return nil
 		}
@@ -503,12 +503,12 @@ func TestRule615_7_TheSplitOfAShieldLeavesTheDamageWaitingForAnotherShield(t *te
 	var asked []choices.Choice
 	var ordered int
 	prevent := preventingDamage(&asked, 2, 1)
-	g := newThreePlayerGame(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			ordered++
 			return []int{min(ordered-1, len(c.Options)-1)}
 		}
-		chosen, _ := prevent.Choose(g, c)
+		chosen, _ := prevent.Choose(v, c)
 		return chosen
 	}})
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
@@ -565,7 +565,7 @@ func TestRule101_4_TheActivePlayersShieldAppliesBeforeAnotherPlayerOrdersEffects
 
 	var asked []model.PlayerID
 	var purposes []model.Action
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if a := c.Purpose.Action; a == model.ActionPreventDamage || a == model.ActionApplyReplacement {
 			asked, purposes = append(asked, c.Player), append(purposes, a)
 		}
@@ -751,7 +751,7 @@ func TestCreateRefusesAShieldThatIsNotTheWholeOfItsEffect(t *testing.T) {
 // and records the choices of which damage a shield prevents, each answered with the amounts of the same index among answers: with none left, the default choice.
 func orderingThenPreventing(asked *[]choices.Choice, other string, shieldFirst []int, answers ...[]int) engine.Chooser {
 	var ordered int
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			first := other
 			if slices.Contains(shieldFirst, ordered) {

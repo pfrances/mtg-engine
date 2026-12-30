@@ -16,7 +16,7 @@ func TestBreenaTheDemagogue(t *testing.T) {
 
 	var chosen model.ObjectID
 	var asked []model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c.Player)
 		return indexes(c, chosen)
 	}})
@@ -112,7 +112,7 @@ func TestContaminantGrafterPutsALand(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int { return test.choose(c) }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int { return test.choose(c) }})
 			engine.PutOntoBattlefield(g, 0, "Contaminant Grafter")
 			engine.PutInHand(g, 0, "Grizzly Bears")
 			engine.GivePoisonCounters(g, 2, test.poison)
@@ -284,11 +284,11 @@ func TestVengefulTownsfolkTriggersOnceForAllTheCreaturesThatDie(t *testing.T) {
 func TestLilianaTheLastHopeMinusTwoMillsTwoCardsAndMayReturnACreatureCardToHand(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReturnToHand {
 			return nil
 		}
-		return indexes(c, g.Graveyard(0)...)[:1]
+		return indexes(c, v.Graveyard(0)...)[:1]
 	}})
 	engine.PutOnTopOfLibrary(g, 0, "Sol Ring", "Grizzly Bears")
 	walker := putWalker(g, 0, "Liliana, the Last Hope", 3)

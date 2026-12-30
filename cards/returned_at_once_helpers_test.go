@@ -11,11 +11,11 @@ import (
 // returnsAll chooses every card it may put onto the battlefield, the targets its names are as [targeting] does, and as [engine.DefaultChooser] does otherwise.
 type returnsAll struct{ targets targeting }
 
-func (r returnsAll) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (r returnsAll) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionPutOntoBattlefield && len(c.Options) > 0 {
 		return []int{0}, true
 	}
-	return r.targets.Choose(g, c)
+	return r.targets.Choose(v, c)
 }
 
 // mustReturnAtOnce is a game in which player 0 has cast Eerie Ultimatum with the permanents on the battlefield, so that the cards of their graveyard

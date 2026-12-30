@@ -164,7 +164,7 @@ func TestRule702_56a_TheTimesAreAskedUpToWhatCanBePaid(t *testing.T) {
 
 	var offered []int
 	cfg, decks := testConfig(t, replicating(redMana()), drainReplicated("Drain", model.ManaCost{}))
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionChooseTimes {
 			return nil
 		}

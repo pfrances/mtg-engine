@@ -30,7 +30,7 @@ func TestACtxWhoseResolutionIsOverAnswersNothingAndChangesNothing(t *testing.T) 
 			})
 		}, "When you do", model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))}}})
 	var asked int
-	chooser := picker{pick: func(*engine.Game, choices.Choice) []int {
+	chooser := picker{pick: func(engine.PlayerView, choices.Choice) []int {
 		asked++
 		return nil
 	}}

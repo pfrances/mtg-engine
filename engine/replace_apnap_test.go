@@ -47,7 +47,7 @@ func TestRule616_1_TheOwnersOfReturnedCommandersChooseInAPNAPOrder(t *testing.T)
 			for p := range decks {
 				decks[p].Library = []string{"Island", "Island", "Island"}
 			}
-			cfg := engine.Config{Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			cfg := engine.Config{Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionReturnToCommandZone {
 					return nil
 				}
@@ -87,7 +87,7 @@ func TestRule616_1_TheControllersOfProliferatedCreaturesOrderTheirReplacementsIn
 		object model.ObjectID
 	}
 	var asked []ask
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, ask{c.Player, c.Object})
 			return []int{0}
@@ -145,7 +145,7 @@ func TestRule616_1_TheControllersOfDyingCreaturesOrderTheirReplacementsInAPNAPOr
 			t.Parallel()
 
 			var asked []choices.Choice
-			g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionApplyReplacement {
 					return nil
 				}
@@ -191,7 +191,7 @@ func TestRule616_1_TheControllersOfEnteringPermanentsMakeAllTheirChoicesInAPNAPO
 		counters bool // a choice among the effects modifying the counters it enters with, not how it enters
 	}
 	var asked []ask
-	g := newThreePlayerGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newThreePlayerGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionApplyReplacement {
 			return nil
 		}

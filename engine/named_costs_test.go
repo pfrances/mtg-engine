@@ -106,7 +106,7 @@ func TestRule118_3_NothingIsAnnouncedForACostOnlyItsOwnSourceCouldPayFor(t *test
 	t.Parallel()
 
 	asked := 0
-	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newPlayerGame(t, 0, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayPhyrexian {
 			asked++
 		}
@@ -184,7 +184,7 @@ func myPrecious() *model.OracleCard {
 func TestRule118_8_AnAdventureCastDuringAResolutionHasItsOwnAdditionalCostPaid(t *testing.T) {
 	t.Parallel()
 
-	g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newPlayerGame(t, 0, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Form == model.FormAdventure }); i >= 0 {
 			return []int{i}
 		}
@@ -212,10 +212,10 @@ func TestWhatACostSacrificesLeavesOnceItsManaIsPaid(t *testing.T) {
 
 	var ring model.ObjectID
 	asked := 0
-	g := newPlayerGame(t, 0, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := newPlayerGame(t, 0, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayMana {
 			asked++
-			if !controls(g, 0, ring) {
+			if g := engine.Referee(v); !controls(g, 0, ring) {
 				t.Errorf("Permanents(0) as the mana is chosen = %q, want Sol Ring among them", permanentNames(g, 0))
 			}
 		}
@@ -489,7 +489,7 @@ func TestRule601_2g_AManaSourceThatAddsTheSameManaAsTheAdvocateIsTappedInItsPlac
 	t.Parallel()
 
 	var offered []model.ObjectID // the sources offered at the first activation
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
 				offered = append(offered, o.Object)
@@ -572,7 +572,7 @@ func TestRule118_8_ASpellCastDuringAResolutionHasItsTwoCreaturesSacrificed(t *te
 			t.Parallel()
 
 			asked := 0
-			g := newPlayerGame(t, 0, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := newPlayerGame(t, 0, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionSacrifice && c.Least == 2 && c.Most == 2 {
 					asked++
 				}
@@ -872,7 +872,7 @@ func TestRule613_7_ASourceWithAStaticAbilityIsNotTappedInAnothersPlace(t *testin
 	t.Parallel()
 
 	var offered []model.ObjectID
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana && offered == nil {
 			for _, o := range c.Options {
 				offered = append(offered, o.Object)

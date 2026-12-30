@@ -47,7 +47,7 @@ func TestRule608_2g_TheChoicesOfASpellCastDuringAResolutionAreAskedAboutTheResol
 		Name: "Replicated Charm", Types: model.NewTypeSet(model.CardTypeInstant),
 		Abilities: []model.Ability{model.SpellAbility{Effect: destroyOrGain()}, model.Replicate(redMana())},
 	})
-	rec := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	rec := &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{1}
 		}

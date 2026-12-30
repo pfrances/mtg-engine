@@ -49,8 +49,8 @@ func TestCorpusGamesAreUnchanged(t *testing.T) {
 // loggingChooser chooses as [DefaultChooser] does, and logs each choice it is asked with what it chose.
 type loggingChooser struct{ log func(line string) }
 
-func (c *loggingChooser) Choose(g *Game, choice choices.Choice) (chosen []int, now bool) {
-	chosen, now = DefaultChooser{}.Choose(g, choice)
+func (c *loggingChooser) Choose(v PlayerView, choice choices.Choice) (chosen []int, now bool) {
+	chosen, now = DefaultChooser{}.Choose(v, choice)
 	c.log(strings.ReplaceAll(fmt.Sprintf("%+v: %v", choice, chosen), "\n", " ")) // a line of the golden file each
 	return chosen, now
 }

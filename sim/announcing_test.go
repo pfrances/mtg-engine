@@ -15,9 +15,9 @@ import (
 // recordingChooser makes choices as [engine.DefaultChooser] does, and keeps what each was for.
 type recordingChooser struct{ asked []model.Action }
 
-func (r *recordingChooser) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (r *recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	r.asked = append(r.asked, c.Purpose.Action)
-	return engine.DefaultChooser{}.Choose(g, c)
+	return engine.DefaultChooser{}.Choose(v, c)
 }
 
 // TestAgentLeavesTheOtherChoicesToTheGamesChooser checks #112: the agent of player 0, casting Grizzly Bears with a Forest, a Mountain and an Island while they control
@@ -48,11 +48,11 @@ func TestAgentLeavesTheOtherChoicesToTheGamesChooser(t *testing.T) {
 // noMana makes choices as [engine.DefaultChooser] does, but activates no mana ability.
 type noMana struct{}
 
-func (noMana) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (noMana) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionActivateMana {
 		return nil, true
 	}
-	return engine.DefaultChooser{}.Choose(g, c)
+	return engine.DefaultChooser{}.Choose(v, c)
 }
 
 // TestAgentCountsAsRefusedACastTheGameSaysItCanPay checks that a cast refused for its mana, though [engine.PlayerView.CastCost] says the choices the agent announced can be paid for,

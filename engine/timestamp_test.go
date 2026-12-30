@@ -17,12 +17,12 @@ func newTimestampGame(t *testing.T, order []string, cards ...*model.OracleCard) 
 
 	asked := new([]choices.Choice)
 	cfg, decks := testConfig(t, cards...)
-	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionOrderTimestamps {
 			return nil
 		}
 		*asked = append(*asked, c)
-		return byName(g, c, order...)
+		return byName(v, c, order...)
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)

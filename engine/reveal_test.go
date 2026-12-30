@@ -13,7 +13,7 @@ import (
 
 // revealing is the chooser of players who reveal the first card they are offered if reveal, and decline otherwise; it records the choices to reveal it is asked.
 func revealing(reveal bool, asked *[]choices.Choice) picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionReveal {
 			return nil
 		}

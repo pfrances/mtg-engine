@@ -15,13 +15,13 @@ type colorPicker struct {
 	color model.Color
 }
 
-func (p colorPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p colorPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	for i, o := range c.Options {
 		if o.Kind == choices.OptionKindColor && o.Color == p.color {
 			return []int{i}, true
 		}
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }
 
 // TestLotusCobraAddsAManaAsALandEnters checks "Landfall — Whenever a land you control enters, add one mana of any color.": a Forest you play adds {U}, the color chosen.

@@ -15,7 +15,7 @@ const tezzeretsGambit = "Tezzeret's Gambit"
 
 // payWithLife chooses to pay every Phyrexian mana symbol with 2 life when it can, and the DefaultChooser's choices otherwise.
 func payWithLife() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
@@ -91,7 +91,7 @@ func TestRule107_4f_PlayerChoosesHowToPayAPhyrexianManaSymbol(t *testing.T) {
 
 // payWithMana announces that every Phyrexian mana symbol is paid with mana, whatever the player has, and leaves the other choices to the DefaultChooser.
 func payWithMana() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
@@ -105,7 +105,7 @@ func TestRule601_2b_PlayerAnnouncesHowEachPhyrexianManaSymbolIsPaid(t *testing.T
 	t.Parallel()
 
 	var asked [][]choices.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayPhyrexian {
 			asked = append(asked, c.Options)
 		}
@@ -706,7 +706,7 @@ func TestRule601_2b_CastRefusedAfterAChoiceWaitedForIsRefusedAsIfItWasMadeAtOnce
 
 // waitingForHowToPay has the game wait for the choices of how to pay a Phyrexian mana symbol, and pay generic mana with the colorless mana first, as the options are in order.
 func waitingForHowToPay() engine.Chooser {
-	return waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return waiter{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayMana {
 			return nil
 		}

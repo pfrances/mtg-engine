@@ -82,7 +82,7 @@ func TestRule701_21a_PlayerChoosesWhatTheySacrifice(t *testing.T) {
 			t.Parallel()
 
 			var purpose model.Action
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				purpose = c.Purpose.Action
 				return test.chosen
 			}})
@@ -110,11 +110,11 @@ func TestRule101_4_SacrificeChoicesInAPNAPOrderThenAllAtOnce(t *testing.T) {
 
 	var players []model.PlayerID
 	var permanents []int
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		players = append(players, c.Player)
 		count := 0
-		for q := range model.PlayerID(g.PlayerCount()) {
-			count += len(g.Permanents(q))
+		for q := range model.PlayerID(v.PlayerCount()) {
+			count += len(v.Permanents(q))
 		}
 		permanents = append(permanents, count)
 		return []int{0}
@@ -180,7 +180,7 @@ func TestASacrificeIsAskedAboutTheAbilityThatResolves(t *testing.T) {
 	t.Parallel()
 
 	var asked []model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionSacrifice {
 			asked = append(asked, c.Object)
 		}

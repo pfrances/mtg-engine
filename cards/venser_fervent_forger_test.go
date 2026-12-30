@@ -62,12 +62,12 @@ func TestVenserCopiesAnOpponentsPermanentTwiceForATurn(t *testing.T) {
 // aimingAt is a Chooser that targets the player where it can, and chooses as [engine.DefaultChooser] does otherwise.
 type aimingAt model.PlayerID
 
-func (a aimingAt) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (a aimingAt) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
 		return o.Kind == choices.OptionKindPlayer && o.Player == model.PlayerID(a)
 	})
 	if c.Purpose.Action != model.ActionTarget || i < 0 {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return []int{i}, true
 }

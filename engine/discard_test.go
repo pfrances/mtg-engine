@@ -26,11 +26,11 @@ func discardStart(spell string, hand, library, opponentHand, opponentLibrary []s
 }
 
 // pickNamed is the pick of a [discardRecorder] that discards one card of each name.
-func pickNamed(wanted ...string) func(g *engine.Game, c choices.Choice) []int {
-	return func(g *engine.Game, c choices.Choice) []int {
+func pickNamed(wanted ...string) func(v engine.PlayerView, c choices.Choice) []int {
+	return func(v engine.PlayerView, c choices.Choice) []int {
 		var chosen []int
 		for _, name := range wanted {
-			i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == name })
+			i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == name })
 			chosen = append(chosen, i)
 		}
 		return chosen
