@@ -197,7 +197,7 @@ func (g *Game) SetChooser(c Chooser) (was Chooser) {
 // That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([objects.Table.StampCounters]),
 // which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]); [Game.SetChooser] sets one of them apart.
-// A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Question]).
+// A clone made while the chooser makes a choice, by one that holds the game, is the game as it is then, waiting for that choice (see [Game.Question]).
 func (g *Game) Clone() *Game {
 	c := &Game{}
 	g.copyTo(c)

@@ -64,12 +64,12 @@ func TestRule510_1e_DefaultChooserDividesALoopLegally(t *testing.T) {
 	t.Parallel()
 
 	first := true
-	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionAssignDamage && first {
 			first = false
 			return divide(0, 6)
 		}
-		chosen, _ := engine.DefaultChooser{}.Choose(g, c)
+		chosen, _ := engine.DefaultChooser{}.Choose(v, c)
 		return chosen
 	}}
 	g, _ := mustAttackInALoop(t, chooser, dreadmaws(3))

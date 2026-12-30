@@ -203,11 +203,11 @@ func TestRule601_2d_APerformedCastAnnouncesTheDivision(t *testing.T) {
 
 			chooser := divides([]int{0, 1}, tc.division...)
 			x3 := chooser.pick
-			chooser.pick = func(g *engine.Game, c choices.Choice) []int {
+			chooser.pick = func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseX {
 					return []int{3}
 				}
-				return x3(g, c)
+				return x3(v, c)
 			}
 			g := smashing(t, chooser, 5, "Ancient Brontodon", "Ancient Brontodon")
 			theirs := g.Permanents(1)
@@ -247,11 +247,11 @@ func TestRule601_2d_ADivisionThatCanBeMadeOnlyOneWayIsAskedOfNoOne(t *testing.T)
 
 			chooser := divides(tc.targets)
 			pick := chooser.pick
-			chooser.pick = func(g *engine.Game, c choices.Choice) []int {
+			chooser.pick = func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionChooseX {
 					return []int{tc.x}
 				}
-				return pick(g, c)
+				return pick(v, c)
 			}
 			g := smashing(t, chooser, 5, "Ancient Brontodon", "Ancient Brontodon")
 			theirs := g.Permanents(1)
@@ -354,7 +354,7 @@ func TestRule602_2b_AnActivatedAbilityHasItsDivisionAnnounced(t *testing.T) {
 
 // divides returns a chooser that targets the given options and divides as told.
 func divides(targets []int, division ...int) *asked {
-	return &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return targets
 		}
@@ -393,7 +393,7 @@ func objectTargets(ids []model.ObjectID) []model.Target {
 func TestRule601_2d_ADivisionIsOfTheInstanceThatDivides(t *testing.T) {
 	t.Parallel()
 
-	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		switch {
 		case c.Purpose.Action == model.ActionTarget && c.Options[0].Kind == choices.OptionKindObject:
 			return []int{0, 1}

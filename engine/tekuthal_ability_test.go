@@ -72,7 +72,7 @@ type removal struct {
 // removing is the chooser that chooses, for the counters to remove, the counters of the removals, one option for each, and records the choices it was asked.
 // It chooses as DefaultChooser does when it has none to remove.
 func removing(asked *[]choices.Choice, removals ...removal) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionRemoveCounters {
 			return nil
 		}
@@ -80,18 +80,18 @@ func removing(asked *[]choices.Choice, removals ...removal) engine.Chooser {
 		if len(removals) == 0 {
 			return nil
 		}
-		return counterIndexes(g, c, removals...)
+		return counterIndexes(v, c, removals...)
 	}}
 }
 
 // counterIndexes returns the indexes of the options of the choice that are the counters of the removals, a different option for each: -1 for one it has none of.
-func counterIndexes(g *engine.Game, c choices.Choice, removals ...removal) []int {
+func counterIndexes(v engine.PlayerView, c choices.Choice, removals ...removal) []int {
 	chosen := []int{}
 	for _, r := range removals {
-		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind }))
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == r.name && o.Counter == r.kind }))
 		for slices.Contains(chosen[:len(chosen)-1], chosen[len(chosen)-1]) {
 			i := len(chosen) - 1
-			next := slices.IndexFunc(c.Options[chosen[i]+1:], func(o choices.Option) bool { return g.Name(o.Object) == r.name && o.Counter == r.kind })
+			next := slices.IndexFunc(c.Options[chosen[i]+1:], func(o choices.Option) bool { return v.Name(o.Object) == r.name && o.Counter == r.kind })
 			if next < 0 {
 				chosen[i] = -1
 				break
@@ -444,7 +444,7 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	if err := atOnce.activate(); err != nil {
 		t.Fatalf("ActivateAbility(1, Tekuthal) returned unexpected error: %v", err)
 	}
-	payWithMana := waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
+	payWithMana := waiter{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayPhyrexian {
 			return nil
 		}
@@ -460,7 +460,7 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 	if !ok || c.Player != 1 || c.Purpose.Action != model.ActionRemoveCounters {
 		t.Fatalf("Waiting() = %+v, %t, want player 1's choice of the counters to remove", c, ok)
 	}
-	choose := func(removals ...removal) []int { return counterIndexes(g.Game, c, removals...) }
+	choose := func(removals ...removal) []int { return counterIndexes(g.ViewOf(c.Player), c, removals...) }
 	clone, other := g.Clone(), g.Clone()
 	same := choose(removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Grizzly Bears", model.CounterKindPlusOnePlusOne}, removal{"Lightning Greaves", model.CounterKindCharge})
 	mustAnswer(t, g.Game, same...)

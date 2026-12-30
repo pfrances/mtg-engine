@@ -78,9 +78,9 @@ func TestRule702_26i_AnEquipmentPhasesInUnattachedOnceItsCreatureIsGone(t *testi
 
 	const bears, hammer = 1, 2
 	var hosts []model.ObjectID // what the Hammer is attached to, at each choice of the legend rule
-	reading := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	reading := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionKeepLegendary {
-			hosts = append(hosts, g.AttachedTo(hammer))
+			hosts = append(hosts, engine.Referee(v).AttachedTo(hammer))
 		}
 		return nil
 	}}

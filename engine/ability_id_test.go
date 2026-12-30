@@ -46,7 +46,7 @@ func TestRule113_2c_AnActionNamesItsManaAbilityWhateverTheObjectLoses(t *testing
 	t.Parallel()
 
 	var first model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, first)
 		}
@@ -77,7 +77,7 @@ func TestRule400_7_AnActionIsRefusedForANewObject(t *testing.T) {
 	t.Parallel()
 
 	var birds model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, birds)
 		}
@@ -105,7 +105,7 @@ func TestRule400_7_AnActivationListedIsRefusedOnceTheObjectLeft(t *testing.T) {
 	t.Parallel()
 
 	var cryptbreaker model.ObjectID
-	chooser := &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionTarget {
 			return indexes(c, cryptbreaker)
 		}
@@ -353,7 +353,7 @@ func TestAClonedAndAReplayedGameNameAbilitiesAlike(t *testing.T) {
 
 // targetingPlayer returns a chooser that targets the player where a target is asked.
 func targetingPlayer(p model.PlayerID) engine.Chooser {
-	return &asked{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return &asked{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionTarget {
 			return nil
 		}

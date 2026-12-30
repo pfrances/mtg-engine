@@ -15,9 +15,9 @@ type sacrificeRecorder struct {
 	offered *[]model.ObjectID
 }
 
-func (r sacrificeRecorder) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (r sacrificeRecorder) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionSacrifice {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	for _, o := range c.Options {
 		*r.offered = append(*r.offered, o.Object)

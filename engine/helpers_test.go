@@ -241,14 +241,14 @@ func mustNewAtraxaGameInTurn1(t *testing.T, chooser engine.Chooser) *engine.Game
 type picker struct {
 	engine.DefaultChooser
 
-	pick func(g *engine.Game, c choices.Choice) []int
+	pick func(v engine.PlayerView, c choices.Choice) []int
 }
 
-func (p picker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
-	if chosen = p.pick(g, c); chosen != nil {
+func (p picker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
+	if chosen = p.pick(v, c); chosen != nil {
 		return chosen, true
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }
 
 // indexes returns the indexes of the objects among the options of the choice, and -1 for one that isn't one.
@@ -408,8 +408,10 @@ func controls(g *engine.Game, p model.PlayerID, id model.ObjectID) bool {
 	return slices.Contains(g.Permanents(p), id)
 }
 
-// names returns the names of the objects.
-func names(g *engine.Game, ids []model.ObjectID) []string {
+// names returns the names of the objects as the game, or what a player sees of it, reads them.
+func names(g interface {
+	Name(id model.ObjectID) string
+}, ids []model.ObjectID) []string {
 	var names []string
 	for _, id := range ids {
 		names = append(names, g.Name(id))
@@ -669,7 +671,7 @@ func mustOpenDoor(t *testing.T, g *engine.Game, target model.PlayerID) {
 
 // proliferatingEverything chooses every permanent and player a proliferate offers (701.34a).
 func proliferatingEverything() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}

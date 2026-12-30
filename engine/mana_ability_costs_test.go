@@ -47,13 +47,13 @@ func TestRule119_4_ManaAbilitiesPayNoMoreLifeThanTheirControllerHas(t *testing.T
 
 			var offered []model.Color // the colors the lands are first offered for
 			asked := false
-			cfg := engine.Config{Catalog: mustCatalog(t, conduit, toll), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, conduit, toll), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionActivateMana {
 					return nil
 				}
 				if !asked {
 					for _, o := range c.Options {
-						if g.Name(o.Object) == "Test Conduit" && !slices.Contains(offered, o.Color) {
+						if v.Name(o.Object) == "Test Conduit" && !slices.Contains(offered, o.Color) {
 							offered = append(offered, o.Color)
 						}
 					}
@@ -137,12 +137,12 @@ func TestRule119_4b_APlayerBelowZeroLifeStillActivatesManaAbilitiesThatAskNoLife
 
 	conduit := testSource("Test Conduit", model.ManaAbility{Cost: model.Cost{Tap: true, Life: 1}, Kind: model.ManaAbilityKindAnyColor})
 	var offered []string
-	cfg := engine.Config{Catalog: mustCatalog(t, conduit), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, conduit), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
 		for _, o := range c.Options {
-			offered = append(offered, g.Name(o.Object))
+			offered = append(offered, v.Name(o.Object))
 		}
 		return []int{0}
 	}}}
@@ -168,12 +168,12 @@ func TestRule601_2h_ASourceIsNotOfferedForAOneThePoolAlreadyPays(t *testing.T) {
 	})
 	well := testSource("Test Well", model.AddsMana(model.Mana{model.ColorRed: 1}))
 	var offered []string
-	cfg := engine.Config{Catalog: mustCatalog(t, filter, well), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, filter, well), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
 		for _, o := range c.Options {
-			offered = append(offered, g.Name(o.Object))
+			offered = append(offered, v.Name(o.Object))
 		}
 		return []int{0}
 	}}}
@@ -261,17 +261,17 @@ func TestRule119_4_TheLifeACostAsksIsLeftToPayItsMana(t *testing.T) {
 				Name: "Test Fever", ManaCost: model.Generic(9), Oracle: "Draw nothing.\nMadness—{W}{U}, Pay 2 life.",
 				Abilities: append([]model.Ability{model.SpellAbility{Effect: model.Do(func(model.Ctx) {})}}, model.Madness(model.Cost{Mana: tc.mana, Life: 2}, 2)...),
 			})
-			cfg := engine.Config{Catalog: mustCatalog(t, conduit, fever, order, testStone()), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, conduit, fever, order, testStone()), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionPayHybrid {
 					announced = true
 					return []int{0}
 				}
-				if c.Purpose.Action != model.ActionActivateMana || g.Stack() == nil {
+				if c.Purpose.Action != model.ActionActivateMana || v.Stack() == nil {
 					return nil
 				}
 				if len(offered) == 0 {
 					for _, o := range c.Options {
-						if g.Name(o.Object) == "Test Conduit" && !slices.Contains(offered, o.Color) {
+						if v.Name(o.Object) == "Test Conduit" && !slices.Contains(offered, o.Color) {
 							offered = append(offered, o.Color)
 						}
 					}
@@ -332,11 +332,11 @@ func TestRule601_2h_AManaAbilityIsOfferedOnlyWithItsOwnCostPayable(t *testing.T)
 			t.Parallel()
 
 			offered := false
-			cfg := engine.Config{Catalog: mustCatalog(t, filter, tc.floated), Chooser: picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			cfg := engine.Config{Catalog: mustCatalog(t, filter, tc.floated), Chooser: picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionActivateMana {
 					return nil
 				}
-				offered = offered || slices.ContainsFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == "Test Filter" })
+				offered = offered || slices.ContainsFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == "Test Filter" })
 				return []int{0}
 			}}}
 			battlefield := []engine.Permanent{{Card: tc.floated.Front().Name}, {Card: "Test Filter"}}
@@ -364,7 +364,7 @@ func TestRule601_2h_ACostTheFloatingManaPaysAsksForNoMore(t *testing.T) {
 
 	stone := testStone()
 	filter := testSource("Test Filter", model.ManaAbility{Cost: model.Cost{Tap: true, Mana: model.Generic(3)}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 1}})
-	cfg := engine.Config{Catalog: mustCatalog(t, stone, filter), Chooser: picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg := engine.Config{Catalog: mustCatalog(t, stone, filter), Chooser: picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionActivateMana {
 			t.Errorf("player 0 is asked to activate a mana ability of %v, want their pool to pay", c.Options)
 		}

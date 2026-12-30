@@ -112,14 +112,14 @@ type twoOfOneOpponent struct {
 	asked *choices.Choice
 }
 
-func (ch twoOfOneOpponent) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (ch twoOfOneOpponent) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionTarget {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	*ch.asked = c
 	var chosen []int
 	for i, o := range c.Options {
-		if slices.Contains(ch.names, nameOf(g, o.Object)) {
+		if slices.Contains(ch.names, nameOf(v, o.Object)) {
 			chosen = append(chosen, i)
 		}
 	}
@@ -169,7 +169,7 @@ type copyingAtPlayerOne struct {
 	offered *[][]string
 }
 
-func (ch copyingAtPlayerOne) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (ch copyingAtPlayerOne) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	switch {
 	case c.Purpose.Action == model.ActionCast:
 		if c.Player != 1 {
@@ -177,11 +177,11 @@ func (ch copyingAtPlayerOne) Choose(g *engine.Game, c choices.Choice) ([]int, bo
 		}
 		return []int{0}, true
 	case c.Purpose.Action != model.ActionTarget || c.Options[0].Kind == choices.OptionKindPlayer:
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	case c.Player == 1:
 		var chosen []int
 		for i, o := range c.Options {
-			if slices.Contains(ch.theirs, nameOf(g, o.Object)) {
+			if slices.Contains(ch.theirs, nameOf(v, o.Object)) {
 				chosen = append(chosen, i)
 			}
 		}
@@ -189,7 +189,7 @@ func (ch copyingAtPlayerOne) Choose(g *engine.Game, c choices.Choice) ([]int, bo
 	}
 	var offered []string
 	for _, o := range c.Options {
-		offered = append(offered, nameOf(g, o.Object))
+		offered = append(offered, nameOf(v, o.Object))
 	}
 	*ch.offered = append(*ch.offered, offered)
 	return []int{max(slices.Index(offered, ch.prefer), 0)}, true

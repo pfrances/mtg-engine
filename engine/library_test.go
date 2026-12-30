@@ -24,7 +24,7 @@ type libraryGame struct {
 // pickByAction has the chooser pick, for the actions given, the options its function returns, by index, and everything else as DefaultChooser does.
 type pickByAction []struct {
 	action model.Action
-	pick   func(g *engine.Game, c choices.Choice) []int
+	pick   func(v engine.PlayerView, c choices.Choice) []int
 }
 
 func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ...*model.OracleCard) libraryGame {
@@ -32,11 +32,11 @@ func newLibraryGame(t *testing.T, picks pickByAction, library []string, cards ..
 
 	asked := new([]choices.Choice)
 	cfg, decks := testConfig(t, cards...)
-	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		*asked = append(*asked, c)
 		for _, p := range picks {
 			if p.action == c.Purpose.Action {
-				return p.pick(g, c)
+				return p.pick(v, c)
 			}
 		}
 		return nil
@@ -102,17 +102,17 @@ func (g libraryGame) firstAsked(t *testing.T) choices.Choice {
 }
 
 // byName returns the indexes of the options that are the cards named, in that order.
-func byName(g *engine.Game, c choices.Choice, cards ...string) []int {
+func byName(v engine.PlayerView, c choices.Choice, cards ...string) []int {
 	chosen := []int{}
 	for _, name := range cards {
-		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == name }))
+		chosen = append(chosen, slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == name }))
 	}
 	return chosen
 }
 
 // picking returns what picks the cards named, in that order.
-func picking(cards ...string) func(*engine.Game, choices.Choice) []int {
-	return func(g *engine.Game, c choices.Choice) []int { return byName(g, c, cards...) }
+func picking(cards ...string) func(engine.PlayerView, choices.Choice) []int {
+	return func(v engine.PlayerView, c choices.Choice) []int { return byName(v, c, cards...) }
 }
 
 func blue() []model.Color    { return []model.Color{model.ColorBlue} }
@@ -138,7 +138,7 @@ func TestRule701_22a_OptScriesOneThenDraws(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newLibraryGame(t, pickByAction{{model.ActionScry, func(*engine.Game, choices.Choice) []int { return test.pick }}}, []string{"Plains", "Swamp", "Forest"})
+			g := newLibraryGame(t, pickByAction{{model.ActionScry, func(engine.PlayerView, choices.Choice) []int { return test.pick }}}, []string{"Plains", "Swamp", "Forest"})
 			g.cast(t, "Opt", blue()...)
 
 			g.check(t, test.library, test.hand)
@@ -338,7 +338,7 @@ func TestRule701_25a_ConsiderSurveilsOneThenDraws(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 
-			g := newLibraryGame(t, pickByAction{{model.ActionSurveil, func(*engine.Game, choices.Choice) []int { return test.pick }}}, []string{"Plains", "Swamp", "Forest"})
+			g := newLibraryGame(t, pickByAction{{model.ActionSurveil, func(engine.PlayerView, choices.Choice) []int { return test.pick }}}, []string{"Plains", "Swamp", "Forest"})
 			g.cast(t, "Consider", blue()...)
 
 			g.check(t, test.library, test.hand)
@@ -377,7 +377,7 @@ func TestRule401_4_PonderPutsTheTopThreeBackInTheOrderChosen(t *testing.T) {
 
 	g := newLibraryGame(t, pickByAction{
 		{model.ActionPutOnTop, picking("Swamp", "Forest", "Mountain")},
-		{model.ActionShuffle, func(*engine.Game, choices.Choice) []int { return []int{} }}}, scryTop())
+		{model.ActionShuffle, func(engine.PlayerView, choices.Choice) []int { return []int{} }}}, scryTop())
 	before := g.Library(caster) // Plains, Swamp, Mountain, Forest
 
 	g.cast(t, "Ponder", blue()...)
@@ -400,7 +400,7 @@ func TestRule701_24a_PonderShufflesIfItsCasterMay(t *testing.T) {
 	for range 6 {
 		library = append(library, "Plains", "Island", "Swamp", "Mountain", "Forest")
 	}
-	g := newLibraryGame(t, pickByAction{{model.ActionShuffle, func(*engine.Game, choices.Choice) []int { return []int{0} }}}, library)
+	g := newLibraryGame(t, pickByAction{{model.ActionShuffle, func(engine.PlayerView, choices.Choice) []int { return []int{0} }}}, library)
 	before := g.Library(caster)
 
 	g.cast(t, "Ponder", blue()...)
@@ -571,9 +571,9 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 				t.Fatalf("Waiting() = %+v, %t, want player 1's choice for %v", c, ok, test.action)
 			}
 			clone, other := g.Clone(), g.Clone()
-			mustAnswer(t, g, byName(g, c, test.answer)...)
-			mustAnswer(t, clone, byName(g, c, test.answer)...)
-			mustAnswer(t, other, byName(g, c, test.other...)...)
+			mustAnswer(t, g, byName(g.ViewOf(c.Player), c, test.answer)...)
+			mustAnswer(t, clone, byName(clone.ViewOf(c.Player), c, test.answer)...)
+			mustAnswer(t, other, byName(other.ViewOf(c.Player), c, test.other...)...)
 
 			if got, want := summary(g), summary(atOnce.Game); got != want {
 				t.Errorf("game that waited came to\n%s, want\n%s, as when the choice is made at once", got, want)
@@ -672,7 +672,7 @@ func TestRule701_23b_ASearchForACardWithAStatedQualityMayFindNone(t *testing.T) 
 	t.Parallel()
 
 	var asked []choices.Choice
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionSearch {
 			asked = append(asked, c)
 			return []int{}

@@ -64,7 +64,7 @@ func TestRule614_1a_VorinclexDoublesTheCountersItsControllerGivesAnOpponent(t *t
 func TestRule701_34a_VorinclexDoublesTheCountersProliferateGivesAnOpponentsPermanent(t *testing.T) {
 	t.Parallel()
 
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionProliferate {
 			return nil
 		}

@@ -135,9 +135,9 @@ func TestMasterTransmuterMayPutAnArtifactCardOntoTheBattlefield(t *testing.T) {
 // puttingFirst puts the first card offered onto the battlefield if it is true and none if not, and chooses as [engine.DefaultChooser] does otherwise.
 type puttingFirst bool
 
-func (puts puttingFirst) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (puts puttingFirst) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutOntoBattlefield {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	if puts {
 		return []int{0}, true

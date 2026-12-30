@@ -42,8 +42,8 @@ func taxedByThalia(g *engine.Game) { engine.PutOntoBattlefield(g, 1, thalia) }
 // stopsAfter returns a chooser that activates n mana abilities while a spell is cast as another resolves, those of the permanents named first, then stops.
 func stopsAfter(n int, names ...string) engine.Chooser {
 	activated := 0
-	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
-		if c.Purpose.Action != model.ActionActivateMana || g.Name(c.Object) != lightUp {
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionActivateMana || v.Name(c.Object) != lightUp {
 			return nil
 		}
 		if activated == n {
@@ -51,7 +51,7 @@ func stopsAfter(n int, names ...string) engine.Chooser {
 		}
 		name := names[activated]
 		activated++
-		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == name })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == name })}
 	}}
 }
 
@@ -169,11 +169,11 @@ func sacrificing(optional int, types ...model.CardType) *model.OracleCard {
 
 // sacrifices returns a chooser that sacrifices the named permanent, and chooses everything else as DefaultChooser does.
 func sacrifices(name string) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionSacrifice {
 			return nil
 		}
-		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == name })}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == name })}
 	}}
 }
 

@@ -15,11 +15,11 @@ type surveilCounter struct {
 	asked *int
 }
 
-func (s surveilCounter) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (s surveilCounter) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionSurveil {
 		*s.asked++
 	}
-	return s.DefaultChooser.Choose(g, c)
+	return s.DefaultChooser.Choose(v, c)
 }
 
 // TestVanguardSeraphSurveilsForTheFirstLifeGainOfEachTurn checks "Whenever you gain life for the first time each turn, surveil 1.": not for the second gain, and again

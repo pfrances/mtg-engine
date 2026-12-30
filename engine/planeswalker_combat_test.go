@@ -121,7 +121,7 @@ func TestRule702_19b_TrampleAssignsTheExcessToThePlaneswalkerItAttacks(t *testin
 	t.Parallel()
 
 	assigned := []int{0, 0, 1, 1, 1, 1} // the options are the Grizzly Bears, then the planeswalker
-	g := newPlayerGame(t, 1, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := newPlayerGame(t, 1, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAssignDamage {
 			return nil
 		}

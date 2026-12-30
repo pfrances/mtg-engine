@@ -187,15 +187,15 @@ type exploreChoice struct {
 	asked *[]model.PlayerID
 }
 
-func (e exploreChoice) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (e exploreChoice) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action != model.ActionExplore {
-		return e.DefaultChooser.Choose(g, c)
+		return e.DefaultChooser.Choose(v, c)
 	}
 	*e.asked = append(*e.asked, c.Player)
 	if e.bins {
 		return []int{0}, true
 	}
-	return e.DefaultChooser.Choose(g, c)
+	return e.DefaultChooser.Choose(v, c)
 }
 
 // mustStartExploring starts a game of player 0's main phase with the chooser, in which Merfolk Branchwalker can be cast.

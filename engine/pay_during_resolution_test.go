@@ -47,7 +47,7 @@ func manaInPool(g *engine.Game) model.Mana {
 
 // asksToPayMana returns a chooser that answers whether to pay mana as an effect asks with pays, counting the questions in asked, and chooses everything else as DefaultChooser does.
 func asksToPayMana(pays bool, asked *int) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayMana || len(c.Options) == 0 || c.Options[0].Kind != choices.OptionKindDo {
 			return nil
 		}
@@ -191,7 +191,7 @@ func TestRule118_3_ManaLeakCountersWhenItsControllerStopsBeforePaying(t *testing
 	t.Parallel()
 
 	activated := 0
-	stops := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	stops := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionPayMana && len(c.Options) > 0 && c.Options[0].Kind == choices.OptionKindDo {
 			return []int{0} // pays
 		}
@@ -233,9 +233,9 @@ func TestRule601_2b_APhyrexianSymbolAnEffectAsksForIsPaidWithATreasure(t *testin
 	}))
 	pays := asksToPayMana(true, &asked)
 	var about []model.ObjectID
-	chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		about = append(about, c.Object)
-		chosen, _ := pays.Choose(g, c)
+		chosen, _ := pays.Choose(v, c)
 		return chosen
 	}}
 	g := newPlayerGame(t, 0, chooser, toll, model.TreasureToken())

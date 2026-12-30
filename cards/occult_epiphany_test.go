@@ -55,14 +55,14 @@ func TestOccultEpiphanyCountsNoTypeOfACardDiscardedOntoYourLibrary(t *testing.T)
 // discarding is a Chooser that discards one card of each of its names, and chooses as [engine.DefaultChooser] does otherwise.
 type discarding []string
 
-func (names discarding) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (names discarding) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionDiscard {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	var chosen []int
 	for _, name := range names {
 		for i, o := range c.Options {
-			if nameOf(g, o.Object) == name && !slices.Contains(chosen, i) {
+			if nameOf(v, o.Object) == name && !slices.Contains(chosen, i) {
 				chosen = append(chosen, i)
 				break
 			}

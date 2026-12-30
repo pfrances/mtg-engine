@@ -22,7 +22,7 @@ func atPostcombatMain(t *testing.T, action model.Action, pick []int, effect mode
 		Name: "Bell", Types: model.NewTypeSet(model.CardTypeEnchantment),
 		Abilities: []model.Ability{model.Whenever(model.BeginningOf(model.You(), model.StepPostcombatMain), effect)},
 	})
-	g := mustNewMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != action {
 			return nil
 		}

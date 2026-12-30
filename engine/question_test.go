@@ -77,8 +77,9 @@ func TestRule608_2d_TheQuestionOfAChoiceHidesPriority(t *testing.T) {
 	var asked []choices.Choice
 	var during []engine.Question
 	var clones []*engine.Game
-	g := mustStartAt(t, engine.Config{Chooser: waiter{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustStartAt(t, engine.Config{Chooser: waiter{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionDiscard {
+			g := engine.Referee(v)
 			q, _ := g.Question()
 			asked, during, clones = append(asked, c), append(during, q), append(clones, g.Clone())
 		}

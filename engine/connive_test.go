@@ -229,13 +229,13 @@ type conniveLast struct {
 	offered *[][]string
 }
 
-func (c conniveLast) Choose(g *engine.Game, choice choices.Choice) (chosen []int, now bool) {
+func (c conniveLast) Choose(v engine.PlayerView, choice choices.Choice) (chosen []int, now bool) {
 	if choice.Purpose.Action != model.ActionConnive {
-		return c.DefaultChooser.Choose(g, choice)
+		return c.DefaultChooser.Choose(v, choice)
 	}
 	var offered []string
 	for _, o := range choice.Options {
-		offered = append(offered, g.Name(o.Object))
+		offered = append(offered, v.Name(o.Object))
 	}
 	*c.offered = append(*c.offered, offered)
 	return []int{len(choice.Options) - 1}, true

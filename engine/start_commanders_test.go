@@ -93,7 +93,7 @@ func TestRule903_9a_AStartsCommanderInTheGraveyardStaysThere(t *testing.T) {
 
 			start := commanderStart()
 			tc.place(&start.Players[0])
-			chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionReturnToCommandZone {
 					return []int{0}
 				}

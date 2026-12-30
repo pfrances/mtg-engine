@@ -422,7 +422,7 @@ func TestRule601_2a_ASpellCastByCascadeIsTargetedAsWhatItIsCastAs(t *testing.T) 
 	t.Parallel()
 
 	var bears model.ObjectID
-	g := mustProtectionGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustProtectionGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		i := slices.IndexFunc(c.Options, func(o choices.Option) bool {
 			return o.Kind == choices.OptionKindForm && o.Form == model.FormAdventure || c.Purpose.Action == model.ActionTarget && o.Object == bears
 		})

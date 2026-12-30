@@ -19,12 +19,12 @@ type arbitrary struct {
 	watches func(g *engine.Game) // is given the game as each choice is made
 }
 
-func (a *arbitrary) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (a *arbitrary) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if a.waits {
 		return nil, false
 	}
 	if a.watches != nil {
-		a.watches(g)
+		a.watches(engine.Referee(v))
 	}
 	return arbitraryAnswer(c), true
 }

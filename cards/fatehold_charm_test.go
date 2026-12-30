@@ -143,9 +143,9 @@ func charmChoices(mode int, targets ...model.Target) engine.CastChoices {
 // surveilingAway is a Chooser that puts every card it surveils into the graveyard, and chooses as [engine.DefaultChooser] does otherwise.
 type surveilingAway struct{}
 
-func (surveilingAway) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (surveilingAway) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionSurveil {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	chosen := make([]int, len(c.Options))
 	for i := range chosen {
@@ -167,9 +167,9 @@ func mustCastCharm(t *testing.T, g *engine.Game, mode int, targets ...model.Targ
 // onTheNewest is a Chooser that puts counters on the last of the permanents offered, the newest one, and chooses as [engine.DefaultChooser] does otherwise.
 type onTheNewest struct{}
 
-func (onTheNewest) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (onTheNewest) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutCounters {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return []int{len(c.Options) - 1}, true
 }

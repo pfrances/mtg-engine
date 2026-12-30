@@ -122,9 +122,9 @@ func TestShoreLeavePlanetsActionsNameTheCopyTheyWereListedFor(t *testing.T) {
 // choosingObject chooses the object where it is an option, and as the default chooser otherwise.
 type choosingObject struct{ want *model.ObjectID }
 
-func (c choosingObject) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c choosingObject) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if i := slices.IndexFunc(choice.Options, func(o choices.Option) bool { return o.Object == *c.want && *c.want != 0 }); i >= 0 {
 		return []int{i}, true
 	}
-	return engine.DefaultChooser{}.Choose(g, choice)
+	return engine.DefaultChooser{}.Choose(v, choice)
 }

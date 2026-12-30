@@ -98,7 +98,7 @@ func TestRule701_34a_ProliferateAmongWhatHasACounter(t *testing.T) {
 	t.Parallel()
 
 	var offered []choices.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		offered = c.Options
 		return []int{1}
 	}})

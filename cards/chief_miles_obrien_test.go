@@ -60,11 +60,11 @@ func TestChiefMilesOBrienIgnoresTheFirstCardDrawn(t *testing.T) {
 // seeingTargets records the targets offered, takes the first, and chooses as [engine.DefaultChooser] does otherwise.
 type seeingTargets struct{ offered *[]string }
 
-func (s seeingTargets) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (s seeingTargets) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		for _, o := range c.Options {
-			*s.offered = append(*s.offered, nameOf(g, o.Object))
+			*s.offered = append(*s.offered, nameOf(v, o.Object))
 		}
 	}
-	return engine.DefaultChooser{}.Choose(g, c)
+	return engine.DefaultChooser{}.Choose(v, c)
 }

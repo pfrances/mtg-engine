@@ -423,7 +423,7 @@ func TestChecksChoicesTellOfAChoosersIllegalAnswer(t *testing.T) {
 
 			var asked choices.Choice
 			var told []error
-			chooser := waiter{pick: func(_ *engine.Game, c choices.Choice) []int {
+			chooser := waiter{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				asked = c
 				return test.answer
 			}}

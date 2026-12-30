@@ -30,7 +30,7 @@ func ashenmoorGouger() *model.OracleCard {
 
 // announcing announces the half of the color for every hybrid mana symbol and records what is asked, and leaves the other choices to the DefaultChooser.
 func announcing(half model.Color, asked *[][]choices.Option) engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayHybrid {
 			return nil
 		}

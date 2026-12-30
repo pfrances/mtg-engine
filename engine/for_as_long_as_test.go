@@ -157,7 +157,8 @@ func mustResolveCarefulStudyStealing(t *testing.T, cards int, then func(*engine.
 	var bears model.ObjectID
 	var controlledAtCreation bool
 	discard := pickNamed("Forest", "Island")
-	create := func(g *engine.Game, c choices.Choice) []int {
+	create := func(v engine.PlayerView, c choices.Choice) []int {
+		g := engine.Referee(v)
 		until, steal := stealWhile(cards, bears)
 		engine.Create(g, g.Stack()[0], 0, until, steal)
 		clear(steal.Objects.(model.TheseObjects)) // the effect keeps its objects, not the slice it was given
@@ -165,7 +166,7 @@ func mustResolveCarefulStudyStealing(t *testing.T, cards int, then func(*engine.
 		if then != nil {
 			then(g, bears)
 		}
-		return discard(g, c)
+		return discard(v, c)
 	}
 	s := discardStart("Careful Study", []string{"Hill Giant"}, []string{"Forest", "Island"}, nil, nil)
 	g := mustStartAt(t, engine.Config{Unreplayable: true, Chooser: discardRecorder{asked: new([]choices.Choice), pick: create}}, s)

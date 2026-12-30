@@ -64,11 +64,11 @@ func TestBojukaBogCanTargetEitherPlayer(t *testing.T) {
 // offeredPlayers records the players offered as targets, and chooses as [engine.DefaultChooser] does.
 type offeredPlayers struct{ players *[]model.PlayerID }
 
-func (r offeredPlayers) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (r offeredPlayers) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		for _, o := range c.Options {
 			*r.players = append(*r.players, o.Player)
 		}
 	}
-	return engine.DefaultChooser{}.Choose(g, c)
+	return engine.DefaultChooser{}.Choose(v, c)
 }

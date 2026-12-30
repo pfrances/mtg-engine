@@ -13,6 +13,15 @@ import (
 // It returns "" for an ID no object has had.
 func (g *Game) Name(id model.ObjectID) string { return g.name(id) }
 
+// Name is [Game.Name], "" for an object the player doesn't see too.
+func (v PlayerView) Name(id model.ObjectID) string {
+	o, _ := v.Object(id)
+	return o.Name
+}
+
+// Referee returns the game the view is of, for a chooser of a test that clones it, acts on it or reads all of it as it is asked.
+func Referee(v PlayerView) *Game { return v.g }
+
 // Power returns the object's power (208.1), counters included (122.1a); an object that has ceased to exist keeps the power it last had.
 // It returns 0 for an ID no object has had.
 func (g *Game) Power(id model.ObjectID) int {

@@ -39,9 +39,9 @@ type takingAllIntoHand struct {
 	asked *[][2]int
 }
 
-func (p takingAllIntoHand) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (p takingAllIntoHand) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionPutIntoHand {
-		return p.DefaultChooser.Choose(g, c)
+		return p.DefaultChooser.Choose(v, c)
 	}
 	*p.asked = append(*p.asked, [2]int{c.Least, c.Most})
 	chosen := make([]int, c.Most)

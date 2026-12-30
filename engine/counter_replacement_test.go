@@ -18,7 +18,7 @@ const (
 // choosingAll chooses, in a choice of a card to put onto the battlefield, the first of those offered, as long as there is one, and everything else as DefaultChooser does:
 // Eerie Ultimatum's caster then returns every card it may, in the order of their graveyard.
 func choosingAll() engine.Chooser {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPutOntoBattlefield || len(c.Options) == 0 {
 			return nil
 		}

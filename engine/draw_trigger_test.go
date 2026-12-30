@@ -230,7 +230,7 @@ func TestRule903_9b_ACommanderNotDrawnIsNotCounted(t *testing.T) {
 
 // pingPlayer1 aims every ability that asks for a target at player 1.
 func pingPlayer1() picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionTarget {
 			return nil
 		}

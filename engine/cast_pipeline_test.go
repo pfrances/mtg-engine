@@ -1135,7 +1135,7 @@ func TestRule616_1_TheReplacementThatComesWithKessIsOfferedAsKess(t *testing.T) 
 	t.Parallel()
 
 	var asked []choices.Choice
-	g := mustNewReplacementGame(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewReplacementGame(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionApplyReplacement {
 			asked = append(asked, c)
 		}

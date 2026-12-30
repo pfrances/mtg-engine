@@ -30,7 +30,7 @@ func TestRule111_10u_ALanderTokenSearchesForABasicLand(t *testing.T) {
 	t.Parallel()
 
 	var searches []model.ObjectID // the objects the choices of the searches are about
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionSearch {
 			searches = append(searches, c.Object)
 			return []int{0}

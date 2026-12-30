@@ -19,7 +19,7 @@ type delugeChooser struct {
 	values, offers []int
 }
 
-func (d *delugeChooser) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (d *delugeChooser) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionChooseX {
 		for _, o := range c.Options {
 			d.values = append(d.values, o.Number)
@@ -33,7 +33,7 @@ func (d *delugeChooser) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 			}
 		}
 	}
-	return d.DefaultChooser.Choose(g, c)
+	return d.DefaultChooser.Choose(v, c)
 }
 
 // cascadeIntoDeluge is a game in which player 0, at that life, is about to cast Bloodbraid Elf with four lands, Toxic Deluge on top of their library, and control the permanents too.

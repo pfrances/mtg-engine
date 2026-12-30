@@ -12,11 +12,11 @@ import (
 // atLastPlayer chooses the last player offered as a target.
 type atLastPlayer struct{ engine.DefaultChooser }
 
-func (a atLastPlayer) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (a atLastPlayer) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionTarget {
 		return []int{len(c.Options) - 1}, true
 	}
-	return a.DefaultChooser.Choose(g, c)
+	return a.DefaultChooser.Choose(v, c)
 }
 
 // TestSinsOfTheFatherSacrificesMakesKlingonsAndExilesAGraveyard checks its three chapters: "Each opponent sacrifices a nontoken creature of their choice.", "For each

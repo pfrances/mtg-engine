@@ -98,9 +98,9 @@ func TestAlhammarretsArchiveDoublesAGainOfOne(t *testing.T) {
 // returningCommanders has a commander that would be put into a hand or a library go to the command zone instead (903.9b).
 type returningCommanders struct{}
 
-func (returningCommanders) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (returningCommanders) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionReturnToCommandZone {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return []int{0}, true
 }

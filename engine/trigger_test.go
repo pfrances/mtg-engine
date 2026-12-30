@@ -115,9 +115,9 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 
 	var clones []*engine.Game
 	cloning := true
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if cloning && c.Purpose.Action == model.ActionOrderTriggers {
-			clones = append(clones, g.Clone())
+			clones = append(clones, engine.Referee(v).Clone())
 		}
 		return nil
 	}})
@@ -184,7 +184,7 @@ func TestRule603_2c_CausesTellApartTheTimesAnAbilityTriggersAtOnce(t *testing.T)
 }
 
 // reversing puts the triggered abilities each player controls on the stack in the reverse of the order it is given them.
-func reversing(_ *engine.Game, c choices.Choice) []int {
+func reversing(_ engine.PlayerView, c choices.Choice) []int {
 	if c.Purpose.Action != model.ActionOrderTriggers {
 		return nil
 	}
@@ -337,7 +337,7 @@ func TestRule603_3d_TriggeredAbilityTargetsWhatItsControllerChooses(t *testing.T
 	t.Parallel()
 
 	var offered []choices.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		offered = c.Options
 		return []int{len(c.Options) - 1}
 	}})
@@ -392,7 +392,7 @@ func TestRule603_3d_IllegalChoiceOfTargetsIsntOne(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int { return chosen }})
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(engine.PlayerView, choices.Choice) []int { return chosen }})
 			rotpriest := engine.PutOntoBattlefield(g, 0, "Venerated Rotpriest")
 			bears := engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
 
@@ -460,7 +460,7 @@ func TestRule734_1_ARefusedCastKeepsWhatTriggeredBeforeIt(t *testing.T) {
 // tapsOnly is the chooser of a player who, as they pay, activates the mana ability of the permanent and no other, and chooses everything else as DefaultChooser does.
 // The permanent is read as the choice is made, as the game it is put into starts after the chooser is made.
 func tapsOnly(permanent *model.ObjectID) engine.Chooser {
-	return picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}
@@ -485,8 +485,8 @@ func TestRule603_12_AReflexiveAbilityHasTheSourceAndControllerOfTheAbilityThatCr
 		}, model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))},
 	})
 	var waiting []engine.TriggeredAbility
-	g := mustNewMainPhaseWith(t, picker{pick: func(g *engine.Game, _ choices.Choice) []int {
-		if got := g.Triggered(); len(got) > 0 {
+	g := mustNewMainPhaseWith(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
+		if got := v.Triggered(); len(got) > 0 {
 			waiting = got
 		}
 		return nil

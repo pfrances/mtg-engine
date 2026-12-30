@@ -17,7 +17,7 @@ func TestHeartlessAct(t *testing.T) {
 	t.Parallel()
 
 	var options []choices.Option
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		options = c.Options
 		return []int{0, 3, 4}
 	}})
@@ -97,11 +97,11 @@ func TestGrenzoHavocRaiser(t *testing.T) {
 
 	damaged := map[model.PlayerID]bool{}
 	candidates := map[model.PlayerID][]choices.Option{}
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionOrderTriggers {
 			return nil
 		}
-		to, _ := g.Causes(c.Object)[0].(model.DamageDealt)
+		to, _ := engine.Referee(v).Causes(c.Object)[0].(model.DamageDealt)
 		p, _ := to.To.Player()
 		damaged[p] = true
 		if c.Purpose.Action == model.ActionTarget {
@@ -176,7 +176,7 @@ func TestHullbreakerHorror(t *testing.T) {
 	t.Parallel()
 
 	var pick [][]int
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(*engine.Game, choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(engine.PlayerView, choices.Choice) []int {
 		chosen := pick[0]
 		pick = pick[1:]
 		return chosen
@@ -217,7 +217,7 @@ func TestDiabolicEdict(t *testing.T) {
 	t.Parallel()
 
 	var chooser model.PlayerID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		chooser = c.Player
 		return []int{1}
 	}})
@@ -311,7 +311,7 @@ func TestReactorRaid(t *testing.T) {
 			t.Parallel()
 
 			asked := false
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 				if len(c.Options) != 1 || c.Options[0].Kind != choices.OptionKindDo {
 					return nil
 				}

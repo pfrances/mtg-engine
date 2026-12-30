@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// Chooser makes the choices players make while the game does something; see [choices.Choice]. It looks at the game it receives, and must not change it.
+// Chooser makes the choices players make while the game does something; see [choices.Choice]. It looks at the game as the player who chooses sees it, whatever the card that asks: what they may not look at (400.2) is hidden from it as from [Game.ViewOf]'s.
 //
 // [Game.Clone] gives the clone the same Chooser, so a Chooser shared by clones must hold no mutable state that affects its answers,
 // or what is chosen in one game would depend on what was chosen in the other: a randomized policy should be stateless (drawing from nothing it owns), or be created per game.
@@ -19,7 +19,7 @@ type Chooser interface {
 	// one among targets if it gives a target nothing (601.2d),
 	// targets of which two have one owner where each is that of a different opponent ([choices.Choice.Owners]),
 	// and creatures that crew whose total power is too low ([choices.Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
-	Choose(g *Game, c choices.Choice) (chosen []int, now bool)
+	Choose(v PlayerView, c choices.Choice) (chosen []int, now bool)
 }
 
 // DefaultChooser makes every choice by a fixed policy, the same whatever the game.
@@ -31,10 +31,10 @@ var _ Chooser = DefaultChooser{}
 // no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
 // when searching, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
-func (d DefaultChooser) Choose(g *Game, c choices.Choice) (chosen []int, now bool) {
+func (d DefaultChooser) Choose(v PlayerView, c choices.Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
-		return d.proliferate(g, c), true
+		return d.proliferate(v, c), true
 	case c.Purpose.Action == model.ActionScry || c.Purpose.Action == model.ActionSurveil || c.Purpose.Action == model.ActionExplore:
 		return nil, true // keeps every card on top, which is what choosing none does
 	case c.Purpose.Action == model.ActionMulligan:
@@ -97,18 +97,18 @@ func (DefaultChooser) preventDamage(c choices.Choice) []int {
 // proliferate chooses what gains the player from one more counter of each kind: the permanents they control that have a +1/+1 counter and no -1/-1 counter,
 // the permanents other players control that have a -1/-1 counter and no +1/+1 counter, and the opponents who have a poison counter.
 // It never chooses the player, whose only counters can be poison counters.
-func (DefaultChooser) proliferate(g *Game, c choices.Choice) []int {
+func (DefaultChooser) proliferate(v PlayerView, c choices.Choice) []int {
 	var chosen []int
 	for i, o := range c.Options {
 		if o.Kind == choices.OptionKindPlayer {
-			if o.Player != c.Player && g.players.Counters(o.Player).Of(model.CounterKindPoison) > 0 {
+			if other, _ := v.Player(o.Player); o.Player != c.Player && other.Counters.Of(model.CounterKindPoison) > 0 {
 				chosen = append(chosen, i)
 			}
 			continue
 		}
-		counters := g.objects.Object(o.Object).Counters
-		plus, minus := counters.Of(model.CounterKindPlusOnePlusOne) > 0, counters.Of(model.CounterKindMinusOneMinusOne) > 0
-		if mine := g.controller(o.Object) == c.Player; (mine && plus && !minus) || (!mine && minus && !plus) {
+		permanent, _ := v.Object(o.Object)
+		plus, minus := permanent.Counters.Of(model.CounterKindPlusOnePlusOne) > 0, permanent.Counters.Of(model.CounterKindMinusOneMinusOne) > 0
+		if mine := permanent.Controller == c.Player; (mine && plus && !minus) || (!mine && minus && !plus) {
 			chosen = append(chosen, i)
 		}
 	}

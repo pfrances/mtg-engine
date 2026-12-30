@@ -324,7 +324,7 @@ func TestRule903_8_ABackgroundIsCastFromTheCommandZoneAndAffectsTheCommandersIts
 func TestRule702_124j_PartnerWithSearchesTheLibraryForTheOtherCardWhenItEnters(t *testing.T) {
 	t.Parallel()
 
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		switch {
 		case c.Purpose.Action == model.ActionTarget:
 			return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == pairedPlayer })}

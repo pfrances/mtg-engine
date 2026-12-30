@@ -148,11 +148,11 @@ func TestRule103_5_MulligansAreTakenOnceEachPlayerHasDeclared(t *testing.T) {
 	for p := range decks {
 		decks[p].Library = distinctCards()
 	}
-	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionMulligan {
 			return nil
 		}
-		hands = append(hands, g.Hand(0))
+		hands = append(hands, engine.Referee(v).Hand(0))
 		if len(hands) == 1 {
 			return []int{0}
 		}
@@ -421,11 +421,11 @@ func newOpeningGameOf(t *testing.T, format model.Format, libraries [][]string, w
 	}
 	og := &openingGame{hands: map[model.PlayerID][][]string{}}
 	taken := map[model.PlayerID]int{}
-	cfg.Chooser = picker{pick: func(g *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		action := c.Purpose.Action
 		if action == model.ActionMulligan {
 			og.mulligans = append(og.mulligans, c.Player)
-			og.hands[c.Player] = append(og.hands[c.Player], names(g, g.Hand(c.Player)))
+			og.hands[c.Player] = append(og.hands[c.Player], names(v, v.Hand(c.Player)))
 			taken[c.Player]++
 			if taken[c.Player] <= want[c.Player] {
 				return []int{0}
@@ -434,12 +434,12 @@ func newOpeningGameOf(t *testing.T, format model.Format, libraries [][]string, w
 		}
 		if action == model.ActionChooseToPutOnBottom {
 			og.bottoms = append(og.bottoms, c)
-			og.handsThen = append(og.handsThen, g.Hand(c.Player))
+			og.handsThen = append(og.handsThen, v.Hand(c.Player))
 			chosen := make([]int, min(c.Most, len(c.Options)))
 			var chosenNames []string
 			for i := range chosen {
 				chosen[i] = i
-				chosenNames = append(chosenNames, g.Name(c.Options[i].Object))
+				chosenNames = append(chosenNames, v.Name(c.Options[i].Object))
 			}
 			og.chosen = append(og.chosen, chosenNames)
 			return chosen
@@ -450,7 +450,7 @@ func newOpeningGameOf(t *testing.T, format model.Format, libraries [][]string, w
 			var orderedNames []string
 			for i := range ordering {
 				ordering[i] = len(ordering) - 1 - i
-				orderedNames = append(orderedNames, g.Name(c.Options[ordering[i]].Object))
+				orderedNames = append(orderedNames, v.Name(c.Options[ordering[i]].Object))
 			}
 			og.ordered = append(og.ordered, orderedNames)
 			return ordering

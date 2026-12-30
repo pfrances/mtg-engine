@@ -62,12 +62,12 @@ type piles struct {
 	offered *[]string
 }
 
-func (p piles) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (p piles) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	var chosen []int
 	switch {
 	case c.Player == 1:
 		for i, o := range c.Options {
-			if slices.Contains(p.first, nameOf(g, o.Object)) {
+			if slices.Contains(p.first, nameOf(v, o.Object)) {
 				chosen = append(chosen, i)
 			}
 		}
@@ -77,7 +77,7 @@ func (p piles) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
 		}
 		chosen = []int{1}
 	default:
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return chosen, true
 }

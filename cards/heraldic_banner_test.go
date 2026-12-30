@@ -89,11 +89,11 @@ func TestHeraldicBannerPaysWithTheColorChosen(t *testing.T) {
 // countingColorChoices counts the times a player is asked for a color.
 type countingColorChoices struct{ asked int }
 
-func (c *countingColorChoices) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c *countingColorChoices) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionChooseColor {
 		c.asked++
 	}
-	return engine.DefaultChooser{}.Choose(g, choice)
+	return engine.DefaultChooser{}.Choose(v, choice)
 }
 
 // TestHeraldicBannerChoosesAColorOnlyAsItEnters checks that the Banner leaving the battlefield asks for no color (614.1c).

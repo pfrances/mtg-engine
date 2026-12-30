@@ -524,9 +524,9 @@ type choosingLore struct {
 	asked   *model.PlayerID
 }
 
-func (c choosingLore) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c choosingLore) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose != (model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindLore}) {
-		return proliferatingEverything().Choose(g, choice)
+		return proliferatingEverything().Choose(v, choice)
 	}
 	for _, o := range choice.Options {
 		*c.offered = append(*c.offered, o.Number)

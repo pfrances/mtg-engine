@@ -18,7 +18,7 @@ func TestRule800_4a_APlayerWhoLeftSearchesNoLibrary(t *testing.T) {
 
 	var found, foundByNobody []model.ObjectID
 	var asked []choices.Choice
-	chooser := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	chooser := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		asked = append(asked, c)
 		return nil
 	}}
@@ -153,7 +153,7 @@ type question struct {
 
 // asking answers with what answer returns, nil being DefaultChooser's choice, and records the questions.
 func asking(asked *[]question, answer func(c choices.Choice) []int) picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		q := question{player: c.Player, action: c.Purpose.Action, options: len(c.Options)}
 		for _, o := range c.Options {
 			if o.Kind == choices.OptionKindPlayer {

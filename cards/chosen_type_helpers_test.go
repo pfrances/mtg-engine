@@ -11,9 +11,9 @@ import (
 // naming chooses the creature type of its name as a permanent asks for one as it enters, and as [engine.DefaultChooser] does otherwise.
 type naming string
 
-func (n naming) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (n naming) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action != model.ActionChooseCreatureType {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
 	return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Text == string(n) })}, true
 }

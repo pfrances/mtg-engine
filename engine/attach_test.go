@@ -318,7 +318,7 @@ func TestRule303_4f_AnAuraPutOntoTheBattlefieldEnchantsWhatItsPlayerChooses(t *t
 
 	var asked []choices.Choice
 	cfg, decks := testConfig(t, holyStrength(), unfold())
-	cfg.Chooser = picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionAttach {
 			return nil
 		}

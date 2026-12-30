@@ -19,7 +19,7 @@ type chekovChoices struct {
 	asked int // how many times they were asked whether to reveal
 }
 
-func (c *chekovChoices) Choose(g *engine.Game, choice choices.Choice) ([]int, bool) {
+func (c *chekovChoices) Choose(v engine.PlayerView, choice choices.Choice) ([]int, bool) {
 	if choice.Purpose.Action == model.ActionReveal {
 		c.asked++
 		if len(c.may) >= c.asked && !c.may[c.asked-1] {
@@ -33,7 +33,7 @@ func (c *chekovChoices) Choose(g *engine.Game, choice choices.Choice) ([]int, bo
 	if choice.Purpose.Action == model.ActionApplyReplacement {
 		return []int{slices.IndexFunc(choice.Options, func(o choices.Option) bool { return strings.Contains(o.Text, c.first) })}, true
 	}
-	return engine.DefaultChooser{}.Choose(g, choice)
+	return engine.DefaultChooser{}.Choose(v, choice)
 }
 
 const (

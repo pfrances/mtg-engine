@@ -204,7 +204,7 @@ func TestRule707_2_ACopyOfAVehicleHasItsPrintedPowerAndToughnessOnceCrewed(t *te
 		t.Fatalf("ActivateAbility(0, Cultivator's Caravan) returned unexpected error: %v", err)
 	}
 	resolveStack(t, g)
-	g.SetChooser(picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g.SetChooser(picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Object == ids[0] }); i >= 0 {
 			return []int{i}
 		}
@@ -242,7 +242,7 @@ func TestRule601_2g_ACreatureTappedForTheManaDoesntCrew(t *testing.T) {
 		{name: "a mana creature not needed for the mana crews", board: []string{"Paradise Druid", "Forest", "Forest", rats}, want: true, mana: []int{1, 2}, crew: []int{0, 3}},
 	} {
 		var offered []model.ObjectID
-		chooser := picker{pick: func(_ *engine.Game, choice choices.Choice) []int {
+		chooser := picker{pick: func(_ engine.PlayerView, choice choices.Choice) []int {
 			if choice.Purpose.Action == model.ActionActivateMana && offered == nil {
 				for _, o := range choice.Options {
 					offered = append(offered, o.Object)
@@ -354,7 +354,7 @@ func TestRule702_122a_DefaultChooserCrewsWithCreaturesThatLeaveTheManaPayable(t 
 
 	var asked choices.Choice
 	g, ids := newNamedCostGame(t, []*model.OracleCard{paradiseDruid()}, caravan, suppressionField, "Forest", "Paradise Druid", "Paradise Druid", rats)
-	g.SetChooser(picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g.SetChooser(picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.LeastTotal > 0 {
 			asked = c
 		}

@@ -15,7 +15,7 @@ import (
 
 // payingLife is the chooser of players who pay life when asked to if pay, and decline otherwise; it records the choices to pay life it is asked.
 func payingLife(pay bool, asked *[]choices.Choice) picker {
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionPayLife {
 			return nil
 		}
@@ -98,11 +98,11 @@ func TestRule614_12a_AShockLandPutOntoTheBattlefieldByAnEffectAsksToo(t *testing
 
 			var asked []choices.Choice
 			paying := payingLife(tc.pay, &asked)
-			g := mustNewGameInMainPhaseWith(t, picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action == model.ActionSearch {
-					return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return g.Name(o.Object) == "Breeding Pool" })}
+					return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) == "Breeding Pool" })}
 				}
-				return paying.pick(g, c)
+				return paying.pick(v, c)
 			}})
 			engine.PutOnTopOfLibrary(g, 0, "Breeding Pool", "Island")
 			life := g.Life(0)

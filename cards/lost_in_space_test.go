@@ -18,7 +18,7 @@ type positionPicker struct {
 	asked *[]choices.Choice
 }
 
-func (p positionPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p positionPicker) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionChooseLibraryPosition {
 		*p.asked = append(*p.asked, c)
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool {
@@ -28,7 +28,7 @@ func (p positionPicker) Choose(g *engine.Game, c choices.Choice) (chosen []int, 
 	if c.Purpose.Action == model.ActionSurveil {
 		return []int{0}, true
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }
 
 // TestLostInSpaceOwnerChoosesTheTopOrBottom checks "Target artifact or creature's owner puts it on their choice of the top or bottom of their library. Surveil 1.":

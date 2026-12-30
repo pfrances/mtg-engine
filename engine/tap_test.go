@@ -206,7 +206,7 @@ func manabarbs() *model.OracleCard {
 // stopsPayingAfterOne has the player activate the first mana ability offered to them, then stop paying.
 func stopsPayingAfterOne() engine.Chooser {
 	asked := 0
-	return picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	return picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionActivateMana {
 			return nil
 		}

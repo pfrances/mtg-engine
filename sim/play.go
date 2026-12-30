@@ -105,7 +105,7 @@ func (s *simulation) crowded(g *engine.Game) bool {
 
 // answer answers the choice the game waits for, as the default chooser would.
 func (s *simulation) answer(g *engine.Game, c choices.Choice) error {
-	chosen, _ := engine.DefaultChooser{}.Choose(g, c)
+	chosen, _ := engine.DefaultChooser{}.Choose(g.ViewOf(c.Player), c)
 	if err := g.Answer(chosen); err != nil {
 		return fmt.Errorf("answering a choice the game waits for with %v: %v", chosen, err)
 	}

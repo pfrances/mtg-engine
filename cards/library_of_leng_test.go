@@ -30,14 +30,14 @@ func TestLibraryOfLengKeepsAHandOfEight(t *testing.T) {
 // onTop is a chooser whose players put every card they may on top of their library instead of into their graveyard, and aim at player 1.
 type onTop struct{ engine.DefaultChooser }
 
-func (p onTop) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (p onTop) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionPutDiscardOnTop {
 		return []int{0}, true
 	}
 	if c.Purpose.Action == model.ActionTarget {
 		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return o.Kind == choices.OptionKindPlayer && o.Player == 1 })}, true
 	}
-	return p.DefaultChooser.Choose(g, c)
+	return p.DefaultChooser.Choose(v, c)
 }
 
 // TestLibraryOfLengOffersNothingForADiscardThatIsNotItsControllersByAnEffect checks 614.1a: the card its controller discards as a cost, and the cards an

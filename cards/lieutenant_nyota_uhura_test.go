@@ -12,11 +12,11 @@ import (
 // lastCard is [engine.DefaultChooser], which casts the last of the cards it may cast rather than the first.
 type lastCard struct{ engine.DefaultChooser }
 
-func (l lastCard) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (l lastCard) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject {
 		return []int{len(c.Options) - 1}, true
 	}
-	return l.DefaultChooser.Choose(g, c)
+	return l.DefaultChooser.Choose(v, c)
 }
 
 // offering is the [engine.Chooser] it holds, [engine.DefaultChooser] for none, which keeps the names of the cards it is first asked to cast one of.
@@ -26,17 +26,17 @@ type offering struct {
 	offered *[]string
 }
 
-func (o offering) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (o offering) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if c.Purpose.Action == model.ActionCast && c.Options[0].Kind == choices.OptionKindObject && *o.offered == nil {
 		for _, option := range c.Options {
-			card, _ := g.Object(option.Object)
+			card, _ := v.Object(option.Object)
 			*o.offered = append(*o.offered, card.Name)
 		}
 	}
 	if o.Chooser == nil {
-		return engine.DefaultChooser{}.Choose(g, c)
+		return engine.DefaultChooser{}.Choose(v, c)
 	}
-	return o.Chooser.Choose(g, c)
+	return o.Chooser.Choose(v, c)
 }
 
 // uhuraGame is a game of player 0's main phase with Uhura and the lands on their side, the library the opponent's, the last card on top.

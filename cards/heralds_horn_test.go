@@ -45,11 +45,11 @@ func TestHeraldsHornPutsACreatureCardOfTheTypeChosenOnTopIntoItsControllersHand(
 // decliningToPutIntoHand names the Bear type, and declines to put a card into its player's hand.
 type decliningToPutIntoHand struct{}
 
-func (decliningToPutIntoHand) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+func (decliningToPutIntoHand) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
 	if c.Purpose.Action == model.ActionPutIntoHand {
 		return []int{}, true
 	}
-	return naming("Bear").Choose(g, c)
+	return naming("Bear").Choose(v, c)
 }
 
 // TestHeraldsHornLeavesTheCardOnTop checks that its controller "may" reveal the card, and that an empty library has none to look at.

@@ -18,12 +18,12 @@ import (
 type waiter struct {
 	engine.DefaultChooser
 
-	pick func(g *engine.Game, c choices.Choice) []int
+	pick func(v engine.PlayerView, c choices.Choice) []int
 }
 
-func (w waiter) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (w waiter) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	if w.pick != nil {
-		chosen = w.pick(g, c)
+		chosen = w.pick(v, c)
 	}
 	return chosen, chosen != nil
 }
@@ -94,13 +94,13 @@ func TestRule608_2d_CloneMadeInAChoiceGoesOn(t *testing.T) {
 	var clones []*engine.Game
 	var seen []string
 	given, cloning := 0, true
-	g := newGamble(t, picker{pick: func(g *engine.Game, _ choices.Choice) []int {
+	g := newGamble(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
 		if given >= len(answers) {
 			return nil
 		}
 		if cloning {
-			clones = append(clones, g.Clone())
-			seen = append(seen, summary(g))
+			clones = append(clones, engine.Referee(v).Clone())
+			seen = append(seen, summary(engine.Referee(v)))
 		}
 		given++
 		return answers[given-1]
@@ -146,7 +146,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 
 	answers := [][]int{{4}, {1}, {0}, {0, 1}, {1}}
 	given := 0
-	atOnce := newGamble(t, picker{pick: func(*engine.Game, choices.Choice) []int {
+	atOnce := newGamble(t, picker{pick: func(engine.PlayerView, choices.Choice) []int {
 		given++
 		return answers[given-1]
 	}})
@@ -259,8 +259,8 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	var clone *engine.Game
 	cfg, decks := testConfig(t, gamble())
 	cfg.Unreplayable = true
-	cfg.Chooser = waiter{pick: func(g *engine.Game, _ choices.Choice) []int {
-		clone = g.Clone()
+	cfg.Chooser = waiter{pick: func(v engine.PlayerView, _ choices.Choice) []int {
+		clone = engine.Referee(v).Clone()
 		return nil
 	}}
 	g := mustNewGameFrom(t, cfg, decks)
@@ -288,7 +288,8 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 func TestGameIsntAnsweredDuringAChoice(t *testing.T) {
 	t.Parallel()
 
-	g := newGamble(t, picker{pick: func(g *engine.Game, _ choices.Choice) []int {
+	g := newGamble(t, picker{pick: func(v engine.PlayerView, _ choices.Choice) []int {
+		g := engine.Referee(v)
 		if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
 			t.Errorf("Answer() error = %v, want %v", err, engine.ErrNoChoice)
 		}
@@ -307,7 +308,7 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 	t.Parallel()
 
 	var want string
-	for _, chooser := range []engine.Chooser{picker{pick: func(*engine.Game, choices.Choice) []int { return []int{1} }}, waiter{}} {
+	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, waiter{}} {
 		g := mustNewGameInMainPhaseWith(t, chooser)
 		engine.PutOnTopOfLibrary(g, 0, "Forest", "Forest", "Swamp", "Plains", "Mountain")
 		mustCastWithManaInPool(t, g, 0, "Nature's Lore", model.ColorGreen, model.ColorGreen)
@@ -328,13 +329,13 @@ func TestRule701_24a_WaitingGameShufflesAsOneThatDoesnt(t *testing.T) {
 
 // countingWaiter waits for every choice but the order of triggered abilities, which it counts being asked for, and orders one way, then the other.
 func countingWaiter(asked *int) engine.Chooser {
-	return waiter{pick: func(g *engine.Game, c choices.Choice) []int {
+	return waiter{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action != model.ActionOrderTriggers {
 			return nil
 		}
 		*asked++
 		if *asked%2 == 0 {
-			return reversing(g, c)
+			return reversing(v, c)
 		}
 		return []int{0, 1}
 	}}
@@ -616,7 +617,7 @@ func TestRule608_2f_ChoiceInTheMiddleOfAnEvent(t *testing.T) {
 	t.Parallel()
 
 	var want string
-	for _, chooser := range []engine.Chooser{picker{pick: func(*engine.Game, choices.Choice) []int { return []int{1} }}, waiter{}} {
+	for _, chooser := range []engine.Chooser{picker{pick: func(engine.PlayerView, choices.Choice) []int { return []int{1} }}, waiter{}} {
 		purge := instant("Purge", model.Do(func(ctx model.Ctx) {
 			creatures := ctx.Permanents(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
 			engine.AtOnce(ctx, func() {
@@ -706,11 +707,11 @@ func TestCloneActsOnItsOwn(t *testing.T) {
 			}
 		}))
 	}
-	g := mustNewMainPhaseWith(t, waiter{pick: func(g *engine.Game, c choices.Choice) []int {
+	g := mustNewMainPhaseWith(t, waiter{pick: func(v engine.PlayerView, c choices.Choice) []int {
 		if len(c.Options) == 1 {
 			return nil
 		}
-		return []int{map[string]int{"Nothing": 0, "One": 1, "Ten": 10}[g.Name(c.Object)]}
+		return []int{map[string]int{"Nothing": 0, "One": 1, "Ten": 10}[v.Name(c.Object)]}
 	}}, ask("Nothing"), ask("One"), ask("Ten"))
 	hand := engine.PutInHand(g, 0, "Nothing", "Nothing", "Nothing", "One", "Ten")
 	cast := func(g *engine.Game, id model.ObjectID) {

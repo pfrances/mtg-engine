@@ -143,7 +143,7 @@ func TestRule401_4_ThePlayersForgetWhatMovesOutOfTheirSight(t *testing.T) {
 func TestRule401_4_OnlyWhoPutsCardsOnTheBottomInOrderKnowsThem(t *testing.T) {
 	t.Parallel()
 
-	bothToTheBottom := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	bothToTheBottom := picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionScry {
 			return []int{0, 1}
 		}
@@ -348,12 +348,12 @@ func TestRule701_23a_OnlyThePlayerWhoSearchesSeesTheLibrary(t *testing.T) {
 			t.Parallel()
 
 			searched := 0
-			chooser := picker{pick: func(g *engine.Game, c choices.Choice) []int {
+			chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 				if c.Purpose.Action != model.ActionSearch {
 					return nil
 				}
 				searched++
-				wantSeen(t, g, g.Library(0), [][]string{{"Forest", "Hill Giant", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
+				wantSeen(t, engine.Referee(v), v.Library(0), [][]string{{"Forest", "Hill Giant", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
 				return []int{0}
 			}}
 			search := func(ctx model.Ctx, show func(ids ...model.ObjectID)) {

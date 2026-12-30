@@ -98,7 +98,7 @@ func (g *Game) replay() {
 // unanswering has the game wait for every choice.
 type unanswering struct{}
 
-func (unanswering) Choose(*Game, choices.Choice) (chosen []int, now bool) { return nil, false }
+func (unanswering) Choose(PlayerView, choices.Choice) (chosen []int, now bool) { return nil, false }
 
 // sampleCounts counts, from the game's start, the reads of each fast path of the game [Checks.RecomputeEvery] samples, those of the layers aside, which they count themselves:
 //   - the characteristics read together with others leaving (zonechange.KnowTogether);

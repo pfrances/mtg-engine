@@ -179,7 +179,7 @@ func TestRule702_21a_WardCountersAnAbilityThatTargetsItsPermanent(t *testing.T) 
 	t.Parallel()
 
 	var fleshgorger model.ObjectID
-	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
 		if c.Purpose.Action == model.ActionChooseMode {
 			return []int{0} // "Return target nonland permanent to its owner's hand."
 		}

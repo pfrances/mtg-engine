@@ -16,9 +16,9 @@ type recordingChooser struct {
 	asked *[]model.Action
 }
 
-func (r recordingChooser) Choose(g *engine.Game, c choices.Choice) (chosen []int, now bool) {
+func (r recordingChooser) Choose(v engine.PlayerView, c choices.Choice) (chosen []int, now bool) {
 	*r.asked = append(*r.asked, c.Purpose.Action)
-	return r.DefaultChooser.Choose(g, c)
+	return r.DefaultChooser.Choose(v, c)
 }
 
 // TestBloodbraidElfPutsTheRestOnTheBottomInARandomOrder checks "Cascade", which ends "put all cards exiled this way that weren't cast on the bottom of your library in a random order":
