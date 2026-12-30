@@ -164,6 +164,7 @@ Curious Altisaur
 Curzon Dax, Bound by Blood
 Cut a Deal
 Darksteel Citadel
+Darksteel Juggernaut
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
@@ -303,6 +304,7 @@ Gnat Miser
 Go for the Throat
 God-Eternal Bontu
 Goreclaw, Terror of Qal Sisma
+Graaz, Unstoppable Juggernaut
 Grand Abolisher
 Grand Crescendo
 Grave Titan
@@ -477,6 +479,7 @@ Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
 Negate
+Nevinyrral's Disk
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
@@ -611,6 +614,7 @@ Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shimmer Dragon
+Shimmer Myr
 Shineshadow Snarl
 Shore Leave Planet
 Shuttlecraft Galileo
@@ -641,6 +645,7 @@ Soulless One
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spire Golem
 Spire of Industry
 Spot, Felis catus
 Starfleet Communicator
@@ -648,6 +653,7 @@ Starnheim Aspirant
 Starship Enterprise
 Steady Progress
 Steel Leaf Champion
+Steel Overseer
 Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator

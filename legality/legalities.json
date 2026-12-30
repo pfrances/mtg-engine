@@ -1659,6 +1659,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Darksteel Juggernaut": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Darksteel Myr": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3040,6 +3050,16 @@
 		"vintage": "legal"
 	},
 	"Goreclaw, Terror of Qal Sisma": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Graaz, Unstoppable Juggernaut": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -4789,6 +4809,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Nevinyrral's Disk": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Night's Whisper": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6129,6 +6159,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shimmer Myr": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shineshadow Snarl": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6429,6 +6469,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spire Golem": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spire of Industry": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6490,6 +6540,16 @@
 		"vintage": "legal"
 	},
 	"Steel Leaf Champion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Steel Overseer": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

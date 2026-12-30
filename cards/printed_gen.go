@@ -174,6 +174,7 @@ func generatedNames() []string {
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
 		"Darksteel Citadel",
+		"Darksteel Juggernaut",
 		"Darksteel Myr",
 		"Darksteel Plate",
 		"Data, Exploring Humanity",
@@ -313,6 +314,7 @@ func generatedNames() []string {
 		"Go for the Throat",
 		"God-Eternal Bontu",
 		"Goreclaw, Terror of Qal Sisma",
+		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
 		"Grand Crescendo",
 		"Grave Titan",
@@ -487,6 +489,7 @@ func generatedNames() []string {
 		"Necrogen Rotpriest",
 		"Necrotic Hex",
 		"Negate",
+		"Nevinyrral's Disk",
 		"Night's Whisper",
 		"Nightmare",
 		"Niv-Mizzet, the Firemind",
@@ -621,6 +624,7 @@ func generatedNames() []string {
 		"Shieldmate's Blessing",
 		"Shiko, Paragon of the Way",
 		"Shimmer Dragon",
+		"Shimmer Myr",
 		"Shineshadow Snarl",
 		"Shore Leave Planet",
 		"Shuttlecraft Galileo",
@@ -651,6 +655,7 @@ func generatedNames() []string {
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
+		"Spire Golem",
 		"Spire of Industry",
 		"Spot, Felis catus",
 		"Starfleet Communicator",
@@ -658,6 +663,7 @@ func generatedNames() []string {
 		"Starship Enterprise",
 		"Steady Progress",
 		"Steel Leaf Champion",
+		"Steel Overseer",
 		"Stonespeaker Crystal",
 		"Stop Cold",
 		"Stratagem Emulator",
@@ -2095,6 +2101,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Darksteel Citadel",
 			Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeLand),
 		}, Oracle: "Indestructible\n{T}: Add {C}."}, true
+	case "Darksteel Juggernaut":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Darksteel Juggernaut",
+			ManaCost: model.ManaCost{Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes: model.ListOf("Juggernaut"),
+		}, Oracle: "Indestructible\nDarksteel Juggernaut's power and toughness are each equal to the number of artifacts you control.\nThis creature attacks each combat if able."}, true
 	case "Darksteel Myr":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Darksteel Myr",
@@ -3134,6 +3147,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  3,
 		}, Oracle: "Creature spells you cast with power 4 or greater cost {2} less to cast.\nWhenever Goreclaw attacks, each creature you control with power 4 or greater gets +1/+1 and gains trample until end of turn."}, true
+	case "Graaz, Unstoppable Juggernaut":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Graaz, Unstoppable Juggernaut",
+			ManaCost:   model.ManaCost{Generic: 8},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:   model.ListOf("Juggernaut"),
+			Power:      7,
+			Toughness:  5,
+		}, Oracle: "Juggernauts you control attack each combat if able.\nJuggernauts you control can't be blocked by Walls.\nOther creatures you control have base power and toughness 5/3 and are Juggernauts in addition to their other creature types."}, true
 	case "Grand Abolisher":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Grand Abolisher",
@@ -4544,6 +4567,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Counter target noncreature spell."}, true
+	case "Nevinyrral's Disk":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Nevinyrral's Disk",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "This artifact enters tapped.\n{1}, {T}: Destroy all artifacts, creatures, and enchantments."}, true
 	case "Night's Whisper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Night's Whisper",
@@ -5544,6 +5573,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 6,
 		}, Oracle: "Flying\nAs long as you control four or more artifacts, this creature has hexproof. (It can't be the target of spells or abilities your opponents control.)\nTap two untapped artifacts you control: Draw a card."}, true
+	case "Shimmer Myr":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Shimmer Myr",
+			ManaCost:  model.ManaCost{Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Flash\nYou may cast artifact spells as though they had flash."}, true
 	case "Shineshadow Snarl":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shineshadow Snarl",
@@ -5775,6 +5813,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nInstant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast."}, true
+	case "Spire Golem":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Spire Golem",
+			ManaCost:  model.ManaCost{Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Golem"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Affinity for Islands (This spell costs {1} less to cast for each Island you control.)\nFlying"}, true
 	case "Spire of Industry":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Spire of Industry",
@@ -5829,6 +5876,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 4,
 		}, Oracle: "This creature can't be blocked by creatures with power 2 or less."}, true
+	case "Steel Overseer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Steel Overseer",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Construct"),
+			Power:     1,
+			Toughness: 1,
+		}, Oracle: "{T}: Put a +1/+1 counter on each artifact creature you control."}, true
 	case "Stomp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Stomp",
@@ -8272,6 +8328,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:    []string{"Darksteel Citadel"},
 			Keywords: []string{"Indestructible"},
 		}, true
+	case "Darksteel Juggernaut":
+		return printed{
+			Name: "Darksteel Juggernaut", Layout: "normal",
+			Faces:     []string{"Darksteel Juggernaut"},
+			ManaValue: 5,
+			Keywords:  []string{"Indestructible"},
+		}, true
 	case "Darksteel Myr":
 		return printed{
 			Name: "Darksteel Myr", Layout: "normal",
@@ -9262,6 +9325,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Goreclaw, Terror of Qal Sisma"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Graaz, Unstoppable Juggernaut":
+		return printed{
+			Name: "Graaz, Unstoppable Juggernaut", Layout: "normal",
+			Faces:     []string{"Graaz, Unstoppable Juggernaut"},
+			ManaValue: 8,
 		}, true
 	case "Grand Abolisher":
 		return printed{
@@ -10525,6 +10594,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Nevinyrral's Disk":
+		return printed{
+			Name: "Nevinyrral's Disk", Layout: "normal",
+			Faces:     []string{"Nevinyrral's Disk"},
+			ManaValue: 4,
+		}, true
 	case "Night's Whisper":
 		return printed{
 			Name: "Night's Whisper", Layout: "normal",
@@ -11482,6 +11557,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Shimmer Myr":
+		return printed{
+			Name: "Shimmer Myr", Layout: "normal",
+			Faces:     []string{"Shimmer Myr"},
+			ManaValue: 3,
+			Keywords:  []string{"Flash"},
+		}, true
 	case "Shineshadow Snarl":
 		return printed{
 			Name: "Shineshadow Snarl", Layout: "normal",
@@ -11695,6 +11777,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Spire Golem":
+		return printed{
+			Name: "Spire Golem", Layout: "normal",
+			Faces:     []string{"Spire Golem"},
+			ManaValue: 6,
+			Keywords:  []string{"Flying", "Affinity"},
+		}, true
 	case "Spire of Industry":
 		return printed{
 			Name: "Spire of Industry", Layout: "normal",
@@ -11744,6 +11833,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Steel Leaf Champion"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Steel Overseer":
+		return printed{
+			Name: "Steel Overseer", Layout: "normal",
+			Faces:     []string{"Steel Overseer"},
+			ManaValue: 2,
 		}, true
 	case "Stonespeaker Crystal":
 		return printed{
