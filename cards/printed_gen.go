@@ -273,6 +273,7 @@ func generatedNames() []string {
 		"Fire Whip",
 		"Fireblast",
 		"Firemane Commando",
+		"Firespitter Whelp",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flux Channeler",
@@ -616,6 +617,7 @@ func generatedNames() []string {
 		"Scavenging Ooze",
 		"Scorched Geyser",
 		"Scorching Dragonfire",
+		"Scourge of Valkas",
 		"Scourglass",
 		"Scrawling Crawler",
 		"Scute Swarm",
@@ -833,6 +835,7 @@ func generatedNames() []string {
 		"Walking Ballista",
 		"Wall of Omens",
 		"Warleader's Call",
+		"Warstorm Surge",
 		"Wayfarer's Bauble",
 		"Welcoming Vampire",
 		"Whiptongue Hydra",
@@ -2843,6 +2846,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 3,
 		}, Oracle: "Flying\nWhenever you attack with two or more creatures, draw a card.\nWhenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you."}, true
+	case "Firespitter Whelp":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Firespitter Whelp",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "Flying\nWhenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -5537,6 +5549,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."}, true
+	case "Scourge of Valkas":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Scourge of Valkas",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nWhenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.\n{R}: This creature gets +1/+0 until end of turn."}, true
 	case "Scourglass":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Scourglass",
@@ -7172,6 +7193,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Creatures you control get +1/+1.\nWhenever a creature you control enters, this enchantment deals 1 damage to each opponent."}, true
+	case "Warstorm Surge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Warstorm Surge",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever a creature you control enters, it deals damage equal to its power to any target."}, true
 	case "Wayfarer's Bauble":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Wayfarer's Bauble",
@@ -9263,6 +9290,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Firemane Commando"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Firespitter Whelp":
+		return printed{
+			Name: "Firespitter Whelp", Layout: "normal",
+			Faces:         []string{"Firespitter Whelp"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
 	case "Fleet Captain Christopher Pike":
@@ -11722,6 +11757,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Scourge of Valkas":
+		return printed{
+			Name: "Scourge of Valkas", Layout: "normal",
+			Faces:         []string{"Scourge of Valkas"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Scourglass":
 		return printed{
 			Name: "Scourglass", Layout: "normal",
@@ -13285,6 +13328,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Warleader's Call"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
+	case "Warstorm Surge":
+		return printed{
+			Name: "Warstorm Surge", Layout: "normal",
+			Faces:         []string{"Warstorm Surge"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Wayfarer's Bauble":
 		return printed{

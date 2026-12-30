@@ -263,6 +263,7 @@ Fire Diamond
 Fire Whip
 Fireblast
 Firemane Commando
+Firespitter Whelp
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flux Channeler
@@ -606,6 +607,7 @@ Scavenger Grounds
 Scavenging Ooze
 Scorched Geyser
 Scorching Dragonfire
+Scourge of Valkas
 Scourglass
 Scrawling Crawler
 Scute Swarm
@@ -823,6 +825,7 @@ Võx, Child of the Collective
 Walking Ballista
 Wall of Omens
 Warleader's Call
+Warstorm Surge
 Wayfarer's Bauble
 Welcoming Vampire
 Whiptongue Hydra

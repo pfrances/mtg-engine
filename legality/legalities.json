@@ -2649,6 +2649,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Firespitter Whelp": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Fleet Captain Christopher Pike": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6079,6 +6089,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Scourge of Valkas": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Scourglass": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8247,6 +8267,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Warstorm Surge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Wayfarer's Bauble": {
