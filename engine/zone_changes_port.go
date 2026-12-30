@@ -65,9 +65,12 @@ func (g *zoneChangesPort) ForgetThoseThatStayed(ids []model.ObjectID) {
 	g.objects.ForgetThoseThatStayed(ids)
 }
 
-func (g *zoneChangesPort) Tick() cardtext.Timestamp { return g.layers.Tick() }
-func (g *zoneChangesPort) Number() int              { return g.turn.Number() }
-func (g *zoneChangesPort) LayersChanged()           { g.layers.Changed() }
+func (g *zoneChangesPort) Tick() cardtext.Timestamp           { return g.layers.Tick() }
+func (g *zoneChangesPort) Number() int                        { return g.turn.Number() }
+func (g *zoneChangesPort) LayersChanged()                     { g.layers.Changed() }
+func (g *zoneChangesPort) IsCommander(id model.ObjectID) bool { return g.objects.IsCommander(id) }
+func (g *zoneChangesPort) HandChanged()                       { g.layers.ChangedIfRead(layers.Hands) }
+func (g *zoneChangesPort) CommanderMoved()                    { g.layers.ChangedIfRead(layers.Commanders) }
 func (g *zoneChangesPort) RemoveFromCombat(id model.ObjectID) {
 	g.combat.RemoveFromCombat((*combatPort)(g), id)
 }

@@ -1,11 +1,13 @@
 package engine
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
 	"mtg-engine/engine/internal/attaching"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/model"
 )
 
 // TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable checks 701.3a, 109.5: while the layers apply, a view answers from the table of the objects as the layers have made them so far,
@@ -30,5 +32,56 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 	port := (*attachingPort)(g)
 	if attaching.CanBeAttached(port, fireWhip, giant) || !attaching.CanBeAttached(port, fireWhip, bears) {
 		t.Errorf("attaching.CanBeAttached(Fire Whip, ...) as the game has it = %t for Hill Giant, %t for Grizzly Bears, want false, true: player 1 controls it", attaching.CanBeAttached(port, fireWhip, giant), attaching.CanBeAttached(port, fireWhip, bears))
+	}
+}
+
+// viewMethods says, for each method of model.View, how the layers learn that what a static ability reads through it has changed (611.3a): "always", the writer of what
+// it reads tells them at each change (layers.Layers.Changed); the name of a layers.Fact, told only once read, which the method notes ([view.depends]); "constant",
+// what it reads doesn't change while the effect lasts; "unreadable", the view answers none as the layers apply.
+var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only table
+	"ActivePlayer":              "always",
+	"AttackedThisTurn":          "always",
+	"Attacking":                 "always",
+	"CanBeAttached":             "always",
+	"Commanders":                "Commanders",
+	"DeclareAttackersStepBegan": "Steps",
+	"DiedThisTurn":              "always",
+	"EnteredThisTurn":           "always",
+	"Goaded":                    "unreadable",
+	"Graveyard":                 "always",
+	"Hand":                      "Hands",
+	"InGame":                    "always",
+	"Life":                      "LifeTotals",
+	"Monarch":                   "always",
+	"Object":                    "always",
+	"Opponents":                 "always",
+	"Paid":                      "constant",
+	"Permanents":                "always",
+	"Players":                   "always",
+	"PlayersAttackedThisCombat": "always",
+	"PlayersAttackedThisTurn":   "always",
+	"PoisonCounters":            "always",
+	"Source":                    "constant",
+	"SpellsCast":                "SpellsCast",
+	"StartingLife":              "constant",
+	"Step":                      "Steps",
+	"X":                         "constant",
+	"You":                       "constant",
+}
+
+// TestRule611_3a_EveryFactAViewReadsIsToldToTheLayers checks that a method added to model.View says how the layers learn of its change, without which a static ability
+// reading it would keep its old answer.
+func TestRule611_3a_EveryFactAViewReadsIsToldToTheLayers(t *testing.T) {
+	t.Parallel()
+
+	view := reflect.TypeFor[model.View]()
+	for method := range view.Methods() {
+		if name := method.Name; viewMethods[name] == "" {
+			t.Errorf("model.View.%s: decide how the layers learn of a change of what it reads, then list it in viewMethods: tell them at each change (\"always\"), "+
+				"note a layers.Fact and tell it once read, or answer nothing as the layers apply", name)
+		}
+	}
+	if got := view.NumMethod(); got != len(viewMethods) {
+		t.Errorf("viewMethods lists %d methods, model.View has %d", len(viewMethods), got)
 	}
 }

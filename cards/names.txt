@@ -13,6 +13,7 @@ Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
 Angel of Finality
+Angel of Vitality
 Angel of the Ruins
 Angelic Destiny
 Angelic Field Marshal
@@ -75,6 +76,7 @@ Borne Upon a Wind
 Brainstorm
 Breeding Pool
 Breena, the Demagogue
+Brightspear Zealot
 Brokers Confluence
 Burning Inquiry
 Canopy Vista
@@ -419,6 +421,7 @@ Managorger Hydra
 Marauding Mako
 Marble Diamond
 Marchesa's Decree
+Maro
 Martok, Hero of the Empire
 Master Biomancer
 Matter Reshaper
@@ -529,6 +532,7 @@ Reya Dawnbringer
 Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
+Righteous Valkyrie
 Ripjaw Raptor
 Risa
 Rishkar's Expertise

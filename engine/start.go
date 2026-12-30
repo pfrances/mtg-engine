@@ -385,6 +385,7 @@ func noteSummoningSickness(g *Game, s Start) error {
 // putPlayer gives player p their life total and counters, and puts their cards in their zones, each list from its first card.
 func putPlayer(g *Game, p model.PlayerID, ps PlayerStart) error {
 	g.players.StartWithLife(p, ps.Life)
+	g.layers.ChangedIfRead(layers.LifeTotals)
 	g.players.StartWithCounters(p, ps.Counters)
 	zones := []struct {
 		name  string

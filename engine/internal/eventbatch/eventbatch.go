@@ -157,7 +157,7 @@ func (b *Batch) End(g closing) {
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 //
 // Once settled, the game is checked for the state triggers (603.8), so that one triggers as soon as its state holds, to be put on the stack as the others are.
-// TODO(#471): a change no batch closes on, such as to a life total, is seen only by the next batch that does.
+// TODO(#471): a change no batch closes on, such as to the cards in a hand, is seen only by the next batch that does.
 //
 // It does nothing while an act is unwound, for a choice nobody has made: what was in progress is never gone on with, and a close could ask a choice nobody waits for.
 func (b *Batch) close(g closing) {
