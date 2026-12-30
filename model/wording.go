@@ -203,6 +203,12 @@ func DuringStep[T any](step Step, condition TriggerCondition[T]) TriggerConditio
 	return condition.seeingOnly(func(v View, _ Event) bool { return v.Step() == step })
 }
 
+// While is the condition as it happens while the state holds: "attacks while you don't control another Dinosaur". The state is read as the event happens only,
+// where [TriggerCondition.If] is read again as the ability resolves (603.4).
+func While[T any](state func(View) bool, condition TriggerCondition[T]) TriggerCondition[T] {
+	return condition.seeingOnly(func(v View, _ Event) bool { return state(v) })
+}
+
 // During is the condition as it happens during [whose] [step]: "becomes untapped during your untap step".
 func During(whose Players, step Step, condition TriggerCondition[List[Untapped]]) TriggerCondition[List[Untapped]] {
 	return condition.seeingOnly(func(v View, e Event) bool {

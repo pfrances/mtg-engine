@@ -3,6 +3,7 @@ package engine
 import (
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
+	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/rules"
@@ -36,6 +37,12 @@ func (g *permanentsPort) Lazy(id model.ObjectID) rules.LazyObject {
 	return rules.Lazy((*rulesPort)(g), id)
 }
 func (g *permanentsPort) SetTapped(id model.ObjectID, tapped bool) { g.objects.SetTapped(id, tapped) }
+func (g *permanentsPort) CountersOn(id model.ObjectID) model.Counters {
+	return g.objects.Object(id).Counters
+}
+func (g *permanentsPort) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
+	counters.Remove((*countersPort)(g), id, kind, n)
+}
 func (g *permanentsPort) RecordTapped(id model.ObjectID) {
 	g.batch.Record((*batchPort)(g), model.Tapped{Object: id})
 }

@@ -605,6 +605,7 @@ Propaganda
 Proteus Staff
 Prowler, Clawed Thief
 Psychosis Crawler
+Pugnacious Hammerskull
 Pull from Tomorrow
 Qo'noS Quartermaster
 Queen Mother Ramonda
@@ -778,6 +779,7 @@ Talisman of Indulgence
 Talisman of Progress
 Tamiyo's Logbook
 Tamiyo's Safekeeping
+Tamiyo, Upriser Crowned
 Taurean Mauler
 Teferi's Protection
 Teferi, Mage of Zhalfir

@@ -615,6 +615,7 @@ func generatedNames() []string {
 		"Proteus Staff",
 		"Prowler, Clawed Thief",
 		"Psychosis Crawler",
+		"Pugnacious Hammerskull",
 		"Pull from Tomorrow",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
@@ -788,6 +789,7 @@ func generatedNames() []string {
 		"Talisman of Progress",
 		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
+		"Tamiyo, Upriser Crowned",
 		"Taurean Mauler",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
@@ -5578,6 +5580,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
 			Subtypes: model.ListOf("Phyrexian", "Horror"),
 		}, Oracle: "Psychosis Crawler's power and toughness are each equal to the number of cards in your hand.\nWhenever you draw a card, each opponent loses 1 life."}, true
+	case "Pugnacious Hammerskull":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Pugnacious Hammerskull",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dinosaur"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Whenever this creature attacks while you don't control another Dinosaur, put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)"}, true
 	case "Pull from Tomorrow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Pull from Tomorrow",
@@ -6875,6 +6886,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life. (A permanent with hexproof and indestructible can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)"}, true
+	case "Tamiyo, Upriser Crowned":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tamiyo, Upriser Crowned",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Moonfolk", "Warrior"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Flying, double strike, haste\nWhen Tamiyo enters, you become the monarch.\nWhenever one or more creatures deal combat damage to you while you're the monarch, tap those creatures and put a stun counter on each of them."}, true
 	case "Taurean Mauler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Taurean Mauler",
@@ -12362,6 +12383,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Psychosis Crawler"},
 			ManaValue: 5,
 		}, true
+	case "Pugnacious Hammerskull":
+		return printed{
+			Name: "Pugnacious Hammerskull", Layout: "normal",
+			Faces:         []string{"Pugnacious Hammerskull"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Pull from Tomorrow":
 		return printed{
 			Name: "Pull from Tomorrow", Layout: "normal",
@@ -13595,6 +13623,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Tamiyo's Safekeeping"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Tamiyo, Upriser Crowned":
+		return printed{
+			Name: "Tamiyo, Upriser Crowned", Layout: "normal",
+			Faces:         []string{"Tamiyo, Upriser Crowned"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Flying", "Haste", "Double strike"},
 		}, true
 	case "Taurean Mauler":
 		return printed{
