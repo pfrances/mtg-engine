@@ -212,6 +212,7 @@ func generatedNames() []string {
 		"Door to Nothingness",
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragon Tempest",
+		"Dragon's Hoard",
 		"Dragonlord's Servant",
 		"Dragonmaster Outcast",
 		"Dragonskull Summit",
@@ -474,6 +475,7 @@ func generatedNames() []string {
 		"Master of Etherium",
 		"Matter Reshaper",
 		"Maturation Chamber",
+		"Mazemind Tome",
 		"McCoy, Not a Bricklayer",
 		"Megrim",
 		"Melira, Sylvok Outcast",
@@ -776,6 +778,7 @@ func generatedNames() []string {
 		"Tireless Tracker",
 		"Tobias Andrion",
 		"Tom Paris, Risk-Taker",
+		"Tome of Legends",
 		"Toxic Deluge",
 		"Training Center",
 		"Training Grounds",
@@ -2409,6 +2412,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever a creature you control with flying enters, it gains haste until end of turn.\nWhenever a Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control."}, true
+	case "Dragon's Hoard":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dragon's Hoard",
+			ManaCost: model.ManaCost{Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "Whenever a Dragon you control enters, put a gold counter on this artifact.\n{T}, Remove a gold counter from this artifact: Draw a card.\n{T}: Add one mana of any color."}, true
 	case "Dragonlord's Servant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dragonlord's Servant",
@@ -4483,6 +4492,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever you cast an artifact spell, put a charge counter on this artifact.\n{4}, {T}: Create a 1/1 colorless Borg artifact creature token for each charge counter on this artifact. Activate only as a sorcery."}, true
+	case "Mazemind Tome":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mazemind Tome",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Book"),
+		}, Oracle: "{T}, Put a page counter on this artifact: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)\n{2}, {T}, Put a page counter on this artifact: Draw a card.\nWhen there are four or more page counters on this artifact, exile it. If you do, you gain 4 life."}, true
 	case "McCoy, Not a Bricklayer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "McCoy, Not a Bricklayer",
@@ -6745,6 +6761,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Seek out — Whenever you draw your second card each turn, creatures you control gain flying, double strike, vigilance, and haste until end of turn."}, true
+	case "Tome of Legends":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tome of Legends",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Book"),
+		}, Oracle: "This artifact enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on this artifact.\n{1}, {T}, Remove a page counter from this artifact: Draw a card."}, true
 	case "Toxic Deluge":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Toxic Deluge",
@@ -8897,6 +8920,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Dragon's Hoard":
+		return printed{
+			Name: "Dragon's Hoard", Layout: "normal",
+			Faces:     []string{"Dragon's Hoard"},
+			ManaValue: 3,
+		}, true
 	case "Dragonlord's Servant":
 		return printed{
 			Name: "Dragonlord's Servant", Layout: "normal",
@@ -10788,6 +10817,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Maturation Chamber"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Mazemind Tome":
+		return printed{
+			Name: "Mazemind Tome", Layout: "normal",
+			Faces:     []string{"Mazemind Tome"},
+			ManaValue: 2,
+			Keywords:  []string{"Scry"},
 		}, true
 	case "McCoy, Not a Bricklayer":
 		return printed{
@@ -12941,6 +12977,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Seek", "Seek out"},
+		}, true
+	case "Tome of Legends":
+		return printed{
+			Name: "Tome of Legends", Layout: "normal",
+			Faces:     []string{"Tome of Legends"},
+			ManaValue: 2,
 		}, true
 	case "Toxic Deluge":
 		return printed{

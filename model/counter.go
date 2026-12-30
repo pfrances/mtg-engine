@@ -57,8 +57,12 @@ const (
 	CounterKindVow
 	// CounterKindPlan is a counter with no rule of its own (122.1): what Glorious Purpose reads.
 	CounterKindPlan
-	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads. It is the last kind, where the kinds an effect can put end.
+	// CounterKindSlime is a counter with no rule of its own (122.1): what Sludge Monster reads.
 	CounterKindSlime
+	// CounterKindGold is a counter with no rule of its own (122.1): what Dragon's Hoard draws a card with.
+	CounterKindGold
+	// CounterKindPage is a counter with no rule of its own (122.1): what Mazemind Tome and Tome of Legends read. It is the last kind, where the kinds an effect can put end.
+	CounterKindPage
 )
 
 // Keyword returns the keyword a keyword counter of the kind gives its object (122.1b); ok is false for any other kind of counter.
@@ -89,7 +93,8 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 	case CounterKindVigilance:
 		return KeywordVigilance, true
 	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindTime,
-		CounterKindQuest, CounterKindVow, CounterKindPlan, CounterKindSlime:
+		CounterKindQuest, CounterKindVow, CounterKindPlan, CounterKindSlime,
+		CounterKindGold, CounterKindPage:
 	}
 	return 0, false
 }

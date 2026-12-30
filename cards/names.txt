@@ -202,6 +202,7 @@ Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
 Dragon Tempest
+Dragon's Hoard
 Dragonlord's Servant
 Dragonmaster Outcast
 Dragonskull Summit
@@ -464,6 +465,7 @@ Master Biomancer
 Master of Etherium
 Matter Reshaper
 Maturation Chamber
+Mazemind Tome
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
@@ -766,6 +768,7 @@ Timeline Culler
 Tireless Tracker
 Tobias Andrion
 Tom Paris, Risk-Taker
+Tome of Legends
 Toxic Deluge
 Training Center
 Training Grounds

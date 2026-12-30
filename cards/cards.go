@@ -372,5 +372,6 @@ func All() []*model.OracleCard {
 		scourgeOfValkas(), warstormSurge(), firespitterWhelp(),
 		chandrasIgnition(), dragonTempest(), bitterReunion(),
 		havenOfTheSpiritDragon(), dragonstormGlobe(), taureanMauler(),
+		dragonsHoard(), mazemindTome(), tomeOfLegends(),
 	}
 }
