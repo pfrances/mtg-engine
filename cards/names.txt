@@ -76,6 +76,7 @@ Brainstorm
 Breeding Pool
 Breena, the Demagogue
 Brokers Confluence
+Broodstar
 Burning Inquiry
 Canopy Vista
 Canyon Slough
@@ -101,6 +102,7 @@ Charix, the Raging Isle
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
 Chief Montgomery Scott
+Chief of the Foundry
 Choked Estuary
 Christine Chapel, Combat Medic
 Chromatic Lantern
@@ -213,6 +215,7 @@ Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
 Eternal Taskmaster
+Etherium Sculptor
 Evacuation
 Everflowing Chalice
 Evolution Sage
@@ -250,6 +253,7 @@ Foreboding Ruins
 Forest
 Forsaken Monument
 Fortified Village
+Foundry Inspector
 Fractured Identity
 Frantic Search
 Frost Breath
@@ -423,12 +427,14 @@ Marble Diamond
 Marchesa's Decree
 Martok, Hero of the Empire
 Master Biomancer
+Master of Etherium
 Matter Reshaper
 Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
 Memorial to Folly
+Memory Guardian
 Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
@@ -683,6 +689,7 @@ The Spear of Bashenga
 The Sword of Kahless
 Thickest in the Thicket
 Thirst for Knowledge
+Thought Monitor
 Thought Vessel
 Thoughtcast
 Thoughtseize

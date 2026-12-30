@@ -355,5 +355,6 @@ func All() []*model.OracleCard {
 		firemaneCommando(), metropolisReformer(), nornsChoirmaster(), seraphOfTheSword(),
 		heraldOfEternalDawn(), giadaFontOfHope(), starnheimAspirant(),
 		silverMyr(), palladiumMyr(), ornithopterOfParadise(), darksteelCitadel(), lonelySandbar(), remoteIsle(),
+		thoughtMonitor(), memoryGuardian(), broodstar(), masterOfEtherium(), chiefOfTheFoundry(), etheriumSculptor(), foundryInspector(),
 	}
 }
