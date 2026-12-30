@@ -594,13 +594,16 @@ func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int
 }
 
 // Choose has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
-// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the modes, targets and divisions, and what they name for the total cost.
-// They aren't asked for X, which is 0: right for an {X} in a mana cost that isn't paid (107.3b).
-// TODO(#561, 107.3a): have them choose the X of an additional or alternative cost. ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
+// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the value of X, the modes, targets and divisions, and what they name for the total cost.
+// X is asked, for an additional or alternative cost that has it (107.3a), among the values they can pay, those [choices.Options].X lists ([Casting.payableX]); it is 0 for an {X} in a mana cost that isn't paid (107.3b).
+// What they can pay doesn't count the damage a mana source deals them for its mana, so a value they then can't pay may be offered.
+// ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
 func (c *Casting) Choose(g interface {
 	payableChecking
 	spellAnnouncing
 	choiceAsking
+	xListing
+	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
 }, begun Begun, resolving model.ObjectID,
 ) (proposal spellcast.Proposal, announced spellcast.Announced, ok bool) {
 	cc, begin := begun.cc, begun.candidates
@@ -620,6 +623,9 @@ func (c *Casting) Choose(g interface {
 	proposal.Optional = c.chooseOptional(g, cc, proposal.Way.Form, begin, resolving)
 	cand := begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })]
 	announced.Times = c.chooseTimes(g, cc, cand, resolving)
+	through := proposal
+	through.Via = spellcast.Through(granted) // the values of the permission granted alone (608.2g)
+	announced.X = g.ChooseX(p, resolving, c.payableX(g, cc, through), cand.xs.Min())
 	if !c.chooseAnnounced(g, cc, cand, &announced, resolving) {
 		return spellcast.Proposal{}, spellcast.Announced{}, false
 	}
