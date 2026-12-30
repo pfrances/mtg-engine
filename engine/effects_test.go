@@ -256,7 +256,7 @@ func TestRule800_4a_AnEffectThatGivesControlOfNothingOutlastsItsPlayer(t *testin
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 2})
 	passAll(g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want nobody: creatures still can't block", p)
 	}
 }

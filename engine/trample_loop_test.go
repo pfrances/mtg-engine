@@ -206,7 +206,7 @@ func mustAttackInALoop(t *testing.T, chooser engine.Chooser, tramplers []loopedT
 func mustLethalNumbers(t *testing.T, g *engine.Game) []int {
 	t.Helper()
 
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g)
 	if !ok || c.Purpose.Action != model.ActionAssignDamage {
 		t.Fatalf("Waiting() = %+v, %t, want a division of combat damage", c, ok)
 	}

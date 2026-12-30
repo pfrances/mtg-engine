@@ -25,7 +25,7 @@ func TestRule104_3a_APlayerWhoConcedesLeavesTheGameAndLosesIt(t *testing.T) {
 	if slices.Contains(g.Permanents(2), bears) {
 		t.Errorf("Permanents(2) after they conceded = %q, want none", permanentNames(g, 2))
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 	if _, won := g.Winner(); won {
@@ -42,7 +42,7 @@ func TestRule800_4a_PriorityPassesToTheNextPlayerWhenItsHolderConcedes(t *testin
 
 	mustConcede(t, g, 0)
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 2 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 2 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 2, true", p, ok)
 	}
 	if got := g.Step(); got != model.StepPrecombatMain {
@@ -58,7 +58,7 @@ func TestRule800_4a_TheStepEndsWhenThePlayerLeftToPassConcedes(t *testing.T) {
 	for range 3 {
 		g.PassPriority()
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 3 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 3 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 3, true", p, ok)
 	}
 
@@ -67,7 +67,7 @@ func TestRule800_4a_TheStepEndsWhenThePlayerLeftToPassConcedes(t *testing.T) {
 	if got := g.Step(); got != model.StepBeginningOfCombat {
 		t.Errorf("Step() after the last player to pass conceded = %v, want %v", got, model.StepBeginningOfCombat)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -109,7 +109,7 @@ func TestRule800_4a_WhatComesBeforeAPriorityHappensBeforeTheSpellResolves(t *tes
 	if got, want := names(g, g.Stack()), []string{"Grizzly Bears", "Zulaport Cutthroat"}; !slices.Equal(got, want) {
 		t.Errorf("Stack() after the last player to pass conceded = %q, want %q", got, want)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -122,7 +122,7 @@ func TestRule800_4j_TheTurnOfAPlayerWhoConcedesGoesOn(t *testing.T) {
 
 	mustConcede(t, g, 0)
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", p, ok)
 	}
 	if got := g.Turn(); got != 1 {
@@ -142,7 +142,7 @@ func TestRule104_2a_TheLastPlayerLeftAfterConcessionsWins(t *testing.T) {
 	if winner, ok := g.Winner(); !ok || winner != 1 {
 		t.Errorf("Winner() = %d, %t, want 1, true", winner, ok)
 	}
-	if _, ok := g.PriorityPlayer(); ok {
+	if _, ok := engine.PriorityPlayer(g); ok {
 		t.Errorf("PriorityPlayer() once the game is over = _, true, want false")
 	}
 	if err := g.Concede(1); !errors.Is(err, engine.ErrGameOver) {
@@ -175,7 +175,7 @@ func TestConcedeIsRefusedWhileTheGameWaitsForAChoice(t *testing.T) {
 	engine.PutCounters(g, engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), model.CounterKindMinusOneMinusOne, 2)
 	g.PassPriority() // the Cutthroats' abilities wait to be ordered
 
-	if _, ok := g.Waiting(); !ok {
+	if _, ok := engine.Waiting(g); !ok {
 		t.Fatalf("Waiting() = _, false, want the order of the triggered abilities")
 	}
 	if err := g.Concede(1); !errors.Is(err, engine.ErrWaiting) {
@@ -192,16 +192,16 @@ func TestRule800_4j_TheActivePlayerConcedesInsteadOfDeclaringAttackers(t *testin
 	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	mustPassUntil(t, g, 2, model.StepPrecombatMain) // the Bears have been controlled continuously since player 0's turn
 	mustPassUntil(t, g, 5, model.StepDeclareAttackers)
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 {
 		t.Fatalf("DeclaringPlayer() = %d, %t, want 0, true", p, ok)
 	}
 
 	mustConcede(t, g, 0)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() after the attacking player conceded = %d, true, want false", p)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", p, ok)
 	}
 }
@@ -214,7 +214,7 @@ func TestRule509_1_TheNextDefendingPlayerDeclaresBlockersWhenOneConcedes(t *test
 
 	mustConcede(t, g, 1)
 
-	if p, ok := g.DeclaringPlayer(); !ok || p != 2 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 2 {
 		t.Errorf("DeclaringPlayer() after player 1 conceded = %d, %t, want 2, true", p, ok)
 	}
 }
@@ -228,10 +228,10 @@ func TestRule509_2_TheActivePlayerReceivesPriorityWhenTheLastDefendingPlayerConc
 	mustConcede(t, g, 2)
 	mustConcede(t, g, 1)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() after both defending players conceded = %d, true, want false", p)
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 }

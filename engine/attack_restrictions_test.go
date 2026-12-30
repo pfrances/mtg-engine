@@ -31,7 +31,7 @@ func TestRule702_3b_ADefenderAloneHasNoAttackToDeclare(t *testing.T) {
 	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Wall of Omens"}))
 	mustReachDeclareAttackers(t, g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, want nobody: Wall of Omens can't attack", p)
 	}
 }

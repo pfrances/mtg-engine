@@ -29,7 +29,7 @@ func TestRule601_2a_CastingPutsTheCardOnTheStack(t *testing.T) {
 	if got := names(g, g.Hand(0)); len(got) != 0 {
 		t.Errorf("Hand(0) = %v, want empty", got)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
 }
@@ -55,7 +55,7 @@ func TestRule117_4_CastingASpellRestartsThePasses(t *testing.T) {
 	if got := g.Step(); got != model.StepPrecombatMain {
 		t.Errorf("Step() = %v, want %v", got, model.StepPrecombatMain)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 2 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 2 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 2, true: player 2 hasn't passed since player 3 cast Opt", got, ok)
 	}
 	if got, want := names(g, g.Stack()), []string{"Opt"}; !slices.Equal(got, want) {

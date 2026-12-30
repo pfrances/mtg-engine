@@ -59,7 +59,7 @@ func TestRule602_2a_ActivatedAbilityGoesOnTheStackAndResolves(t *testing.T) {
 	if got := g.ManaInPool(0, model.ColorColorless); got != 0 {
 		t.Errorf("ManaInPool(0, C) = %d, want 0: {4} is paid", got)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 0 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", got, ok)
 	}
 	passAll(g)

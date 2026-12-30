@@ -87,7 +87,7 @@ func (g *Game) MinimumBlockers(attacker model.ObjectID) int {
 }
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
-// Each attacked player declares in turn, in APNAP order (802.4); see [Game.DeclaringPlayer]. An empty declaration blocks with nothing.
+// Each attacked player declares in turn, in APNAP order (802.4); see [Game.Question]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
 func (g *Game) DeclareBlockers(p model.PlayerID, blocks []model.Block) error {
 	blocks = slices.Clone(blocks)

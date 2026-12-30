@@ -115,7 +115,7 @@ type Deck struct {
 
 // NewGame starts a game as configured, between players with the decks, in turn order: player 0 takes the first turn (101.4).
 // Every card is put in its zone and every library is shuffled (103.3), each player draws a hand of seven cards and takes the mulligans they choose, asking the chooser (103.5),
-// then player 0 begins their first turn. The game may wait for a choice already (see [Game.Waiting]).
+// then player 0 begins their first turn. The game may ask for a choice already (see [Game.Question]).
 // It returns [ErrTooFewPlayers] for fewer than two players, [ErrNoFormat] for the configuration's format, [ErrUnknownCard] for a card the catalog doesn't hold,
 // and for a player's commanders what [CheckCommanders] does: [ErrCommandersNotAllowed], or a [*CommanderError] for the rule they break; the error names the first player it is found for.
 // It also returns an error for checks that have no [Checks.Report] to tell, and for [Checks.Replay] in a game that keeps nothing to do its acts again from ([Config.Unreplayable]).
@@ -194,7 +194,7 @@ func (g *Game) SetChooser(c Chooser) (was Chooser) {
 // That memory is what a cast, a trigger or a resolution fixed, last known information, the counters ([model.Counters]) and the timestamps of keyword counters ([objects.Table.StampCounters]),
 // which a change replaces, the choice waited for, the battlefield before the batch of events being recorded, the table the layers deduced, and the game the journal keeps.
 // The chooser shared by both must hold no mutable state that affects its answers (see [Chooser]); [Game.SetChooser] sets one of them apart.
-// A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Waiting]).
+// A clone made by the chooser while it makes a choice is the game as it is then, waiting for that choice (see [Game.Question]).
 func (g *Game) Clone() *Game {
 	c := &Game{}
 	g.copyTo(c)
@@ -232,18 +232,6 @@ func (g *Game) Step() model.Step             { return g.turn.Step() }
 // Turn returns the number of the turn under way: the turns are numbered in the order they begin, extra turns included (500.7), from 1.
 func (g *Game) Turn() int { return g.turn.Number() }
 
-// PriorityPlayer reports the player who has priority; ok is false once the game is over and while the game waits on a declaration of attackers or blockers, or on a choice ([Game.Waiting]).
-func (g *Game) PriorityPlayer() (p model.PlayerID, ok bool) {
-	return g.turn.PriorityPlayer((*turnPort)(g))
-}
-
-// DeclaringPlayer reports the player the game waits on to declare attackers (508.1) or blockers (509.1), depending on the step; ok is false when it waits on nobody.
-// Declaring is a turn-based action that comes before priority in the step, so no player receives priority until the declarations are made.
-func (g *Game) DeclaringPlayer() (p model.PlayerID, ok bool) {
-	p, _, ok = g.combat.DeclaringPlayer((*combatPort)(g))
-	return p, ok
-}
-
 // Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
 // The order is hidden from the players (401.2): this is the referee's read.
 func (g *Game) Library(p model.PlayerID) []model.ObjectID {
@@ -277,7 +265,7 @@ func (g *Game) IsOver() bool { return g.outcome.Over() }
 func (g *Game) Winner() (p model.PlayerID, ok bool) { return g.outcome.Winner() }
 
 // PassPriority passes priority to the next player in turn order (117.3d). It is [Game.Perform] of the pass, for whoever has priority.
-// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration (see [Game.DeclaringPlayer]) or a choice (see [Game.Waiting]).
+// It does nothing when no player has priority: once the game is over, and while the game waits on a declaration or a choice (see [Game.Question]).
 // Once every player still in the game has passed in succession, the top object of the stack resolves, or the step ends if the stack is empty (117.4, 500.2).
 func (g *Game) PassPriority() {
 	_ = g.act(passing{}) // it fails only while the game waits for a choice

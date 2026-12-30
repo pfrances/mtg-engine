@@ -25,9 +25,9 @@ func TestSilverSurferHasTheTargetCreatureAttackThatPlayerUntilTheEndOfYourNextTu
 		t.Fatalf("DeclareAttackers(0, Silver Surfer) returned unexpected error: %v", err)
 	}
 	for g.Step() != model.StepPostcombatMain {
-		if p, ok := g.DeclaringPlayer(); ok {
-			if err := g.DeclareBlockers(p, nil); err != nil {
-				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", p, err)
+		if q, _ := g.Question(); q.Kind == engine.QuestionKindBlockers {
+			if err := g.DeclareBlockers(q.Player, nil); err != nil {
+				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", q.Player, err)
 			}
 			continue
 		}
@@ -59,17 +59,16 @@ func mustReachDeclareAttackersOfTurn(t *testing.T, g *engine.Game, turn int) {
 	t.Helper()
 
 	for range 200 {
-		p, declaring := g.DeclaringPlayer()
-		switch {
-		case declaring && g.Turn() == turn && g.Step() == model.StepDeclareAttackers:
+		switch q, _ := g.Question(); {
+		case q.Kind == engine.QuestionKindAttackers && g.Turn() == turn:
 			return
-		case declaring && g.Step() == model.StepDeclareAttackers:
-			if err := g.DeclareAttackers(p, nil); err != nil {
-				t.Fatalf("DeclareAttackers(%d, nothing) on turn %d returned unexpected error: %v", p, g.Turn(), err)
+		case q.Kind == engine.QuestionKindAttackers:
+			if err := g.DeclareAttackers(q.Player, nil); err != nil {
+				t.Fatalf("DeclareAttackers(%d, nothing) on turn %d returned unexpected error: %v", q.Player, g.Turn(), err)
 			}
-		case declaring:
-			if err := g.DeclareBlockers(p, nil); err != nil {
-				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", p, err)
+		case q.Kind == engine.QuestionKindBlockers:
+			if err := g.DeclareBlockers(q.Player, nil); err != nil {
+				t.Fatalf("DeclareBlockers(%d, nothing) returned unexpected error: %v", q.Player, err)
 			}
 		default:
 			passRound(g)

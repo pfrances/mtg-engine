@@ -51,7 +51,7 @@ func TestRule506_4c_AnAttackedPlaneswalkerThatChangedControllersIsNotAttackedWhe
 	g.PassPriority() // player 1, who attacked, passes priority to player 2
 	gainControlWithCharm(t, g, 2, walker)
 	resolveStack(t, g)
-	for p, ok := g.PriorityPlayer(); ok && p != 0; p, ok = g.PriorityPlayer() {
+	for p, ok := engine.PriorityPlayer(g); ok && p != 0; p, ok = engine.PriorityPlayer(g) {
 		g.PassPriority() // until player 0 has priority: the step ends only when all pass in a row
 	}
 	gainControlWithCharm(t, g, 0, walker)

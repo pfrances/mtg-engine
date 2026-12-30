@@ -240,7 +240,7 @@ func TestRule508_1i_TheDeclarationWaitsForTheManaAbilities(t *testing.T) {
 	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 
 	activations := 0
-	for c, ok := g.Waiting(); ok; c, ok = g.Waiting() {
+	for c, ok := engine.Waiting(g); ok; c, ok = engine.Waiting(g) {
 		if c.Player != 0 || c.Purpose.Action != model.ActionActivateMana || activations == 2 {
 			t.Fatalf("Waiting() = %+v, want player 0's choice of a mana ability", c)
 		}
@@ -360,7 +360,7 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			declare := func(t *testing.T, g *engine.Game) error {
 				t.Helper()
 				err := g.DeclareAttackers(0, []model.Attack{{Attacker: 1, Defender: 1}})
-				for _, ok := g.Waiting(); ok && err == nil; _, ok = g.Waiting() {
+				for _, ok := engine.Waiting(g); ok && err == nil; _, ok = engine.Waiting(g) {
 					err = g.Answer(answers[asked])
 					asked++
 				}

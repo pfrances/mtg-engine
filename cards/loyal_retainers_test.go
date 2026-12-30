@@ -46,10 +46,10 @@ func TestLoyalRetainersCantBeActivatedOnceAttackersAreDeclared(t *testing.T) {
 	g := mustGameAt(t, retainersStart(model.StepPrecombatMain))
 	for _, step := range []model.Step{model.StepDeclareAttackers, model.StepPostcombatMain} {
 		mustPassTo(t, g, 3, step)
-		if p, ok := g.DeclaringPlayer(); ok {
+		if q, _ := g.Question(); q.Kind == engine.QuestionKindAttackers {
 			mustDeclareAttackers(t, g)
-			if p != 0 {
-				t.Fatalf("DeclaringPlayer() = %d, want 0", p)
+			if q.Player != 0 {
+				t.Fatalf("Question().Player = %d, want 0", q.Player)
 			}
 		}
 		if err := activateRetainers(g); !errors.Is(err, engine.ErrCantActivateNow) {

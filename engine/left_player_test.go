@@ -45,7 +45,7 @@ func TestRule509_1a_TheLastSeatBlocksOnceAPlayerBeforeItLeft(t *testing.T) {
 	mustDeclareAttackers(t, g, model.Attack{Attacker: attacker, Defender: 3})
 	passRound(g)
 
-	if p, ok := g.DeclaringPlayer(); !ok || p != 3 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 3 {
 		t.Errorf("DeclaringPlayer() in step %v = %d, %t, want 3, true", g.Step(), p, ok)
 	}
 }

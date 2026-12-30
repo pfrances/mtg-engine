@@ -25,7 +25,7 @@ func mustAttackUnblocked(t *testing.T, g *engine.Game, attacks ...model.Attack) 
 	}
 	passRound(g)
 	for {
-		p, ok := g.DeclaringPlayer()
+		p, ok := engine.DeclaringPlayer(g)
 		if !ok {
 			return
 		}

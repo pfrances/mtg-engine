@@ -263,7 +263,7 @@ func TestRule704_5g_ALethallyDamagedCreatureOfAStartIsDestroyedBeforeItsStep(t *
 	if g.CanAttack(bears) {
 		t.Errorf("CanAttack(Grizzly Bears) = true, want false")
 	}
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 {
 		t.Fatalf("DeclaringPlayer() = %d, %t, want 0: declaring attackers comes before priority (508.1)", p, ok)
 	}
 	if got := len(g.Stack()); got != 0 {
@@ -299,7 +299,7 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 	jin := engine.Permanent{Card: "Jin-Gitaxias, Core Augur", Owner: 0, EnteredUnder: 0}
 	g := mustStartAt(t, engine.Config{Chooser: waiter{}}, startAt(model.StepEnd, jin, jin))
 
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g)
 	if !ok || c.Player != 0 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice of the legend to keep", c, ok)
 	}
@@ -307,7 +307,7 @@ func TestRule704_5j_AStartWaitsForTheLegendRulesChoiceInItsStep(t *testing.T) {
 		t.Errorf("Step(), Turn(), ActivePlayer() = %v, %d, %d while waiting, want %v, 3, 0", g.Step(), g.Turn(), g.ActivePlayer(), model.StepEnd)
 	}
 	mustAnswer(t, g, indexes(c, 2)...)
-	if c, ok := g.Waiting(); ok && c.Purpose.Action == model.ActionKeepLegendary {
+	if c, ok := engine.Waiting(g); ok && c.Purpose.Action == model.ActionKeepLegendary {
 		t.Fatalf("Waiting() = %+v after the answer, want the legend rule's choice made", c)
 	}
 

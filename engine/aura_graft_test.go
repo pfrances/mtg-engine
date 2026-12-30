@@ -79,7 +79,7 @@ func TestRule302_6_AuraGraftMovesControlMagicAndBothCreaturesAreSickForTheirNewC
 
 	mustReachDeclareAttackers(t, g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want the game to wait on no declaration: neither creature has been under player 2's control since their turn began", p)
 	}
 }

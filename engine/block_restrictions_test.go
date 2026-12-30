@@ -159,7 +159,7 @@ func TestRule509_1b_NobodyDeclaresBlockersWhoseCreaturesAllLackThePowerToBlock(t
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 1})
 	passAll(g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() with Champion of Lambholt of power 3 keeping player 1's only creature from blocking = %d, %t, want _, false", p, ok)
 	}
 }

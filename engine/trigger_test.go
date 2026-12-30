@@ -30,7 +30,7 @@ func TestRule603_3_TriggeredAbilityGoesOnTheStackBeforePriority(t *testing.T) {
 	if got, want := names(g, g.Graveyard(0)), []string{"Zulaport Cutthroat"}; !slices.Equal(got, want) {
 		t.Errorf("Graveyard(0) = %q, want %q: the ability on the stack is no card", got, want)
 	}
-	if got, ok := g.PriorityPlayer(); !ok || got != 1 {
+	if got, ok := engine.PriorityPlayer(g); !ok || got != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", got, ok)
 	}
 }
@@ -135,7 +135,7 @@ func TestRule603_3b_GameClonedWhileOrderingTriggersWaitsForThatOrder(t *testing.
 	}
 	cloning = false
 	for p, want := range [][]model.ObjectID{{cutthroats[3], cutthroats[2], cutthroats[0], cutthroats[1]}, {cutthroats[2], cutthroats[3], cutthroats[1], cutthroats[0]}} {
-		c, _ := clones[p].Waiting()
+		c, _ := engine.Waiting(clones[p])
 		waiting := clones[p].Triggered()
 		for _, o := range c.Options {
 			if !slices.ContainsFunc(waiting, func(a engine.TriggeredAbility) bool { return a.ID == o.Number && a.Source == o.Object }) {

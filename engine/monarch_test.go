@@ -34,7 +34,7 @@ func mustCrownGame(t *testing.T, s engine.Start) *engine.Game {
 func mustCrown(t *testing.T, g *engine.Game, p model.PlayerID) {
 	t.Helper()
 
-	for q, ok := g.PriorityPlayer(); ok && q != p; q, ok = g.PriorityPlayer() {
+	for q, ok := engine.PriorityPlayer(g); ok && q != p; q, ok = engine.PriorityPlayer(g) {
 		g.PassPriority()
 	}
 	for _, id := range g.Permanents(p) {

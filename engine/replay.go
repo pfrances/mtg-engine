@@ -25,7 +25,7 @@ var ErrNoChoice = errors.New("no choice to answer")
 // ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
 var ErrIllegalChoice = errors.New("illegal choice")
 
-// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Waiting]), or while a [Chooser] is making one.
+// ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Question]), or while a [Chooser] is making one.
 // Once the game is over, such an act returns [ErrGameOver] instead (104.1), though [Game.Answer] still makes the choice.
 var ErrWaiting = errors.New("the game waits for a choice")
 
@@ -181,17 +181,6 @@ func (g *Game) ask(c choices.Choice) []int {
 		j.next++
 	}
 	return chosen
-}
-
-// Waiting returns the choice the game waits for: one its [Chooser] didn't make at once, or, in a clone made while a choice was being made, that choice.
-// Until [Game.Answer] answers it, no player has priority and the game doesn't go on. ok is false if the game waits for none.
-func (g *Game) Waiting() (c choices.Choice, ok bool) {
-	if g.waiting == nil {
-		return choices.Choice{}, false
-	}
-	c = *g.waiting
-	c.Options = slices.Clone(c.Options)
-	return c, true
 }
 
 // Answer makes the choice the game waits for, choosing the options of the indexes, and has the game go on.

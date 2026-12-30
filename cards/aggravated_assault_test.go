@@ -74,18 +74,17 @@ func mustStepsOfTheRestOfTheTurn(t *testing.T, g *engine.Game) []model.Step {
 	turn := g.Turn()
 	steps := []model.Step{g.Step()}
 	for range 200 {
-		if p, ok := g.DeclaringPlayer(); ok {
-			var err error
-			if g.Step() == model.StepDeclareAttackers {
-				err = g.DeclareAttackers(p, nil)
-			} else {
-				err = g.DeclareBlockers(p, nil)
-			}
-			if err != nil {
-				t.Fatalf("declaring nothing: %v", err)
-			}
-		} else {
+		var err error
+		switch q, _ := g.Question(); q.Kind {
+		case engine.QuestionKindAttackers:
+			err = g.DeclareAttackers(q.Player, nil)
+		case engine.QuestionKindBlockers:
+			err = g.DeclareBlockers(q.Player, nil)
+		case engine.QuestionKindPriority, engine.QuestionKindChoice:
 			g.PassPriority()
+		}
+		if err != nil {
+			t.Fatalf("declaring nothing: %v", err)
 		}
 		if g.Turn() != turn {
 			return steps

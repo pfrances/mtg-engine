@@ -22,7 +22,7 @@ func TestRule104_3e_AnEffectMakesAPlayerLoseTheGameAsItResolves(t *testing.T) {
 	if g.IsOver() {
 		t.Errorf("IsOver() with three players left = true, want false")
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 }
@@ -38,7 +38,7 @@ func TestRule104_2a_TheGameEndsAsAnEffectLeavesOnePlayerInIt(t *testing.T) {
 	if winner, ok := g.Winner(); !ok || winner != 0 || !g.IsOver() {
 		t.Errorf("Winner(), IsOver() = %d, %t, %t, want 0, true, true", winner, ok, g.IsOver())
 	}
-	if _, ok := g.PriorityPlayer(); ok {
+	if _, ok := engine.PriorityPlayer(g); ok {
 		t.Errorf("PriorityPlayer() once the game is over = _, true, want false")
 	}
 }
@@ -54,7 +54,7 @@ func TestRule800_4a_AnAbilityThatMakesItsOwnControllerLoseLeavesTheStackWithThem
 	if !g.HasLost(0) || len(g.Stack()) != 0 {
 		t.Errorf("HasLost(0), Stack() = %t, %v, want true, empty", g.HasLost(0), g.Stack())
 	}
-	if p, ok := g.PriorityPlayer(); !ok || p != 1 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 1, true", p, ok)
 	}
 }
@@ -86,7 +86,7 @@ func TestRule104_4c_AnEffectMakesTheGameADraw(t *testing.T) {
 	if _, won := g.Winner(); won || !g.IsOver() {
 		t.Errorf("Winner() ok, IsOver() = %t, %t, want false, true", won, g.IsOver())
 	}
-	if _, ok := g.PriorityPlayer(); ok {
+	if _, ok := engine.PriorityPlayer(g); ok {
 		t.Errorf("PriorityPlayer() once the game is a draw = _, true, want false")
 	}
 }
@@ -105,7 +105,7 @@ func TestRule104_1_NoChoiceIsAskedOnceAnEffectHasEndedTheGame(t *testing.T) {
 
 	mustOpenDoor(t, g, 1)
 
-	if c, waiting := g.Waiting(); waiting {
+	if c, waiting := engine.Waiting(g); waiting {
 		t.Errorf("Waiting() once the game is over = %v, true, want false", c.Purpose)
 	}
 }

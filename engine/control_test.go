@@ -77,7 +77,7 @@ func TestRule302_6_ACreatureThatChangesControllerCantAttackUntilItsNewController
 	gainControlWithCharm(t, g, 0, rats)
 	passAll(g)
 	mustReachDeclareAttackers(t, g)
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Fatalf("DeclaringPlayer() = %d, true, want none: no creature can attack, the one just gained is summoning sick", p)
 	}
 	mustPassUntil(t, g, 5, model.StepPrecombatMain)
@@ -300,7 +300,7 @@ func TestRule302_6_ACreatureWhoseControlChangesTwiceInATurnIsSummoningSick(t *te
 	}
 	mustReachDeclareAttackers(t, g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want none: Typhoid Rats came back under player 0's control this turn", p)
 	}
 }

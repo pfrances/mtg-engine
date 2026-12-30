@@ -335,7 +335,7 @@ func controlsTekuthalAfter(t *testing.T, spell tekuthalSpell, activated bool) bo
 		engine.AddMana(g.Game, 0, c)
 	}
 	for range 3 {
-		if p, ok := g.PriorityPlayer(); ok && p == 0 {
+		if p, ok := engine.PriorityPlayer(g.Game); ok && p == 0 {
 			break
 		}
 		g.PassPriority() // player 0 is the last to receive priority
@@ -456,7 +456,7 @@ func TestTekuthalsCounterChoiceIsWaitedForAndCloned(t *testing.T) {
 		t.Fatalf("ActivateAbility(1, Tekuthal) with a game that waits returned unexpected error: %v", err)
 	}
 
-	c, ok := g.Waiting()
+	c, ok := engine.Waiting(g.Game)
 	if !ok || c.Player != 1 || c.Purpose.Action != model.ActionRemoveCounters {
 		t.Fatalf("Waiting() = %+v, %t, want player 1's choice of the counters to remove", c, ok)
 	}

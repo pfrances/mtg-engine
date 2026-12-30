@@ -120,7 +120,7 @@ func (s *side) mustPlayOn(t *testing.T) {
 		if g.outcome.Over() {
 			return
 		}
-		p, declaring := g.DeclaringPlayer()
+		p, declaring := DeclaringPlayer(g)
 		var err error
 		switch {
 		case declaring && g.turn.Step() == model.StepDeclareAttackers:

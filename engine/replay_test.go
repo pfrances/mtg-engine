@@ -41,7 +41,7 @@ func summary(g *engine.Game) string {
 	for _, id := range g.Stack() {
 		fmt.Fprintln(&s, g.Modes(id), g.Targets(id))
 	}
-	priority, ok := g.PriorityPlayer()
+	priority, ok := engine.PriorityPlayer(g)
 	fmt.Fprintln(&s, priority, ok)
 	return s.String()
 }
@@ -161,11 +161,11 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 
 	var clones []*engine.Game
 	for i, chosen := range answers {
-		c, ok := g.Waiting()
+		c, ok := engine.Waiting(g)
 		if !ok {
 			t.Fatalf("Waiting() = false before answer %d", i)
 		}
-		if p, ok := g.PriorityPlayer(); ok {
+		if p, ok := engine.PriorityPlayer(g); ok {
 			t.Errorf("player %d has priority before answer %d, want nobody", p, i)
 		}
 		for _, illegal := range [][]int{{}, {len(c.Options)}, {0, 1, 0}} {
@@ -177,7 +177,7 @@ func TestRule608_2d_GameWaitsForTheChoicesOfAResolution(t *testing.T) {
 		mustAnswer(t, g, chosen...)
 	}
 
-	if _, ok := g.Waiting(); ok {
+	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true once every choice is made")
 	}
 	if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
@@ -209,7 +209,7 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 
 	mustAnswer(t, g, 0, 1) // the order of the two abilities
 	for _, p := range []int{0, 2} {
-		if c, ok := g.Waiting(); !ok || c.Purpose.Action != model.ActionTarget || c.Player != 0 {
+		if c, ok := engine.Waiting(g); !ok || c.Purpose.Action != model.ActionTarget || c.Player != 0 {
 			t.Fatalf("Waiting() = %+v, %t, want player 0's choice of a target", c, ok)
 		}
 		mustAnswer(t, g, p)
@@ -219,7 +219,7 @@ func TestRule603_3d_GameWaitsForTheTargetsOfATriggeredAbility(t *testing.T) {
 	if got, want := slices.Concat(g.Targets(stack[1]), g.Targets(stack[2])), []model.Target{model.TargetPlayer(1), model.TargetPlayer(3)}; !slices.Equal(got, want) {
 		t.Errorf("targets = %v, want %v", got, want)
 	}
-	if p, ok := g.PriorityPlayer(); p != 0 || !ok {
+	if p, ok := engine.PriorityPlayer(g); p != 0 || !ok {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
 	passAll(g)
@@ -242,7 +242,7 @@ func TestRule514_3a_GameWaitsInTheCleanupStep(t *testing.T) {
 
 	mustAnswer(t, g, 1)
 
-	if p, ok := g.PriorityPlayer(); p != 0 || !ok || g.Step() != model.StepCleanup || len(g.Stack()) != 1 {
+	if p, ok := engine.PriorityPlayer(g); p != 0 || !ok || g.Step() != model.StepCleanup || len(g.Stack()) != 1 {
 		t.Errorf("PriorityPlayer() = %d, %t in %v, want player 0 in the cleanup step, the ability on the stack", p, ok, g.Step())
 	}
 	passAll(g)
@@ -271,7 +271,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	mustCastWith(t, g, 0, "Gamble", engine.CastChoices{})
 	passAll(g)
 
-	if _, ok := g.Waiting(); ok {
+	if _, ok := engine.Waiting(g); ok {
 		t.Error("Waiting() = true, want false")
 	}
 	if err := clone.Answer([]int{0}); !errors.Is(err, engine.ErrNoChoice) {
@@ -279,7 +279,7 @@ func TestUnreplayableGameCantWait(t *testing.T) {
 	}
 	mustCastWith(t, between, 0, "Gamble", engine.CastChoices{})
 	passAll(between)
-	if _, ok := between.Waiting(); ok {
+	if _, ok := engine.Waiting(between); ok {
 		t.Error("Waiting() in a clone made between acts = true, want false")
 	}
 }
@@ -383,7 +383,7 @@ func TestRule603_3b_NobodyIsAskedInVain(t *testing.T) {
 	g := newGamble(t, countingWaiter(&asked))
 	passAll(g)
 
-	if _, ok := g.Waiting(); !ok || asked != 0 {
+	if _, ok := engine.Waiting(g); !ok || asked != 0 {
 		t.Errorf("Waiting() = %t, the chooser asked to order abilities %d times, want true, 0", ok, asked)
 	}
 }
@@ -429,10 +429,10 @@ func TestRule508_2_AttackersWhoseTriggerIsWaitedForAreDeclared(t *testing.T) {
 	mustDeclareAttackers(t, g, model.Attack{Attacker: charger, Defender: 1})
 	mustAnswer(t, g, 1)
 
-	if p, ok := g.PriorityPlayer(); !ok || p != 0 {
+	if p, ok := engine.PriorityPlayer(g); !ok || p != 0 {
 		t.Errorf("PriorityPlayer() = %d, %t, want 0, true", p, ok)
 	}
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want nobody", p)
 	}
 }
@@ -470,7 +470,7 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 	g := mustNewAtraxaGameInTurn1(t, waiter{})
 	engine.ExilePermanent(g, engine.PutCommanderOntoBattlefield(g, 1, 1))
 	g.PassPriority()
-	if c, ok := g.Waiting(); !ok || c.Player != 1 || c.Purpose.Action != model.ActionReturnToCommandZone || g.Name(c.Object) != atraxa {
+	if c, ok := engine.Waiting(g); !ok || c.Player != 1 || c.Purpose.Action != model.ActionReturnToCommandZone || g.Name(c.Object) != atraxa {
 		t.Fatalf("Waiting() = %+v, %t, want player 1's choice about their commander", c, ok)
 	}
 	returning := g.Clone()
@@ -484,7 +484,7 @@ func TestRule903_9a_GameWaitsForAChoiceOfStateBasedActions(t *testing.T) {
 		if got := len(test.g.CommandZone(1)); got != test.want {
 			t.Errorf("%s: cards in the command zone = %d, want %d", name, got, test.want)
 		}
-		if p, ok := test.g.PriorityPlayer(); !ok || p != 1 {
+		if p, ok := engine.PriorityPlayer(test.g); !ok || p != 1 {
 			t.Errorf("%s: PriorityPlayer() = %d, %t, want 1, true", name, p, ok)
 		}
 	}
@@ -498,7 +498,7 @@ func TestRule601_2h_GameWaitsForTheManaThatPaysACost(t *testing.T) {
 	g := mustNewMainPhaseWith(t, waiter{}, testCreature("Magecraft", model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{})), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))))
 	engine.PutOntoBattlefield(g, 0, "Magecraft")
 	mustCastWith(t, g, 0, "Steady Progress", engine.CastChoices{}, model.ColorBlue, model.ColorBlue, model.ColorRed, model.ColorGreen)
-	if c, ok := g.Waiting(); !ok || c.Player != 0 || c.Purpose.Action != model.ActionPayMana || len(c.Options) != 3 || c.Least != 2 || c.Most != 2 {
+	if c, ok := engine.Waiting(g); !ok || c.Player != 0 || c.Purpose.Action != model.ActionPayMana || len(c.Options) != 3 || c.Least != 2 || c.Most != 2 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice of 2 mana among 3", c, ok)
 	}
 	clone := g.Clone()
@@ -787,7 +787,7 @@ func TestAnswerSaysAnEffectIsntDeterministic(t *testing.T) {
 			if err := g.Answer([]int{0}); !errors.Is(err, engine.ErrNotDeterministic) {
 				t.Errorf("Answer() error = %v, want %v", err, engine.ErrNotDeterministic)
 			}
-			if _, ok := g.Waiting(); !ok {
+			if _, ok := engine.Waiting(g); !ok {
 				t.Error("Waiting() = false, want the choice that couldn't be answered")
 			}
 		})
@@ -813,7 +813,7 @@ func TestRule608_2d_GameWaitsForTheChoiceOfATriggeredAbility(t *testing.T) {
 	ability := g.Stack()[0]
 	hand := len(g.Hand(0))
 	passAll(g)
-	if c, ok := g.Waiting(); !ok || c.Object != ability || c.Player != 0 {
+	if c, ok := engine.Waiting(g); !ok || c.Object != ability || c.Player != 0 {
 		t.Fatalf("Waiting() = %+v, %t, want player 0's choice for the ability", c, ok)
 	}
 	clone := g.Clone()
@@ -943,7 +943,7 @@ func passToDeclareAttackers(t *testing.T, g *engine.Game) {
 	t.Helper()
 
 	for range 3 {
-		if _, ok := g.DeclaringPlayer(); ok {
+		if _, ok := engine.DeclaringPlayer(g); ok {
 			return
 		}
 		passAll(g)

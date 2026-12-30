@@ -89,7 +89,7 @@ func passToStep(t *testing.T, g *engine.Game, step model.Step) {
 		if g.Step() == step {
 			return
 		}
-		if p, ok := g.DeclaringPlayer(); ok {
+		if p, ok := engine.DeclaringPlayer(g); ok {
 			if err := g.DeclareAttackers(p, nil); err != nil {
 				t.Fatalf("DeclareAttackers(%d, nil) returned unexpected error: %v", p, err)
 			}

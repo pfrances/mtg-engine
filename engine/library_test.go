@@ -566,7 +566,7 @@ func TestLibraryChoicesAreWaitedForAndCloned(t *testing.T) {
 			mustCastWith(t, g, caster, test.card, engine.CastChoices{}, model.ColorBlue)
 			passAll(g)
 
-			c, ok := g.Waiting()
+			c, ok := engine.Waiting(g)
 			if !ok || c.Player != caster || c.Purpose.Action != test.action {
 				t.Fatalf("Waiting() = %+v, %t, want player 1's choice for %v", c, ok, test.action)
 			}

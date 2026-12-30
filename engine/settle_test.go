@@ -40,7 +40,7 @@ func TestRule302_6_ACreatureControlMagicTakesCantAttackThatTurn(t *testing.T) {
 	}
 	mustReachDeclareAttackers(t, g)
 
-	if p, ok := g.DeclaringPlayer(); ok {
+	if p, ok := engine.DeclaringPlayer(g); ok {
 		t.Errorf("DeclaringPlayer() = %d, true, want the game to wait on no declaration: no creature of player 0 can attack, as the Bears came under their control this turn", p)
 	}
 }

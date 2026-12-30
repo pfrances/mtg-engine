@@ -60,7 +60,7 @@ func TestRule508_1b_OnlyAPlaneswalkerOfTheDefendingPlayerCanBeAttacked(t *testin
 			t.Errorf("DeclareAttackers(1, bears attacking %s) = %v, want %v", name, err, engine.ErrNotDefending)
 		}
 	}
-	if p, ok := g.DeclaringPlayer(); !ok || p != 1 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 1 {
 		t.Errorf("DeclaringPlayer() = %d, %t, want player 1 still to declare", p, ok)
 	}
 }
@@ -74,7 +74,7 @@ func TestRule509_1a_OnlyTheControllerOfAPlaneswalkerAttackedBlocksItsAttackers(t
 	blocker, bystander := engine.PutOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 2, "Grizzly Bears")
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears, Defender: 0, Planeswalker: walker})
 	passAll(g) // declare attackers
-	if p, ok := g.DeclaringPlayer(); !ok || p != 0 {
+	if p, ok := engine.DeclaringPlayer(g); !ok || p != 0 {
 		t.Fatalf("DeclaringPlayer() = %d, %t, want player 0, the planeswalker's controller, alone", p, ok)
 	}
 
@@ -173,7 +173,7 @@ func TestRule510_1c_APlaneswalkerThatBlocksItsAttackerIsAssignedDamageAsABlocker
 			passAll(g) // declare attackers
 			mustDeclareBlockers(t, g, 0, model.Block{Blocker: walker, Attacker: attacker}, model.Block{Blocker: bears, Attacker: attacker})
 			passAll(g) // combat damage
-			c, ok := g.Waiting()
+			c, ok := engine.Waiting(g)
 			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: 3}, {Kind: choices.OptionKindObject, Object: bears, Number: 2}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
@@ -251,7 +251,7 @@ func TestRule702_19b_DamageFromAnotherAttackerCountsTowardLethalDamage(t *testin
 			t.Parallel()
 
 			g, walker := mustBlockTramplerWithAttackedJace(t, waiter{}, tt.other, tt.dreadmaw, tt.stone)
-			c, ok := g.Waiting()
+			c, ok := engine.Waiting(g)
 			if want := []choices.Option{{Kind: choices.OptionKindObject, Object: walker, Number: tt.lethal}, {Kind: choices.OptionKindPlayer, Player: 0}}; !ok || !slices.Equal(c.Options, want) {
 				t.Fatalf("Waiting() = %+v, %t, want the division of combat damage among %+v", c, ok, want)
 			}
