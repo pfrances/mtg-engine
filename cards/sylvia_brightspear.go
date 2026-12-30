@@ -8,7 +8,7 @@ func sylviaBrightspear() *model.OracleCard {
 		Partners: []model.PartnerAbility{model.PartnerWith("Khorvath Brightflame")},
 		Abilities: []model.Ability{
 			partnerWithSearch("Khorvath Brightflame").Paragraph(1),
-			model.Static{Effect: teamControls("Dragon", keywords(model.KeywordDoubleStrike))},
+			model.Static{Effect: teamControls(subtypeDragon, keywords(model.KeywordDoubleStrike))},
 		},
 	}))
 }

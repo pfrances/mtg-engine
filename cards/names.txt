@@ -47,6 +47,7 @@ B'Elanna Torres, Scrapper
 Bad Moon
 Balance of Terror
 Barren Moor
+Basilisk Collar
 Battle of Wolf 359
 Battlefield Forge
 Beast Whisperer
@@ -61,6 +62,7 @@ Bishop of Wings
 Bite Down
 Bitter Triumph
 Black Knight
+Blasphemous Act
 Blighted Agent
 Bloated Contaminator
 Blood Tyrant
@@ -78,6 +80,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Breath Weapon
 Breeding Pool
 Breena, the Demagogue
 Brightspear Zealot
@@ -156,6 +159,7 @@ Counterspell
 Court of Grace
 Crashing Tide
 Craw Giant
+Crucible of Fire
 Cryptbreaker
 Cryptic Command
 Cultivate
@@ -195,7 +199,10 @@ Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
 Dr. Pulaski, Cynical Clinician
+Dragonlord's Servant
+Dragonmaster Outcast
 Dragonskull Summit
+Dragonspeaker Shaman
 Drana, Kalastria Bloodchief
 Drannith Magistrate
 Dress Down
@@ -252,14 +259,17 @@ Fetid Pools
 Fevered Visions
 Fiery Temper
 Fight for the Throne
+Fire Diamond
 Fire Whip
 Fireblast
 Firemane Commando
+Firespitter Whelp
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flux Channeler
 Foreboding Ruins
 Forest
+Forgotten Cave
 Forsaken Monument
 Fortified Village
 Foundry Inspector
@@ -325,6 +335,7 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Hazoret's Monument
 Headless Rider
 Heart-Shaped Herb
 Heartless Act
@@ -395,6 +406,7 @@ Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
 Lashwhip Predator
+Lathliss, Dragon Queen
 Launch Mishap
 Lavinia, Azorius Renegade
 Leyline of Sanctity
@@ -402,6 +414,7 @@ Library of Leng
 Lieutenant Hikaru Sulu
 Lieutenant Nyota Uhura
 Light Up the Stage
+Lightning Bolt
 Lightning Greaves
 Liliana's Mastery
 Liliana's Reaver
@@ -431,8 +444,10 @@ Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
+Magmaquake
 Magnificent End
 Malfunctioning Holodeck
+Mana Geyser
 Mana Leak
 Managorger Hydra
 Marauding Mako
@@ -549,6 +564,7 @@ Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
 Rampant Growth
+Rapacious Dragon
 Reality Shift
 Reclamation Specialist
 Reconnaissance Partition
@@ -591,6 +607,7 @@ Scavenger Grounds
 Scavenging Ooze
 Scorched Geyser
 Scorching Dragonfire
+Scourge of Valkas
 Scourglass
 Scrawling Crawler
 Scute Swarm
@@ -621,6 +638,7 @@ Shiko, Paragon of the Way
 Shimmer Dragon
 Shimmer Myr
 Shineshadow Snarl
+Shivan Devastator
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
@@ -709,6 +727,7 @@ Tendrils of Corruption
 Terminate
 Terramorphic Expanse
 Terrian, World Tyrant
+Terror of Mount Velus
 Tethered Griffin
 Tezzeret's Gambit
 Thalia, Guardian of Thraben
@@ -772,9 +791,11 @@ Undead Augur
 Undead Butler
 Undead Warchief
 Underground River
+Unexpected Windfall
 Unification
 Unnatural Growth
 Unwinding Clock
+Utvara Hellkite
 Valentin, Dean of the Vein
 Valorous Stance
 Vampire Nighthawk
@@ -804,6 +825,7 @@ Võx, Child of the Collective
 Walking Ballista
 Wall of Omens
 Warleader's Call
+Warstorm Surge
 Wayfarer's Bauble
 Welcoming Vampire
 Whiptongue Hydra
