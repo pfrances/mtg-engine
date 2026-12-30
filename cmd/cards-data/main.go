@@ -247,6 +247,8 @@ type scryfallFace struct {
 	Loyalty    *string   `json:"loyalty"`
 	Defense    *string   `json:"defense"`
 	Colors     *[]string `json:"colors"` // nil where Scryfall gives the colors of the card only: the faces of a split or adventurer card
+	// ColorIndicator is the face's color indicator (204.1). Colors has it, and also what a characteristic-defining ability of the card defines (604.3), as "is all colors".
+	ColorIndicator []string `json:"color_indicator"`
 }
 
 // scryfallCard is a card as Scryfall's card object words it: its faces' fields at the top for a card with one face, in card_faces for one with several.
@@ -325,7 +327,7 @@ type face struct {
 	power          int
 	toughness      int
 	loyalty        int
-	colorIndicator []string // the colors the face has besides those of its mana cost: its color indicator's (204)
+	colorIndicator []string // the colors its color indicator denotes (204.1)
 	oracle         string
 	// box is the power and toughness box of a face that isn't a creature's and whose box belongs to an ability: a Spacecraft's station symbol's (722.2b).
 	box *[2]int
@@ -408,16 +410,15 @@ func convertFace(sf scryfallFace) (face, error) {
 		return face{}, errors.New("a defense, which the model has no field for (310.4)")
 	}
 	if sf.Colors != nil {
-		costColors := f.manaCost.colors()
-		for _, c := range costColors {
+		for _, c := range f.manaCost.colors() {
 			if !slices.Contains(*sf.Colors, c) {
 				return face{}, fmt.Errorf("colors %v without the color %s of its mana cost, which the model can't say (devoid, 702.114)", *sf.Colors, c)
 			}
 		}
-		for _, c := range colorOrder {
-			if slices.Contains(*sf.Colors, c) && !slices.Contains(costColors, c) {
-				f.colorIndicator = append(f.colorIndicator, c)
-			}
+	}
+	for _, c := range colorOrder {
+		if slices.Contains(sf.ColorIndicator, c) {
+			f.colorIndicator = append(f.colorIndicator, c)
 		}
 	}
 	return f, nil

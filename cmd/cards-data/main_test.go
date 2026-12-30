@@ -24,7 +24,9 @@ const (
 	archangelAvacyn = `{"name": "Archangel Avacyn // Avacyn, the Purifier", "layout": "transform", "cmc": 5.0, "color_identity": ["R", "W"], "keywords": ["Flying", "Transform"],
 		"card_faces": [
 			{"name": "Archangel Avacyn", "mana_cost": "{3}{W}{W}", "type_line": "Legendary Creature — Angel", "oracle_text": "Flying", "power": "4", "toughness": "4", "colors": ["W"]},
-			{"name": "Avacyn, the Purifier", "mana_cost": "", "type_line": "Legendary Creature — Angel", "oracle_text": "Flying", "power": "6", "toughness": "5", "colors": ["R"]}]}`
+			{"name": "Avacyn, the Purifier", "mana_cost": "", "type_line": "Legendary Creature — Angel", "oracle_text": "Flying", "power": "6", "toughness": "5", "colors": ["R"], "color_indicator": ["R"]}]}`
+	transguildCourier = `{"name": "Transguild Courier", "layout": "normal", "mana_cost": "{4}", "type_line": "Artifact Creature — Golem", "oracle_text": "Transguild Courier is all colors.",
+		"power": "3", "toughness": "3", "colors": ["B", "G", "R", "U", "W"], "cmc": 4.0, "color_identity": ["B", "G", "R", "U", "W"], "keywords": []}`
 	phyrexianFleshgorger = `{"name": "Phyrexian Fleshgorger", "layout": "prototype", "mana_cost": "{7}", "type_line": "Artifact Creature — Phyrexian Wurm",
 		"oracle_text": "Prototype {1}{B}{B} — 3/3 (You may cast this spell with different mana cost, color, and size. It keeps its abilities and types.)\nMenace",
 		"power": "7", "toughness": "5", "colors": [], "cmc": 7.0, "color_identity": ["B"], "keywords": ["Menace", "Prototype"]}`
@@ -138,6 +140,16 @@ func TestConvertReadsWhatTheModelHolds(t *testing.T) {
 						subtypes: []string{"Angel"}, power: 6, toughness: 5, colorIndicator: []string{"R"}, oracle: "Flying",
 					},
 				},
+			},
+		},
+		{
+			name: "colors its own ability defines are no color indicator", object: transguildCourier,
+			want: card{
+				name: "Transguild Courier", layout: "normal", manaValue: 4, colorIdentity: []string{"B", "G", "R", "U", "W"},
+				faces: []face{{
+					name: "Transguild Courier", manaCost: cost(4, nil, nil), types: []string{"Artifact", "Creature"}, subtypes: []string{"Golem"}, power: 3, toughness: 3,
+					oracle: "Transguild Courier is all colors.",
+				}},
 			},
 		},
 		{
