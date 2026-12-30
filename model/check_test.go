@@ -969,7 +969,8 @@ func TestCheckRejectsWhatTheLayersDontApplyToAStaticAbilityYet(t *testing.T) {
 // an instant or sorcery, or two (113.3a); triggered abilities whose paragraphs go back (113.2c); a keyword each instance of which is an ability as a bit (702.1), or a keyword with a parameter without it or with none; a mana ability whose cost
 // is more than {T} and sacrificing its permanent, or neither (605.1a); a static ability's rule about casting or about players with a scope, which it says itself what it covers instead of, and one about blocking whose scope isn't the creatures its text indicates (611.3a); a grant of a spell ability, of a triggered ability that functions off the battlefield
 // and the stack, where the engine doesn't look for those granted, or of a static ability that changes types or control, which apply before layer 6 where it is gained (613.1f), or that grants an ability in turn (607.5);
-// a static ability that functions off the battlefield (113.6b) with what the engine reads there of none but its own object: a modification of other objects, or a rule;
+// a static ability that functions off the battlefield with a rule, or one that functions in a zone other than the battlefield and graveyards, or is granted
+// off the battlefield, and modifies other objects than its own (113.6b);
 // and a characteristic-defining ability that isn't one (604.3a): about other objects, with a condition, defining what isn't subtypes, power or toughness, or granted.
 func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 	t.Parallel()
@@ -1167,9 +1168,11 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_static_ability_that_modifies_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{
 			model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
 		}}}))},
+		{name: "grant_of_a_static_ability_in_a_graveyard_for_other_objects", card: artifact(grants(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_grants", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.GrantAbility{Ability: activated}}}})), wantErr: true},
 		{name: "static_ability_of_a_spell_for_itself", card: artifact(model.ThisSpellHas(model.NewKeywordSet(model.KeywordFlash), func(model.View) bool { return true }))},
-		{name: "static_ability_off_the_battlefield_for_other_objects", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}), wantErr: true},
+		{name: "static_ability_in_a_graveyard_for_other_objects", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}})},
+		{name: "static_ability_in_exile_for_other_objects", card: artifact(model.Static{Zones: model.NewZoneSet(model.ZoneExile), Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}), wantErr: true},
 		{name: "static_ability_off_the_battlefield_with_a_rule", card: artifact(model.Static{Zones: graveyard, Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: anyCost}}}}), wantErr: true},
 		{name: "static_ability_of_an_instant_for_other_objects", card: instant(model.CopiableValues{Name: "Test Spell", Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}},

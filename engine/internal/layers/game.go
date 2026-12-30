@@ -7,7 +7,9 @@ type board interface {
 	// Battlefield lists the permanents in the order they entered the battlefield, and PhasedOut the phased-out ones (702.26b).
 	Battlefield() []model.ObjectID
 	PhasedOut() []model.ObjectID
-	Emblems() []model.ObjectID         // in the order they were put into the command zone, where their abilities function (114.4)
+	Emblems() []model.ObjectID // in the order they were put into the command zone, where their abilities function (114.4)
+	Graveyard(p model.PlayerID) []model.ObjectID
+	Count() model.PlayerID             // of the players, from 0, those who left included, whose graveyards are empty
 	Layered(id model.ObjectID) *Object // read only
 	Owner(id model.ObjectID) model.PlayerID
 	// ObjectIn returns the object as a card sees it, with the characteristics, in the state.

@@ -349,18 +349,19 @@ func (s Static) checkDefining() error {
 
 // checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
 // off the battlefield, the engine applies what it does to its own object only: in the layers, as it computes that object's characteristics, and through its replacement effects
-// that watch for that object's zone changes ([Replacement].This). It doesn't compute another object's from it, nor read its rules or its other replacement effects there.
+// that watch for that object's zone changes ([Replacement].This). From a graveyard it also computes other objects' characteristics from it, but it reads its rules
+// and its other replacement effects from none, and computes nothing of another object from a hand, a library or exile.
 // An emblem's static ability, which applies all it does from the command zone (114.4), is checked by [Emblem.Check] instead.
-// TODO(#187): Anger's "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste" (113.6b).
 func (s Static) checkZones(usual ZoneSet) error {
 	if s.Zones&^EveryZone != 0 {
 		return errors.New("a static ability that functions in a zone that isn't one")
 	}
-	if cmp.Or(s.Zones, usual) == NewZoneSet(ZoneBattlefield) {
+	zones := cmp.Or(s.Zones, usual)
+	if zones == NewZoneSet(ZoneBattlefield) {
 		return nil
 	}
-	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) {
-		return errors.New("a static ability that functions off the battlefield and modifies other objects than its own") // 113.6b
+	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) && zones&^NewZoneSet(ZoneBattlefield, ZoneGraveyard) != 0 {
+		return errors.New("a static ability that functions in a zone other than the battlefield and graveyards and modifies other objects than its own") // 113.6b
 	}
 	if len(s.Effect.Rules) > 0 || slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesOthers(r.Effect) }) {
 		return errors.New("a static ability that functions off the battlefield with rules modifications, or replacement effects that watch other objects than its own") // 113.6b
@@ -504,7 +505,8 @@ func checkReplacementEffect(r ReplacementEffect) error {
 // and the ability a [GrantAbility] grants is one the engine can play there: not a spell ability (113.3a), nor yet a triggered ability that functions elsewhere than on the battlefield
 // or the stack, the zones where the engine looks for granted ones. A static ability granted is generated in layer 6, where it is gained (613.1f),
 // so it may modify characteristics in layers 6 and 7 only, and for now in 6 and 7c only (see [checkGrantedStatic]); it may not grant an ability in turn,
-// which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only.
+// which the key of an instance can't name (607.5), nor have a replacement effect that watches its own object ([Replacement].This), which the engine looks for on the card only, nor function off the battlefield and
+// modify other objects than its own, as the engine reads such an ability on the card alone too (113.6b).
 // Control of a named player ([PlayerGainsControl]) is a resolution's to give alone, as a static ability names no player (611.3a).
 // TODO(#131): a granted static ability's parts in layers 2-5, which the CR doesn't say how an ability gained in layer 6 applies in.
 func checkMod(m Mod) error {
@@ -539,6 +541,9 @@ func checkMod(m Mod) error {
 func checkGrantedStatic(s Static) error {
 	if s.CharacteristicDefining {
 		return errors.New("a grant of a characteristic-defining ability, which only one printed on the card is") // 604.3a(2), 604.3a(4)
+	}
+	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) && s.Zones&^NewZoneSet(ZoneBattlefield) != 0 {
+		return errors.New("a grant of a static ability that functions off the battlefield and modifies other objects than its own, which the engine reads on the card only") // 113.6b
 	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {

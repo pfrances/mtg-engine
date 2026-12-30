@@ -758,7 +758,7 @@ func KnowTogether(g knowingTogether, ids []model.ObjectID) {
 }
 
 // recomputeTogether compares the characteristics of the object read from the table it shares with the others leaving together with its row of the table computed for it alone:
-// a static ability that reads, in a zone other than the battlefield, the objects of that zone other than its own leaves them different.
+// a static ability that modifies them from a zone other than the battlefield, which the layers don't read from there, leaves them different.
 func recomputeTogether(g interface {
 	togetherComparing
 	State(id model.ObjectID) layers.ObjectState

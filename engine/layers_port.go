@@ -8,9 +8,13 @@ import (
 // layersPort is the game as its layers ask it.
 type layersPort Game
 
-func (g *layersPort) Battlefield() []model.ObjectID            { return g.objects.Battlefield() }
-func (g *layersPort) PhasedOut() []model.ObjectID              { return g.objects.PhasedOut() }
-func (g *layersPort) Emblems() []model.ObjectID                { return g.objects.Emblems() }
+func (g *layersPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
+func (g *layersPort) PhasedOut() []model.ObjectID   { return g.objects.PhasedOut() }
+func (g *layersPort) Emblems() []model.ObjectID     { return g.objects.Emblems() }
+func (g *layersPort) Count() model.PlayerID         { return g.players.Count() }
+func (g *layersPort) Graveyard(p model.PlayerID) []model.ObjectID {
+	return g.objects.Graveyard(p)
+}
 func (g *layersPort) Layered(id model.ObjectID) *layers.Object { return &g.objects.Object(id).Object }
 func (g *layersPort) Owner(id model.ObjectID) model.PlayerID   { return g.objects.Owner(id) }
 func (g *layersPort) EffectCount() int                         { return g.effects.Count() }

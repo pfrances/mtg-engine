@@ -12,7 +12,7 @@ func All() []*model.OracleCard {
 		goldlustTriad(),
 		doctorDoomKingOfLatveria(), ironMongerSadisticTycoon(), kangTemporalTyrant(), prowlerClawedThief(), ultronUnlimited(), villainousHideout(),
 		gloriousPurpose(),
-		angelicSleuth(), fatefulAbsence(), searchThePremises(), wojekInvestigator(),
+		angelicSleuth(), anger(), fatefulAbsence(), searchThePremises(), wojekInvestigator(),
 		merchantOfTruth(),
 		astralCornucopia(), commandChair(), theBeaconOfKahless(), lotusCobra(), qonosQuartermaster(), ambulatoryReactor(), queensDiamond(), pathOfAncestry(),
 		aggravatedAssault(),
