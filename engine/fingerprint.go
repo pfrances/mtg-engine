@@ -829,6 +829,12 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("additionalLandPlays")
 		w.num(int(m.Players))
 		w.num(m.N)
+	case model.MayLookAtTopCard:
+		w.text("mayLookAtTopCard")
+		w.num(int(m.Players))
+	case model.TopCardRevealed:
+		w.text("topCardRevealed")
+		w.num(int(m.Players))
 	case model.CantGainLife:
 		w.text("cantGainLife")
 		w.num(int(m.Players))

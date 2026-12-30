@@ -4,17 +4,20 @@ import (
 	"fmt"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
 // PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
-// but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there.
+// but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there,
+// unless it is a top card an effect shows them (401.5).
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
 //
-// TODO(#113): show the cards the player looked at or was shown (701.20) or saw go from a public zone to a hidden one, the top card of a library an effect has them see (401.5),
-// and what is under the face-down objects they may look at (406.3, 708.5).
-// [PlayerView.Actions] already lists the top card of a library that the player can play.
+// TODO(#113): show the cards the player looked at or was shown (701.20) or saw go from a public zone to a hidden one, and what is under the face-down objects they may look at (406.3, 708.5).
+// TODO(#113): show no new top card while a spell is being cast, an ability activated or a special action taken (401.5). A view shows it while the game waits on a choice of the act,
+// between two calls too: the record of the top cards must last as long as that act's question.
+// TODO(#113): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
 // TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
 	g      *Game
@@ -25,18 +28,28 @@ type PlayerView struct {
 func (g *Game) ViewOf(p model.PlayerID) PlayerView { return PlayerView{g: g, player: p} }
 
 // sees reports whether the player sees the card or other object of the ID where it is or, for one that has ceased to exist, where it last was (608.2h):
-// anything but a card in a library (401.2) or in another player's hand (402.3). It is false for an ID no object has had.
+// anything but a card in a library (401.2) or in another player's hand (402.3), a top card an effect shows them aside (401.5). It is false for an ID no object has had.
 func (v PlayerView) sees(id model.ObjectID) bool {
 	if !v.g.objects.Known(id) {
 		return false
 	}
 	switch v.g.objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
 	case model.ZoneLibrary:
-		return false
+		return v.seesInLibrary(id)
 	case model.ZoneHand:
 		return v.g.objects.Owner(id) == v.player
 	}
 	return true
+}
+
+// seesInLibrary reports whether a rule in force shows the player the card, which is in a library (401.5): the top one alone, its owner's, whom the rules are about,
+// and either they play with it revealed or the player is its owner and may look at it.
+func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
+	if !v.g.objects.OnTopOfLibrary(id) {
+		return false
+	}
+	owner, g := v.g.objects.Owner(id), (*rulesPort)(v.g)
+	return rules.AppliesTo[model.TopCardRevealed](g, owner) || owner == v.player && rules.AppliesTo[model.MayLookAtTopCard](g, owner)
 }
 
 // seen returns the objects with 0 in the place of each one the player doesn't see. It writes in ids, which are the caller's own.
@@ -49,7 +62,7 @@ func (v PlayerView) seen(ids []model.ObjectID) []model.ObjectID {
 	return ids
 }
 
-// Library is [Game.Library] with 0 for each card: nobody looks at one, and anybody may count them (401.2, 401.3).
+// Library is [Game.Library] with 0 for each card the player doesn't see: nobody looks at one but the top card an effect shows them (401.2, 401.5), and anybody may count them (401.3).
 func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Library(p)) }
 
 // Hand is [Game.Hand], with 0 for each card of another player's, which they may only count (402.3).

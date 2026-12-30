@@ -16,6 +16,22 @@ func augurStart(top string, others ...string) engine.Start {
 	}
 }
 
+// TestAugurOfAutumnLetsYouAloneLookAtTheTopCardOfYourLibrary checks "You may look at the top card of your library any time.".
+func TestAugurOfAutumnLetsYouAloneLookAtTheTopCardOfYourLibrary(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameAt(t, augurStart("Swamp"))
+	library := g.Library(0)
+	top := library[len(library)-1]
+
+	if o, ok := g.ViewOf(0).Object(top); !ok || o.Name != "Swamp" {
+		t.Errorf("ViewOf(0).Object(the top card) = %q, %t, want the Swamp", o.Name, ok)
+	}
+	if o, ok := g.ViewOf(1).Object(top); ok {
+		t.Errorf("ViewOf(1).Object(the top card of player 0's library) = %q, want it unseen", o.Name)
+	}
+}
+
 // TestAugurOfAutumnPlaysLandsFromTheTopOfYourLibrary checks "You may play lands from the top of your library.".
 func TestAugurOfAutumnPlaysLandsFromTheTopOfYourLibrary(t *testing.T) {
 	t.Parallel()
