@@ -1,7 +1,7 @@
 ---
 name: reviewer-combined
 description: Reviews a small fix or a tooling change of mtg-engine for both rules correctness and standards in one pass. Use when the change adds no rule, mechanic or seam.
-tools: Read, Grep, Glob, Write, Bash, Skill
+tools: Read, Grep, Glob, Write, Bash
 model: sonnet
 ---
 

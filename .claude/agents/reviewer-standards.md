@@ -1,7 +1,7 @@
 ---
 name: reviewer-standards
 description: Reviews a branch of mtg-engine against the repo's coding standards, design rules and docs. Use on a new rule, mechanic or seam, or a perf change, beside reviewer-rules.
-tools: Read, Grep, Glob, Write, Bash, Skill
+tools: Read, Grep, Glob, Write, Bash
 model: sonnet
 ---
 

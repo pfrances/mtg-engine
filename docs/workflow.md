@@ -15,7 +15,7 @@ Under `/loop`, the main agent keeps the engine moving on its own, on Opus.
 - **Blocked:** on a blocked PR or an architecture question the rules leave open, say why in a comment on the issue, take another and list it in the report.
 - **Stop and wait for the user** when `main` fails or the disk is nearly full.
 - **State:** after each PR and each launch, update a handoff note in the memory directory, indexed in `MEMORY.md` (PRs in flight, agents, next step), so a compaction or a restart resumes from it.
-- **Report:** every 5 merged PRs and on each stop, in French, with a notification: what merged, issues opened and why, what waits for the user, what comes next. Bring the README's "Roadmap" and "Recent progress" up to date in a docs PR, once `main` is green.
+- **Report:** every 5 merged PRs and on each stop, in French, with a notification: what merged, issues opened and why, what waits for the user, what comes next.
 
 ## The cycle
 
