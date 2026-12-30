@@ -517,7 +517,11 @@ func (r *resolution) CreateTokensFor(p model.PlayerID, token *model.OracleCard, 
 }
 
 func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players ...model.PlayerID) []model.ObjectID {
-	if r.over || token.Check() != nil {
+	if r.over {
+		return nil
+	}
+	def, ok := r.compileToken(token)
+	if !ok {
 		return nil
 	}
 	var each []model.PlayerID
@@ -526,7 +530,7 @@ func (r *resolution) CreateTokensForEach(token *model.OracleCard, n int, players
 			each = append(each, slices.Repeat([]model.PlayerID{p}, max(n, 0))...)
 		}
 	}
-	return r.createTokens(cardtext.CompileToken(token), model.Entering{}, each)
+	return r.createTokens(def, model.Entering{}, each)
 }
 
 func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard, n int) []model.ObjectID {
@@ -537,10 +541,20 @@ func (r *resolution) CreateTokensAs(how model.Entering, token *model.OracleCard,
 	if r.over || !r.g.players.InGame(p) {
 		return nil
 	}
-	if token.Check() != nil {
+	def, ok := r.compileToken(token)
+	if !ok {
 		return nil
 	}
-	return r.createTokens(cardtext.CompileToken(token), how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
+	return r.createTokens(def, how, slices.Repeat([]model.PlayerID{p}, max(n, 0)))
+}
+
+// compileToken returns the definition of the token, ok unless it isn't one the engine can play ([model.OracleCard.Check]), which the game keeps as its fault.
+func (r *resolution) compileToken(token *model.OracleCard) (def *cardtext.Entry, ok bool) {
+	if err := token.Check(); err != nil {
+		r.g.driver.keepFault(fmt.Errorf("creating a token of %s: %v", r.g.name(r.source), err))
+		return nil, false
+	}
+	return cardtext.CompileToken(token), true
 }
 
 // createTokens creates a token of the definition under the control of each of the players, all at once, which enters as how says (111.2).

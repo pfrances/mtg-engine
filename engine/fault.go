@@ -1,0 +1,16 @@
+package engine
+
+// A fault is something done wrong as a game is played, which the game passes over to go on: what it comes to from then on is not to be trusted.
+
+// Fault returns the first fault of the game, nil if it has had none, whether it checks anything or not ([Checks]). A clone has its game's, and keeps its own from then on.
+//
+// An answer of the game's [Chooser] that isn't legal is one, wrapping [ErrIllegalChoice] with the answer and the choice: [DefaultChooser]'s is played in its place.
+// [Game.Answer] returns its error to the caller instead.
+func (g *Game) Fault() error { return g.driver.fault }
+
+// keepFault keeps the fault, unless the game has one already.
+func (d *driver) keepFault(err error) {
+	if d.fault == nil {
+		d.fault = err
+	}
+}

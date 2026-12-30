@@ -403,7 +403,7 @@ func mustCloningGame(t *testing.T, chooser Chooser) *Game {
 var outsideTheGame = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
 	"engine.Game.catalog": "the cards the decks can name, which never change",
 	"engine.Game.driver": "the replay driver and its chooser, which holds no mutable state that affects its answers ([Chooser]), not the game's state: its journal's game kept is lent to the clone, which keep replaces from then on, and its acts and answers are clipped " +
-		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy doesn't keep why doing the acts again diverged ([driver.forCopy])",
+		"so that an append copies them ([journal.lend]), the test comparing the game kept with the game itself; a copy keeps the fault of the play, not why doing the acts again diverged ([driver.forCopy])",
 }
 
 // sharedByClones names the fields, as "type.field", whose memory a game shares with its clones on purpose ([Game.Clone]), each with why:

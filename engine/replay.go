@@ -22,7 +22,7 @@ import (
 // ErrNoChoice is returned when a choice is answered that the game doesn't wait for, or can't go on from: see [Config.Unreplayable].
 var ErrNoChoice = errors.New("no choice to answer")
 
-// ErrIllegalChoice is returned when a choice is answered with options that can't be chosen, and [Checks.Report] is told of it for a [Chooser]'s answer, see [Checks.Choices].
+// ErrIllegalChoice is returned when a choice is answered with options that can't be chosen. For a [Chooser]'s answer, it is the game's fault ([Game.Fault]), and [Checks.Report] is told of it, see [Checks.Choices].
 var ErrIllegalChoice = errors.New("illegal choice")
 
 // ErrUnseenOption is what [Checks.Report] is told of a choice that offers a player a card of a hidden zone they don't see (400.2), see [Checks.Choices].
@@ -77,7 +77,8 @@ func (j *journal) lend() journal {
 }
 
 // driver runs the game's acts, unwinding one that stops for a choice, and holds who makes its choices and what doing them again takes: the journal, how the game keeps itself,
-// the act being done, and why doing them again came to something else. It is what the game is made of to be played, not what it has come to.
+// the act being done, and why doing them again came to something else; and the first fault of the play ([Game.Fault]).
+// It is what the game is made of to be played, not what it has come to.
 type driver struct {
 	chooser Chooser
 	journal journal
@@ -87,11 +88,12 @@ type driver struct {
 	// acting reports whether an act is being done, and stopping whether it is being unwound; diverged is why doing the acts again didn't come to what they came to.
 	acting, stopping bool
 	diverged         error
+	fault            error
 }
 
-// forCopy returns the driver for a copy of the game: how it is played, without a journal, an act being done, or a divergence.
+// forCopy returns the driver for a copy of the game: how it is played and its fault, without a journal, an act being done, or a divergence.
 func (d *driver) forCopy() driver {
-	return driver{chooser: d.chooser, unreplayable: d.unreplayable, actsKept: d.actsKept}
+	return driver{chooser: d.chooser, unreplayable: d.unreplayable, actsKept: d.actsKept, fault: d.fault}
 }
 
 // run does the act to the game, or stops in the middle of it if the game waits for a choice, see [driver.stop]. d is the game's own driver, &g.driver.
@@ -172,8 +174,12 @@ func (g *Game) ask(c choices.Choice) []int {
 	}
 	g.waiting = nil
 	legal := now && g.legalAnswer(&c, chosen)
-	if now && !legal && g.checks.Choices {
-		g.checks.Report(fmt.Errorf("%w: a Chooser chose %v of %+v", ErrIllegalChoice, chosen, c))
+	if now && !legal {
+		err := fmt.Errorf("%w: a Chooser chose %v of %+v", ErrIllegalChoice, chosen, c)
+		g.driver.keepFault(err)
+		if g.checks.Choices {
+			g.checks.Report(err)
+		}
 	}
 	if legal {
 		chosen = slices.Clone(chosen)

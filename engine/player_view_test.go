@@ -588,7 +588,7 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 		"ActivateAbility": act, "Answer": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
 		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
-		"SetChooser": driver, "IsOver": driver, "Winner": driver,
+		"SetChooser": driver, "IsOver": driver, "Winner": driver, "Fault": driver,
 		"ViewOf": "makes the view",
 	}
 	methods := mustReadExportedMethods(t)
