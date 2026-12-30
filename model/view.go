@@ -137,6 +137,7 @@ type Ctx interface {
 	// (708.2a). Nothing happens if their library is empty.
 	Manifest(p PlayerID)
 	// ExileFaceDown exiles the objects face down (406.3): each has no characteristics until it is turned face up to be played (406.3a).
+	// A player who looked at one goes on looking at it there (406.3).
 	ExileFaceDown(ids ...ObjectID) []LeftZone
 	// ExileUntilSourceLeaves exiles the objects until the source leaves the battlefield (610.3): each then returns to the zone it left, under its owner's control.
 	// Once the source has left, nothing is exiled (610.3a).

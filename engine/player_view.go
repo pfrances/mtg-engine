@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
@@ -19,6 +20,7 @@ import (
 // TODO(#113): show no new top card while a spell is being cast, an ability activated or a special action taken (401.5). A view shows it while the game waits on a choice of the act,
 // between two calls too: the record of the top cards must last as long as that act's question.
 // TODO(#113): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
+// TODO(#113): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 // TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
 	g      *Game
@@ -62,6 +64,11 @@ func rememberShown(g *Game, id model.ObjectID) {
 	}
 }
 
+// seesUnder reports whether the player sees which card the one exiled face down is: they looked at it, and go on looking at it while it is in exile (406.3).
+func (v PlayerView) seesUnder(id model.ObjectID) bool {
+	return v.g.objects.Object(id).Facing == layers.ExiledFaceDown && v.g.knowledge.Knows(v.player, id)
+}
+
 // seen returns the objects with 0 in the place of each one the player doesn't see. It writes in ids, which are the caller's own.
 func (v PlayerView) seen(ids []model.ObjectID) []model.ObjectID {
 	for i, id := range ids {
@@ -78,10 +85,15 @@ func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v
 // Hand is [Game.Hand], with 0 for each card of another player's, which they may only count (402.3), but for one they know.
 func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Hand(p)) }
 
-// Object is [Game.Object], with ok false for one the player doesn't see too.
+// Object is [Game.Object], with ok false for one the player doesn't see too, and the characteristics of its card for a card exiled face down that they may look at, which has none (406.3a).
 func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if !v.sees(id) {
 		return Object{}, false
+	}
+	if v.seesUnder(id) {
+		st := v.g.objects.Object(id).ObjectState
+		st.Facing = layers.FaceUp
+		return v.g.objectRead(id, v.g.characteristicsIn(id, st)), true
 	}
 	return v.g.Object(id)
 }

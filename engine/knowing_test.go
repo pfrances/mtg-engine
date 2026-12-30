@@ -378,6 +378,39 @@ func TestRule701_23a_OnlyThePlayerWhoSearchesSeesTheLibrary(t *testing.T) {
 	}
 }
 
+// TestRule406_3_ThePlayerWhoLookedAtACardExiledFaceDownGoesOnLookingAtIt checks that a player who looked at the cards of their library and exiled one of them face down may look at it there,
+// face down all the same, and that no other player may (406.3); nor may anyone look at one that was exiled face down unseen.
+func TestRule406_3_ThePlayerWhoLookedAtACardExiledFaceDownGoesOnLookingAtIt(t *testing.T) {
+	t.Parallel()
+
+	const look, exile = 0, 1
+	for name, tc := range map[string]struct {
+		casts    []int
+		own      string // what the player sees in exile
+		creature bool
+	}{
+		"looked_at": {casts: []int{look, exile}, own: "Grizzly Bears", creature: true},
+		"unseen":    {casts: []int{exile}, own: ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var top model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 2) }, func(ctx model.Ctx) { ctx.ExileFaceDown(top) })
+			top = g.Library(0)[2]
+			for _, spell := range tc.casts {
+				castKnowing(t, g, spell)
+			}
+
+			wantSeen(t, g, g.Exile(), [][]string{{tc.own}, {""}, {""}})
+			o, ok := g.ViewOf(0).Object(g.Exile()[0])
+			if !ok || !o.FaceDown || o.Types.Has(model.CardTypeCreature) != tc.creature {
+				t.Errorf("Object(the card exiled) of player 0's view = %+v, %t, want it face down, a creature = %t", o, ok, tc.creature)
+			}
+		})
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()
