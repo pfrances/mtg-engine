@@ -475,6 +475,7 @@ Marchesa's Decree
 Maro
 Martial Coup
 Martok, Hero of the Empire
+Mass Polymorph
 Master Biomancer
 Master Transmuter
 Master of Etherium
@@ -734,6 +735,7 @@ Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
+Synthetic Destiny
 Syphon Flesh
 T'Pring, Never Parted
 Talisman of Conviction

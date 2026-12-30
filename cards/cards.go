@@ -382,5 +382,6 @@ func All() []*model.OracleCard {
 		turbulentCrater(), turbulentShore(), turbulentWetlands(), cavesOfKoilos(), shivanReef(), sulfurousSprings(), kherKeep(), azoriusSignet(), dimirSignet(), izzetSignet(), rakdosSignet(),
 		lingeringSouls(), secureTheWastes(), martialCoup(), whiteSunsTwilight(), skrelvsHive(),
 		strokeOfMidnight(), despark(), brainsurge(),
+		massPolymorph(), syntheticDestiny(),
 	}
 }

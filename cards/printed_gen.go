@@ -485,6 +485,7 @@ func generatedNames() []string {
 		"Maro",
 		"Martial Coup",
 		"Martok, Hero of the Empire",
+		"Mass Polymorph",
 		"Master Biomancer",
 		"Master Transmuter",
 		"Master of Etherium",
@@ -744,6 +745,7 @@ func generatedNames() []string {
 		"Swords to Plowshares",
 		"Sylvia Brightspear",
 		"Syndicate Liquidators",
+		"Synthetic Destiny",
 		"Syphon Flesh",
 		"T'Pring, Never Parted",
 		"Talisman of Conviction",
@@ -4583,6 +4585,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Battlefront — Whenever you attack, put a +1/+1 counter on each of up to X target creatures you control, where X is the number of opponents you attacked this turn."}, true
+	case "Mass Polymorph":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Mass Polymorph",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Exile all creatures you control, then reveal cards from the top of your library until you reveal that many creature cards. Put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library."}, true
 	case "Master Biomancer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Master Biomancer",
@@ -6531,6 +6539,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Trample\nLandfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control."}, true
+	case "Synthetic Destiny":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Synthetic Destiny",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Exile all creatures you control. At the beginning of the next end step, reveal cards from the top of your library until you reveal that many creature cards, put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library."}, true
 	case "Syphon Flesh":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Syphon Flesh",
@@ -11135,6 +11149,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Battlefront"},
 		}, true
+	case "Mass Polymorph":
+		return printed{
+			Name: "Mass Polymorph", Layout: "normal",
+			Faces:         []string{"Mass Polymorph"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
 	case "Master Biomancer":
 		return printed{
 			Name: "Master Biomancer", Layout: "normal",
@@ -12971,6 +12992,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Trample", "Landfall"},
+		}, true
+	case "Synthetic Destiny":
+		return printed{
+			Name: "Synthetic Destiny", Layout: "normal",
+			Faces:         []string{"Synthetic Destiny"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
 	case "Syphon Flesh":
 		return printed{
