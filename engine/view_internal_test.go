@@ -52,6 +52,8 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"Hand":                      "Hands",
 	"InGame":                    "always",
 	"Life":                      "LifeTotals",
+	"LifeGained":                "LifeTotals",
+	"LifeLost":                  "LifeTotals",
 	"Monarch":                   "always",
 	"Object":                    "always",
 	"Opponents":                 "always",

@@ -187,6 +187,22 @@ func (v *view) Life(p model.PlayerID) int {
 	return v.g.players.Life(p)
 }
 
+func (v *view) LifeGained(p model.PlayerID) int {
+	if v.over || !v.g.players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.LifeTotals)
+	return v.g.players.LifeGained(p)
+}
+
+func (v *view) LifeLost(p model.PlayerID) int {
+	if v.over || !v.g.players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.LifeTotals)
+	return v.g.players.LifeLost(p)
+}
+
 func (v *view) StartingLife() int {
 	if v.over {
 		return 0

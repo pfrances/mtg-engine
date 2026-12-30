@@ -51,6 +51,8 @@ type player struct {
 	landsPlayed int  // lands played this turn
 	cardsDrawn  int  // cards drawn this turn
 	lifeGains   int  // times they have gained life this turn (119.9)
+	lifeGained  int  // life they have gained this turn (119.9)
+	lifeLost    int  // life they have lost this turn (119.3)
 	drewInStep  bool // has drawn a card in the current step
 	pool        pool
 	life        int
@@ -158,6 +160,12 @@ func (ps Players) APNAPRank(active, p model.PlayerID) int {
 // Life returns the player's life total.
 func (ps Players) Life(p model.PlayerID) int { return ps[p].life }
 
+// LifeGained returns the life the player has gained this turn (119.9).
+func (ps Players) LifeGained(p model.PlayerID) int { return ps[p].lifeGained }
+
+// LifeLost returns the life the player has lost this turn, whatever they have gained: by effects, damage and payments (119.3, 119.4, 120.3a).
+func (ps Players) LifeLost(p model.PlayerID) int { return ps[p].lifeLost }
+
 // StartWithLife gives the player the life total they start the game with (103.4), which is neither gained nor lost.
 func (ps Players) StartWithLife(p model.PlayerID, life int) { ps[p].life = life }
 
@@ -171,6 +179,7 @@ func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
 		return 0 // a gain replaced by none is no life gain event (119.9, 119.10)
 	}
 	ps[p].life += n
+	ps[p].lifeGained += n
 	g.LifeChanged()
 	ps[p].lifeGains++
 	g.Record(model.GainedLife{Player: p, Amount: n, Nth: ps[p].lifeGains}) // 119.9
@@ -183,6 +192,7 @@ func (ps Players) LoseLife(g losing, p model.PlayerID, n int) int {
 		return 0
 	}
 	ps[p].life -= n
+	ps[p].lifeLost += n
 	g.LifeChanged()
 	return n
 }
@@ -255,11 +265,12 @@ func (ps Players) DrewCard(p model.PlayerID) int {
 	return ps[p].cardsDrawn
 }
 
-// ResetTurnTallies counts the cards every player has drawn and the times they have gained life anew, as a turn begins (603.2).
+// ResetTurnTallies counts the cards every player has drawn, the times they have gained life, and the life they have gained and lost anew, as a turn begins (603.2).
 func (ps Players) ResetTurnTallies() {
 	for i := range ps {
 		ps[i].cardsDrawn = 0
 		ps[i].lifeGains = 0
+		ps[i].lifeGained, ps[i].lifeLost = 0, 0
 	}
 }
 
@@ -340,6 +351,8 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	w.Num(pl.landsPlayed)
 	w.Num(pl.cardsDrawn)
 	w.Num(pl.lifeGains)
+	w.Num(pl.lifeGained)
+	w.Num(pl.lifeLost)
 	w.Flag(pl.drewInStep)
 	pl.pool.fingerprint(w)
 	w.Num(pl.life)

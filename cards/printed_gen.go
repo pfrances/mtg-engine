@@ -38,6 +38,7 @@ func generatedNames() []string {
 		"Arcane Sanctum",
 		"Arcane Signet",
 		"Archangel Avacyn",
+		"Archfiend of Despair",
 		"Archmage's Charm",
 		"Archon of Cruelty",
 		"Ardenvale Tactician",
@@ -562,6 +563,7 @@ func generatedNames() []string {
 		"Null Profusion",
 		"Nykthos Paragon",
 		"Nyxborn Rollicker",
+		"Ob Nixilis, the Ascended",
 		"Occult Epiphany",
 		"Okoye, Mighty and Adored",
 		"Omniscience",
@@ -1163,6 +1165,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flash\nFlying, vigilance\nWhen Archangel Avacyn enters, creatures you control gain indestructible until end of turn.\nWhen a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep."}, true
+	case "Archfiend of Despair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Archfiend of Despair",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Demon"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Flying\nYour opponents can't gain life.\nAt the beginning of each end step, each opponent loses life equal to the life that player lost this turn. (Damage causes loss of life.)"}, true
 	case "Archmage's Charm":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Archmage's Charm",
@@ -5185,6 +5196,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "Bestow {1}{R} (If you cast this card for its bestow cost, it's an Aura spell with enchant creature. It becomes a creature again if it's not attached.)\nEnchanted creature gets +1/+1."}, true
+	case "Ob Nixilis, the Ascended":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Ob Nixilis, the Ascended",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Flying\nWhen Ob Nixilis enters, destroy all tapped creatures your opponents control. You gain 1 life for each creature destroyed this way.\nAt the beginning of each end step, if you gained life this turn, create a 4/4 white Angel creature token with flying."}, true
 	case "Occult Epiphany":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Occult Epiphany",
@@ -8151,6 +8172,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance", "Transform", "Flash"},
+		}, true
+	case "Archfiend of Despair":
+		return printed{
+			Name: "Archfiend of Despair", Layout: "normal",
+			Faces:         []string{"Archfiend of Despair"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Archmage's Charm":
 		return printed{
@@ -11911,6 +11940,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Bestow"},
+		}, true
+	case "Ob Nixilis, the Ascended":
+		return printed{
+			Name: "Ob Nixilis, the Ascended", Layout: "normal",
+			Faces:         []string{"Ob Nixilis, the Ascended"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Occult Epiphany":
 		return printed{

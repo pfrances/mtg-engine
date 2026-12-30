@@ -16,6 +16,10 @@ type View interface {
 	InGame(p PlayerID) bool
 	// Life returns the life total of the player (119.1).
 	Life(p PlayerID) int
+	// LifeGained returns the life the player has gained this turn (119.9).
+	LifeGained(p PlayerID) int
+	// LifeLost returns the life the player has lost this turn, by effects, damage and payments (119.3, 119.4, 120.3a), whatever they have gained.
+	LifeLost(p PlayerID) int
 	// StartingLife returns the life total each player started the game with (103.4): "your starting life total".
 	StartingLife() int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".

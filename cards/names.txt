@@ -28,6 +28,7 @@ Arasta of the Endless Web
 Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
+Archfiend of Despair
 Archmage's Charm
 Archon of Cruelty
 Ardenvale Tactician
@@ -552,6 +553,7 @@ Noxious Ghoul
 Null Profusion
 Nykthos Paragon
 Nyxborn Rollicker
+Ob Nixilis, the Ascended
 Occult Epiphany
 Okoye, Mighty and Adored
 Omniscience

@@ -39,7 +39,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"turn.scheduled":             "phase added",
 	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree stacked",
 	"objects.ownedZones":         "library hand graveyard commandZone",
-	"players.player":             "landsPlayed cardsDrawn lifeGains drewInStep pool life counters commanderDamage turnBegan drewFromEmpty left passed",
+	"players.player":             "landsPlayed cardsDrawn lifeGains lifeGained lifeLost drewInStep pool life counters commanderDamage turnBegan drewFromEmpty left passed",
 	"players.commanderDamage":    "commander amount",
 	"players.pool":               "plain termed",
 	"players.termedMana":         "mana terms source",

@@ -172,6 +172,13 @@ func (v sampleView) Players() []PlayerID    { return v.players }
 func (v sampleView) InGame(p PlayerID) bool { return slices.Contains(v.players, p) }
 func (sampleView) Life(PlayerID) int        { return 40 }
 func (sampleView) StartingLife() int        { return 40 }
+func (v sampleView) LifeGained(PlayerID) int {
+	if v.held {
+		return 1
+	}
+	return 0
+}
+func (v sampleView) LifeLost(p PlayerID) int { return v.LifeGained(p) }
 func (v sampleView) Permanents(ObjectFilter) []ObjectID {
 	if v.held {
 		return []ObjectID{1}
