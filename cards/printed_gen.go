@@ -446,6 +446,7 @@ func generatedNames() []string {
 		"Liliana's Reaver",
 		"Liliana, Death's Majesty",
 		"Liliana, the Last Hope",
+		"Lingering Souls",
 		"Linvala, Keeper of Silence",
 		"Linvala, the Preserver",
 		"Llanowar Elves",
@@ -480,6 +481,7 @@ func generatedNames() []string {
 		"Marble Diamond",
 		"Marchesa's Decree",
 		"Maro",
+		"Martial Coup",
 		"Martok, Hero of the Empire",
 		"Master Biomancer",
 		"Master Transmuter",
@@ -648,6 +650,7 @@ func generatedNames() []string {
 		"Seat of the Synod",
 		"Secluded Steppe",
 		"Secret Rendezvous",
+		"Secure the Wastes",
 		"Segovian Angel",
 		"Seifer, Balamb Rival",
 		"Seismic Assault",
@@ -682,6 +685,7 @@ func generatedNames() []string {
 		"Simic Sky Swallower",
 		"Sink into Stupor",
 		"Sins of the Father",
+		"Skrelv's Hive",
 		"Skrelv, Defector Mite",
 		"Skullclamp",
 		"Skycloud Expanse",
@@ -874,6 +878,7 @@ func generatedNames() []string {
 		"Whiptongue Hydra",
 		"Whirler Rogue",
 		"Whisperer of the Wilds",
+		"White Sun's Twilight",
 		"Wight of Precinct Six",
 		"Windborn Muse",
 		"Windfall",
@@ -4241,6 +4246,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:   model.ListOf("Liliana"),
 			Loyalty:    3,
 		}, Oracle: "+1: Up to one target creature gets -2/-1 until your next turn.\n−2: Mill two cards, then you may return a creature card from your graveyard to your hand.\n−7: You get an emblem with \"At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.\""}, true
+	case "Lingering Souls":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lingering Souls",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Create two 1/1 white Spirit creature tokens with flying.\nFlashback {1}{B} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"}, true
 	case "Linvala, Keeper of Silence":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Linvala, Keeper of Silence",
@@ -4541,6 +4552,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Elemental"),
 		}, Oracle: "Maro's power and toughness are each equal to the number of cards in your hand."}, true
+	case "Martial Coup":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Martial Coup",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Create X 1/1 white Soldier creature tokens. If X is 5 or more, destroy all other creatures."}, true
 	case "Martok, Hero of the Empire":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Martok, Hero of the Empire",
@@ -5790,6 +5807,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You and target opponent each draw three cards."}, true
+	case "Secure the Wastes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Secure the Wastes",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Create X 1/1 white Warrior creature tokens."}, true
 	case "Segovian Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Segovian Angel",
@@ -6050,6 +6073,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a nontoken creature of their choice.\nII — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.\nIII — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way."}, true
+	case "Skrelv's Hive":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Skrelv's Hive",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, you lose 1 life and create a 1/1 colorless Phyrexian Mite artifact creature token with toxic 1 and \"This token can't block.\"\nCorrupted — As long as an opponent has three or more poison counters, creatures you control with toxic have lifelink."}, true
 	case "Skrelv, Defector Mite":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Skrelv, Defector Mite",
@@ -7496,6 +7525,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Human", "Shaman"),
 			Toughness: 2,
 		}, Oracle: "{T}: Add {G}.\nFerocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater."}, true
+	case "White Sun's Twilight":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "White Sun's Twilight",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "You gain X life. Create X 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"This token can't block.\" If X is 5 or more, destroy all other creatures. (Players dealt combat damage by a creature with toxic 1 also get a poison counter.)"}, true
 	case "Wight of Precinct Six":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Wight of Precinct Six",
@@ -10786,6 +10821,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Mill"},
 		}, true
+	case "Lingering Souls":
+		return printed{
+			Name: "Lingering Souls", Layout: "normal",
+			Faces:         []string{"Lingering Souls"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+			Keywords:      []string{"Flashback"},
+		}, true
 	case "Linvala, Keeper of Silence":
 		return printed{
 			Name: "Linvala, Keeper of Silence", Layout: "normal",
@@ -11041,6 +11084,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Maro"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Martial Coup":
+		return printed{
+			Name: "Martial Coup", Layout: "normal",
+			Faces:         []string{"Martial Coup"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Martok, Hero of the Empire":
 		return printed{
@@ -12226,6 +12276,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Secure the Wastes":
+		return printed{
+			Name: "Secure the Wastes", Layout: "normal",
+			Faces:         []string{"Secure the Wastes"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Segovian Angel":
 		return printed{
 			Name: "Segovian Angel", Layout: "normal",
@@ -12475,6 +12532,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Sins of the Father"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
+		}, true
+	case "Skrelv's Hive":
+		return printed{
+			Name: "Skrelv's Hive", Layout: "normal",
+			Faces:         []string{"Skrelv's Hive"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Corrupted"},
 		}, true
 	case "Skrelv, Defector Mite":
 		return printed{
@@ -13851,6 +13916,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Ferocious"},
+		}, true
+	case "White Sun's Twilight":
+		return printed{
+			Name: "White Sun's Twilight", Layout: "normal",
+			Faces:         []string{"White Sun's Twilight"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Wight of Precinct Six":
 		return printed{

@@ -436,6 +436,7 @@ Liliana's Mastery
 Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
+Lingering Souls
 Linvala, Keeper of Silence
 Linvala, the Preserver
 Llanowar Elves
@@ -470,6 +471,7 @@ Marauding Mako
 Marble Diamond
 Marchesa's Decree
 Maro
+Martial Coup
 Martok, Hero of the Empire
 Master Biomancer
 Master Transmuter
@@ -638,6 +640,7 @@ Seaside Citadel
 Seat of the Synod
 Secluded Steppe
 Secret Rendezvous
+Secure the Wastes
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
@@ -672,6 +675,7 @@ Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
 Sins of the Father
+Skrelv's Hive
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
@@ -864,6 +868,7 @@ Welcoming Vampire
 Whiptongue Hydra
 Whirler Rogue
 Whisperer of the Wilds
+White Sun's Twilight
 Wight of Precinct Six
 Windborn Muse
 Windfall

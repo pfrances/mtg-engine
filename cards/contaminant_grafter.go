@@ -1,10 +1,6 @@
 package cards
 
-import (
-	"slices"
-
-	"mtg-engine/model"
-)
+import "mtg-engine/model"
 
 func contaminantGrafter() *model.OracleCard {
 	return model.Permanent(face("Contaminant Grafter", model.CopiableValues{
@@ -13,9 +9,7 @@ func contaminantGrafter() *model.OracleCard {
 			model.Toxic(1),
 			model.Whenever(model.DealCombatDamage(model.OneOrMore(creature()).ControlledBy(model.You()), model.OneOrMorePlayers()), model.Do(model.Ctx.Proliferate)).Paragraph(2),
 			model.Whenever(
-				model.BeginningOf(model.You(), model.StepEnd).If(func(v model.View, _ model.StepBegan) bool {
-					return slices.ContainsFunc(v.Opponents(), func(p model.PlayerID) bool { return v.PoisonCounters(p) >= 3 })
-				}),
+				model.BeginningOf(model.You(), model.StepEnd).If(func(v model.View, _ model.StepBegan) bool { return corrupted(v) }),
 				model.Do(func(ctx model.Ctx) {
 					ctx.Draw(1, ctx.You())
 					if land, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), land())); ok {
