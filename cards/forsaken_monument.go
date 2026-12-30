@@ -3,7 +3,7 @@ package cards
 import "mtg-engine/model"
 
 func forsakenMonument() *model.OracleCard {
-	colorless := func(_ model.View, o model.Object) bool { return o.Colors() == 0 }
+	colorless := func(_ model.View, o model.Object) bool { return o.Colors == 0 }
 	return model.Permanent(face("Forsaken Monument", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{

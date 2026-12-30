@@ -20,7 +20,7 @@ func TestRule111_10a_ATreasureIsTappedAndSacrificedForOneManaOfAnyColor(t *testi
 	g := mustNewGameFrom(t, cfg, decks)
 	mustPassUntil(t, g, 1, model.StepPrecombatMain)
 	treasure := engine.PutTokenOntoBattlefield(g, 0, treasureName)
-	if o := engine.ObjectAsSeen(g, treasure); !o.Token || o.Types != model.NewTypeSet(model.CardTypeArtifact) || !o.Subtypes.Has("Treasure") || o.Colors() != 0 {
+	if o := engine.ObjectAsSeen(g, treasure); !o.Token || o.Types != model.NewTypeSet(model.CardTypeArtifact) || !o.Subtypes.Has("Treasure") || o.Colors != 0 {
 		t.Fatalf("Treasure = %+v, want a colorless artifact Treasure token", o)
 	}
 

@@ -4,8 +4,10 @@ package model
 type Object struct {
 	Characteristics
 
-	ID   ObjectID
-	Kind ObjectKind
+	// Colors are its colors (105.2): those of its mana cost and color indicator (202.2, 204.2), as layer 5 then makes them (105.3, 613.1e).
+	Colors Colors
+	ID     ObjectID
+	Kind   ObjectKind
 	// Token reports whether it is a token (111.1), which isn't a card (111.6).
 	Token bool
 	Zone  Zone // the zone it is in, or last was in

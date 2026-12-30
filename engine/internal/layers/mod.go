@@ -35,6 +35,8 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 		if by.chosen.CreatureType != "" {
 			c.Subtypes = subtypesWith(c.Subtypes, model.ListOf(by.chosen.CreatureType))
 		}
+	case cardtext.SetColors:
+		c.Colors = m.Colors
 	case cardtext.LoseAll:
 		c.loseAll()
 	case cardtext.AddKeywords:

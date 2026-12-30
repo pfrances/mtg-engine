@@ -407,6 +407,8 @@ func isGreen(_ model.View, c model.Casting) bool {
 	return c.Spell.ManaCost.Symbols[model.ColorGreen] > 0
 }
 
+func hasGreen(_ model.View, c model.Casting) bool { return c.Spell.Colors.Has(model.ColorGreen) }
+
 func isAura(_ model.View, c model.Casting) bool {
 	return c.Spell.Types.Has(model.CardTypeEnchantment) && c.Spell.Subtypes.Has(model.SubtypeAura)
 }
@@ -585,6 +587,7 @@ func TestCheckRejectsCastingRulesThatReadX(t *testing.T) {
 		{name: "of_back_faces", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(inForm(model.FormBackFace), atLeast4)}}}), wantErr: true},
 		{name: "of_adventures", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isAdventure, atLeast4)}}}), wantErr: true},
 		{name: "of_green_spells", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(isGreen, atLeast4)}}}), wantErr: true},
+		{name: "of_spells_of_a_color", card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(hasGreen, atLeast4)}}}), wantErr: true},
 		{
 			name: "of_bestowed_auras", wantErr: true,
 			card: cast(model.CastRules{AsThoughFlash: []model.AsThoughFlash{{Spells: guarded(guarded(using(model.AlternativeCostKindBestow), isAura), atLeast4)}}}),
@@ -1146,6 +1149,7 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		{name: "grant_of_a_layered_static_ability", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.LoseAll{}}}}))},
 		{name: "grant_of_a_static_ability_that_gives_a_keyword", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: haste}}))},
 		{name: "grant_of_a_static_ability_that_changes_types", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeArtifact)}}}})), wantErr: true},
+		{name: "grant_of_a_static_ability_that_changes_colors", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.SetColors{}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_adds_the_chosen_type", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{model.AddChosenType{}}}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_sets_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: setPT}})), wantErr: true},
 		{name: "grant_of_a_static_ability_that_modifies_power_and_toughness", card: artifact(grants(model.Static{Effect: model.Continuous{Objects: model.Matching{}, Mods: []model.Mod{

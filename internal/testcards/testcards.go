@@ -258,7 +258,7 @@ func controlMagic() *model.OracleCard {
 }
 
 func turnToFrog() *model.OracleCard {
-	return model.PartlyWired(model.Instant(model.CopiableValues{
+	return model.Instant(model.CopiableValues{
 		Name:     "Turn to Frog",
 		ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorBlue: 1}},
 		Types:    model.NewTypeSet(model.CardTypeInstant),
@@ -267,12 +267,13 @@ func turnToFrog() *model.OracleCard {
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
 					model.SetCreatureTypes{Types: model.ListOf("Frog")},
+					model.SetColors{Colors: model.NewColors(model.ColorBlue)},
 					model.LoseAll{},
 					model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
 				}})
 			})},
 		},
-	}), "the blue color it gives: the engine has no effect that changes a color (105.3, 613.1e, #136)")
+	})
 }
 
 func embraceOblivion() *model.OracleCard {
@@ -1038,7 +1039,7 @@ func chromaticOrrery() *model.OracleCard {
 				Effect: model.Do(func(ctx model.Ctx) {
 					var colors model.Colors
 					for _, id := range ctx.Permanents(model.ObjectFilter{Controller: model.You()}) {
-						colors |= ctx.Object(id).Colors()
+						colors |= ctx.Object(id).Colors
 					}
 					ctx.Draw(colors.Count(), ctx.You())
 				}),

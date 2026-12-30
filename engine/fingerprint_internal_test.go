@@ -93,7 +93,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Replacement[mtg-engine/model.ProposedDraw]":        "Text Kind -Applies -Modify May This",
 	"replacement.InForce":    "Effect Source You From",
 	"model.Triggering":       "first causes -onlyIf effect -sample",
-	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness ColorIndicator Enchant",
+	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness Colors ColorIndicator Enchant",
 	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors ExcludedColors Keywords ExcludedKeywords Token Nontoken This Another " +
 		"AttachedToSource Attacking Goaded Controller -Where",
 	"combat.Combat":                      "declaring attacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
@@ -120,7 +120,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.ScopedReplacement":            "Affected Players Effect Shield",
 	"replacement.Scoped":                 "Affected Players InForce",
 	"casting.spellCast":                  "player spell via",
-	"model.Object": "Characteristics ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
+	"model.Object": "Characteristics Colors ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
 		"AttachedTo Chosen",
 	"rules.Ref":                         "Origin Source Effect Key Index Form",
 	"cardtext.AbilityKey":               "Face Grantor Effect Part Mod",
@@ -163,6 +163,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"cardtext.AddTypes":                 "Types",
 	"cardtext.AddSubtypes":              "Subtypes",
 	"cardtext.AddChosenType":            "",
+	"cardtext.SetColors":                "Colors",
 	"cardtext.LoseAll":                  "",
 	"cardtext.AddKeywords":              "Keywords",
 	"cardtext.LoseKeywords":             "Keywords",
@@ -184,6 +185,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.GainControl":                 "",
 	"model.PlayerGainsControl":          "Player",
 	"model.LoseAll":                     "",
+	"model.SetColors":                   "Colors",
 	"model.AddKeywords":                 "Keywords",
 	"model.AddEnchant":                  "Enchants",
 	"model.SetPT":                       "PT",
@@ -253,7 +255,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[cardtext.Mod](): {
 		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.AddChosenType](), reflect.TypeFor[cardtext.LoseKeywords](),
-		reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](),
+		reflect.TypeFor[cardtext.SetColors](), reflect.TypeFor[cardtext.LoseAll](), reflect.TypeFor[cardtext.AddKeywords](), reflect.TypeFor[cardtext.Grant](),
 		reflect.TypeFor[cardtext.AddEnchant](), reflect.TypeFor[cardtext.SetPT](), reflect.TypeFor[cardtext.ModifyPT](),
 	},
 	reflect.TypeFor[model.Scope](): {reflect.TypeFor[model.TheseObjects](), reflect.TypeFor[model.Matching]()},
@@ -268,7 +270,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 	reflect.TypeFor[model.Mod](): {
 		reflect.TypeFor[model.SetTypes](), reflect.TypeFor[model.SetCreatureTypes](), reflect.TypeFor[model.AddTypes](), reflect.TypeFor[model.AddSubtypes](), reflect.TypeFor[model.AddChosenType](), reflect.TypeFor[model.LoseKeywords](), reflect.TypeFor[model.GainControl](), reflect.TypeFor[model.PlayerGainsControl](),
-		reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](),
+		reflect.TypeFor[model.SetColors](), reflect.TypeFor[model.LoseAll](), reflect.TypeFor[model.AddKeywords](),
 		reflect.TypeFor[model.AddEnchant](), reflect.TypeFor[model.SetPT](), reflect.TypeFor[model.ModifyPT](), reflect.TypeFor[model.GrantAbility](),
 	},
 	reflect.TypeFor[model.RulesMod](): {

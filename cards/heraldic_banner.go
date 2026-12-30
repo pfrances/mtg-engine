@@ -17,5 +17,5 @@ func heraldicBanner() *model.OracleCard {
 
 // ofChosenColor is what the filter says, "of the chosen color", the one the source chose: nothing is, if it chose none (607.5a).
 func ofChosenColor(f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(v model.View, o model.Object) bool { return o.Colors().Has(v.Object(v.Source()).Chosen.Color) })
+	return where(f, func(v model.View, o model.Object) bool { return o.Colors.Has(v.Object(v.Source()).Chosen.Color) })
 }

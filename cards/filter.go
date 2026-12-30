@@ -247,7 +247,7 @@ func youCastSpellOf(subtype string) func(model.View, model.Casting) bool {
 // creatureSpellYouCast is "[color] creature spells you cast".
 func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) bool {
 	return func(v model.View, c model.Casting) bool {
-		return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors().Has(color)
+		return youCast(v, c) && c.Spell.Types.Has(model.CardTypeCreature) && c.Spell.Colors.Has(color)
 	}
 }
 

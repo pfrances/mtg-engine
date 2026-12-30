@@ -693,7 +693,7 @@ func candelabraOfTawnos() *model.OracleCard {
 
 // goblinCratermaker returns Goblin Cratermaker, whose activated ability is modal.
 func goblinCratermaker() *model.OracleCard {
-	colorlessNonland := model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Colors() == 0 && !o.Types.Has(model.CardTypeLand) }}
+	colorlessNonland := model.ObjectFilter{Where: func(_ model.View, o model.Object) bool { return o.Colors == 0 && !o.Types.Has(model.CardTypeLand) }}
 	return model.Permanent(model.CopiableValues{
 		Name: "Goblin Cratermaker", ManaCost: model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorRed: 1}}, Types: model.NewTypeSet(model.CardTypeCreature),
 		Subtypes: model.ListOf("Goblin", "Warrior"), Power: 2, Toughness: 2,

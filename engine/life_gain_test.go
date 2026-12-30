@@ -171,7 +171,7 @@ func sphereOfLaw() *model.OracleCard {
 			Text: text, Kind: model.ReplacementKindPrevention,
 			Applies: func(v model.View, d model.ProposedDamage) bool {
 				p, ok := d.To.Player()
-				return ok && p == v.You() && v.Object(d.Source).Colors().Has(model.ColorRed)
+				return ok && p == v.You() && v.Object(d.Source).Colors.Has(model.ColorRed)
 			},
 			Modify: func(_ model.Replacing, d model.ProposedDamage) model.ProposedDamage {
 				d.Amount -= 2

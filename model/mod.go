@@ -65,6 +65,12 @@ type AddChosenType struct{}
 
 func (AddChosenType) isMod() {}
 
+// SetColors is "becomes [color]" or "is [color]": the colors the object is, which replace those it had (105.3, 613.1e); none for "becomes colorless".
+// It changes neither the mana cost nor the color indicator.
+type SetColors struct{ Colors Colors }
+
+func (SetColors) isMod() {}
+
 // GainControl is "gain control of [objects]" (613.1b): the objects change to the controller of the effect, the player its text calls "you" (109.5).
 type GainControl struct{}
 

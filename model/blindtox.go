@@ -112,7 +112,9 @@ func sampleCastings() iter.Seq2[View, Casting] {
 		xx, green, whiteBlue, legendary := base, base, base, base
 		xx.ManaCost.X = 2
 		green.ManaCost = ManaCost{Symbols: Mana{ColorGreen: 1}, X: 1}
+		green.Colors = green.ManaCost.Colors()
 		whiteBlue.ManaCost = ManaCost{Symbols: Mana{ColorWhite: 1, ColorBlue: 1}, X: 1}
+		whiteBlue.Colors = whiteBlue.ManaCost.Colors()
 		legendary.Supertypes = NewSupertypeSet(SupertypeLegendary)
 		for _, o := range []Object{xx, green, whiteBlue, legendary} {
 			spells = append(spells, spell{Object: o})

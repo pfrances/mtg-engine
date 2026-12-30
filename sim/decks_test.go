@@ -301,7 +301,6 @@ var simulatedDecks = [commanderPlayers]simulatedDeck{ //nolint:gochecknoglobals 
 var simulationPartlyWired = []string{ //nolint:gochecknoglobals // a read-only fixture of the simulation
 	"Berserk", "Bolas's Citadel", "Charix, the Raging Isle", "Colossal Rattlewurm", "Elegy Acolyte",
 	"Gravity Sphere", "Lavinia, Azorius Renegade", "Light Up the Stage",
-	"Turn to Frog",
 }
 
 // drawnPartlyWired are the partly wired cards the decks drawn from the catalog hold (see deckPool): those of simulationPartlyWired, and others the fixed decks don't get (#379).
