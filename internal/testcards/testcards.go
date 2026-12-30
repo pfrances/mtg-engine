@@ -27,6 +27,7 @@ func All() []*model.OracleCard {
 		gloriousAnthem(),
 		controlMagic(),
 		turnToFrog(),
+		transguildCourier(),
 		anger(),
 		embraceOblivion(),
 		supernaturalStamina(),
@@ -306,6 +307,27 @@ func turnToFrog() *model.OracleCard {
 					model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
 				}})
 			})},
+		},
+	})
+}
+
+func transguildCourier() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Transguild Courier",
+		ManaCost:  model.ManaCost{Generic: 4},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Golem"),
+		Power:     3,
+		Toughness: 3,
+		Oracle:    "Transguild Courier is all colors.",
+		Abilities: []model.Ability{
+			model.Static{
+				Effect: model.Continuous{
+					Objects: model.Matching{Filter: model.ObjectFilter{This: true}},
+					Mods:    []model.Mod{model.SetColors{Colors: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen)}},
+				},
+				CharacteristicDefining: true,
+			},
 		},
 	})
 }

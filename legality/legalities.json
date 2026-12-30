@@ -8439,6 +8439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Transguild Courier": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Transwarp Hub": {
 		"commander": "legal",
 		"legacy": "legal",

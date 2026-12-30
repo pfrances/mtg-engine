@@ -36,3 +36,60 @@ func TestRule105_3_ANewColorReplacesThePreviousOnesUntilTheEffectEnds(t *testing
 		t.Errorf("Hill Giant's colors once the turn has ended = %v, want %v", got, want)
 	}
 }
+
+// TestRule604_3_AColorDefiningAbilityFunctionsInEveryZone checks 604.3, 105.2: Transguild Courier, a {4} creature that "is all colors", is all five wherever it is, the stack included.
+func TestRule604_3_AColorDefiningAbilityFunctionsInEveryZone(t *testing.T) {
+	t.Parallel()
+
+	const courier = "Transguild Courier"
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{courier, courier}, Library: []string{courier}, Graveyard: []string{courier}, Exile: []string{courier}},
+			{Life: 20, Library: []string{"Island"}},
+		},
+		Battlefield: []engine.Permanent{{Card: courier}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}, {Card: "Island"}},
+	})
+	cast := g.Hand(0)[1]
+	if err := g.CastSpell(0, cast, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell: %v", err)
+	}
+
+	zones := map[string]model.ObjectID{
+		"library": g.Library(0)[0], "hand": g.Hand(0)[0], "graveyard": g.Graveyard(0)[0], "exile": g.Exile()[0],
+		"battlefield": g.Permanents(0)[0], "stack": g.Stack()[0],
+	}
+	want := model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen)
+	for zone, id := range zones {
+		if got := mustObject(t, g, id).Colors; got != want {
+			t.Errorf("Transguild Courier's colors in the %s = %b, want %b", zone, got, want)
+		}
+	}
+}
+
+// TestRule613_3_AColorDefiningAbilityAppliesBeforeTheOtherEffectsOfLayer5 checks 613.3, 613.1e: Darkest Hour, "All creatures are black.", was on the battlefield before
+// Transguild Courier entered it, and its effect still applies after the Courier's "is all colors", so the Courier is black alone.
+func TestRule613_3_AColorDefiningAbilityAppliesBeforeTheOtherEffectsOfLayer5(t *testing.T) {
+	t.Parallel()
+
+	black := model.NewColors(model.ColorBlack)
+	darkestHour := model.Permanent(model.CopiableValues{
+		Name:     "Darkest Hour",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "All creatures are black.",
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mods:    []model.Mod{model.SetColors{Colors: black}},
+		}}},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, darkestHour)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Library: []string{"Island"}}, {Life: 20, Library: []string{"Island"}}},
+		Battlefield: []engine.Permanent{{Card: "Darkest Hour"}, {Card: "Transguild Courier"}},
+	})
+
+	if got := mustObject(t, g, g.Permanents(0)[1]).Colors; got != black {
+		t.Errorf("Transguild Courier's colors under Darkest Hour = %b, want %b", got, black)
+	}
+}

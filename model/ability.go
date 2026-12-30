@@ -27,7 +27,7 @@ type Static struct {
 	// Zones are the zones it functions in when it says so (113.6b-f), or when a rule says so for what it does, as [ThisSpellHas] (113.6e); zero is the usual ones (113.6):
 	// the battlefield for a permanent's, the stack for an instant's or sorcery's.
 	Zones ZoneSet
-	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3, 604.3a): printed on the card, it defines the subtypes, power or toughness of
+	// CharacteristicDefining reports whether it is a characteristic-defining ability (604.3, 604.3a): printed on the card, it defines the colors, subtypes, power or toughness of
 	// its own object alone, unconditionally. It functions everywhere (113.6a), so it has no Zones, and applies before the other effects of its layer (613.3), in 7a for power
 	// and toughness (613.4a).
 	CharacteristicDefining bool
