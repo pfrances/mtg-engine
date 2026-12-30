@@ -190,6 +190,7 @@ func generatedNames() []string {
 		"Curiosity Crafter",
 		"Curious Altisaur",
 		"Currency Converter",
+		"Cursed Mirror",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
 		"Dack Fayden, Helping Hand",
@@ -2320,6 +2321,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever you discard a card, you may exile that card from your graveyard.\n{2}, {T}: Draw a card, then discard a card.\n{T}: Put a card exiled with this artifact into its owner's graveyard. If it's a land card, create a Treasure token. If it's a nonland card, create a 2/2 black Rogue creature token."}, true
+	case "Cursed Mirror":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Cursed Mirror",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{T}: Add {R}.\nAs this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste."}, true
 	case "Curzon Dax, Bound by Blood":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Curzon Dax, Bound by Blood",
@@ -9340,6 +9347,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Currency Converter"},
 			ManaValue: 1,
 			Keywords:  []string{"Treasure"},
+		}, true
+	case "Cursed Mirror":
+		return printed{
+			Name: "Cursed Mirror", Layout: "normal",
+			Faces:         []string{"Cursed Mirror"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Curzon Dax, Bound by Blood":
 		return printed{

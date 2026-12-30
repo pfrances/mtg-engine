@@ -185,7 +185,7 @@ func All() []*model.OracleCard {
 		relentlessDrednok(),
 		reconstructedThopter(),
 		cryptbreaker(),
-		cultivatorsCaravan(),
+		cultivatorsCaravan(), cursedMirror(),
 		whirlerRogue(), shimmerDragon(),
 		horta(),
 		portTown(), chokedEstuary(), forebodingRuins(), fortifiedVillage(),

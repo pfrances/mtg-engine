@@ -10,6 +10,7 @@ import (
 // as it enters, not after: its controller chooses what it copies as the replacement effect applies, and the copiable values it acquires (707.2) are those of the permanent
 // copied once the layer 1 effects on it have applied (613.2c, 707.3), or of the card in a graveyard copied, with the exceptions the effect makes (707.9). They are a face, which the object has
 // ([layers.ObjectState].CopiedFace, made by a rule, for what reads its abilities and for layer 1a, which gives it the values (613.2a) and applies them to its characteristics like any other).
+// One that enters as a copy until a point has that face only as it would exist: once it has entered, a continuous effect gives it the values until then (611.2a).
 // What isn't copiable values isn't copied: counters, status, what is attached to it, the effects of other layers, a bestowed permanent's being an Aura (707.2, 702.103b).
 //
 // TODO(#125, 707.2c, 613.8a): a copy effect that a static ability generates, whose copiable values are determined as it starts to apply, and may depend on another effect of layer 1.

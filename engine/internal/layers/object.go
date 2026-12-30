@@ -23,7 +23,7 @@ type ObjectState struct {
 	// which the permanent it becomes keeps (400.7a), until the effect ends (702.103e-f); nil for none.
 	Becomes *cardtext.Parts
 	// CopiedFace is the copiable values the permanent got from the copy effect it entered with (613.2a, 707.5), which are the face it has up as far as its abilities go;
-	// nil for a permanent that didn't enter as a copy. The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
+	// nil for a permanent that didn't enter as a copy, or entered as one for a duration, which a continuous effect makes it (611.2a). The rule that made it is not an effect that is stored: the layers apply it in layer 1 to the characteristics of the object like any other,
 	// before any a resolution creates. A permanent that becomes a copy while it stays on the battlefield has it from a resolution's effect instead (707.4).
 	CopiedFace *cardtext.Face
 	// Chosen is what the permanent chose as it entered (607.2d). It is no copiable value: a copy of it makes its own choices (707.6).
