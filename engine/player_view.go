@@ -1,6 +1,10 @@
 package engine
 
 import (
+	"fmt"
+
+	"mtg-engine/engine/choices"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -10,6 +14,7 @@ import (
 //
 // TODO(#113): show the cards the player looked at or was shown (701.20) or saw go from a public zone to a hidden one, the top card of a library an effect has them see (401.5),
 // and what is under the face-down objects they may look at (406.3, 708.5).
+// [PlayerView.Actions] already lists the top card of a library that the player can play.
 // TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
 	g      *Game
@@ -57,6 +62,39 @@ func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	}
 	return v.g.Object(id)
 }
+
+// CastOptions is [Game.CastOptions] for the player, with none for a card they don't see.
+func (v PlayerView) CastOptions(id model.ObjectID, chosen CastChoices) choices.Options {
+	if !v.sees(id) {
+		return choices.Options{}
+	}
+	return v.g.CastOptions(v.player, id, chosen)
+}
+
+// CastCost is [Game.CastCost] for the player, with an error for a card they don't see that doesn't tell which it is.
+func (v PlayerView) CastCost(id model.ObjectID, chosen CastChoices) (TotalCost, error) {
+	if !v.sees(id) {
+		return TotalCost{}, fmt.Errorf("costing object %d: %w", id, &spellcast.Error{Stage: spellcast.StagePermission, Err: ErrNoPermission})
+	}
+	return v.g.CastCost(v.player, id, chosen)
+}
+
+// ActivationOptions is [Game.ActivationOptions] for the player, with none for a card they don't see.
+func (v PlayerView) ActivationOptions(id model.ObjectID, ability model.AbilityID, chosen CastChoices) choices.Options {
+	if !v.sees(id) {
+		return choices.Options{}
+	}
+	return v.g.ActivationOptions(v.player, id, ability, chosen)
+}
+
+// Actions is [Game.Actions] for the player.
+func (v PlayerView) Actions() []Action { return v.g.Actions(v.player) }
+
+// AttackOptions is [Game.AttackOptions] for the player.
+func (v PlayerView) AttackOptions() []model.Attack { return v.g.AttackOptions(v.player) }
+
+// BlockOptions is [Game.BlockOptions] for the player.
+func (v PlayerView) BlockOptions() []model.Block { return v.g.BlockOptions(v.player) }
 
 // The reads below are the game's own: what they read is public (400.2).
 

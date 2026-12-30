@@ -1,11 +1,19 @@
 package engine_test
 
 import (
+	"errors"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
@@ -100,6 +108,7 @@ func TestRule402_3_ACardPlayedFromAHandIsSeenWhereItWentNotAsItWasInTheHand(t *t
 }
 
 // TestRule708_2a_AFaceDownPermanentReadsWithNoName checks that the view of each player reads a manifested card with no name (708.2a, 701.40a).
+// Nor does it give any mode to cast it with.
 func TestRule708_2a_AFaceDownPermanentReadsWithNoName(t *testing.T) {
 	t.Parallel()
 
@@ -109,6 +118,102 @@ func TestRule708_2a_AFaceDownPermanentReadsWithNoName(t *testing.T) {
 		o, ok := g.ViewOf(p).Object(manifested)
 		if !ok || !o.FaceDown || o.Name != "" {
 			t.Errorf("ViewOf(%d).Object(manifested) = %+v, %t, want a face-down object with no name", p, o, ok)
+		}
+		if got := g.ViewOf(p).CastOptions(manifested, engine.CastChoices{}); len(got.Modes) != 0 {
+			t.Errorf("ViewOf(%d).CastOptions(manifested) = %+v, want none", p, got)
+		}
+	}
+}
+
+// TestRule402_3_NoOptionTellsWhichCardAnotherPlayerHolds checks that a player learns what they may do with a card of their hand, and nothing of a card in another player's hand (402.3)
+// or in a library (401.2).
+func TestRule402_3_NoOptionTellsWhichCardAnotherPlayerHolds(t *testing.T) {
+	t.Parallel()
+
+	const cycling = 1 // the index of the ability among Dissenter's Deliverance's
+	g := mustStartAt(t, engine.Config{}, viewStart())
+	v, held := g.ViewOf(0), g.Hand(0)[0]
+	if own := v.CastOptions(held, engine.CastChoices{}); len(own.Modes) != 1 {
+		t.Fatalf("CastOptions(own Dissenter's Deliverance) has %d modes, want 1", len(own.Modes))
+	}
+	if own := v.ActivationOptions(held, engine.AbilityAt(g, held, cycling), engine.CastChoices{}); len(own.Modes) != 1 {
+		t.Fatalf("ActivationOptions(own Dissenter's Deliverance, cycling) has %d modes, want 1", len(own.Modes))
+	}
+	if _, err := v.CastCost(held, engine.CastChoices{Targets: oneEach(model.TargetObject(g.Permanents(1)[0]))}); err != nil {
+		t.Fatalf("CastCost(own Dissenter's Deliverance at the Signet) returned unexpected error: %v", err)
+	}
+	tests := []struct {
+		name string
+		id   func(*engine.Game) model.ObjectID
+	}{
+		{name: "anothers_hand", id: func(g *engine.Game) model.ObjectID { return g.Hand(1)[0] }},
+		{name: "own_library", id: func(g *engine.Game) model.ObjectID { return g.Library(0)[1] }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustStartAt(t, engine.Config{}, viewStart())
+			v, id := g.ViewOf(0), tc.id(g)
+			if got := v.CastOptions(id, engine.CastChoices{}); len(got.Modes) != 0 {
+				t.Errorf("CastOptions(%d) = %+v, want none", id, got)
+			}
+			if got := v.ActivationOptions(id, engine.AbilityAt(g, id, cycling), engine.CastChoices{}); len(got.Modes) != 0 {
+				t.Errorf("ActivationOptions(%d, cycling) = %+v, want none", id, got)
+			}
+			_, err := v.CastCost(id, engine.CastChoices{})
+			if refused, ok := errors.AsType[*spellcast.Error](err); !ok || refused.Stage != spellcast.StagePermission || !errors.Is(err, engine.ErrNoPermission) {
+				t.Fatalf("CastCost(%d) returned error %v, want %v at the stage of permission", id, err, engine.ErrNoPermission)
+			}
+			// The absence of the name is the promise: the error must not tell which card it is.
+			if strings.Contains(err.Error(), "Deliverance") {
+				t.Errorf("CastCost(%d) returned error %v, want it without the card's name", id, err)
+			}
+		})
+	}
+}
+
+// TestRule117_1_APlayerSeesTheirOwnActionsAlone checks that a player's view lists what they may do, which is nothing without priority (117.1).
+func TestRule117_1_APlayerSeesTheirOwnActionsAlone(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, viewStart())
+	forest := g.Hand(0)[1]
+	playsForest := func(a engine.Action) bool { return a.Kind == engine.ActionKindPlayLand && a.Object == forest }
+	if got := g.ViewOf(0).Actions(); !slices.ContainsFunc(got, playsForest) {
+		t.Errorf("ViewOf(0).Actions() = %+v, want the Forest in hand to play among them", got)
+	}
+	if got := g.ViewOf(1).Actions(); len(got) != 0 {
+		t.Errorf("ViewOf(1).Actions() = %+v, want none", got)
+	}
+}
+
+// TestPlayerViewHasEveryReadOfGame checks that each exported method of Game is one of PlayerView too, or is listed with why a view leaves it out (#113):
+// a read added to the game alone would have a consumer fall back on the referee's.
+func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
+	t.Parallel()
+
+	const (
+		act    = "an act, which a player does on the game"
+		hidden = "tells the order of the libraries and the random state"
+		driver = "read by what drives the game"
+	)
+	leftOut := map[string]string{
+		"ActivateAbility": act, "Answer": act, "CastSpell": act, "Concede": act, "DeclareAttackers": act, "DeclareBlockers": act,
+		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
+		"Clone": hidden, "Fingerprint": hidden,
+		"SetChooser": driver, "Question": driver, "IsOver": driver, "Winner": driver,
+		"ViewOf": "makes the view",
+	}
+	methods := mustReadExportedMethods(t)
+	for _, name := range methods["Game"] {
+		if _, listed := leftOut[name]; listed == slices.Contains(methods["PlayerView"], name) {
+			t.Errorf("Game.%s: listed as left out = %t, want it either listed or a method of PlayerView", name, listed)
+		}
+	}
+	for name := range leftOut {
+		if !slices.Contains(methods["Game"], name) {
+			t.Errorf("%s is listed as left out of PlayerView, want a method of Game", name)
 		}
 	}
 }
@@ -134,4 +239,38 @@ func objectIfSeen(g *engine.Game, id model.ObjectID, seen bool) engine.Object {
 	}
 	o, _ := g.Object(id)
 	return o
+}
+
+// mustReadExportedMethods returns the names of the exported methods the files of the package declare, its tests' own left out, by the name of the receiver's type.
+func mustReadExportedMethods(t *testing.T) map[string][]string {
+	t.Helper()
+
+	files, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatalf("Glob(*.go) returned unexpected error: %v", err)
+	}
+	methods := map[string][]string{}
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatalf("ParseFile(%s) returned unexpected error: %v", name, err)
+		}
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv == nil || !fn.Name.IsExported() {
+				continue
+			}
+			receiver := fn.Recv.List[0].Type
+			if pointer, ok := receiver.(*ast.StarExpr); ok {
+				receiver = pointer.X
+			}
+			if named, ok := receiver.(*ast.Ident); ok {
+				methods[named.Name] = append(methods[named.Name], fn.Name.Name)
+			}
+		}
+	}
+	return methods
 }
