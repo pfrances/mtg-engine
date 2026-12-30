@@ -21,7 +21,7 @@ func captainKirkBoldlyGoing() *model.OracleCard {
 
 // seekTheEnterprise is "search your library and/or graveyard for a basic land card or a card named Starship Enterprise, reveal it, and put it into your hand.
 // If you search your library this way, shuffle.": the graveyard is looked at first, then the player chooses whether to search the library too, for the card
-// if they took none. Nothing is revealed, as the engine has no hidden information to show.
+// if they took none.
 func seekTheEnterprise(ctx model.Ctx) {
 	sought := where(model.ObjectFilter{}, func(_ model.View, o model.Object) bool {
 		return o.Name == enterprise || o.Types.Has(model.CardTypeLand) && o.Supertypes.Has(model.SupertypeBasic)
@@ -34,7 +34,9 @@ func seekTheEnterprise(ctx model.Ctx) {
 		return
 	}
 	if !found {
-		ctx.PutIntoHand(ctx.Search(ctx.You(), 1, sought)...)
+		card := ctx.Search(ctx.You(), 1, sought)
+		ctx.Reveal(card...)
+		ctx.PutIntoHand(card...)
 	}
 	ctx.Shuffle(ctx.You()) // 701.24a: even a search that finds nothing
 }

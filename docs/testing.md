@@ -27,6 +27,7 @@ A test lives with what it tests, and its name tells its kind (#180):
 | API | a promise of the API or its infrastructure with no rule behind it: replay, fingerprint, catalog | the package that makes it, in a file named after the source file or the subject | a plain name (Tests, above) |
 
 - A card test starts its game at the state it needs (`engine.NewGameAt`), with the checks of `engine.Checks` as every test game.
+- A table over several cards is allowed for one rule that each of their texts must follow, such as which cards an opponent knows afterwards (`cards/reveal_test.go`): it is named after the rule, and each card's own behavior stays in its `<card>_test.go`.
 - A card with a test has a `<card>.go` of its own: one written in a file that several cards share moves out when it gets its test.
 - A test written before this layout stays where it is until a change rewrites it, which moves it to its place.
 

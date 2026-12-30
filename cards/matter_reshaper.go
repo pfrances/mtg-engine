@@ -8,7 +8,7 @@ func matterReshaper() *model.OracleCard {
 	return creatureCard(face("Matter Reshaper", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Whenever(model.Dies(model.This()), model.Do(func(ctx model.Ctx) {
-				top := ctx.LookAtTop(ctx.You(), 1)
+				top := revealTop(ctx, ctx.You(), 1)
 				if len(top) == 0 {
 					return
 				}

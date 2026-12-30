@@ -230,6 +230,10 @@ type Ctx interface {
 	// The player alone sees them (701.20e), and knows them for as long as they can follow them. Of several, the other players forget those they knew, as they don't see
 	// what the player does with each.
 	LookAtTop(p PlayerID, n int) []ObjectID
+	// UnseenTopCards returns the top n cards of the player's library as [Ctx.LookAtTop] does, without showing them to anyone. It is for a text that reveals cards from the top of a library,
+	// which then reveals them ([Ctx.Reveal]) before it moves them, as revealing a card that has left does nothing, and for one that asks what is still on top.
+	// A text that has a player look at the cards calls [Ctx.LookAtTop].
+	UnseenTopCards(p PlayerID, n int) []ObjectID
 	// Reveal shows the cards to every player (701.20a), and leaves them where they are (701.20b): "reveal it". A card is revealed before it is put anywhere, which the players then follow:
 	// they know the card put into its owner's hand from their library.
 	Reveal(ids ...ObjectID)

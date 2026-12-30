@@ -10,8 +10,7 @@ func chaosWarp() *model.OracleCard {
 					owner := ctx.Object(id).Owner
 					ctx.PutIntoLibrary(model.LibraryPlacement{}, id)
 					ctx.Shuffle(owner) // even if a commander went to the command zone instead (701.24c)
-					// Nothing is revealed, as the engine has no hidden information to show.
-					if card, ok := topCard(ctx, owner); ok && permanentCard(model.ObjectFilter{}).Matches(ctx, ctx.Object(card)) {
+					if card, ok := revealTopCard(ctx, owner); ok && permanentCard(model.ObjectFilter{}).Matches(ctx, ctx.Object(card)) {
 						ctx.PutOntoBattlefield(model.Entering{Under: model.OwnersControl{}}, card)
 					}
 				}
@@ -20,11 +19,12 @@ func chaosWarp() *model.OracleCard {
 	}))
 }
 
-// topCard is the top card of the player's library after a permanent was shuffled into it: a token shuffled in stays there until state-based actions are performed,
+// revealTopCard has the player reveal, and returns, the top card of the player's library after a permanent was shuffled into it: a token shuffled in stays there until state-based actions are performed,
 // after the spell has resolved (704.5d), and is no card (108.2b).
-func topCard(ctx model.Ctx, p model.PlayerID) (model.ObjectID, bool) {
-	for _, id := range ctx.LookAtTop(p, 2) {
+func revealTopCard(ctx model.Ctx, p model.PlayerID) (model.ObjectID, bool) {
+	for _, id := range ctx.UnseenTopCards(p, 2) {
 		if !ctx.Object(id).Token {
+			ctx.Reveal(id)
 			return id, true
 		}
 	}

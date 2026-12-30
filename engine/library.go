@@ -16,6 +16,13 @@ func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
 	return r.lookAtTop(p, n)
 }
 
+func (r *resolution) UnseenTopCards(p model.PlayerID, n int) []model.ObjectID {
+	if r.over || !r.g.players.InGame(p) {
+		return nil
+	}
+	return r.g.objects.TopOf(p, n)
+}
+
 // lookAtTop has the player look at the top n cards of their library (701.20e), and returns them, the top one first.
 func (r *resolution) lookAtTop(p model.PlayerID, n int) []model.ObjectID {
 	top := r.g.objects.TopOf(p, n)

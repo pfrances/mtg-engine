@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
 
@@ -37,4 +38,51 @@ func TestGiftOfPerfectionAssimilatesOneOfTheCreaturesRevealed(t *testing.T) {
 	if got, want := slices.Sorted(slices.Values(library)), []string{"Forest", "Hill Giant", "Island"}; !slices.Equal(got, want) || library[len(library)-1] != "Island" {
 		t.Errorf("Library(2) = %q, want the Island on top of the two cards revealed", library)
 	}
+}
+
+// TestGiftOfPerfectionShowsEveryPlayerTheCardsRevealed checks that the cards each opponent reveals down to their first creature card are seen by every player as one is chosen (701.20a), and no card under them.
+func TestGiftOfPerfectionShowsEveryPlayerTheCardsRevealed(t *testing.T) {
+	t.Parallel()
+
+	asked := 0
+	chooser := watching{action: model.ActionPutOntoBattlefield, watch: func(g *engine.Game) {
+		asked++
+		for p := range model.PlayerID(3) {
+			for owner, want := range map[model.PlayerID][]string{1: {"Grizzly Bears", "Forest"}, 2: {"Hill Giant"}} {
+				if got := knownTo(g, p, owner); !slices.Equal(got, want) {
+					t.Errorf("the cards of player %d's library player %d knows = %q, want %q", owner, p, got, want)
+				}
+			}
+		}
+	}}
+	g := mustGameChoosingAt(t, chooser, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Gift of Perfection"}},
+			{Life: 20, Library: []string{"Island", "Grizzly Bears", "Forest"}},
+			{Life: 20, Library: []string{"Island", "Serra Angel", "Hill Giant"}},
+		},
+		Battlefield: permanentsNamed("Island", "Island", "Island", "Island", "Island"),
+	})
+
+	mustCastAndResolve(t, g, "Gift of Perfection")
+
+	if asked == 0 {
+		t.Error("player 0 was asked no creature card to assimilate, want one")
+	}
+}
+
+// watching has the test watch the game as each choice of the action is asked.
+type watching struct {
+	engine.DefaultChooser
+
+	action model.Action
+	watch  func(g *engine.Game)
+}
+
+func (w watching) Choose(g *engine.Game, c choices.Choice) ([]int, bool) {
+	if c.Purpose.Action == w.action {
+		w.watch(g)
+	}
+	return w.DefaultChooser.Choose(g, c)
 }

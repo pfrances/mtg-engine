@@ -6,11 +6,10 @@ import (
 	"mtg-engine/model"
 )
 
-// revealUntil reveals cards from the top of the library of the player until n that are sought are revealed, or the whole library.
+// revealUntil reveals cards from the top of the library of the player until n that are sought are revealed, or the whole library (701.20a).
 // It returns the cards revealed and those sought among them, the top one first; all stay in the library.
-// TODO(#113): show the cards revealed, once a player sees only what they may.
 func revealUntil(ctx model.Ctx, p model.PlayerID, n int, sought func(model.Object) bool) (revealed, found []model.ObjectID) {
-	for _, id := range ctx.LookAtTop(p, math.MaxInt) {
+	for _, id := range ctx.UnseenTopCards(p, math.MaxInt) {
 		if len(found) == n {
 			break
 		}
@@ -19,6 +18,7 @@ func revealUntil(ctx model.Ctx, p model.PlayerID, n int, sought func(model.Objec
 			found = append(found, id)
 		}
 	}
+	ctx.Reveal(revealed...)
 	return revealed, found
 }
 

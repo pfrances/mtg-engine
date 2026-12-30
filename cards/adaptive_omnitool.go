@@ -20,6 +20,7 @@ func adaptiveOmnitool() *model.OracleCard {
 				top := ctx.LookAtTop(ctx.You(), 6)
 				artifacts := slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return !artifact().Matches(ctx, ctx.Object(id)) })
 				if chosen, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutIntoHand}, artifacts); ok {
+					ctx.Reveal(chosen)
 					ctx.PutIntoHand(chosen)
 					top = slices.DeleteFunc(top, func(id model.ObjectID) bool { return id == chosen })
 				}

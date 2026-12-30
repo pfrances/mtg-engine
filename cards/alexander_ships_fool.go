@@ -10,12 +10,12 @@ func alexanderShipsFool() *model.OracleCard {
 }
 
 // foolsGame has each player reveal the top card of their library, then draw a card, and Alexander deal damage to a random opponent equal to the greatest mana value
-// among the revealed cards. Nothing is revealed, as the engine has no hidden information to show.
+// among the revealed cards.
 func foolsGame(ctx model.Ctx) {
 	players := ctx.Players()
 	greatest := 0
 	for _, p := range players {
-		for _, id := range ctx.LookAtTop(p, 1) {
+		for _, id := range revealTop(ctx, p, 1) {
 			greatest = max(greatest, ctx.Object(id).ManaValue())
 		}
 	}

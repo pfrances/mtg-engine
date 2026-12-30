@@ -15,9 +15,8 @@ func factOrFiction() *model.OracleCard {
 
 // separateTheTopFiveIntoPiles is "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other
 // into your graveyard.". You choose which opponent (608.2d).
-// TODO(#113): show the cards revealed, once a player sees only what they may.
 func separateTheTopFiveIntoPiles(ctx model.Ctx) {
-	top := ctx.LookAtTop(ctx.You(), 5)
+	top := revealTop(ctx, ctx.You(), 5)
 	opponent, ok := ctx.ChoosePlayer(ctx.You(), model.Purpose{}, ctx.Opponents())
 	if !ok {
 		return
