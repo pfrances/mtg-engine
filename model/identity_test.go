@@ -58,3 +58,45 @@ func TestRule903_4_AHybridManaSymbolInRulesTextGivesBothItsColors(t *testing.T) 
 		t.Errorf("ColorIdentity() = %b, want %b", got, want)
 	}
 }
+
+// TestRule903_4_TheColorsACharacteristicDefiningAbilityDefinesAreInTheColorIdentity checks 903.4, 604.3: Transguild Courier, a {4} creature that "is all colors", has all five in its color identity.
+func TestRule903_4_TheColorsACharacteristicDefiningAbilityDefinesAreInTheColorIdentity(t *testing.T) {
+	t.Parallel()
+
+	allColors := model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen)
+	courier := model.Permanent(model.CopiableValues{
+		Name:     "Transguild Courier",
+		ManaCost: model.ManaCost{Generic: 4},
+		Oracle:   "Transguild Courier is all colors.",
+		Abilities: []model.Ability{model.Static{
+			Effect:                 model.Continuous{Objects: model.Matching{Filter: model.ObjectFilter{This: true}}, Mods: []model.Mod{model.SetColors{Colors: allColors}}},
+			CharacteristicDefining: true,
+		}},
+	})
+
+	if got := courier.ColorIdentity(); got != allColors {
+		t.Errorf("ColorIdentity() = %b, want %b", got, allColors)
+	}
+}
+
+// TestRule903_4_TheColorsAnotherStaticAbilityGivesAreNotInTheColorIdentity checks 903.4, 604.3a(3): Witness Protection, a {U} Aura that makes the creature it enchants green and white,
+// is blue alone in its color identity.
+func TestRule903_4_TheColorsAnotherStaticAbilityGivesAreNotInTheColorIdentity(t *testing.T) {
+	t.Parallel()
+
+	blue := model.NewColors(model.ColorBlue)
+	witnessProtection := model.Permanent(model.CopiableValues{
+		Name:     "Witness Protection",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Oracle: "Enchant creature\nEnchanted creature loses all abilities and is a green and white Citizen creature with base power and toughness 1/1 named Legitimate Businessperson. " +
+			"(It loses all other colors, card types, creature types, and names.)",
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{
+			Objects: model.Matching{Filter: model.ObjectFilter{AttachedToSource: true}},
+			Mods:    []model.Mod{model.SetColors{Colors: model.NewColors(model.ColorGreen, model.ColorWhite)}},
+		}}},
+	})
+
+	if got := witnessProtection.ColorIdentity(); got != blue {
+		t.Errorf("ColorIdentity() = %b, want %b", got, blue)
+	}
+}
