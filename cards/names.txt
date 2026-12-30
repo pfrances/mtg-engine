@@ -78,6 +78,7 @@ Breeding Pool
 Breena, the Demagogue
 Brightspear Zealot
 Brokers Confluence
+Broodstar
 Burning Inquiry
 Canopy Vista
 Canyon Slough
@@ -103,6 +104,7 @@ Charix, the Raging Isle
 Chief Kyle, Transporter Tech
 Chief Miles O'Brien
 Chief Montgomery Scott
+Chief of the Foundry
 Choked Estuary
 Christine Chapel, Combat Medic
 Chromatic Lantern
@@ -157,6 +159,7 @@ Curiosity Crafter
 Curious Altisaur
 Curzon Dax, Bound by Blood
 Cut a Deal
+Darksteel Citadel
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
@@ -214,6 +217,7 @@ Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
 Eternal Taskmaster
+Etherium Sculptor
 Evacuation
 Everflowing Chalice
 Evolution Sage
@@ -251,6 +255,7 @@ Foreboding Ruins
 Forest
 Forsaken Monument
 Fortified Village
+Foundry Inspector
 Fractured Identity
 Frantic Search
 Frost Breath
@@ -334,6 +339,7 @@ Hullbreaker Horror
 Humility
 I.K.S. Negh'Var, Imperial Flagship
 Ichor Rats
+Ichor Wellspring
 Ilysian Caryatid
 Imperial Hullbreachers
 Impulse
@@ -397,6 +403,7 @@ Llanowar Elves
 Llanowar Tribe
 Locutus of Borg
 Locutus, the One Who Speaks
+Lonely Sandbar
 Loot, Exuberant Explorer
 Loran of the Third Path
 Lord of the Accursed
@@ -424,17 +431,20 @@ Marchesa's Decree
 Maro
 Martok, Hero of the Empire
 Master Biomancer
+Master of Etherium
 Matter Reshaper
 Maturation Chamber
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
 Memorial to Folly
+Memory Guardian
 Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
 Metastatic Evangel
+Meteor Golem
 Metropolis Reformer
 Midgar, City of Mako
 Midnight Reaper
@@ -452,6 +462,7 @@ Mutavault
 Mutilate
 Mutual Destruction
 Myr Galvanizer
+Myr Retriever
 Mystic Monastery
 Nakia, Wakandan Operative
 Nature's Lore
@@ -477,11 +488,13 @@ Open the Graves
 Open the Vaults
 Opt
 Optimization Annex
+Ornithopter of Paradise
 Oversold Cemetery
 Overwhelming Stampede
 Own the Day
 Painful Truths
 Palace Jailer
+Palladium Myr
 Paradise Druid
 Patchwork Banner
 Path of Ancestry
@@ -526,6 +539,8 @@ Regal Imperiosaur
 Reject Imperfection
 Relentless Drednok
 Reliquary Tower
+Remote Isle
+Research Thief
 Rest in Peace
 Return to Dust
 Reya Dawnbringer
@@ -549,6 +564,7 @@ Ruinous Ultimatum
 Rule of Law
 Rune of Flight
 S.S. Botany Bay
+Sai, Master Thopterist
 Sam Kirk, Xenoanthropologist
 Satyr Wayfinder
 Scattered Groves
@@ -590,6 +606,7 @@ Sidequest: Catch a Fish
 Sign in Blood
 Silence
 Silhana Ledgewalker
+Silver Myr
 Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
@@ -681,6 +698,8 @@ The Spear of Bashenga
 The Sword of Kahless
 Thickest in the Thicket
 Thirst for Knowledge
+Thopter Spy Network
+Thought Monitor
 Thought Vessel
 Thoughtcast
 Thoughtseize
@@ -735,6 +754,7 @@ Vampire Nighthawk
 Vanquish the Horde
 Vanquisher's Banner
 Vault of Champions
+Vedalken Archmage
 Vedalken Orrery
 Veiled Crocodile
 Venerated Rotpriest

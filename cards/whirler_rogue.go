@@ -16,10 +16,3 @@ func whirlerRogue() *model.OracleCard {
 		},
 	}))
 }
-
-func thopterToken() *model.OracleCard {
-	return model.Permanent(model.CopiableValues{
-		Name: "Thopter Token", Types: model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature), Subtypes: model.ListOf("Thopter"),
-		Power: 1, Toughness: 1, Keywords: model.NewKeywordSet(model.KeywordFlying),
-	})
-}
