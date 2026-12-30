@@ -426,3 +426,12 @@ func countNamed(g *engine.Game, p model.PlayerID, name string) int {
 	}
 	return n
 }
+
+func wantStunCounters(t *testing.T, g *engine.Game, id model.ObjectID, want int) {
+	t.Helper()
+
+	o, _ := g.Object(id)
+	if got := o.Counters.Of(model.CounterKindStun); got != want {
+		t.Errorf("stun counters on object %d = %d, want %d", id, got, want)
+	}
+}

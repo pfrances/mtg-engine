@@ -338,7 +338,7 @@ type Ctx interface {
 	Fight(one, other ObjectID) bool
 	// Tap taps the permanents (701.26a), all at once (608.2f). An object that isn't a permanent, or is tapped already, is left as it is.
 	Tap(ids ...ObjectID)
-	// Untap untaps the permanents (701.26b), all at once (608.2f). An object that isn't a permanent, or is untapped already, is left as it is.
+	// Untap untaps the permanents (701.26b), all at once (608.2f); one with a stun counter has one removed instead (122.1d). An object that isn't a permanent, or is untapped already, is left as it is.
 	Untap(ids ...ObjectID)
 	// Create creates the continuous effect that lasts as long as until says (611.2a): the one verb for every effect of a resolution, from "creatures you control get +1/+1 until end of turn"
 	// to "Your opponents can't cast spells this turn" and "Gain control of target creature". Its modifications are those of c, which the effect has a part in each layer some of them

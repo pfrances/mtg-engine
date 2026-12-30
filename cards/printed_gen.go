@@ -615,6 +615,7 @@ func generatedNames() []string {
 		"Proteus Staff",
 		"Prowler, Clawed Thief",
 		"Psychosis Crawler",
+		"Pugnacious Hammerskull",
 		"Pull from Tomorrow",
 		"Qo'noS Quartermaster",
 		"Queen Mother Ramonda",
@@ -5578,6 +5579,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
 			Subtypes: model.ListOf("Phyrexian", "Horror"),
 		}, Oracle: "Psychosis Crawler's power and toughness are each equal to the number of cards in your hand.\nWhenever you draw a card, each opponent loses 1 life."}, true
+	case "Pugnacious Hammerskull":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Pugnacious Hammerskull",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dinosaur"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Whenever this creature attacks while you don't control another Dinosaur, put a stun counter on it. (If a permanent with a stun counter would become untapped, remove one from it instead.)"}, true
 	case "Pull from Tomorrow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Pull from Tomorrow",
@@ -12361,6 +12371,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Psychosis Crawler", Layout: "normal",
 			Faces:     []string{"Psychosis Crawler"},
 			ManaValue: 5,
+		}, true
+	case "Pugnacious Hammerskull":
+		return printed{
+			Name: "Pugnacious Hammerskull", Layout: "normal",
+			Faces:         []string{"Pugnacious Hammerskull"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Pull from Tomorrow":
 		return printed{

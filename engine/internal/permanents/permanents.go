@@ -1,5 +1,5 @@
 // Package permanents keeps who controls the permanents (110.2), the permanents that entered or left the battlefield this turn (608.2h, 608.2i, 611.3c),
-// and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43).
+// and destroys, sacrifices, taps, untaps and exerts them (701.8, 701.21, 701.26, 502.3, 701.43), with a stun counter removed instead of an untapping (122.1d).
 // Each permanent has a controller, and is "summoning sick" until they have controlled it continuously since their most recent turn began (302.6).
 // The package keeps who controlled each permanent as the game last settled ([Permanents.NoteControlChanges]), and those that entered or left this turn;
 // what else it changes is the objects'.
@@ -67,6 +67,13 @@ type tapping interface {
 	RecordUntapped(id model.ObjectID)
 }
 
+// becomingUntapped is what having a permanent become untapped asks (701.26b).
+type becomingUntapped interface {
+	tapping
+	CountersOn(id model.ObjectID) model.Counters
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
+}
+
 // untapKeeping is what telling which rules keep a permanent from untapping asks (502.3).
 type untapKeeping interface {
 	Controller(id model.ObjectID) model.PlayerID
@@ -77,7 +84,7 @@ type untapKeeping interface {
 type untapping interface {
 	untapKeeping
 	controlReading
-	tapping
+	becomingUntapped
 	untappingOthers
 	DoesntUntapRules() []rules.Rule[model.DoesntUntap]
 	UseUpFor(effect cardtext.EffectID, kept []model.ObjectID) // the effect of a resolution has done its work for those it kept from untapping
@@ -131,6 +138,7 @@ func (*Permanents) IsSummoningSick(g sicknessReading, id model.ObjectID) bool {
 }
 
 // SetTapped taps or untaps the permanent (701.26a); every change to whether a permanent is tapped goes through it, what [Permanents.SupposeTapped] supposes aside.
+// It untaps only to reverse a tapping (734.1), which no replacement effect applies to: a rule or effect that untaps goes through [Permanents.BecomeUntapped].
 func (*Permanents) SetTapped(g tapping, id model.ObjectID, tapped bool) {
 	g.BeginSimultaneous() // an effect's filter may read it: the layers are told, then the batch of the change closes ([layers.Layers.Changed])
 	defer g.EndSimultaneous()
@@ -247,7 +255,7 @@ func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
 	g.BeginSimultaneous() // they untap at once, and the step uses what kept the others tapped
 	defer g.EndSimultaneous()
 	for _, id := range untapped {
-		pm.SetTapped(g, id, false)
+		pm.BecomeUntapped(g, id)
 	}
 	// "Its controller's next untap step" is this one for a permanent p controls now, whoever controlled it as the effect began (Frost Titan's ruling of 2010-08-15), whether or not it is tapped.
 	// Such an effect about permanents of several players, as Frost Breath's "Those creatures don't untap during their controller's next untap step", is used up here for p's alone,
@@ -255,6 +263,18 @@ func (pm *Permanents) Untap(g untapping, p model.PlayerID) {
 	// A skipped untap step doesn't call untap, so it uses nothing (614.10a).
 	for _, u := range used {
 		g.UseUpFor(u.effect, u.objects) // every effect that kept one from untapping is used up in this step, as those that keep an exerted permanent from untapping are (701.43b)
+	}
+}
+
+// BecomeUntapped has the tapped permanent become untapped, as its controller's untap step or an effect untaps it (701.26b); one with a stun counter has one removed instead (122.1d).
+// It does nothing to an untapped permanent, which would not become untapped.
+func (pm *Permanents) BecomeUntapped(g becomingUntapped, id model.ObjectID) {
+	switch {
+	case !g.Tapped(id):
+	case g.CountersOn(id).Of(model.CounterKindStun) > 0:
+		g.RemoveCounters(id, model.CounterKindStun, 1)
+	default:
+		pm.SetTapped(g, id, false)
 	}
 }
 

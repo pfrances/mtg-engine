@@ -592,7 +592,7 @@ func (r *resolution) Tap(ids ...model.ObjectID) { r.tapOrUntap(ids, true) } // 7
 func (r *resolution) Untap(ids ...model.ObjectID) { r.tapOrUntap(ids, false) } // 701.26b
 
 // tapOrUntap taps or untaps the permanents among the objects, all at once (608.2f): only an untapped permanent can be tapped, and only a tapped one untapped (701.26a-b),
-// so one that is already as wanted is left as it is, with no change to start a generation.
+// so one that is already as wanted is left as it is, with no change to start a generation. A stun counter replaces the untapping (122.1d).
 func (r *resolution) tapOrUntap(ids []model.ObjectID, tapped bool) {
 	if r.over {
 		return
@@ -600,8 +600,12 @@ func (r *resolution) tapOrUntap(ids []model.ObjectID, tapped bool) {
 	r.g.batch.Begin()
 	defer r.g.batch.End((*batchPort)(r.g))
 	for _, id := range ids {
-		if p := r.g.objects.Permanent(id); p != nil && p.Tapped() != tapped {
-			r.g.permanents.SetTapped((*permanentsPort)(r.g), id, tapped)
+		switch p := r.g.objects.Permanent(id); {
+		case p == nil || p.Tapped() == tapped:
+		case tapped:
+			r.g.permanents.SetTapped((*permanentsPort)(r.g), id, true)
+		default:
+			r.g.permanents.BecomeUntapped((*permanentsPort)(r.g), id)
 		}
 	}
 }

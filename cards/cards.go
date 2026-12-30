@@ -329,7 +329,7 @@ func All() []*model.OracleCard {
 		hughFirstOfMany(),
 		voxChildOfTheCollective(),
 		throneOfTheHighCity(), heartShapedHerb(), nakiaWakandanOperative(), fightForTheThrone(),
-		courtOfGrace(), skylineDespot(), gingerQueenOfSweets(), gingerbrute(), marchesasDecree(),
+		pugnaciousHammerskull(), courtOfGrace(), skylineDespot(), gingerQueenOfSweets(), gingerbrute(), marchesasDecree(),
 		fallFromFavor(), queenMotherRamonda(), mbakuJabariChieftain(), okoyeMightyAndAdored(), theSpearOfBashenga(), palaceJailer(),
 		elvishMystic(), fyndhornElves(), llanowarTribe(), gigantosaurus(), terrianWorldTyrant(), paradiseDruid(), ilysianCaryatid(), tranquilThicket(), carnageTyrant(), steelLeafChampion(), yevaNaturesHerald(),
 		beastWhisperer(), managorgerHydra(), arastaOfTheEndlessWeb(), curiousAltisaur(), ripjawRaptor(), verdantSunsAvatar(), surrakAndGoreclaw(), regalImperiosaur(), hulkingRaptor(), rhonassMonument(), elderGargaroth(),
