@@ -45,7 +45,7 @@ func (g *Game) Question() (q Question, ok bool) {
 		}
 		return Question{Kind: kind, Player: p}, true
 	}
-	p, _ := g.turn.PriorityPlayer((*turnPort)(g)) // a player has it in a game that goes on and waits on neither a choice nor a declaration
+	p, _ := g.world.Turn.PriorityPlayer((*turnPort)(g)) // a player has it in a game that goes on and waits on neither a choice nor a declaration
 	return Question{Kind: QuestionKindPriority, Player: p}, true
 }
 

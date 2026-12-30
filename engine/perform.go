@@ -48,10 +48,10 @@ func (a performing) do(g *Game) error {
 		if err := g.checkInGame(a.player); err != nil {
 			return fmt.Errorf("passing priority: %w", err)
 		}
-		if !g.turn.HasPriority((*turnPort)(g), a.player) {
+		if !g.world.Turn.HasPriority((*turnPort)(g), a.player) {
 			return fmt.Errorf("passing priority: %w", ErrNoPriority)
 		}
-		g.turn.PassPriority((*turnPort)(g))
+		g.world.Turn.PassPriority((*turnPort)(g))
 		return nil
 	}
 	return g.duringAct(func() error { return a.play(g) })

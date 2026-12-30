@@ -116,16 +116,16 @@ func distinct(names []string) []string {
 
 // CommandZone returns the objects the player owns in the command zone (408.1); nil for an ID no player has.
 func (g *Game) CommandZone(p model.PlayerID) []model.ObjectID {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return nil
 	}
-	return slices.Clone(g.objects.CommandZone(p))
+	return slices.Clone(g.world.Objects.CommandZone(p))
 }
 
 // Commanders returns the player's commanders (903.3); none in a game without commanders (903.4f).
 func (g *Game) Commanders(p model.PlayerID) []model.CardID {
 	var commanders []model.CardID
-	for c, cd := range g.objects.Cards() {
+	for c, cd := range g.world.Objects.Cards() {
 		if cd.IsCommander() && cd.Owner() == p {
 			commanders = append(commanders, model.CardID(c))
 		}
@@ -136,8 +136,8 @@ func (g *Game) Commanders(p model.PlayerID) []model.CardID {
 // CommanderDamage returns the combat damage dealt to player p over the course of the game by the commander (903.10a).
 // It returns 0 for an ID no player has.
 func (g *Game) CommanderDamage(p model.PlayerID, commander model.CardID) int {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return 0
 	}
-	return g.players.CommanderDamageFrom(p, commander)
+	return g.world.Players.CommanderDamageFrom(p, commander)
 }

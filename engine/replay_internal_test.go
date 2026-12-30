@@ -38,7 +38,7 @@ func TestCloseBatchWaitsWhileUnwinding(t *testing.T) {
 	g := mustFingerprintedGame(t)
 	before := g.Fingerprint()
 	g.driver.stopping = true
-	g.batch.Record((*batchPort)(g), model.StepBegan{})
+	g.world.Record(model.StepBegan{}, (*asks)(g))
 
 	if g.Fingerprint() == before {
 		t.Errorf("Fingerprint() after a close while stopping is as before the event, want the event left unchecked")

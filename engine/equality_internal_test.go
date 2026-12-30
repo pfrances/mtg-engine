@@ -78,7 +78,7 @@ func mustClone(t *testing.T, s state) *side {
 
 	c := &side{game: s.game.Clone()}
 	c.game.driver.unreplayable = true
-	c.game.checks = Checks{RecomputeEvery: 1, Report: func(err error) { t.Errorf("%s: a check of the game: %v", s.name, err) }}
+	c.game.setChecks(Checks{RecomputeEvery: 1, Report: func(err error) { t.Errorf("%s: a check of the game: %v", s.name, err) }})
 	c.game.driver.chooser = c
 	return c
 }
@@ -96,7 +96,7 @@ func (s *side) fingerprint() []string {
 // objects returns what each object of the game is, and who controls it.
 func (s *side) objects() []string {
 	var objects []string
-	for id := range s.game.objects.IDs() {
+	for id := range s.game.world.Objects.IDs() {
 		if o, ok := s.game.Object(id); ok {
 			controller, _ := s.game.Controller(id)
 			objects = append(objects, fmt.Sprintf("%+v controlled by %d", o, controller))
@@ -111,11 +111,11 @@ func (s *side) mustPlayOn(t *testing.T) {
 
 	g := s.game
 	// Only the batch knows how many brackets the state is in, and no production code asks it.
-	for range reflect.ValueOf(g.batch).FieldByName("simultaneousDepth").Int() {
-		g.batch.End((*batchPort)(g))
+	for range reflect.ValueOf(g.world.Batch).FieldByName("simultaneousDepth").Int() {
+		g.world.End((*asks)(g))
 	}
 	g.stackResolving = resolving.Resolving{}
-	turn := g.turn.Number()
+	turn := g.world.Turn.Number()
 	for range 200 {
 		if g.outcome.Over() {
 			return
@@ -123,11 +123,11 @@ func (s *side) mustPlayOn(t *testing.T) {
 		p, declaring := DeclaringPlayer(g)
 		var err error
 		switch {
-		case declaring && g.turn.Step() == model.StepDeclareAttackers:
+		case declaring && g.world.Turn.Step() == model.StepDeclareAttackers:
 			err = g.DeclareAttackers(p, nil)
 		case declaring:
 			err = g.DeclareBlockers(p, nil)
-		case g.turn.Number() != turn:
+		case g.world.Turn.Number() != turn:
 			return
 		default:
 			g.PassPriority()

@@ -19,58 +19,60 @@ func (g *targetingPort) SightOf(id model.ObjectID) targeting.Sight {
 	return (*targetingView)((*Game)(g).viewOf(id))
 }
 
-func (g *targetingPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
-func (g *targetingPort) IsPermanent(id model.ObjectID) bool { return g.objects.Permanent(id) != nil }
-func (g *targetingPort) IsOnStack(id model.ObjectID) bool {
-	return g.objects.InZone(id, model.ZoneStack, 0)
+func (g *targetingPort) Exists(id model.ObjectID) bool { return g.world.Objects.Exists(id) }
+func (g *targetingPort) IsPermanent(id model.ObjectID) bool {
+	return g.world.Objects.Permanent(id) != nil
 }
-func (g *targetingPort) IsAbility(id model.ObjectID) bool  { return g.objects.IsAbility(id) }
-func (g *targetingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
-func (g *targetingPort) InGame(p model.PlayerID) bool      { return g.players.InGame(p) }
+func (g *targetingPort) IsOnStack(id model.ObjectID) bool {
+	return g.world.Objects.InZone(id, model.ZoneStack, 0)
+}
+func (g *targetingPort) IsAbility(id model.ObjectID) bool  { return g.world.Objects.IsAbility(id) }
+func (g *targetingPort) Zone(id model.ObjectID) model.Zone { return g.world.Zone(id) }
+func (g *targetingPort) InGame(p model.PlayerID) bool      { return g.world.InGame(p) }
 
 func (g *targetingPort) Characteristics(id model.ObjectID) layers.Characteristics {
-	return (*Game)(g).characteristics(id)
+	return g.world.Characteristics(id)
 }
-func (g *targetingPort) Controller(id model.ObjectID) model.PlayerID {
-	return (*Game)(g).controller(id)
-}
+func (g *targetingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 func (g *targetingPort) PlayerKeywords(p model.PlayerID) model.KeywordSet {
-	return g.effects.PlayerKeywords((*effectsPort)(g), p)
+	return g.world.Effects.PlayerKeywords((*effectsPort)(g), p)
 }
 
 func (g *targetingPort) ProtectedFrom(p model.PlayerID, source model.ObjectID) bool {
-	return g.effects.ProtectedFrom((*effectsPort)(g), p, source)
+	return g.world.Effects.ProtectedFrom((*effectsPort)(g), p, source)
 }
 
-func (g *targetingPort) Count() model.PlayerID                       { return g.players.Count() }
-func (g *targetingPort) Battlefield() []model.ObjectID               { return g.objects.Battlefield() }
-func (g *targetingPort) Stack() []model.ObjectID                     { return g.objects.Stack() }
-func (g *targetingPort) Graveyard(p model.PlayerID) []model.ObjectID { return g.objects.Graveyard(p) }
-func (g *targetingPort) Exiled() []model.ObjectID                    { return g.objects.Exiled() }
+func (g *targetingPort) Count() model.PlayerID         { return g.world.Count() }
+func (g *targetingPort) Battlefield() []model.ObjectID { return g.world.Battlefield() }
+func (g *targetingPort) Stack() []model.ObjectID       { return g.world.Objects.Stack() }
+func (g *targetingPort) Graveyard(p model.PlayerID) []model.ObjectID {
+	return g.world.Graveyard(p)
+}
+func (g *targetingPort) Exiled() []model.ObjectID { return g.world.Objects.Exiled() }
 
-func (g *targetingPort) BeginSimultaneous()   { g.batch.Begin() }
-func (g *targetingPort) Record(e model.Event) { g.batch.Record((*batchPort)(g), e) }
-func (g *targetingPort) EndSimultaneous()     { g.batch.End((*batchPort)(g)) }
+func (g *targetingPort) BeginSimultaneous()   { g.world.Batch.Begin() }
+func (g *targetingPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
+func (g *targetingPort) EndSimultaneous()     { g.world.End((*asks)(g)) }
 
 func (g *targetingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
 func (g *targetingPort) ChosenTargets(id model.ObjectID) [][]model.Target {
-	return g.objects.Object(id).Cast().Targets
+	return g.world.Objects.Object(id).Cast().Targets
 }
 func (g *targetingPort) SetChosen(id model.ObjectID, modes []int, targets [][]model.Target, division [][]int) {
-	g.objects.SetChoices(id, modes, targets, division)
+	g.world.Objects.SetChoices(id, modes, targets, division)
 }
 func (g *targetingPort) SetTargets(id model.ObjectID, targets [][]model.Target) {
-	g.objects.SetTargets(id, targets)
+	g.world.Objects.SetTargets(id, targets)
 }
 func (g *targetingPort) ChosenModes(id model.ObjectID) []int {
-	return g.objects.Object(id).Cast().Modes
+	return g.world.Objects.Object(id).Cast().Modes
 }
 func (g *targetingPort) Ability(id model.ObjectID) objects.OnStack {
-	return g.objects.Object(id).Ability()
+	return g.world.Objects.Object(id).Ability()
 }
 func (g *targetingPort) Triggering(id model.ObjectID) *model.Triggering {
-	return g.objects.Object(id).Triggering()
+	return g.world.Objects.Object(id).Triggering()
 }
 
 func (g *targetingPort) TargetingIn(c layers.Characteristics) objects.OnStack { return targetingIn(c) }

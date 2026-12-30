@@ -451,6 +451,23 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/eventbatch$
+        # The state the mechanics share holds what no mechanic owns and what a package below reads to tell what an object is, so it imports the shared packages and no mechanic but those whose state it holds.
+        "world":
+          files:
+            - "${base-path}/engine/internal/world/**"
+          list-mode: strict
+          allow:
+            - $gostd
+            - mtg-engine/model$
+            - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/continuous$
+            - mtg-engine/engine/internal/eventbatch$
+            - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/players$
+            - mtg-engine/engine/internal/rules$
+            - mtg-engine/engine/internal/turn$
+            - mtg-engine/engine/internal/world$
         "leaving mechanic":
           files:
             - "${base-path}/engine/internal/leaving/**"
@@ -479,9 +496,11 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/permanents$
+            - mtg-engine/engine/internal/world$
             - mtg-engine/engine/internal/rules$
         "statebased mechanic":
           files:
@@ -516,10 +535,12 @@ linters:
             - $gostd
             - mtg-engine/model$
             - mtg-engine/internal/cardtext$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/zonechange$
+            - mtg-engine/engine/internal/world$
         "triggering mechanic":
           files:
             - "${base-path}/engine/internal/triggering/**"

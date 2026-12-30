@@ -26,27 +26,27 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 		given = append(given, id)
 	}
 	Simultaneously(g, func() { phasing.PhaseOut((*phasingPort)(g), given[1:2]) })
-	before := g.turn.Number() - 1 // not the turn in which the changes are noted
+	before := g.world.Turn.Number() - 1 // not the turn in which the changes are noted
 	for _, id := range given {
-		g.objects.SetControlledSinceTurn(id, before)
+		g.world.Objects.SetControlledSinceTurn(id, before)
 	}
-	g.batch.Begin() // nothing is settled until it ends
-	g.effects.EndAt((*effectsPort)(g), continuous.CleanupOf(g.turn.Active(), g.turn.Number()))
+	g.world.Batch.Begin() // nothing is settled until it ends
+	g.world.Effects.EndAt((*effectsPort)(g), continuous.CleanupOf(g.world.Turn.Active(), g.world.Turn.Number()))
 	Create(g, given[2], 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{given[2]}, Mods: []model.Mod{model.GainControl{}}})
 
 	want := []objects.Controlled{objects.ControlledOf(given[0], 0), objects.ControlledOf(given[1], 0), objects.ControlledOf(given[2], 0)}
-	got := g.permanents.NoteControlChanges((*permanentsPort)(g))
+	got := g.permanents.NoteControlChanges(&g.world)
 	slices.SortFunc(got, func(a, b objects.Controlled) int { return cmp.Compare(a.ID(), b.ID()) })
 	if !slices.Equal(got, want) {
 		t.Errorf("NoteControlChanges() as the effects change = %v, want %v", got, want)
 	}
-	if got := g.objects.Object(given[0]).ControlledSinceTurn(); got != g.turn.Number() {
-		t.Errorf("entered turn of a permanent that changed controllers = %d, want %d", got, g.turn.Number())
+	if got := g.world.Objects.Object(given[0]).ControlledSinceTurn(); got != g.world.Turn.Number() {
+		t.Errorf("entered turn of a permanent that changed controllers = %d, want %d", got, g.world.Turn.Number())
 	}
-	if got := g.objects.Object(given[1]).ControlledSinceTurn(); got != before {
+	if got := g.world.Objects.Object(given[1]).ControlledSinceTurn(); got != before {
 		t.Errorf("entered turn of the phased-out permanent = %d, want %d, as it was", got, before)
 	}
-	if got := g.permanents.NoteControlChanges((*permanentsPort)(g)); len(got) != 0 {
+	if got := g.permanents.NoteControlChanges(&g.world); len(got) != 0 {
 		t.Errorf("NoteControlChanges() with nothing changed since = %v, want none", got)
 	}
 }

@@ -24,7 +24,7 @@ var _ model.Replacing = (*applying)(nil)
 func newApplying(g *Game, source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) *applying {
 	a := &applying{g: g, source: source, you: you, asIf: entering, affected: affected}
 	if entering != nil && source == affected {
-		a.x = g.objects.Object(source).Cast().X // 107.3m: what a permanent's own effect on how it enters reads as X is that of the spell it was
+		a.x = g.world.Objects.Object(source).Cast().X // 107.3m: what a permanent's own effect on how it enters reads as X is that of the spell it was
 	}
 	return a
 }
@@ -40,7 +40,7 @@ func (a *applying) MayChooseObject(p model.PlayerID, purpose model.Purpose, m mo
 	zones := cardtext.ZonesOf(m)
 	if zones.Has(model.ZoneBattlefield) {
 		for _, id := range before.Battlefield {
-			if a.g.objects.Permanent(id) != nil && chooser.matches(&m.Filter, id) {
+			if a.g.world.Objects.Permanent(id) != nil && chooser.matches(&m.Filter, id) {
 				among = append(among, id)
 			}
 		}

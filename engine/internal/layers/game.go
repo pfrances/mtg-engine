@@ -46,8 +46,8 @@ type views interface {
 
 // checks is what the layers ask of the game's checks.
 type checks interface {
-	// Checks returns how often a read is checked (engine's Checks.RecomputeEvery) and what is told of a difference (Checks.Report).
-	Checks() (every int, report func(err error))
+	// Sampling returns how often a read is checked (engine's Checks.RecomputeEvery) and what is told of a difference (Checks.Report).
+	Sampling() (every int, report func(err error))
 }
 
 // summaryGame is what deducing and keeping the summary of a game asks.

@@ -22,8 +22,8 @@ type drawingHands struct{}
 
 func (drawingHands) do(g *Game) error {
 	opening.DrawHands((*openingPort)(g)) // 103.5
-	g.players.ResetTurnTallies()         // they are drawn in no turn
-	g.turn.BeginStep((*turnPort)(g), model.StepUntap)
+	g.world.Players.ResetTurnTallies()   // they are drawn in no turn
+	g.world.Turn.BeginStep((*turnPort)(g), model.StepUntap)
 	return nil
 }
 
@@ -37,10 +37,10 @@ func (a startingAt) do(g *Game) error {
 	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
 	switch {
 	case g.outcome.Over():
-	case a.step <= model.StepUpkeep && !g.players.InGame(a.active):
+	case a.step <= model.StepUpkeep && !g.world.Players.InGame(a.active):
 		beginNextTurn(g)
 	default:
-		g.turn.BeginStep((*turnPort)(g), a.step)
+		g.world.Turn.BeginStep((*turnPort)(g), a.step)
 	}
 	return nil
 }
@@ -103,7 +103,7 @@ func (a playingLand) do(g *Game) error {
 type passing struct{}
 
 func (passing) do(g *Game) error {
-	g.turn.PassPriority((*turnPort)(g))
+	g.world.Turn.PassPriority((*turnPort)(g))
 	return nil
 }
 

@@ -18,8 +18,8 @@ type Player struct {
 
 // Player returns the player as they are now; ok is false for an ID no player has.
 func (g *Game) Player(p model.PlayerID) (pl Player, ok bool) {
-	if !g.players.IsPlayer(p) {
+	if !g.world.Players.IsPlayer(p) {
 		return Player{}, false
 	}
-	return Player{ID: p, Life: g.players.Life(p), Counters: g.players.Counters(p), ManaPool: g.players.Pool(p), Lost: g.players.HasLeft(p)}, true
+	return Player{ID: p, Life: g.world.Players.Life(p), Counters: g.world.Players.Counters(p), ManaPool: g.world.Players.Pool(p), Lost: g.world.Players.HasLeft(p)}, true
 }

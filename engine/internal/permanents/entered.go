@@ -1,6 +1,8 @@
 package permanents
 
 import (
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
@@ -13,24 +15,18 @@ type entry struct {
 	as model.Object // what the permanent was as it entered
 }
 
-// entering is what noting the permanents that entered asks of the game.
-type entering interface {
-	Object(id model.ObjectID) model.Object // as it is, the continuous effects applied (611.3c)
-	EntriesChanged()                       // told to the layers only if they read the entries
-}
-
 // NoteEntered notes the permanents the events had enter the battlefield, as their batch closes, so that what each entered with is on it.
 // Phasing in isn't entering (702.26d), and records no such event.
-func (pm *Permanents) NoteEntered(g entering, events []model.Event) {
+func (pm *Permanents) NoteEntered(w *world.State, events []model.Event) {
 	var now turnEntries // all of them are taken before the layers are told of any
 	for _, e := range events {
 		if entered, ok := e.(model.EnteredZone); ok && entered.To == model.ZoneBattlefield {
-			now = append(now, entry{as: g.Object(entered.Object)})
+			now = append(now, entry{as: w.Object(entered.Object)})
 		}
 	}
 	if len(now) > 0 {
 		pm.entries = append(pm.entries, now...)
-		g.EntriesChanged()
+		w.Layers.ChangedIfRead(layers.PermanentsEntered)
 	}
 }
 

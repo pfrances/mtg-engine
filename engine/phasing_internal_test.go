@@ -16,6 +16,6 @@ func TestZonePhasedOutIsInNoZoneSet(t *testing.T) {
 		t.Errorf("NewZoneSet(zonePhasedOut) = %b, EveryZone.Has(zonePhasedOut) = %t, want no set to hold it", s, model.EveryZone.Has(objects.ZonePhasedOut))
 	}
 	if objects.ListedByOwner(objects.ZonePhasedOut) {
-		t.Errorf("ListedByOwner(objects.ZonePhasedOut) = true, want false: the phased-out permanents are one list, g.objects.PhasedOut()")
+		t.Errorf("ListedByOwner(objects.ZonePhasedOut) = true, want false: the phased-out permanents are one list, g.world.Objects.PhasedOut()")
 	}
 }

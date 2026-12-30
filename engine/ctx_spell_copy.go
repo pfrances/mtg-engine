@@ -18,10 +18,10 @@ func (r *resolution) CopySpellWithNewTargets(id model.ObjectID) model.ObjectID {
 
 func (r *resolution) copySpell(id model.ObjectID, newTargets bool) model.ObjectID {
 	// TODO(#125, 707.10b): an ability on the stack is not copied.
-	if r.over || !r.g.players.InGame(r.you) || !r.g.objects.Known(id) || r.g.objects.IsAbility(id) || r.g.objects.Object(id).Zone != model.ZoneStack {
+	if r.over || !r.g.world.Players.InGame(r.you) || !r.g.world.Objects.Known(id) || r.g.world.Objects.IsAbility(id) || r.g.world.Objects.Object(id).Zone != model.ZoneStack {
 		return 0
 	}
-	made := zonechange.CopySpell((*zoneChangesPort)(r.g), id, r.you, r.g.objects.Object(id).CopiedCast())
+	made := zonechange.CopySpell(&r.g.world, (*asks)(r.g), id, r.you, r.g.world.Objects.Object(id).CopiedCast())
 	if newTargets {
 		targeting.ChooseNewTargets((*targetingPort)(r.g), made, r.you)
 	}

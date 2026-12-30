@@ -21,13 +21,13 @@ func TestRule613_7b_WhatIsLeftOfAnEffectKeepsItsPlaceAmongTheEffects(t *testing.
 	theirs := PutOntoBattlefield(g, 1, "Chromatic Lantern")
 	Create(g, mine, 0, model.Next(model.UntilEndOfGame), model.Continuous{Rules: []model.ScopedRulesMod{{Scope: model.TheseObjects{mine, theirs}, Mod: model.DoesntUntap{}}}})
 	Create(g, mine, 0, model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CantBeBlocked{}}}})
-	for g.turn.Number() < 2 || g.turn.Step() != model.StepUpkeep {
+	for g.world.Turn.Number() < 2 || g.world.Turn.Step() != model.StepUpkeep {
 		g.PassPriority()
 	}
 
-	stamps := make([]cardtext.Timestamp, g.effects.Count())
+	stamps := make([]cardtext.Timestamp, g.world.Effects.Count())
 	for i := range stamps {
-		stamps[i] = g.effects.Layered(i).Timestamp
+		stamps[i] = g.world.Effects.Layered(i).Timestamp
 	}
 	if len(stamps) != 2 || !slices.IsSorted(stamps) {
 		t.Errorf("timestamps of the effects, as stored = %v, want 2 in order", stamps)
@@ -41,11 +41,11 @@ func TestRule613_7_TheLaterOfTwoCopyEffectsOfAPermanentWins(t *testing.T) {
 
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
 	id := PutOntoBattlefield(g, 0, "Sol Ring")
-	st := g.objects.Object(id).ObjectState
+	st := g.world.Objects.Object(id).ObjectState
 	st.CopiedFace = &mustLookupCard(g, "Grizzly Bears").Face
 	Create(g, id, 0, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: model.NewKeywordSet(model.KeywordFlying)}}})
-	g.effects.Layered(0).Parts = cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})
-	g.layers.Changed()
+	g.world.Effects.Layered(0).Parts = cardtext.NewParts(cardtext.CopyOf{Values: &mustLookupCard(g, "Hill Giant").Face})
+	g.world.Layers.Changed()
 
 	if got := g.characteristicsIn(id, st).Name; got != "Hill Giant" {
 		t.Errorf("name of the permanent = %q, want Hill Giant, the later copy effect's", got)
@@ -62,7 +62,7 @@ func TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile(t *testing.T) {
 	exiled := g.Exile()[0]
 	counters.PutOn((*countersPort)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
 
-	if got := g.objects.Object(exiled).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
+	if got := g.world.Objects.Object(exiled).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on Mowu in exile = %d, want 1", got)
 	}
 }

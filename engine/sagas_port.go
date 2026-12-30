@@ -9,12 +9,10 @@ import (
 // sagasPort is the game as its Sagas ask it.
 type sagasPort Game
 
-func (g *sagasPort) Battlefield() []model.ObjectID { return g.objects.Battlefield() }
-func (g *sagasPort) Controller(id model.ObjectID) model.PlayerID {
-	return (*Game)(g).controller(id)
-}
+func (g *sagasPort) Battlefield() []model.ObjectID               { return g.world.Battlefield() }
+func (g *sagasPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 func (g *sagasPort) Characteristics(id model.ObjectID) layers.Characteristics {
-	return (*Game)(g).characteristics(id)
+	return g.world.Characteristics(id)
 }
 func (g *sagasPort) PutCounters(ps []model.ProposedCounters) {
 	counters.PutAll((*countersPort)(g), ps)

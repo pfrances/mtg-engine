@@ -27,7 +27,7 @@ func TestChecksCompareTheSkippedControlChanges(t *testing.T) {
 	t.Parallel()
 
 	g, told := gameUnderAMissedControlMagic(t)
-	g.permanents.NoteControlChanges((*permanentsPort)(g))
+	g.permanents.NoteControlChanges(&g.world)
 	if !told.recomputed() {
 		t.Errorf("noting the control changes, as no control effect is counted, told %v, want the changes skipped told, and nothing else", told.all())
 	}
@@ -43,7 +43,7 @@ func TestChecksCompareTheGrantedTriggersPreFilter(t *testing.T) {
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	bears := g.Permanents(0)[0]
 	formula := PutOntoBattlefield(g, 0, "Infinity Formula")
-	g.layers.FaceUp((*layersPort)(g), formula).GrantsTriggers = 0
+	g.world.Layers.FaceUp((*layersPort)(g), formula).GrantsTriggers = 0
 	Attach(g, formula, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
 
@@ -75,10 +75,10 @@ func TestChecksCompareTheCardsFoundWithNothingToActivate(t *testing.T) {
 		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
 	}
 	hystrodon := g.Hand(0)[0]
-	g.layers.FaceUp((*layersPort)(g), hystrodon).ActivatedIn = 0
+	g.world.Layers.FaceUp((*layersPort)(g), hystrodon).ActivatedIn = 0
 	told.reset() // what the game told as it started
 
-	if g.layers.MayHaveActivation((*layersPort)(g), hystrodon) || !told.recomputed() {
+	if g.world.Layers.MayHaveActivation((*layersPort)(g), hystrodon) || !told.recomputed() {
 		t.Errorf("asking whether the Hystrodon may have an ability to activate told %v, want it found to have none and its cycling told, and nothing else", told.all())
 	}
 }
@@ -91,7 +91,7 @@ func gameUnderAMissedControlMagic(t *testing.T) (*Game, *reports) {
 	told := &reports{}
 	g := mustFingerprintedGameChecked(t, Checks{RecomputeEvery: 1, Report: told.add})
 	magic := PutOntoBattlefield(g, 0, "Control Magic")
-	g.layers.FaceUp((*layersPort)(g), magic).Controls = false
+	g.world.Layers.FaceUp((*layersPort)(g), magic).Controls = false
 	bears := PutOntoBattlefield(g, 1, "Grizzly Bears")
 	Attach(g, magic, bears)
 	told.reset() // what the summary cached before the face was changed by hand told
@@ -123,15 +123,15 @@ func TestChecksSampleNoReadMadeAsATableIsComputed(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
 	}
-	g.layers.Summary((*layersPort)(g))
-	g.layers.FaceUp((*layersPort)(g), g.Permanents(0)[0]).Controls = true // without telling the cache
+	g.world.Layers.Summary((*layersPort)(g))
+	g.world.Layers.FaceUp((*layersPort)(g), g.Permanents(0)[0]).Controls = true // without telling the cache
 	told.reset()
 
-	g.layers.Table((*layersPort)(g), nil)
+	g.world.Layers.Table((*layersPort)(g), nil)
 	if told.count(errRecomputed) != 0 {
 		t.Errorf("computing the table with a stale summary told %v, want nothing: no read made meanwhile is checked", told.all())
 	}
-	g.layers.Summary((*layersPort)(g))
+	g.world.Layers.Summary((*layersPort)(g))
 	if !told.recomputed() {
 		t.Errorf("reading the stale summary outside a table computation told %v, want it told as recomputed, and nothing else", told.all())
 	}
@@ -165,8 +165,8 @@ func TestChecksCompareAGrantedReachNarrowedWrongly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", cfg, err)
 	}
-	g.layers.FaceUp((*layersPort)(g), g.Permanents(0)[1]).LayeredReach = model.NewZoneSet(model.ZoneBattlefield)
-	g.layers.Changed() // the summary is deduced again with the face as it is now
+	g.world.Layers.FaceUp((*layersPort)(g), g.Permanents(0)[1]).LayeredReach = model.NewZoneSet(model.ZoneBattlefield)
+	g.world.Layers.Changed() // the summary is deduced again with the face as it is now
 	told.reset()
 
 	g.characteristics(g.Graveyard(0)[0])

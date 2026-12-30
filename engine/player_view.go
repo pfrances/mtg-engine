@@ -31,14 +31,14 @@ func (g *Game) ViewOf(p model.PlayerID) PlayerView { return PlayerView{g: g, pla
 // sees reports whether the player sees the card or other object of the ID where it is or, for one that has ceased to exist, where it last was (608.2h):
 // anything but a card in a library (401.2) or in another player's hand (402.3), a top card an effect shows them (401.5) and one they know aside. It is false for an ID no object has had.
 func (v PlayerView) sees(id model.ObjectID) bool {
-	if !v.g.objects.Known(id) {
+	if !v.g.world.Objects.Known(id) {
 		return false
 	}
-	switch v.g.objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
+	switch v.g.world.Objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
 	case model.ZoneLibrary:
 		return v.seesInLibrary(id) || v.g.knowledge.Knows(v.player, id)
 	case model.ZoneHand:
-		return v.g.objects.Owner(id) == v.player || v.g.knowledge.Knows(v.player, id)
+		return v.g.world.Objects.Owner(id) == v.player || v.g.knowledge.Knows(v.player, id)
 	}
 	return true
 }
@@ -47,10 +47,10 @@ func (v PlayerView) sees(id model.ObjectID) bool {
 // and either they play with it revealed or the player is its owner and may look at it. One that got on top while a player casts a spell, activates an ability or takes a special action
 // is shown once they are done, so not while the game waits for a choice they make to do it.
 func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
-	if !v.g.objects.OnTopOfLibrary(id) {
+	if !v.g.world.Objects.OnTopOfLibrary(id) {
 		return false
 	}
-	owner, g := v.g.objects.Owner(id), (*rulesPort)(v.g)
+	owner, g := v.g.world.Objects.Owner(id), (*rulesPort)(v.g)
 	if v.g.knowledge.NewOnTop(owner, id) {
 		return false
 	}
@@ -61,8 +61,8 @@ func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
 // as [Game.retainPriority] is called, or as do returns if it is refused. An act unwound for a choice (see [driver.stop]) returns from neither, and stays being done for as long as the game waits.
 func (g *Game) duringAct(do func() error) error {
 	g.knowledge.BeginAct(func(yield func(model.ObjectID) bool) {
-		for p := range g.players.Count() {
-			if !yield(g.objects.TopCard(p)) {
+		for p := range g.world.Players.Count() {
+			if !yield(g.world.Objects.TopCard(p)) {
 				return
 			}
 		}
@@ -76,12 +76,12 @@ func (g *Game) duringAct(do func() error) error {
 // what comes before priority, as putting triggered abilities on the stack (603.3), sees the new top card.
 func (g *Game) retainPriority() {
 	g.knowledge.EndAct()
-	g.turn.RetainPriority((*turnPort)(g))
+	g.world.Turn.RetainPriority((*turnPort)(g))
 }
 
 // rememberShown has the players a rule in force shows the card, which is in a library (401.5), know it from now on, to follow it as it leaves.
 func rememberShown(g *Game, id model.ObjectID) {
-	for p := range g.players.Count() {
+	for p := range g.world.Players.Count() {
 		if g.ViewOf(p).seesInLibrary(id) {
 			g.knowledge.Look(p, []model.ObjectID{id})
 		}
@@ -91,10 +91,10 @@ func rememberShown(g *Game, id model.ObjectID) {
 // mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown or saw, which they go on looking at while it is in exile (406.3),
 // or a face-down spell or permanent they control, even phased out (708.5). It is false for a face-up object and for an ID no object has had.
 func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
-	if !v.g.objects.Known(id) {
+	if !v.g.world.Objects.Known(id) {
 		return false
 	}
-	switch v.g.objects.Object(id).Facing {
+	switch v.g.world.Objects.Object(id).Facing {
 	case layers.FaceUp:
 		return false
 	case layers.ExiledFaceDown:
@@ -110,7 +110,7 @@ func (v PlayerView) LookAtFaceDown(id model.ObjectID) (o Object, ok bool) {
 	if !v.mayLookUnder(id) {
 		return Object{}, false
 	}
-	st := v.g.objects.Object(id).ObjectState
+	st := v.g.world.Objects.Object(id).ObjectState
 	st.Facing = layers.FaceUp
 	return v.g.objectRead(id, v.g.characteristicsIn(id, st)), true
 }
@@ -138,7 +138,7 @@ func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if !v.sees(id) {
 		return Object{}, false
 	}
-	if v.g.objects.Object(id).Facing == layers.ExiledFaceDown && v.mayLookUnder(id) {
+	if v.g.world.Objects.Object(id).Facing == layers.ExiledFaceDown && v.mayLookUnder(id) {
 		return v.LookAtFaceDown(id)
 	}
 	o, ok = v.g.Object(id)

@@ -80,7 +80,7 @@ func (g *Game) BlockOptions(p model.PlayerID) []model.Block {
 // MinimumBlockers returns the fewest creatures that can block the attacking creature, if any does: 1, or more for one with menace (702.111b) or with another minimum in force (509.1b).
 // It returns 0 for an ID no object has had.
 func (g *Game) MinimumBlockers(attacker model.ObjectID) int {
-	if !g.objects.Known(attacker) {
+	if !g.world.Objects.Known(attacker) {
 		return 0
 	}
 	return g.combat.MinimumBlockers((*combatPort)(g), attacker)

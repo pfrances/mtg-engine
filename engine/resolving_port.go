@@ -14,38 +14,36 @@ import (
 // resolvingPort is the game as its resolution of the stack asks it.
 type resolvingPort Game
 
-func (g *resolvingPort) Stack() []model.ObjectID          { return g.objects.Stack() }
-func (g *resolvingPort) Exists(id model.ObjectID) bool    { return g.objects.Exists(id) }
-func (g *resolvingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }
+func (g *resolvingPort) Stack() []model.ObjectID          { return g.world.Objects.Stack() }
+func (g *resolvingPort) Exists(id model.ObjectID) bool    { return g.world.Objects.Exists(id) }
+func (g *resolvingPort) IsAbility(id model.ObjectID) bool { return g.world.Objects.IsAbility(id) }
 func (g *resolvingPort) Ability(id model.ObjectID) objects.OnStack {
-	return g.objects.Object(id).Ability()
+	return g.world.Objects.Object(id).Ability()
 }
 func (g *resolvingPort) Triggering(id model.ObjectID) *model.Triggering {
-	return g.objects.Object(id).Triggering()
+	return g.world.Objects.Object(id).Triggering()
 }
 func (g *resolvingPort) Cast(id model.ObjectID) objects.CastRecord {
-	return g.objects.Object(id).Cast()
+	return g.world.Objects.Object(id).Cast()
 }
 func (g *resolvingPort) State(id model.ObjectID) layers.ObjectState {
-	return g.objects.Object(id).ObjectState
+	return g.world.Objects.Object(id).ObjectState
 }
-func (g *resolvingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *resolvingPort) Zone(id model.ObjectID) model.Zone { return g.world.Zone(id) }
 
 func (g *resolvingPort) Characteristics(id model.ObjectID) layers.Characteristics {
-	return (*Game)(g).characteristics(id)
+	return g.world.Characteristics(id)
 }
-func (g *resolvingPort) Controller(id model.ObjectID) model.PlayerID {
-	return (*Game)(g).controller(id)
-}
+func (g *resolvingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 
 func (g *resolvingPort) SourceAbility(id model.ObjectID) objects.SourceAbility {
-	return g.objects.SourceAbility(id)
+	return g.world.Objects.SourceAbility(id)
 }
 func (g *resolvingPort) DoneThisTurn(a objects.SourceAbility, p model.PlayerID) bool {
-	return g.objects.DoneIn(a, p, g.turn.Number())
+	return g.world.Objects.DoneIn(a, p, g.world.Turn.Number())
 }
 func (g *resolvingPort) MarkDone(a objects.SourceAbility, p model.PlayerID) {
-	g.objects.MarkDone(a, p, g.turn.Number())
+	g.world.Objects.MarkDone(a, p, g.world.Turn.Number())
 }
 
 func (g *resolvingPort) SightOf(id model.ObjectID) resolving.Sight {
@@ -82,11 +80,11 @@ func (g *resolvingPort) Lazy(id model.ObjectID) rules.LazyObject {
 }
 
 func (g *resolvingPort) Move(m objects.ZoneChange) model.LeftZone {
-	return zonechange.Move((*zoneChangesPort)(g), m)
+	return zonechange.Move(&g.world, (*asks)(g), m)
 }
 
 func (g *resolvingPort) RemoveObject(id model.ObjectID) {
-	zonechange.RemoveObject((*zoneChangesPort)(g), id)
+	zonechange.RemoveObject(&g.world, (*asks)(g), id)
 }
 
 func (g *resolvingPort) CreateDelayed(source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
@@ -94,9 +92,9 @@ func (g *resolvingPort) CreateDelayed(source model.ObjectID, controller model.Pl
 }
 
 func (g *resolvingPort) CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
-	g.effects.Create((*effectsPort)(g), source, you, until, c)
+	g.world.Effects.Create((*effectsPort)(g), source, you, until, c)
 }
 
-func (g *resolvingPort) DropUnstartedEffects() { g.effects.DropUnstarted() }
+func (g *resolvingPort) DropUnstartedEffects() { g.world.Effects.DropUnstarted() }
 
-func (g *resolvingPort) AfterResolving() { g.turn.AfterResolving((*turnPort)(g)) }
+func (g *resolvingPort) AfterResolving() { g.world.Turn.AfterResolving((*turnPort)(g)) }

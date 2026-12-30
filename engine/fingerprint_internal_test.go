@@ -24,9 +24,10 @@ import (
 // fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
 // with the reason in the fingerprint's code. Funcs are code, which it never writes.
 var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format players turn outcome objects batch layers combat monarch knowledge permanents casting stackResolving effects triggers " +
+	"engine.Game": "format world outcome combat monarch knowledge permanents casting stackResolving triggers " +
 		"-catalog " +
-		"pcg -rng -driver -checks -sampled waiting -tellingGoaded",
+		"pcg -rng -driver -checks waiting -tellingGoaded",
+	"world.State":                "Objects Players Turn Layers Effects Batch -Checks -viewer",
 	"casting.Casting":            "castThisTurn",
 	"resolving.Resolving":        "resolving",
 	"players.Outcome":            "over winner",
@@ -751,7 +752,7 @@ func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
 		ExilePermanent(g, id)
 	}
 	vaults := PutInHand(g, 0, "Open the Vaults")[0]
-	for g.turn.Step() != model.StepPrecombatMain {
+	for g.world.Turn.Step() != model.StepPrecombatMain {
 		g.PassPriority()
 	}
 	for range 6 {
@@ -767,7 +768,7 @@ func TestRule303_4g_AnAuraThatStaysKeepsNoLastKnownController(t *testing.T) {
 	if in := g.Graveyard(1); !slices.Contains(in, aura) {
 		t.Fatalf("Graveyard(1) = %v, want Control Magic (%d) still there", in, aura)
 	}
-	if got := g.objects.Object(aura).LastKnownController; got != 0 {
+	if got := g.world.Objects.Object(aura).LastKnownController; got != 0 {
 		t.Errorf("LastKnownController of Control Magic = %d, want 0", got)
 	}
 }

@@ -108,13 +108,13 @@ func spellAbilityIn(c layers.Characteristics) *cardtext.SpellDef {
 
 // Stack returns the objects on the stack, from the bottom up: the last one is on top (405.2).
 // A triggered ability on the stack is an object of its own (113.1c), named after its source ([Object.Source]).
-func (g *Game) Stack() []model.ObjectID { return slices.Clone(g.objects.Stack()) }
+func (g *Game) Stack() []model.ObjectID { return slices.Clone(g.world.Objects.Stack()) }
 
 // source returns the source of the object (113.7): for an ability on the stack, the object whose ability it is, which may have ceased to exist since;
 // for any other object, the object itself.
 func (g *Game) source(id model.ObjectID) model.ObjectID {
-	if g.objects.IsAbility(id) {
-		return g.objects.Object(id).Source
+	if g.world.Objects.IsAbility(id) {
+		return g.world.Objects.Object(id).Source
 	}
 	return id
 }

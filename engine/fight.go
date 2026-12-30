@@ -23,7 +23,7 @@ func (r *resolution) Fight(one, other model.ObjectID) bool {
 
 // canFight reports whether the object is a creature on the battlefield (701.14b).
 func (r *resolution) canFight(id model.ObjectID) bool {
-	return r.g.objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature)
+	return r.g.world.Objects.Permanent(id) != nil && r.g.characteristics(id).Types.Has(model.CardTypeCreature)
 }
 
 // fightDamage is the damage the fighting creature deals the one it fights.

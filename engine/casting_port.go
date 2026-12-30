@@ -17,34 +17,34 @@ import (
 // castingPort is the game as its casting asks it.
 type castingPort Game
 
-func (g *castingPort) Exists(id model.ObjectID) bool     { return g.objects.Exists(id) }
-func (g *castingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *castingPort) Exists(id model.ObjectID) bool     { return g.world.Objects.Exists(id) }
+func (g *castingPort) Zone(id model.ObjectID) model.Zone { return g.world.Zone(id) }
 func (g *castingPort) CommandZoneCasts(id model.ObjectID) int {
-	return g.objects.CommandZoneCasts(id)
+	return g.world.Objects.CommandZoneCasts(id)
 }
 func (g *castingPort) CountCommandZoneCast(id model.ObjectID) {
-	g.objects.CountCommandZoneCast(id)
+	g.world.Objects.CountCommandZoneCast(id)
 }
 func (g *castingPort) ObjectIn(id model.ObjectID, c *layers.Characteristics, st layers.ObjectState) model.Object {
-	return g.objects.ObjectIn(id, c, st)
+	return g.world.ObjectIn(id, c, st)
 }
 
 func (g *castingPort) Copiable(id model.ObjectID, form model.Form) *cardtext.Face {
-	return g.layers.Copiable((*layersPort)(g), id, form)
+	return g.world.Layers.Copiable((*layersPort)(g), id, form)
 }
 
 func (g *castingPort) View(source model.ObjectID, you model.PlayerID) model.View {
 	return (*Game)(g).view(source, you)
 }
 
-func (g *castingPort) Active() model.PlayerID { return g.turn.Active() }
-func (g *castingPort) Number() int            { return g.turn.Number() }
-func (g *castingPort) Step() model.Step       { return g.turn.Step() }
+func (g *castingPort) Active() model.PlayerID { return g.world.Turn.Active() }
+func (g *castingPort) Number() int            { return g.world.Turn.Number() }
+func (g *castingPort) Step() model.Step       { return g.world.Turn.Step() }
 func (g *castingPort) HasPriority(p model.PlayerID) bool {
-	return g.turn.HasPriority((*turnPort)(g), p)
+	return g.world.Turn.HasPriority((*turnPort)(g), p)
 }
 func (g *castingPort) CanActAtSorcerySpeed(p model.PlayerID) bool {
-	return g.turn.CanActAtSorcerySpeed((*turnPort)(g), p)
+	return g.world.Turn.CanActAtSorcerySpeed((*turnPort)(g), p)
 }
 func (g *castingPort) RetainPriority()                    { (*Game)(g).retainPriority() }
 func (g *castingPort) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }
@@ -71,7 +71,7 @@ func (g *castingPort) SpellOptions(a model.Announcement, source model.ObjectID, 
 	return targeting.Options((*targetingPort)(g), a, source, as, you, x)
 }
 
-func (g *castingPort) IsAbility(id model.ObjectID) bool { return g.objects.IsAbility(id) }
+func (g *castingPort) IsAbility(id model.ObjectID) bool { return g.world.Objects.IsAbility(id) }
 
 func (g *castingPort) NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
 	return paying.NameableToPay((*payingPort)(g), p, id, cost, x)
@@ -94,7 +94,7 @@ func (g *castingPort) AffordingUpTo(p model.PlayerID) (affords func(id model.Obj
 }
 
 func (g *castingPort) PayableLife(p model.PlayerID) int {
-	return g.players.PayableLife((*playersPort)(g), p)
+	return g.world.Players.PayableLife((*playersPort)(g), p)
 }
 
 func (g *castingPort) CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
@@ -110,29 +110,33 @@ func (g *castingPort) PaySpellCost(p model.PlayerID, id model.ObjectID, cost pay
 }
 
 func (g *castingPort) Move(m objects.ZoneChange) model.LeftZone {
-	return zonechange.Move((*zoneChangesPort)(g), m)
+	return zonechange.Move(&g.world, (*asks)(g), m)
 }
 
 func (g *castingPort) UseUp(effect cardtext.EffectID) {
-	g.effects.EndAt((*effectsPort)(g), continuous.UsedUp(effect))
+	g.world.Effects.EndAt((*effectsPort)(g), continuous.UsedUp(effect))
 }
 
-func (g *castingPort) Record(e model.Event)                        { g.batch.Record((*batchPort)(g), e) }
-func (g *castingPort) Hand(p model.PlayerID) []model.ObjectID      { return g.objects.Hand(p) }
-func (g *castingPort) Graveyard(p model.PlayerID) []model.ObjectID { return g.objects.Graveyard(p) }
+func (g *castingPort) Record(e model.Event)                   { g.world.Record(e, (*asks)(g)) }
+func (g *castingPort) Hand(p model.PlayerID) []model.ObjectID { return g.world.Objects.Hand(p) }
+func (g *castingPort) Graveyard(p model.PlayerID) []model.ObjectID {
+	return g.world.Graveyard(p)
+}
 
 func (g *castingPort) CommandZone(p model.PlayerID) []model.ObjectID {
-	return g.objects.CommandZone(p)
+	return g.world.Objects.CommandZone(p)
 }
 
-func (g *castingPort) Exiled() []model.ObjectID                  { return g.objects.Exiled() }
-func (g *castingPort) Library(p model.PlayerID) []model.ObjectID { return g.objects.Library(p) }
-func (g *castingPort) Entry(id model.ObjectID) *cardtext.Entry   { return g.objects.Entry(id) }
-func (g *castingPort) Owner(id model.ObjectID) model.PlayerID    { return g.objects.Owner(id) }
-func (g *castingPort) OnTopOfLibrary(id model.ObjectID) bool     { return g.objects.OnTopOfLibrary(id) }
+func (g *castingPort) Exiled() []model.ObjectID                  { return g.world.Objects.Exiled() }
+func (g *castingPort) Library(p model.PlayerID) []model.ObjectID { return g.world.Objects.Library(p) }
+func (g *castingPort) Entry(id model.ObjectID) *cardtext.Entry   { return g.world.Objects.Entry(id) }
+func (g *castingPort) Owner(id model.ObjectID) model.PlayerID    { return g.world.Owner(id) }
+func (g *castingPort) OnTopOfLibrary(id model.ObjectID) bool {
+	return g.world.Objects.OnTopOfLibrary(id)
+}
 
 func (g *castingPort) CeasedToExist(id model.ObjectID) bool {
-	return g.objects.Object(id).CeasedToExist
+	return g.world.Objects.Object(id).CeasedToExist
 }
 
 func (g *castingPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics {
@@ -146,14 +150,14 @@ func (g *castingPort) Lazy(id model.ObjectID) rules.LazyObject {
 }
 
 func (g *castingPort) ObjectWith(id model.ObjectID, c layers.Characteristics) model.Object {
-	return (*Game)(g).objectWith(id, c)
+	return g.world.ObjectWith(id, c)
 }
 
-func (g *castingPort) SpellsCastChanged()            { g.layers.ChangedIfRead(layers.SpellsCast) }
+func (g *castingPort) SpellsCastChanged()            { g.world.Layers.ChangedIfRead(layers.SpellsCast) }
 func (g *castingPort) Name(id model.ObjectID) string { return (*Game)(g).name(id) }
 func (g *castingPort) ChecksCards() bool             { return g.checks.Cards }
 func (g *castingPort) Report(err error)              { g.checks.Report(err) }
 
 func (g *castingPort) FaceDown(id model.ObjectID) bool {
-	return g.objects.Object(id).Facing != layers.FaceUp
+	return g.world.Objects.Object(id).Facing != layers.FaceUp
 }

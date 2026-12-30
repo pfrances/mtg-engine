@@ -18,71 +18,73 @@ import (
 type activatingPort Game
 
 func (g *activatingPort) Chosen(c choices.Choice) []int     { return (*Game)(g).chosen(c) }
-func (g *activatingPort) Zone(id model.ObjectID) model.Zone { return g.objects.Object(id).Zone }
+func (g *activatingPort) Zone(id model.ObjectID) model.Zone { return g.world.Zone(id) }
 func (g *activatingPort) LoyaltyActivatedTurn(id model.ObjectID) int {
-	return g.objects.Object(id).LoyaltyActivatedTurn()
+	return g.world.Objects.Object(id).LoyaltyActivatedTurn()
 }
 
 func (g *activatingPort) SetLoyaltyActivatedTurn(id model.ObjectID, turn int) {
-	g.objects.SetLoyaltyActivatedTurn(id, turn)
+	g.world.Objects.SetLoyaltyActivatedTurn(id, turn)
 }
 func (g *activatingPort) ActivatedIn(id model.ObjectID, k cardtext.AbilityKey, turn int) bool {
-	return g.objects.UsedIn(id, k, turn)
+	return g.world.Objects.UsedIn(id, k, turn)
 }
 
 func (g *activatingPort) MarkActivated(id model.ObjectID, k cardtext.AbilityKey, turn int) {
-	g.objects.MarkUsed(id, k, turn)
+	g.world.Objects.MarkUsed(id, k, turn)
 }
-func (g *activatingPort) SetX(id model.ObjectID, x int) { g.objects.SetX(id, x) }
+func (g *activatingPort) SetX(id model.ObjectID, x int) { g.world.Objects.SetX(id, x) }
 func (g *activatingPort) SetPaid(id model.ObjectID, paid []model.ObjectID) {
-	g.objects.SetPaid(id, paid)
+	g.world.Objects.SetPaid(id, paid)
 }
 
 func (g *activatingPort) Facing(id model.ObjectID) layers.Facing {
-	return g.objects.Object(id).Facing
+	return g.world.Objects.Object(id).Facing
 }
-func (g *activatingPort) SetFacing(id model.ObjectID, f layers.Facing) { g.objects.SetFacing(id, f) }
-func (g *activatingPort) CardFace(id model.ObjectID) *cardtext.Face    { return &g.objects.Entry(id).Face }
-func (g *activatingPort) Tick() cardtext.Timestamp                     { return g.layers.Tick() }
+func (g *activatingPort) SetFacing(id model.ObjectID, f layers.Facing) {
+	g.world.Objects.SetFacing(id, f)
+}
+func (g *activatingPort) CardFace(id model.ObjectID) *cardtext.Face {
+	return &g.world.Objects.Entry(id).Face
+}
+func (g *activatingPort) Tick() cardtext.Timestamp { return g.world.Layers.Tick() }
 func (g *activatingPort) SetTimestamp(id model.ObjectID, at cardtext.Timestamp) {
-	g.objects.SetTimestamp(id, at)
+	g.world.Objects.SetTimestamp(id, at)
 }
-func (g *activatingPort) BeginSimultaneous() { g.batch.Begin() }
-func (g *activatingPort) EndSimultaneous()   { g.batch.End((*batchPort)(g)) }
-func (g *activatingPort) LayersChanged()     { g.layers.Changed() }
+func (g *activatingPort) BeginSimultaneous() { g.world.Batch.Begin() }
+func (g *activatingPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
+func (g *activatingPort) LayersChanged()     { g.world.Layers.Changed() }
 
 func (g *activatingPort) Characteristics(id model.ObjectID) layers.Characteristics {
-	return (*Game)(g).characteristics(id)
+	return g.world.Characteristics(id)
 }
 
 func (g *activatingPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics {
 	return (*Game)(g).characteristicsIn(id, st)
 }
-func (g *activatingPort) Controller(id model.ObjectID) model.PlayerID {
-	return (*Game)(g).controller(id)
-}
-func (g *activatingPort) Exists(id model.ObjectID) bool      { return g.objects.Exists(id) }
-func (g *activatingPort) IsPhasedOut(id model.ObjectID) bool { return g.objects.IsPhasedOut(id) }
+func (g *activatingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
+func (g *activatingPort) Exists(id model.ObjectID) bool               { return g.world.Objects.Exists(id) }
+func (g *activatingPort) IsPhasedOut(id model.ObjectID) bool          { return g.world.Objects.IsPhasedOut(id) }
 
-func (g *activatingPort) LandsPlayed(p model.PlayerID) int { return g.players.LandsPlayed(p) }
-func (g *activatingPort) PlayedLand(p model.PlayerID)      { g.players.PlayedLand(p) }
+func (g *activatingPort) LandsPlayed(p model.PlayerID) int { return g.world.Players.LandsPlayed(p) }
+func (g *activatingPort) PlayedLand(p model.PlayerID)      { g.world.Players.PlayedLand(p) }
 
-func (g *activatingPort) Active() model.PlayerID { return g.turn.Active() }
-func (g *activatingPort) Number() int            { return g.turn.Number() }
+func (g *activatingPort) Active() model.PlayerID { return g.world.Turn.Active() }
+func (g *activatingPort) Number() int            { return g.world.Turn.Number() }
 func (g *activatingPort) HasPriority(p model.PlayerID) bool {
-	return g.turn.HasPriority((*turnPort)(g), p)
+	return g.world.Turn.HasPriority((*turnPort)(g), p)
 }
 func (g *activatingPort) CanActAtSorcerySpeed(p model.PlayerID) bool {
-	return g.turn.CanActAtSorcerySpeed((*turnPort)(g), p)
+	return g.world.Turn.CanActAtSorcerySpeed((*turnPort)(g), p)
 }
 func (g *activatingPort) RetainPriority() { (*Game)(g).retainPriority() }
 
 func (g *activatingPort) PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID {
-	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)
+	return zonechange.PutAbility(&g.world, source, ability, controller)
 }
 
 func (g *activatingPort) Move(m objects.ZoneChange) model.LeftZone {
-	return zonechange.Move((*zoneChangesPort)(g), m)
+	return zonechange.Move(&g.world, (*asks)(g), m)
 }
 
 func (g *activatingPort) Options(a model.Announcement, source model.ObjectID, you model.PlayerID, x int) choices.Options {
@@ -103,7 +105,7 @@ func (g *activatingPort) AffordingUpTo(p model.PlayerID) (affords func(id model.
 }
 
 func (g *activatingPort) PayableLife(p model.PlayerID) int {
-	return g.players.PayableLife((*playersPort)(g), p)
+	return g.world.Players.PayableLife((*playersPort)(g), p)
 }
 
 func (g *activatingPort) NameableToPay(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) []model.ObjectID {
@@ -167,7 +169,7 @@ func (g *activatingPort) AnnounceNamedToPay(p model.PlayerID, id model.ObjectID,
 }
 
 func (g *activatingPort) InHand(p model.PlayerID, id model.ObjectID) bool {
-	return g.objects.InZone(id, model.ZoneHand, p)
+	return g.world.Objects.InZone(id, model.ZoneHand, p)
 }
 
 func (g *activatingPort) CanBeginFromHand(p model.PlayerID, id model.ObjectID) error {

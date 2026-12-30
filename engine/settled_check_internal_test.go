@@ -52,7 +52,7 @@ type changingUnsettled struct {
 }
 
 func (a changingUnsettled) do(g *Game) error {
-	g.layers.Changed()
+	g.world.Layers.Changed()
 	if a.waits {
 		g.ask(choices.Choice{Player: 0, Options: []choices.Option{{Kind: choices.OptionKindNumber, Number: 1}, {Kind: choices.OptionKindNumber, Number: 2}}, Least: 1, Most: 1})
 	}

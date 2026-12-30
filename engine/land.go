@@ -2,6 +2,7 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/activating"
+	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/model"
 )
 
@@ -28,7 +29,7 @@ func (g *Game) PlayLand(p model.PlayerID, id model.ObjectID) (model.ObjectID, er
 // A card that is a land and another type is played as a land only (305.9).
 // It is [Game.Perform] of the play of a land, without the [Action] that lists it.
 func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) (model.ObjectID, error) {
-	permanent := g.objects.IDs() // the first object that the act makes
+	permanent := g.world.Objects.IDs() // the first object that the act makes
 	if err := g.act(playingLand{player: p, card: id, face: face}); err != nil {
 		return 0, err
 	}
@@ -37,5 +38,5 @@ func (g *Game) PlayLandAs(p model.PlayerID, id model.ObjectID, face model.Form) 
 
 // Permanents returns the permanents the player controls, in the order they entered the battlefield; none that is phased out (702.26b), which [Game.Object] reads on the battlefield.
 func (g *Game) Permanents(p model.PlayerID) []model.ObjectID {
-	return g.permanents.ControlledBy((*permanentsPort)(g), p)
+	return permanents.ControlledBy(&g.world, p)
 }
