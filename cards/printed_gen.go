@@ -789,6 +789,7 @@ func generatedNames() []string {
 		"Talisman of Progress",
 		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
+		"Tamiyo, Upriser Crowned",
 		"Taurean Mauler",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
@@ -6885,6 +6886,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Target permanent you control gains hexproof and indestructible until end of turn. You gain 2 life. (A permanent with hexproof and indestructible can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)"}, true
+	case "Tamiyo, Upriser Crowned":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Tamiyo, Upriser Crowned",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorRed: 1}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Moonfolk", "Warrior"),
+			Power:      3,
+			Toughness:  5,
+		}, Oracle: "Flying, double strike, haste\nWhen Tamiyo enters, you become the monarch.\nWhenever one or more creatures deal combat damage to you while you're the monarch, tap those creatures and put a stun counter on each of them."}, true
 	case "Taurean Mauler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Taurean Mauler",
@@ -13612,6 +13623,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Tamiyo's Safekeeping"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Tamiyo, Upriser Crowned":
+		return printed{
+			Name: "Tamiyo, Upriser Crowned", Layout: "normal",
+			Faces:         []string{"Tamiyo, Upriser Crowned"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+			Keywords:      []string{"Flying", "Haste", "Double strike"},
 		}, true
 	case "Taurean Mauler":
 		return printed{
