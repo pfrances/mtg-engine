@@ -584,8 +584,10 @@ func (r *resolution) GetEmblem(p model.PlayerID, emblem model.Emblem) {
 		return
 	}
 	if err := emblem.Check(); err != nil {
+		err = fmt.Errorf("creating an emblem of %s: %w", r.g.name(r.source), err)
+		r.g.driver.keepFault(err)
 		if r.g.checks.Cards {
-			r.g.checks.Report(fmt.Errorf("creating an emblem of %s: %w", r.g.name(r.source), err))
+			r.g.checks.Report(err)
 		}
 		return
 	}

@@ -6,6 +6,7 @@ package engine
 //
 // An answer of the game's [Chooser] that isn't legal is one, wrapping [ErrIllegalChoice] with the answer and the choice: [DefaultChooser]'s is played in its place.
 // [Game.Answer] returns its error to the caller instead.
+// So is a token or an emblem an effect was to create that can't be ([model.OracleCard.Check], [model.Emblem.Check]): it isn't created.
 func (g *Game) Fault() error { return g.driver.fault }
 
 // keepFault keeps the fault, unless the game has one already.

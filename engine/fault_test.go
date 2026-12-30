@@ -56,3 +56,39 @@ func TestFaultOutlivesAnAnswerAndAClone(t *testing.T) {
 		t.Errorf("Fault() on turn %d, after a second illegal answer, = %v, want the first, %v, on turn 6", g.Turn(), got, fault)
 	}
 }
+
+// TestFaultOfWhatCantBeCreated checks that a game in which an effect creates a token the engine can't play ([model.OracleCard.Check]), here an instant as a permanent (110.4),
+// or an emblem it can't, here one without an ability (114.1), creates none and keeps it as its fault ([engine.Game.Fault], #607), whether it checks the cards' data ([engine.Checks.Cards]) or not.
+func TestFaultOfWhatCantBeCreated(t *testing.T) {
+	t.Parallel()
+
+	token := model.Permanent(model.CopiableValues{Name: "Test Instant Token", Types: model.NewTypeSet(model.CardTypeInstant)})
+	for name, create := range map[string]func(model.Ctx) []model.ObjectID{
+		"tokens":          func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokens(token, 1) },
+		"tokens for each": func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensForEach(token, 1, ctx.You()) },
+		"an emblem": func(ctx model.Ctx) []model.ObjectID {
+			ctx.GetEmblem(ctx.You(), model.Emblem{})
+			return nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var created []model.ObjectID
+			maker := model.Sorcery(model.CopiableValues{Name: testTokenMaker, Abilities: []model.Ability{
+				model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) { created = create(ctx) })},
+			}})
+			cfg, decks := testConfig(t, maker)
+			cfg.Checks = engine.Checks{RecomputeEvery: 1, Report: testReport(t)}
+			g := mustNewGameFrom(t, cfg, decks)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+
+			mustCastWith(t, g, 0, testTokenMaker, engine.CastChoices{})
+			mustResolveStack(t, g)
+
+			if len(created) != 0 || g.Fault() == nil {
+				t.Errorf("created %v with Fault() = %v, want nothing and a fault", created, g.Fault())
+			}
+		})
+	}
+}
