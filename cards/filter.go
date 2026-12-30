@@ -44,6 +44,11 @@ func thisOr(f model.ObjectFilter) model.ObjectFilter {
 	return where(model.ObjectFilter{}, func(v model.View, o model.Object) bool { return o.ID == v.Source() || f.Matches(v, o) })
 }
 
+// permanentCard is what the filter says of a card, that is a permanent card (110.4a).
+func permanentCard(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(_ model.View, o model.Object) bool { return o.Types.IsPermanent() })
+}
+
 // enchantment is "enchantment".
 func enchantment() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeEnchantment)}
@@ -228,6 +233,11 @@ func yourOpponentCasts(v model.View, c model.Casting) bool {
 
 // youCast is "[a spell] you cast".
 func youCast(v model.View, c model.Casting) bool { return c.Player == v.You() }
+
+// youCastSpellOf is "[subtype] spells you cast".
+func youCastSpellOf(subtype string) func(model.View, model.Casting) bool {
+	return func(v model.View, c model.Casting) bool { return youCast(v, c) && c.Spell.Subtypes.Has(subtype) }
+}
 
 // creatureSpellYouCast is "[color] creature spells you cast".
 func creatureSpellYouCast(color model.Color) func(model.View, model.Casting) bool {

@@ -12,6 +12,9 @@ Ambition's Cost
 Ambulatory Reactor
 Ancient Greenwarden
 Ancient Tomb
+Angel of Finality
+Angel of the Ruins
+Angelic Destiny
 Angelic Field Marshal
 Angelic Sleuth
 Anguished Unmaking
@@ -159,6 +162,7 @@ Dauthi Horror
 Day of Judgment
 Dazzling Angel
 Death Baron
+Defy Death
 Delirium Skeins
 Deliver from Chaos
 Demonic Tutor
@@ -202,6 +206,7 @@ Elmar, Ulvenwald Informant
 Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
+Emeria Shepherd
 Endless Atlas
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
@@ -236,6 +241,7 @@ Fiery Temper
 Fight for the Throne
 Fire Whip
 Fireblast
+Firemane Commando
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flux Channeler
@@ -264,6 +270,7 @@ Geordi La Forge, Innovator
 Ghalta, Primal Hunger
 Ghostly Prison
 Ghoulcaller Gisa
+Giada, Font of Hope
 Giant Space Amoeba
 Giant Spider
 Gift of Perfection
@@ -306,6 +313,7 @@ Headless Rider
 Heart-Shaped Herb
 Heartless Act
 Hedron Archive
+Herald of Eternal Dawn
 Herald's Horn
 Heraldic Banner
 Heroic Intervention
@@ -424,6 +432,7 @@ Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
 Metastatic Evangel
+Metropolis Reformer
 Midgar, City of Mako
 Midnight Reaper
 Mind Rot
@@ -450,6 +459,7 @@ Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
 Nomad Outpost
+Norn's Choirmaster
 Norn's Decree
 Nova Hellkite
 Noxious Ghoul
@@ -515,6 +525,7 @@ Relentless Drednok
 Reliquary Tower
 Rest in Peace
 Return to Dust
+Reya Dawnbringer
 Rhonas the Indomitable
 Rhonas's Monument
 Right of Vengeance
@@ -554,6 +565,7 @@ Seifer, Balamb Rival
 Seismic Assault
 Sephara, Sky's Blade
 Seraph Sanctuary
+Seraph of the Sword
 Serra Angel
 Serra Inquisitors
 Serum Visions
@@ -597,6 +609,7 @@ Spectacle Mage
 Spire of Industry
 Spot, Felis catus
 Starfleet Communicator
+Starnheim Aspirant
 Starship Enterprise
 Steady Progress
 Steel Leaf Champion
@@ -607,6 +620,7 @@ Stroke of Genius
 Sulfur Falls
 Summon: Choco/Mog
 Sun Titan
+Sunblast Angel
 Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina
