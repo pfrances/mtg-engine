@@ -552,6 +552,15 @@ func (t *Table) TopOf(p model.PlayerID, n int) []model.ObjectID {
 	return top
 }
 
+// TopCard returns the top card of player p's library, 0 if it is empty.
+func (t *Table) TopCard(p model.PlayerID) model.ObjectID {
+	library := t.byOwner[p].library
+	if len(library) == 0 {
+		return 0
+	}
+	return library[len(library)-1]
+}
+
 // ArrangeTop puts the cards of player p's library that are among ids on top of it, in that order, the first one on top, without moving them from their zone:
 // the player puts back what they looked at (401.4). A card that isn't in the library anymore is left out.
 func (t *Table) ArrangeTop(p model.PlayerID, ids []model.ObjectID) {

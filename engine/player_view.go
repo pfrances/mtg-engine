@@ -17,9 +17,7 @@ import (
 //
 // TODO(#113): show the cards the player saw go from a public zone to a hidden one, and those of the face-down spells and permanents they control (708.5).
 // TODO(#113): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
-// TODO(#113): show no new top card while a spell is being cast, an ability activated or a special action taken (401.5). A view shows it while the game waits on a choice of the act,
-// between two calls too: the record of the top cards must last as long as that act's question.
-// TODO(#113): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
+// TODO(#602): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
 // TODO(#113): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 // TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
@@ -46,13 +44,39 @@ func (v PlayerView) sees(id model.ObjectID) bool {
 }
 
 // seesInLibrary reports whether a rule in force shows the player the card, which is in a library (401.5): the top one alone, its owner's, whom the rules are about,
-// and either they play with it revealed or the player is its owner and may look at it.
+// and either they play with it revealed or the player is its owner and may look at it. One that got on top while a player casts a spell, activates an ability or takes a special action
+// is shown once they are done, so not while the game waits for a choice they make to do it.
 func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
 	if !v.g.objects.OnTopOfLibrary(id) {
 		return false
 	}
 	owner, g := v.g.objects.Owner(id), (*rulesPort)(v.g)
+	if v.g.knowledge.NewOnTop(owner, id) {
+		return false
+	}
 	return rules.AppliesTo[model.TopCardRevealed](g, owner) || owner == v.player && rules.AppliesTo[model.MayLookAtTopCard](g, owner)
+}
+
+// duringAct does what has a player cast a spell, activate an ability or take a special action, no new top card of a library being shown until they are done (401.5): they are
+// as [Game.retainPriority] is called, or as do returns if it is refused. An act unwound for a choice (see [driver.stop]) returns from neither, and stays being done for as long as the game waits.
+func (g *Game) duringAct(do func() error) error {
+	g.knowledge.BeginAct(func(yield func(model.ObjectID) bool) {
+		for p := range g.players.Count() {
+			if !yield(g.objects.TopCard(p)) {
+				return
+			}
+		}
+	})
+	err := do()
+	g.knowledge.EndAct()
+	return err
+}
+
+// retainPriority gives priority back to the player who has it once they have cast a spell, activated an ability or taken a special action (117.3c), which they are then done with (401.5):
+// what comes before priority, as putting triggered abilities on the stack (603.3), sees the new top card.
+func (g *Game) retainPriority() {
+	g.knowledge.EndAct()
+	g.turn.RetainPriority((*turnPort)(g))
 }
 
 // rememberShown has the players a rule in force shows the card, which is in a library (401.5), know it from now on, to follow it as it leaves.

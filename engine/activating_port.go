@@ -75,7 +75,7 @@ func (g *activatingPort) HasPriority(p model.PlayerID) bool {
 func (g *activatingPort) CanActAtSorcerySpeed(p model.PlayerID) bool {
 	return g.turn.CanActAtSorcerySpeed((*turnPort)(g), p)
 }
-func (g *activatingPort) RetainPriority() { g.turn.RetainPriority((*turnPort)(g)) }
+func (g *activatingPort) RetainPriority() { (*Game)(g).retainPriority() }
 
 func (g *activatingPort) PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID {
 	return zonechange.PutAbility((*zoneChangesPort)(g), source, ability, controller)

@@ -80,7 +80,11 @@ func (r *resolution) castBegun(p model.PlayerID, id model.ObjectID, begun castin
 	if !ok {
 		return 0
 	}
-	spell, err := r.g.casting.Cast((*castingPort)(r.g), p, id, granted, proposal, announced)
+	var spell model.ObjectID
+	err := r.g.duringAct(func() (err error) {
+		spell, err = r.g.casting.Cast((*castingPort)(r.g), p, id, granted, proposal, announced)
+		return err
+	})
 	if err != nil {
 		return 0
 	}
