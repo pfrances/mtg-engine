@@ -161,27 +161,20 @@ func (c *Casting) Cost(g interface {
 	return cost, c.canAffordCast(g, cc, cand, cost, spell, g.Affording(p)), nil
 }
 
-// Perform casts the card as proposed, with priority ([Casting.Cast]), having the player choose X, the modes, targets and divisions and what they name for the total cost
-// (601.2b-d) if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
-// X is chosen first, as the modes and targets that are legal may depend on it, among every value the rules allow up to the most they could pay ([Casting.announceableX]).
+// Perform casts the card as proposed, with priority ([Casting.Cast]), having the player announce its choices ([Casting.ask])
+// if they may begin to cast it so (601.3); one who may not is asked nothing, and the cast says why.
 func (c *Casting) Perform(g interface {
 	castBeginning
 	proposing
 	spellPlacing
-	xListing
-	spellAnnouncing
-	choiceAsking
 	paymentChecking
-	payableChecking
-	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
+	announcementAsking
 }, p model.PlayerID, id model.ObjectID, proposal spellcast.Proposal) error {
 	var announced spellcast.Announced
 	if g.HasPriority(p) && g.Exists(id) {
 		cc := newCastCtx(p, id)
 		if begun, _, _ := c.matching(g, cc, proposal, 0); len(begun) > 0 {
-			announced.Times = c.chooseTimes(g, cc, begun[0], id)
-			announced.X = g.ChooseX(p, id, c.announceableX(g, cc, proposal), begun[0].xs.Min())
-			c.chooseAnnounced(g, cc, begun[0], &announced, id)
+			announced, _ = c.ask(g, announcement{cc: cc, cand: begun[0], proposal: proposal, about: id}) // with no mode chosen, the cast says why
 		}
 	}
 	_, err := c.Cast(g, p, id, nil, proposal, announced)
@@ -601,18 +594,12 @@ func (c *Casting) reductions(g costDetermining, cc *castCtx, cand candidate) int
 }
 
 // Choose has the player choose, as the Chooser does for them, what 601.2b-d asks of them as they begin to cast the card, among what they may begin it as:
-// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid, the value of X, the modes, targets and divisions, and what they name for the total cost.
-// X is asked, for an additional or alternative cost that has it (107.3a), among the values they can pay, those [choices.Options].X lists ([Casting.payableX]); it is 0 for an {X} in a mana cost that isn't paid (107.3b).
+// the form, among those in which it has a mode with a legal choice of targets (601.2c), which additional cost, the optional costs paid,
+// then what they announce ([Casting.ask]), asked about the spell or ability resolving.
+// X is asked, for an additional or alternative cost that has it (107.3a); it is 0 for an {X} in a mana cost that isn't paid (107.3b).
 // What they can pay doesn't count the damage a mana source deals them for its mana, so a value they then can't pay may be offered.
 // ok is false if some choice can't be made: no mode with a legal choice of targets in any form. Without enough to name for the total cost, it names nothing, and the cast is refused (118.8).
-func (c *Casting) Choose(g interface {
-	payableChecking
-	spellAnnouncing
-	choiceAsking
-	xListing
-	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
-}, begun Begun, resolving model.ObjectID,
-) (proposal spellcast.Proposal, announced spellcast.Announced, ok bool) {
+func (c *Casting) Choose(g announcementAsking, begun Begun, resolving model.ObjectID) (proposal spellcast.Proposal, announced spellcast.Announced, ok bool) {
 	cc, begin := begun.cc, begun.candidates
 	p := cc.p
 	granted := cc.granted.Ref
@@ -629,11 +616,8 @@ func (c *Casting) Choose(g interface {
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.AdditionalChoice != proposal.AdditionalChoice })
 	proposal.Optional = c.chooseOptional(g, cc, proposal.Way.Form, begin, resolving)
 	cand := begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })]
-	announced.Times = c.chooseTimes(g, cc, cand, resolving)
-	through := proposal
-	through.Via = spellcast.Through(granted) // the values of the permission granted alone (608.2g)
-	announced.X = g.ChooseX(p, resolving, c.payableX(g, cc, through), cand.xs.Min())
-	if !c.chooseAnnounced(g, cc, cand, &announced, resolving) {
+	announced, ok = c.ask(g, announcement{cc: cc, cand: cand, proposal: cand.Proposal, about: resolving}) // cand.Proposal names the permission granted (608.2g)
+	if !ok {
 		return spellcast.Proposal{}, spellcast.Announced{}, false
 	}
 	return proposal, announced, true
@@ -660,44 +644,6 @@ func (c *Casting) chooseAdditional(g interface {
 	}
 	chosen := g.Choose(choices.Choice{Player: cc.p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return chosen[0].Number
-}
-
-// spellAnnouncing is what having the player choose the modes, the targets, the divisions and what the total cost names of a spell asks (601.2b-d).
-type spellAnnouncing interface {
-	spellReading
-	TargetingIn(c layers.Characteristics) objects.OnStack
-	SpellOptions(a model.Announcement, source model.ObjectID, as layers.ObjectState, you model.PlayerID, x int) choices.Options
-	ChooseAnnounced(id model.ObjectID, o choices.Options, p model.PlayerID) (modes []int, targets [][]model.Target, division [][]int, ok bool)
-	AnnounceNamedToPay(p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, about model.ObjectID) []model.ObjectID
-}
-
-// chooseAnnounced has the player choose the modes, targets and divisions of the spell they cast as the candidate, with the X and the times announced, then what they name for its total cost (601.2b-d, 601.2f), into announced,
-// asked about the object: the spell or ability resolving that has them cast it (608.2g), or else the card. ok is false if no mode is chosen, or none can be.
-func (c *Casting) chooseAnnounced(g interface {
-	spellAnnouncing
-	costDetermining
-}, cc *castCtx, cand candidate, announced *spellcast.Announced, object model.ObjectID) (ok bool) {
-	p, id := cc.p, cc.id
-	announcement, options := c.announcing(g, cc, cand.Way, announced.X)
-	modes, targets, division, ok := g.ChooseAnnounced(id, options, p)
-	if !ok {
-		return false
-	}
-	if announcement.Modal {
-		announced.Modes = modes
-	}
-	announced.Targets, announced.Division = targets, division
-	cc.modes, cc.targets = modes, slices.Concat(targets...) // the total cost may depend on them (601.2f)
-	cand.x, cand.times = announced.X, announced.Times
-	total, spell, _ := c.costToCast(g, cc, cand)
-	announced.Paid = g.AnnounceNamedToPay(p, id, c.payable(g, cc, total, spell, cand), announced.X, object)
-	return true
-}
-
-// announcing returns what the card announces as the spell cast that way, with that X, and what can be chosen for it (601.2b-c).
-func (c *Casting) announcing(g spellAnnouncing, cc *castCtx, way spellcast.Way, x int) (model.Announcement, choices.Options) {
-	announcement := g.TargetingIn(c.castAs(g, cc, way)).Announcement(nil)
-	return announcement, g.SpellOptions(announcement, cc.id, c.castState(g, cc.id, cc.p, way), cc.p, x)
 }
 
 // ownCost returns the cost of the candidate but for the mana of its additional cost ([candidateCosts]), its mana that of its mana cost or alternative cost (118.9),
