@@ -416,3 +416,36 @@ func TestRule601_2b_TheHybridHalfThatSacrificesFewerTreasuresIsOfferedFirst(t *t
 		t.Errorf("Permanents(0) = %q, want one Treasure kept", permanentNames(g, 0))
 	}
 }
+
+// TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeSacrificed checks 601.2b, 118.3: the {B} of Embrace Oblivion is payable with a Treasure alone, which its "sacrifice an artifact or creature"
+// could name too, leaving none of its mana. engine.DefaultChooser, which names the first, is given Grizzly Bears first, though the Treasure entered first.
+func TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeSacrificed(t *testing.T) {
+	t.Parallel()
+
+	g := mustPerformStart(t, mustCatalog(t, model.TreasureToken()), nil, []string{"Embrace Oblivion"}, nil, []string{"Hill Giant"})
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, inHand(t, g, 0, "Embrace Oblivion")))
+
+	if got := g.Permanents(0); len(got) != 0 {
+		t.Errorf("Permanents(0) = %q, want Grizzly Bears sacrificed to the spell and the Treasure for its mana", names(g, got))
+	}
+}
+
+// TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeReturned checks 601.2b, 118.3: the {1} of an ability that returns an artifact is payable with a Treasure alone, which could be the one returned.
+// engine.DefaultChooser is given the artifact itself first, though the Treasure entered first. The artifact is the test's own, as Master Transmuter does more.
+func TestRule601_2b_ATreasureNeededForTheManaIsNamedLastToBeReturned(t *testing.T) {
+	t.Parallel()
+
+	relic := artifactWithCost(model.Cost{Mana: model.ManaCost{Generic: 1}, Return: model.NamedCost{N: 1, Filter: &model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact)}}})
+	g := mustPerformStart(t, mustCatalog(t, relic, model.TreasureToken()), nil, nil, nil, nil)
+	engine.PutTokenOntoBattlefield(g, 0, treasureName)
+	source := engine.PutOntoBattlefield(g, 0, "Test Relic")
+
+	mustPerform(t, g, mustListed(t, g, engine.ActionKindActivate, source))
+
+	if got := names(g, g.Hand(0)); !slices.Equal(got, []string{"Test Relic"}) {
+		t.Errorf("Hand(0) = %q, want Test Relic returned and the Treasure sacrificed for its mana", got)
+	}
+}

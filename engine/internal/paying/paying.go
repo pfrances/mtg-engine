@@ -192,7 +192,7 @@ func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	}
 	// What they sacrifice, return, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last.
 	nameable := mayName(g, p, id, cost)
-	slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
+	sacrificedForManaLast(sources, nameable)
 	disqualified := false
 	for named := range namings(nameable, namedCount(cost)) {
 		err := canPayNaming(g, p, id, pay, x, sources, named...)
