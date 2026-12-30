@@ -78,7 +78,6 @@ func oneOf(colors colorSet, chosen model.Color) (model.Mana, error) {
 type manaSource struct {
 	id      model.ObjectID
 	options []manaOption
-	mark    uint64 // the bit both halves of a source split by [freeWaysFirst] have, 0 for one that isn't
 }
 
 // costly reports whether one of the ways of activating a mana ability of the source asks mana or life.
@@ -100,12 +99,12 @@ func (s manaSource) restricted() bool {
 }
 
 // manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, the mana it adds (605.3b),
-// the generic mana and the life its cost asks, whether that cost sacrifices its permanent, and the terms its mana carries, nil for none (106.6).
+// the mana its cost asks as its controller may spend it (609.4b) and the life, whether that cost sacrifices its permanent, and the terms its mana carries, nil for none (106.6).
 type manaOption struct {
 	ability   int
 	color     model.Color
 	mana      model.Mana
-	generic   int
+	asks      model.ManaCost
 	life      int
 	sacrifice bool
 	terms     *model.ManaTerms
@@ -114,30 +113,7 @@ type manaOption struct {
 }
 
 // asksMana reports whether the way of activating asks mana, which other mana has to pay first (601.2h).
-func (o manaOption) asksMana() bool { return o.generic > 0 }
-
-// freeWaysFirst returns the sources as [canPayWith] takes them: every source with its ways that ask no mana, then every source with those that do, so that any of the first
-// can pay for any of the second. A source with ways of both kinds is in each, marked so that it is taken once; past 64 of them two share a mark, and only one of the two is taken.
-func freeWaysFirst(sources []manaSource) []manaSource {
-	var free, asking []manaSource
-	mixed := 0
-	for _, s := range sources {
-		ofFree, ofAsking := s, s
-		ofFree.options = slices.DeleteFunc(slices.Clone(s.options), manaOption.asksMana)
-		ofAsking.options = slices.DeleteFunc(slices.Clone(s.options), func(o manaOption) bool { return !o.asksMana() })
-		if len(ofFree.options) > 0 && len(ofAsking.options) > 0 {
-			ofFree.mark, ofAsking.mark = 1<<(mixed%64), 1<<(mixed%64)
-			mixed++
-		}
-		if len(ofFree.options) > 0 {
-			free = append(free, ofFree)
-		}
-		if len(ofAsking.options) > 0 {
-			asking = append(asking, ofAsking)
-		}
-	}
-	return append(free, asking...)
-}
+func (o manaOption) asksMana() bool { return o.asks != (model.ManaCost{}) }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, paying life, such as Spire of Industry's,
 // or sacrificing its permanent, such as a Treasure's. With priority the game never activates one, and for a payment asked while no player has priority it does (see [manaSources]).
@@ -145,9 +121,9 @@ func irreversible(a *cardtext.ManaDef) bool {
 	return a.Damage > 0 || a.Cost.SacrificeSelf || a.Cost.LifeFor(0) > 0
 }
 
-// abilityPayment returns the payment of the cost of the mana ability of the permanent (605.3a), which mana restricted to other uses can't pay (106.6).
-func abilityPayment(id model.ObjectID, a *cardtext.ManaDef) payment.Payment {
-	return payment.Of(a.Cost, 0).For(model.ManaUse{Source: id})
+// abilityPayment returns the payment of the cost of the mana ability of the permanent (605.3a) by a controller who may spend mana so (609.4b), which mana restricted to other uses can't pay (106.6).
+func abilityPayment(id model.ObjectID, a *cardtext.ManaDef, spend model.SpendAsThough) payment.Payment {
+	return payment.Of(a.Cost, spend).For(model.ManaUse{Source: id})
 }
 
 // usableSources returns the sources whose mana can be spent on the cost, of the object, and leave it payable (118.3, 601.2h): not mana the player may not spend on it (106.6),
@@ -201,31 +177,26 @@ func sacrificedForMana(sources []manaSource, id model.ObjectID) int {
 type manaSearch struct {
 	source, least, life int            // the source taken next, the first of its options it may be activated with, and the life the sources from it on may ask
 	need                model.ManaCost // what is left to pay
-	taken               uint64         // the marks of the sources taken ([freeWaysFirst])
 }
 
 // take returns where the search stands once the way of activating the source it is at is taken, and whether that way can be and pays something of the cost.
-// A way that asks mana adds it to what is left, which left takes back from the mana the way adds.
-func (at manaSearch) take(cost model.ManaCost, o manaOption, left func(model.ManaCost, model.Mana) model.ManaCost) (manaSearch, bool) {
-	if o.life > 0 && o.life > at.life || o.generic > 0 && !seeds(cost, at.need, o) {
+func (at manaSearch) take(o manaOption) (manaSearch, bool) {
+	if o.life > 0 && o.life > at.life {
 		return at, false
 	}
-	need := at.need
-	need.Generic += o.generic
-	need = left(need, o.mana)
-	return manaSearch{source: at.source + 1, life: at.life - o.life, need: need, taken: at.taken}, need != at.need
+	need := unpaid(at.need, o.mana)
+	return manaSearch{source: at.source + 1, life: at.life - o.life, need: need}, need != at.need
 }
 
 // canPayWith reports whether the mana in the pool, with one way of activating each of the sources at most, pays the cost, X already a number (118.3, 107.3a):
-// whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left. The life the ways taken ask is at most the life given (119.4),
-// and the mana they ask is paid too (601.2h). With a limit, the sources tapped for it must also be ones it accepts.
+// whether some choice of the colors of the sources pays every mana symbol, and the generic mana with what is left. The life the ways taken ask is at most the life given (119.4).
+// With a limit, the sources tapped for it must also be ones it accepts.
 //
 // It searches which source to tap which way, and leaves a source out if its mana pays nothing still unpaid. What no way of paying the mana goes on from is remembered.
 // Which sources are tapped matters to a limit, so it is asked of each set tried, but of one only among those that sources alike make.
 // What it tries still grows as the number of ways to choose the sources among those unlike each other, when the limit accepts none.
 //
-// A way that asks mana adds it to what is left to pay, mana left over counting against it. It comes after the ways that ask none ([freeWaysFirst]), and each one taken needs mana
-// to start from ([seeds]): what it adds then pays the next.
+// Where a way asks mana, which other mana has to pay first, [canPayChaining] searches instead.
 //
 // Every mana counted here may pay what a way asks: [canPayReserving] takes out what may not.
 func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSource, limit tapLimit) bool {
@@ -233,11 +204,8 @@ func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSo
 	if need == (model.ManaCost{}) {
 		return limit.stays == nil || limit.stays(nil)
 	}
-	left := unpaid
 	if slices.ContainsFunc(sources, manaSource.asksMana) {
-		left = owed // the mana left over pays for what such a way asks
-		need = left(cost, pool)
-		sources = freeWaysFirst(sources)
+		return canPayChaining(pool, cost, life, sources, limit)
 	}
 	var twin []bool // of each source, whether it is alike the one before it
 	if limit.stays != nil {
@@ -258,22 +226,18 @@ func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSo
 		if i == len(sources) || failed[at] {
 			return false
 		}
-		if at.taken&sources[i].mark != 0 {
-			return pays(manaSearch{source: i + 1, life: at.life, need: need, taken: at.taken})
-		}
 		before, used := paid, false
 		options := sources[i].options
 		for j := least; j < len(options); j++ {
 			o := options[j]
-			next, helps := at.take(cost, o, left)
+			next, helps := at.take(o)
 			sameAsEarlier := func(e manaOption) bool {
-				return e.generic == o.generic && e.life <= o.life && left(need, e.mana) == left(need, o.mana)
+				return e.life <= o.life && unpaid(need, e.mana) == unpaid(need, o.mana)
 			}
 			if !helps || slices.ContainsFunc(options[least:j], sameAsEarlier) {
 				continue // it pays nothing, or what an earlier way pays
 			}
 			used = true
-			next.taken |= sources[i].mark
 			if isTwin(i + 1) {
 				next.least = j
 			}
@@ -289,12 +253,12 @@ func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSo
 			}
 		}
 		// With no limit, leaving out a source that pays never helps one that asks nothing, as mana added never makes a cost harder to pay.
-		if !used || limit.stays != nil || sources[i].costly() || sources[i].mark != 0 {
+		if !used || limit.stays != nil || sources[i].costly() {
 			untapped := i + 1 // those alike it are left untapped with it
 			for isTwin(untapped) {
 				untapped++
 			}
-			if pays(manaSearch{source: untapped, life: at.life, need: need, taken: at.taken}) {
+			if pays(manaSearch{source: untapped, life: at.life, need: need}) {
 				return true
 			}
 		}
@@ -304,16 +268,6 @@ func canPayWith(pool model.Mana, cost model.ManaCost, life int, sources []manaSo
 		return false
 	}
 	return pays(manaSearch{life: life, need: need})
-}
-
-// seeds reports whether the mana that has paid what is no longer needed of the cost can pay the mana the way of activating asks instead, and the cost still be paid:
-// mana left over or paying generic mana can, as what the way adds pays that in its place, and mana paying a symbol can only if the way adds mana of that type to take over (601.2h).
-func seeds(cost, need model.ManaCost, o manaOption) bool {
-	spare := cost.Generic - need.Generic
-	for color, n := range cost.Symbols {
-		spare += min(n-need.Symbols[color], max(o.mana[color]-need.Symbols[color], 0))
-	}
-	return spare >= o.generic
 }
 
 // tapLimit is what a cost that names permanents asks of the sources tapped for its mana (601.2g-h); its zero value asks nothing.
@@ -413,20 +367,13 @@ func canPayAnyWay(pool funds, pay payment.Payment, x, life int, sources []manaSo
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).
 func unpaid(cost model.ManaCost, mana model.Mana) model.ManaCost {
-	rest := owed(cost, mana)
-	rest.Generic = max(rest.Generic, 0)
-	return rest
-}
-
-// owed is [unpaid] with the mana left over once the cost is paid counted as generic mana below 0, which a further cost it is added to takes back.
-func owed(cost model.ManaCost, mana model.Mana) model.ManaCost {
 	rest := 0
 	for color, n := range mana {
 		paid := min(n, cost.Symbols[color])
 		cost.Symbols[color] -= paid
 		rest += n - paid
 	}
-	cost.Generic -= rest
+	cost.Generic = max(cost.Generic-rest, 0)
 	return cost
 }
 

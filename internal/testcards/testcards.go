@@ -4,6 +4,7 @@ package testcards
 
 import (
 	"slices"
+	"strings"
 
 	"mtg-engine/model"
 )
@@ -132,6 +133,10 @@ func All() []*model.OracleCard {
 			"Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)"),
 		bogWraith(),
 		runeOfFlight(),
+		filterLand("Fetid Heath", model.HybridSymbolWB),
+		filterLand("Mystic Gate", model.HybridSymbolWU),
+		filterLand("Sunken Ruins", model.HybridSymbolUB),
+		filterLand("Cascade Bluffs", model.HybridSymbolUR),
 	}
 }
 
@@ -144,6 +149,28 @@ func basicLand(name string, mana model.Mana, oracle string) *model.OracleCard {
 		Subtypes:   model.ListOf(name),
 		Oracle:     oracle,
 		Abilities:  []model.Ability{model.AddsMana(mana)},
+	})
+}
+
+// filterLand returns the land of the name that has "{T}: Add {C}." and the three abilities whose cost is one hybrid mana symbol and {T}, one for each two mana of its halves.
+func filterLand(name string, symbol model.HybridSymbol) *model.OracleCard {
+	halves := symbol.Halves()
+	paid := model.Cost{Tap: true}
+	paid.Mana.Hybrid[symbol] = 1
+	abilities := []model.Ability{model.AddsMana(model.Mana{model.ColorColorless: 1})}
+	for _, pair := range [][2]model.Color{{halves[0], halves[0]}, {halves[0], halves[1]}, {halves[1], halves[1]}} {
+		var mana model.Mana
+		mana[pair[0]]++
+		mana[pair[1]]++
+		abilities = append(abilities, model.ManaAbility{Cost: paid, Kind: model.ManaAbilityKindFixed, Mana: mana})
+	}
+	symbols := [...]string{model.ColorWhite: "{W}", model.ColorBlue: "{U}", model.ColorBlack: "{B}", model.ColorRed: "{R}"}
+	first, second := symbols[halves[0]], symbols[halves[1]]
+	return model.Permanent(model.CopiableValues{
+		Name:      name,
+		Types:     model.NewTypeSet(model.CardTypeLand),
+		Oracle:    "{T}: Add {C}.\n" + strings.ReplaceAll(first+second, "}{", "/") + ", {T}: Add " + first + first + ", " + first + second + ", or " + second + second + ".",
+		Abilities: abilities,
 	})
 }
 

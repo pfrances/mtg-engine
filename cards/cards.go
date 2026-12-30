@@ -208,6 +208,8 @@ func All() []*model.OracleCard {
 		canopyVista(), soddenVerdure(), rainSlickedCopse(), scatteredGroves(), hinterlandHarbor(), sunpetalGrove(),
 		earthSector001(), risa(), vulcan(), templeOfEnlightenment(), templeOfMystery(), templeOfPlenty(), seasideCitadel(), tranquilLandscape(),
 		seaOfClouds(),
+		fetidHeath(), mysticGate(), sunkenRuins(),
+		gravenCairns(), fireLitThicket(), woodedBastion(), ruggedPrairie(), floodedGrove(), cascadeBluffs(), twilightMire(),
 		chiefMilesOBrien(), dataExploringHumanity(),
 		austereCommand(), growthSpiral(), harmonize(), rampantGrowth(), wrathOfGod(), worldAtWar(), chronomanticEscape(),
 		beastWithin(),

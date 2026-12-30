@@ -16,7 +16,7 @@ type AbilityDef interface {
 
 // ManaDef is a mana ability (605.1a).
 type ManaDef struct {
-	// Cost is its activation cost (602.1a): {T}, sacrificing its permanent, generic mana and life are the only parts it may have yet.
+	// Cost is its activation cost (602.1a): {T}, sacrificing its permanent, mana without {X} or Phyrexian symbols, and life are the only parts it may have yet.
 	Cost model.Cost
 	// Kind is how the mana it adds is chosen, and Mana the mana a [model.ManaAbilityKindFixed] one adds.
 	Kind model.ManaAbilityKind

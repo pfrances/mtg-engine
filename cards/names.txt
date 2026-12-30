@@ -102,6 +102,7 @@ Captain Kirk, Boldly Going
 Careful Study
 Carnage Tyrant
 Carrion Feeder
+Cascade Bluffs
 Castle Locthwain
 Castle Vantress
 Cavalry Master
@@ -278,17 +279,20 @@ Fell Gravship
 Fellwar Stone
 Fencing Ace
 Ferocious Colonist
+Fetid Heath
 Fetid Pools
 Fevered Visions
 Fiery Temper
 Fight for the Throne
 Fire Diamond
 Fire Whip
+Fire-Lit Thicket
 Fireblast
 Firemane Commando
 Firespitter Whelp
 Fleet Captain Christopher Pike
 Fleshbag Marauder
+Flooded Grove
 Flux Channeler
 Foreboding Ruins
 Forest
@@ -345,6 +349,7 @@ Grand Crescendo
 Grave Titan
 Graveborn Muse
 Gravecrawler
+Graven Cairns
 Gravity Sphere
 Gray Merchant of Asphodel
 Grenzo, Havoc Raiser
@@ -525,6 +530,7 @@ Mutilate
 Mutual Destruction
 Myr Galvanizer
 Myr Retriever
+Mystic Gate
 Mystic Monastery
 Nakia, Wakandan Operative
 Nature's Lore
@@ -636,6 +642,7 @@ Rogue's Passage
 Rom and Leeta, Unlikely Pair
 Rout
 Royal Trooper
+Rugged Prairie
 Ruinous Ultimatum
 Rule of Law
 Rune of Flight
@@ -736,6 +743,7 @@ Sun Titan
 Sunblast Angel
 Sunfall
 Sunken Hollow
+Sunken Ruins
 Sunpetal Grove
 Supernatural Stamina
 Supplementation Node
@@ -830,6 +838,7 @@ Turbulent Shore
 Turbulent Wetlands
 Turn to Frog
 Tuvok, Chief Tactical Officer
+Twilight Mire
 Twinflame Tyrant
 Twinshot Sniper
 Type-03 Borg Vessel
@@ -901,6 +910,7 @@ Witch's Cottage
 Withering Torment
 Wojek Investigator
 Wolfsbane, Highland Hero
+Wooded Bastion
 Worf, Defiant Commander
 Worf, Son of Mogh
 World at War

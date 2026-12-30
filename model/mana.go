@@ -138,7 +138,7 @@ const (
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.
 // It is an element of [CopiableValues].Abilities or a [GrantAbility].
 type ManaAbility struct {
-	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a), one of which it has; it may ask generic mana and life besides.
+	// Cost is its cost: {T} is Cost.Tap, and "Sacrifice this permanent" Cost.SacrificeSelf (701.21a), one of which it has; it may ask mana, but no {X} or Phyrexian mana, and life besides.
 	Cost   Cost
 	Kind   ManaAbilityKind
 	Mana   Mana // the mana a ManaAbilityKindFixed ability adds
