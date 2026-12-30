@@ -94,3 +94,52 @@ func TestRule734_1_AReversedTriggeringHasNotHappened(t *testing.T) {
 		t.Errorf("abilities on the stack = %d, want the Sentinel's", got)
 	}
 }
+
+// irreverentGremlin is Irreverent Gremlin: "Whenever another creature you control with power 2 or less enters, you may discard a card. If you do, draw a card. Do
+// this only once each turn.", without its menace.
+func irreverentGremlin() *model.OracleCard {
+	small := model.ObjectFilter{
+		Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You(), Another: true,
+		Where: func(_ model.View, o model.Object) bool { return o.Power <= 2 },
+	}
+	discard := model.Do(func(ctx model.Ctx) {
+		ctx.Discard(model.Discarding{N: 1}, ctx.You())
+		ctx.Draw(1, ctx.You())
+	}).MayOnceEachTurn(model.Purpose{Action: model.ActionDiscard}, func(v model.View) bool { return len(v.Hand(v.You(), model.ObjectFilter{})) > 0 })
+	return model.Permanent(model.CopiableValues{
+		Name: "Irreverent Gremlin", Types: model.NewTypeSet(model.CardTypeCreature), Power: 2, Toughness: 2,
+		Abilities: []model.Ability{model.Whenever(model.Enters(model.A(small)), discard)},
+	})
+}
+
+// TestRule603_2h_AnActionThatCantBeTakenIsNotTaken checks "Do this only once each turn" (Irreverent Gremlin): resolving with an empty hand, the ability asks
+// nothing and its controller has not taken the action, so it triggers again and offers it once they can; once they have, it triggers no more that turn.
+func TestRule603_2h_AnActionThatCantBeTakenIsNotTaken(t *testing.T) {
+	t.Parallel()
+
+	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Irreverent Gremlin"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"},
+		engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"}, engine.Permanent{Card: "Forest"})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, irreverentGremlin())}, s)
+	castBears := func() {
+		t.Helper()
+		bears := engine.PutInHand(g, 0, "Grizzly Bears")[0]
+		if err := g.CastSpell(0, bears, engine.CastChoices{}); err != nil {
+			t.Fatalf("CastSpell(0, Grizzly Bears) returned unexpected error: %v", err)
+		}
+		passAll(g)
+	}
+	castBears()
+	mustResolveStack(t, g)
+	engine.PutInHand(g, 0, "Island", "Island")
+
+	castBears()
+	mustResolveStack(t, g)
+	castBears()
+
+	if got := len(g.Stack()); got != 0 {
+		t.Errorf("abilities on the stack once the action was taken = %d, want none: it doesn't trigger (603.2h)", got)
+	}
+	if got := len(g.Graveyard(0)); got != 1 {
+		t.Errorf("cards discarded = %d, want 1", got)
+	}
+}

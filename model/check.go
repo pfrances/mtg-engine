@@ -683,6 +683,14 @@ func (c *Characteristics) check() error {
 }
 
 func (e Effect) check() error {
+	if e.once != nil {
+		return errors.New("\"Do this only once each turn\" on what isn't a triggered ability of an object") // 603.2h
+	}
+	return e.checkTriggered()
+}
+
+// checkTriggered is [Effect.check] for the effect of a triggered ability, which may be done once each turn (603.2h).
+func (e Effect) checkTriggered() error {
 	if e.err != nil {
 		return e.err
 	}
@@ -725,7 +733,10 @@ func (a TriggeredAbility) check() error {
 	if a.IsStateTrigger() && a.onceEachTurn {
 		return errors.New("a state trigger that triggers only once each turn, which the engine doesn't limit") // 603.8
 	}
-	return a.sample.check()
+	if a.IsStateTrigger() && a.IsDoneOnceEachTurn() {
+		return errors.New("a state trigger done once each turn, which the engine doesn't limit") // 603.8
+	}
+	return a.sample.checkTriggered()
 }
 
 // checkZones returns why an ability can't function in the zones (113.6), if it can't.

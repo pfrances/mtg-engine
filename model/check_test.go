@@ -85,6 +85,7 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 
 	spell := model.Do(nothing)
 	named := model.CopiableValues{Name: "Test Spell"}
+	always := func(model.View) bool { return true }
 	tests := []struct {
 		name    string
 		card    *model.OracleCard
@@ -169,6 +170,13 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "draws_the_first_card_of_the_turn", card: creature(model.Whenever(model.DrawsNthCard(model.You(), 1), model.Do(nothing)))},
 		{name: "puts_counters_of_no_kind", card: creature(model.Whenever(model.PutsCounters(model.You(), 0, model.This()), model.Do(nothing))), wantErr: true},
 		{name: "once_each_turn_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing)).TriggersOnceEachTurn().TriggersOnceEachTurn()), wantErr: true},
+		{name: "done_once_each_turn_state_trigger", card: creature(model.Whenever(model.State(func(model.View) bool { return true }), model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always))), wantErr: true},
+		{name: "done_once_each_turn", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always)))},
+		{name: "done_once_each_turn_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always).MayOnceEachTurn(model.Purpose{}, always))), wantErr: true},
+		{name: "done_once_each_turn_without_what_it_takes", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).MayOnceEachTurn(model.Purpose{}, nil))), wantErr: true},
+		{name: "done_once_each_turn_activated", card: model.Permanent(model.CopiableValues{Name: "Test Artifact", Types: model.NewTypeSet(model.CardTypeArtifact), Abilities: []model.Ability{model.ActivatedAbility{Cost: model.Cost{Tap: true}, Effect: model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always)}}}), wantErr: true},
+		{name: "done_once_each_turn_fused", card: instant(model.CopiableValues{Name: "Test Spell"}, model.Fuse(model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always), model.Do(nothing))), wantErr: true},
+		{name: "done_once_each_turn_mode", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always))))), wantErr: true},
 		{name: "once_each_turn_state_trigger", card: creature(model.Whenever(model.State(func(model.View) bool { return true }), model.Do(nothing)).TriggersOnceEachTurn()), wantErr: true},
 		{name: "becomes_blocked_by_two_or_more", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{}), model.Do(nothing)))},
 		{name: "becomes_blocked_by_two_or_more_of_this", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{This: true}), model.Do(nothing))), wantErr: true},

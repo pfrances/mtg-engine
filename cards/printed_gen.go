@@ -489,6 +489,7 @@ func generatedNames() []string {
 		"Nova Hellkite",
 		"Noxious Ghoul",
 		"Null Profusion",
+		"Nykthos Paragon",
 		"Nyxborn Rollicker",
 		"Okoye, Mighty and Adored",
 		"Omniscience",
@@ -4563,6 +4564,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Skip your draw step.\nWhenever you play a card, draw a card.\nYour maximum hand size is two."}, true
+	case "Nykthos Paragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Nykthos Paragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     4,
+			Toughness: 6,
+		}, Oracle: "Whenever you gain life, you may put that many +1/+1 counters on each creature you control. Do this only once each turn."}, true
 	case "Nyxborn Rollicker":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Nyxborn Rollicker",
@@ -10472,6 +10482,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Null Profusion"},
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Nykthos Paragon":
+		return printed{
+			Name: "Nykthos Paragon", Layout: "normal",
+			Faces:         []string{"Nykthos Paragon"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Nyxborn Rollicker":
 		return printed{

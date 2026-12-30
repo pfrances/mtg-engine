@@ -175,11 +175,14 @@ type Triggering struct {
 	sample *Effect // what its ability was checked by
 }
 
-// Check returns why its effect isn't one, or isn't one of the same modes and instances of the word "target" as the effect its ability was checked by, if it isn't:
+// Check returns why its effect isn't one, or isn't one of the same modes, instances of the word "target" and "once each turn" as the effect its ability was checked by, if it isn't:
 // the effect of an ability built from what its trigger event determined may be. A game that trusts its cards doesn't check it; see the engine's Config.Checks.
 func (t *Triggering) Check() error {
-	if err := t.effect.check(); err != nil {
+	if err := t.effect.checkTriggered(); err != nil {
 		return err
+	}
+	if (t.effect.once == nil) != (t.sample.once == nil) {
+		return errors.New("\"Do this only once each turn\" that depends on what the trigger event determined") // 603.2h: the sample limits the ability
 	}
 	got, want := t.effect.announcement, t.sample.announcement
 	if got.Modal != want.Modal || !slices.EqualFunc(got.Modes, want.Modes, func(a, b AnnouncedMode) bool { return len(a.Targets) == len(b.Targets) }) {

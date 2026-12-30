@@ -51,7 +51,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `permanents` (110.2, 302.6, 502.3, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `rules`.
 - `phasing` (502.1, 702.26): imports `objects`.
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
-- `resolving` (405.5, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
+- `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `layers`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.
@@ -65,7 +65,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/replacement` is shared too: the replacement of an event that would happen (614-616), which zone changes, counters, damage, life gain, draws and a turn's steps each ask. It holds the replacement effects in force, what collects them from the game's permanents, emblems and effects, the battlefield and graveyards before an event (614.4, 614.12a), the copiable values a permanent entering as a copy acquires (614.1c, 707.5) and the one process that applies them in the order of 616.1, which has a player choose which damage their shield prevents as it applies (615.7). It imports only `model`, `internal/cardtext`, `layers`, `choices` and `choosing`.
 
-`engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
+`engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the objects' abilities limited to once each turn have done in it, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
 `engine/internal/choosing` is no mechanic: it holds what reads or builds a choice of `engine/choices` without the game, such as which answers the choice itself allows. It imports only `model` and `choices`.
 

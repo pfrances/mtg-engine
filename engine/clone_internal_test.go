@@ -145,7 +145,7 @@ func (waitingChooser) Choose(*Game, choices.Choice) (chosen []int, now bool) { r
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
-// An effect waiting for its duration to start is in a game of its own. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
+// An effect waiting for its duration to start is in a game of its own, as is an ability done once each turn on the stack. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -159,6 +159,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	emblem := mustCloningGame(t, chooser)
 	mustGetAnEmblem(t, emblem)
 	chooser.compare(emblem, "a player has an emblem")
+	paragon := mustCloningGame(t, chooser)
+	mustHaveAParagonTrigger(t, paragon)
+	chooser.compare(paragon, "an ability done once each turn is on the stack")
 	unstarted := mustCloningGame(t, chooser)
 	createUnstarted(unstarted)
 	chooser.compare(unstarted, "an effect waits for its duration to start")
@@ -216,6 +219,19 @@ func mustDivideDamage(t *testing.T, g *Game) {
 	if err := g.CastSpell(0, card, choices); err != nil {
 		t.Fatalf("CastSpell(Shatterskull Smashing) returned unexpected error: %v", err)
 	}
+}
+
+// mustHaveAParagonTrigger has player 0 gain life with Nykthos Paragon on the battlefield, whose ability it then has on the stack.
+func mustHaveAParagonTrigger(t *testing.T, g *Game) {
+	t.Helper()
+
+	PutOntoBattlefield(g, 0, "Nykthos Paragon")
+	if _, err := g.PlayLand(0, PutInHand(g, 0, "Radiant Fountain")[0]); err != nil {
+		t.Fatalf("PlayLand(Radiant Fountain) returned unexpected error: %v", err)
+	}
+	g.PassPriority()
+	g.PassPriority()
+	g.PassPriority()
 }
 
 // mustGetAnEmblem has player 0 activate the −7 of Liliana, the Last Hope, and lets it resolve.
@@ -404,6 +420,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"layers.Object.LastKnown":     "nothing changes it once it is taken ([objects.Object])",
 	"layers.Object.KeywordStamps": "a change replaces the slice ([Game.Clone])",
 	"model.Counters.s":            "a change returns a new value ([model.Counters])",
+	"objects.Table.stacked":       "replaced rather than written to, its keys as the catalog's faces ([objects.Table.SetSourceAbility])",
 }
 
 // cloningChooser makes each choice as [DefaultChooser] does, once it has compared the game with a clone of it, as the game is then.

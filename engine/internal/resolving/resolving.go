@@ -40,6 +40,7 @@ type targetsRechecking interface {
 // instructionsFollowing is what having a spell or ability follow its instructions asks (608.2a-c).
 type instructionsFollowing interface {
 	targetsRechecking
+	onceActions
 	SightOf(id model.ObjectID) Sight
 	Resolution(id model.ObjectID) Resolution
 }
@@ -128,6 +129,9 @@ func (r *Resolving) resolve(g instructionsFollowing, id model.ObjectID, ability 
 	if effect != nil {
 		res := g.Resolution(id)
 		defer res.End()
+		if purpose, can, ok := effect.DoneOnceEachTurn(); ok && !takesAction(g, res, id, purpose, can) {
+			return true
+		}
 		effect.Resolve(res, g.Cast(id).Modes, legal, division)
 	}
 	return true

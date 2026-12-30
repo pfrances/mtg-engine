@@ -83,6 +83,7 @@ type designating interface {
 type limiting interface {
 	TriggeredThisTurn(id model.ObjectID, k cardtext.AbilityKey) bool
 	MarkTriggered(id model.ObjectID, k cardtext.AbilityKey)
+	DoneThisTurn(a objects.SourceAbility, p model.PlayerID) bool // one done once each turn stops triggering for who has done it (603.2h)
 }
 
 // unlimiting is how an ability that triggers only once each turn has not after all, as what triggered it is reversed (734.1).
@@ -110,7 +111,8 @@ type enteringX interface {
 type putting interface {
 	enteringX
 	PutAbility(source model.ObjectID, ability objects.OnStack, controller model.PlayerID) model.ObjectID
-	SetTriggered(id model.ObjectID, t *model.Triggering, x int)                   // what the ability on the stack was triggered by, and its X
+	SetTriggered(id model.ObjectID, t *model.Triggering, x int) // what the ability on the stack was triggered by, and its X
+	SetSourceAbility(id model.ObjectID, a objects.SourceAbility)
 	SetSourceTurnedOver(id model.ObjectID, n int)                                 // what the ability on the stack counts its source's transformations from (701.27g)
 	AnnounceAsPut(id model.ObjectID, a model.Announcement, p model.PlayerID) bool // false if a choice it needs has no legal option (603.3c-d)
 	RemoveObject(id model.ObjectID)
@@ -262,6 +264,9 @@ func (ta *Abilities) PutTriggersOnStack(g stacking, order []model.PlayerID) (put
 func (ta *Abilities) putTrigger(g putting, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	g.SetTriggered(id, t.triggering, ta.xAsEntered(g, t))
+	if t.doneKey != (cardtext.AbilityKey{}) {
+		g.SetSourceAbility(id, objects.NewSourceAbility(t.Source, t.doneKey))
+	}
 	if t.Ability == noAbilityIndex {
 		g.SetSourceTurnedOver(id, t.turnedOverAtCreation) // 701.27g: since it was created, not since it was put on the stack
 	}
@@ -325,6 +330,9 @@ func (ta *Abilities) checkDelayed(g checking, source model.ObjectID, a model.Tri
 	}
 	if err == nil && a.IsTriggeredOnceEachTurn() {
 		err = errors.New("once each turn, which the engine limits on objects' abilities alone")
+	}
+	if err == nil && a.IsDoneOnceEachTurn() {
+		err = errors.New("an action done once each turn, which the engine limits on objects' abilities alone") // 603.2h
 	}
 	if err != nil && g.ChecksCards() {
 		g.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", g.Name(source), err))
@@ -407,6 +415,12 @@ func (ta *Abilities) triggeredBySources(g collecting, b *batch) []foundTrigger {
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(g), ability: a}
+			if a.Ability.IsDoneOnceEachTurn() {
+				if g.DoneThisTurn(objects.NewSourceAbility(s.id, ab.Key), t.controller) {
+					continue // 603.2h
+				}
+				t.doneKey = ab.Key
+			}
 			triggered := ta.triggers(g, b, s, t, a.Ability)
 			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)
 				triggered = more.add(triggered)
