@@ -367,8 +367,9 @@ func TestRule401_5_TheNewTopCardIsHiddenUntilTheSpellBecomesCast(t *testing.T) {
 	}
 }
 
-// TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated checks that a card its cost puts on top of a library as an ability, a mana ability included, is activated is hidden from the other player
-// for the rest of the activation (602.2b), and shown to them by Garruk's Horde once it is activated; its owner may know it, having put it there (401.4). Cards that would go to a graveyard may go on top of the library instead.
+// TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated checks that a card its cost puts on top of a library from a hand as an ability is activated is hidden from the other player
+// for the rest of the activation (602.2b), and shown to them by Garruk's Horde once it is activated; its owner may know it, having put it there (401.4). One its cost puts there from the battlefield,
+// as a mana ability's sacrifice does, is one the other player saw (400.2): they go on seeing it there. Cards that would go to a graveyard may go on top of the library instead.
 func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) {
 	t.Parallel()
 
@@ -377,13 +378,14 @@ func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) 
 		kind    engine.ActionKind
 		ability model.Ability
 		direct  func(g *engine.Game, id model.ObjectID) error // does it by the method given the choices, if something is asked still once the top card changed
+		public  bool                                          // the card the cost puts on top comes from the battlefield, where the other player saw it
 	}{
 		{name: "activated", kind: engine.ActionKindActivate, ability: model.ActivatedAbility{
 			Cost: model.Cost{Discard: model.NamedCost{N: 1, Filter: &model.ObjectFilter{}}, SacrificeSelf: true}, Effect: model.Do(func(model.Ctx) {}), // asks of the permanent once the card discarded is on top
 		}, direct: func(g *engine.Game, id model.ObjectID) error {
 			return g.ActivateAbility(0, id, 0, engine.CastChoices{Paid: g.Hand(0)})
 		}},
-		{name: "mana", kind: engine.ActionKindMana, ability: model.ManaAbility{
+		{name: "mana", kind: engine.ActionKindMana, public: true, ability: model.ManaAbility{
 			Cost: model.Cost{SacrificeSelf: true}, Kind: model.ManaAbilityKindAnyColor, // asks the color once the permanent is on top
 		}},
 	}
@@ -411,7 +413,7 @@ func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) 
 				chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 					if g := engine.Referee(v); len(g.Library(0)) > cards {
 						asked++
-						wantTopCards(t, g, g.ViewOf(1), 0, false)
+						wantTopCards(t, g, g.ViewOf(1), 0, tc.public)
 					}
 					return []int{0}
 				}}

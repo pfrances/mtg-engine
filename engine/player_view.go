@@ -12,13 +12,14 @@ import (
 
 // PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
 // but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there,
-// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e) or been shown it (701.20a).
+// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e), been shown it (701.20a)
+// or seen it in a public zone before it went there.
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
 //
-// TODO(#113): show the cards the player saw go from a public zone to a hidden one, and those of the face-down spells and permanents they control (708.5).
-// TODO(#113): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
+// TODO(#113): show the player those of the face-down spells and permanents they control (708.5).
+// TODO(#616): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
 // TODO(#602): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
-// TODO(#113): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
+// TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 // TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
 type PlayerView struct {
 	g      *Game

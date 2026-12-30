@@ -24,7 +24,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 ## Packages
 
-`engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, and a continuous effect's modifications by layer. It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. A cost (118.1) is `model.Cost`, as a card writes it, in the engine and in its public API. `Game`'s reads are the referee's; `PlayerView` (`player_view.go`) is what one player may see of them, which a `Chooser` is given of whom it chooses for, and the one place that decides who sees a card in a hidden zone (400.2): it asks `knowing.Knowledge`, which keeps the cards each player looked at or was shown, and forgets one they can't follow.
+`engine` is the public API, with `engine/spellcast` and `engine/choices` beside it. `internal/cardtext` compiles a card's rules text, as `model` writes it, into what the engine plays: a card's faces and their abilities, and a continuous effect's modifications by layer. It imports only `model`, and only `engine` and the packages under it import it (depguard, `.golangci.yml`). Nothing it returns is modified once made, so every copy of a card and every clone of a game share it. A cost (118.1) is `model.Cost`, as a card writes it, in the engine and in its public API. `Game`'s reads are the referee's; `PlayerView` (`player_view.go`) is what one player may see of them, which a `Chooser` is given of whom it chooses for, and the one place that decides who sees a card in a hidden zone (400.2): it asks `knowing.Knowledge`, which keeps the cards each player looked at, was shown or saw go to a hidden zone, and forgets one they can't follow.
 
 `engine/spellcast` is public and holds types alone, those the public API shows about casting a spell (601.2, 601.3) and what a player announces as they cast one or activate an ability (602.2b); `engine` and the packages under it name them directly, with no alias in `engine`. It imports neither `engine` nor a mechanic (depguard), and a type about casting that the API shows and a moved mechanic names goes there, never behind a new alias.
 
@@ -43,7 +43,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.
 - `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
-- `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a): imports `model` alone.
+- `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `model` alone.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `layers`, `objects`.
 - `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `layers`, `objects`, `replacement`.
 - `monarch` (726): imports `internal/cardtext`.

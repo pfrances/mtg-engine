@@ -411,6 +411,87 @@ func TestRule406_3_ThePlayerWhoLookedAtACardExiledFaceDownGoesOnLookingAtIt(t *t
 	}
 }
 
+// TestRule400_2_ACardSeenInAPublicZoneStaysKnownInTheHandOrOnTheLibrary checks that every player, who saw a card in a public zone (400.2), goes on seeing it in the hand it goes to,
+// or on top of the library it is put on.
+func TestRule400_2_ACardSeenInAPublicZoneStaysKnownInTheHandOrOnTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	stays := func(_ model.Ctx, id model.ObjectID) model.ObjectID { return id }
+	toHand := func(ctx model.Ctx, id model.ObjectID) { ctx.ReturnToHand(id) }
+	theHand := func(g *engine.Game) []model.ObjectID { return g.Hand(1) }
+	theLibrary := func(g *engine.Game) []model.ObjectID { return g.Library(1) }
+	inTheHand, onTheLibrary := []string{"Typhoid Rats"}, []string{"", "", "", "Typhoid Rats"}
+	for name, tc := range map[string]struct {
+		first func(model.Ctx, model.ObjectID) model.ObjectID // where Typhoid Rats of player 1 go from the battlefield, and the object they become
+		then  func(model.Ctx, model.ObjectID)
+		cards func(*engine.Game) []model.ObjectID
+		want  []string // those cards, as every player sees them
+	}{
+		"from_the_battlefield": {first: stays, then: toHand, cards: theHand, want: inTheHand},
+		"from_a_graveyard": {first: func(ctx model.Ctx, id model.ObjectID) model.ObjectID { return ctx.PutIntoGraveyard(id)[0].Became },
+			then: toHand, cards: theHand, want: inTheHand},
+		"from_exile": {first: func(ctx model.Ctx, id model.ObjectID) model.ObjectID { return ctx.Exile(id)[0].Became },
+			then: func(ctx model.Ctx, id model.ObjectID) { ctx.PutIntoHand(id) }, cards: theHand, want: inTheHand},
+		"to_a_library": {first: stays, then: func(ctx model.Ctx, id model.ObjectID) { ctx.PutIntoLibrary(model.LibraryPlacement{}, id) },
+			cards: theLibrary, want: onTheLibrary},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var rats, there model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { there = tc.first(ctx, rats) }, func(ctx model.Ctx) { tc.then(ctx, there) })
+			rats = engine.PutOntoBattlefield(g, 1, "Typhoid Rats")
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, tc.cards(g), [][]string{tc.want, tc.want, tc.want})
+		})
+	}
+}
+
+// TestRule708_9_EveryPlayerSeesTheFaceDownPermanentThatLeaves checks that the card of a manifested permanent returned to its owner's hand, which they reveal as they move it (708.9),
+// stays known to every player there.
+func TestRule708_9_EveryPlayerSeesTheFaceDownPermanentThatLeaves(t *testing.T) {
+	t.Parallel()
+
+	var manifested model.ObjectID
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.Manifest(ctx.You()) }, func(ctx model.Ctx) { ctx.ReturnToHand(manifested) })
+	castKnowing(t, g, 0)
+	manifested = g.Permanents(0)[0]
+	castKnowing(t, g, 1)
+
+	wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {"Grizzly Bears"}, {"Grizzly Bears"}})
+}
+
+// TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone checks that a card exiled face down, then put into its owner's hand, is known there to the players who saw it
+// before it was turned face down, who go on looking at it in exile (406.3), and to no other but its owner.
+func TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		shows   func(model.Ctx, model.ObjectID)
+		another string // what another player sees of the card in the hand
+	}{
+		"revealed": {shows: func(ctx model.Ctx, id model.ObjectID) { ctx.Reveal(id) }, another: "Grizzly Bears"},
+		"unseen":   {shows: func(model.Ctx, model.ObjectID) {}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var card model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) {
+				top := ctx.UnseenTopCards(ctx.You(), 1)[0]
+				tc.shows(ctx, top)
+				card = ctx.ExileFaceDown(top)[0].Became
+			}, func(ctx model.Ctx) { ctx.PutIntoHand(card) })
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {tc.another}, {tc.another}})
+		})
+	}
+}
+
 // TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
 func TestCloneKnowsApart(t *testing.T) {
 	t.Parallel()
