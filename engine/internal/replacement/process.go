@@ -23,9 +23,9 @@ type seats interface {
 
 // reading is how the replacement effects read the game.
 type reading interface {
-	// View returns the game as the source sees it for the player, reading entering, if not nil, as the permanent would exist on the battlefield (614.12).
-	View(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View
-	// Replacing returns the game as a replacement effect of the source sees it, as [reading.View] does, as it modifies an event about the affected object,
+	// ViewEntering returns the game as the source sees it for the player, reading entering, if not nil, as the permanent would exist on the battlefield (614.12).
+	ViewEntering(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View
+	// Replacing returns the game as a replacement effect of the source sees it, as [reading.ViewEntering] does, as it modifies an event about the affected object,
 	// 0 for one that affects a player.
 	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing
 }
@@ -198,7 +198,7 @@ func (r *Process[E]) applicable(g replacing, among []int) []int {
 	}
 	step, entering := 0, r.entering()
 	for i := range r.Effects {
-		if r.applied[i] || r.ended(g, i) || !r.Effects[i].Replacement.Applies(g.View(r.Effects[i].Source, r.Effects[i].You, entering), r.Event) {
+		if r.applied[i] || r.ended(g, i) || !r.Effects[i].Replacement.Applies(g.ViewEntering(r.Effects[i].Source, r.Effects[i].You, entering), r.Event) {
 			continue
 		}
 		switch s := orderStep(r.Effects[i].Replacement.Kind); {

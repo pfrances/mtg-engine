@@ -56,7 +56,7 @@ func (g *replacementPort) APNAPRank(active, p model.PlayerID) int {
 	return g.players.APNAPRank(active, p)
 }
 
-func (g *replacementPort) View(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View {
+func (g *replacementPort) ViewEntering(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View {
 	return &view{g: (*Game)(g), source: source, you: you, asIf: entering}
 }
 

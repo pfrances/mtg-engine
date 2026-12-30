@@ -66,5 +66,5 @@ func (r *Process[E]) awaits(g replacing, from cardtext.EffectID) bool {
 	if i < 0 || r.applied[i] && r.shield != from || !r.happens() {
 		return false
 	}
-	return r.Effects[i].Replacement.Applies(g.View(r.Effects[i].Source, r.Effects[i].You, r.entering()), r.Event)
+	return r.Effects[i].Replacement.Applies(g.ViewEntering(r.Effects[i].Source, r.Effects[i].You, r.entering()), r.Event)
 }
