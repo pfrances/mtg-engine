@@ -629,6 +629,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Blasphemous Act": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Blighted Agent": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -798,6 +808,16 @@
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "restricted"
+	},
+	"Breath Weapon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
 	},
 	"Breeding Pool": {
 		"commander": "legal",
@@ -4039,6 +4059,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Lightning Bolt": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lightning Greaves": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4324,6 +4354,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Magmaquake": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",

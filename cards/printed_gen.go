@@ -71,6 +71,7 @@ func generatedNames() []string {
 		"Bite Down",
 		"Bitter Triumph",
 		"Black Knight",
+		"Blasphemous Act",
 		"Blighted Agent",
 		"Bloated Contaminator",
 		"Blood Tyrant",
@@ -88,6 +89,7 @@ func generatedNames() []string {
 		"Borg Scout Sphere",
 		"Borne Upon a Wind",
 		"Brainstorm",
+		"Breath Weapon",
 		"Breeding Pool",
 		"Breena, the Demagogue",
 		"Brightspear Zealot",
@@ -412,6 +414,7 @@ func generatedNames() []string {
 		"Lieutenant Hikaru Sulu",
 		"Lieutenant Nyota Uhura",
 		"Light Up the Stage",
+		"Lightning Bolt",
 		"Lightning Greaves",
 		"Liliana's Mastery",
 		"Liliana's Reaver",
@@ -441,6 +444,7 @@ func generatedNames() []string {
 		"M'Baku, Jabari Chieftain",
 		"M'Ress, Crew Coordinator",
 		"Macetail Hystrodon",
+		"Magmaquake",
 		"Magnificent End",
 		"Malfunctioning Holodeck",
 		"Mana Leak",
@@ -1334,6 +1338,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "First strike (This creature deals combat damage before creatures without first strike.)\nProtection from white (This creature can't be blocked, targeted, dealt damage, or enchanted by anything white.)"}, true
+	case "Blasphemous Act":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Blasphemous Act",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 8},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature."}, true
 	case "Blighted Agent":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Blighted Agent",
@@ -1464,6 +1474,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Draw three cards, then put two cards from your hand on top of your library in any order."}, true
+	case "Breath Weapon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Breath Weapon",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Breath Weapon deals 2 damage to each non-Dragon creature."}, true
 	case "Breeding Pool":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Breeding Pool",
@@ -3950,6 +3966,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Spectacle {R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\nExile the top two cards of your library. Until the end of your next turn, you may play those cards."}, true
+	case "Lightning Bolt":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Lightning Bolt",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Lightning Bolt deals 3 damage to any target."}, true
 	case "Lightning Greaves":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Lightning Greaves",
@@ -4223,6 +4245,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "First strike, haste\nCycling {3} ({3}, Discard this card: Draw a card.)"}, true
+	case "Magmaquake":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Magmaquake",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, X: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Magmaquake deals X damage to each creature without flying and each planeswalker."}, true
 	case "Magnificent End":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Magnificent End",
@@ -7658,6 +7686,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"First strike", "Protection"},
 		}, true
+	case "Blasphemous Act":
+		return printed{
+			Name: "Blasphemous Act", Layout: "normal",
+			Faces:         []string{"Blasphemous Act"},
+			ManaValue:     9,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Blighted Agent":
 		return printed{
 			Name: "Blighted Agent", Layout: "normal",
@@ -7781,6 +7816,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Brainstorm"},
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Breath Weapon":
+		return printed{
+			Name: "Breath Weapon", Layout: "normal",
+			Faces:         []string{"Breath Weapon"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Breeding Pool":
 		return printed{
@@ -10108,6 +10150,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Spectacle"},
 		}, true
+	case "Lightning Bolt":
+		return printed{
+			Name: "Lightning Bolt", Layout: "normal",
+			Faces:         []string{"Lightning Bolt"},
+			ManaValue:     1,
+			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
 	case "Lightning Greaves":
 		return printed{
 			Name: "Lightning Greaves", Layout: "normal",
@@ -10328,6 +10377,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"First strike", "Haste", "Cycling"},
+		}, true
+	case "Magmaquake":
+		return printed{
+			Name: "Magmaquake", Layout: "normal",
+			Faces:         []string{"Magmaquake"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Magnificent End":
 		return printed{

@@ -61,6 +61,7 @@ Bishop of Wings
 Bite Down
 Bitter Triumph
 Black Knight
+Blasphemous Act
 Blighted Agent
 Bloated Contaminator
 Blood Tyrant
@@ -78,6 +79,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Breath Weapon
 Breeding Pool
 Breena, the Demagogue
 Brightspear Zealot
@@ -402,6 +404,7 @@ Library of Leng
 Lieutenant Hikaru Sulu
 Lieutenant Nyota Uhura
 Light Up the Stage
+Lightning Bolt
 Lightning Greaves
 Liliana's Mastery
 Liliana's Reaver
@@ -431,6 +434,7 @@ Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
+Magmaquake
 Magnificent End
 Malfunctioning Holodeck
 Mana Leak
