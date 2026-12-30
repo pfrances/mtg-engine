@@ -278,6 +278,7 @@ Fell Gravship
 Fellwar Stone
 Fencing Ace
 Ferocious Colonist
+Fetid Heath
 Fetid Pools
 Fevered Visions
 Fiery Temper
@@ -525,6 +526,7 @@ Mutilate
 Mutual Destruction
 Myr Galvanizer
 Myr Retriever
+Mystic Gate
 Mystic Monastery
 Nakia, Wakandan Operative
 Nature's Lore
@@ -736,6 +738,7 @@ Sun Titan
 Sunblast Angel
 Sunfall
 Sunken Hollow
+Sunken Ruins
 Sunpetal Grove
 Supernatural Stamina
 Supplementation Node

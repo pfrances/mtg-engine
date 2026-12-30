@@ -2799,6 +2799,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Fetid Heath": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fetid Pools": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5269,6 +5279,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mystic Gate": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mystic Monastery": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7375,6 +7395,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Sunken Ruins": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

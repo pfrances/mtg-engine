@@ -134,13 +134,6 @@ type lifePayment interface {
 // effectManaPayment is what an optional payment of mana as a spell or ability resolves asks (118.12, 609.4b, 605.3a).
 type effectManaPayment interface {
 	InGame(p model.PlayerID) bool
-	SpendAsThough(p model.PlayerID) model.SpendAsThough
-	manaAbilitiesActivating
-}
-
-// declarationPayment is what paying the cost of a declaration of attackers asks (508.1h-j, 609.4b).
-type declarationPayment interface {
-	SpendAsThough(p model.PlayerID) model.SpendAsThough
 	manaAbilitiesActivating
 }
 
@@ -160,6 +153,7 @@ type checking interface {
 	counterReading
 	countersAmongListing
 	spendRestricting
+	spendReading
 	conditionReading
 }
 
@@ -443,7 +437,7 @@ func MayPayMana(g effectManaPayment, p model.PlayerID, cost model.ManaCost, abou
 // and the mana they may spend (609.4b). The cost is of no object. If they don't pay it, it returns why, and reverses the mana abilities they activated (508.1, 734.1).
 // If they can't be, as one is [irreversible], they stay activated, and the error is [ErrNotReversed] too.
 // They are asked for no choice if their pool and the mana abilities they can activate don't pay it.
-func PayDeclaration(g declarationPayment, p model.PlayerID, cost model.ManaCost) error {
+func PayDeclaration(g manaAbilitiesActivating, p model.PlayerID, cost model.ManaCost) error {
 	pay := payment.Of(model.Cost{Mana: cost}, g.SpendAsThough(p))
 	if err := checkCost(g, p, 0, pay, 0, usableSources(g, p, manaSources(g, p), 0, pay)); err != nil {
 		return err

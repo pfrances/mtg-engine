@@ -288,6 +288,7 @@ func generatedNames() []string {
 		"Fellwar Stone",
 		"Fencing Ace",
 		"Ferocious Colonist",
+		"Fetid Heath",
 		"Fetid Pools",
 		"Fevered Visions",
 		"Fiery Temper",
@@ -535,6 +536,7 @@ func generatedNames() []string {
 		"Mutual Destruction",
 		"Myr Galvanizer",
 		"Myr Retriever",
+		"Mystic Gate",
 		"Mystic Monastery",
 		"Nakia, Wakandan Operative",
 		"Nature's Lore",
@@ -746,6 +748,7 @@ func generatedNames() []string {
 		"Sunblast Angel",
 		"Sunfall",
 		"Sunken Hollow",
+		"Sunken Ruins",
 		"Sunpetal Grove",
 		"Supernatural Stamina",
 		"Supplementation Node",
@@ -3006,6 +3009,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Subtypes:  model.ListOf("Klingon", "Citizen"),
 			Toughness: 1,
 		}, Oracle: "Double strike\nMelee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)"}, true
+	case "Fetid Heath":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Fetid Heath",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{W/B}, {T}: Add {W}{W}, {W}{B}, or {B}{B}."}, true
 	case "Fetid Pools":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fetid Pools",
@@ -4985,6 +4993,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 1,
 		}, Oracle: "When this creature dies, return another target artifact card from your graveyard to your hand."}, true
+	case "Mystic Gate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Mystic Gate",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{W/U}, {T}: Add {W}{W}, {W}{U}, or {U}{U}."}, true
 	case "Mystic Monastery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Mystic Monastery",
@@ -6563,6 +6576,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Island", "Swamp"),
 		}, Oracle: "({T}: Add {U} or {B}.)\nThis land enters tapped unless you control two or more basic lands."}, true
+	case "Sunken Ruins":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Sunken Ruins",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{U/B}, {T}: Add {U}{U}, {U}{B}, or {B}{B}."}, true
 	case "Sunpetal Grove":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Sunpetal Grove",
@@ -9886,6 +9904,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Melee", "Double strike"},
 		}, true
+	case "Fetid Heath":
+		return printed{
+			Name: "Fetid Heath", Layout: "normal",
+			Faces:         []string{"Fetid Heath"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlack),
+		}, true
 	case "Fetid Pools":
 		return printed{
 			Name: "Fetid Pools", Layout: "normal",
@@ -11664,6 +11688,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Myr Retriever"},
 			ManaValue: 2,
 		}, true
+	case "Mystic Gate":
+		return printed{
+			Name: "Mystic Gate", Layout: "normal",
+			Faces:         []string{"Mystic Gate"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
 	case "Mystic Monastery":
 		return printed{
 			Name: "Mystic Monastery", Layout: "normal",
@@ -13164,6 +13194,12 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Sunken Hollow", Layout: "normal",
 			Faces:         []string{"Sunken Hollow"},
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
+		}, true
+	case "Sunken Ruins":
+		return printed{
+			Name: "Sunken Ruins", Layout: "normal",
+			Faces:         []string{"Sunken Ruins"},
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 		}, true
 	case "Sunpetal Grove":
