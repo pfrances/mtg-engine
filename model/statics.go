@@ -9,7 +9,7 @@ package model
 // (613.6); it reads the objects as the layers have made them so far. An effect waits for another of its layer whose application would change its
 // existence, what it applies to or what it does to them (613.8a): the filter of a Matching must not read what a later layer changes, so that what it reads
 // is final once those of its own layer have applied. Off the battlefield it reads only the cards in graveyards and hands, and nothing of the players but who is still
-// in the game, whose turn it is, the first of v.Players() ("as long as it's your turn"), who the monarch is, their poison counters ("corrupted"), their life totals
+// in the game, whose turn it is, v.ActivePlayer() ("as long as it's your turn"), who the monarch is, their poison counters ("corrupted"), their life totals
 // and the spells they cast this turn. It reads the step, whether a declare attackers step of the turn has begun and where the commanders are.
 // A [Dynamic] value of a Mod reads the same.
 // A value reads no power or toughness of a card off the battlefield whose own value may read back, which the engine would answer by the order the two are asked in (613.8b).

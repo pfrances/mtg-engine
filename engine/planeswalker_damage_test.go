@@ -110,7 +110,7 @@ func kaitoCardThatIsACreatureWhile(creature func(o model.Object) bool) *model.Or
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{
 				Objects: model.Matching{Filter: model.ObjectFilter{This: true, Where: func(v model.View, o model.Object) bool {
-					return o.Controller == v.Players()[0] && creature(o)
+					return o.Controller == v.ActivePlayer() && creature(o)
 				}}},
 				Mods: []model.Mod{model.AddTypes{Types: model.NewTypeSet(model.CardTypeCreature)}, model.SetPT{PT: model.Fixed(model.PT{Power: 3, Toughness: 4})}},
 			}},

@@ -43,6 +43,24 @@ func TestKVortGivesHexproofToItselfAndYourCreaturesOnlyInYourTurn(t *testing.T) 
 	}
 }
 
+// TestKVortGivesNoHexproofInATurnWhosePlayerLeft checks "During your turn" in the turn of a player who left the game during it, which continues without
+// an active player (800.4j): it is not the next player's turn.
+func TestKVortGivesNoHexproofInATurnWhosePlayerLeft(t *testing.T) {
+	t.Parallel()
+
+	s := threePlayers(opponents("K'Vort-Class Raider", "Grizzly Bears")...)
+	g := mustGameAt(t, s)
+	if err := g.Concede(0); err != nil {
+		t.Fatalf("Concede(0) returned unexpected error: %v", err)
+	}
+
+	for _, name := range []string{"K'Vort-Class Raider", "Grizzly Bears"} {
+		if mustPermanentNamed(t, g, 1, name).Keywords.Has(model.KeywordHexproof) {
+			t.Errorf("%s has hexproof in the turn of player 0, who left, want none", name)
+		}
+	}
+}
+
 // TestKVortIsAFlyingMenacingHastyCreatureAtFourCharge checks "4+ | Flying, menace, haste".
 func TestKVortIsAFlyingMenacingHastyCreatureAtFourCharge(t *testing.T) {
 	t.Parallel()

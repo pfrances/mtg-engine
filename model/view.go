@@ -13,7 +13,7 @@ type View interface {
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
 	Opponents() []PlayerID
-	// Players returns the players still in the game, in APNAP order (101.4).
+	// Players returns the players still in the game, in APNAP order (101.4): the first is not the active player once that one has left (800.4j).
 	Players() []PlayerID
 	// InGame reports whether the player is in the game: one of its people (102.1) who has not left it (800.4). It builds nothing, unlike [View.Players].
 	InGame(p PlayerID) bool
@@ -56,6 +56,7 @@ type View interface {
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).
 	DeclareAttackersStepBegan() bool
 	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
+	// Once that player has left the game, the turn continues without an active player (800.4j), and it still returns them: no player in the game.
 	ActivePlayer() PlayerID
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
