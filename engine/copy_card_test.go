@@ -158,3 +158,51 @@ func deathMimic() *model.OracleCard {
 			}, nil)},
 	})
 }
+
+// TestRule611_2a_ACopyUntilEndOfTurnLeavesTheLastingOneUnderIt checks 707.5, 611.2a, 514.2: Clever Impersonator enters as a copy of Cursed Mirror, and by the Mirror's ability
+// then becomes a copy of Hill Giant until end of turn: on the next turn it is the Cursed Mirror it was copying, not itself.
+func TestRule611_2a_ACopyUntilEndOfTurnLeavesTheLastingOneUnderIt(t *testing.T) {
+	t.Parallel()
+
+	g := mustNewGameInMainPhaseWith(t, picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionCopy {
+			chosen, _ := engine.DefaultChooser{}.Choose(v, c) // the cleanup step's discard
+			return chosen
+		}
+		return []int{slices.IndexFunc(c.Options, func(o choices.Option) bool { return v.Name(o.Object) != bearsName })}
+	}})
+	engine.PutCardOntoBattlefield(g, 0, cursedMirror())
+	engine.PutOntoBattlefield(g, 0, "Hill Giant")
+
+	impersonator := engine.PutCardInHand(g, 0, cleverImpersonator())
+	for range 4 {
+		engine.AddMana(g, 0, model.ColorBlue)
+	}
+	if err := g.CastSpell(0, impersonator, engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(0, Clever Impersonator) returned unexpected error: %v", err)
+	}
+	mustResolveStack(t, g)
+	permanents := g.Permanents(0)
+	copied := permanents[len(permanents)-1]
+	if got := g.Name(copied); got != "Hill Giant" {
+		t.Fatalf("Name = %q, want Hill Giant", got)
+	}
+	mustPassUntil(t, g, g.Turn()+1, model.StepUpkeep)
+
+	if got := g.Name(copied); got != "Cursed Mirror" {
+		t.Errorf("Name = %q a turn later, want Cursed Mirror", got)
+	}
+}
+
+// cursedMirror is Cursed Mirror, without its mana ability:
+//
+//	As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.
+func cursedMirror() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Cursed Mirror", ManaCost: model.ManaCost{Generic: 2, Symbols: model.Mana{model.ColorRed: 1}},
+		Types: model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.MayEnterAsCopyUntil(model.UntilEndOfTurn,
+			"As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.",
+			model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}, func(v *model.CopiableValues) { v.Keywords |= model.NewKeywordSet(model.KeywordHaste) })},
+	})
+}

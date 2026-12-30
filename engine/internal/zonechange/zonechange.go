@@ -584,6 +584,7 @@ type settledZoneChange struct {
 	moves    bool           // it is to be made, its replacement effects and what follows from them settled
 	left     model.LeftZone // what happened to an object that doesn't enter as it would (303.4g)
 	counters model.Counters // those it enters with (614.1c, 122.6)
+	lasting  *cardtext.Face // the copiable values left to it once the copy it enters with until a point ends (611.2a), nil for none
 }
 
 // settle settles the zone change as the replacement effects have modified it: what an Aura entering enchants (303.4f-g), what a permanent entering as a copy
@@ -601,15 +602,19 @@ func settle(g settling, pm proposedZoneChange) settledZoneChange {
 	}
 	m.AttachTo = attachTo
 	var counters model.Counters
+	var lasting *cardtext.Face
 	if to == model.ZoneBattlefield {
 		m.Enters.Chosen = p.Chosen
 		if p.AsCopy != nil {
 			m.Enters.CopiedFace = replacement.CopiedFace(g, p.AsCopy)
+			if p.AsCopy.Lasting != nil {
+				lasting = replacement.CopiedFace(g, p.AsCopy.Lasting)
+			}
 		}
 		counters = g.CountersItEntersWith(id, m.Enters, m.Cast.LifeSymbols, p.Counters)
 	}
 	pm.m = m
-	return settledZoneChange{proposedZoneChange: pm, moves: true, counters: counters}
+	return settledZoneChange{proposedZoneChange: pm, moves: true, counters: counters, lasting: lasting}
 }
 
 // performZoneChange makes the settled zone change, and returns what really happened ([Move]).
@@ -630,10 +635,11 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 	if to == model.ZoneBattlefield {
 		o.Tapped = p.Tapped
 	}
-	// A copy for a duration is given by a continuous effect, which ends it, not by the object's state, which lasts as long as the object (611.2a).
+	// A copy for a duration is given by a continuous effect, which ends it, not by the object's state, which lasts as long as the object (611.2a)
+	// and keeps the lasting copy under it, if any.
 	var copied *cardtext.Face
 	if p.AsCopy != nil && p.AsCopy.Until.Point != 0 {
-		copied, o.CopiedFace = o.CopiedFace, nil
+		copied, o.CopiedFace = o.CopiedFace, s.lasting
 	}
 	moved := putObject(g, o)
 	g.KnownMoved(id, moved)
