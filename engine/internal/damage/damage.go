@@ -22,6 +22,7 @@ type players interface {
 	GainLife(p model.PlayerID, n int)
 	LoseLife(p model.PlayerID, n int)
 	AddCommanderDamage(p model.PlayerID, commander model.CardID, n int) // 903.10a
+	APNAP(among []model.PlayerID) []model.PlayerID                      // 101.4
 }
 
 // objects is what damage asks of the objects, and marks on the permanents it is dealt to.
@@ -95,7 +96,7 @@ type results interface {
 // Deal deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
 // and the replacement and prevention effects of all of them are applied before any is dealt (120.4b, 616.1), the choices players make for them in APNAP order,
 // those of which damage a shield prevents among them (615.7); then each is dealt as they have made it ([dealOne]), from sources of the characteristics and to recipients of the types they have before any of it is ([readAsDealt]),
-// the controllers of its sources with lifelink gain life ([gainFromLifelink]),
+// each player loses the life it takes from them at once ([loseFromDamage]), the controllers of its sources with lifelink gain life ([gainFromLifelink]),
 // and planeswalkers lose their loyalty counters once all of it has had its other results ([removeLoyalty]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.
 func Deal(g dealing, dealt []model.ProposedDamage) {
@@ -116,6 +117,7 @@ func Deal(g dealing, dealt []model.ProposedDamage) {
 	for i := range events {
 		dealOne(g, events[i].Event, was[i])
 	}
+	loseFromDamage(g, events, was)
 	gainFromLifelink(g, events, was)
 	for i := range events {
 		removeLoyalty(g, events[i].Event, was[i].recipient)
@@ -153,10 +155,10 @@ func isDamageEvent(g departures, d model.ProposedDamage) bool {
 
 // dealOne deals the damage, as the replacement and prevention effects have made it, as part of [Deal], and records it as an event; damage they have left at 0,
 // as a prevention effect that prevents all of it does, isn't dealt (615.6, 120.8). Following 120.3, with the keywords of the source and the types of the permanent it is dealt to, if any, as they were ([asDealt]):
-// damage to a player makes them lose that much life (120.3a), or gives them poison counters from a source with infect (120.3b);
+// damage to a player from a source with infect gives them poison counters (120.3b), and from another source makes them lose that much life (120.3a, [loseFromDamage]);
 // damage to a planeswalker that isn't a creature has no other result than the loyalty counters it loses ([removeLoyalty]): it isn't dealt to its controller;
 // damage to another permanent is marked on it (120.3e), or puts -1/-1 counters on it from a source with infect (120.3d).
-// The life gained from a source with lifelink is that of all its damage at once ([gainFromLifelink]).
+// The life lost by a player and that gained from a source with lifelink are those of all the damage at once ([loseFromDamage], [gainFromLifelink]).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
 func dealOne(g results, d model.ProposedDamage, was asDealt) {
@@ -182,12 +184,31 @@ func dealOne(g results, d model.ProposedDamage, was asDealt) {
 	switch {
 	case toPlayer && infect:
 		g.GiveCounters(g.Controller(d.Source), player, model.CountersOf(model.CounterKindPoison, d.Amount)) // 120.3b, 702.90b
-	case toPlayer:
-		g.LoseLife(player, d.Amount) // 120.3a
+	case toPlayer: // [loseFromDamage]
 	case infect:
 		g.PutCountersOn(g.Controller(d.Source), permanent, model.CountersOf(model.CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
 	default:
 		g.MarkDamage(permanent, d.Amount) // 120.3e
+	}
+}
+
+// loseFromDamage has each player dealt damage at once by sources without infect lose that much life, as part of [Deal] (120.3a): one life loss for each player,
+// however many sources dealt them damage, as their life total is adjusted once (120.4c). The losses are made in APNAP order, so that the choices players make for them are (101.4).
+func loseFromDamage(g players, events []replacement.Process[model.ProposedDamage], was []asDealt) {
+	var damaged []model.PlayerID
+	for i := range events {
+		if p, toPlayer := events[i].Event.To.Player(); toPlayer {
+			damaged = append(damaged, p)
+		}
+	}
+	for _, p := range g.APNAP(damaged) {
+		total := 0
+		for i, e := range events {
+			if e.Event.To.Is(p) && isDealt(e.Event) && !was[i].keywords.Has(model.KeywordInfect) {
+				total += e.Event.Amount
+			}
+		}
+		g.LoseLife(p, total)
 	}
 }
 

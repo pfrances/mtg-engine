@@ -277,6 +277,7 @@ func generatedNames() []string {
 		"Experimental Augury",
 		"Exploration",
 		"Explore",
+		"Exquisite Blood",
 		"Exsanguinate",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
@@ -2953,6 +2954,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "You may play an additional land this turn.\nDraw a card."}, true
+	case "Exquisite Blood":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Exquisite Blood",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever an opponent loses life, you gain that much life."}, true
 	case "Exsanguinate":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Exsanguinate",
@@ -9989,6 +9996,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Explore"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Exquisite Blood":
+		return printed{
+			Name: "Exquisite Blood", Layout: "normal",
+			Faces:         []string{"Exquisite Blood"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Exsanguinate":
 		return printed{

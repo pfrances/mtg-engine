@@ -21,6 +21,10 @@ func (g *damagePort) LoseLife(p model.PlayerID, n int) {
 	g.players.LoseLife((*playersPort)(g), p, n)
 }
 
+func (g *damagePort) APNAP(among []model.PlayerID) []model.PlayerID {
+	return g.players.APNAP(g.turn.Active(), among)
+}
+
 func (g *damagePort) AddCommanderDamage(p model.PlayerID, commander model.CardID, n int) {
 	g.players.AddCommanderDamage(p, commander, n)
 }

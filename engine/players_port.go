@@ -7,7 +7,7 @@ import (
 	"mtg-engine/model"
 )
 
-// playersPort is the game as its players ask it about the rules in force (119.7, 119.8) and the replacement effects (614.1), and tell it of the life gained (119.9).
+// playersPort is the game as its players ask it about the rules in force (119.7, 119.8) and the replacement effects (614.1), and tell it of the life gained (119.9) and lost (119.3).
 type playersPort Game
 
 func (g *playersPort) CantGainLife(p model.PlayerID) bool {

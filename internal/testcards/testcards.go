@@ -31,6 +31,7 @@ func All() []*model.OracleCard {
 		embraceOblivion(),
 		supernaturalStamina(),
 		exploration(),
+		exquisiteBlood(),
 		azusaLostButSeeking(),
 		explore(),
 		macetailHystrodon(),
@@ -356,6 +357,20 @@ func exploration() *model.OracleCard {
 		Oracle:   "You may play an additional land on each of your turns.",
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}}},
+		},
+	})
+}
+
+func exquisiteBlood() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Exquisite Blood",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
+		Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		Oracle:   "Whenever an opponent loses life, you gain that much life.",
+		Abilities: []model.Ability{
+			model.WheneverThat(model.LosesLife(model.AnOpponent()), func(lost model.LostLife) model.Effect {
+				return model.Do(func(ctx model.Ctx) { ctx.GainLife(lost.Amount, ctx.You()) })
+			}).Paragraph(1),
 		},
 	})
 }
