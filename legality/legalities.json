@@ -6179,6 +6179,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Restless Anchorage": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Restless Spire": {
 		"commander": "legal",
 		"legacy": "legal",

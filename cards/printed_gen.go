@@ -626,6 +626,7 @@ func generatedNames() []string {
 		"Remote Isle",
 		"Research Thief",
 		"Rest in Peace",
+		"Restless Anchorage",
 		"Restless Spire",
 		"Return to Dust",
 		"Reya Dawnbringer",
@@ -5658,6 +5659,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "When this enchantment enters, exile all graveyards.\nIf a card or token would be put into a graveyard from anywhere, exile it instead."}, true
+	case "Restless Anchorage":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Restless Anchorage",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped.\n{T}: Add {W} or {U}.\n{1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land.\nWhenever this land attacks, create a Map token."}, true
 	case "Restless Spire":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Restless Spire",
@@ -12303,6 +12309,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Rest in Peace"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Restless Anchorage":
+		return printed{
+			Name: "Restless Anchorage", Layout: "normal",
+			Faces:         []string{"Restless Anchorage"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
 		}, true
 	case "Restless Spire":
 		return printed{
