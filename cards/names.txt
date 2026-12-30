@@ -224,6 +224,7 @@ Dragonspeaker Shaman
 Dragonstorm Globe
 Drana, Kalastria Bloodchief
 Drannith Magistrate
+Dreadhorde Invasion
 Dress Down
 Drown in Ichor
 Drowned Catacomb
@@ -272,6 +273,7 @@ Fall from Favor
 Far // Away
 Farseek
 Fateful Absence
+Fatehold Charm
 Fell Gravship
 Fellwar Stone
 Fencing Ace
@@ -729,6 +731,7 @@ Sulfurous Springs
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
+Sunfall
 Sunken Hollow
 Sunpetal Grove
 Supernatural Stamina

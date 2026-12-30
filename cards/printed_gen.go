@@ -234,6 +234,7 @@ func generatedNames() []string {
 		"Dragonstorm Globe",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
+		"Dreadhorde Invasion",
 		"Dress Down",
 		"Drown in Ichor",
 		"Drowned Catacomb",
@@ -282,6 +283,7 @@ func generatedNames() []string {
 		"Far // Away",
 		"Farseek",
 		"Fateful Absence",
+		"Fatehold Charm",
 		"Fell Gravship",
 		"Fellwar Stone",
 		"Fencing Ace",
@@ -739,6 +741,7 @@ func generatedNames() []string {
 		"Summon: Choco/Mog",
 		"Sun Titan",
 		"Sunblast Angel",
+		"Sunfall",
 		"Sunken Hollow",
 		"Sunpetal Grove",
 		"Supernatural Stamina",
@@ -2623,6 +2626,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "Your opponents can't cast spells from anywhere other than their hands."}, true
+	case "Dreadhorde Invasion":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Dreadhorde Invasion",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "At the beginning of your upkeep, you lose 1 life and amass Zombies 1. (Put a +1/+1 counter on an Army you control. It's also a Zombie. If you don't control an Army, create a 0/0 black Zombie Army creature token first.)\nWhenever a Zombie token you control with power 6 or greater attacks, it gains lifelink until end of turn."}, true
 	case "Dress Down":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Dress Down",
@@ -2958,6 +2967,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Destroy target creature or planeswalker. Its controller investigates. (They create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")"}, true
+	case "Fatehold Charm":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Fatehold Charm",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose one —\n• Draw a card. Empower Jace 2.\n• Return target spell or creature to its owner's hand.\n• Creatures you control get +1/+2 until end of turn."}, true
 	case "Fell Gravship":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fell Gravship",
@@ -6516,6 +6531,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 5,
 		}, Oracle: "Flying\nWhen this creature enters, destroy all tapped creatures."}, true
+	case "Sunfall":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Sunfall",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Exile all creatures. Incubate X, where X is the number of creatures exiled this way. (Create an Incubator token with X +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrexian artifact creature.)"}, true
 	case "Sunken Hollow":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Sunken Hollow",
@@ -9457,6 +9478,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Dreadhorde Invasion":
+		return printed{
+			Name: "Dreadhorde Invasion", Layout: "normal",
+			Faces:         []string{"Dreadhorde Invasion"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Amass"},
+		}, true
 	case "Dress Down":
 		return printed{
 			Name: "Dress Down", Layout: "normal",
@@ -9797,6 +9826,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Investigate"},
+		}, true
+	case "Fatehold Charm":
+		return printed{
+			Name: "Fatehold Charm", Layout: "normal",
+			Faces:         []string{"Fatehold Charm"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Empower Jace"},
 		}, true
 	case "Fell Gravship":
 		return printed{
@@ -13073,6 +13110,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Sunfall":
+		return printed{
+			Name: "Sunfall", Layout: "normal",
+			Faces:         []string{"Sunfall"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Incubate", "Transform"},
 		}, true
 	case "Sunken Hollow":
 		return printed{

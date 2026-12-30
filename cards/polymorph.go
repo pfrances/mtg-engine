@@ -5,11 +5,17 @@ import "mtg-engine/model"
 // What Mass Polymorph and Synthetic Destiny both say: "Exile all creatures you control", then "reveal cards from the top of your library until you reveal that many
 // creature cards, put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library".
 // Dack Fayden, Helping Hand reveals and shuffles the same way, for a number of its own.
+// Sunfall counts what it exiles as they do.
 
 // exileYourCreatures exiles the creatures you control and returns how many were exiled, which "that many" reads.
 func exileYourCreatures(ctx model.Ctx) int {
+	return exileAndCount(ctx, ctx.Permanents(creatureYouControl()))
+}
+
+// exileAndCount exiles the permanents and returns how many were exiled, which "the number [...] exiled this way" reads.
+func exileAndCount(ctx model.Ctx, ids []model.ObjectID) int {
 	exiled := 0
-	for _, left := range ctx.Exile(ctx.Permanents(creatureYouControl())...) {
+	for _, left := range ctx.Exile(ids...) {
 		if left.To == model.ZoneExile {
 			exiled++
 		}
