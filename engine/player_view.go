@@ -1,0 +1,166 @@
+package engine
+
+import (
+	"fmt"
+
+	"mtg-engine/engine/choices"
+	"mtg-engine/engine/spellcast"
+	"mtg-engine/model"
+)
+
+// PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
+// but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there.
+// It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
+//
+// TODO(#113): show the cards the player looked at or was shown (701.20) or saw go from a public zone to a hidden one, the top card of a library an effect has them see (401.5),
+// and what is under the face-down objects they may look at (406.3, 708.5).
+// [PlayerView.Actions] already lists the top card of a library that the player can play.
+// TODO(#113): hide from them that a face-down object is a commander (903.3), which names its card for one turned face down from a library.
+type PlayerView struct {
+	g      *Game
+	player model.PlayerID
+}
+
+// ViewOf returns the game as the player sees it. An ID no player has gives the view of somebody who holds no card.
+func (g *Game) ViewOf(p model.PlayerID) PlayerView { return PlayerView{g: g, player: p} }
+
+// sees reports whether the player sees the card or other object of the ID where it is or, for one that has ceased to exist, where it last was (608.2h):
+// anything but a card in a library (401.2) or in another player's hand (402.3). It is false for an ID no object has had.
+func (v PlayerView) sees(id model.ObjectID) bool {
+	if !v.g.objects.Known(id) {
+		return false
+	}
+	switch v.g.objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
+	case model.ZoneLibrary:
+		return false
+	case model.ZoneHand:
+		return v.g.objects.Owner(id) == v.player
+	}
+	return true
+}
+
+// seen returns the objects with 0 in the place of each one the player doesn't see. It writes in ids, which are the caller's own.
+func (v PlayerView) seen(ids []model.ObjectID) []model.ObjectID {
+	for i, id := range ids {
+		if !v.sees(id) {
+			ids[i] = 0
+		}
+	}
+	return ids
+}
+
+// Library is [Game.Library] with 0 for each card: nobody looks at one, and anybody may count them (401.2, 401.3).
+func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Library(p)) }
+
+// Hand is [Game.Hand], with 0 for each card of another player's, which they may only count (402.3).
+func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Hand(p)) }
+
+// Object is [Game.Object], with ok false for one the player doesn't see too.
+func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
+	if !v.sees(id) {
+		return Object{}, false
+	}
+	return v.g.Object(id)
+}
+
+// CastOptions is [Game.CastOptions] for the player, with none for a card they don't see.
+func (v PlayerView) CastOptions(id model.ObjectID, chosen CastChoices) choices.Options {
+	if !v.sees(id) {
+		return choices.Options{}
+	}
+	return v.g.CastOptions(v.player, id, chosen)
+}
+
+// CastCost is [Game.CastCost] for the player, with an error for a card they don't see that doesn't tell which it is.
+func (v PlayerView) CastCost(id model.ObjectID, chosen CastChoices) (TotalCost, error) {
+	if !v.sees(id) {
+		return TotalCost{}, fmt.Errorf("costing object %d: %w", id, &spellcast.Error{Stage: spellcast.StagePermission, Err: ErrNoPermission})
+	}
+	return v.g.CastCost(v.player, id, chosen)
+}
+
+// ActivationOptions is [Game.ActivationOptions] for the player, with none for a card they don't see.
+func (v PlayerView) ActivationOptions(id model.ObjectID, ability model.AbilityID, chosen CastChoices) choices.Options {
+	if !v.sees(id) {
+		return choices.Options{}
+	}
+	return v.g.ActivationOptions(v.player, id, ability, chosen)
+}
+
+// Actions is [Game.Actions] for the player.
+func (v PlayerView) Actions() []Action { return v.g.Actions(v.player) }
+
+// AttackOptions is [Game.AttackOptions] for the player.
+func (v PlayerView) AttackOptions() []model.Attack { return v.g.AttackOptions(v.player) }
+
+// BlockOptions is [Game.BlockOptions] for the player.
+func (v PlayerView) BlockOptions() []model.Block { return v.g.BlockOptions(v.player) }
+
+// The reads below are the game's own: what they read is public (400.2).
+
+// Graveyard is [Game.Graveyard].
+func (v PlayerView) Graveyard(p model.PlayerID) []model.ObjectID { return v.g.Graveyard(p) }
+
+// Exile is [Game.Exile].
+func (v PlayerView) Exile() []model.ObjectID { return v.g.Exile() }
+
+// CommandZone is [Game.CommandZone].
+func (v PlayerView) CommandZone(p model.PlayerID) []model.ObjectID { return v.g.CommandZone(p) }
+
+// Stack is [Game.Stack].
+func (v PlayerView) Stack() []model.ObjectID { return v.g.Stack() }
+
+// Permanents is [Game.Permanents].
+func (v PlayerView) Permanents(p model.PlayerID) []model.ObjectID { return v.g.Permanents(p) }
+
+// Player is [Game.Player].
+func (v PlayerView) Player(p model.PlayerID) (pl Player, ok bool) { return v.g.Player(p) }
+
+// PlayerCount is [Game.PlayerCount].
+func (v PlayerView) PlayerCount() int { return v.g.PlayerCount() }
+
+// ActivePlayer is [Game.ActivePlayer].
+func (v PlayerView) ActivePlayer() model.PlayerID { return v.g.ActivePlayer() }
+
+// Turn is [Game.Turn].
+func (v PlayerView) Turn() int { return v.g.Turn() }
+
+// Step is [Game.Step].
+func (v PlayerView) Step() model.Step { return v.g.Step() }
+
+// Triggered is [Game.Triggered].
+func (v PlayerView) Triggered() []TriggeredAbility { return v.g.Triggered() }
+
+// Monarch is [Game.Monarch].
+func (v PlayerView) Monarch() (p model.PlayerID, ok bool) { return v.g.Monarch() }
+
+// Commanders is [Game.Commanders].
+func (v PlayerView) Commanders(p model.PlayerID) []model.CardID { return v.g.Commanders(p) }
+
+// CommanderDamage is [Game.CommanderDamage].
+func (v PlayerView) CommanderDamage(p model.PlayerID, commander model.CardID) int {
+	return v.g.CommanderDamage(p, commander)
+}
+
+// IsGoaded is [Game.IsGoaded].
+func (v PlayerView) IsGoaded(id model.ObjectID) bool { return v.g.IsGoaded(id) }
+
+// DamageStep is [Game.DamageStep].
+func (v PlayerView) DamageStep() model.DamageStep { return v.g.DamageStep() }
+
+// CanAttack is [Game.CanAttack].
+func (v PlayerView) CanAttack(id model.ObjectID) bool { return v.g.CanAttack(id) }
+
+// MustAttack is [Game.MustAttack].
+func (v PlayerView) MustAttack(id model.ObjectID) bool { return v.g.MustAttack(id) }
+
+// CanExert is [Game.CanExert].
+func (v PlayerView) CanExert(id model.ObjectID) bool { return v.g.CanExert(id) }
+
+// AttackCost is [Game.AttackCost].
+func (v PlayerView) AttackCost(attacks []model.Attack) model.ManaCost { return v.g.AttackCost(attacks) }
+
+// MinimumBlockers is [Game.MinimumBlockers].
+func (v PlayerView) MinimumBlockers(attacker model.ObjectID) int {
+	return v.g.MinimumBlockers(attacker)
+}

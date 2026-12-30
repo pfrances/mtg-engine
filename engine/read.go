@@ -11,7 +11,7 @@ import (
 // its status (110.5), what is marked on it and, on the stack, what was chosen for it and what caused it. Its values are the game's at the read, not followed afterwards. It is the referee's read, which sees a phased-out permanent
 // where the rules and the cards treat it as though it doesn't exist (702.26b): no continuous effect applies to it, so it has its own characteristics, counters included,
 // and the controller it phases in under, as phasing changes no control (702.26d).
-// It reads an object in any zone, the hidden ones included (400.2).
+// It reads an object in any zone, the hidden ones included (400.2); [PlayerView] is a player's.
 //
 // It leaves out the object's abilities; which of its card's sets of characteristics it has, its form (601.3e: a half of a split card, an Adventure, prototyped, a face);
 // what else casting it recorded (the value announced for X, its alternative cost);
