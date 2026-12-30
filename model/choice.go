@@ -139,4 +139,6 @@ const (
 	ActionChooseAnchorWord
 	// ActionChooseCardType is choosing a card type as a permanent enters (614.1c, 205.2a), with an option of choices.OptionKindText for each type.
 	ActionChooseCardType
+	// ActionCreateTokenFor is choosing the players for each of whom you create a token, as myriad has you (702.116a), with an option of choices.OptionKindPlayer for each.
+	ActionCreateTokenFor
 )

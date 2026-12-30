@@ -68,6 +68,7 @@ Bite Down
 Bitter Reunion
 Bitter Triumph
 Black Knight
+Blade of Selves
 Blasphemous Act
 Blighted Agent
 Bloated Contaminator
@@ -345,6 +346,7 @@ Gnat Miser
 Go for the Throat
 God-Eternal Bontu
 Goddric, Cloaked Reveler
+Goldlust Triad
 Goreclaw, Terror of Qal Sisma
 Graaz, Unstoppable Juggernaut
 Grand Abolisher

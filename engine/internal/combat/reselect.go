@@ -18,5 +18,6 @@ func (c *Combat) Reselect(g choosingAttacked, p model.PlayerID, creature model.O
 	if a, ok := c.chooseAttacked(g, choices.Choice{Player: p, Object: creature}, c.attackTargets(g, g.Controller(creature))); ok {
 		c.attacks[i] = a
 		c.attackingNothing = slices.DeleteFunc(c.attackingNothing, func(id model.ObjectID) bool { return id == creature })
+		g.LayersChanged() // a view tells the defending player (611.3a)
 	}
 }

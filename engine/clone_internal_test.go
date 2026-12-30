@@ -145,7 +145,7 @@ func (waitingChooser) Choose(PlayerView, choices.Choice) (chosen []int, now bool
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
-// An effect waiting for its duration to start is in a game of its own, as are an ability done once each turn on the stack and what a player knows of a library. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
+// An effect waiting for its duration to start is in a game of its own, as are an ability done once each turn on the stack and what a player knows of a library. Another has an attacking creature exiled. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -153,6 +153,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	g := mustCloningGame(t, chooser)
 	mustPlayCloningScenario(t, g, func(when string) { chooser.compare(g, when) })
 	mustDivideTwoAttackersDamage(t, mustCloningGame(t, chooser))
+	removing := mustCloningGame(t, chooser)
+	mustRemoveAnAttacker(t, removing)
+	chooser.compare(removing, "a creature was removed from combat")
 	smashing := mustCloningGame(t, chooser)
 	mustDivideDamage(t, smashing)
 	chooser.compare(smashing, "a spell that divides its damage is on the stack")
@@ -279,6 +282,20 @@ func mustDivideTwoAttackersDamage(t *testing.T, g *Game) {
 	for g.turn.Step() != model.StepPostcombatMain {
 		g.PassPriority()
 	}
+}
+
+// mustRemoveAnAttacker has Grizzly Bears attack and exiles it, so that the game keeps the attack of a creature removed from combat.
+func mustRemoveAnAttacker(t *testing.T, g *Game) {
+	t.Helper()
+
+	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
+	for g.turn.Step() != model.StepDeclareAttackers {
+		g.PassPriority()
+	}
+	if err := g.DeclareAttackers(0, []model.Attack{{Attacker: bears, Defender: 1}}); err != nil {
+		t.Fatalf("DeclareAttackers() returned unexpected error: %v", err)
+	}
+	ExilePermanent(g, bears)
 }
 
 // mustPlayCloningScenario plays the game of [mustCloningGame] through the states [TestCloneSharesNoMemoryWithItsOriginal] names, and calls compare at each;

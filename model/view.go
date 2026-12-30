@@ -71,6 +71,9 @@ type View interface {
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3).
 	Attacking(creature ObjectID) bool
+	// DefendingPlayer returns the defending player for the creature: the player it attacks, or whose planeswalker it attacks, as a reselection has left it, or those it
+	// was attacking before it was removed from combat (508.5, 508.7). ok is false if it hasn't attacked this combat.
+	DefendingPlayer(creature ObjectID) (p PlayerID, ok bool)
 	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
 	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
 	Goaded(creature ObjectID) bool
@@ -110,6 +113,8 @@ type Ctx interface {
 	ChooseSome(p PlayerID, purpose Purpose, least, most int, among []ObjectID) []ObjectID
 	// ChoosePlayer has the player choose one of the players; ok is false if there is none.
 	ChoosePlayer(p PlayerID, purpose Purpose, among []PlayerID) (chosen PlayerID, ok bool)
+	// ChooseSomePlayers is [Ctx.ChooseSome] for players.
+	ChooseSomePlayers(p PlayerID, purpose Purpose, least, most int, among []PlayerID) []PlayerID
 	// ChooseNumber has the player choose a number, at least and at most those (107.1c).
 	ChooseNumber(p PlayerID, purpose Purpose, least, most int) int
 	// AddMana puts the mana in the player's mana pool (106.3, 106.4), as an effect of a spell or ability that isn't a mana ability does: one that targets, or triggers
@@ -322,6 +327,10 @@ type Ctx interface {
 	// that entered, each as [Ctx.CreateTokens] enters its tokens. The copiable values are those the object has, or last had if it has left (608.2h),
 	// with the exception the effect makes (707.9), nil for none, which [EntersAsCopy.Except] describes. A player who has left the game creates none (800.4b).
 	CreateTokenCopies(of ObjectID, except func(v *CopiableValues), players ...PlayerID) []ObjectID
+	// CreateTokenCopiesAttacking has you create, for each of the players, a token that's a copy of the object, as [Ctx.CreateTokenCopies] would, tapped and attacking
+	// that player or a planeswalker they control, which you choose as it enters (508.4): all at once, and returns those that entered.
+	// One for a player who has left the game never attacks (508.4a).
+	CreateTokenCopiesAttacking(of ObjectID, defending ...PlayerID) []ObjectID
 	// BecomeCopy has the permanent become a copy of the object until the point (707.4, 613.2a), with the copiable values [Ctx.CreateTokenCopies] would give a token
 	// copy of it, fixed now (707.2b). It stays the same permanent: nothing enters or leaves, and what else applies to it still does. One that isn't on the battlefield
 	// becomes nothing.

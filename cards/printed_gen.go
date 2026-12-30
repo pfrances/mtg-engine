@@ -78,6 +78,7 @@ func generatedNames() []string {
 		"Bitter Reunion",
 		"Bitter Triumph",
 		"Black Knight",
+		"Blade of Selves",
 		"Blasphemous Act",
 		"Blighted Agent",
 		"Bloated Contaminator",
@@ -355,6 +356,7 @@ func generatedNames() []string {
 		"Go for the Throat",
 		"God-Eternal Bontu",
 		"Goddric, Cloaked Reveler",
+		"Goldlust Triad",
 		"Goreclaw, Terror of Qal Sisma",
 		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
@@ -1496,6 +1498,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "First strike (This creature deals combat damage before creatures without first strike.)\nProtection from white (This creature can't be blocked, targeted, dealt damage, or enchanted by anything white.)"}, true
+	case "Blade of Selves":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Blade of Selves",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature has myriad. (Whenever it attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nEquip {4}"}, true
 	case "Blasphemous Act":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Blasphemous Act",
@@ -3541,6 +3550,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  3,
 		}, Oracle: "Haste\nCelebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and \"{R}: Dragons you control get +1/+0 until end of turn.\" (He loses all other creature types.)"}, true
+	case "Goldlust Triad":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Goldlust Triad",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 3,
+		}, Oracle: "Flying\nMyriad (Whenever this creature attacks, for each opponent other than defending player, you may create a token copy that's tapped and attacking that player or a planeswalker they control. Exile the tokens at end of combat.)\nWhenever this creature deals combat damage to a player, create a Treasure token."}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Goreclaw, Terror of Qal Sisma",
@@ -8546,6 +8564,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"First strike", "Protection"},
 		}, true
+	case "Blade of Selves":
+		return printed{
+			Name: "Blade of Selves", Layout: "normal",
+			Faces:     []string{"Blade of Selves"},
+			ManaValue: 2,
+			Keywords:  []string{"Equip"},
+		}, true
 	case "Blasphemous Act":
 		return printed{
 			Name: "Blasphemous Act", Layout: "normal",
@@ -10519,6 +10544,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Celebration", "Haste"},
+		}, true
+	case "Goldlust Triad":
+		return printed{
+			Name: "Goldlust Triad", Layout: "normal",
+			Faces:         []string{"Goldlust Triad"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Myriad", "Flying", "Treasure"},
 		}, true
 	case "Goreclaw, Terror of Qal Sisma":
 		return printed{
