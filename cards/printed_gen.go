@@ -595,6 +595,7 @@ func generatedNames() []string {
 		"Phyrexian Arena",
 		"Phyrexian Fleshgorger",
 		"Plains",
+		"Plan for All Outcomes",
 		"Planet Killer",
 		"Platinum Angel",
 		"Platinum Emperion",
@@ -5427,6 +5428,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeLand),
 			Subtypes:   model.ListOf("Plains"),
 		}, Oracle: "({T}: Add {W}.)"}, true
+	case "Plan for All Outcomes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Plan for All Outcomes",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, the owner of up to one other target nonland permanent puts it on their choice of the top or bottom of their library.\nWhenever you cast your first noncreature spell each turn, empower Jace 1. (Put a loyalty counter on a Jace token you control. If you don't control one, first create a blue Jace planeswalker token with \"[−1]: Surveil 1\" and \"[−3]: Draw a card.\")"}, true
 	case "Planet Killer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Planet Killer",
@@ -12167,6 +12174,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Plains", Layout: "normal",
 			Faces:         []string{"Plains"},
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Plan for All Outcomes":
+		return printed{
+			Name: "Plan for All Outcomes", Layout: "normal",
+			Faces:         []string{"Plan for All Outcomes"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Surveil", "Empower Jace"},
 		}, true
 	case "Planet Killer":
 		return printed{

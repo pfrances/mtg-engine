@@ -363,6 +363,19 @@ func Cast(who Players, spell Objects) TriggerCondition[List[SpellCast]] {
 	return c
 }
 
+// CastNth is "[players] cast their [n]th [spell] each turn" (603.2): "your first noncreature spell each turn" is CastNth(You(), 1, noncreature).
+// The rank is among the spells that match as each became cast (601.2i), and is part of the event, so it isn't checked again as the ability resolves.
+func CastNth(who Players, n int, spell ObjectFilter) TriggerCondition[List[SpellCast]] {
+	c := Cast(who, A(ObjectFilter{Where: func(v View, o Object) bool { return spell.Matches(v, o) && v.SpellsCast(o.Controller, spell) == n }}))
+	if err := A(spell).check(); err != nil {
+		c = c.failing(err)
+	}
+	if n < 1 {
+		c = c.failing(errors.New("casting the nth spell of a turn with n below one"))
+	}
+	return c
+}
+
 // TapsForMana is "[players] tap [permanents] for mana" (605.1a): the permanents are those the players tapped to activate a mana ability of theirs.
 func TapsForMana(who Players, permanents Objects) TriggerCondition[List[TappedForMana]] {
 	return occurrences(func(v View, e TappedForMana) (k key, _ TappedForMana, ok bool) {

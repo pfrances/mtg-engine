@@ -34,11 +34,11 @@ func (c *Casting) Fingerprint(w writer) {
 	}
 }
 
-// SpellsCast returns how many spells player p cast this turn.
-func (c *Casting) SpellsCast(p model.PlayerID) int {
+// SpellsCast returns how many of the spells player p cast this turn match, each as it became cast (601.2i).
+func (c *Casting) SpellsCast(v model.View, p model.PlayerID, spells model.ObjectFilter) int {
 	n := 0
 	for _, s := range c.castThisTurn {
-		if s.player == p {
+		if s.player == p && spells.Matches(v, s.spell) {
 			n++
 		}
 	}

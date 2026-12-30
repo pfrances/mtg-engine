@@ -101,12 +101,12 @@ func (v *view) depends(f layers.Fact) {
 func (v *view) You() model.PlayerID    { return v.you }
 func (v *view) Source() model.ObjectID { return v.source }
 func (v *view) X() int                 { return v.x }
-func (v *view) SpellsCast(p model.PlayerID) int {
+func (v *view) SpellsCast(p model.PlayerID, spells model.ObjectFilter) int {
 	if v.over || !v.g.players.IsPlayer(p) {
 		return 0
 	}
 	v.depends(layers.SpellsCast)
-	return v.g.casting.SpellsCast(p)
+	return v.g.casting.SpellsCast(v, p, spells)
 }
 
 func (v *view) PlayersAttackedThisTurn(p model.PlayerID) int {

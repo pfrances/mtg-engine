@@ -200,7 +200,7 @@ func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
 func (sampleView) DeclareAttackersStepBegan() bool               { return false }
-func (v sampleView) SpellsCast(PlayerID) int {
+func (v sampleView) SpellsCast(PlayerID, ObjectFilter) int {
 	if v.held {
 		return 1
 	}

@@ -5869,6 +5869,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Plan for All Outcomes": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Planet Killer": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -64,12 +64,11 @@ func searchForNamedCard(ctx model.Ctx, p model.PlayerID, name string) {
 }
 
 func elmarUlvenwaldInformant() *model.OracleCard {
-	second := model.ObjectFilter{Where: func(v model.View, spell model.Object) bool { return v.SpellsCast(spell.Controller) == 2 }}
 	return creatureCard(face("Elmar, Ulvenwald Informant", model.CopiableValues{
 		Keywords: keywords(model.KeywordHaste),
 		Partners: []model.PartnerAbility{model.PartnerDash(friendsForever)},
 		Abilities: []model.Ability{
-			model.Whenever(model.Cast(model.You(), model.A(second)), model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
+			model.Whenever(model.CastNth(model.You(), 2, model.ObjectFilter{}), model.On(model.TargetPermanent(creature()), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Untap(targets...)
 				investigate(ctx)
 			})).Paragraph(2),

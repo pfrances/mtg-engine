@@ -38,8 +38,9 @@ type View interface {
 	// X returns the value announced for X (107.3a), from the time it is, so that what can be targeted may depend on it (601.2b-c);
 	// for an ability that triggered as its source entered, the one announced for the spell its source was (107.3m); 0 for any other triggered ability.
 	X() int
-	// SpellsCast returns how many spells the player has cast this turn (601.2i); one being cast isn't counted until it is cast, so "another spell" is SpellsCast(you) > 0.
-	SpellsCast(p PlayerID) int
+	// SpellsCast returns how many of the spells the player has cast this turn match, each as it became cast (601.2i); one being cast isn't counted until it is cast,
+	// so "another spell" is SpellsCast(you, ObjectFilter{}) > 0.
+	SpellsCast(p PlayerID, spells ObjectFilter) int
 	// Step returns the step the turn is in (500.1).
 	Step() Step
 	// DeclareAttackersStepBegan reports whether a declare attackers step of this turn has begun, in which its attackers were declared, even none of them (508.1).
