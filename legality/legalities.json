@@ -29,7 +29,37 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Adaptive Omnitool": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Adept Watershaper": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Aether Spellbomb": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Aetherize": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -65,6 +95,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"All Is Dust": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -800,6 +840,16 @@
 		"vintage": "legal"
 	},
 	"Broodstar": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Buried Ruin": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -1615,6 +1665,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Darksteel Juggernaut": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -2579,6 +2639,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Foundry of the Consuls": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fractured Identity": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2990,6 +3060,16 @@
 		"vintage": "legal"
 	},
 	"Goreclaw, Terror of Qal Sisma": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Graaz, Unstoppable Juggernaut": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -3879,6 +3959,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Launch Mishap": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Lavinia, Azorius Renegade": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4519,12 +4609,32 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mind's Eye": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Mire Triton": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Misleading Signpost": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -4707,6 +4817,26 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Nettlecyst": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Nevinyrral's Disk": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Night's Whisper": {
@@ -4935,6 +5065,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Padeem, Consul of Innovation": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -5237,6 +5377,26 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Psychosis Crawler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Pull from Tomorrow": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Qo'noS Quartermaster": {
@@ -5749,6 +5909,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Scrawling Crawler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Scute Swarm": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6009,6 +6179,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shimmer Myr": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shineshadow Snarl": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6169,6 +6349,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Skysovereign, Consul Flagship": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Sleight of Hand": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6249,6 +6439,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Soul-Guide Lantern": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Soulless One": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6285,6 +6485,16 @@
 		"modern": "legal",
 		"pauper": "legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Spire Golem": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -6350,6 +6560,16 @@
 		"vintage": "legal"
 	},
 	"Steel Leaf Champion": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Steel Overseer": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
@@ -6990,6 +7210,16 @@
 		"vintage": "legal"
 	},
 	"Thirst for Knowledge": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Thopter Fabricator": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",

@@ -357,5 +357,9 @@ func All() []*model.OracleCard {
 		silverMyr(), palladiumMyr(), ornithopterOfParadise(), darksteelCitadel(), lonelySandbar(), remoteIsle(),
 		thoughtMonitor(), memoryGuardian(), broodstar(), masterOfEtherium(), chiefOfTheFoundry(), etheriumSculptor(), foundryInspector(),
 		saiMasterThopterist(), vedalkenArchmage(), researchThief(), thopterSpyNetwork(), myrRetriever(), ichorWellspring(), meteorGolem(),
+		allIsDust(), aetherize(), launchMishap(), pullFromTomorrow(), aetherSpellbomb(), soulGuideLantern(), buriedRuin(), foundryOfTheConsuls(),
+		psychosisCrawler(), scrawlingCrawler(), mindsEye(), padeemConsulOfInnovation(), skysovereignConsulFlagship(), thopterFabricator(), misleadingSignpost(),
+		darksteelJuggernaut(), graazUnstoppableJuggernaut(), steelOverseer(), nevinyrralsDisk(), shimmerMyr(), spireGolem(),
+		nettlecyst(), adaptiveOmnitool(),
 	}
 }

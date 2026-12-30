@@ -1,10 +1,14 @@
 Abrade
 Academy Ruins
 Act of Treason
+Adaptive Omnitool
 Adept Watershaper
+Aether Spellbomb
+Aetherize
 Aggravated Assault
 Alexander, Ship's Fool
 Alhammarret's Archive
+All Is Dust
 Always Watching
 Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
@@ -79,6 +83,7 @@ Breena, the Demagogue
 Brightspear Zealot
 Brokers Confluence
 Broodstar
+Buried Ruin
 Burning Inquiry
 Canopy Vista
 Canyon Slough
@@ -160,6 +165,7 @@ Curious Altisaur
 Curzon Dax, Bound by Blood
 Cut a Deal
 Darksteel Citadel
+Darksteel Juggernaut
 Darksteel Myr
 Darksteel Plate
 Data, Exploring Humanity
@@ -256,6 +262,7 @@ Forest
 Forsaken Monument
 Fortified Village
 Foundry Inspector
+Foundry of the Consuls
 Fractured Identity
 Frantic Search
 Frost Breath
@@ -298,6 +305,7 @@ Gnat Miser
 Go for the Throat
 God-Eternal Bontu
 Goreclaw, Terror of Qal Sisma
+Graaz, Unstoppable Juggernaut
 Grand Abolisher
 Grand Crescendo
 Grave Titan
@@ -386,6 +394,7 @@ Krosan Drover
 Kudo, King Among Bears
 Kurn, Son of Mogh
 Lashwhip Predator
+Launch Mishap
 Lavinia, Azorius Renegade
 Leyline of Sanctity
 Library of Leng
@@ -450,7 +459,9 @@ Midgar, City of Mako
 Midnight Reaper
 Mind Rot
 Mind Stone
+Mind's Eye
 Mire Triton
+Misleading Signpost
 Moan of the Unhallowed
 Monstrous Onslaught
 Morphic Pool
@@ -469,6 +480,8 @@ Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex
 Negate
+Nettlecyst
+Nevinyrral's Disk
 Night's Whisper
 Nightmare
 Niv-Mizzet, the Firemind
@@ -492,6 +505,7 @@ Ornithopter of Paradise
 Oversold Cemetery
 Overwhelming Stampede
 Own the Day
+Padeem, Consul of Innovation
 Painful Truths
 Palace Jailer
 Palladium Myr
@@ -522,6 +536,8 @@ Promise of Loyalty
 Propaganda
 Proteus Staff
 Prowler, Clawed Thief
+Psychosis Crawler
+Pull from Tomorrow
 Qo'noS Quartermaster
 Queen Mother Ramonda
 Queen's Diamond
@@ -573,6 +589,7 @@ Scavenging Ooze
 Scorched Geyser
 Scorching Dragonfire
 Scourglass
+Scrawling Crawler
 Scute Swarm
 Sea of Clouds
 Search the Premises
@@ -599,6 +616,7 @@ Shatterskull Smashing
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shimmer Dragon
+Shimmer Myr
 Shineshadow Snarl
 Shore Leave Planet
 Shuttlecraft Galileo
@@ -615,6 +633,7 @@ Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
 Skyline Despot
+Skysovereign, Consul Flagship
 Sleight of Hand
 Sludge Monster
 Smoldering Marsh
@@ -623,10 +642,12 @@ Sol Ring
 Soltari Foot Soldier
 Somberwald Alpha
 Sophina, Spearsage Deserter
+Soul-Guide Lantern
 Soulless One
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spire Golem
 Spire of Industry
 Spot, Felis catus
 Starfleet Communicator
@@ -634,6 +655,7 @@ Starnheim Aspirant
 Starship Enterprise
 Steady Progress
 Steel Leaf Champion
+Steel Overseer
 Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
@@ -698,6 +720,7 @@ The Spear of Bashenga
 The Sword of Kahless
 Thickest in the Thicket
 Thirst for Knowledge
+Thopter Fabricator
 Thopter Spy Network
 Thought Monitor
 Thought Vessel
