@@ -165,7 +165,7 @@ var keywordNames = map[model.Keyword]string{ //nolint:gochecknoglobals // a read
 	model.KeywordReadAhead: "Read Ahead",
 	model.KeywordBushido:   "Bushido", model.KeywordFlanking: "Flanking", model.KeywordRampage: "Rampage", model.KeywordAfflict: "Afflict", model.KeywordMelee: "Melee", model.KeywordMyriad: "Myriad", model.KeywordHideaway: "Hideaway",
 	model.KeywordRebound: "Rebound", model.KeywordSuspend: "Suspend", model.KeywordReplicate: "Replicate", model.KeywordExalted: "Exalted",
-	model.KeywordBattleCry: "Battle Cry", model.KeywordSquad: "Squad", model.KeywordFear: "Fear", model.KeywordLandwalk: "Landwalk",
+	model.KeywordBattleCry: "Battle Cry", model.KeywordSquad: "Squad", model.KeywordFear: "Fear", model.KeywordLandwalk: "Landwalk", model.KeywordDethrone: "Dethrone",
 }
 
 // compareKeywords reports each keyword a face has that its card's Oracle text doesn't: a keyword is an ability, which the card's code gives, and the text says which.
@@ -310,8 +310,8 @@ func TestCardsWriteNoPrintedData(t *testing.T) {
 // abilityWord is an ability word and its dash (207.2c), which begins a paragraph and has no rules meaning.
 var abilityWord = regexp.MustCompile(`^[A-Z][^—.,]{0,40} — `)
 
-// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.62a, 702.75a, 702.85a, 702.91a, 702.92a, 702.116a, 702.121a, 702.124j, 702.130a, 702.157a).
-var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness", "Hideaway", "Squad", "Battle cry", "Suspend", "Living weapon", "Myriad"} //nolint:gochecknoglobals // a read-only table of the test
+// triggeredKeywords are the keywords that are triggered abilities and whose paragraph doesn't begin "When", "Whenever" or "At" (702.21a, 702.23a, 702.25a, 702.35a, 702.45a, 702.62a, 702.75a, 702.85a, 702.91a, 702.92a, 702.105a, 702.116a, 702.121a, 702.124j, 702.130a, 702.157a).
+var triggeredKeywords = []string{"Ward", "Cascade", "Partner with", "Bushido", "Flanking", "Rampage", "Afflict", "Melee", "Madness", "Hideaway", "Squad", "Battle cry", "Suspend", "Living weapon", "Myriad", "Dethrone"} //nolint:gochecknoglobals // a read-only table of the test
 
 // chapterSymbols are the chapter symbols and their dash (715.2a, 715.2c), which begin the paragraph of a chapter ability.
 var chapterSymbols = regexp.MustCompile(`^([IVX]+(?:, [IVX]+)*) — `)
