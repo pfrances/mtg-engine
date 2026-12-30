@@ -180,6 +180,7 @@ Curious Altisaur
 Currency Converter
 Curzon Dax, Bound by Blood
 Cut a Deal
+Dack Fayden, Helping Hand
 Darksteel Angel
 Darksteel Citadel
 Darksteel Juggernaut
@@ -403,6 +404,7 @@ Jaheira, Friend of the Forest
 Janice Rand, Essential Aide
 Jean-Luc Picard, Luminary
 Jefferies Tube
+Jhoira, Weatherlight Corsair
 Jin-Gitaxias, Core Augur
 Join the Collective
 Josu Vess, Lich Knight
@@ -859,6 +861,7 @@ Veiled Crocodile
 Venerated Rotpriest
 Vengeful Dead
 Vengeful Townsfolk
+Venser, Fervent Forger
 Verdant Sun's Avatar
 Vic Fontaine, One Night Only
 Villainous Hideout

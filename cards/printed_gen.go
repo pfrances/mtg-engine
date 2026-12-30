@@ -190,6 +190,7 @@ func generatedNames() []string {
 		"Currency Converter",
 		"Curzon Dax, Bound by Blood",
 		"Cut a Deal",
+		"Dack Fayden, Helping Hand",
 		"Darksteel Angel",
 		"Darksteel Citadel",
 		"Darksteel Juggernaut",
@@ -413,6 +414,7 @@ func generatedNames() []string {
 		"Janice Rand, Essential Aide",
 		"Jean-Luc Picard, Luminary",
 		"Jefferies Tube",
+		"Jhoira, Weatherlight Corsair",
 		"Jin-Gitaxias, Core Augur",
 		"Join the Collective",
 		"Josu Vess, Lich Knight",
@@ -869,6 +871,7 @@ func generatedNames() []string {
 		"Venerated Rotpriest",
 		"Vengeful Dead",
 		"Vengeful Townsfolk",
+		"Venser, Fervent Forger",
 		"Verdant Sun's Avatar",
 		"Vic Fontaine, One Night Only",
 		"Villainous Hideout",
@@ -2293,6 +2296,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each opponent draws a card, then you draw a card for each opponent who drew a card this way."}, true
+	case "Dack Fayden, Helping Hand":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dack Fayden, Helping Hand",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Advisor"),
+			Power:      4,
+			Toughness:  6,
+		}, Oracle: "When Dack Fayden enters, reveal cards from the top of your library until you reveal X creature cards, where X is the number of opponents you have. Put those creature cards onto the battlefield, then shuffle. They're goaded for the rest of the game. For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen."}, true
 	case "Darksteel Angel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Darksteel Angel",
@@ -3968,6 +3981,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{2}, {T}: Put two charge counters on target artifact.\n{3}, {T}: Target creature you control can't be blocked this turn.\n{4}, {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped."}, true
+	case "Jhoira, Weatherlight Corsair":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jhoira, Weatherlight Corsair",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Pirate"),
+			Power:      4,
+			Toughness:  5,
+		}, Oracle: "Whenever Jhoira enters or attacks, target opponent reveals cards from the top of their library until they reveal a historic permanent card. You put that card onto the battlefield under your control and lose life equal to that permanent's mana value. That player puts the rest of the revealed cards on the bottom of their library in a random order. (Artifacts, legendaries, and Sagas are historic.)"}, true
 	case "Jin-Gitaxias, Core Augur":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Jin-Gitaxias, Core Augur",
@@ -7468,6 +7491,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Whenever one or more other creatures you control die, put a +1/+1 counter on this creature."}, true
+	case "Venser, Fervent Forger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Venser, Fervent Forger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Sorcerer"),
+			Power:      5,
+			Toughness:  3,
+		}, Oracle: "Flash\nWhen Venser enters, choose one —\n• Copy target instant or sorcery spell an opponent controls twice. You may choose new targets for the copies.\n• Create two tokens that are copies of target permanent an opponent controls. They gain haste. At the beginning of the next end step, sacrifice them."}, true
 	case "Verdant Sun's Avatar":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Verdant Sun's Avatar",
@@ -9114,6 +9147,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Dack Fayden, Helping Hand":
+		return printed{
+			Name: "Dack Fayden, Helping Hand", Layout: "normal",
+			Faces:         []string{"Dack Fayden, Helping Hand"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Darksteel Angel":
 		return printed{
 			Name: "Darksteel Angel", Layout: "normal",
@@ -10697,6 +10737,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Jefferies Tube", Layout: "normal",
 			Faces:     []string{"Jefferies Tube"},
 			ManaValue: 1,
+		}, true
+	case "Jhoira, Weatherlight Corsair":
+		return printed{
+			Name: "Jhoira, Weatherlight Corsair", Layout: "normal",
+			Faces:         []string{"Jhoira, Weatherlight Corsair"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Jin-Gitaxias, Core Augur":
 		return printed{
@@ -13982,6 +14029,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Vengeful Townsfolk"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Venser, Fervent Forger":
+		return printed{
+			Name: "Venser, Fervent Forger", Layout: "normal",
+			Faces:         []string{"Venser, Fervent Forger"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flash"},
 		}, true
 	case "Verdant Sun's Avatar":
 		return printed{

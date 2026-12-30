@@ -1819,6 +1819,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dack Fayden, Helping Hand": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Darksteel Angel": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4040,6 +4050,16 @@
 		"vintage": "legal"
 	},
 	"Jefferies Tube": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Jhoira, Weatherlight Corsair": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8607,6 +8627,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Venser, Fervent Forger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Verdant Sun's Avatar": {
