@@ -8,7 +8,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - Run `task rules` once, first, if `docs/rules/MagicCompRules.txt` is missing.
 - Run `go test` and benchmarks under `ulimit -v 8000000`; the scripts set it themselves.
 - Check `df -h /tmp` before a long run; under 5 GB free, stop and report it.
-- Start a long run (`scripts/mutate.sh`, `scripts/percommit.sh`) in the background and write the design file, the PR body or the report while it runs, and report once it has finished.
+- Start a long run (`scripts/mutate.sh`, `scripts/percommit.sh`) in the background and write the design file, the PR body or the report while it runs, and report once it has finished. Wait in calls of at most 4 minutes each: a subagent's prompt cache lasts 5, and a longer pause rewrites its whole context.
 - Scratch goes under `/tmp/claude/mtg-engine/<topic>/`. Before reporting, delete what you built there: test binaries, profiles, tree copies.
 
 ## Commits
@@ -36,4 +36,4 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 
 ## Report
 
-The final message is at most 15 lines: branch, tip, what changed or was found, what is left open. Details go in files under your scratch directory, named in the report.
+The final message is at most 15 lines: branch, tip, what changed or was found, what is left open. Details go in files under your scratch directory, named in the report. End with one line on what slowed the work, if anything did.

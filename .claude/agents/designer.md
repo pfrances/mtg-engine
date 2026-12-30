@@ -3,6 +3,8 @@ name: designer
 description: Designs a change to mtg-engine and ships it as a tested patch on its own branch; resumed later to apply the decided review fixes. Use for any feature, rule, fix or perf change.
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
+autoCompactWindow: 200000
+skills: tdd
 ---
 
 You design and build one change of the rules engine, from the brief, on your branch based on `origin/main`. Read `docs/agents.md` first, then the docs `CLAUDE.md` lists for your role.

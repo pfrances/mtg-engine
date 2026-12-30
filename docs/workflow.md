@@ -8,9 +8,9 @@ The open issues are the backlog. Deferred work goes in a new issue; a PR closes 
 
 ## Continuous mode
 
-Under `/loop`, the main agent keeps the engine moving on its own, on Opus.
+Under `/loop`, the main agent keeps the engine moving on its own, on Sonnet.
 
-- **Next work:** open issues, structure first (the public API redesign), then what the newest precons miss. When none is workable, open the next issues from those two sources and from bugs found in review.
+- **Next work:** open issues: the bugs that falsify a simulated game first (#605, #607), then structure (the public API redesign), then what the newest precons miss. When none is workable, open the next issues from those two sources and from bugs found in review.
 - **Parallel:** run side by side the PRs whose hand-written files differ (`cards/names.txt` and the generated files aside); merge them one at a time, the `fixer` rebasing one that then conflicts.
 - **Blocked:** on a blocked PR or an architecture question the rules leave open, say why in a comment on the issue, take another and list it in the report.
 - **Stop and wait for the user** when `main` fails or the disk is nearly full.
@@ -19,16 +19,16 @@ Under `/loop`, the main agent keeps the engine moving on its own, on Opus.
 
 ## The cycle
 
-One branch and one PR per seam, with every wanted card that uses it: small mechanics of one precon that touch the same files go together, up to about 1000 lines. Each is built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest. Agents run on Sonnet. The design of a new seam or public API goes to a `designer` launched with `model: opus`; a second `designer`, on Sonnet, builds from its design file.
-
-0. **Design review**, for a new seam or public API: the brief asks the `designer` for the design first; it writes the design file and reports; `reviewer-rules` + `reviewer-standards` read it, the brief giving its path; decide before any code, and give the decisions to the building `designer`.
+One branch and one PR per seam, with every wanted card that uses it: small mechanics of one precon that touch the same files go together, up to about 1000 lines. Each is built by subagents (`.claude/agents/`, standing rules in `docs/agents.md`) so the main context stays small. Spawn each with `isolation: "worktree"`; its brief gives the goal, the issue and the branch, and the agent definition carries the rest. Agents run on Sonnet. 
+0. **Design**, when it has long-term impact (Models, below): `architect` writes the design file and the ADR; `reviewer-rules` with `model: opus` reads them, the brief giving their paths; decide, then give the design file and the decisions to the building `designer`.
 1. **Design.** The `designer` ships a tested patch on its branch: design file, red-then-green tests with real cards, mutation table when `docs/testing.md` asks for one, benchmark for a perf change (`docs/engine.md`). An incomplete report goes back before review.
 2. **Review**, in parallel, scaled to the change:
 
    | Change | Reviews |
    |---|---|
-   | small fix, tooling, docs | `reviewer-combined` |
-   | a new rule, mechanic or seam | `reviewer-rules` + `reviewer-standards` |
+   | small fix, tooling, docs, or a rule under 200 lines of non-test Go in an existing structure | `reviewer-combined` |
+   | a larger new rule, a mechanic or a seam | `reviewer-rules` + `reviewer-standards` |
+   | a change to replacement, layers, triggers, paying or hidden information | `reviewer-rules` twice, on Sonnet and on Opus, + `reviewer-standards` |
    | perf | `reviewer-rules` (correctness under the fast path) + `reviewer-standards` |
 
 3. **Decide.** Merge the review files into one `fixes.md` that keeps Blockers, wrong behavior, a second path for one rule, a doc made false and a missing test of a rule; settle each needs-decision item (below). With nothing kept, ship. Next to each fix that states a game outcome or a style choice, write the rule or style-guide section it rests on.
@@ -39,9 +39,26 @@ A handoff names each agent in flight by its id, branch and worktree. Resume such
 
 The PR body describes the architecture: merged PR bodies and issues are the design record.
 
+## Models
+
+| Work | Agent | Model |
+|---|---|---|
+| find code, read CI logs, take inventories | `Explore` | Haiku |
+| build a card, a fix or a rule; review | `designer`, `fixer`, reviewers | Sonnet, medium effort |
+| arbitrate a finding; second rules review | `general-purpose`, `reviewer-rules` | Opus |
+| a design with long-term impact; the health review | `architect` | Fable |
+
+A design has long-term impact when it changes the public API or what cards use, moves a package boundary or shared state, creates or changes a mechanism many rules go through (events, replacement, choices, layers, triggers), or would take edits across many files to undo.
+
+A Haiku result is a lead: read the lines it names before acting on it.
+
+## Health review
+
+Append to `friction.md`, in the memory directory, each thing that slows the cycle: a design that fought a change, a long build or test run, a fix round that repeats, a smell a reviewer raised. After every 10 merged PRs, when one problem has blocked twice, or when the user asks, launch `architect` with that list and the numbers behind it (PR history, `gh run list`). Each solution kept becomes an issue, named in the report to the user.
+
 ## Decisions
 
-Decide design questions yourself and give the reasoning in the PR body. Judge a design only by how clean, readable and maintainable it is and how closely it follows the Comprehensive Rules and their glossary. Ask the user, with a recommendation, only when the rules leave the answer open.
+The main agent applies every finding that rests on a rule or a style-guide section. A needs-decision item, or two findings that disagree, goes to an agent on Opus, or to `architect` when it has long-term impact; give its reasoning in the PR body. Judge a design only by how clean, readable and maintainable it is and how closely it follows the Comprehensive Rules and their glossary. Ask the user, with a recommendation, only when the rules leave the answer open.
 
 Structure weighs above allocations (`docs/engine.md`). A perf change ships only with a Speed section in the PR body: what it targets, from a profile, and the whole-game numbers of `scripts/bench.sh` that justify the code it adds; decide from that section, and keep the simpler code for a small gain.
 
