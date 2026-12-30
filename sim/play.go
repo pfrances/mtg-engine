@@ -27,6 +27,7 @@ type PlayOptions struct {
 // Play has the agent play every player of the game until it ends, the turn after StopAfter begins or more permanents than MostPermanents are on the battlefield, answering as [engine.DefaultChooser] would the choices the game waits for,
 // and adds to stats what the agent did, up to an error or a panic of the game too; a nil stats counts nothing. A game that neither ends nor lets a player act is an error, in a clone as in the game,
 // and so is a StopAfter less than 1, before anything is played.
+// The game is left at its first fault too ([engine.Game.Fault]), which Play returns wrapped, a clone's as the game's.
 func Play(g *engine.Game, o PlayOptions, stats *Stats) error {
 	if o.StopAfter < 1 {
 		return fmt.Errorf("playing a game with StopAfter %d, want the turn to stop after, 1 or later", o.StopAfter)
@@ -58,9 +59,9 @@ func newSimulation(seed uint64, stopAfter, rolloutEvery int) *simulation {
 }
 
 // play has the agent play the game until it ends, the turn is past stopAfter or the battlefield holds more than mostPermanents; a game that neither ends nor lets a player act is an error, in a clone as in the game.
-// It does what [engine.Game.Question] asks, one question at a time. The choices the act before led to are answered before the game is left at a limit.
+// It does what [engine.Game.Question] asks, one question at a time, until the game has a fault, which it returns. The choices the act before led to are answered before the game is left at a limit.
 func (s *simulation) play(g *engine.Game) error {
-	for q, ok := g.Question(); ok; q, ok = g.Question() {
+	for q, ok := g.Question(); ok && g.Fault() == nil; q, ok = g.Question() {
 		if q.Kind == engine.QuestionKindChoice {
 			if err := s.answer(g, q.Choice); err != nil {
 				return err
@@ -79,6 +80,9 @@ func (s *simulation) play(g *engine.Game) error {
 			return stuck(g)
 		}
 		s.stats.Acts++
+	}
+	if fault := g.Fault(); fault != nil {
+		return fmt.Errorf("playing on turn %d: %w", g.Turn(), fault)
 	}
 	if !g.IsOver() {
 		return stuck(g)
@@ -120,7 +124,7 @@ func (s *simulation) rollout(g *engine.Game) error {
 	ahead.mostPermanents = s.mostPermanents
 	ahead.agent.copyFrom(s.agent)
 	if err := ahead.play(g.Clone()); err != nil {
-		return fmt.Errorf("playing a clone: %v", err)
+		return fmt.Errorf("playing a clone: %w", err)
 	}
 	ahead.stats.CloneActs, ahead.stats.Acts, ahead.stats.Clones = ahead.stats.Acts, 0, 1
 	s.stats.Add(ahead.stats)

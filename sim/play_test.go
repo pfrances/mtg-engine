@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"errors"
 	"testing"
 
 	"mtg-engine/cards"
@@ -178,6 +179,40 @@ func TestPlayAnswersTheChoicesOfItsLastActBeforeItStops(t *testing.T) {
 	q, _ := g.Question()
 	if g.Turn() != s.Turn+1 || q.Kind != engine.QuestionKindPriority || stats.Answers != 1 {
 		t.Errorf("after Play() on turn %d, Question() = %+v with %d answers, want a question of priority on turn %d after 1 answer", g.Turn(), q, stats.Answers, s.Turn+1)
+	}
+}
+
+// illegalChooser answers every choice with an option there is none of.
+type illegalChooser struct{}
+
+func (illegalChooser) Choose(engine.PlayerView, choices.Choice) (chosen []int, now bool) {
+	return []int{-1}, true
+}
+
+// TestPlayReturnsAChoosersIllegalAnswer checks that a game played with no check of its Chooser's answers ([engine.Checks.Choices]) returns the first that isn't legal (#607):
+// player 0, with nine Counterspells they can't cast, is asked at cleanup to discard down to seven (514.1). A clone played ahead meets the answer before the game does.
+func TestPlayReturnsAChoosersIllegalAnswer(t *testing.T) {
+	t.Parallel()
+
+	for name, rolloutEvery := range map[string]int{"in the game": 0, "in a clone played ahead": 1} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			s := agentStart(model.StepPrecombatMain, owned(0, "Grizzly Bears")...)
+			s.Players[0].Hand = times(9, "Counterspell")
+			g, err := engine.NewGameAt(engine.Config{Format: model.FormatNoCommander, Catalog: mustCatalog(t), Chooser: illegalChooser{}}, s)
+			if err != nil {
+				t.Fatalf("NewGameAt() returned unexpected error: %v", err)
+			}
+
+			err = sim.Play(g, sim.PlayOptions{Seed: 1, StopAfter: s.Turn + 2, RolloutEvery: rolloutEvery}, nil)
+			if !errors.Is(err, engine.ErrIllegalChoice) {
+				t.Errorf("Play(a game whose chooser answers illegally) = %v, want %v", err, engine.ErrIllegalChoice)
+			}
+			if g.Turn() > s.Turn+1 {
+				t.Errorf("after Play, turn %d, want the game left at the fault, on turn %d at the latest", g.Turn(), s.Turn+1)
+			}
+		})
 	}
 }
 

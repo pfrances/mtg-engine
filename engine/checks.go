@@ -26,7 +26,8 @@ type Checks struct {
 	Cards bool
 	// Choices has the game tell of a choice that offers a player a card they don't see, wrapping [ErrUnseenOption] with the choice, as whoever chooses for them must be able to from
 	// what they see alone ([PlayerView]), and of an answer of its [Chooser] that isn't legal, wrapping [ErrIllegalChoice] with the answer and the choice.
-	// For such an answer, the game plays [DefaultChooser]'s answer in its place, checked or not, as an act can't always be undone. A choice the Chooser leaves for later is no answer,
+	// For such an answer, the game plays [DefaultChooser]'s answer in its place and keeps it as its fault ([Game.Fault]), checked or not, as an act can't always be undone.
+	// A choice the Chooser leaves for later is no answer,
 	// and [Game.Answer] returns the error itself.
 	Choices bool
 	// RecomputeEvery has one read in RecomputeEvery from each of the engine's caches and fast paths computed again the long way and compared,
