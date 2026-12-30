@@ -1,0 +1,171 @@
+// Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e) or were shown (701.20a),
+// for as long as they can follow the card. It forgets where a player would have to guess: it never tells one more than they saw.
+// It asks the game for each thing that is another's, through the interfaces it declares.
+package knowing
+
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
+
+// placing is what telling where a card is asks: for one that has ceased to exist, where it last was.
+type placing interface {
+	Zone(id model.ObjectID) model.Zone
+	Owner(id model.ObjectID) model.PlayerID
+}
+
+// following is what following a card that changes zones asks.
+type following interface {
+	placing
+	CardName(id model.ObjectID) string
+}
+
+// revealing is what revealing cards asks.
+type revealing interface {
+	placing
+	Exists(id model.ObjectID) bool
+	Count() model.PlayerID // how many players started the game
+}
+
+// writer is what the knowledge writes its state in, for the game's fingerprint.
+type writer interface {
+	Num(n int)
+	Line(part string)
+}
+
+// Knowledge is what the players know: few cards, each as many times as players know it.
+type Knowledge struct {
+	known []known
+}
+
+// known is a card a player knows.
+type known struct {
+	card   model.ObjectID
+	player model.PlayerID
+}
+
+// Knows reports whether the player knows the card.
+func (k *Knowledge) Knows(p model.PlayerID, card model.ObjectID) bool {
+	return slices.Contains(k.known, known{card: card, player: p})
+}
+
+// Look has the player know the cards, which they alone look at (701.20e). The others forget those cards if there are several:
+// the player may then put them in an order, or take one of them, which the others don't see (401.4).
+func (k *Knowledge) Look(p model.PlayerID, cards []model.ObjectID) {
+	if len(cards) > 1 {
+		k.forget(func(e known) bool { return slices.Contains(cards, e.card) })
+	}
+	for _, card := range cards {
+		k.learn(p, card)
+	}
+}
+
+// Reveal has every player know those of the cards that are in a hidden zone (701.20a): the others are seen by all where they are (400.2).
+func (k *Knowledge) Reveal(g revealing, cards []model.ObjectID) {
+	for _, card := range cards {
+		if !g.Exists(card) {
+			continue
+		}
+		if z := g.Zone(card); z != model.ZoneLibrary && z != model.ZoneHand {
+			continue
+		}
+		for p := range g.Count() {
+			k.learn(p, card)
+		}
+	}
+}
+
+// Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0. A player who knew a card in a library
+// knows it still in its owner's hand, or in exile, where one who looked at it goes on looking at it face down (406.3). In a library, its owner alone does, who put it there:
+// they don't tell the others where (401.4). Anywhere else it is seen by all.
+//
+// A card put from a hand into a library has the players forget that hand: one who saw which of its cards are left would learn whether it was one they knew.
+// One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
+//
+// TODO(#113): forget the hand too as one of its cards is put face down into a public zone (406.3, 708.2), which no card of the catalog does.
+func (k *Knowledge) Moved(g following, was, now model.ObjectID) {
+	from := g.Zone(was)
+	var to model.Zone
+	if now != 0 {
+		to = g.Zone(now)
+	}
+	switch {
+	case from == model.ZoneLibrary && (to == model.ZoneHand || to == model.ZoneExile):
+		for i := range k.known {
+			if k.known[i].card == was {
+				k.known[i].card = now
+			}
+		}
+	case from == model.ZoneLibrary && to == model.ZoneLibrary:
+		owner := g.Owner(was)
+		knew := k.Knows(owner, was)
+		k.forgetCard(was)
+		if knew {
+			k.learn(owner, now)
+		}
+	case from == model.ZoneHand && to == model.ZoneLibrary:
+		k.forgetZone(g, model.ZoneHand, g.Owner(was))
+		k.learn(g.Owner(was), now)
+	default:
+		if from == model.ZoneHand {
+			k.forgetNamesakes(g, was)
+		}
+		k.forgetCard(was)
+	}
+}
+
+// PutInRandomOrder has the players forget the cards, put in a library in an order nobody chose nor saw. One card alone is where it was put.
+func (k *Knowledge) PutInRandomOrder(cards []model.ObjectID) {
+	if len(cards) > 1 {
+		k.forget(func(e known) bool { return slices.Contains(cards, e.card) })
+	}
+}
+
+// Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a).
+func (k *Knowledge) Shuffled(g placing, p model.PlayerID) { k.forgetZone(g, model.ZoneLibrary, p) }
+
+func (k *Knowledge) learn(p model.PlayerID, card model.ObjectID) {
+	if !k.Knows(p, card) {
+		k.known = append(k.known, known{card: card, player: p})
+	}
+}
+
+func (k *Knowledge) forgetZone(g placing, z model.Zone, owner model.PlayerID) {
+	k.forget(func(e known) bool { return g.Zone(e.card) == z && g.Owner(e.card) == owner })
+}
+
+func (k *Knowledge) forgetCard(card model.ObjectID) {
+	k.forget(func(e known) bool { return e.card == card })
+}
+
+// forgetNamesakes has the players who don't know the card that left a hand forget the cards of its name that are left there.
+func (k *Knowledge) forgetNamesakes(g following, left model.ObjectID) {
+	if len(k.known) == 0 {
+		return
+	}
+	before := k.CopyInto(Knowledge{})
+	owner, name := g.Owner(left), g.CardName(left)
+	k.forget(func(e known) bool {
+		return !before.Knows(e.player, left) && g.Zone(e.card) == model.ZoneHand && g.Owner(e.card) == owner && g.CardName(e.card) == name
+	})
+}
+
+func (k *Knowledge) forget(which func(known) bool) { k.known = slices.DeleteFunc(k.known, which) }
+
+// CopyInto returns a copy of the knowledge that shares no memory with it, made in what into holds where it is large enough.
+func (k *Knowledge) CopyInto(into Knowledge) Knowledge {
+	return Knowledge{known: append(into.known[:0], k.known...)}
+}
+
+// Fingerprint writes what the players know, nothing while they know nothing.
+func (k *Knowledge) Fingerprint(w writer) {
+	if len(k.known) == 0 {
+		return
+	}
+	w.Line("known")
+	for _, e := range k.known {
+		w.Num(int(e.card))
+		w.Num(int(e.player))
+	}
+}

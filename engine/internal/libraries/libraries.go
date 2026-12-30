@@ -47,6 +47,7 @@ type shuffler interface {
 type shuffling interface {
 	held
 	shuffler
+	Shuffled(p model.PlayerID) // the players forget the library
 }
 
 // arranging is what putting cards into libraries asks (401.4).
@@ -63,6 +64,7 @@ type viewing interface {
 type randomlyArranging interface {
 	arranging
 	shuffler
+	PutInRandomOrder(cards []model.ObjectID) // the players forget where each is
 }
 
 // searching is what searching a library asks (701.23a).
@@ -125,6 +127,7 @@ func draw(g drawing, p model.PlayerID) (left model.LeftZone, ok bool) {
 func Shuffle(g shuffling, p model.PlayerID) {
 	library := g.LibraryOf(p)
 	g.Random().Shuffle(len(library), func(i, j int) { library[i], library[j] = library[j], library[i] })
+	g.Shuffled(p)
 }
 
 // PutInOrder puts the cards into their owners' libraries at the position at once, the first one the highest of those that go to the same one (401.4).
@@ -139,7 +142,13 @@ func PutInOrder(g arranging, ordered []model.ObjectID, at model.LibraryPosition)
 // PutInRandomOrder is [PutInOrder] for cards a text has put there in a random order, rather than one their owner chooses (401.4). It reorders the cards given.
 func PutInRandomOrder(g randomlyArranging, cards []model.ObjectID, at model.LibraryPosition) []model.LeftZone {
 	g.Random().Shuffle(len(cards), func(i, j int) { cards[i], cards[j] = cards[j], cards[i] })
-	return PutInOrder(g, cards, at)
+	moved := PutInOrder(g, cards, at)
+	put := make([]model.ObjectID, len(moved))
+	for i, left := range moved {
+		put[i] = left.Became
+	}
+	g.PutInRandomOrder(put)
+	return moved
 }
 
 // Search has player p search their library for n cards matching the filter (701.23a) and returns those they find.

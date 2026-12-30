@@ -16,6 +16,7 @@ import (
 	"mtg-engine/engine/internal/combat"
 	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/knowing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
 	"mtg-engine/engine/internal/monarch"
@@ -63,6 +64,8 @@ type Game struct {
 	combat combat.Combat
 	// monarch is the player who is the monarch (726), if any.
 	monarch monarch.Monarch
+	// knowledge is what the players know of the cards in the hidden zones and of those exiled face down, besides what the rules let them look at at any time.
+	knowledge knowing.Knowledge
 	// permanents keeps who controlled each permanent as the game last settled: the permanents themselves are the objects'.
 	permanents permanents.Permanents
 	// casting keeps the spells cast this turn.
@@ -216,6 +219,7 @@ func (g *Game) copyTo(c *Game) {
 	c.casting = g.casting.CopyInto(old.casting)
 	c.permanents = g.permanents.CopyInto(old.permanents)
 	c.combat = g.combat.CopyInto(old.combat)
+	c.knowledge = g.knowledge.CopyInto(old.knowledge)
 	c.pcg, c.rng = old.pcg, old.rng
 	if c.pcg == nil {
 		c.pcg = &rand.PCG{}

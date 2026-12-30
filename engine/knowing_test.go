@@ -1,0 +1,318 @@
+package engine_test
+
+// Which cards of the hidden zones the players know (400.2): those they looked at (701.20e) or were shown (701.20a), for as long as they can follow them.
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+
+	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
+	"mtg-engine/model"
+)
+
+// TestRule701_20e_OnlyThePlayerWhoLooksSeesTheCards checks that the player whose spell has them look at the top cards of their library goes on seeing those they left there,
+// and that neither of the two others does (701.20e, 701.22a, 701.25a, 401.4).
+func TestRule701_20e_OnlyThePlayerWhoLooksSeesTheCards(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		looks func(model.Ctx)
+	}{
+		{name: "look", looks: func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 2) }},
+		{name: "scry", looks: func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }},
+		{name: "surveil", looks: func(ctx model.Ctx) { ctx.Surveil(ctx.You(), 2) }},
+		{name: "put_back_in_any_order", looks: func(ctx model.Ctx) { ctx.PutBackInAnyOrder(ctx.You(), 2) }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowing(t, tc.looks)
+			castKnowing(t, g, 0)
+
+			wantSeen(t, g, g.Library(0), [][]string{{"", "Hill Giant", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
+			wantSeen(t, g, g.Library(1), [][]string{{"", "", ""}, {"", "", ""}, {"", "", ""}})
+		})
+	}
+}
+
+// TestRule701_24a_AShuffleMakesThePlayersForgetTheLibrary checks that once their library is shuffled, the player who looked at its cards knows none of it (701.24a),
+// and that shuffling another's makes them forget nothing.
+func TestRule701_24a_AShuffleMakesThePlayersForgetTheLibrary(t *testing.T) {
+	t.Parallel()
+
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 2) }, func(ctx model.Ctx) { ctx.Shuffle(1) }, func(ctx model.Ctx) { ctx.Shuffle(0) })
+	castKnowing(t, g, 0)
+	castKnowing(t, g, 1)
+	wantSeen(t, g, g.Library(0), [][]string{{"", "Hill Giant", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
+
+	castKnowing(t, g, 2)
+	wantSeen(t, g, g.Library(0), [][]string{{"", "", ""}, {"", "", ""}, {"", "", ""}})
+}
+
+// TestRule701_20a_EveryPlayerSeesTheRevealedCards checks that every player goes on seeing the cards a spell reveals where they stay (701.20b), and no other card:
+// the top card of its caster's library, and one in another player's hand.
+func TestRule701_20a_EveryPlayerSeesTheRevealedCards(t *testing.T) {
+	t.Parallel()
+
+	g := startKnowing(t, func(ctx model.Ctx) {
+		ctx.Reveal(ctx.LookAtTop(ctx.You(), 1)...)
+		ctx.Reveal(ctx.Hand(1, model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)})...)
+	})
+	held := engine.PutInHand(g, 1, "Island", "Typhoid Rats")
+	castKnowing(t, g, 0)
+
+	wantSeen(t, g, g.Library(0), [][]string{{"", "", "Grizzly Bears"}, {"", "", "Grizzly Bears"}, {"", "", "Grizzly Bears"}})
+	wantSeen(t, g, held, [][]string{{"Island", ""}, {"Island", "Typhoid Rats"}, {"Island", ""}})
+}
+
+// TestRule400_7_ThePlayersFollowACardTheyKnowFromTheLibraryToTheHand checks that as its owner draws the top card of their library, a player who knew it knows the card of the hand it becomes,
+// though it is a new object (400.7), and one who didn't sees only that the hand has one more (402.3).
+func TestRule400_7_ThePlayersFollowACardTheyKnowFromTheLibraryToTheHand(t *testing.T) {
+	t.Parallel()
+
+	const reveal, look, draw = 0, 1, 2
+	for name, tc := range map[string]struct {
+		first   int
+		another string // what another player sees in the hand
+	}{
+		"revealed":  {first: reveal, another: "Grizzly Bears"},
+		"looked_at": {first: look, another: ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowing(t,
+				func(ctx model.Ctx) { ctx.Reveal(ctx.LookAtTop(ctx.You(), 1)...) },
+				func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 1) },
+				func(ctx model.Ctx) { ctx.Draw(1, ctx.You()) })
+			castKnowing(t, g, tc.first)
+			castKnowing(t, g, draw)
+
+			wantSeen(t, g, g.Hand(0), [][]string{{"Grizzly Bears"}, {tc.another}, {tc.another}})
+		})
+	}
+}
+
+// TestRule401_4_ThePlayersForgetWhatMovesOutOfTheirSight checks that what every player knew is forgotten by those who can't tell anymore which card it is:
+// where their owner may have put them in another order, or one of them in a library, which they don't reveal (401.4). The owner, who put it there, knows it still.
+func TestRule401_4_ThePlayersForgetWhatMovesOutOfTheirSight(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		then        func(model.Ctx)
+		own, others []string // the library of player 0, then their hand of an Island and Typhoid Rats, as they see it and as the others do
+	}{
+		{name: "nothing", then: func(model.Ctx) {},
+			own: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}, others: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}},
+		{name: "look_at_one", then: func(ctx model.Ctx) { ctx.Scry(ctx.You(), 1) },
+			own: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}, others: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}},
+		{name: "look_at_two", then: func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) },
+			own: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}, others: []string{"", "", "", "Island", "Typhoid Rats"}},
+		{name: "library_to_the_bottom", then: func(ctx model.Ctx) {
+			ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom}, ctx.LookAtTop(ctx.You(), 1)...)
+		}, own: []string{"Grizzly Bears", "", "Hill Giant", "Island", "Typhoid Rats"}, others: []string{"", "", "Hill Giant", "Island", "Typhoid Rats"}},
+		{name: "hand_to_the_library", then: func(ctx model.Ctx) {
+			ctx.PutIntoLibrary(model.LibraryPlacement{}, ctx.Hand(ctx.You(), model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)})...)
+		}, own: []string{"", "Hill Giant", "Grizzly Bears", "Island", "Typhoid Rats"}, others: []string{"", "Hill Giant", "Grizzly Bears", "", ""}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowing(t, func(ctx model.Ctx) {
+				ctx.Reveal(ctx.LookAtTop(ctx.You(), 2)...)
+				ctx.Reveal(ctx.Hand(ctx.You(), model.ObjectFilter{})...)
+			}, tc.then)
+			engine.PutInHand(g, 0, "Island", "Typhoid Rats")
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, append(g.Library(0), g.Hand(0)...), [][]string{tc.own, tc.others, tc.others})
+		})
+	}
+}
+
+// TestRule401_4_OnlyWhoPutsCardsOnTheBottomInOrderKnowsThem checks that a player who scries both cards to the bottom knows them there, in the order they put them,
+// while nobody knows those a text puts there in a random order.
+func TestRule401_4_OnlyWhoPutsCardsOnTheBottomInOrderKnowsThem(t *testing.T) {
+	t.Parallel()
+
+	bothToTheBottom := picker{pick: func(_ *engine.Game, c choices.Choice) []int {
+		if c.Purpose.Action == model.ActionScry {
+			return []int{0, 1}
+		}
+		return nil
+	}}
+	for name, tc := range map[string]struct {
+		puts func(model.Ctx)
+		own  []string
+	}{
+		"chosen_order": {puts: func(ctx model.Ctx) { ctx.Scry(ctx.You(), 2) }, own: []string{"Hill Giant", "Grizzly Bears", ""}},
+		"random_order": {puts: func(ctx model.Ctx) {
+			ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionBottom, RandomOrder: true}, ctx.LookAtTop(ctx.You(), 2)...)
+		}, own: []string{"", "", ""}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := startKnowingWith(t, bothToTheBottom, tc.puts)
+			castKnowing(t, g, 0)
+
+			wantSeen(t, g, g.Library(0), [][]string{tc.own, {"", "", ""}, {"", "", ""}})
+		})
+	}
+}
+
+// TestRule401_5_ACardAnEffectShowedOnTopIsKnownInTheHand checks that the players who see the top card of a library with Garruk's Horde know it once it is in its owner's hand (400.7),
+// and that of two cards put there at once they know the one that was on top alone.
+func TestRule401_5_ACardAnEffectShowedOnTopIsKnownInTheHand(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		takes       func(ctx model.Ctx, top []model.ObjectID)
+		own, others []string
+	}{
+		"drawn": {takes: func(ctx model.Ctx, _ []model.ObjectID) { ctx.Draw(1, ctx.You()) }, own: []string{"Grizzly Bears"}, others: []string{"Grizzly Bears"}},
+		"two_at_once": {
+			takes: func(ctx model.Ctx, top []model.ObjectID) { ctx.PutIntoHand(top...) },
+			own:   []string{"Grizzly Bears", "Hill Giant"}, others: []string{"Grizzly Bears", ""},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var top []model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { tc.takes(ctx, top) })
+			top = []model.ObjectID{g.Library(0)[2], g.Library(0)[1]}
+			engine.PutOntoBattlefield(g, 0, "Garruk's Horde")
+			castKnowing(t, g, 0)
+
+			wantSeen(t, g, g.Hand(0), [][]string{tc.own, tc.others, tc.others})
+		})
+	}
+}
+
+// TestRule400_2_ACardLeavingAHandHidesWhichOfItsTwinsIsLeft checks that a player who knows one of two Forests of a hand doesn't know, as the other is put onto the battlefield,
+// that a Forest is left: they can't tell which one it was. One who knew the Forest put there knows the other cards still, and so do they all where the cards have other names.
+func TestRule400_2_ACardLeavingAHandHidesWhichOfItsTwinsIsLeft(t *testing.T) {
+	t.Parallel()
+
+	for name, tc := range map[string]struct {
+		unknown, known []string // the cards of the hand of player 0, by what every player was shown
+		others         []string // the hand as the others see it, once its first card has left it
+	}{
+		"unknown_twin_leaves": {unknown: []string{"Forest"}, known: []string{"Forest", "Island"}, others: []string{"", "Island"}},
+		"known_twin_leaves":   {known: []string{"Forest", "Forest", "Island"}, others: []string{"Forest", "Island"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			var shown []model.ObjectID
+			g := startKnowing(t, func(ctx model.Ctx) { ctx.Reveal(shown...) },
+				func(ctx model.Ctx) {
+					ctx.PutOntoBattlefield(model.Entering{}, ctx.Hand(ctx.You(), model.ObjectFilter{})[0])
+				})
+			engine.PutInHand(g, 0, tc.unknown...)
+			shown = engine.PutInHand(g, 0, tc.known...)
+			castKnowing(t, g, 0)
+			castKnowing(t, g, 1)
+
+			wantSeen(t, g, g.Hand(0), [][]string{{tc.known[len(tc.known)-2], "Island"}, tc.others, tc.others})
+		})
+	}
+}
+
+// TestCloneKnowsApart checks that what the players of a clone learn, those of its original don't, nor the other way round (#113).
+func TestCloneKnowsApart(t *testing.T) {
+	t.Parallel()
+
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 1) }, func(ctx model.Ctx) { ctx.Reveal(ctx.LookAtTop(ctx.You(), 1)...) }, func(ctx model.Ctx) { ctx.Shuffle(0) })
+	castKnowing(t, g, 0)
+	clone := g.Clone()
+	castKnowing(t, clone, 1)
+	wantSeen(t, g, g.Library(0), [][]string{{"", "", "Grizzly Bears"}, {"", "", ""}, {"", "", ""}})
+	castKnowing(t, g, 2)
+	wantSeen(t, g, g.Library(0), [][]string{{"", "", ""}, {"", "", ""}, {"", "", ""}})
+	wantSeen(t, clone, clone.Library(0), [][]string{{"", "", "Grizzly Bears"}, {"", "", "Grizzly Bears"}, {"", "", "Grizzly Bears"}})
+}
+
+// TestFingerprintTellsWhatThePlayersKnow checks that two games that differ only by what their players know have different fingerprints (#113),
+// and that one whose players know nothing says nothing of it.
+func TestFingerprintTellsWhatThePlayersKnow(t *testing.T) {
+	t.Parallel()
+
+	const line = "\nknown "
+	fingerprint := func(looks func(model.Ctx)) string {
+		g := startKnowing(t, looks)
+		castKnowing(t, g, 0)
+		return g.Fingerprint().String()
+	}
+	nobody := fingerprint(func(model.Ctx) {})
+	one := fingerprint(func(ctx model.Ctx) { ctx.LookAtTop(ctx.You(), 1) })
+	every := fingerprint(func(ctx model.Ctx) { ctx.Reveal(ctx.LookAtTop(ctx.You(), 1)...) })
+	if strings.Contains(nobody, line) {
+		t.Errorf("Fingerprint() of a game whose players know nothing has a line %q, want none", line)
+	}
+	if one == nobody || every == one {
+		t.Errorf("Fingerprint() is the same of games in which nobody, one player and every player know a card, want three")
+	}
+}
+
+// startKnowing starts a game of three players in player 0's main phase, each with a library of a Forest under a Hill Giant under a Grizzly Bears,
+// whose catalog holds an instant of each of the effects, which [castKnowing] has player 0 cast.
+func startKnowing(t *testing.T, effects ...func(model.Ctx)) *engine.Game {
+	t.Helper()
+
+	return startKnowingWith(t, nil, effects...)
+}
+
+// startKnowingWith is [startKnowing] for players who choose with the chooser.
+func startKnowingWith(t *testing.T, chooser engine.Chooser, effects ...func(model.Ctx)) *engine.Game {
+	t.Helper()
+
+	own := make([]*model.OracleCard, len(effects))
+	for i, effect := range effects {
+		own[i] = instant(knowingSpell(i), model.Do(effect))
+	}
+	player := engine.PlayerStart{Life: 20, Library: []string{"Forest", "Hill Giant", "Grizzly Bears"}}
+	return mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, own...)},
+		engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{player, player, player}})
+}
+
+// knowingSpell returns the name of the instant of the i-th effect of [startKnowing].
+func knowingSpell(i int) string { return "Test Knowing " + string(rune('A'+i)) }
+
+// castKnowing has player 0 cast the instant of the i-th effect of [startKnowing], and everyone let it resolve.
+func castKnowing(t *testing.T, g *engine.Game, i int) {
+	t.Helper()
+
+	mustCastWith(t, g, 0, knowingSpell(i), engine.CastChoices{})
+	passAll(g)
+}
+
+// wantSeen reports an error unless each player's view reads the cards as want says, by the player: their names, "" for one they don't see.
+func wantSeen(t *testing.T, g *engine.Game, ids []model.ObjectID, want [][]string) {
+	t.Helper()
+
+	for p, names := range want {
+		if diff := cmp.Diff(names, seenNames(g.ViewOf(model.PlayerID(p)), ids)); diff != "" {
+			t.Errorf("the cards %v as player %d sees them mismatch (-want +got):\n%s", ids, p, diff)
+		}
+	}
+}
+
+// seenNames returns the names of the objects as the view reads them, "" for one it doesn't show.
+func seenNames(v engine.PlayerView, ids []model.ObjectID) []string {
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		o, _ := v.Object(id)
+		names[i] = o.Name
+	}
+	return names
+}

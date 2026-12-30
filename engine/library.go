@@ -13,14 +13,28 @@ func (r *resolution) LookAtTop(p model.PlayerID, n int) []model.ObjectID {
 	if r.over || !r.g.players.InGame(p) {
 		return nil
 	}
-	return r.g.objects.TopOf(p, n)
+	return r.lookAtTop(p, n)
+}
+
+// lookAtTop has the player look at the top n cards of their library (701.20e), and returns them, the top one first.
+func (r *resolution) lookAtTop(p model.PlayerID, n int) []model.ObjectID {
+	top := r.g.objects.TopOf(p, n)
+	r.g.knowledge.Look(p, top)
+	return top
+}
+
+func (r *resolution) Reveal(ids ...model.ObjectID) {
+	if r.over {
+		return
+	}
+	r.g.knowledge.Reveal((*knowingPort)(r.g), ids)
 }
 
 func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
-	if !r.g.players.InGame(p) {
+	if r.over || !r.g.players.InGame(p) {
 		return
 	}
-	top := r.g.objects.TopOf(p, n)
+	top := r.lookAtTop(p, n)
 	r.g.objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
 }
 
@@ -95,7 +109,7 @@ func (r *resolution) Surveil(p model.PlayerID, n int) {
 // lookAndChoose has player p look at the top n cards of their library and choose any number of them for what the action does with those chosen, scrying or surveilling:
 // it returns those chosen, and the others, the top one first.
 func (r *resolution) lookAndChoose(p model.PlayerID, n int, action model.Action) (chosen, rest []model.ObjectID) {
-	top := r.g.objects.TopOf(p, n)
+	top := r.lookAtTop(p, n)
 	chosen = r.ChooseSome(p, model.Purpose{Action: action}, 0, len(top), top)
 	return chosen, slices.DeleteFunc(slices.Clone(top), func(id model.ObjectID) bool { return slices.Contains(chosen, id) })
 }

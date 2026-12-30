@@ -225,9 +225,13 @@ type Ctx interface {
 	CopySpell(id ObjectID) ObjectID
 	// CopySpellWithNewTargets is [Ctx.CopySpell] for "You may choose new targets for the copy" (707.10c): you may change any of the copy's targets into another legal one.
 	CopySpellWithNewTargets(id ObjectID) ObjectID
-	// LookAtTop returns the top n cards of the player's library, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
-	// Nothing reveals them: only the player, through the choices they make about them, sees them.
+	// LookAtTop has the player look at the top n cards of their own library, and returns them, the top one first, or all of them if there are fewer: "look at the top three cards of your library".
+	// The player alone sees them (701.20e), and knows them for as long as they can follow them. Of several, the other players forget those they knew, as they don't see
+	// what the player does with each.
 	LookAtTop(p PlayerID, n int) []ObjectID
+	// Reveal shows the cards to every player (701.20a), and leaves them where they are (701.20b): "reveal it". A card is revealed before it is put anywhere, which the players then follow:
+	// they know the card put into its owner's hand from their library.
+	Reveal(ids ...ObjectID)
 	// PutBackInAnyOrder has the player look at the top n cards of their library and put them back in any order, which they choose (401.4), the cards staying where they are.
 	PutBackInAnyOrder(p PlayerID, n int)
 	// ChooseLibraryPosition has the player choose where in a library a card is put, among the positions the text offers (608.2d): "their choice of the top or bottom of their library".

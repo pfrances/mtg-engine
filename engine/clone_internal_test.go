@@ -145,7 +145,7 @@ func (waitingChooser) Choose(*Game, choices.Choice) (chosen []int, now bool) { r
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
-// An effect waiting for its duration to start is in a game of its own, as is an ability done once each turn on the stack. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
+// An effect waiting for its duration to start is in a game of its own, as are an ability done once each turn on the stack and what a player knows of a library. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -165,6 +165,9 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	unstarted := mustCloningGame(t, chooser)
 	createUnstarted(unstarted)
 	chooser.compare(unstarted, "an effect waits for its duration to start")
+	knowing := mustCloningGame(t, chooser)
+	knowing.knowledge.Look(0, knowing.Library(0))
+	chooser.compare(knowing, "a player knows cards of a library")
 
 	reported := map[string]bool{}
 	for _, c := range chooser.compared {

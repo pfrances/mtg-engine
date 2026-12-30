@@ -11,10 +11,11 @@ import (
 
 // PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
 // but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there,
-// unless it is a top card an effect shows them (401.5).
+// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e) or been shown it (701.20a).
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
 //
-// TODO(#113): show the cards the player looked at or was shown (701.20) or saw go from a public zone to a hidden one, and what is under the face-down objects they may look at (406.3, 708.5).
+// TODO(#113): show the cards the player saw go from a public zone to a hidden one, and those of the face-down spells and permanents they control (708.5).
+// TODO(#113): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
 // TODO(#113): show no new top card while a spell is being cast, an ability activated or a special action taken (401.5). A view shows it while the game waits on a choice of the act,
 // between two calls too: the record of the top cards must last as long as that act's question.
 // TODO(#113): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
@@ -28,16 +29,16 @@ type PlayerView struct {
 func (g *Game) ViewOf(p model.PlayerID) PlayerView { return PlayerView{g: g, player: p} }
 
 // sees reports whether the player sees the card or other object of the ID where it is or, for one that has ceased to exist, where it last was (608.2h):
-// anything but a card in a library (401.2) or in another player's hand (402.3), a top card an effect shows them aside (401.5). It is false for an ID no object has had.
+// anything but a card in a library (401.2) or in another player's hand (402.3), a top card an effect shows them (401.5) and one they know aside. It is false for an ID no object has had.
 func (v PlayerView) sees(id model.ObjectID) bool {
 	if !v.g.objects.Known(id) {
 		return false
 	}
 	switch v.g.objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
 	case model.ZoneLibrary:
-		return v.seesInLibrary(id)
+		return v.seesInLibrary(id) || v.g.knowledge.Knows(v.player, id)
 	case model.ZoneHand:
-		return v.g.objects.Owner(id) == v.player
+		return v.g.objects.Owner(id) == v.player || v.g.knowledge.Knows(v.player, id)
 	}
 	return true
 }
@@ -52,6 +53,15 @@ func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
 	return rules.AppliesTo[model.TopCardRevealed](g, owner) || owner == v.player && rules.AppliesTo[model.MayLookAtTopCard](g, owner)
 }
 
+// rememberShown has the players a rule in force shows the card, which is in a library (401.5), know it from now on, to follow it as it leaves.
+func rememberShown(g *Game, id model.ObjectID) {
+	for p := range g.players.Count() {
+		if g.ViewOf(p).seesInLibrary(id) {
+			g.knowledge.Look(p, []model.ObjectID{id})
+		}
+	}
+}
+
 // seen returns the objects with 0 in the place of each one the player doesn't see. It writes in ids, which are the caller's own.
 func (v PlayerView) seen(ids []model.ObjectID) []model.ObjectID {
 	for i, id := range ids {
@@ -62,10 +72,10 @@ func (v PlayerView) seen(ids []model.ObjectID) []model.ObjectID {
 	return ids
 }
 
-// Library is [Game.Library] with 0 for each card the player doesn't see: nobody looks at one but the top card an effect shows them (401.2, 401.5), and anybody may count them (401.3).
+// Library is [Game.Library] with 0 for each card the player doesn't see: nobody looks at one but the top card an effect shows them (401.2, 401.5) or one they know, and anybody may count them (401.3).
 func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Library(p)) }
 
-// Hand is [Game.Hand], with 0 for each card of another player's, which they may only count (402.3).
+// Hand is [Game.Hand], with 0 for each card of another player's, which they may only count (402.3), but for one they know.
 func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Hand(p)) }
 
 // Object is [Game.Object], with ok false for one the player doesn't see too.

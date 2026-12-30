@@ -128,7 +128,14 @@ type takingOut interface {
 type ceasing interface {
 	takingOut
 	bracketing
+	following
 	Record(e model.Event) // in the batch (603.2)
+}
+
+// following is what having the players who know a card follow it asks.
+type following interface {
+	ShownOnTop(id model.ObjectID)       // a card about to leave a library: those an effect shows it to know it (401.5)
+	KnownMoved(was, now model.ObjectID) // now being 0 for a card that moved to no zone
 }
 
 // zoneChangeProposing is what telling whether an object moves, and what would happen, asks.
@@ -197,6 +204,7 @@ type moveMaking interface {
 	takingOut
 	cardPutting
 	bracketing
+	following
 	Record(e model.Event) // in the batch (603.2)
 	becoming
 	arriving
@@ -352,6 +360,9 @@ func Move(g zoneMoving, m objects.ZoneChange) model.LeftZone {
 	if !s.moves {
 		return s.left
 	}
+	if p.from == model.ZoneLibrary {
+		g.ShownOnTop(m.ID)
+	}
 	left := performZoneChange(g, s)
 	if left.To == model.ZoneLibrary {
 		putInLibraries(g, []arrival{{id: left.Became, at: s.event.Position}})
@@ -450,6 +461,11 @@ func proposeAll(g zoneChangeProposing, ms []objects.ZoneChange) []proposedZoneCh
 func makeAll(g makingAll, ms []objects.ZoneChange, settled []settledZoneChange, together []model.ObjectID) []model.LeftZone {
 	moved := make([]model.LeftZone, 0, len(ms))
 	var arrivals []arrival
+	for i := range settled {
+		if settled[i].moves && settled[i].from == model.ZoneLibrary {
+			g.ShownOnTop(settled[i].m.ID) // before any leaves, which would put the next one on top
+		}
+	}
 	for i := range settled {
 		switch {
 		case settled[i].moves:
@@ -595,6 +611,7 @@ func performZoneChange(g moveMaking, s settledZoneChange) model.LeftZone {
 		o.Tapped = p.Tapped
 	}
 	moved := putObject(g, o)
+	g.KnownMoved(id, moved)
 	if to == model.ZoneBattlefield {
 		g.PutEntersWith(m.Enters.Controller, moved, s.counters)
 		if m.AttachTo != 0 {
@@ -623,6 +640,7 @@ func RemoveObject(g ceasing, id model.ObjectID) {
 	g.BeginSimultaneous() // it leaves and the event is recorded as one
 	defer g.EndSimultaneous()
 	takeOut(g, id)
+	g.KnownMoved(id, 0)
 	g.Record(model.LeftZone{Object: id, From: objects.SeenZone(from)})
 }
 

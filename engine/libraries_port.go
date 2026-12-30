@@ -17,6 +17,8 @@ func (g *librariesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return g.
 func (g *librariesPort) IsPlayer(p model.PlayerID) bool              { return g.players.IsPlayer(p) }
 func (g *librariesPort) NoteDrawFromEmpty(p model.PlayerID)          { g.players.NoteDrawFromEmpty(p) }
 func (g *librariesPort) Random() *rand.Rand                          { return g.rng }
+func (g *librariesPort) Shuffled(p model.PlayerID)                   { g.knowledge.Shuffled((*knowingPort)(g), p) }
+func (g *librariesPort) PutInRandomOrder(cards []model.ObjectID)     { g.knowledge.PutInRandomOrder(cards) }
 func (g *librariesPort) DrewCard(p model.PlayerID) int               { return g.players.DrewCard(p) }
 func (g *librariesPort) FirstOfDrawStep(p model.PlayerID) bool {
 	return g.turn.Step() == model.StepDraw && g.turn.Active() == p && !g.players.DrewInStep(p)
