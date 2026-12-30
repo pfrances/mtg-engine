@@ -26,6 +26,11 @@ func creatureOrPlaneswalker() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature, model.CardTypePlaneswalker)}
 }
 
+// noncreature is "noncreature".
+func noncreature() model.ObjectFilter {
+	return model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)}
+}
+
 func land() model.ObjectFilter {
 	return model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}
 }

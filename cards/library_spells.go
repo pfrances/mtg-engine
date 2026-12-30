@@ -112,12 +112,15 @@ func sleightOfHand() *model.OracleCard {
 
 func brainstorm() *model.OracleCard {
 	return model.Instant(face("Brainstorm", model.CopiableValues{
-		Abilities: []model.Ability{
-			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
-				ctx.Draw(3, ctx.You())
-				cards := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionChooseToPutOnTop}, 2, 2, ctx.Hand(ctx.You(), model.ObjectFilter{}))
-				ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, cards...)
-			})},
-		},
+		Abilities: []model.Ability{model.SpellAbility{Effect: drawThenPutTwoOnTop(3)}},
 	}))
+}
+
+// drawThenPutTwoOnTop is "draw n cards, then put two cards from your hand on top of your library in any order".
+func drawThenPutTwoOnTop(n int) model.Effect {
+	return model.Do(func(ctx model.Ctx) {
+		ctx.Draw(n, ctx.You())
+		cards := ctx.ChooseSome(ctx.You(), model.Purpose{Action: model.ActionChooseToPutOnTop}, 2, 2, ctx.Hand(ctx.You(), model.ObjectFilter{}))
+		ctx.PutIntoLibrary(model.LibraryPlacement{At: model.LibraryPositionTop}, cards...)
+	})
 }

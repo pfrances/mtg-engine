@@ -197,7 +197,7 @@ func evolutionSage() *model.OracleCard {
 func fluxChanneler() *model.OracleCard {
 	return creatureCard(face("Flux Channeler", model.CopiableValues{
 		Abilities: []model.Ability{
-			model.Whenever(model.Cast(model.You(), model.A(model.ObjectFilter{ExcludedTypes: model.NewTypeSet(model.CardTypeCreature)})), model.Do(model.Ctx.Proliferate)).Paragraph(1),
+			model.Whenever(model.Cast(model.You(), model.A(noncreature())), model.Do(model.Ctx.Proliferate)).Paragraph(1),
 		},
 	}))
 }

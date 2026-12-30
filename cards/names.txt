@@ -29,6 +29,7 @@ Arcane Sanctum
 Arcane Signet
 Archangel Avacyn
 Archmage's Charm
+Archon of Cruelty
 Ardenvale Tactician
 Army of the Damned
 Arrogant Wurm
@@ -42,7 +43,9 @@ Augur of Autumn
 Aura Graft
 Austere Command
 Avacyn, Angel of Hope
+Avacyn, Angel of Horror
 Ayara, First of Locthwain
+Azorius Signet
 Azusa, Lost but Seeking
 B'Elanna Torres, Scrapper
 Bad Moon
@@ -82,6 +85,7 @@ Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
 Brainstorm
+Brainsurge
 Breaching Dragonstorm
 Breath Weapon
 Breeding Pool
@@ -101,6 +105,7 @@ Carrion Feeder
 Castle Locthwain
 Castle Vantress
 Cavalry Master
+Caves of Koilos
 Celestial Convergence
 Cemetery Reaper
 Cemetery Recruitment
@@ -189,10 +194,12 @@ Deliver from Chaos
 Demonic Tutor
 Desert
 Desolate Lighthouse
+Despark
 Destiny Spinner
 Destroy Evil
 Devoted Druid
 Diabolic Edict
+Dimir Signet
 Diplomatic Relations
 Diregraf Colossus
 Disallow
@@ -230,6 +237,7 @@ Elder Gargaroth
 Elegy Acolyte
 Elemental Bond
 Elmar, Ulvenwald Informant
+Elspeth, Sun's Champion
 Elvish Mystic
 Embrace Oblivion
 Emergency Regeneration
@@ -386,6 +394,7 @@ Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
 Isolated Chapel
+Izzet Signet
 Jade Avenger
 Jaheira, Friend of the Forest
 Janice Rand, Essential Aide
@@ -407,6 +416,7 @@ Kellogg, Dangerous Mind
 Kes, Evolving Telepath
 Kess, Dissident Mage
 Khenra Eternal
+Kher Keep
 Khorvath Brightflame
 Knight Luminary
 Kodama's Reach
@@ -431,6 +441,7 @@ Liliana's Mastery
 Liliana's Reaver
 Liliana, Death's Majesty
 Liliana, the Last Hope
+Lingering Souls
 Linvala, Keeper of Silence
 Linvala, the Preserver
 Llanowar Elves
@@ -465,7 +476,9 @@ Marauding Mako
 Marble Diamond
 Marchesa's Decree
 Maro
+Martial Coup
 Martok, Hero of the Empire
+Mass Polymorph
 Master Biomancer
 Master Transmuter
 Master of Etherium
@@ -475,6 +488,7 @@ Mazemind Tome
 McCoy, Not a Bricklayer
 Megrim
 Melira, Sylvok Outcast
+Memnarch, the Warden
 Memorial to Folly
 Memory Guardian
 Merchant of Truth
@@ -577,6 +591,7 @@ Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
+Rakdos Signet
 Rampant Growth
 Rapacious Dragon
 Reality Shift
@@ -632,6 +647,7 @@ Seaside Citadel
 Seat of the Synod
 Secluded Steppe
 Secret Rendezvous
+Secure the Wastes
 Segovian Angel
 Seifer, Balamb Rival
 Seismic Assault
@@ -654,6 +670,7 @@ Shimmer Dragon
 Shimmer Myr
 Shineshadow Snarl
 Shivan Devastator
+Shivan Reef
 Shore Leave Planet
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
@@ -665,6 +682,7 @@ Silver Surfer, Galactus's Herald
 Simic Sky Swallower
 Sink into Stupor
 Sins of the Father
+Skrelv's Hive
 Skrelv, Defector Mite
 Skullclamp
 Skycloud Expanse
@@ -697,8 +715,10 @@ Stonespeaker Crystal
 Stop Cold
 Stratagem Emulator
 Stroke of Genius
+Stroke of Midnight
 Sulfur Falls
 Sulfuric Vortex
+Sulfurous Springs
 Summon: Choco/Mog
 Sun Titan
 Sunblast Angel
@@ -719,6 +739,7 @@ Sword of Light and Shadow
 Swords to Plowshares
 Sylvia Brightspear
 Syndicate Liquidators
+Synthetic Destiny
 Syphon Flesh
 T'Pring, Never Parted
 Talisman of Conviction
@@ -791,6 +812,9 @@ Tribble Cluster
 Trinisphere
 True Believer
 Trumpeting Carnosaur
+Turbulent Crater
+Turbulent Shore
+Turbulent Wetlands
 Turn to Frog
 Tuvok, Chief Tactical Officer
 Twinflame Tyrant
@@ -852,7 +876,9 @@ Wayfarer's Bauble
 Welcoming Vampire
 Whiptongue Hydra
 Whirler Rogue
+Whirlwind of Thought
 Whisperer of the Wilds
+White Sun's Twilight
 Wight of Precinct Six
 Windborn Muse
 Windfall

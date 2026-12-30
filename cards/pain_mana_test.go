@@ -16,6 +16,9 @@ func TestPainManaDealsDamageForColoredManaAlone(t *testing.T) {
 		first, second model.Color
 	}{
 		{name: "Battlefield Forge", first: model.ColorRed, second: model.ColorWhite},
+		{name: "Caves of Koilos", first: model.ColorWhite, second: model.ColorBlack},
+		{name: "Shivan Reef", first: model.ColorBlue, second: model.ColorRed},
+		{name: "Sulfurous Springs", first: model.ColorBlack, second: model.ColorRed},
 		{name: "Talisman of Progress", first: model.ColorWhite, second: model.ColorBlue},
 		{name: "Talisman of Indulgence", first: model.ColorBlack, second: model.ColorRed},
 		{name: "Underground River", first: model.ColorBlue, second: model.ColorBlack},
