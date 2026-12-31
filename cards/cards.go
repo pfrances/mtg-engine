@@ -418,5 +418,6 @@ func All() []*model.OracleCard {
 		consumedByGreed(),
 		kappaCannoneer(),
 		duplicant(),
+		leylineTyrant(),
 	}
 }

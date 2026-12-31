@@ -476,6 +476,7 @@ func generatedNames() []string {
 		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
+		"Leyline Tyrant",
 		"Leyline of Sanctity",
 		"Library of Leng",
 		"Lieutenant Hikaru Sulu",
@@ -4551,6 +4552,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Leyline Tyrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Leyline Tyrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nYou don't lose unspent red mana as steps and phases end.\nWhen this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target."}, true
 	case "Leyline of Sanctity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Leyline of Sanctity",
@@ -11716,6 +11726,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Lavinia, Azorius Renegade"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Leyline Tyrant":
+		return printed{
+			Name: "Leyline Tyrant", Layout: "normal",
+			Faces:         []string{"Leyline Tyrant"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Leyline of Sanctity":
 		return printed{

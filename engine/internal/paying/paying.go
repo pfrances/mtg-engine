@@ -11,6 +11,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/choosing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
@@ -310,6 +311,36 @@ func MayPayMana(w *world.State, g Asks, p model.PlayerID, cost model.ManaCost, a
 	if checkCost(w, g, p, about, pay, 0, usableSources(w, p, manaSources(w, g, p), about, pay)) != nil || !choosesTo(g, p, model.ActionPayMana, about) {
 		return false
 	}
+	return payResolving(w, g, p, about, pay)
+}
+
+// MayPayAnyAmount has the player pay any amount of mana of the color, if they choose to, "you may pay any amount of {R}", as the spell or ability the choice is about
+// resolves, and reports the amount and whether they pay it (118.12): 0 is an amount. They choose it among those their pool and the mana abilities they can activate pay (608.2d),
+// then pay it as [MayPayMana] does.
+func MayPayAnyAmount(w *world.State, g Asks, p model.PlayerID, color model.Color, about model.ObjectID) (n int, paid bool) {
+	if !w.InGame(p) || !choosesTo(g, p, model.ActionPayMana, about) {
+		return 0, false
+	}
+	spending := rules.Spending(rules.InForce[model.SpendMana](w), p)
+	of := func(n int) payment.Payment {
+		var symbols model.Mana
+		symbols[color] = n
+		return payment.Of(model.Cost{Mana: model.ManaCost{Symbols: symbols}}, spending)
+	}
+	affords, most := AffordingUpTo(w, g, p)
+	for most > 0 && !affords(about, of(most), 0) {
+		most--
+	}
+	options := make([]choices.Option, most+1)
+	for i := range options {
+		options[i] = choices.Option{Kind: choices.OptionKindNumber, Number: i}
+	}
+	chosen, _ := choosing.First(g.Choose(choices.Choice{Player: p, Object: about, Purpose: model.Purpose{Action: model.ActionPayMana}, Options: options, Least: 1, Most: 1}))
+	return chosen.Number, payResolving(w, g, p, about, of(chosen.Number))
+}
+
+// payResolving has the player pay the payment they chose to pay as a spell or ability resolves, and reports whether they do.
+func payResolving(w *world.State, g Asks, p model.PlayerID, about model.ObjectID, pay payment.Payment) bool {
 	pay, _, err := readyPayment(w, g, p, about, pay, 0)
 	if err != nil {
 		return false

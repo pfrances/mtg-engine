@@ -122,6 +122,7 @@ func mustCtxArguments(t *testing.T, method reflect.Type, id, creature model.Obje
 		[]model.Fighters{{One: id, Other: creature}},
 		model.RecipientPlayer(1),
 		model.PlayerID(0),
+		model.ColorRed,
 		1,
 		id,
 		model.Purpose{},
