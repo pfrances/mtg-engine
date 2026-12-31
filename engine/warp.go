@@ -22,7 +22,7 @@ func warpExileEffect(permanent model.ObjectID) model.Effect {
 				continue
 			}
 			r.g.world.Objects.MarkWarped(card)
-			r.g.world.Effects.Create((*effectsPort)(r.g), r.source, r.g.world.Objects.Owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
+			r.g.world.Effects.Create(&r.g.world, (*asks)(r.g), r.source, r.g.world.Objects.Owner(card), model.UntilEndOfGame, model.Continuous{Rules: []model.ScopedRulesMod{{
 				Scope: model.TheseObjects{card},
 				Mod:   model.CastPermission{From: model.ZoneExile, Spells: model.AnySpell, AfterTurn: r.g.world.Turn.Number()}, // 702.185a: after the current turn has ended
 			}}})

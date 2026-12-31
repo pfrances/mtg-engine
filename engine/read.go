@@ -92,7 +92,7 @@ func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 		Keywords: seen.Keywords, Power: seen.Power, Toughness: seen.Toughness, Transformed: seen.Transformed,
 		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,
-		Source:   g.source(id), Modes: targeting.Modes((*targetingPort)(g), id, c), Targets: targeting.Targets((*targetingPort)(g), id), Causes: g.causes(id),
+		Source:   g.source(id), Modes: targeting.Modes(&g.world, (*asks)(g), id, c), Targets: targeting.Targets(&g.world, id), Causes: g.causes(id),
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true

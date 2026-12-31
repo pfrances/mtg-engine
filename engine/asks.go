@@ -2,13 +2,18 @@ package engine
 
 import (
 	"mtg-engine/engine/internal/attaching"
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/damage"
+	"mtg-engine/engine/internal/discarding"
 	"mtg-engine/engine/internal/leaving"
+	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/sagas"
+	"mtg-engine/engine/internal/targeting"
 	"mtg-engine/engine/internal/triggering"
 	"mtg-engine/engine/internal/zonechange"
 )
@@ -19,13 +24,18 @@ type asks Game
 
 var (
 	_ attaching.Asks  = (*asks)(nil)
+	_ continuous.Asks = (*asks)(nil)
 	_ counters.Asks   = (*asks)(nil)
 	_ damage.Asks     = (*asks)(nil)
+	_ discarding.Asks = (*asks)(nil)
 	_ leaving.Asks    = (*asks)(nil)
+	_ libraries.Asks  = (*asks)(nil)
+	_ opening.Asks    = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
 	_ phasing.Asks    = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)
 	_ sagas.Asks      = (*asks)(nil)
+	_ targeting.Asks  = (*asks)(nil)
 	_ triggering.Asks = (*asks)(nil)
 	_ zonechange.Asks = (*asks)(nil)
 )

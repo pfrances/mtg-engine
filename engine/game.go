@@ -132,7 +132,7 @@ func newGame(cfg Config, decks []Deck) (*Game, error) {
 	}
 	for p := range g.world.Players.Count() {
 		g.world.Players.StartWithLife(p, cfg.Format.StartingLife(len(decks)))
-		if err := opening.PutDeck((*openingPort)(g), p, opening.Deck(decks[p])); err != nil {
+		if err := opening.PutDeck(&g.world, (*asks)(g), p, opening.Deck(decks[p])); err != nil {
 			return nil, fmt.Errorf("starting a game: player %d: %w", p, err)
 		}
 	}
@@ -229,7 +229,7 @@ func (g *Game) Turn() int { return g.world.Turn.Number() }
 // are performed (704.5d), though it is no card (108.2b): the card a player draws next is the last that isn't a token (121.1).
 // The order is hidden from the players (401.2): this is the referee's read, and [PlayerView.Library] a player's.
 func (g *Game) Library(p model.PlayerID) []model.ObjectID {
-	return libraries.Cards((*librariesPort)(g), p)
+	return libraries.Cards(&g.world, p)
 }
 
 // Hand returns the objects in the player's hand; nil for an ID no player has.

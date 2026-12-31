@@ -62,14 +62,14 @@ func (r *resolution) PutIntoLibrary(how model.LibraryPlacement, ids ...model.Obj
 	}
 	ids = slices.DeleteFunc(slices.Clone(ids), func(id model.ObjectID) bool { return !r.g.world.Objects.Exists(id) || r.g.world.Objects.IsAbility(id) })
 	if how.RandomOrder {
-		return libraries.PutInRandomOrder((*librariesPort)(r.g), ids, how.At)
+		return libraries.PutInRandomOrder((*asks)(r.g), ids, how.At)
 	}
 	action := model.ActionPutOnTop
 	if how.At == model.LibraryPositionBottom {
 		action = model.ActionPutOnBottom
 	}
 	ids = r.inPlayersOrder(ids, r.g.world.Objects.Owner, action)
-	return libraries.PutInOrder((*librariesPort)(r.g), ids, how.At)
+	return libraries.PutInOrder((*asks)(r.g), ids, how.At)
 }
 
 func (r *resolution) PutIntoHand(ids ...model.ObjectID) []model.LeftZone {
@@ -91,7 +91,7 @@ func (r *resolution) Scry(p model.PlayerID, n int) {
 	bottom = r.Order(p, model.Purpose{Action: model.ActionPutOnBottom}, bottom)
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.world.Batch.Begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
-	libraries.PutInOrder((*librariesPort)(r.g), bottom, model.LibraryPositionBottom)
+	libraries.PutInOrder((*asks)(r.g), bottom, model.LibraryPositionBottom)
 	r.g.world.Objects.ArrangeTop(p, top)
 	r.g.world.Record(model.Scried{Player: p}, (*asks)(r.g))
 	r.g.world.End((*asks)(r.g))

@@ -37,24 +37,24 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/choices` is public and holds types alone, those of a choice a player makes while the game does something (608.2d) and of what can be chosen as a spell or ability is put on the stack (601.2b-d); `engine` and the packages under it name them directly. It imports only `model`. What reads or builds one of them without the game stays in `engine/internal/choosing`.
 
-`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic, but for `eventbatch`, whose `Closing` a mechanic that takes the shared state records through, and `world`, which imports the packages whose state it holds (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` re-exports the errors, and makes no alias for a type its public API shows. A type the API shows that one mechanic also names, such as a deck, `engine` defines: the mechanic declares a twin whose doc points to it, and `engine` converts between the two where it passes it in, as `NewGame` does, or out. A mechanic declares what it asks of the others as one exported `Asks`, or, not yet taking the shared state, as unexported interfaces with exported methods (exported when a method of its port returns one, as `targeting.Sight`), which its one port in `engine` implements (Rules, above).
+`engine/internal/` holds the mechanics moved out of `engine`, a package each. Each imports `model` and what its line below names, so never `engine` or another mechanic, but for `eventbatch`, whose `Closing` a mechanic that takes the shared state records through, and `world`, which imports the packages whose state it holds (a depguard rule per package), and only `engine` and the packages under it can import them. `engine` re-exports the errors, and makes no alias for a type its public API shows. A type the API shows that one mechanic also names, such as a deck, `engine` defines: the mechanic declares a twin whose doc points to it, and `engine` converts between the two where it passes it in, as `NewGame` does, or out. A mechanic declares what it asks of the others as one exported `Asks`, or, not yet taking the shared state, as unexported interfaces with exported methods (exported when a method of its port returns one), which its one port in `engine` implements (Rules, above).
 
 - `activating` (113.6, 116.2a, 116.2b, 116.2f, 305, 602, 606.3, 608.2g, 701.40b, 702.62a): activates non-mana abilities, plays lands, as a resolving spell or ability has a player do too (305.3), turns a manifested permanent face up, and suspends cards; imports `internal/cardtext`, `choices`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `combat` (506-511): imports `choices`, `choosing`, `rules`; `engine` re-exports its errors.
-- `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
+- `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`; below `world`, it reads the shared state through interfaces of its own.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`, `world`.
 - `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
-- `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`.
+- `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`, `world`.
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
 - `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `layers`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
-- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `layers`, `objects`, `replacement`.
+- `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `monarch` (726): imports `internal/cardtext`, `eventbatch`, `world`.
-- `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`; `engine` re-exports `ErrUnknownCard`.
+- `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `world`; `engine` re-exports `ErrUnknownCard`.
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `payment`, `rules`; `engine` re-exports its errors.
 - `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `phasing` (502.1, 702.26): imports `eventbatch`, `objects`, `world`.
@@ -62,7 +62,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`, `world`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `world`.
 - `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
-- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `layers`, `objects`; `engine` re-exports its errors.
+- `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `world`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`, `world`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.
 - `zonechange` (111, 114, 400.7, 608.2h, 610.3, 707.10, 707.12): imports `internal/cardtext`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
@@ -75,7 +75,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 
 `engine/internal/objects` is shared too: what is in the game and where (400.1), the cards, the objects with their status, marks and cast records, the lists of the zones, what the objects' abilities limited to once each turn have done in it, what the cards' abilities can trigger on in each zone (113.6), the zone change to make, which the zone changes and what builds moves name, and a permanent with the player who controlled it, which the permanents tell the batch and leaving. Its `Table` puts an object into a list, takes one out and writes what an object has besides its characteristics, and an `Object` is read through its getters; it applies no rule of its own, and copies and writes itself for a clone and the fingerprint. It imports only `model`, `internal/cardtext`, `layers` and `replacement`.
 
-`engine/internal/world` is no mechanic: its `State` is the state the mechanics share, which `Game` holds in one field, `world`: the objects, the players, the turn, the layers, the effects of resolutions, the batch of events and what the fast paths read of the checks. A field enters it only if it is state of the game no mechanic owns, or a package below reads it to tell what an object is (`docs/adr/0002-shared-state-below-the-mechanics.md`). A `*State` satisfies what `layers` and `rules` ask and what `replacement` reads, and reaches the cards' views through the one link upward it keeps, to its `viewer`, which `engine` implements and each copy of a game binds to itself. It imports `model`, `internal/cardtext`, `continuous`, `eventbatch`, `layers`, `objects`, `players`, `replacement`, `rules` and `turn`.
+`engine/internal/world` is no mechanic: its `State` is the state the mechanics share, which `Game` holds in one field, `world`: the objects, the players, the turn, the layers, the effects of resolutions, the batch of events and what the fast paths read of the checks. A field enters it only if it is state of the game no mechanic owns, or a package below reads it to tell what an object is (`docs/adr/0002-shared-state-below-the-mechanics.md`). A `*State` satisfies what `layers` and `rules` ask and what `replacement` and `continuous` read, and reaches the cards' views through the one link upward it keeps, to its `viewer`, which `engine` implements and each copy of a game binds to itself. It imports `model`, `internal/cardtext`, `continuous`, `eventbatch`, `layers`, `objects`, `players`, `replacement`, `rules` and `turn`.
 
 `engine/internal/choosing` is no mechanic: it holds what reads or builds a choice of `engine/choices` without the game, such as which answers the choice itself allows. It imports only `model` and `choices`.
 

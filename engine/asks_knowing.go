@@ -6,6 +6,14 @@ import (
 
 func (g *asks) ShownOnTop(id model.ObjectID) { rememberShown((*Game)(g), id) }
 
+func (g *asks) Reveal(ids []model.ObjectID) { g.knowledge.Reveal(&g.world, ids) }
+
+func (g *asks) Look(p model.PlayerID, ids []model.ObjectID) { g.knowledge.Look(p, ids) }
+
+func (g *asks) PutInRandomOrder(cards []model.ObjectID) { g.knowledge.PutInRandomOrder(cards) }
+
+func (g *asks) Shuffled(p model.PlayerID) { g.knowledge.Shuffled(&g.world, p) }
+
 func (g *asks) Arranged(owner model.PlayerID, cards []model.ObjectID) {
 	g.knowledge.Arranged(owner, cards)
 }

@@ -80,7 +80,7 @@ func (g *payingPort) Matcher(source model.ObjectID, you model.PlayerID) func(*mo
 	return (*Game)(g).view(source, you).matches
 }
 func (g *payingPort) SpendAsThough(p model.PlayerID) model.SpendAsThough {
-	return g.world.Effects.SpendingNow((*effectsPort)(g), p)
+	return g.world.Effects.SpendingNow(&g.world, p)
 }
 
 func (g *payingPort) HasPriority(p model.PlayerID) bool {
@@ -103,7 +103,7 @@ func (g *payingPort) IsSummoningSick(id model.ObjectID) bool {
 }
 func (g *payingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.world.Objects.Hand(p) }
 func (g *payingPort) Discard(ids ...model.ObjectID) {
-	discarding.Cards((*discardingPort)(g), model.DiscardCauseCost, ids...)
+	discarding.Cards(&g.world, (*asks)(g), model.DiscardCauseCost, ids...)
 }
 
 func (g *payingPort) Exile(id model.ObjectID) {

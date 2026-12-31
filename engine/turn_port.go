@@ -47,7 +47,7 @@ func (g *turnPort) ForgetTurnPermanents()                { g.permanents.ForgetTu
 func (g *turnPort) StepChanged()                         { g.world.Layers.ChangedIfRead(layers.Steps) }
 func (g *turnPort) LayersChanged()                       { g.world.Layers.Changed() }
 func (g *turnPort) StepBegins(s model.Step, active model.PlayerID) {
-	g.world.Effects.EndAt((*effectsPort)(g), continuous.StepBegins(s, active))
+	g.world.Effects.EndAt(&g.world, (*asks)(g), continuous.StepBegins(s, active))
 }
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) {
 	g.world.Players.ForgetStepDraws()
@@ -59,13 +59,13 @@ func (g *turnPort) SkipsStep(s model.Step, p model.PlayerID) bool {
 }
 
 func (g *turnPort) TurnWouldHaveBegun(p model.PlayerID) {
-	g.world.Effects.EndAt((*effectsPort)(g), continuous.TurnWouldHaveBegun(p))
+	g.world.Effects.EndAt(&g.world, (*asks)(g), continuous.TurnWouldHaveBegun(p))
 }
 func (g *turnPort) TurnBegins(p model.PlayerID) {
-	g.world.Effects.EndAt((*effectsPort)(g), continuous.TurnBegins(p))
+	g.world.Effects.EndAt(&g.world, (*asks)(g), continuous.TurnBegins(p))
 }
 func (g *turnPort) Cleanup(active model.PlayerID, turn int) {
-	g.world.Effects.EndAt((*effectsPort)(g), continuous.CleanupOf(active, turn))
+	g.world.Effects.EndAt(&g.world, (*asks)(g), continuous.CleanupOf(active, turn))
 }
 func (g *turnPort) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }
 
@@ -94,11 +94,11 @@ func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared(
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap(&g.world, (*asks)(g), p) }
-func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p, nil) }
+func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw(&g.world, (*asks)(g), p, nil) }
 func (g *turnPort) AddLoreCounters(p model.PlayerID) {
 	sagas.AddLoreCounters(&g.world, (*asks)(g), p)
 }
 func (g *turnPort) DiscardToHandSize(p model.PlayerID) {
-	discarding.ToMaximumHandSize((*discardingPort)(g), p)
+	discarding.ToMaximumHandSize(&g.world, (*asks)(g), p)
 }
 func (g *turnPort) RemoveDamage() { g.world.Objects.RemoveDamage() }

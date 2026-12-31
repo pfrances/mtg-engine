@@ -40,5 +40,5 @@ func (r *resolution) BecomeCopy(until model.Duration, permanent, of model.Object
 	}
 	face := cardtext.NewFace(layers.Copied(r.g.characteristics(of), except))
 	r.g.world.Objects.NoteCopy(permanent, face)
-	r.g.world.Effects.Copy((*effectsPort)(r.g), r.source, r.you, until, face, permanent)
+	r.g.world.Effects.Copy(&r.g.world, (*asks)(r.g), r.source, r.you, until, face, permanent)
 }

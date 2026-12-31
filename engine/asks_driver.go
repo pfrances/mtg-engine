@@ -1,12 +1,19 @@
 package engine
 
 import (
+	"math/rand/v2"
+
 	"mtg-engine/engine/choices"
+	"mtg-engine/model"
 )
 
 func (g *asks) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 
 func (g *asks) ChecksCards() bool { return g.checks.Cards }
+
+func (g *asks) Format() model.Format { return g.format }
+
+func (g *asks) Random() *rand.Rand { return g.rng }
 
 func (g *asks) Unwinding() bool { return g.driver.stopping }
 

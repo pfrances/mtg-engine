@@ -10,6 +10,10 @@ func (g *asks) PutAbility(source model.ObjectID, ability objects.OnStack, contro
 	return zonechange.PutAbility(&g.world, source, ability, controller)
 }
 
+func (g *asks) PutCard(c model.CardID, to model.Zone, controller model.PlayerID) model.ObjectID {
+	return zonechange.PutCard(&g.world, c, to, controller)
+}
+
 func (g *asks) RemoveObject(id model.ObjectID) { zonechange.RemoveObject(&g.world, g, id) }
 
 func (g *asks) Move(m objects.ZoneChange) model.LeftZone { return zonechange.Move(&g.world, g, m) }
