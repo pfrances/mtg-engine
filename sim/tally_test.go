@@ -331,3 +331,45 @@ func TestRule104_4c_ATallyTellsTheWinsAndDrawsOfAnEffect(t *testing.T) {
 		})
 	}
 }
+
+// TestATallyTellsTheFirstTurnAPlayerCastACardInTheirOwnTurns is the unit of a turn decided for #608 (D2): the player's own turns first, then the game's.
+// Player 0 casts Lightning Bolt on turn 5 and again on turn 6, player 1's, and Brainstorm for the first time.
+func TestATallyTellsTheFirstTurnAPlayerCastACardInTheirOwnTurns(t *testing.T) {
+	t.Parallel()
+
+	g, tally := tallyAt(t, engine.Start{
+		Turn: 5, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Lightning Bolt", "Lightning Bolt", "Brainstorm"}, Library: []string{"Forest", "Forest", "Forest"}},
+			{Life: 20, Hand: []string{"Lightning Bolt"}, Library: []string{"Forest", "Forest", "Forest"}},
+		},
+		Battlefield: append(owned(0, "Mountain", "Mountain", "Island"), owned(1, "Mountain")...),
+	})
+	bolt := func(p, at model.PlayerID) {
+		cast(t, g, p, "Lightning Bolt", engine.CastChoices{Targets: [][]model.Target{{model.TargetPlayer(at)}}})
+		resolve(g)
+	}
+
+	bolt(0, 1)
+	passTo(t, g, 6)
+	bolt(1, 0)
+	g.PassPriority() // player 0 has priority in player 1's turn
+	bolt(0, 1)
+	g.PassPriority()
+	cast(t, g, 0, "Brainstorm", engine.CastChoices{})
+
+	players := tally.Players(g)
+	for _, tc := range []struct {
+		player model.PlayerID
+		card   string
+		want   sim.Turn
+	}{
+		{0, "Lightning Bolt", sim.Turn{Own: 1, Game: 5}},
+		{1, "Lightning Bolt", sim.Turn{Own: 1, Game: 6}},
+		{0, "Brainstorm", sim.Turn{Own: 1, Game: 6}},
+	} {
+		if got := players[tc.player].Cards[tc.card].FirstCast; got != tc.want {
+			t.Errorf("player %d first cast %s on turn %+v, want %+v", tc.player, tc.card, got, tc.want)
+		}
+	}
+}

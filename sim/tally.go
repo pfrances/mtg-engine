@@ -45,6 +45,9 @@ type CardTally struct {
 	// CastByOthers is how many times another player cast one of theirs, as one Hostage Taker exiled.
 	CastByOthers int
 
+	// FirstCast is the turn they first cast one of theirs; zero if they didn't.
+	FirstCast Turn
+
 	// InHand is how many were in their hand as they lost (800.4a), or as the game was left for a player who didn't.
 	InHand int
 }
@@ -213,6 +216,9 @@ func (t *Tally) cast(g *engine.Game, spell model.ObjectID) {
 	owner.count(name, func(c *CardTally) {
 		if o.Controller == o.Owner {
 			c.Cast++
+			if c.FirstCast == (Turn{}) {
+				c.FirstCast = Turn{Own: owner.turns, Game: t.turn}
+			}
 		} else {
 			c.CastByOthers++
 		}
