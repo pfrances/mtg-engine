@@ -1,6 +1,6 @@
 // Package statebased performs the state-based actions (704), each time a player would receive priority (117.5). A player who loses leaves the game (800.4),
 // which ends as soon as one player or none is left in it (104.2a, 104.4a): nothing more is asked of anyone then (104.1).
-// It keeps nothing: what they change is the objects' and the players'. It asks the game for each thing that is another's, through the interfaces it declares.
+// It keeps nothing: what they change is the objects' and the players'. It reads the game from the state the mechanics share and asks for what is another's through [Asks].
 package statebased
 
 import (
@@ -8,128 +8,19 @@ import (
 
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/choosing"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// apnapOrdering is what ordering the players' choices asks (101.4).
-type apnapOrdering interface {
-	Active() model.PlayerID
-	InAPNAPOrder(active model.PlayerID) []model.PlayerID
-}
-
-// lossReading is what telling which players lose asks (704.5a-c, 704.6c).
-type lossReading interface {
-	Count() model.PlayerID
-	HasLeft(p model.PlayerID) bool
-	Life(p model.PlayerID) int
-	DrewFromEmpty(p model.PlayerID) bool
-	Counters(p model.PlayerID) model.Counters
-	MostCommanderDamage(p model.PlayerID) int
+// deciding is how the game ends, and which format's rules it is played by.
+type deciding interface {
+	EndIfDecided() bool // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
 	Format() model.Format
-	CantLoseGame(p model.PlayerID) bool   // a rule in force says so (101.2)
-	ForgetDrawFromEmpty(p model.PlayerID) // only a draw since this check counts at the next one (704.5b)
-}
-
-// characterReading is what an object is.
-type characterReading interface {
-	Characteristics(id model.ObjectID) layers.Characteristics
-}
-
-// loyaltyReading is what telling whether a planeswalker has no loyalty asks (704.5i).
-type loyaltyReading interface {
-	characterReading
-	CountersOn(id model.ObjectID) model.Counters
-}
-
-// sagaReading is what telling whether a Saga has had its final chapter asks (704.5s).
-type sagaReading interface {
-	characterReading
-	CountersOn(id model.ObjectID) model.Counters
-	ChapterAbilityPending(id model.ObjectID) bool // it is the source of one that has triggered but not yet left the stack
-}
-
-// damageReading is what telling whether a creature is lethally damaged asks (704.5g-h).
-type damageReading interface {
-	characterReading
-	CanBeDestroyed(id model.ObjectID) bool // 701.8a, 702.12b
-	Damage(id model.ObjectID) int
-	Deathtouched(id model.ObjectID) bool // dealt damage by a source with deathtouch since the last check
-}
-
-// tokenReading is what telling whether a token or a copy of a card or of a spell is in a zone it can't be in asks (704.5d-e).
-type tokenReading interface {
-	Count() model.PlayerID
-	Zone(id model.ObjectID) model.Zone
-	IsToken(id model.ObjectID) bool
-	IsCopy(id model.ObjectID) bool // a copy of a card (707.12) or of a spell (707.10)
-	IsAbility(id model.ObjectID) bool
-}
-
-// strayFinding is what finding the tokens and copies that cease to exist asks.
-type strayFinding interface {
-	Stack() []model.ObjectID // from the bottom up, the table's own: copied before objects leave it
-	Exiled() []model.ObjectID
-	Library(p model.PlayerID) []model.ObjectID
-	Hand(p model.PlayerID) []model.ObjectID
-	Graveyard(p model.PlayerID) []model.ObjectID
-	CommandZone(p model.PlayerID) []model.ObjectID
-	tokenReading
-}
-
-// legendReading is what grouping the legendary permanents asks (704.5j).
-type legendReading interface {
-	characterReading
-	Battlefield() []model.ObjectID // in the order the permanents entered it
-	Controller(id model.ObjectID) model.PlayerID
-}
-
-// legendKeeping is what the legend rule asks.
-type legendKeeping interface {
-	legendReading
-	Choose(c choices.Choice) []choices.Option
-}
-
-// commanderReading is what telling which commanders may return to the command zone asks (903.9a).
-type commanderReading interface {
-	Exiled() []model.ObjectID
-	Graveyard(p model.PlayerID) []model.ObjectID
-	IsCommander(id model.ObjectID) bool
-	Owner(id model.ObjectID) model.PlayerID
-	StayedOutOfCommandZone(id model.ObjectID) bool // its owner left it where it is
-}
-
-// commanderReturning is what having owners return their commanders asks (903.9a).
-type commanderReturning interface {
-	commanderReading
-	Chosen(c choices.Choice) []int
-	SetStayedOutOfCommandZone(id model.ObjectID)
-}
-
-// ruleChoosing is what the choices of the state-based actions ask, the commanders' owners' and the legend rule's.
-type ruleChoosing interface {
-	apnapOrdering
-	commanderReturning
-	legendKeeping
-}
-
-// ruleChecking is what finding the state-based actions that apply asks, the players' choices made.
-type ruleChecking interface {
-	ruleChoosing
-	strayFinding
-	lossReading
-	sagaReading
-	damageReading
-	ClearDeathtouched(id model.ObjectID)
-	IllegalAttachments() (graveyard, unattached []model.ObjectID) // 704.5m, 704.5n
-}
-
-// batch is how what happens at once is bracketed (704.3).
-type batch interface {
-	BeginSimultaneous()
-	EndSimultaneous()
 }
 
 // playersLeaving is how the players who lose leave the game.
@@ -138,37 +29,48 @@ type playersLeaving interface {
 	Depart(players []model.PlayerID)   // at once (800.4a)
 }
 
-// staying is what is done to the permanents that don't leave the battlefield.
-type staying interface {
-	IsPermanent(id model.ObjectID) bool // on the battlefield
-	Owner(id model.ObjectID) model.PlayerID
-	AttachedTo(id model.ObjectID) model.ObjectID
-	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) // 704.5q
-	Unattach(id model.ObjectID)                                      // 704.5n, 702.103f
-}
-
-// acting is how the state-based actions found are performed, the players who lose leaving the game too.
-type acting interface {
-	batch
-	playersLeaving
-	staying
-	EndIfDecided() bool                                                              // ends the game once one player or none is left in it (104.2a, 104.4a), and reports whether it is over
-	RemoveObject(id model.ObjectID)                                                  // 704.5d-e
+// destroying is what the actions ask about destroying and sacrificing permanents.
+type destroying interface {
+	CanBeDestroyed(id model.ObjectID) bool                                           // 701.8a, 702.12b
 	Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange  // 701.8a
 	Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange // 701.21a
+}
+
+// attachments is what the actions ask about the permanents attached to another.
+type attachments interface {
+	IllegalAttachments() (graveyard, unattached []model.ObjectID) // 704.5m, 704.5n
+	Unattach(id model.ObjectID)                                   // 704.5n, 702.103f
+}
+
+// zoneChanges is how what the actions move, or end, leaves where it is.
+type zoneChanges interface {
+	RemoveObject(id model.ObjectID) // 704.5d-e
 	MoveAll(ms []objects.ZoneChange) []model.LeftZone
 }
 
-// performing is what performing the state-based actions asks.
-type performing interface {
-	ruleChecking
-	acting
+// chooser is how the players make the choices of the actions.
+type chooser interface {
+	Choose(c choices.Choice) []choices.Option
+	Chosen(c choices.Choice) []int
 }
 
-// priorityPerforming is what happens each time a player would receive priority asks (117.5).
-type priorityPerforming interface {
-	performing
+// triggers is what the actions ask of the triggered abilities.
+type triggers interface {
+	ChapterAbilityPending(id model.ObjectID) bool   // it is the source of one that has triggered but not yet left the stack (704.5s)
 	PutTriggersOnStack(order []model.PlayerID) bool // those waiting, in the given player order (603.3)
+}
+
+// Asks is what the state-based actions ask of the other mechanics, of the game and of the driver.
+type Asks interface {
+	eventbatch.Closing
+	deciding
+	playersLeaving
+	destroying
+	attachments
+	zoneChanges
+	chooser
+	triggers
+	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) // 704.5q
 }
 
 // poisonToLose is the number of poison counters that makes a player lose (704.5c).
@@ -181,11 +83,11 @@ const commanderDamageToLose = 21
 // it performs state-based actions until none applies (704.3), then puts triggered abilities on the stack (603.3), repeating both until neither happens.
 // Once the game is over, it does neither (104.1).
 // It returns whether any state-based action was performed or any ability put on the stack, and whether any ability was.
-func BeforePriority(g priorityPerforming) (acted, triggered bool) {
+func BeforePriority(w *world.State, g Asks) (acted, triggered bool) {
 	for {
-		performed, over := PerformUntilNone(g)
+		performed, over := PerformUntilNone(w, g)
 		acted = acted || performed
-		if over || !g.PutTriggersOnStack(g.InAPNAPOrder(g.Active())) {
+		if over || !g.PutTriggersOnStack(w.Players.InAPNAPOrder(w.Turn.Active())) {
 			break
 		}
 		acted, triggered = true, true // 603.3b: the game checks state-based actions again
@@ -196,9 +98,9 @@ func BeforePriority(g priorityPerforming) (acted, triggered bool) {
 // PerformUntilNone performs state-based actions until none applies, the check repeated after each event (704.3),
 // or until the game is over, which an effect or an event that leaves one player or none in it makes it at once (104.1, 104.2a, 104.4a): none is performed in a game
 // that already is. It reports whether it performed any, and whether the game is over.
-func PerformUntilNone(g performing) (performed, over bool) {
+func PerformUntilNone(w *world.State, g Asks) (performed, over bool) {
 	for !g.EndIfDecided() {
-		if !perform(g) {
+		if !perform(w, g) {
 			return performed, false
 		}
 		performed = true
@@ -208,38 +110,38 @@ func PerformUntilNone(g performing) (performed, over bool) {
 
 // perform finds every state-based action that applies, then performs them all simultaneously, as a single event (704.3).
 // It reports whether it performed any.
-func perform(g performing) bool {
-	commanders, legendRule := playersChoices(g)
+func perform(w *world.State, g Asks) bool {
+	commanders, legendRule := playersChoices(w, g)
 	var noToughnessOrLoyalty, destroyed, completed, annihilating []model.ObjectID
-	for _, id := range g.Battlefield() {
+	for _, id := range w.Battlefield() {
 		switch {
-		case hasZeroToughness(g, id), hasZeroLoyalty(g, id):
+		case hasZeroToughness(w, id), hasZeroLoyalty(w, id):
 			noToughnessOrLoyalty = append(noToughnessOrLoyalty, id)
-		case isLethallyDamaged(g, id):
+		case isLethallyDamaged(w, g, id):
 			destroyed = append(destroyed, id)
-		case isCompletedSaga(g, id):
+		case isCompletedSaga(w, g, id):
 			completed = append(completed, id)
 		}
-		if c := g.CountersOn(id); c.Of(model.CounterKindPlusOnePlusOne) > 0 && c.Of(model.CounterKindMinusOneMinusOne) > 0 {
+		if c := w.Objects.Object(id).Counters; c.Of(model.CounterKindPlusOnePlusOne) > 0 && c.Of(model.CounterKindMinusOneMinusOne) > 0 {
 			annihilating = append(annihilating, id)
 		}
-		g.ClearDeathtouched(id) // 704.5h: only damage since this check counts at the next one
+		w.Objects.ClearDeathtouched(id) // 704.5h: only damage since this check counts at the next one
 	}
-	ceasing := tokensOffBattlefield(g)
+	ceasing := tokensOffBattlefield(w)
 	auras, unattached := g.IllegalAttachments()
-	hosts := permanentHosts(g, unattached)
+	hosts := permanentHosts(w, unattached)
 	var losing []model.PlayerID
-	for p := range g.Count() {
-		if g.HasLeft(p) {
+	for p := range w.Count() {
+		if w.Players.HasLeft(p) {
 			continue
 		}
-		if meetsLossCondition(g, p) && !g.CantLoseGame(p) {
+		if meetsLossCondition(w, g, p) && !rules.AppliesTo[model.CantLoseGame](w, p) {
 			losing = append(losing, p)
 		}
-		g.ForgetDrawFromEmpty(p)
+		w.Players.ForgetDrawFromEmpty(p)
 	}
 
-	g.BeginSimultaneous()
+	w.Batch.Begin()
 	// 704.8: what leaves the battlefield is known as before any of the actions. MoveAll knows what it moves; what leaves with a player is known here, as Depart comes after the moves,
 	// and here what triggers on their losing is read too (603.10f).
 	g.LookBack(losing)
@@ -261,21 +163,21 @@ func perform(g performing) bool {
 	// 704.5q and 704.5n are part of the event in which players lose (704.3), and 800.4a exiles only once they have left, so what it exiles has had them.
 	// What leaves in the actions or with its owner keeps its counters and attachment, which are read of it once gone (704.8).
 	for _, id := range annihilating {
-		removeCounterPairs(g, id, losing)
+		removeCounterPairs(w, g, id, losing)
 	}
 	for i, id := range unattached {
-		unattachStaying(g, id, hosts[i], losing)
+		unattachStaying(w, g, id, hosts[i], losing)
 	}
 	// Players leave last: a permanent destroyed in the same event is no longer theirs to take along or have exiled (800.4a).
 	g.Depart(losing)
-	g.EndSimultaneous()
+	w.End(g)
 	return len(ceasing) > 0 || len(commanders) > 0 || len(legendRule) > 0 || len(noToughnessOrLoyalty) > 0 || len(destroyed) > 0 || len(completed) > 0 || len(auras) > 0 || len(unattached) > 0 || len(annihilating) > 0 || len(losing) > 0
 }
 
 // meetsLossCondition reports whether player p loses through 704.5a, 704.5b, 704.5c or 704.6c, which only a Commander game has: a Brawl game doesn't (903.12h).
-func meetsLossCondition(g lossReading, p model.PlayerID) bool {
-	return g.Life(p) <= 0 || g.DrewFromEmpty(p) || g.Counters(p).Of(model.CounterKindPoison) >= poisonToLose ||
-		(g.Format() == model.FormatCommander && g.MostCommanderDamage(p) >= commanderDamageToLose)
+func meetsLossCondition(w *world.State, g Asks, p model.PlayerID) bool {
+	return w.Players.Life(p) <= 0 || w.Players.DrewFromEmpty(p) || w.Players.Counters(p).Of(model.CounterKindPoison) >= poisonToLose ||
+		(g.Format() == model.FormatCommander && w.Players.MostCommanderDamage(p) >= commanderDamageToLose)
 }
 
 // playersChoices returns what the players choose for the state-based actions about to be performed: the commanders their owners put into the command zone (903.9a)
@@ -283,10 +185,10 @@ func meetsLossCondition(g lossReading, p model.PlayerID) bool {
 // makes all their commander and legend choices before the next one does (101.4); the choices of replacement effects on what moves come after, once that is known (616.1).
 // 101.4c lets a player choose the order of their own, which the engine fixes,
 // commanders first, as none depends on another and all are performed at once.
-func playersChoices(g ruleChoosing) (commanders, legendRule []model.ObjectID) {
-	groups := sameNameLegends(g)
-	for _, p := range g.InAPNAPOrder(g.Active()) {
-		commanders = append(commanders, commandersToReturn(g, p)...)
+func playersChoices(w *world.State, g Asks) (commanders, legendRule []model.ObjectID) {
+	groups := sameNameLegends(w)
+	for _, p := range w.Players.InAPNAPOrder(w.Turn.Active()) {
+		commanders = append(commanders, commandersToReturn(w, g, p)...)
 		legendRule = append(legendRule, legendRuleLosers(g, p, groups)...)
 	}
 	return commanders, legendRule
@@ -295,7 +197,7 @@ func playersChoices(g ruleChoosing) (commanders, legendRule []model.ObjectID) {
 // sameNameLegends returns the groups of two or more legendary permanents with the same name that a player controls, in the order their first permanents entered the battlefield,
 // or nil if there is none. It reads the battlefield once and allocates nothing for a battlefield with no such group: state-based actions are checked at every priority (704.3).
 // An object with no name has the same name as no other object (201.2a).
-func sameNameLegends(g legendReading) []legends {
+func sameNameLegends(w *world.State) []legends {
 	type legend struct {
 		id         model.ObjectID
 		controller model.PlayerID
@@ -304,12 +206,12 @@ func sameNameLegends(g legendReading) []legends {
 	}
 	var buffer [16]legend
 	seen := buffer[:0]
-	for _, id := range g.Battlefield() {
-		c := g.Characteristics(id)
+	for _, id := range w.Battlefield() {
+		c := w.Characteristics(id)
 		if !c.Supertypes.Has(model.SupertypeLegendary) || c.Name == "" {
 			continue
 		}
-		seen = append(seen, legend{id: id, controller: g.Controller(id), name: c.Name})
+		seen = append(seen, legend{id: id, controller: w.Controller(id), name: c.Name})
 	}
 	var groups []legends
 	for i := range seen {
@@ -336,17 +238,17 @@ func sameNameLegends(g legendReading) []legends {
 
 // commandersToReturn returns each commander of player p put into their graveyard or into exile since the last check of state-based actions
 // that they choose to put into the command zone, the state-based action of 903.9a. A commander left there isn't asked about again.
-func commandersToReturn(g commanderReturning, p model.PlayerID) []model.ObjectID {
+func commandersToReturn(w *world.State, g Asks, p model.PlayerID) []model.ObjectID {
 	var commanders []model.ObjectID
-	for _, id := range slices.Concat(g.Graveyard(p), g.Exiled()) {
-		if !g.IsCommander(id) || g.Owner(id) != p || g.StayedOutOfCommandZone(id) {
+	for _, id := range slices.Concat(w.Graveyard(p), w.Objects.Exiled()) {
+		if !w.Objects.IsCommander(id) || w.Owner(id) != p || w.Objects.Object(id).StayedOutOfCommandZone() {
 			continue
 		}
 		returns := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionReturnToCommandZone}, Options: []choices.Option{{Kind: choices.OptionKindDo}}, Most: 1}
 		if len(g.Chosen(returns)) > 0 {
 			commanders = append(commanders, id)
 		} else {
-			g.SetStayedOutOfCommandZone(id)
+			w.Objects.SetStayedOutOfCommandZone(id, true)
 		}
 	}
 	return commanders
@@ -354,7 +256,7 @@ func commandersToReturn(g commanderReturning, p model.PlayerID) []model.ObjectID
 
 // legendRuleLosers returns the legendary permanents of player p that the legend rule puts into their owners' graveyards (704.5j): of each group of
 // legendary permanents with the same name that p controls, all but the one they choose to keep.
-func legendRuleLosers(g legendKeeping, p model.PlayerID, groups []legends) []model.ObjectID {
+func legendRuleLosers(g Asks, p model.PlayerID, groups []legends) []model.ObjectID {
 	var losers []model.ObjectID
 	for _, group := range groups {
 		if group.controller != p {
@@ -369,45 +271,45 @@ func legendRuleLosers(g legendKeeping, p model.PlayerID, groups []legends) []mod
 
 // hasZeroToughness reports whether the object is a creature with toughness 0 or less (704.5f).
 // It is put into its owner's graveyard, not destroyed (701.8b).
-func hasZeroToughness(g characterReading, id model.ObjectID) bool {
-	c := g.Characteristics(id)
+func hasZeroToughness(w *world.State, id model.ObjectID) bool {
+	c := w.Characteristics(id)
 	return c.Types.Has(model.CardTypeCreature) && c.Toughness <= 0
 }
 
 // hasZeroLoyalty reports whether the object is a planeswalker with loyalty 0 (704.5i): its loyalty is the number of loyalty counters on it (306.5c).
 // It is put into its owner's graveyard, not destroyed (701.8b).
-func hasZeroLoyalty(g loyaltyReading, id model.ObjectID) bool {
-	return g.Characteristics(id).Types.Has(model.CardTypePlaneswalker) && g.CountersOn(id).Of(model.CounterKindLoyalty) <= 0
+func hasZeroLoyalty(w *world.State, id model.ObjectID) bool {
+	return w.Characteristics(id).Types.Has(model.CardTypePlaneswalker) && w.Objects.Object(id).Counters.Of(model.CounterKindLoyalty) <= 0
 }
 
 // isCompletedSaga reports whether the permanent is a Saga that state-based actions have its controller sacrifice (704.5s, 715.4): one with chapter abilities and at least as many
 // lore counters as its final chapter number, that isn't the source of a chapter ability that has triggered but not yet left the stack.
-func isCompletedSaga(g sagaReading, id model.ObjectID) bool {
-	c := g.Characteristics(id)
+func isCompletedSaga(w *world.State, g Asks, id model.ObjectID) bool {
+	c := w.Characteristics(id)
 	if !c.Subtypes.Has(model.SubtypeSaga) {
 		return false
 	}
 	final := cardtext.FinalChapter(c.Abilities)
-	return final > 0 && g.CountersOn(id).Of(model.CounterKindLore) >= final && !g.ChapterAbilityPending(id)
+	return final > 0 && w.Objects.Object(id).Counters.Of(model.CounterKindLore) >= final && !g.ChapterAbilityPending(id)
 }
 
 // isLethallyDamaged reports whether the object is a creature that state-based actions destroy:
 // one with toughness greater than 0 and lethal damage marked on it (704.5g) or dealt damage by a source with deathtouch (704.5h), unless it is indestructible (702.12b).
-func isLethallyDamaged(g damageReading, id model.ObjectID) bool {
-	c := g.Characteristics(id)
-	return c.Types.Has(model.CardTypeCreature) && g.CanBeDestroyed(id) && (g.Damage(id) >= c.Toughness || g.Deathtouched(id))
+func isLethallyDamaged(w *world.State, g Asks, id model.ObjectID) bool {
+	c := w.Characteristics(id)
+	return c.Types.Has(model.CardTypeCreature) && g.CanBeDestroyed(id) && (w.Objects.Object(id).Damage() >= c.Toughness || w.Objects.Object(id).Deathtouched())
 }
 
 // tokensOffBattlefield returns the tokens in a zone other than the battlefield (704.5d, 111.7), and the copies of a card or of a spell in one other than the stack and the battlefield (704.5e, 707.10a):
 // they cease to exist the next time state-based actions are checked, after the triggered abilities that saw them change zones have triggered (603.10a).
-func tokensOffBattlefield(g strayFinding) []model.ObjectID {
+func tokensOffBattlefield(w *world.State) []model.ObjectID {
 	var tokens []model.ObjectID
-	zones := slices.Concat(g.Exiled(), g.Stack())
-	for p := range g.Count() {
-		zones = slices.Concat(zones, g.Library(p), g.Hand(p), g.Graveyard(p), g.CommandZone(p))
+	zones := slices.Concat(w.Objects.Exiled(), w.Objects.Stack())
+	for p := range w.Count() {
+		zones = slices.Concat(zones, w.Objects.Library(p), w.Objects.Hand(p), w.Graveyard(p), w.Objects.CommandZone(p))
 	}
 	for _, id := range zones {
-		if (g.IsToken(id) || g.IsCopy(id) && g.Zone(id) != model.ZoneStack) && !g.IsAbility(id) {
+		if (w.Objects.IsToken(id) || w.Objects.IsCopy(id) && w.Zone(id) != model.ZoneStack) && !w.Objects.IsAbility(id) {
 			tokens = append(tokens, id)
 		}
 	}
@@ -415,10 +317,10 @@ func tokensOffBattlefield(g strayFinding) []model.ObjectID {
 }
 
 // permanentHosts returns, for each of the attachments, the permanent it is attached to, or 0 for one attached to none.
-func permanentHosts(g staying, attachments []model.ObjectID) []model.ObjectID {
-	hosts := make([]model.ObjectID, len(attachments))
-	for i, id := range attachments {
-		if host := g.AttachedTo(id); g.IsPermanent(host) {
+func permanentHosts(w *world.State, attached []model.ObjectID) []model.ObjectID {
+	hosts := make([]model.ObjectID, len(attached))
+	for i, id := range attached {
+		if host := w.Objects.Object(id).AttachedTo; w.Objects.Permanent(host) != nil {
 			hosts[i] = host
 		}
 	}
@@ -426,20 +328,16 @@ func permanentHosts(g staying, attachments []model.ObjectID) []model.ObjectID {
 }
 
 // stays reports whether the permanent is on the battlefield and doesn't leave it with its owner, one of the players who lose (800.4a).
-func stays(g staying, id model.ObjectID, losing []model.PlayerID) bool {
-	return g.IsPermanent(id) && !slices.Contains(losing, g.Owner(id))
+func stays(w *world.State, id model.ObjectID, losing []model.PlayerID) bool {
+	return w.Objects.Permanent(id) != nil && !slices.Contains(losing, w.Owner(id))
 }
 
 // removeCounterPairs removes as many +1/+1 as -1/-1 counters from the permanent, the smaller of the two numbers of them (704.5q), if it stays.
-func removeCounterPairs(g interface {
-	staying
-	CountersOn(id model.ObjectID) model.Counters
-}, id model.ObjectID, losing []model.PlayerID,
-) {
-	if !stays(g, id, losing) {
+func removeCounterPairs(w *world.State, g Asks, id model.ObjectID, losing []model.PlayerID) {
+	if !stays(w, id, losing) {
 		return
 	}
-	c := g.CountersOn(id)
+	c := w.Objects.Object(id).Counters
 	n := min(c.Of(model.CounterKindPlusOnePlusOne), c.Of(model.CounterKindMinusOneMinusOne))
 	g.RemoveCounters(id, model.CounterKindPlusOnePlusOne, n)
 	g.RemoveCounters(id, model.CounterKindMinusOneMinusOne, n)
@@ -448,8 +346,8 @@ func removeCounterPairs(g interface {
 // unattachStaying has the permanent become unattached (704.5n), if it stays and so does host, the permanent it was attached to before the actions, 0 for none. What is attached
 // to a permanent that leaves the battlefield becomes unattached as the event ends, once its triggered abilities are found, so that one looking back sees what it was
 // attached to (603.10a, attaching.UnattachFrom). A host that had phased out before, or left, has no such end of the event.
-func unattachStaying(g staying, id, host model.ObjectID, losing []model.PlayerID) {
-	if stays(g, id, losing) && (host == 0 || stays(g, host, losing)) {
+func unattachStaying(w *world.State, g Asks, id, host model.ObjectID, losing []model.PlayerID) {
+	if stays(w, id, losing) && (host == 0 || stays(w, host, losing)) {
 		g.Unattach(id)
 	}
 }

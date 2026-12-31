@@ -34,7 +34,7 @@ type startingAt struct {
 }
 
 func (a startingAt) do(g *Game) error {
-	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
+	statebased.PerformUntilNone(&g.world, (*asks)(g))
 	switch {
 	case g.outcome.Over():
 	case a.step <= model.StepUpkeep && !g.world.Players.InGame(a.active):

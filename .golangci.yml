@@ -532,9 +532,12 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/choices$
             - mtg-engine/engine/internal/choosing$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/statebased$
+            - mtg-engine/engine/internal/world$
         "targeting mechanic":
           files:
             - "${base-path}/engine/internal/targeting/**"

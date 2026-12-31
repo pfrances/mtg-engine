@@ -35,3 +35,15 @@ func (g *asks) SetTapped(id model.ObjectID, tapped bool) {
 }
 
 func (g *asks) Exert(p model.PlayerID, id model.ObjectID) { g.permanents.Exert(&g.world, g, p, id) }
+
+func (g *asks) CanBeDestroyed(id model.ObjectID) bool {
+	return permanents.CanBeDestroyed(&g.world, id)
+}
+
+func (g *asks) Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	return permanents.Destroying(&g.world, ms, ids...)
+}
+
+func (g *asks) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	return permanents.Sacrificing(ms, ids...)
+}
