@@ -7,9 +7,49 @@ import (
 
 	"mtg-engine/engine"
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 	"mtg-engine/sim"
 )
+
+// tallyAt starts the game at the start with its tally, which counts nothing of the cards the start puts in the hands.
+func tallyAt(t *testing.T, s engine.Start) (*engine.Game, *sim.Tally) {
+	t.Helper()
+
+	tally := &sim.Tally{}
+	cfg := engine.Config{
+		Format: model.FormatNoCommander, Catalog: mustCatalog(t), Observer: tally,
+		Checks: engine.Checks{Replay: true, Cards: true, Choices: true, RecomputeEvery: 1, Report: testReport(t)},
+	}
+	g, err := engine.NewGameAt(cfg, s)
+	if err != nil {
+		t.Fatalf("NewGameAt(%+v) returned unexpected error: %v", s, err)
+	}
+	return g, tally
+}
+
+// cast has player p cast the card of the name among their actions, the way the action casts it, with those choices.
+func cast(t *testing.T, g *engine.Game, p model.PlayerID, name string, chosen engine.CastChoices) {
+	t.Helper()
+
+	for _, act := range g.Actions(p) {
+		if o, _ := g.Object(act.Object); act.Kind == engine.ActionKindCast && o.Name == name && act.Payable && act.Way.Form == chosen.Way.Form {
+			chosen.Proposal = act.Proposal
+			if err := g.CastSpell(p, act.Object, chosen); err != nil {
+				t.Fatalf("CastSpell(%d, %s) returned unexpected error: %v", p, name, err)
+			}
+			return
+		}
+	}
+	t.Fatalf("Actions(%d) = %+v, want a cast of %s that is payable", p, g.Actions(p), name)
+}
+
+// resolve has the players pass until the stack is empty.
+func resolve(g *engine.Game) {
+	for len(g.Stack()) > 0 {
+		g.PassPriority()
+	}
+}
 
 // newTalliedGame starts a two-player game without commanders, each library holding copies of one card, so that the hands are known whatever the seed, and returns it with its tally.
 func newTalliedGame(t *testing.T, chooser engine.Chooser, libraries ...string) (*engine.Game, *sim.Tally) {
@@ -106,5 +146,70 @@ func TestRule103_6a_ACardBegunOnTheBattlefieldCountsAsDrawn(t *testing.T) {
 	}
 	if got := tally.Players(g)[0].Cards["Leyline of Sanctity"].Drawn; got != 7 {
 		t.Errorf("player 0 drew Leyline of Sanctity %d times, want 7", got)
+	}
+}
+
+// TestRule716_3b_ATallyCountsASpellCastAsItsCard checks 716.3b: Bonecrusher Giant is cast as Stomp on player 1's turn, and it is the Giant that was cast.
+func TestRule716_3b_ATallyCountsASpellCastAsItsCard(t *testing.T) {
+	t.Parallel()
+
+	g, tally := tallyAt(t, engine.Start{
+		Turn: 4, Active: 1, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20, Hand: []string{"Bonecrusher Giant"}}},
+		Battlefield: owned(1, "Mountain", "Mountain"),
+	})
+
+	cast(t, g, 1, "Bonecrusher Giant", engine.CastChoices{Way: spellcast.Way{Form: model.FormAdventure}, Targets: [][]model.Target{{model.TargetPlayer(0)}}})
+
+	cards := tally.Players(g)[1].Cards
+	if got := cards["Bonecrusher Giant"].Cast; got != 1 || len(cards) != 1 {
+		t.Errorf("player 1's cards = %+v, want Bonecrusher Giant cast once, and no other", cards)
+	}
+}
+
+// TestRule707_12_ATallyDoesntCountTheCastOfACopy checks 707.12: Shiko's copy of Lightning Bolt is cast, and is no card.
+func TestRule707_12_ATallyDoesntCountTheCastOfACopy(t *testing.T) {
+	t.Parallel()
+
+	g, tally := tallyAt(t, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players: []engine.PlayerStart{
+			{Life: 20, Hand: []string{"Shiko, Paragon of the Way"}, Graveyard: []string{"Lightning Bolt"}},
+			{Life: 20},
+		},
+		Battlefield: owned(0, "Island", "Mountain", "Plains", "Island", "Mountain"),
+	})
+
+	cast(t, g, 0, "Shiko, Paragon of the Way", engine.CastChoices{})
+	resolve(g)
+
+	if got := mustPlayer(t, g, 1).Life; got != 17 {
+		t.Fatalf("player 1 has %d life, want 17: the copy of Lightning Bolt cast and resolved", got)
+	}
+	if got := tally.Players(g)[0].Cards["Lightning Bolt"].Cast; got != 0 {
+		t.Errorf("Lightning Bolt cast %d times, want 0", got)
+	}
+}
+
+// TestRule108_3_ATallyCreditsACastByAnotherPlayerToTheOwner checks 108.3: player 0 casts the Grizzly Bears player 1 owns, which Hostage Taker exiled.
+func TestRule108_3_ATallyCreditsACastByAnotherPlayerToTheOwner(t *testing.T) {
+	t.Parallel()
+
+	g, tally := tallyAt(t, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Hostage Taker"}}, {Life: 20}},
+		Battlefield: append(owned(0, "Island", "Swamp", "Swamp", "Swamp", "Forest", "Forest"), owned(1, "Grizzly Bears")...),
+	})
+
+	cast(t, g, 0, "Hostage Taker", engine.CastChoices{})
+	resolve(g)
+	cast(t, g, 0, "Grizzly Bears", engine.CastChoices{})
+
+	players := tally.Players(g)
+	if got := players[1].Cards["Grizzly Bears"]; got.Cast != 0 || got.CastByOthers != 1 {
+		t.Errorf("player 1's Grizzly Bears = %+v, want one cast by another player", got)
+	}
+	if got, ok := players[0].Cards["Grizzly Bears"]; ok {
+		t.Errorf("player 0's Grizzly Bears = %+v, want none", got)
 	}
 }

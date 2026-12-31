@@ -24,6 +24,12 @@ type CardTally struct {
 	// Drawn is how many times they drew one: those of the hand they kept, as the first step began (103.5), and each draw after it (121.1).
 	// Those of that hand they began the game with on the battlefield count too (103.6a).
 	Drawn int
+
+	// Cast is how many times they cast one (601.2i); a land is played, never cast (305.1).
+	Cast int
+
+	// CastByOthers is how many times another player cast one of theirs, as one Hostage Taker exiled.
+	CastByOthers int
 }
 
 // PlayerTally is what a tally counted of a player of a game.
@@ -52,6 +58,8 @@ func (t *Tally) Observe(g *engine.Game, happened []engine.Observed) {
 			t.entered(g, e)
 		case model.LeftZone:
 			t.left(g, e)
+		case model.SpellCast:
+			t.cast(g, e.Spell)
 		case model.Drawn:
 			if t.begun { // the cards drawn before are mulliganed, or in the hand as the first step begins
 				t.drew(g, e.Card)
@@ -122,6 +130,22 @@ func (t *Tally) drew(g *engine.Game, id model.ObjectID) {
 	if name, owner, ok := t.card(g, id); ok {
 		owner.count(name, func(c *CardTally) { c.Drawn++ })
 	}
+}
+
+// cast counts a cast of the card of the spell, by its controller, its owner or another (601.2a).
+func (t *Tally) cast(g *engine.Game, spell model.ObjectID) {
+	name, owner, ok := t.card(g, spell)
+	if !ok {
+		return
+	}
+	o, _ := g.Object(spell)
+	owner.count(name, func(c *CardTally) {
+		if o.Controller == o.Owner {
+			c.Cast++
+		} else {
+			c.CastByOthers++
+		}
+	})
 }
 
 // count changes what the player did with the cards of the name.
