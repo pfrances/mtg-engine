@@ -11,13 +11,18 @@ import (
 	"mtg-engine/model"
 )
 
-// colorSet is a set of colors (105.1); its zero value is the empty set.
-type colorSet uint8
+// manaTypes is a set of types of mana, the five colors and colorless (106.1b); its zero value is the empty set.
+type manaTypes uint8
 
 // colorsWhere returns the set of the five colors (105.1) the predicate holds for; colorless isn't one (105.2c).
-func colorsWhere(f func(model.Color) bool) colorSet {
-	var s colorSet
-	for c := model.ColorWhite; c <= model.ColorGreen; c++ {
+func colorsWhere(f func(model.Color) bool) manaTypes {
+	return typesWhere(f) &^ (1 << model.ColorColorless)
+}
+
+// typesWhere returns the set of the types of mana (106.1b) the predicate holds for.
+func typesWhere(f func(model.Color) bool) manaTypes {
+	var s manaTypes
+	for c := model.ColorWhite; c <= model.ColorColorless; c++ {
 		if f(c) {
 			s |= 1 << c
 		}
@@ -25,16 +30,19 @@ func colorsWhere(f func(model.Color) bool) colorSet {
 	return s
 }
 
-// allFiveColors returns the set of the five colors (105.1).
-func allFiveColors() colorSet { return colorsWhere(func(model.Color) bool { return true }) }
+// allTypes returns the set of the six types of mana (106.1b).
+func allTypes() manaTypes { return typesWhere(func(model.Color) bool { return true }) }
 
-// has reports whether the set holds the color, one of the five.
-func (s colorSet) has(c model.Color) bool { return s&(1<<c) != 0 }
+// allFiveColors returns the set of the five colors (105.1).
+func allFiveColors() manaTypes { return colorsWhere(func(model.Color) bool { return true }) }
+
+// has reports whether the set holds the type of mana.
+func (s manaTypes) has(c model.Color) bool { return s&(1<<c) != 0 }
 
 // ErrNoManaAbility is returned when a player taps for mana a permanent that has no "{T}: Add ..." mana ability (605.1a).
 var ErrNoManaAbility = errors.New("permanent has no mana ability")
 
-// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color they choose without choosing one (605.3b).
+// ErrNoColorChosen is returned when a player activates a mana ability that adds mana of a color, or type of mana (106.1b), they choose without choosing one (605.3b).
 var ErrNoColorChosen = errors.New("no color chosen for the mana")
 
 // ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).
@@ -62,12 +70,12 @@ func manaAt(c layers.Characteristics, i int) *cardtext.ManaDef {
 	return a
 }
 
-// oneOf returns one mana of the chosen color, for an ability that adds one mana of a color among those of the set (605.3b), or why the choice is illegal.
-func oneOf(colors colorSet, chosen model.Color) (model.Mana, error) {
+// oneOf returns one mana of the chosen type, for an ability that adds one mana of a type among those of the set (605.3b), or why the choice is illegal.
+func oneOf(types manaTypes, chosen model.Color) (model.Mana, error) {
 	if chosen == 0 {
 		return model.Mana{}, ErrNoColorChosen
 	}
-	if chosen < model.ColorWhite || chosen > model.ColorGreen || !colors.has(chosen) {
+	if chosen < model.ColorWhite || chosen > model.ColorColorless || !types.has(chosen) {
 		return model.Mana{}, ErrColorCantBeAdded // 105.2c: colorless isn't a color
 	}
 	var mana model.Mana

@@ -130,8 +130,8 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 			return errors.New("an alternative cost that is none") // 118.9
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
-		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost,
-			AlternativeCostKindRatherThanPayingManaCost:
+		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending,
+			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost:
 			kinds = append(kinds, a.kind)
 		}
 	}
@@ -346,7 +346,7 @@ func (s Static) checkDefining() error {
 	for _, mod := range s.Effect.Mods {
 		switch mod.(type) {
 		case SetColors, SetCreatureTypes, SetPT:
-		case SetTypes, AddTypes, AddSubtypes, AddChosenType, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT:
+		case SetTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, AddColors, GainControl, PlayerGainsControl, LoseAll, AddKeywords, LoseKeywords, GrantAbility, ProtectionFromChosenCardType, AddEnchant, ModifyPT:
 			return errors.New("a characteristic-defining ability that defines what isn't colors, subtypes, power or toughness") // 604.3a(1)
 		}
 	}
@@ -543,7 +543,7 @@ func checkMod(m Mod) error {
 		return checkAbility(m.Ability, NewZoneSet(ZoneBattlefield))
 	case PlayerGainsControl:
 		return errors.New("a static ability that gives a player it names control, which only a resolution's effect can name") // 611.3a
-	case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, SetColors, AddColors, GainControl, LoseAll, LoseKeywords, ProtectionFromChosenCardType, AddEnchant, SetPT, ModifyPT:
+	case SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, SetColors, AddColors, GainControl, LoseAll, LoseKeywords, ProtectionFromChosenCardType, AddEnchant, SetPT, ModifyPT:
 	}
 	return nil
 }
@@ -558,7 +558,7 @@ func checkGrantedStatic(s Static) error {
 	}
 	for _, m := range s.Effect.Mods {
 		switch m.(type) {
-		case SetTypes, SetCreatureTypes, AddTypes, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl:
+		case SetTypes, SetCreatureTypes, AddTypes, NotACreature, AddSubtypes, AddChosenType, GainControl, PlayerGainsControl:
 			return errors.New("a grant of a static ability that changes control or types, which the layers apply before the ability is gained") // 613.1b, 613.1d, 613.1f
 		case SetColors, AddColors:
 			return errors.New("a grant of a static ability that changes colors, which the layers apply before the ability is gained") // 613.1e, 613.1f

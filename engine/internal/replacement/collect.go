@@ -140,6 +140,7 @@ func NewZoneChangeProcess(w zoneChangeCollecting, e model.ProposedZoneChange, en
 	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
 		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}
+	// TODO(#669, 614.12): the permanent is read without the counters the event already has, so an effect that reads what it is, as a creature, still applies to one they stop being so.
 	entering := enters // a copy of its own, so that only such a move moves it to the heap
 	asEntering := func(now model.ProposedZoneChange) *layers.Row {
 		if now.To != model.ZoneBattlefield {

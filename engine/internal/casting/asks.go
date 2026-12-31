@@ -20,7 +20,14 @@ type Asks interface {
 	Choose(c choices.Choice) []choices.Option
 	ChooseX(p model.PlayerID, id model.ObjectID, values []int, least int) int
 	Move(m objects.ZoneChange) model.LeftZone
+	effecting
+}
+
+// effecting is what casting asks of the continuous effects.
+type effecting interface {
 	UseUp(effect cardtext.EffectID) // 611.2c
+	// CreateEffect has the spell cast gain what its permission gives it (611.3d, 400.7b).
+	CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous)
 }
 
 // prioritizing is what casting asks of its caster: that they are in the game and have priority, which they keep (117.1, 117.3c).

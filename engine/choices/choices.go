@@ -2,7 +2,11 @@
 // and what can be chosen as a spell or ability is put on the stack (601.2b-d).
 package choices
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // Choice is a choice a player makes while the game does something. One the game waits for is asked by engine.Game.Question and made with engine.Game.Answer,
 // while what a player does with priority and the declarations of attackers and blockers are questions of other kinds, not choices. A choice is made as a spell or ability resolves (608.2d), of the modes and targets of a triggered ability
@@ -74,8 +78,20 @@ type TargetOptions struct {
 	Candidates  []model.Target
 	// Opponents, if set, holds the opponent each candidate is that of: no two targets chosen are of one opponent, as with a target for each opponent.
 	Opponents []model.PlayerID
+	// Other reports whether no target chosen for an instance before this one may be chosen, "up to two other targets" ([TargetOptions.Open]).
+	Other bool
 	// Divide is what is divided among the targets chosen, each receiving at least 1 (601.2d); 0 for an instance that divides nothing.
 	Divide int
+}
+
+// Open returns the candidates that may still be chosen, the targets of the instances before this one being those given (601.2c).
+func (t TargetOptions) Open(earlier [][]model.Target) []model.Target {
+	if !t.Other {
+		return t.Candidates
+	}
+	return slices.DeleteFunc(slices.Clone(t.Candidates), func(c model.Target) bool {
+		return slices.ContainsFunc(earlier, func(targets []model.Target) bool { return slices.Contains(targets, c) })
+	})
 }
 
 // Options is what can be chosen as a spell or ability is put on the stack: at least and at most how many of the modes, each of them once unless it says otherwise (700.2d).

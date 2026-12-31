@@ -376,7 +376,7 @@ type Ctx interface {
 	Untap(ids ...ObjectID)
 	// Create creates the continuous effect that lasts as long as until says (611.2a): the one verb for every effect of a resolution, from "creatures you control get +1/+1 until end of turn"
 	// to "Your opponents can't cast spells this turn" and "Gain control of target creature". Its modifications are those of c, which the effect has a part in each layer some of them
-	// are in (613.6), with the objects c.Objects says: [TheseObjects] are the permanents of the set that are still there, and [Matching] the objects that match as it begins (611.2c),
+	// are in (613.6), with the objects c.Objects says: [TheseObjects] are the permanents and the spells of the set that are still there, the permanent a permanent spell becomes staying in it (400.7a, 400.7b), and [Matching] the objects that match as it begins (611.2c),
 	// a set that doesn't change afterwards. Each of its rules modifications has the objects it is about.
 	// Its replacement effects (614.1), c.Replacements, are those of a zone change ([Replacement] of [ProposedZoneChange]), each watching the moves of the objects in its Affected, or of every object if it has none.
 	// The values are fixed: the effect reads no game once it has begun (611.2d), so a card evaluates a value at resolution (608.2h) and passes it as [Fixed]. A [Dynamic] one is a mistake

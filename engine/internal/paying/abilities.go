@@ -45,7 +45,7 @@ func TapForMana(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cho
 	return nil
 }
 
-// ActivateChoosing is [TapForMana] for the mana ability named (113.2c), the player choosing the color it adds, if it has them choose one, as it resolves (605.3b).
+// ActivateChoosing is [TapForMana] for the mana ability named (113.2c), the player choosing the color, or type of mana (106.1b), it adds, if it has them choose one, as it resolves (605.3b).
 func ActivateChoosing(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, named model.AbilityID) error {
 	c, err := manaSourceOf(w, g, p, id)
 	if err != nil {
@@ -66,7 +66,7 @@ func ActivateChoosing(w *world.State, g Asks, p model.PlayerID, id model.ObjectI
 	return nil
 }
 
-// chooseColor has player p choose the color the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
+// chooseColor has player p choose the color, or type of mana (106.1b), the ability adds, among those it can add mana of; 0, which is no choice, if it has them choose none.
 func chooseColor(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, ability *cardtext.ManaDef) model.Color {
 	var options []choices.Option
 	for _, way := range appendWays(nil, w, p, id, ability, 0) {
@@ -524,7 +524,7 @@ func preventing(g Asks, ways []manaOption, d model.ProposedDamage) {
 	}
 }
 
-// appendWays appends the ways player p can activate the mana ability of the index: one for each color it lets them choose, with the mana it then adds (605.3b),
+// appendWays appends the ways player p can activate the mana ability of the index: one for each color, or type of mana (106.1b), it lets them choose, with the mana it then adds (605.3b),
 // and one for an ability that makes no choice.
 func appendWays(ways []manaOption, w *world.State, p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef, index int) []manaOption {
 	if !permitted(w, p, id, a) {
@@ -605,11 +605,9 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 	case model.ManaAbilityKindAnyColor:
 		return oneOf(allFiveColors(), choice.Color)
 	case model.ManaAbilityKindOpponentLandColor:
-		colors := colorsOpponentsLandsCouldProduce(w, p)
-		if colors == 0 {
-			return model.Mana{}, nil // 106.7: no land could produce a color, so the ability adds nothing
-		}
-		return oneOf(colors, choice.Color)
+		return oneThatLandsCouldProduce(w, landsLooked{p: p, opponents: true, adds: allFiveColors()}, choice.Color)
+	case model.ManaAbilityKindYourLandType:
+		return oneThatLandsCouldProduce(w, landsLooked{p: p, adds: allTypes()}, choice.Color)
 	case model.ManaAbilityKindChosenColor:
 		colors := chosenColor(w, p, id)
 		if colors == 0 {
@@ -620,60 +618,14 @@ func manaOfKind(w *world.State, p model.PlayerID, id model.ObjectID, ability *ca
 	return model.Mana{}, nil
 }
 
-// colorsOpponentsLandsCouldProduce returns the colors of mana the lands player p's opponents control could produce (106.7).
-// A land that adds what a land of its own controller's opponents could is followed to those lands, each player's being looked at once,
-// so that abilities that only look at one another add no color.
-func colorsOpponentsLandsCouldProduce(w *world.State, p model.PlayerID) colorSet {
-	var colors colorSet
-	lookers := []model.PlayerID{p} // the players whose opponents' lands are looked at
-	for i := 0; i < len(lookers); i++ {
-		for _, id := range w.Battlefield() {
-			controller := w.Controller(id)
-			if controller == lookers[i] || !w.Characteristics(id).Types.Has(model.CardTypeLand) {
-				continue
-			}
-			could, atOpponents := colorsCouldProduce(w, id)
-			colors |= could
-			if atOpponents && !slices.Contains(lookers, controller) {
-				lookers = append(lookers, controller)
-			}
-		}
-	}
-	return colors
-}
-
-// colorsCouldProduce returns the colors of mana the permanent's mana abilities could add of themselves, whatever their costs and whether they can be activated now (106.7),
-// and whether one of them adds what a land an opponent of its controller controls could produce, which is for the caller to follow.
-func colorsCouldProduce(w *world.State, id model.ObjectID) (colors colorSet, atOpponents bool) {
-	for _, ab := range w.Characteristics(id).Abilities {
-		a, ok := ab.Def.(*cardtext.ManaDef)
-		if !ok || timesAdded(w, w.Controller(id), id, a) == 0 { // 106.7: it would produce no mana
-			continue
-		}
-		switch a.Kind {
-		case model.ManaAbilityKindFixed:
-			colors |= colorsWhere(func(c model.Color) bool { return a.Mana[c] > 0 })
-		case model.ManaAbilityKindAnyColor:
-			colors |= allFiveColors()
-		case model.ManaAbilityKindCommanderIdentity:
-			colors |= commanderIdentityColors(w, w.Controller(id))
-		case model.ManaAbilityKindOpponentLandColor:
-			atOpponents = true
-		case model.ManaAbilityKindChosenColor:
-			colors |= chosenColor(w, w.Controller(id), id)
-		}
-	}
-	return colors, atOpponents
-}
-
 // chosenColor returns the color the permanent player p controls chose, empty if it chose none (607.2d, 607.5a).
-func chosenColor(w *world.State, p model.PlayerID, id model.ObjectID) colorSet {
+func chosenColor(w *world.State, p model.PlayerID, id model.ObjectID) manaTypes {
 	chosen := w.View(id, p).Object(id).Chosen.Color
 	return colorsWhere(func(c model.Color) bool { return c == chosen })
 }
 
 // commanderIdentityColors returns the colors of player p's commanders' color identity (903.4), empty without a commander (903.4f).
-func commanderIdentityColors(w *world.State, p model.PlayerID) colorSet {
+func commanderIdentityColors(w *world.State, p model.PlayerID) manaTypes {
 	identity, _ := CommanderIdentity(w, p)
 	return colorsWhere(identity.Has)
 }

@@ -244,6 +244,7 @@ func generatedNames() []string {
 		"Dragonskull Summit",
 		"Dragonspeaker Shaman",
 		"Dragonstorm Globe",
+		"Drakuseth, Maw of Flames",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
 		"Dreadhorde Invasion",
@@ -597,6 +598,7 @@ func generatedNames() []string {
 		"Optimization Annex",
 		"Ornithopter of Paradise",
 		"Outpost Siege",
+		"Overlord of the Mistmoors",
 		"Oversold Cemetery",
 		"Overwhelming Stampede",
 		"Own the Day",
@@ -652,6 +654,7 @@ func generatedNames() []string {
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
 		"Reconstructed Thopter",
+		"Reflecting Pool",
 		"Reg Barclay, Fidgety Fantasist",
 		"Regal Imperiosaur",
 		"Reject Imperfection",
@@ -865,6 +868,7 @@ func generatedNames() []string {
 		"Throne of the High City",
 		"Thrummingbird",
 		"Thunderbreak Regent",
+		"Thundermane Dragon",
 		"Time Warp",
 		"Timeline Culler",
 		"Tireless Tracker",
@@ -2753,6 +2757,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Each Dragon you control enters with an additional +1/+1 counter on it.\n{T}: Add one mana of any color."}, true
+	case "Drakuseth, Maw of Flames":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Drakuseth, Maw of Flames",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon"),
+			Power:      7,
+			Toughness:  7,
+		}, Oracle: "Flying\nWhenever Drakuseth attacks, Drakuseth deals 4 damage to any target and 3 damage to each of up to two other targets."}, true
 	case "Drana, Kalastria Bloodchief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Drana, Kalastria Bloodchief",
@@ -5493,6 +5507,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "As this enchantment enters, choose Khans or Dragons.\n• Khans — At the beginning of your upkeep, exile the top card of your library. Until end of turn, you may play that card.\n• Dragons — Whenever a creature you control leaves the battlefield, this enchantment deals 1 damage to any target."}, true
+	case "Overlord of the Mistmoors":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Overlord of the Mistmoors",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeEnchantment, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Avatar", "Horror"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Impending 4—{2}{W}{W} (If you cast this spell for its impending cost, it enters with four time counters and isn't a creature until the last is removed. At the beginning of your end step, remove a time counter from it.)\nWhenever this permanent enters or attacks, create two 2/1 white Insect creature tokens with flying."}, true
 	case "Oversold Cemetery":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Oversold Cemetery",
@@ -5899,6 +5922,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "Flying\nUnearth {2} ({2}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)"}, true
+	case "Reflecting Pool":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Reflecting Pool",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add one mana of any type that a land you control could produce."}, true
 	case "Reg Barclay, Fidgety Fantasist":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Reg Barclay, Fidgety Fantasist",
@@ -7483,6 +7511,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever a Dragon you control becomes the target of a spell or ability an opponent controls, this creature deals 3 damage to that player."}, true
+	case "Thundermane Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Thundermane Dragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nYou may look at the top card of your library any time.\nYou may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until end of turn."}, true
 	case "Time Warp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Time Warp",
@@ -9992,6 +10029,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Dragonstorm Globe", Layout: "normal",
 			Faces:     []string{"Dragonstorm Globe"},
 			ManaValue: 3,
+		}, true
+	case "Drakuseth, Maw of Flames":
+		return printed{
+			Name: "Drakuseth, Maw of Flames", Layout: "normal",
+			Faces:         []string{"Drakuseth, Maw of Flames"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Drana, Kalastria Bloodchief":
 		return printed{
@@ -12531,6 +12576,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Overlord of the Mistmoors":
+		return printed{
+			Name: "Overlord of the Mistmoors", Layout: "normal",
+			Faces:         []string{"Overlord of the Mistmoors"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Impending"},
+		}, true
 	case "Oversold Cemetery":
 		return printed{
 			Name: "Oversold Cemetery", Layout: "normal",
@@ -12917,6 +12970,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Reconstructed Thopter"},
 			ManaValue: 3,
 			Keywords:  []string{"Flying", "Unearth"},
+		}, true
+	case "Reflecting Pool":
+		return printed{
+			Name: "Reflecting Pool", Layout: "normal",
+			Faces: []string{"Reflecting Pool"},
 		}, true
 	case "Reg Barclay, Fidgety Fantasist":
 		return printed{
@@ -14446,6 +14504,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Thunderbreak Regent", Layout: "normal",
 			Faces:         []string{"Thunderbreak Regent"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Thundermane Dragon":
+		return printed{
+			Name: "Thundermane Dragon", Layout: "normal",
+			Faces:         []string{"Thundermane Dragon"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},

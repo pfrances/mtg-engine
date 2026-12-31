@@ -290,6 +290,9 @@ func (w *writer) announcement(a model.Announcement) {
 			w.num(least)
 			w.num(most)
 			w.flag(t.ForEachOpponent)
+			if t.Other() {
+				w.text("other")
+			}
 			if t.NeedsGift() {
 				w.text("needs gift")
 			}
@@ -445,6 +448,8 @@ func (w *writer) mod(m cardtext.Mod) {
 	case cardtext.AddTypes:
 		w.text("addTypes")
 		w.bits(uint64(m.Types))
+	case cardtext.NotACreature:
+		w.text("notACreature")
 	case cardtext.AddSubtypes:
 		w.text("addSubtypes")
 		w.list(m.Subtypes)
@@ -795,6 +800,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.num(m.Tax)
 		w.num(m.AfterTurn)
 		w.flag(m.Transformed)
+		if m.Gains != 0 { // written only when set, as a new field is
+			w.bits(uint64(m.Gains))
+		}
 	case model.CastProhibition:
 		w.text("castProhibition")
 		w.text(m.Text)
@@ -933,6 +941,8 @@ func (w *writer) modelMods(ms []model.Mod) {
 		case model.AddTypes:
 			w.text("addTypes")
 			w.bits(uint64(m.Types))
+		case model.NotACreature:
+			w.text("notACreature")
 		case model.AddSubtypes:
 			w.text("addSubtypes")
 			w.list(m.Subtypes)

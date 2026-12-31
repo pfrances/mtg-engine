@@ -17,6 +17,7 @@ const (
 	AlternativeCostKindMayhem                                   // [Mayhem] (702.187b)
 	AlternativeCostKindMadness                                  // [Madness] (702.35a)
 	AlternativeCostKindFlashback                                // [Flashback] (702.34a)
+	AlternativeCostKindImpending                                // [Impending] (702.176a)
 	// AlternativeCostKindWithoutPayingManaCost is "cast [it] without paying its mana cost" (118.9): {0}, to which additional costs and increases apply (601.2f).
 	// Omniscience, cascade, discover.
 	AlternativeCostKindWithoutPayingManaCost
@@ -50,6 +51,8 @@ func (k AlternativeCostKind) String() string {
 		return "madness"
 	case AlternativeCostKindFlashback:
 		return "flashback"
+	case AlternativeCostKindImpending:
+		return "impending"
 	case AlternativeCostKindWithoutPayingManaCost:
 		return "without paying its mana cost"
 	case AlternativeCostKindFromAnotherEffect:
@@ -63,7 +66,8 @@ func (k AlternativeCostKind) String() string {
 // keyword reports whether a keyword gives the cost (702), which is what "using its [keyword] ability" can name in the rules' words.
 func (k AlternativeCostKind) keyword() bool {
 	switch k {
-	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback:
+	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
+		AlternativeCostKindImpending:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
@@ -78,8 +82,8 @@ func (k AlternativeCostKind) usable() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
-	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect,
-		AlternativeCostKindRatherThanPayingManaCost:
+	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
 	return false
 }

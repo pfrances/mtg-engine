@@ -167,7 +167,7 @@ func (ce *Effects) Fingerprint(w writer) {
 // Create is where a resolution's continuous effect is made (611.2): the effect that source, as the spell or ability of player you resolves, has for
 // the continuous effect c, lasting as long as until says. It begins at once ([Effects.begin]), unless its condition, "for as long as", doesn't hold: it then waits for it to,
 // while the resolution goes on, and does nothing otherwise (611.2b).
-//   - the objects of c.Objects that its modifications affect are determined as it begins, and are the same afterwards (611.2c): the permanents of a [model.TheseObjects] that are still there,
+//   - the objects of c.Objects that its modifications affect are determined as it begins, and are the same afterwards (611.2c): the permanents and the spells of a [model.TheseObjects] that are still there,
 //     or the objects that match a [model.Matching]. c.Objects is one whenever there are modifications. A rules modification keeps its own scope, which it is read against
 //     when the rule applies, and which is every object if it has none; a [model.DamageCantBePrevented] with one is a mistake in the card, which panics, as the engine reads it of all damage;
 //   - its values are fixed (611.2d), so one that is [model.Dynamic] is a mistake in the card, which panics;
@@ -232,6 +232,18 @@ func (ce *Effects) Create(w creation, g Asks, source model.ObjectID, you model.P
 	ce.start(w, g, e, scope)
 }
 
+// Carry has the effects that modify the permanent spell from modify the permanent to it became (400.7a, 400.7b). It is for the batch of the move, before the effects
+// with no object left are dropped. The zone changes call it.
+func (ce *Effects) Carry(w changes, from, to model.ObjectID) {
+	for i := range ce.effects {
+		if at := slices.Index(ce.effects[i].Objects, from); at >= 0 {
+			ce.effects[i].Objects = slices.Clone(ce.effects[i].Objects) // a clone of the game shares it
+			ce.effects[i].Objects[at] = to
+			w.LayersChanged()
+		}
+	}
+}
+
 // Copy creates the copy effect that has the permanents become copies with the values, until the point, a resolution's (707.4) or that of a permanent entering as a copy for a duration (707.5, 611.2a, 613.2a): the values are fixed as it is created (707.2b, 611.2d).
 func (ce *Effects) Copy(w creation, g Asks, source model.ObjectID, you model.PlayerID, until model.Duration, values *cardtext.Face, permanents ...model.ObjectID) {
 	e := effect{Source: source, You: you, Parts: cardtext.NewParts(cardtext.CopyOf{Values: values}), until: durationOf(you, w.TurnNumber(), until)}
@@ -278,13 +290,13 @@ func (ce *Effects) begin(w starting, g Asks, e effect, scope model.Scope) {
 func (*Effects) affectedAtStart(w scopes, g Asks, source model.ObjectID, you model.PlayerID, scope model.Scope) []model.ObjectID {
 	switch s := scope.(type) {
 	case model.TheseObjects:
-		var permanents []model.ObjectID
+		var affected []model.ObjectID
 		for _, id := range s {
-			if w.IsPermanent(id) {
-				permanents = append(permanents, id)
+			if w.IsPermanent(id) || w.Exists(id) && w.Zone(id) == model.ZoneStack {
+				affected = append(affected, id)
 			}
 		}
-		return permanents
+		return affected
 	case model.Matching:
 		v := g.Matcher(source, you)
 		zones := cardtext.ZonesOf(s)
@@ -383,7 +395,7 @@ func (ce *Effects) DropUnstarted() {
 //     are gone changes none of them after the fact (608.2h).
 //   - 400.7h: the permission to cast a card is about the card, and still applies once the cast has moved it to the stack, until it is paid for (601.2h):
 //     no batch may close between the two, or this drops the permission before the cost is paid.
-//   - TODO(#216): 400.7a, an effect on a permanent spell continues on the permanent it becomes. It must move there in the same batch, before the game settles, or this drops it.
+//   - 400.7a, 400.7b: an effect on a permanent spell continues on the permanent it becomes, which [Effects.Carry] moves it to in the batch of the move, or this drops it.
 func (ce *Effects) EndAt(w ending, g Asks, m Moment) {
 	if len(ce.effects) == 0 {
 		return

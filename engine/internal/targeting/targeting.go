@@ -100,6 +100,10 @@ func checkTargets(w *world.State, instances []model.TargetInstance, targets [][]
 				return ErrIllegalTarget
 			}
 		}
+		chosen := choices.TargetOptions{Other: instance.Other(), Candidates: targets[i]}
+		if len(chosen.Open(targets[:i])) < len(targets[i]) { // "other" than those of the instances before (601.2c)
+			return ErrIllegalTarget
+		}
 	}
 	return nil
 }
@@ -242,7 +246,7 @@ modes:
 				continue modes // 700.2a-b
 			}
 			divide, _ := instance.Divided(v.Cards())
-			t := choices.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide}
+			t := choices.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide, Other: instance.Other()}
 			if instance.ForEachOpponent {
 				t = oneForEachOpponent(v.Cards(), instance, t)
 			}
@@ -318,6 +322,7 @@ func ChooseAnnounced(g Asks, id model.ObjectID, o choices.Options, p model.Playe
 		mode := o.Modes[m.Number]
 		modes = append(modes, mode.Mode)
 		for _, t := range mode.Targets {
+			t.Candidates = t.Open(targets)
 			targets = append(targets, chooseTargets(g, id, t, mode.Text, p))
 			instances, texts = append(instances, t), append(texts, mode.Text)
 		}
