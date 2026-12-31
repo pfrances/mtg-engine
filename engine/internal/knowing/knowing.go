@@ -87,10 +87,8 @@ func (k *Knowledge) Revealed(w *world.State, card model.ObjectID) bool {
 // A card in a library, or exiled face down, which not every player saw, is followed by those who know it: in its owner's hand, or in exile, where one who looked at it goes on looking at it
 // face down (406.3). In a library, its owner alone does, who put it there: they don't tell the others where (401.4).
 //
-// A card put from a hand into a library, or cast face down from it (708.2), has the players forget that hand: one who saw which of its cards are left would learn whether it was
+// A card put from a hand into a library, or cast or exiled face down from it (708.2, 406.3, [Knowledge.TurnedFaceDown]), has the players forget that hand: one who saw which of its cards are left would learn whether it was
 // one they knew. One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
-//
-// TODO(#616): forget the hand too as one of its cards is exiled face down from it (406.3), which no card of the catalog does.
 func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 	from := w.Zone(was)
 	var to model.Zone
@@ -111,7 +109,7 @@ func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 		k.forgetZone(w, model.ZoneHand, w.Owner(was))
 		k.learn(w.Owner(was), now)
 	case from == model.ZoneHand && now != 0 && w.Objects.Object(now).Facing != layers.FaceUp:
-		k.forgetZone(w, model.ZoneHand, w.Owner(was))
+		k.TurnedFaceDown(w, now, from) // cast face down
 	case from != model.ZoneHand && (to == model.ZoneHand || to == model.ZoneLibrary):
 		k.forgetCard(was)
 		k.learnByAll(w.Count(), now)
@@ -129,6 +127,13 @@ func (k *Knowledge) keepForOwner(owner model.PlayerID, was, now model.ObjectID) 
 	k.forgetCard(was)
 	if knew {
 		k.learn(owner, now)
+	}
+}
+
+// TurnedFaceDown has the players forget the hand the card went face down from, its owner's, cast or exiled so (708.2, 406.3): one who saw which cards are left in it would learn which it was.
+func (k *Knowledge) TurnedFaceDown(w *world.State, card model.ObjectID, from model.Zone) {
+	if from == model.ZoneHand {
+		k.forgetZone(w, model.ZoneHand, w.Owner(card))
 	}
 }
 
