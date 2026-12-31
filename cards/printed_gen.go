@@ -61,6 +61,7 @@ func generatedNames() []string {
 		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Avacyn, Angel of Horror",
+		"Avengers Tower",
 		"Ayara, First of Locthwain",
 		"Azorius Signet",
 		"Azusa, Lost but Seeking",
@@ -1431,6 +1432,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Toughness:      5,
 			ColorIndicator: model.NewColors(model.ColorRed),
 		}, Oracle: "Flying\nWhen this creature transforms into Avacyn, the Purifier, it deals 3 damage to each other creature and each opponent."}, true
+	case "Avengers Tower":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Avengers Tower",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source.\n{4}, {T}: Look at the top three cards of your library. You may reveal a Hero card from among them and put it into your hand. Put the rest on the bottom of your library in any order."}, true
 	case "Away":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Away",
@@ -8944,6 +8950,11 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying"},
+		}, true
+	case "Avengers Tower":
+		return printed{
+			Name: "Avengers Tower", Layout: "normal",
+			Faces: []string{"Avengers Tower"},
 		}, true
 	case "Ayara, First of Locthwain":
 		return printed{

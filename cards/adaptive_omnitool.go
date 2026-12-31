@@ -13,7 +13,7 @@ func adaptiveOmnitool() *model.OracleCard {
 				})}},
 			}},
 			model.Whenever(model.Attacks(model.A(model.ObjectFilter{AttachedToSource: true})), model.Do(func(ctx model.Ctx) {
-				revealFromTheTop(ctx, 6, artifact())
+				revealFromTheTop(ctx, 6, artifact(), onTheBottomInARandomOrder())
 			})).Paragraph(2),
 			model.Equip(model.Cost{Mana: cost(3)}),
 		},
