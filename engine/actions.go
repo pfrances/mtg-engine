@@ -56,7 +56,7 @@ type Action struct {
 	// It doesn't look at whether there is a legal target either.
 	Payable bool
 	// Irreversible is, for ActionKindMana, whether activating the ability can't be taken back, as it deals damage, pays life or sacrifices its permanent:
-	// the engine then reverses no mana ability if the cast or activation it helps pay for turns out illegal (#625).
+	// the engine then doesn't reverse it if the cast or activation it helps pay for turns out illegal (#625).
 	Irreversible bool
 }
 

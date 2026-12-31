@@ -34,8 +34,6 @@ func (g *asks) PutTriggersOnStack(order []model.PlayerID) bool {
 	return g.triggers.PutTriggersOnStack(&g.world, g, order)
 }
 
-func (g *asks) ForgetTriggersSince(n int) { g.triggers.ForgetSince(&g.world, n) }
-
 func (g *asks) TriggerReflexive(source model.ObjectID, you model.PlayerID, reflexive model.ReflexiveTriggering) {
 	g.triggers.TriggerReflexive(&g.world, g, source, you, reflexive)
 }

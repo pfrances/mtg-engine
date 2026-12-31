@@ -24,7 +24,7 @@ import (
 // ErrNotEnoughMana is returned when a player casts a spell or activates an ability whose mana cost the mana in their pool and what their mana abilities add can't pay (118.3, 601.2g).
 var ErrNotEnoughMana = errors.New("not enough mana to pay the cost")
 
-// ErrNotReversed is returned, along with why, when a declaration is refused after its player activated a mana ability that can't be reversed (734.1): what they activated stays.
+// ErrNotReversed is returned, along with why, when a cast, an activation, a special action or a declaration of attackers is refused after its player activated a mana ability that can't be reversed (734.1): what isn't reversed stays done.
 var ErrNotReversed = errors.New("mana abilities that can't be reversed were activated")
 
 // ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4),
@@ -351,7 +351,7 @@ func payResolving(w *world.State, g Asks, p model.PlayerID, about model.ObjectID
 
 // PayDeclaration has player p pay the mana cost of the attackers they declare (508.1h-j), with the mana abilities they activate for it (508.1i), none of which they have to (118.3c),
 // and the mana they may spend (609.4b). The cost is of no object. If they don't pay it, it returns why, and reverses the mana abilities they activated (508.1, 734.1).
-// If they can't be, as one is [irreversible], they stay activated, and the error is [ErrNotReversed] too.
+// Those that can't be, being [irreversible], stay activated, and the error is then [ErrNotReversed] too ([reversal]).
 // They are asked for no choice if their pool and the mana abilities they can activate don't pay it.
 func PayDeclaration(w *world.State, g Asks, p model.PlayerID, cost model.ManaCost) error {
 	pay := payment.Of(model.Cost{Mana: cost}, rules.Spending(rules.InForce[model.SpendMana](w), p))

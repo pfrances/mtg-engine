@@ -266,9 +266,9 @@ func TestRule601_2h_ATreasureTheCostReturnsAddsNoManaForIt(t *testing.T) {
 	}
 }
 
-// TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasSacrificed checks 734.1, 106.4: under Trinisphere, Light Up the Stage costs {3}.
-// Player 0 sacrifices their Treasure and taps a Forest, then stops. The sacrifice can't be reversed, so they reverse no mana ability.
-func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasSacrificed(t *testing.T) {
+// TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsOnlyTheSacrificedTreasuresMana checks 734.1, 106.4: under Trinisphere, Light Up the Stage costs {3}.
+// Player 0 sacrifices their Treasure and taps a Forest, then stops. The sacrifice can't be reversed, so the Treasure's mana stays; the Forest's ability is reversed.
+func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsOnlyTheSacrificedTreasuresMana(t *testing.T) {
 	t.Parallel()
 
 	g := resolvingCast(t, stopsAfter(2, treasureName, "Forest"), nil, "Forest", treasureName, "Forest")
@@ -281,7 +281,7 @@ func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasS
 	if got := treasures(g); got != 0 {
 		t.Errorf("player 0 controls %d Treasures, want 0: it stays sacrificed", got)
 	}
-	if got, want := manaInPool(g), (model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}); got != want {
+	if got, want := manaInPool(g), (model.Mana{model.ColorWhite: 1}); got != want {
 		t.Errorf("player 0's mana pool = %v, want %v", got, want)
 	}
 	tapped := 0
@@ -290,8 +290,8 @@ func TestRule734_1_ACastLeftUnpaidAsAnotherResolvesKeepsTheManaOnceATreasureWasS
 			tapped++
 		}
 	}
-	if tapped != 1 {
-		t.Errorf("%d Forests tapped, want 1", tapped)
+	if tapped != 0 {
+		t.Errorf("%d Forests tapped, want 0", tapped)
 	}
 }
 

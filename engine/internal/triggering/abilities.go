@@ -108,14 +108,11 @@ func isChapter(a objects.OnStack) bool {
 }
 
 // CeaseWaiting has those waiting to be put on the stack cease to exist, as an effect ends the combat phase (725.2a).
-// Unlike [Abilities.ForgetSince], a delayed one among them has triggered, and doesn't wait again.
+// Unlike [Abilities.ForgetBetween], a delayed one among them has triggered, and doesn't wait again.
 func (ta *Abilities) CeaseWaiting() { ta.pending = slices.Delete(ta.pending, 0, len(ta.pending)) }
 
-// ForgetSince forgets those that triggered since n of them waited, as the game returns to the moment before an action that turns out illegal (601.2e, 734.1).
-func (ta *Abilities) ForgetSince(w *world.State, n int) { ta.ForgetBetween(w, n, len(ta.pending)) }
-
-// ForgetBetween forgets those that triggered after from of them waited and until to of them did, keeping the later ones, as the game reverses one part of an action and
-// not another (734.1). The last to have triggered are no longer counted, and the delayed ones among those forgotten haven't triggered, so they wait again (603.7b):
+// ForgetBetween forgets those that triggered after from of them waited and until to of them did, keeping the later ones, as the game reverses an action that turns out
+// illegal, or one part of it and not another (601.2e, 734.1). The last to have triggered are no longer counted, and the delayed ones among those forgotten haven't triggered, so they wait again (603.7b):
 // a reversed action leaves no trace.
 func (ta *Abilities) ForgetBetween(w *world.State, from, to int) {
 	if to == len(ta.pending) {

@@ -123,33 +123,6 @@ func TestRule118_3c_APlayerWhoDeclinesAManaAbilityThatDealsDamageIsDealtNone(t *
 	}
 }
 
-// TestAManaAbilityThatDealtDamageStaysActivatedWhenTheCastIsRefused checks the engine's limit (#625): it reverses no mana ability once one is irreversible,
-// so a player who activates Ancient Tomb for Grizzly Bears and stops short of the {G} has the cast reversed, and the Tomb stays tapped with its mana in the pool.
-func TestAManaAbilityThatDealtDamageStaysActivatedWhenTheCastIsRefused(t *testing.T) {
-	t.Parallel()
-
-	g := mustPerformStart(t, nil, activating("Ancient Tomb"), []string{"Grizzly Bears"}, []string{"Ancient Tomb", "Forest"}, nil)
-	bears := inHand(t, g, 0, "Grizzly Bears")
-
-	err := g.CastSpell(0, bears, engine.CastChoices{})
-
-	if !errors.Is(err, engine.ErrNotEnoughMana) {
-		t.Errorf("CastSpell(0, Grizzly Bears) stopping after Ancient Tomb error = %v, want %v", err, engine.ErrNotEnoughMana)
-	}
-	if tapped, _ := g.IsTapped(permanentNamed(g, 0, "Ancient Tomb")); !tapped {
-		t.Error("IsTapped(Ancient Tomb) = false, want true: its damage can't be taken back")
-	}
-	if got, want := g.Life(0), 18; got != want {
-		t.Errorf("Life(0) = %d, want %d", got, want)
-	}
-	if got := g.ManaInPool(0, model.ColorColorless); got != 2 {
-		t.Errorf("ManaInPool(0, colorless) = %d, want 2", got)
-	}
-	if got := g.Hand(0); !slices.Contains(got, bears) {
-		t.Errorf("Hand(0) = %q, want Grizzly Bears back in it", names(g, got))
-	}
-}
-
 // karplusanForest is Karplusan Forest, "{T}: Add {C}. {T}: Add {R} or {G}. This land deals 1 damage to you.".
 func karplusanForest() *model.OracleCard {
 	return model.Permanent(model.CopiableValues{

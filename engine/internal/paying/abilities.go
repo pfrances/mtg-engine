@@ -131,7 +131,7 @@ func activateWithPriority(w *world.State, g Asks, p model.PlayerID, id model.Obj
 	if err := checkCost(w, g, p, id, cost, 0, nil); err != nil {
 		return err
 	}
-	activateManaAbility(w, g, p, id, cost, resolve, ability)
+	activateManaAbility(w, g, p, id, cost, resolve, ability, nil)
 	g.RetainPriority()
 	return nil
 }
@@ -208,12 +208,14 @@ func AffordingWith(w *world.State, g Asks, p model.PlayerID, allows func(model.O
 
 // ReadyProposal has player p ready the payment of the spell or ability they cast or activate, with the value x announced for X (601.2b, 601.2g-h): it returns the payment
 // as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, as the cast or the activation is then illegal (601.2, 601.2h, 602.2),
-// and reverses the mana abilities they activated for it, if it can (734.1, see [activateManaAbilities]).
+// and reverses the mana abilities they activated for it (734.1, see [activateManaAbilities]). If one stays, the reason comes with [ErrNotReversed],
+// and the player, who has acted, retains priority (734.2).
 // The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for hybrid and Phyrexian mana, or what the player chose, can still make it unpayable.
 func ReadyProposal(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	cost, undo, err := readyPayment(w, g, p, id, cost, x)
-	if err != nil {
-		undo()
+	if err != nil && !undo() {
+		g.RetainPriority() // 117.3c, 117.5
+		err = fmt.Errorf("%w: %w", ErrNotReversed, err)
 	}
 	return cost, err
 }
@@ -302,29 +304,12 @@ func announcePhyrexian(w *world.State, g Asks, p model.PlayerID, id model.Object
 
 // activateManaAbilities has player p, as the Chooser does for them, activate mana abilities (601.2g) of permanents they control while the mana in their pool doesn't pay the cost,
 // each only if the mana it adds brings them closer to paying it, and returns what undoes it: a player may reverse the mana abilities they activated for a cast
-// that turns out illegal (734.1), and the game does, so the permanents tapped are untapped, the pool is as it was, the abilities that triggered on their tapping (603.2) are gone,
-// and the game's observer isn't told of any of it.
-// The game doesn't reverse an [irreversible] one, and once one is activated it reverses none: the permanents stay tapped, the mana stays in the pool, and what triggered
-// waits. That is the engine's limit, not 734.1's, which lets the player reverse them (#625).
+// that turns out illegal (734.1), and the game does, those that can be ([reversal]), and reports whether that is all of them.
 // Mana abilities don't use the stack (605.3b), and no player receives priority: what triggered waits until they do, but a triggered mana ability resolves at once (605.4a).
 // A permanent the cost taps isn't offered ([usableSources]).
 func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model.ObjectID, cost payment.Payment, x int) (undo func() (reversed bool)) {
-	restorePool := w.Players.SavePool(p)
-	pending, held := g.WaitingTriggers(), g.HeldEvents()
-	var tapped []model.ObjectID
-	reversible := true
-	undo = func() bool {
-		if !reversible {
-			return false
-		}
-		for _, id := range tapped {
-			g.SetTapped(id, false)
-		}
-		restorePool()
-		g.ForgetTriggersSince(pending)
-		g.ForgetHeldEvents(held, g.HeldEvents()) // the tapping and the untapping alike
-		return true
-	}
+	done := reversal{restorePool: w.Players.SavePool(p)}
+	undo = func() bool { return done.reverse(w, g, p) }
 	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f), and [unpaid] doesn't count them.
 	for want := cost.Mana(x); unpaid(want, spendablePool(w, p, cost.Use())) != (model.ManaCost{}); {
 		offer := offeringFor(w, g, p, spell, cost, x, want, usableSources(w, p, manaSources(w, g, p), spell, cost))
@@ -341,9 +326,7 @@ func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model
 		activation = announceHybrid(g, p, o.Object, activation, func(half payment.Payment, _ model.Color) int {
 			return rankPayable(offer.helpsPaying(o, half.Cost().Mana))
 		})
-		activateManaAbility(w, g, p, o.Object, activation, func() model.Mana { return added }, ability)
-		tapped = append(tapped, o.Object)
-		reversible = reversible && !irreversible(ability)
+		done.activate(w, g, p, o.Object, activation, func() model.Mana { return added }, ability)
 	}
 	return undo
 }
@@ -647,15 +630,24 @@ func CommanderIdentity(w *world.State, p model.PlayerID) (colors model.Colors, d
 // and the triggered mana abilities among them resolve at once (605.4a).
 // It is the one way a mana ability is activated, by the player or to pay a cost (601.2g):
 // the caller gives priority back, as a player who pays doesn't receive it until what they pay for is cast or activated.
-func activateManaAbility(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, resolve func() model.Mana, ability *cardtext.ManaDef) {
+// What it and the triggered mana abilities add to the pool is noted in additions, if it isn't nil.
+func activateManaAbility(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, resolve func() model.Mana, ability *cardtext.ManaDef, additions *[]manaAddition) {
 	PayCost(w, g, p, id, cost, 0)
 	added := resolve()
-	w.Players.AddMana(p, added, ability.Terms, id)
+	addMana(w, p, manaAddition{mana: added, terms: ability.Terms, source: id}, additions)
 	if added != (model.Mana{}) { // 106.12a: only an ability that produces mana
 		w.Record(model.TappedForMana{Permanent: id, Player: p}, g)
 	}
 	g.DealDamage([]model.ProposedDamage{damageOf(p, id, ability)})
 	for _, t := range triggeredManaAbilities(w, p) {
-		w.Players.AddMana(p, t.adds(ability, added), model.ManaTerms{}, t.source)
+		addMana(w, p, manaAddition{mana: t.adds(ability, added), source: t.source}, additions)
+	}
+}
+
+// addMana adds the mana to player p's pool, and notes it in additions, if it isn't nil.
+func addMana(w *world.State, p model.PlayerID, a manaAddition, additions *[]manaAddition) {
+	w.Players.AddMana(p, a.mana, a.terms, a.source)
+	if additions != nil {
+		*additions = append(*additions, a)
 	}
 }
