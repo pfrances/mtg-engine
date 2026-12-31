@@ -311,6 +311,7 @@ func generatedNames() []string {
 		"Fireblast",
 		"Firemane Commando",
 		"Firespitter Whelp",
+		"Flawless Maneuver",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flooded Grove",
@@ -719,6 +720,7 @@ func generatedNames() []string {
 		"Severed Legion",
 		"Shamanic Revelation",
 		"Shared Animosity",
+		"Shark Typhoon",
 		"Shattered Landscape",
 		"Shatterskull Smashing",
 		"Shieldmate's Blessing",
@@ -762,6 +764,7 @@ func generatedNames() []string {
 		"Spire of Industry",
 		"Spit Flame",
 		"Spot, Felis catus",
+		"Staff of the Storyteller",
 		"Starfleet Communicator",
 		"Starnheim Aspirant",
 		"Starship Enterprise",
@@ -814,6 +817,7 @@ func generatedNames() []string {
 		"Tangleweave Armor",
 		"Taurean Mauler",
 		"Teferi's Protection",
+		"Teferi's Reproach",
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
@@ -3221,6 +3225,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nWhenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent."}, true
+	case "Flawless Maneuver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Flawless Maneuver",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -6396,6 +6406,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."}, true
+	case "Shark Typhoon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Shark Typhoon",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "Whenever you cast a noncreature spell, create an X/X blue Shark creature token with flying, where X is that spell's mana value.\nCycling {X}{1}{U} ({X}{1}{U}, Discard this card: Draw a card.)\nWhen you cycle this card, create an X/X blue Shark creature token with flying."}, true
 	case "Shattered Landscape":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Shattered Landscape",
@@ -6725,6 +6741,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{4}, Sacrifice a Food: Destroy target artifact."}, true
+	case "Staff of the Storyteller":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Staff of the Storyteller",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters, create a 1/1 white Spirit creature token with flying.\nWhenever you create one or more creature tokens, put a story counter on this artifact.\n{W}, {T}, Remove a story counter from this artifact: Draw a card."}, true
 	case "Starfleet Communicator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Starfleet Communicator",
@@ -7111,6 +7133,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."}, true
+	case "Teferi's Reproach":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Teferi's Reproach",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose target opponent. Until that player's next turn, they gain protection from everything and their life total can't change. All nonland permanents they control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before that player untaps during their next untap step.)\nExile Teferi's Reproach."}, true
 	case "Teferi, Mage of Zhalfir":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Teferi, Mage of Zhalfir",
@@ -10423,6 +10451,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Flawless Maneuver":
+		return printed{
+			Name: "Flawless Maneuver", Layout: "normal",
+			Faces:         []string{"Flawless Maneuver"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{
 			Name: "Fleet Captain Christopher Pike", Layout: "normal",
@@ -13347,6 +13382,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
+	case "Shark Typhoon":
+		return printed{
+			Name: "Shark Typhoon", Layout: "normal",
+			Faces:         []string{"Shark Typhoon"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Cycling"},
+		}, true
 	case "Shattered Landscape":
 		return printed{
 			Name: "Shattered Landscape", Layout: "normal",
@@ -13652,6 +13695,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Food"},
+		}, true
+	case "Staff of the Storyteller":
+		return printed{
+			Name: "Staff of the Storyteller", Layout: "normal",
+			Faces:         []string{"Staff of the Storyteller"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Starfleet Communicator":
 		return printed{
@@ -14023,6 +14073,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Teferi's Protection", Layout: "normal",
 			Faces:         []string{"Teferi's Protection"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Teferi's Reproach":
+		return printed{
+			Name: "Teferi's Reproach", Layout: "normal",
+			Faces:         []string{"Teferi's Reproach"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true

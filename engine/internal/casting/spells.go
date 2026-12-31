@@ -288,7 +288,7 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 	in := c.rules(w, cc)
 	k := candidateCheck{s: s, limit: permissionLimit(cand.permission, casting), withX: casting.Spell.ManaCost.X > 0}
 	switch {
-	case !c.permits(cand.permission, casting) || !s.allows(k.limit):
+	case !c.permits(cand.permission, casting) || !s.allows(k.limit) || !cand.alt.Allowed(func() model.View { return w.View(cand.id, cc.p) }):
 		return k, refused(spellcast.StagePermission, ErrNoPermission)
 	case cand.costs.unpayable != nil:
 		if g.ChecksCards() { // no catalog could check the cost another effect computes

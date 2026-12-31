@@ -656,6 +656,9 @@ func (p CastPermission) checkCost() error {
 			return fmt.Errorf("a permission applying a cost: %w", err)
 		}
 	}
+	if p.Instead.onlyIf != nil {
+		return errors.New("a permission applying a cost with a condition, which only a card's own alternative cost has") // 118.9
+	}
 	if p.Instead.becomes != nil {
 		return errors.New("a permission whose cost makes the spell become something, which only a card's own cost does") // 702.103b
 	}

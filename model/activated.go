@@ -69,7 +69,7 @@ func Typecycling(cost Cost, cards ObjectFilter) ActivatedAbility {
 
 // cycling returns the cycling ability that costs the cost and discarding its card, and has the effect.
 func cycling(cost Cost, effect func(Ctx)) ActivatedAbility {
-	cost.DiscardSelf = true
+	cost.DiscardSelf, cost.Cycling = true, true
 	return ActivatedAbility{Cost: cost, Keyword: KeywordCycling, Effect: Do(effect)}
 }
 

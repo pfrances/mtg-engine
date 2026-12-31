@@ -65,7 +65,7 @@ func (f ObjectFilter) Matches(v View, o Object) bool {
 	}
 }
 
-// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent], [APlayer] or [TheMonarch],
+// PlayerFilter is what a text says of a player, relative to the player the spell or ability's text calls "you" (109.5): [You], [AnOpponent], [APlayer], [TheMonarch] or [ThatPlayer],
 // and what a target says of its player besides ([TargetOpponentWhoseTurnItIs]).
 // It says whose an object is, "you control" ([ObjectFilter.Controller]), who a player target is, "target opponent" ([TargetOpponent]),
 // and, in a trigger event, for which players the ability triggers, each one it matches (603.2c). Its zero value is "a player", which matches every player.
@@ -77,6 +77,8 @@ const (
 	playerFilterOpponent
 	playerFilterActiveOpponent // an opponent whose turn it is
 	playerFilterMonarch
+	// playerFilterThat is the first of the filters that name one player, player 0's; the filter for player p is playerFilterThat+p. It comes last.
+	playerFilterThat
 )
 
 // You is "you": the controller of the spell or ability (109.5).
@@ -88,9 +90,15 @@ func AnOpponent() PlayerFilter { return playerFilterOpponent }
 // APlayer is "a player", any of them.
 func APlayer() PlayerFilter { return playerFilterAny }
 
+// ThatPlayer is "that player", the given one, which a resolving spell or ability has determined: what the rules of its effect are about, "their life total can't change".
+func ThatPlayer(p PlayerID) PlayerFilter { return playerFilterThat + PlayerFilter(p) }
+
 // Matches reports whether the player is one the filter says, for the player the view sees the game from.
-// "A player" and "you" match whoever they say, in the game or not; "an opponent" is a player in the game (102.1) other than you (102.2, 102.3), so not one who has left it (800.4g).
+// "A player", "you" and "that player" match whoever they say, in the game or not; "an opponent" is a player in the game (102.1) other than you (102.2, 102.3), so not one who has left it (800.4g).
 func (f PlayerFilter) Matches(v View, p PlayerID) bool {
+	if f >= playerFilterThat {
+		return p == PlayerID(f-playerFilterThat)
+	}
 	switch f {
 	case playerFilterAny:
 		return true
@@ -103,7 +111,7 @@ func (f PlayerFilter) Matches(v View, p PlayerID) bool {
 		if p != v.ActivePlayer() {
 			return false
 		}
-	case playerFilterOpponent: // the return below
+	case playerFilterOpponent, playerFilterThat: // the return below; playerFilterThat returned above
 	}
 	return p != v.You() && v.InGame(p)
 }

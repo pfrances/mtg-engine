@@ -3029,6 +3029,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Flawless Maneuver": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Fleet Captain Christopher Pike": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7109,6 +7119,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shark Typhoon": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shattered Landscape": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7530,6 +7550,16 @@
 		"vintage": "legal"
 	},
 	"Spot, Felis catus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Staff of the Storyteller": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -8050,6 +8080,16 @@
 		"vintage": "legal"
 	},
 	"Teferi's Protection": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Teferi's Reproach": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

@@ -665,6 +665,15 @@ func (w *writer) event(e model.Event) {
 	case model.Surveilled:
 		w.text("surveilled")
 		w.num(int(e.Player))
+	case model.TokenCreated:
+		w.text("tokenCreated")
+		w.num(int(e.Player))
+		w.num(int(e.Token))
+	case model.Cycled:
+		w.text("cycled")
+		w.num(int(e.Player))
+		w.num(int(e.Card))
+		w.num(e.X)
 	case model.Discarded:
 		w.text("discarded")
 		w.num(int(e.Player))

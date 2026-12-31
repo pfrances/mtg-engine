@@ -301,6 +301,7 @@ Fire-Lit Thicket
 Fireblast
 Firemane Commando
 Firespitter Whelp
+Flawless Maneuver
 Fleet Captain Christopher Pike
 Fleshbag Marauder
 Flooded Grove
@@ -709,6 +710,7 @@ Seven of Nine, Tertiary Adjunct
 Severed Legion
 Shamanic Revelation
 Shared Animosity
+Shark Typhoon
 Shattered Landscape
 Shatterskull Smashing
 Shieldmate's Blessing
@@ -752,6 +754,7 @@ Spire Golem
 Spire of Industry
 Spit Flame
 Spot, Felis catus
+Staff of the Storyteller
 Starfleet Communicator
 Starnheim Aspirant
 Starship Enterprise
@@ -804,6 +807,7 @@ Tamiyo, Upriser Crowned
 Tangleweave Armor
 Taurean Mauler
 Teferi's Protection
+Teferi's Reproach
 Teferi, Mage of Zhalfir
 Teferi, Time Raveler
 Tekuthal, Inquiry Dominus

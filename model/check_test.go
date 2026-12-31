@@ -259,6 +259,12 @@ func TestCheckRejectsCastingRulesItCantApply(t *testing.T) {
 		card    *model.OracleCard
 		wantErr bool
 	}{
+		{
+			name: "permission_applying_a_conditional_cost", wantErr: true, // nothing reads the condition of a permission's cost
+			card: artifact(model.CopiableValues{Abilities: permits(model.CastPermission{
+				From: model.ZoneHand, Spells: model.AnySpell, Instead: model.WithoutPayingManaCost().If(func(model.View) bool { return true }),
+			})}),
+		},
 		{name: "alternative_cost", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{model.Bestow(model.Cost{})}})},
 		{name: "alternative_cost_that_is_none", card: artifact(model.CopiableValues{AlternativeCosts: []model.AlternativeCost{{}}}), wantErr: true},
 		{
