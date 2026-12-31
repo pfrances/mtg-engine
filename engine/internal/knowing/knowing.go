@@ -1,6 +1,8 @@
 // Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e), were shown (701.20a) or saw in a public zone,
-// for as long as they can follow the card, which top card of a library an effect may show while a player acts (401.5), and which top cards the effects have revealed, to make new objects
+// for as long as they can follow the card, which top card of a library the rules in force show (401.5), and which top cards the effects have revealed, to make new objects
 // of those revealed again (401.6). It forgets where a player would have to guess: it never tells one more than they saw.
+// It keeps what the resolving spell or ability has revealed (701.20a), and makes a revealed card reordered in its library a new object (701.20d).
+// It keeps too which cards exiled face down whoever controls a permanent may look at (702.75a).
 // It reads the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package knowing
 
@@ -23,9 +25,11 @@ type writer interface {
 
 // Knowledge is what the players know: few cards, each as many times as players know it.
 type Knowledge struct {
-	revealed revealedTops
-	known    []known
-	tops     []model.ObjectID // by the owner, the top card of each library as the act being done began, 0 for none; empty while none is
+	revealed  revealedTops
+	known     []known
+	tops      []model.ObjectID // by the owner, the top card of each library as the act being done began, 0 for none; empty while none is
+	revealing []model.ObjectID // the cards of libraries the resolving spell or ability has revealed, which stay revealed until it is done (701.20a)
+	granted   []granted        // the cards exiled face down that whoever controls a permanent may look at
 }
 
 // known is a card a player knows.
@@ -56,25 +60,36 @@ func (k *Knowledge) Reveal(w *world.State, cards []model.ObjectID) {
 		if !w.Objects.Exists(card) {
 			continue
 		}
-		if z := w.Zone(card); z != model.ZoneLibrary && z != model.ZoneHand {
+		switch w.Zone(card) { //nolint:exhaustive // the hidden zones (400.2)
+		case model.ZoneLibrary:
+			k.revealing = append(k.revealing, card)
+		case model.ZoneHand:
+		default:
 			continue
 		}
 		k.learnByAll(w.Count(), card)
 	}
 }
 
+// StopRevealing has the cards the resolving spell or ability revealed stop being revealed: it is done with them (701.20a).
+func (k *Knowledge) StopRevealing() { k.revealing = k.revealing[:0] }
+
+// Revealed reports whether the card is in a library and revealed: a top card a rule has its owner play with revealed (401.5), or one the resolving spell or ability revealed (701.20a).
+func (k *Knowledge) Revealed(w *world.State, card model.ObjectID) bool {
+	return w.Objects.Exists(card) && w.Zone(card) == model.ZoneLibrary && (slices.Contains(k.revealing, card) || k.topRevealed(w, w.Owner(card)) == card)
+}
+
 // Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0.
 // A card moved within its library is followed so too, was and now being the object it stays (400.7).
 //
-// A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent, which its owner reveals as they move it (708.9).
+// A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent or spell, which its owner reveals
+// as it leaves (708.9), along with what it was: every player knows the object that is gone too, so that they may look under it still.
 //
 // A card in a library, or exiled face down, which not every player saw, is followed by those who know it: in its owner's hand, or in exile, where one who looked at it goes on looking at it
 // face down (406.3). In a library, its owner alone does, who put it there: they don't tell the others where (401.4).
 //
-// A card put from a hand into a library, or cast face down from it (708.2), has the players forget that hand: one who saw which of its cards are left would learn whether it was
+// A card put from a hand into a library, or cast or exiled face down from it (708.2, 406.3, [Knowledge.TurnedFaceDown]), has the players forget that hand: one who saw which of its cards are left would learn whether it was
 // one they knew. One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
-//
-// TODO(#616): forget the hand too as one of its cards is exiled face down from it (406.3), which no card of the catalog does.
 func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 	from := w.Zone(was)
 	var to model.Zone
@@ -95,7 +110,7 @@ func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 		k.forgetZone(w, model.ZoneHand, w.Owner(was))
 		k.learn(w.Owner(was), now)
 	case from == model.ZoneHand && now != 0 && w.Objects.Object(now).Facing != layers.FaceUp:
-		k.forgetZone(w, model.ZoneHand, w.Owner(was))
+		k.TurnedFaceDown(w, now, from) // cast face down
 	case from != model.ZoneHand && (to == model.ZoneHand || to == model.ZoneLibrary):
 		k.forgetCard(was)
 		k.learnByAll(w.Count(), now)
@@ -105,6 +120,10 @@ func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 		}
 		k.forgetCard(was)
 	}
+	// 708.9: its owner reveals a face-down permanent or spell that leaves, unless it enters the battlefield. Every player knows what it was, wherever the card goes.
+	if f := w.Objects.Object(was).Facing; (f == layers.Manifested || f == layers.CastWithMorph) && to != model.ZoneBattlefield {
+		k.learnByAll(w.Count(), was)
+	}
 }
 
 // keepForOwner has the card, put from its owner's library or from face down in exile into their library, known to them alone, and only if they knew it.
@@ -113,6 +132,13 @@ func (k *Knowledge) keepForOwner(owner model.PlayerID, was, now model.ObjectID) 
 	k.forgetCard(was)
 	if knew {
 		k.learn(owner, now)
+	}
+}
+
+// TurnedFaceDown has the players forget the hand the card went face down from, its owner's, cast or exiled so (708.2, 406.3): one who saw which cards are left in it would learn which it was.
+func (k *Knowledge) TurnedFaceDown(w *world.State, card model.ObjectID, from model.Zone) {
+	if from == model.ZoneHand {
+		k.forgetZone(w, model.ZoneHand, w.Owner(card))
 	}
 }
 
@@ -189,11 +215,18 @@ func (k *Knowledge) forget(which func(known) bool) { k.known = slices.DeleteFunc
 
 // CopyInto returns a copy of the knowledge that shares no memory with it, made in what into holds where it is large enough.
 func (k *Knowledge) CopyInto(into Knowledge) Knowledge {
-	return Knowledge{known: append(into.known[:0], k.known...), tops: append(into.tops[:0], k.tops...), revealed: append(into.revealed[:0], k.revealed...)}
+	return Knowledge{
+		known:     append(into.known[:0], k.known...),
+		tops:      append(into.tops[:0], k.tops...),
+		revealed:  append(into.revealed[:0], k.revealed...),
+		revealing: append(into.revealing[:0], k.revealing...),
+		granted:   append(into.granted[:0], k.granted...),
+	}
 }
 
-// Fingerprint writes what the players know, nothing while they know nothing, the top cards of the act being done, nothing while none is, and those the effects have revealed, nothing
-// while none has.
+// Fingerprint writes what the players know, nothing while they know nothing, the top cards of the act being done, nothing while none is, those the resolving spell or ability has revealed,
+// nothing while it has revealed none, and those the effects have revealed, nothing while none has.
+// It writes too the cards whoever controls a permanent may look at, nothing while there is none.
 func (k *Knowledge) Fingerprint(w writer) {
 	if len(k.known) > 0 {
 		w.Line("known")
@@ -206,6 +239,19 @@ func (k *Knowledge) Fingerprint(w writer) {
 		w.Line("tops")
 		for _, card := range k.tops {
 			w.Num(int(card))
+		}
+	}
+	if len(k.revealing) > 0 {
+		w.Line("revealing")
+		for _, card := range k.revealing {
+			w.Num(int(card))
+		}
+	}
+	if len(k.granted) > 0 {
+		w.Line("granted")
+		for _, e := range k.granted {
+			w.Num(int(e.card))
+			w.Num(int(e.source))
 		}
 	}
 	k.revealed.fingerprint(w)

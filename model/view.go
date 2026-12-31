@@ -197,6 +197,9 @@ type Ctx interface {
 	ExileUntilOpponentBecomesMonarch(ids ...ObjectID) []LeftZone
 	// Link has the source's linked ability refer to the objects (607.2a, 701.72c): "the cards exiled with this", which the ability that exiled them names.
 	Link(ids ...ObjectID)
+	// LetControllerLook has whoever controls the source, while it is on the battlefield, look at those of the objects that are exiled face down (702.75a),
+	// and whoever has looked goes on looking at them there (406.3).
+	LetControllerLook(ids ...ObjectID)
 	// Mill puts the top n cards of the library of each of the players into their graveyard (701.17a), or all of them if there are fewer, and returns what happened.
 	Mill(n int, players ...PlayerID) []LeftZone
 	// ExileTop exiles the top n cards of the library of each of the players, or all of them if there are fewer.

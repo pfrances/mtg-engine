@@ -14,5 +14,5 @@ func (g *asks) ArrangeTop(p model.PlayerID, ids []model.ObjectID) {
 }
 
 func (g *asks) PutUnderLibrary(ordered []model.ObjectID) {
-	libraries.PutInOrder(g, ordered, model.LibraryPositionBottom)
+	libraries.PutInOrder(&g.world, g, ordered, model.LibraryPositionBottom)
 }

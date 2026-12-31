@@ -216,8 +216,8 @@ func TestRule401_5_TheTopCardAStaticShowsIsSeenByThoseItSays(t *testing.T) {
 	}
 }
 
-// TestRule401_5_TheTopCardIsHiddenOnceItsStaticIsGone checks that a top card is seen no more once the permanent that shows it has lost its abilities (611.3a, 613.1f).
-func TestRule401_5_TheTopCardIsHiddenOnceItsStaticIsGone(t *testing.T) {
+// TestRule401_5_AStaticThatLostItsAbilitiesShowsNoTopCard checks that a permanent that has lost its abilities shows no top card (611.3a, 613.1f).
+func TestRule401_5_AStaticThatLostItsAbilitiesShowsNoTopCard(t *testing.T) {
 	t.Parallel()
 
 	for _, permanent := range []string{"Augur of Autumn", "Garruk's Horde"} {
@@ -232,7 +232,7 @@ func TestRule401_5_TheTopCardIsHiddenOnceItsStaticIsGone(t *testing.T) {
 }
 
 // TestRule401_5_TheControllerOfTheStaticIsItsYou checks that the top card shown is that of the library of the permanent's controller, its "you" (109.5),
-// who changes with its control: Act of Treason gives Augur of Autumn or Garruk's Horde to player 1.
+// who changes with its control: Act of Treason gives Augur of Autumn or Garruk's Horde to player 1. Those shown the former controller's go on seeing it (401.5).
 func TestRule401_5_TheControllerOfTheStaticIsItsYou(t *testing.T) {
 	t.Parallel()
 
@@ -261,9 +261,9 @@ func TestRule401_5_TheControllerOfTheStaticIsItsYou(t *testing.T) {
 			passAll(g)
 
 			wantTopCards(t, g, g.ViewOf(1), 1, true)
-			wantTopCards(t, g, g.ViewOf(1), 0, false)
+			wantTopCards(t, g, g.ViewOf(1), 0, tc.others)
 			wantTopCards(t, g, g.ViewOf(0), 1, tc.others)
-			wantTopCards(t, g, g.ViewOf(0), 0, false)
+			wantTopCards(t, g, g.ViewOf(0), 0, true)
 		})
 	}
 }
@@ -410,16 +410,18 @@ func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) 
 					}}}}},
 				}})
 				cards, asked := 2, 0
+				var shown model.ObjectID
 				chooser := picker{pick: func(v engine.PlayerView, c choices.Choice) []int {
 					if g := engine.Referee(v); len(g.Library(0)) > cards {
 						asked++
-						wantTopCards(t, g, g.ViewOf(1), 0, tc.public)
+						wantTopCards(t, g, g.ViewOf(1), 0, tc.public, shown)
 					}
 					return []int{0}
 				}}
 				s := topCardStart(engine.Permanent{Card: "Garruk's Horde"}, engine.Permanent{Card: "Test Putting On Top"}, engine.Permanent{Card: "Test Recycler"})
 				s.Players[0].Hand = []string{"Hill Giant"}
 				g := mustStartAt(t, engine.Config{Chooser: chooser, Catalog: mustCatalog(t, recycler, putting)}, s)
+				shown = topCard(g) // the card Garruk's Horde shows until another is put on it, which its viewers then remember
 
 				if id := g.Permanents(0)[2]; listed {
 					mustPerform(t, g, mustListed(t, g, tc.kind, id))
@@ -430,7 +432,7 @@ func TestRule401_5_TheNewTopCardIsHiddenWhileAnAbilityIsActivated(t *testing.T) 
 				if asked == 0 {
 					t.Fatal("nothing was asked once the top card changed, want the top card looked at then")
 				}
-				wantTopCards(t, g, g.ViewOf(1), 0, true)
+				wantTopCards(t, g, g.ViewOf(1), 0, true, shown)
 			})
 		}
 	}
@@ -554,14 +556,16 @@ func TestRule400_2_AQuestionTellsItsChoiceToThePlayerAskedAlone(t *testing.T) {
 	}
 }
 
-// wantTopCards reports an error unless the view of the library of player p shows its top card as seen says, and no other card of it.
-func wantTopCards(t *testing.T, g *engine.Game, v engine.PlayerView, p model.PlayerID, seen bool) {
+// wantTopCards reports an error unless the view of the library of player p shows its top card as seen says, and of its other cards those remembered alone.
+func wantTopCards(t *testing.T, g *engine.Game, v engine.PlayerView, p model.PlayerID, seen bool, remembered ...model.ObjectID) {
 	t.Helper()
 
 	library := g.Library(p)
 	want := make([]model.ObjectID, len(library))
-	if len(library) > 0 && seen {
-		want[len(want)-1] = library[len(library)-1]
+	for i, id := range library {
+		if i == len(library)-1 && seen || slices.Contains(remembered, id) {
+			want[i] = id
+		}
 	}
 	if diff := cmp.Diff(want, v.Library(p)); diff != "" {
 		t.Errorf("Library(%d) of a view mismatch (-want +got):\n%s", p, diff)

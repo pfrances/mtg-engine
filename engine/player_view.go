@@ -6,20 +6,16 @@ import (
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/priority"
-	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
 
 // PlayerView is the game as one of its players may see it, while the reads of [Game] are the referee's, which see all (400.2). Its reads have the names of the game's and answer as they do,
 // but for what the player may not look at: a card in a library (401.2) or in another player's hand (402.3), of which they know only that it is there,
-// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e), been shown it (701.20a)
-// or seen it in a public zone before it went there.
+// unless it is a top card an effect shows them (401.5) or one they know, having looked at it (701.20e), been shown it (701.20a, or on top of a library,
+// 401.5), or seen it in a public zone before it went there.
 // It alone also tells what lies under a face-down object the player may look at ([PlayerView.LookAtFaceDown]).
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
-//
-// TODO(#616): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
-// TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 type PlayerView struct {
 	g      *Game
 	player model.PlayerID
@@ -30,29 +26,18 @@ func (g *Game) ViewOf(p model.PlayerID) PlayerView { return PlayerView{g: g, pla
 
 // sees reports whether the player sees the card or other object of the ID where it is or, for one that has ceased to exist, where it last was (608.2h):
 // anything but a card in a library (401.2) or in another player's hand (402.3), a top card an effect shows them (401.5) and one they know aside. It is false for an ID no object has had.
+// A top card that got there while a player casts a spell, activates an ability or takes a special action is shown once they are done, so not while the game waits for a choice they make to do it.
 func (v PlayerView) sees(id model.ObjectID) bool {
 	if !v.g.world.Objects.Known(id) {
 		return false
 	}
 	switch v.g.world.Objects.Object(id).Zone { //nolint:exhaustive // the hidden zones (400.2)
 	case model.ZoneLibrary:
-		return v.seesInLibrary(id) || v.g.knowledge.Knows(v.player, id)
+		return v.g.knowledge.Shows(&v.g.world, v.player, id) || v.g.knowledge.Knows(v.player, id)
 	case model.ZoneHand:
 		return v.g.world.Objects.Owner(id) == v.player || v.g.knowledge.Knows(v.player, id)
 	}
 	return true
-}
-
-// seesInLibrary reports whether a rule in force shows the player the card, which is in a library (401.5): the top one alone, its owner's, whom the rules are about,
-// and either they play with it revealed or the player is its owner and may look at it. One that got on top while a player casts a spell, activates an ability or takes a special action
-// is shown once they are done, so not while the game waits for a choice they make to do it.
-func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
-	if !v.g.world.Objects.OnTopOfLibrary(id) {
-		return false
-	}
-	owner := v.g.world.Objects.Owner(id)
-	return v.g.knowledge.PlaysRevealed(&v.g.world, owner, id) ||
-		owner == v.player && !v.g.knowledge.NewOnTop(owner, id) && rules.AppliesTo[model.MayLookAtTopCard](&v.g.world, owner)
 }
 
 // duringAct does what has a player cast a spell, activate an ability or take a special action, no new top card of a library being shown until they are done (401.5): they are
@@ -67,7 +52,7 @@ func (g *Game) duringAct(do func() error) error {
 	})
 	err := do()
 	g.knowledge.EndAct()
-	(*asks)(g).NoteRevealedTops() // 601.2i: the new top card is revealed from now on
+	(*asks)(g).NoteShown() // 601.2i: the new top card is shown from now on
 	return err
 }
 
@@ -78,17 +63,10 @@ func (g *Game) retainPriority() {
 	priority.Retain(&g.world, (*asks)(g))
 }
 
-// rememberShown has the players a rule in force shows the card, which is in a library (401.5), know it from now on, to follow it as it leaves.
-func rememberShown(g *Game, id model.ObjectID) {
-	for p := range g.world.Players.Count() {
-		if g.ViewOf(p).seesInLibrary(id) {
-			g.knowledge.Look(p, []model.ObjectID{id})
-		}
-	}
-}
-
-// mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown or saw, which they go on looking at while it is in exile (406.3),
-// or a face-down spell or permanent they control, even phased out (708.5). It is false for a face-up object and for an ID no object has had.
+// mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown, saw or could look at as they controlled the permanent
+// that exiled it (702.75a), which they go on looking at while it is in exile (406.3),
+// a face-down spell or permanent they control, even phased out (708.5), or one that every player was shown as it left (708.9), as every one is once the game is over.
+// It is false for a face-up object and for an ID no object has had.
 func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 	if !v.g.world.Objects.Known(id) {
 		return false
@@ -100,10 +78,10 @@ func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 		return v.g.knowledge.Knows(v.player, id)
 	case layers.Manifested, layers.CastWithMorph:
 	}
-	return v.g.controllerPhasedOutToo(id) == v.player
+	return v.g.controllerPhasedOutToo(id) == v.player || v.g.knowledge.Knows(v.player, id) || v.g.IsOver()
 }
 
-// LookAtFaceDown returns the face-down object with its card's characteristics, those it would have face up, if the player may look at it (406.3, 708.5); ok is false otherwise.
+// LookAtFaceDown returns the face-down object with its card's characteristics, those it would have face up, if the player may look at it (406.3, 708.5, 708.9); ok is false otherwise.
 // It stays face down: [Object.FaceDown] is true.
 func (v PlayerView) LookAtFaceDown(id model.ObjectID) (o Object, ok bool) {
 	if !v.mayLookUnder(id) {

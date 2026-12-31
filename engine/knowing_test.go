@@ -522,6 +522,27 @@ func TestRule406_3_APlayerForgetsTheHandACardIsPutFaceDownFrom(t *testing.T) {
 	wantSeen(t, g, g.Hand(0), [][]string{{"Island"}, {""}, {""}})
 }
 
+// TestRule406_3_APlayerForgetsTheHandACardIsExiledFaceDownFrom checks that those who saw a hand forget it as an effect exiles one of its cards face down, its owner's hand whoever controls
+// the effect (406.3): they would have to guess which one is left. One exiled face down from a library leaves them what they know of its owner's hand.
+func TestRule406_3_APlayerForgetsTheHandACardIsExiledFaceDownFrom(t *testing.T) {
+	t.Parallel()
+
+	var card model.ObjectID
+	g := startKnowing(t,
+		func(ctx model.Ctx) { ctx.Reveal(ctx.Hand(1, model.ObjectFilter{})...) },
+		func(ctx model.Ctx) { ctx.ExileFaceDown(ctx.UnseenTopCards(1, 1)...) },
+		func(ctx model.Ctx) { ctx.ExileFaceDown(card) })
+	engine.PutInHand(g, 1, akroma, "Island")
+	card = g.Hand(1)[0]
+	castKnowing(t, g, 0)
+	castKnowing(t, g, 1)
+	wantSeen(t, g, g.Hand(1), [][]string{{akroma, "Island"}, {akroma, "Island"}, {akroma, "Island"}})
+
+	castKnowing(t, g, 2)
+
+	wantSeen(t, g, g.Hand(1), [][]string{{""}, {"Island"}, {""}})
+}
+
 // TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone checks that the controller of a manifested permanent, phased out or not, may look at its card, and no other player,
 // not even the one who controlled it before (708.5), while it reads to them all as the 2/2 creature with no name it is (708.2a).
 func TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone(t *testing.T) {

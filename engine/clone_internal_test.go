@@ -140,7 +140,7 @@ func (waitingChooser) Choose(PlayerView, choices.Choice) (chosen []int, now bool
 // a batch of events open as Chameleon, Master of Disguise and Voidwing Hybrid return from exile together, Control Magic and Act of Treason in force,
 // Zulaport Cutthroats' triggers waiting to be ordered and Archangel Avacyn's delayed one waiting for the upkeep, and a combat with first strike
 // in which a planeswalker changes controllers while the Youthful Knight attacks it, Brokers Confluence phases out a blocker and Grenzo, Havoc Raiser, a commander, deals combat damage and goads.
-// An effect waiting for its duration to start is in a game of its own, as are an ability done once each turn on the stack, what a player knows of a library and a top card revealed there. Another has an attacking creature exiled. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
+// An effect waiting for its duration to start is in a game of its own, as are an ability done once each turn on the stack, what a player knows of a library, what a spell has revealed of it and a top card revealed there. Another has an attacking creature exiled. Another game has two Colossal Dreadmaws blocked, and is cloned at the choice of the second one's damage, the first's assigned and not yet dealt.
 func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	t.Parallel()
 
@@ -168,6 +168,8 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	chooser.compare(unstarted, "an effect waits for its duration to start")
 	knowing := mustCloningGame(t, chooser)
 	knowing.knowledge.Look(0, knowing.Library(0))
+	knowing.knowledge.Reveal(&knowing.world, knowing.Library(0))
+	knowing.knowledge.LetControllerLook(knowing.Library(0)[0], 0)
 	chooser.compare(knowing, "a player knows cards of a library")
 	PutOntoBattlefield(knowing, 0, "Garruk's Horde")
 	chooser.compare(knowing, "an effect reveals the top card of a library")
