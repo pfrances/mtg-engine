@@ -140,7 +140,7 @@ type manaOption struct {
 func (o manaOption) asksMana() bool { return o.asks != (model.ManaCost{}) }
 
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, paying life, such as Spire of Industry's,
-// or sacrificing its permanent, such as a Treasure's. The game doesn't reverse one activated as a player paid for an action that turns out illegal, nor then the others (see [activateManaAbilities]).
+// or sacrificing its permanent, such as a Treasure's. The game doesn't reverse one activated as a player paid for an action that turns out illegal ([reversal]).
 func irreversible(a *cardtext.ManaDef) bool {
 	return a.Damage > 0 || a.Cost.SacrificeSelf || a.Cost.LifeFor(0) > 0
 }
