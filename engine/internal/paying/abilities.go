@@ -82,8 +82,14 @@ func spendOn(g spendReading, p model.PlayerID, a *cardtext.ManaDef) model.SpendA
 	return g.SpendAsThough(p)
 }
 
+// damagePreventing is what telling how much of the damage of a mana ability would be prevented asks (615).
+type damagePreventing interface {
+	WouldPrevent(d model.ProposedDamage) (all bool, shields int)
+}
+
 // manaSourceListing is what listing a player's permanents that can be tapped for mana with a caller's activation rules asks (601.2g).
 type manaSourceListing interface {
+	damagePreventing
 	spendReading
 	tapChecking
 	manaAddedReading
@@ -623,6 +629,9 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 			for j := first; j < len(options); j++ {
 				options[j].asks = asks
 			}
+			if a.Damage > 0 {
+				preventing(g, options[first:], damageOf(p, id, a))
+			}
 			addTriggered(options[first:], triggered, a)
 		}
 		if len(options) > 0 {
@@ -630,6 +639,22 @@ func manaSourcesWith(g manaSourceListing, p model.PlayerID, allows func(model.Ob
 		}
 	}
 	return sources
+}
+
+// damageOf returns the damage the mana ability of the permanent deals to player p, who activates it (605.3b).
+func damageOf(p model.PlayerID, id model.ObjectID, a *cardtext.ManaDef) model.ProposedDamage {
+	return model.ProposedDamage{Source: id, Amount: a.Damage, To: model.RecipientPlayer(p)}
+}
+
+// preventing has the ways of a mana ability, which deal the damage d, count what would be prevented of it (601.2g-h, 615).
+func preventing(g damagePreventing, ways []manaOption, d model.ProposedDamage) {
+	all, shields := g.WouldPrevent(d)
+	for i := range ways {
+		ways[i].shield = shields
+		if all {
+			ways[i].damage = 0
+		}
+	}
 }
 
 // appendWays appends the ways player p can activate the mana ability of the index: one for each color it lets them choose, with the mana it then adds (605.3b),
@@ -812,7 +837,7 @@ func activateManaAbility(g manaAbilityActivating, p model.PlayerID, id model.Obj
 	if added != (model.Mana{}) { // 106.12a: only an ability that produces mana
 		g.Record(model.TappedForMana{Permanent: id, Player: p})
 	}
-	g.DealDamage([]model.ProposedDamage{{Source: id, Amount: ability.Damage, To: model.RecipientPlayer(p)}})
+	g.DealDamage([]model.ProposedDamage{damageOf(p, id, ability)})
 	for _, t := range triggeredManaAbilities(g, p) {
 		g.AddMana(p, t.adds(ability, added), model.ManaTerms{}, t.source)
 	}

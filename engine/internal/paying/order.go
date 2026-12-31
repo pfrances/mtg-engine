@@ -70,8 +70,10 @@ func reversibleOnly(sources []manaSource) []manaSource {
 func (f offering) lasting(offered choices.Option) int {
 	i := slices.IndexFunc(f.sources, func(s manaSource) bool { return s.id == offered.Object })
 	j := slices.IndexFunc(f.sources[i].options, func(o manaOption) bool { return o.ability == offered.Number && o.color == offered.Color })
-	switch o := f.sources[i].options[j]; {
-	case f.life > 0 && o.life+o.damage >= f.life:
+	o := f.sources[i].options[j]
+	dealt, _ := f.allows.dealt(o)
+	switch {
+	case f.life > 0 && o.life+dealt >= f.life:
 		return 3
 	case o.sacrifice:
 		return 2

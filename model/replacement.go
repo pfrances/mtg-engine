@@ -25,6 +25,9 @@ type Replacement[E Proposed] struct {
 	// "[This permanent] enters tapped" (113.6b, 113.6h), which functions as the object is entering the battlefield, read as it would exist there (614.12).
 	// Applies doesn't test that the object is its source: the engine offers it no other object's.
 	This bool
+	// PreventsAll reports whether it is a prevention effect that prevents all of any damage it applies to (615.1), as [PreventDamage] builds it: what the engine reads
+	// to tell, before the damage is dealt, that none of it would be. A shield's effect is one too, which prevents no more than what is left of it (615.7).
+	PreventsAll bool
 }
 
 func (Replacement[E]) isReplacementEffect() {}
@@ -194,7 +197,7 @@ func (d ProposedDamage) Affected() (ObjectID, PlayerID) {
 
 // PreventDamage returns the prevention effect "Prevent all damage that would be dealt [as applies says]" (615.1), with its text.
 func PreventDamage(text string, applies func(v View, d ProposedDamage) bool) Replacement[ProposedDamage] {
-	return Replacement[ProposedDamage]{Text: text, Kind: ReplacementKindPrevention, Applies: applies, Modify: preventAll}
+	return Replacement[ProposedDamage]{Text: text, Kind: ReplacementKindPrevention, Applies: applies, Modify: preventAll, PreventsAll: true}
 }
 
 // PreventTheNext returns "Prevent the next n damage that would be dealt to [the recipient] this turn" (615.7), with its text: the continuous effect of a resolution that is

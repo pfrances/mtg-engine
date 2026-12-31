@@ -117,7 +117,8 @@ type manaOption struct {
 	mana      model.Mana
 	asks      model.ManaCost
 	life      int
-	damage    int // what the ability deals to its controller as it resolves
+	damage    int // what the ability deals to its controller as it resolves, none if all of it would be prevented
+	shield    int // what the shields around them would prevent of it, together (615.7)
 	sacrifice bool
 	terms     *model.ManaTerms
 	also      model.Mana // what of the mana triggered mana abilities add (605.1b): the terms aren't its
