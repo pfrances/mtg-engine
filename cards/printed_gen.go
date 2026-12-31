@@ -284,6 +284,7 @@ func generatedNames() []string {
 		"Exsanguinate",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
+		"Ezuri's Predation",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
 		"Fact or Fiction",
@@ -3016,6 +3017,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Flash\nYou may have Ezri Dax enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types."}, true
+	case "Ezuri's Predation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ezuri's Predation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "For each creature your opponents control, create a 4/4 green Phyrexian Beast creature token. Each of those tokens fights a different one of those creatures."}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -10106,6 +10113,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Ezuri's Predation":
+		return printed{
+			Name: "Ezuri's Predation", Layout: "normal",
+			Faces:         []string{"Ezuri's Predation"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Fight"},
 		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{
