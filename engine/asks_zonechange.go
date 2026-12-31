@@ -31,3 +31,5 @@ func (g *asks) ReturnWhatLeftUntil() { zonechange.ReturnWhatLeftUntil(&g.world, 
 func (g *asks) ReturnToHand(ids ...model.ObjectID) {
 	zonechange.MoveOrCease(&g.world, g, ids, model.ZoneHand, func(model.ObjectID) bool { return true })
 }
+
+func (g *asks) ExileStack() { zonechange.ExileStack(&g.world, g) }

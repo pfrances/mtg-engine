@@ -306,7 +306,7 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 
 // putOnStack moves the object player p casts to the top of the stack as their spell (601.2a), with the targets they chose (601.2c),
 // and has them pay its total cost (601.2h), the cost determined before it moved (601.2f), after which it becomes cast (601.2i);
-// they then receive priority (117.3c), but for a spell cast as another resolves, after which the turn gives none (turn.Turn.GivePriority, 608.2g).
+// they then receive priority (117.3c), but for a spell cast as another resolves, after which no player receives it (priority.Give, 608.2g).
 // It records the spell as cast this turn, through the permission it is cast through, and a commander cast from the command zone against its tax (903.8).
 // The effects its cost applied are used up once the cost is paid (611.2f): the spell is on the stack, where they bind to it, and its cost is determined (601.2f);
 // no player gets priority until it is cast (601.2g allows only mana abilities in between), so doing it here can't be told from doing it as it moves.

@@ -10,6 +10,7 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -404,5 +405,5 @@ func beginNextTurn(g *Game) {
 	next := g.world.Players.NextInGame(g.world.Turn.Active())
 	g.world.Objects.EnteredATurnEarlier(g.world.Turn.Number(), next, g.controller)
 	g.world.Turn.StepBack()
-	g.world.Turn.BeginTurn((*turnPort)(g))
+	priority.BeginTurn(&g.world, (*asks)(g))
 }

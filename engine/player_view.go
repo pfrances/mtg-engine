@@ -5,6 +5,7 @@ import (
 
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
@@ -74,7 +75,7 @@ func (g *Game) duringAct(do func() error) error {
 // what comes before priority, as putting triggered abilities on the stack (603.3), sees the new top card.
 func (g *Game) retainPriority() {
 	g.knowledge.EndAct()
-	g.world.Turn.RetainPriority((*turnPort)(g))
+	priority.Retain(&g.world, (*asks)(g))
 }
 
 // rememberShown has the players a rule in force shows the card, which is in a library (401.5), know it from now on, to follow it as it leaves.

@@ -12,7 +12,7 @@
 //  5. payment ([Casting.payable]): what mana can pay it (609.4b).
 //
 // The sequence is the same when an effect has a player cast a spell as another resolves (608.2g, [castCtx.duringResolution]): the player needs no priority, stage 2 doesn't apply,
-// and the turn gives no player priority after it (turn.Turn.GivePriority, which the engine calls); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
+// and no player receives priority after it (priority.Give, which the engine calls); the permission is the one the instruction gives, and stages 3 to 5 apply as they do.
 //
 // A spellcast.Proposal is the choices the player makes as they cast: the way, with the form the card is cast in (a half, its Adventure, prototyped:
 // the spell is evaluated as that form only, 601.3e), the permission, the additional cost chosen among the card's and the optional costs paid once. What they announce beyond it, X among it,

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/model"
 )
 
@@ -45,7 +46,7 @@ func (g *Game) Question() (q Question, ok bool) {
 		}
 		return Question{Kind: kind, Player: p}, true
 	}
-	p, _ := g.world.Turn.PriorityPlayer((*turnPort)(g)) // a player has it in a game that goes on and waits on neither a choice nor a declaration
+	p, _ := priority.Holder(&g.world, (*asks)(g)) // a player has it in a game that goes on and waits on neither a choice nor a declaration
 	return Question{Kind: QuestionKindPriority, Player: p}, true
 }
 

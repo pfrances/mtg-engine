@@ -9,8 +9,10 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/lifechange"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/permanents"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/statebased"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/engine/spellcast"
@@ -126,7 +128,7 @@ func NewGameWithoutOpeningHands(cfg Config, decks []Deck) (*Game, error) {
 type beginningFirstTurn struct{}
 
 func (beginningFirstTurn) do(g *Game) error {
-	g.world.Turn.BeginStep((*turnPort)(g), model.StepUntap)
+	priority.BeginStep(&g.world, (*asks)(g), model.StepUntap)
 	return nil
 }
 
@@ -190,9 +192,9 @@ func AddMana(g *Game, p model.PlayerID, c model.Color) {
 func SetLife(g *Game, p model.PlayerID, life int) {
 	setUp(g)
 	if delta := life - g.world.Players.Life(p); delta >= 0 {
-		g.world.Players.GainLife((*playersPort)(g), p, delta)
+		lifechange.Gain(&g.world, (*asks)(g), p, delta)
 	} else {
-		g.world.Players.LoseLife((*playersPort)(g), p, -delta)
+		lifechange.Lose(&g.world, (*asks)(g), p, -delta)
 	}
 }
 
@@ -464,7 +466,7 @@ func (a transforming) do(g *Game) error {
 	if doublefaced.Transform(&g.world, (*asks)(g), a.permanent) {
 		*a.transformed = []model.ObjectID{a.permanent}
 	}
-	g.world.Turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack
+	priority.Retain(&g.world, (*asks)(g)) // the abilities that triggered go on the stack
 	return nil
 }
 

@@ -9,6 +9,7 @@ import (
 
 	"mtg-engine/engine/internal/activating"
 	"mtg-engine/engine/internal/paying"
+	"mtg-engine/engine/internal/priority"
 	"mtg-engine/engine/internal/special"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
@@ -49,10 +50,10 @@ func (a performing) do(g *Game) error {
 		if err := g.checkInGame(a.player); err != nil {
 			return fmt.Errorf("passing priority: %w", err)
 		}
-		if !g.world.Turn.HasPriority((*turnPort)(g), a.player) {
+		if !priority.Has(&g.world, (*asks)(g), a.player) {
 			return fmt.Errorf("passing priority: %w", ErrNoPriority)
 		}
-		g.world.Turn.PassPriority((*turnPort)(g))
+		priority.Pass(&g.world, (*asks)(g))
 		return nil
 	}
 	return g.duringAct(func() error { return a.play(g) })

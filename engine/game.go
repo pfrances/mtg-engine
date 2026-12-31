@@ -168,7 +168,7 @@ func newGameOf(cfg Config, n int) (*Game, error) {
 
 		rng: rand.New(pcg), //nolint:gosec // a game replays from its seed, so its randomness must be reproducible; nothing secret depends on it
 	}
-	g.world.Bind((*viewerPort)(g))
+	g.world.Bind((*cardViews)(g))
 	g.setChecks(cfg.Checks)
 	g.SetChooser(cfg.Chooser)
 	return g, nil
@@ -203,7 +203,7 @@ func (g *Game) copyTo(c *Game) {
 	old := *c
 	*c = *g
 	c.world = g.world.CopyInto(old.world)
-	c.world.Bind((*viewerPort)(c))
+	c.world.Bind((*cardViews)(c))
 	c.triggers = g.triggers.CopyInto(old.triggers)
 	c.casting = g.casting.CopyInto(old.casting)
 	c.permanents = g.permanents.CopyInto(old.permanents)

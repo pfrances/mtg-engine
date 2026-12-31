@@ -7,39 +7,6 @@ import (
 	"mtg-engine/model"
 )
 
-// lifeRules is what the players ask of the rules in force about a player's life (119.7, 119.8).
-type lifeRules interface {
-	CantGainLife(p model.PlayerID) bool
-	CantLoseLife(p model.PlayerID) bool
-}
-
-// lifeChanges is how what reads a life total is told it changed.
-type lifeChanges interface {
-	LifeChanged()
-}
-
-// recording is how the players record the events of the game.
-type recording interface {
-	Record(e model.Event)
-}
-
-// losing is what the players ask as a player loses life: the rules in force and the events of the game.
-// It also asks what the replacement effects make of the loss (614.1).
-type losing interface {
-	lifeRules
-	lifeChanges
-	recording
-	ReplaceLifeLoss(e model.ProposedLifeLoss) model.ProposedLifeLoss
-}
-
-// gaining is what the players ask as a player gains life: the rules in force, the replacement effects (614.1) and the events of the game.
-type gaining interface {
-	lifeRules
-	lifeChanges
-	recording
-	ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain
-}
-
 // fingerprintWriter is what the players write their state in, for the game's fingerprint.
 type fingerprintWriter interface {
 	Num(n int)
@@ -178,38 +145,18 @@ func (ps Players) LifeLost(p model.PlayerID) int { return ps[p].lifeLost }
 // StartWithLife gives the player the life total they start the game with (103.4), which is neither gained nor lost.
 func (ps Players) StartWithLife(p model.PlayerID, life int) { ps[p].life = life }
 
-// GainLife has the player gain n life (119.3) as the replacement effects make it (614.1), and returns the life they gained: none if a rule in force says they can't gain life (119.7), which no replacement effect sees (614.17c). Every gain of life goes through it, and records it.
-func (ps Players) GainLife(g gaining, p model.PlayerID, n int) int {
-	if n <= 0 || g.CantGainLife(p) {
-		return 0
-	}
-	n = g.ReplaceLifeGain(model.ProposedLifeGain{Player: p, Amount: n}).Amount
-	if n <= 0 {
-		return 0 // a gain replaced by none is no life gain event (119.9, 119.10)
-	}
+// GainLife adds n to the player's life total, as a gain of life (119.3), and returns which of their gains of this turn it is (119.9).
+func (ps Players) GainLife(p model.PlayerID, n int) (nth int) {
 	ps[p].life += n
 	ps[p].lifeGained += n
-	g.LifeChanged()
 	ps[p].lifeGains++
-	g.Record(model.GainedLife{Player: p, Amount: n, Nth: ps[p].lifeGains}) // 119.9
-	return n
+	return ps[p].lifeGains
 }
 
-// LoseLife has the player lose n life (119.3), and returns the life they lost: none if a rule in force says they can't lose life (119.8). Every loss of life goes through it, and records it.
-// They lose what the replacement effects make of n (614.1), which see no loss that can't happen (614.17c).
-func (ps Players) LoseLife(g losing, p model.PlayerID, n int) int {
-	if n <= 0 || g.CantLoseLife(p) {
-		return 0
-	}
-	n = g.ReplaceLifeLoss(model.ProposedLifeLoss{Player: p, Amount: n}).Amount
-	if n <= 0 {
-		return 0 // a loss replaced by none doesn't happen (614.7)
-	}
+// LoseLife takes n from the player's life total, as a loss of life (119.3).
+func (ps Players) LoseLife(p model.PlayerID, n int) {
 	ps[p].life -= n
 	ps[p].lifeLost += n
-	g.LifeChanged()
-	g.Record(model.LostLife{Player: p, Amount: n}) // 119.3
-	return n
 }
 
 // Counters returns the counters the player has (122.1).

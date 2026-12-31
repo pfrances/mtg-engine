@@ -87,7 +87,7 @@ func (w *State) HasKeyword(id model.ObjectID, k model.Keyword) bool {
 
 // CanActAtSorcerySpeed reports whether it is a main phase of player p's turn and the stack is empty (117.1a, 307.1).
 func (w *State) CanActAtSorcerySpeed(p model.PlayerID) bool {
-	return w.Turn.CanActAtSorcerySpeed(&w.Objects, p)
+	return p == w.Turn.Active() && w.Turn.Step().IsMain() && w.Objects.StackEmpty()
 }
 
 // Object returns the object as a card sees it, with the characteristics and the controller it has.

@@ -100,7 +100,7 @@ type spellAs struct {
 
 // duringResolution reports whether an effect has the player cast the spell as a spell or ability resolves (608.2g). The one 601.2 sequence is the same
 // as with priority but for the two things only having priority gives (117.1): the player needs none and no timing restriction applies (117.1a),
-// and it is the turn that gives no player priority after it (turn.Turn.GivePriority). Every rule that prohibits it and every cost still applies.
+// and no player receives priority after it (priority.Give). Every rule that prohibits it and every cost still applies.
 func (cc *castCtx) duringResolution() bool { return cc.granted != nil }
 
 func newCastCtx(p model.PlayerID, id model.ObjectID) *castCtx { return &castCtx{p: p, id: id} }

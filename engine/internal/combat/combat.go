@@ -217,9 +217,10 @@ func (c *Combat) Damaged(p model.PlayerID, source model.ObjectID) bool {
 func (c *Combat) ForgetHistory() { c.history.forget() }
 
 // End removes everything from combat, as the end of combat step ends (511.3) or an effect ends the combat phase (725.2d).
-func (c *Combat) End() {
+func (c *Combat) End(w *world.State) {
 	c.history.endCombat()
 	*c = Combat{history: c.history}
+	w.Layers.Changed()
 }
 
 // Attacking reports whether the creature is attacking (508.1k), or, for one that left the battlefield, whether it was as it left (608.2h): that object is gone for good (400.7),

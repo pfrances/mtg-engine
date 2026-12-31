@@ -11,7 +11,7 @@ import (
 
 // A spell or ability may instruct a player to cast a card as it resolves (608.2g): cascade, discover, "cast it without paying its mana cost". The player casts it
 // by the one sequence of 601.2 ([casting.Casting.Cast]), through the permission the instruction gives; what differs from casting with priority is only that they need none,
-// and that no timing restriction applies; the turn gives none after it while the resolution lasts ([turn.Turn.GivePriority]).
+// and that no timing restriction applies; no player receives priority after it while the resolution lasts ([priority.Give]).
 // The choices the sequence needs aren't given beforehand, as the player's act gives them:
 // the Chooser makes them, in the order 601.2 announces them (601.2b-c), before anything moves, so that a cast that can't be completed leaves the game as it was (601.2e, 734.1), but for the mana abilities it can't reverse.
 // Casting a copy of a card (707.12) goes through the same sequence in this mode: the copy is created in the zone the card is in ([zonechange.CopyCard]) and cast from there, as the card would be.
