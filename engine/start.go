@@ -336,7 +336,7 @@ func putPermanent(g *Game, permanent Permanent) error {
 	}
 	id := zonechange.PutCard(&g.world, c, model.ZoneBattlefield, permanent.EnteredUnder)
 	if permanent.BackFaceUp {
-		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
+		doublefaced.SetFace(&g.world, (*asks)(g), id, face)
 	}
 	for kind, n := range permanent.Counters.All() {
 		counters.Add((*countersPort)(g), id, kind, n)

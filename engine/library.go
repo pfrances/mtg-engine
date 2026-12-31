@@ -34,7 +34,7 @@ func (r *resolution) Reveal(ids ...model.ObjectID) {
 	if r.over {
 		return
 	}
-	r.g.knowledge.Reveal((*knowingPort)(r.g), ids)
+	r.g.knowledge.Reveal(&r.g.world, ids)
 }
 
 func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {

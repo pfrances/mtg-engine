@@ -461,7 +461,7 @@ type transforming struct {
 
 func (a transforming) do(g *Game) error {
 	*a.transformed = nil // an act may be done again to be checked (Checks.Replay)
-	if doublefaced.Transform((*doubleFacedPort)(g), a.permanent) {
+	if doublefaced.Transform(&g.world, (*asks)(g), a.permanent) {
 		*a.transformed = []model.ObjectID{a.permanent}
 	}
 	g.world.Turn.RetainPriority((*turnPort)(g)) // the abilities that triggered go on the stack

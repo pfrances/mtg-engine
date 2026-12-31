@@ -47,13 +47,13 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `replacement`, `rules`.
 - `damage` (120, 615): imports `layers`, `replacement`, `rules`.
 - `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`.
-- `doublefaced` (701.27, 712): imports `internal/cardtext`, `layers`.
+- `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
 - `ending` (104): imports `model` alone.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
-- `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `model` alone.
+- `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `layers`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
 - `libraries` (121, 401.4, 401.7, 614.11, 701.20, 701.23-24): imports `choices`, `choosing`, `layers`, `objects`, `replacement`.
-- `monarch` (726): imports `internal/cardtext`.
+- `monarch` (726): imports `internal/cardtext`, `eventbatch`, `world`.
 - `opening` (103): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`; `engine` re-exports `ErrUnknownCard`.
 - `paying` (106, 118, 601.2g-h, 605): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `payment`, `rules`; `engine` re-exports its errors.
 - `permanents` (110.2, 122.1d, 302.6, 502.3, 608.2h, 608.2i, 611.3c, 701.8, 701.21, 701.26, 701.43): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.

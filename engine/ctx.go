@@ -799,7 +799,7 @@ func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 		if r.g.world.Objects.Permanent(id) == nil {
 			return true
 		}
-		_, ok := doublefaced.OtherFace((*doubleFacedPort)(r.g), id)
+		_, ok := doublefaced.OtherFace(&r.g.world, id)
 		return !ok
 	}
 	if slices.ContainsFunc(ids, cannot) {
@@ -810,7 +810,7 @@ func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 		if o := r.g.world.Objects.Object(r.object); o.Ability() != nil && o.Source == id && o.SourceTurnedOver() != r.g.world.Objects.Object(id).TurnedOver() {
 			return // 701.27g: it has transformed since the ability was put on the stack, or since a delayed or reflexive one was created
 		}
-		if doublefaced.Transform((*doubleFacedPort)(r.g), id) {
+		if doublefaced.Transform(&r.g.world, (*asks)(r.g), id) {
 			done = append(done, id)
 		}
 	})
