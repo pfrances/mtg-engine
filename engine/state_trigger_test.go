@@ -148,6 +148,34 @@ func TestRule603_8_AStateTriggerTriggersOnAStateThatHoldsOnlyDuringAResolution(t
 	}
 }
 
+// TestRule603_8_AStateTriggerTriggersOnALifeTotalThatHoldsOnlyBetweenTwoInstructions checks 603.8: a resolution that has its controller lose life, then gain it back,
+// leaves the ability of their low life total waiting.
+func TestRule603_8_AStateTriggerTriggersOnALifeTotalThatHoldsOnlyBetweenTwoInstructions(t *testing.T) {
+	t.Parallel()
+
+	low := func(v model.View) bool { return v.Life(v.You()) <= 5 }
+	onLowLife := model.Permanent(model.CopiableValues{
+		Name:      "On Low Life",
+		Types:     model.NewTypeSet(model.CardTypeArtifact),
+		Abilities: []model.Ability{model.Whenever(model.State(low), model.Do(func(model.Ctx) {}))},
+	})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, onLowLife)}, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "On Low Life"}},
+	})
+
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
+		ctx.LoseLife(18, ctx.You())
+		ctx.GainLife(18, ctx.You())
+	}))
+	passAll(g)
+
+	if stack := g.Stack(); len(stack) != 1 || g.Life(0) != 20 {
+		t.Errorf("Stack() = %v with %d life, want the state trigger's ability and 20 life", names(g, stack), g.Life(0))
+	}
+}
+
 // TestRule603_8_AStateTriggerDoesntTriggerAgainWhileItWaitsOrIsOnTheStack checks 603.8: the ability doesn't trigger again as the game changes,
 // while it waits to be put on the stack, during the resolution that made its state true, nor once on it.
 func TestRule603_8_AStateTriggerDoesntTriggerAgainWhileItWaitsOrIsOnTheStack(t *testing.T) {
