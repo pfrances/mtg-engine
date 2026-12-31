@@ -129,7 +129,7 @@ func (g *Game) Life(p model.PlayerID) int {
 func (g *Game) HasLost(p model.PlayerID) bool { return g.world.Players.HasLeft(p) }
 
 // PoisonCounters returns the number of poison counters the player has (122.1f); 0 for an ID no player has.
-func (g *Game) PoisonCounters(p model.PlayerID) int { return counters.Poison((*countersPort)(g), p) }
+func (g *Game) PoisonCounters(p model.PlayerID) int { return counters.Poison(&g.world, p) }
 
 // ManaInPool returns how much mana of the color is in the player's mana pool; 0 for an ID no player has.
 func (g *Game) ManaInPool(p model.PlayerID, c model.Color) int {

@@ -119,27 +119,27 @@ func (g *payingPort) ReturnToHand(ids ...model.ObjectID) {
 }
 
 func (g *payingPort) Puttable(p model.ProposedCounters) model.Counters {
-	return counters.Puttable((*countersPort)(g), p)
+	return counters.Puttable(&g.world, p)
 }
 
 func (g *payingPort) PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters) {
-	counters.PutOn((*countersPort)(g), putter, id, c)
+	counters.PutOn(&g.world, (*asks)(g), putter, id, c)
 }
 
 func (g *payingPort) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
-	counters.Remove((*countersPort)(g), id, kind, n)
+	counters.Remove(&g.world, (*asks)(g), id, kind, n)
 }
 
 func (g *payingPort) CounterOptions(ids ...model.ObjectID) []choices.Option {
-	return counters.Options((*countersPort)(g), ids...)
+	return counters.Options(&g.world, ids...)
 }
 
 func (g *payingPort) RemoveChosenCounters(chosen []choices.Option) {
-	counters.RemoveChosen((*countersPort)(g), chosen)
+	counters.RemoveChosen(&g.world, (*asks)(g), chosen)
 }
 
 func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
-	damage.Deal((*damagePort)(g), dealt)
+	damage.Deal(&g.world, (*asks)(g), dealt)
 }
 
 func (g *payingPort) WaitingTriggers() int                     { return g.triggers.WaitingCount() }

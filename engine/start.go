@@ -144,7 +144,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
-	phasing.PhaseOut((*phasingPort)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
+	phasing.PhaseOut(&g.world, (*asks)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
@@ -336,10 +336,10 @@ func putPermanent(g *Game, permanent Permanent) error {
 	}
 	id := zonechange.PutCard(&g.world, c, model.ZoneBattlefield, permanent.EnteredUnder)
 	if permanent.BackFaceUp {
-		doublefaced.SetFace((*doubleFacedPort)(g), id, face)
+		doublefaced.SetFace(&g.world, (*asks)(g), id, face)
 	}
 	for kind, n := range permanent.Counters.All() {
-		counters.Add((*countersPort)(g), id, kind, n)
+		counters.Add(&g.world, (*asks)(g), id, kind, n)
 	}
 	g.world.Objects.SetTapped(id, permanent.Tapped)
 	g.world.Objects.MarkDamage(id, permanent.Damage)

@@ -81,7 +81,7 @@ func (a *applying) MayReveal(p model.PlayerID, f model.ObjectFilter) bool {
 	options := choosing.ObjectOptions(a.Hand(p, f))
 	o, revealed := choosing.First(a.g.choose(choices.Choice{Player: p, Object: a.affected, Purpose: model.Purpose{Action: model.ActionReveal}, Options: options, Most: 1}))
 	if revealed {
-		a.g.knowledge.Reveal((*knowingPort)(a.g), []model.ObjectID{o.Object})
+		a.g.knowledge.Reveal(&a.g.world, []model.ObjectID{o.Object})
 	}
 	return revealed
 }

@@ -11,5 +11,5 @@ func (r *resolution) BecomeMonarch(p model.PlayerID) {
 	if r.over {
 		return
 	}
-	r.g.monarch.Become((*monarchPort)(r.g), p)
+	r.g.monarch.Become(&r.g.world, (*asks)(r.g), p)
 }

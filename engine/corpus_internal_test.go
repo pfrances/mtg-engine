@@ -277,7 +277,7 @@ func mustCorpus(t *testing.T) []state {
 	full.world.Objects.MarkDamage(full.Permanents(0)[0], 1)
 	full.world.Objects.MarkDamage(full.Permanents(0)[1], 1)
 	full.world.Objects.MarkDamage(out, 1)
-	Simultaneously(full, func() { phasing.PhaseOut((*phasingPort)(full), []model.ObjectID{out}) })
+	Simultaneously(full, func() { phasing.PhaseOut(&full.world, (*asks)(full), []model.ObjectID{out}) })
 	pump(full, full.Permanents(0)[0], 0, model.UntilEndOfYourNextTurn) // not at this turn's cleanup step, as it began during it
 	add("a turn with much to end", full)
 
@@ -286,7 +286,7 @@ func mustCorpus(t *testing.T) []state {
 	gone := mustCorpusGame(t, DefaultChooser{}, 3)
 	taken, pumped := PutOntoBattlefield(gone, 0, "Grizzly Bears"), PutOntoBattlefield(gone, 0, "Grizzly Bears")
 	Create(gone, taken, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{taken}, Mods: []model.Mod{model.GainControl{}}})
-	Simultaneously(gone, func() { phasing.PhaseOut((*phasingPort)(gone), []model.ObjectID{taken}) })
+	Simultaneously(gone, func() { phasing.PhaseOut(&gone.world, (*asks)(gone), []model.ObjectID{taken}) })
 	for _, p := range []model.PlayerID{1, 2} {
 		pump(gone, pumped, p, model.UntilYourNextTurn)
 		pump(gone, pumped, p, model.UntilEndOfYourNextTurn)
@@ -352,7 +352,7 @@ func mustCorpus(t *testing.T) []state {
 	away := mustCorpusGame(t, DefaultChooser{}, 2)
 	sleeper := PutOntoBattlefield(away, 0, "Grizzly Bears")
 	Tap(away, sleeper)
-	Simultaneously(away, func() { phasing.PhaseOut((*phasingPort)(away), []model.ObjectID{sleeper}) })
+	Simultaneously(away, func() { phasing.PhaseOut(&away.world, (*asks)(away), []model.ObjectID{sleeper}) })
 	add("tapped and phased out", away)
 
 	// A hand over its maximum size, which it has none of until the turn ends: it is discarded from before that effect ends (514.1, 514.2).
@@ -466,7 +466,7 @@ func layeredStates(t *testing.T) []state {
 		}
 	}
 	Create(phased, both, 2, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{both}, Mods: []model.Mod{model.GainControl{}}})
-	Simultaneously(phased, func() { phasing.PhaseOut((*phasingPort)(phased), []model.ObjectID{alone, both}) })
+	Simultaneously(phased, func() { phasing.PhaseOut(&phased.world, (*asks)(phased), []model.ObjectID{alone, both}) })
 
 	return []state{
 		{name: "abilities granted", game: granted},
@@ -719,7 +719,7 @@ func settlingStates(t *testing.T) []state {
 		Create(lent, id, 1, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
 	}
-	Simultaneously(lent, func() { phasing.PhaseOut((*phasingPort)(lent), given[1:]) })
+	Simultaneously(lent, func() { phasing.PhaseOut(&lent.world, (*asks)(lent), given[1:]) })
 	SetLife(lent, 2, 0)
 	lent.PassPriority()
 	if !lent.HasLost(2) || givenByEffects(lent) != 2 {

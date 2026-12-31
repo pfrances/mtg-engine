@@ -1,27 +1,13 @@
 // Package monarch keeps which player is the monarch (726), a designation a player has: none until an effect says so (726.1), and one player at a time (726.3).
-// It asks the game for each thing that is another's, through the interfaces it declares.
+// It reads and writes the state the mechanics share ([world.State]), and asks nothing of the other mechanics: what it records is closed by the [eventbatch.Closing] it is given.
 package monarch
 
 import (
+	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// crowning is what making a player the monarch asks.
-type crowning interface {
-	InGame(p model.PlayerID) bool
-	Tick() cardtext.Timestamp // when the player becomes it, for what lasts until an opponent does (610.3)
-	LayersChanged()           // what says "if you're the monarch" is computed again
-	BeginSimultaneous()       // the batch the change is one of, whose close settles the game
-	EndSimultaneous()
-}
-
-// succeeding is what passing the monarch on as they leave the game asks.
-type succeeding interface {
-	crowning
-	Active() model.PlayerID // whose turn it is, who may have left (800.4j)
-	NextInGame(p model.PlayerID) model.PlayerID
-}
 
 // writer is what writing the monarch for the fingerprint asks.
 type writer interface {
@@ -42,15 +28,15 @@ func (m *Monarch) Holder() (p model.PlayerID, ok bool) { return m.player, m.held
 
 // Become makes the player the monarch, so the player who was is no longer (726.3).
 // A player who is the monarch already doesn't become it again, and one who has left the game doesn't become it (800.4a).
-func (m *Monarch) Become(g crowning, p model.PlayerID) {
-	if !g.InGame(p) || m.held && m.player == p {
+func (m *Monarch) Become(w *world.State, g eventbatch.Closing, p model.PlayerID) {
+	if !w.InGame(p) || m.held && m.player == p {
 		return
 	}
-	g.BeginSimultaneous()
-	defer g.EndSimultaneous()
+	w.Batch.Begin() // the change is one of a batch, whose close settles the game
+	defer w.End(g)
 	m.player, m.held = p, true
-	m.otherSince, m.since = m.since, g.Tick() // the one who was until now is another player
-	g.LayersChanged()
+	m.otherSince, m.since = m.since, w.Layers.Tick() // the one who was until now is another player; the time is for what lasts until an opponent does (610.3)
+	w.Layers.Changed()                               // what says "if you're the monarch" is computed again
 }
 
 // OpponentBecameSince reports whether an opponent of p has become the monarch after at (610.3).
@@ -64,16 +50,16 @@ func (m *Monarch) OpponentBecameSince(p model.PlayerID, at cardtext.Timestamp) b
 
 // Pass is called as players leave the game, once all those who do at once have: if the monarch is one of them, the active player becomes the monarch,
 // or the next player in turn order if the active player has left too (726.4). With no player left in the game, there is no monarch.
-func (m *Monarch) Pass(g succeeding) {
-	if !m.held || g.InGame(m.player) {
+func (m *Monarch) Pass(w *world.State, g eventbatch.Closing) {
+	if !m.held || w.InGame(m.player) {
 		return
 	}
-	next := g.Active()
-	if !g.InGame(next) {
-		next = g.NextInGame(next)
+	next := w.Turn.Active() // whose turn it is, who may have left (800.4j)
+	if !w.InGame(next) {
+		next = w.Players.NextInGame(next)
 	}
 	m.held = false
-	m.Become(g, next)
+	m.Become(w, g, next)
 }
 
 // Fingerprint writes who the monarch is, since when, and since when anyone else was.

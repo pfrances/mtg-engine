@@ -35,7 +35,7 @@ func (r *resolution) fight(pairs []model.Fighters) bool {
 	if len(dealt) == 0 {
 		return false
 	}
-	damage.Deal((*damagePort)(r.g), dealt)
+	damage.Deal(&r.g.world, (*asks)(r.g), dealt)
 	return true
 }
 

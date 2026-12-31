@@ -121,7 +121,7 @@ func (g *stateBasedActionsPort) Sacrificing(ms []objects.ZoneChange, ids ...mode
 }
 
 func (g *stateBasedActionsPort) IllegalAttachments() (graveyard, unattached []model.ObjectID) {
-	return attaching.IllegalAttachments((*attachingPort)(g))
+	return attaching.IllegalAttachments(&g.world, (*asks)(g))
 }
 
 func (g *stateBasedActionsPort) IsPermanent(id model.ObjectID) bool {
@@ -133,7 +133,7 @@ func (g *stateBasedActionsPort) AttachedTo(id model.ObjectID) model.ObjectID {
 }
 
 func (g *stateBasedActionsPort) Unattach(id model.ObjectID) {
-	attaching.Unattach((*attachingPort)(g), id)
+	attaching.Unattach(&g.world, (*asks)(g), id)
 }
 
 func (g *stateBasedActionsPort) Choose(c choices.Choice) []choices.Option {
@@ -145,7 +145,7 @@ func (g *stateBasedActionsPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *stateBasedActionsPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 
 func (g *stateBasedActionsPort) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
-	counters.Remove((*countersPort)(g), id, kind, n)
+	counters.Remove(&g.world, (*asks)(g), id, kind, n)
 }
 
 func (g *stateBasedActionsPort) RemoveObject(id model.ObjectID) {

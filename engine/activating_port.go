@@ -178,5 +178,5 @@ func (g *activatingPort) CanBeginFromHand(p model.PlayerID, id model.ObjectID) e
 }
 
 func (g *activatingPort) PutCountersInExile(id model.ObjectID, kind model.CounterKind, n int) {
-	counters.Add((*countersPort)(g), id, kind, n)
+	counters.Add(&g.world, (*asks)(g), id, kind, n)
 }

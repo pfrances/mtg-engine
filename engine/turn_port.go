@@ -72,7 +72,7 @@ func (g *turnPort) EndThisTurnAbilities() { g.triggers.EndThisTurnAbilities() }
 func (g *turnPort) PhaseInAfterLeft(left, next model.PlayerID) {
 	g.world.Objects.PhaseInAfterLeft(left, next)
 }
-func (g *turnPort) PhaseInUnder(p model.PlayerID) { phasing.PhaseInUnder((*phasingPort)(g), p) }
+func (g *turnPort) PhaseInUnder(p model.PlayerID) { phasing.PhaseInUnder(&g.world, (*asks)(g), p) }
 
 func (g *turnPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *turnPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
@@ -96,7 +96,7 @@ func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep(
 func (g *turnPort) Untap(p model.PlayerID) { g.permanents.Untap(&g.world, (*asks)(g), p) }
 func (g *turnPort) Draw(p model.PlayerID)  { libraries.Draw((*librariesPort)(g), p, nil) }
 func (g *turnPort) AddLoreCounters(p model.PlayerID) {
-	sagas.AddLoreCounters((*sagasPort)(g), p)
+	sagas.AddLoreCounters(&g.world, (*asks)(g), p)
 }
 func (g *turnPort) DiscardToHandSize(p model.PlayerID) {
 	discarding.ToMaximumHandSize((*discardingPort)(g), p)

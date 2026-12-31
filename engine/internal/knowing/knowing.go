@@ -1,35 +1,16 @@
 // Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e), were shown (701.20a) or saw in a public zone,
 // for as long as they can follow the card, and which top card of a library an effect may show while a player acts (401.5). It forgets where a player would have to guess: it never tells one more than they saw.
-// It asks the game for each thing that is another's, through the interfaces it declares.
+// It reads the state the mechanics share ([world.State]) and asks nothing of the other mechanics.
 package knowing
 
 import (
 	"iter"
 	"slices"
 
+	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
-
-// placing is what telling where a card is asks: for one that has ceased to exist, where it last was.
-type placing interface {
-	Zone(id model.ObjectID) model.Zone
-	Owner(id model.ObjectID) model.PlayerID
-}
-
-// following is what following a card that changes zones asks.
-type following interface {
-	placing
-	CardName(id model.ObjectID) string
-	ExiledFaceDown(id model.ObjectID) bool // 406.3
-	Count() model.PlayerID                 // how many players started the game
-}
-
-// revealing is what revealing cards asks.
-type revealing interface {
-	placing
-	Exists(id model.ObjectID) bool
-	Count() model.PlayerID // how many players started the game
-}
 
 // writer is what the knowledge writes its state in, for the game's fingerprint.
 type writer interface {
@@ -66,15 +47,15 @@ func (k *Knowledge) Look(p model.PlayerID, cards []model.ObjectID) {
 }
 
 // Reveal has every player know those of the cards that are in a hidden zone (701.20a): the others are seen by all where they are (400.2).
-func (k *Knowledge) Reveal(g revealing, cards []model.ObjectID) {
+func (k *Knowledge) Reveal(w *world.State, cards []model.ObjectID) {
 	for _, card := range cards {
-		if !g.Exists(card) {
+		if !w.Objects.Exists(card) {
 			continue
 		}
-		if z := g.Zone(card); z != model.ZoneLibrary && z != model.ZoneHand {
+		if z := w.Zone(card); z != model.ZoneLibrary && z != model.ZoneHand {
 			continue
 		}
-		k.learnByAll(g.Count(), card)
+		k.learnByAll(w.Count(), card)
 	}
 }
 
@@ -89,13 +70,13 @@ func (k *Knowledge) Reveal(g revealing, cards []model.ObjectID) {
 // One that leaves it seen has those who didn't know it forget the cards of its name there, as it could be any of them.
 //
 // TODO(#616): forget the hand too as one of its cards is put face down into a public zone (406.3, 708.2), which no card of the catalog does.
-func (k *Knowledge) Moved(g following, was, now model.ObjectID) {
-	from := g.Zone(was)
+func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
+	from := w.Zone(was)
 	var to model.Zone
 	if now != 0 {
-		to = g.Zone(now)
+		to = w.Zone(now)
 	}
-	unseen := from == model.ZoneLibrary || g.ExiledFaceDown(was)
+	unseen := from == model.ZoneLibrary || w.Objects.Object(was).Facing == layers.ExiledFaceDown // 406.3
 	switch {
 	case unseen && (to == model.ZoneHand || to == model.ZoneExile):
 		for i := range k.known {
@@ -104,16 +85,16 @@ func (k *Knowledge) Moved(g following, was, now model.ObjectID) {
 			}
 		}
 	case unseen && to == model.ZoneLibrary:
-		k.keepForOwner(g.Owner(was), was, now)
+		k.keepForOwner(w.Owner(was), was, now)
 	case from == model.ZoneHand && to == model.ZoneLibrary:
-		k.forgetZone(g, model.ZoneHand, g.Owner(was))
-		k.learn(g.Owner(was), now)
+		k.forgetZone(w, model.ZoneHand, w.Owner(was))
+		k.learn(w.Owner(was), now)
 	case from != model.ZoneHand && (to == model.ZoneHand || to == model.ZoneLibrary):
 		k.forgetCard(was)
-		k.learnByAll(g.Count(), now)
+		k.learnByAll(w.Count(), now)
 	default:
 		if from == model.ZoneHand {
-			k.forgetNamesakes(g, was)
+			k.forgetNamesakes(w, was)
 		}
 		k.forgetCard(was)
 	}
@@ -141,7 +122,7 @@ func (k *Knowledge) PutInRandomOrder(cards []model.ObjectID) {
 }
 
 // Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a).
-func (k *Knowledge) Shuffled(g placing, p model.PlayerID) { k.forgetZone(g, model.ZoneLibrary, p) }
+func (k *Knowledge) Shuffled(w *world.State, p model.PlayerID) { k.forgetZone(w, model.ZoneLibrary, p) }
 
 // BeginAct has the top card of each library, by the owner, 0 for an empty one, be the only one an effect shows until [Knowledge.EndAct]: a player begins to cast a spell,
 // to activate an ability or to take a special action (401.5).
@@ -169,8 +150,8 @@ func (k *Knowledge) learnByAll(players model.PlayerID, card model.ObjectID) {
 	}
 }
 
-func (k *Knowledge) forgetZone(g placing, z model.Zone, owner model.PlayerID) {
-	k.forget(func(e known) bool { return g.Zone(e.card) == z && g.Owner(e.card) == owner })
+func (k *Knowledge) forgetZone(w *world.State, z model.Zone, owner model.PlayerID) {
+	k.forget(func(e known) bool { return w.Zone(e.card) == z && w.Owner(e.card) == owner })
 }
 
 func (k *Knowledge) forgetCard(card model.ObjectID) {
@@ -178,14 +159,14 @@ func (k *Knowledge) forgetCard(card model.ObjectID) {
 }
 
 // forgetNamesakes has the players who don't know the card that left a hand forget the cards of its name that are left there.
-func (k *Knowledge) forgetNamesakes(g following, left model.ObjectID) {
+func (k *Knowledge) forgetNamesakes(w *world.State, left model.ObjectID) {
 	if len(k.known) == 0 {
 		return
 	}
 	before := k.CopyInto(Knowledge{})
-	owner, name := g.Owner(left), g.CardName(left)
+	owner, name := w.Owner(left), w.Objects.Entry(left).Name
 	k.forget(func(e known) bool {
-		return !before.Knows(e.player, left) && g.Zone(e.card) == model.ZoneHand && g.Owner(e.card) == owner && g.CardName(e.card) == name
+		return !before.Knows(e.player, left) && w.Zone(e.card) == model.ZoneHand && w.Owner(e.card) == owner && w.Objects.Entry(e.card).Name == name
 	})
 }
 

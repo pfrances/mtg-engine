@@ -60,7 +60,7 @@ func TestRule113_6_MowuDoesNotReplaceTheCountersPutOnItInExile(t *testing.T) {
 	g := mustCorpusGame(t, DefaultChooser{}, 2)
 	ExilePermanent(g, PutOntoBattlefield(g, 0, "Mowu, Loyal Companion"))
 	exiled := g.Exile()[0]
-	counters.PutOn((*countersPort)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
+	counters.PutOn(&g.world, (*asks)(g), 0, exiled, model.CountersOf(model.CounterKindPlusOnePlusOne, 1))
 
 	if got := g.world.Objects.Object(exiled).Counters.Of(model.CounterKindPlusOnePlusOne); got != 1 {
 		t.Errorf("+1/+1 counters on Mowu in exile = %d, want 1", got)
@@ -82,7 +82,7 @@ func TestRule603_2c_CountersOfTwoKindsPutAtOnceTriggerOneOrMoreOnce(t *testing.T
 		Abilities: []model.Ability{model.Whenever(onItself, model.Do(func(model.Ctx) {}))},
 	}))
 
-	counters.PutOn((*countersPort)(g), 0, id, model.CountersOf(model.CounterKindPlusOnePlusOne, 1).With(model.CounterKindCharge, 1))
+	counters.PutOn(&g.world, (*asks)(g), 0, id, model.CountersOf(model.CounterKindPlusOnePlusOne, 1).With(model.CounterKindCharge, 1))
 	g.PassPriority()
 
 	if got := len(g.Stack()); got != 1 {

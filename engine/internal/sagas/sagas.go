@@ -1,34 +1,26 @@
 // Package sagas performs the turn-based action of Sagas, which puts a lore counter on each as its controller's precombat main phase begins (505.4, 715.3c).
-// It keeps nothing: the counters are their object's. It asks the game for each thing that is another's, through the interfaces it declares.
+// It keeps nothing: the counters are their object's. It reads the state the mechanics share ([world.State]) and asks for what is another's through [Asks].
 package sagas
 
 import (
-	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
-// permanents is what finding a player's Sagas asks.
-type permanents interface {
-	Battlefield() []model.ObjectID // in the order they entered it
-	Controller(id model.ObjectID) model.PlayerID
-	Characteristics(id model.ObjectID) layers.Characteristics
-}
-
-// advancing is what the turn-based action asks.
-type advancing interface {
-	permanents
-	PutCounters(ps []model.ProposedCounters) // on all of them at once
+// Asks is what Sagas ask of the others: the counters, put on all of them at once.
+type Asks interface {
+	PutCounters(ps []model.ProposedCounters)
 }
 
 // AddLoreCounters has player p put a lore counter on each Saga they control with one or more chapter abilities, all at once (505.4, 715.3c).
-func AddLoreCounters(g advancing, p model.PlayerID) {
+func AddLoreCounters(w *world.State, g Asks, p model.PlayerID) {
 	var counters []model.ProposedCounters
-	for _, id := range g.Battlefield() {
-		if g.Controller(id) != p {
+	for _, id := range w.Battlefield() {
+		if w.Controller(id) != p {
 			continue
 		}
-		if c := g.Characteristics(id); c.Subtypes.Has(model.SubtypeSaga) && cardtext.FinalChapter(c.Abilities) > 0 {
+		if c := w.Characteristics(id); c.Subtypes.Has(model.SubtypeSaga) && cardtext.FinalChapter(c.Abilities) > 0 {
 			counters = append(counters, model.ProposedCounters{Putter: p, Object: id, Counters: model.CountersOf(model.CounterKindLore, 1)})
 		}
 	}

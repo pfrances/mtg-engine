@@ -11,5 +11,5 @@ func (g *asks) Arranged(owner model.PlayerID, cards []model.ObjectID) {
 }
 
 func (g *asks) KnownMoved(was, now model.ObjectID) {
-	g.knowledge.Moved((*knowingPort)(g), was, now)
+	g.knowledge.Moved(&g.world, was, now)
 }
