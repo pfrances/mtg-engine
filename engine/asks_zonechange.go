@@ -20,6 +20,8 @@ func (g *asks) Move(m objects.ZoneChange) model.LeftZone { return zonechange.Mov
 
 func (g *asks) KnowTogether(ids []model.ObjectID) { zonechange.KnowTogether(&g.world, g, ids) }
 
+func (g *asks) Renew(id model.ObjectID) model.ObjectID { return zonechange.Renew(&g.world, g, id) }
+
 func (g *asks) MoveAll(ms []objects.ZoneChange) []model.LeftZone {
 	return zonechange.MoveAll(&g.world, g, ms)
 }

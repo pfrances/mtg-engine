@@ -439,6 +439,13 @@ func performZoneChange(w *world.State, g Asks, s settledZoneChange) model.LeftZo
 	return left
 }
 
+// Renew makes the object a new one without moving it (400.7), as a rule says it becomes one, and returns it; what it was is its last known information (608.2h).
+// Nothing happens that anything triggers on.
+func Renew(w *world.State, g goading, id model.ObjectID) model.ObjectID {
+	know(w, g, id)
+	return w.Objects.Renew(id)
+}
+
 // RemoveObject has the object cease to exist without moving to another zone: it leaves the game (800.4a), or it is an ability that leaves the stack (608.2n).
 // It records the change as an event, whose new object and destination are 0, and whose origin is 0 for a phased-out permanent, so that nothing triggers on it (702.26k).
 // A permanent leaves combat too (506.4).

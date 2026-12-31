@@ -239,6 +239,19 @@ func (t *Table) Remove(id model.ObjectID) {
 	o.CeasedToExist = true
 }
 
+// Renew has the object cease to exist and a new one, otherwise as it was, take its place in the list of its zone (400.7), and returns it.
+// Unlike an object that changes zones ([Spec.Was]), the old one became none.
+func (t *Table) Renew(id model.ObjectID) model.ObjectID {
+	o := t.byID[id]
+	o.LastKnown = nil
+	t.byID = append(t.byID, o)
+	renewed := model.ObjectID(len(t.byID) - 1)
+	list := t.zoneList(o.Zone, t.Owner(id))
+	(*list)[slices.Index(*list, id)] = renewed
+	t.byID[id].CeasedToExist = true
+	return renewed
+}
+
 // PutInLibrary moves the card within its owner's library, so that it has that many cards above it.
 func (t *Table) PutInLibrary(id model.ObjectID, cardsAbove int) {
 	library := t.zoneList(model.ZoneLibrary, t.Owner(id))

@@ -351,7 +351,7 @@ linters:
             - mtg-engine/engine/internal/monarch$
             - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/world$
-        # What the players know is a list of cards and players: of the shared state it reads what tells where a card is and which card it is, and how many players there are.
+        # What the players know is a list of cards and players: of the shared state it reads what tells where a card is and which card it is, how many players there are and the rules in force.
         "knowing mechanic":
           files:
             - "${base-path}/engine/internal/knowing/**"
@@ -361,6 +361,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/knowing$
             - mtg-engine/engine/internal/layers$
+            - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/world$
         "continuous mechanic":
           files:
