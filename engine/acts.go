@@ -18,12 +18,15 @@ type act interface {
 	do(g *Game) error
 }
 
-// drawingHands starts a game of [NewGame]: the opening hands and the mulligans (103.5), then the first turn.
+// drawingHands starts a game of [NewGame]: the opening hands and the mulligans (103.5), the actions taken from them (103.6), then the first turn.
 type drawingHands struct{}
 
 func (drawingHands) do(g *Game) error {
-	opening.DrawHands(&g.world, (*asks)(g)) // 103.5
-	g.world.Players.ResetTurnTallies()      // they are drawn in no turn
+	opening.DrawHands(&g.world, (*asks)(g))          // 103.5
+	opening.BeginOnBattlefield(&g.world, (*asks)(g)) // 103.6
+	g.world.Players.ResetTurnTallies()               // they are drawn in no turn
+	g.permanents.ForgetTurnPermanents()              // and these enter in none
+	g.world.Layers.Changed()                         // what reads either is computed again
 	g.world.Turn.BeginStep((*turnPort)(g), model.StepUntap)
 	return nil
 }

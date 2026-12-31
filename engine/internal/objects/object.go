@@ -142,7 +142,7 @@ type Object struct {
 	// stayedOutOfCommandZone reports whether the owner of this commander chose to leave it in the graveyard or exile it was put into (903.9a).
 	stayedOutOfCommandZone bool
 	// controlledSinceTurn is the turn it came under its controller's control, which a change of control resets;
-	// 0 for a permanent set up as there since before the game began, or that a start says isn't summoning sick.
+	// 0 for a permanent set up as there since before the game began, that a start says isn't summoning sick, or that the starting player began the game with (103.6a).
 	controlledSinceTurn int
 	// enteredTurn is the turn the object entered its zone, which no change of control resets (400.7); 0 for before the game.
 	enteredTurn int

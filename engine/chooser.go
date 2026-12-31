@@ -30,7 +30,7 @@ var _ Chooser = DefaultChooser{}
 // Choose chooses, when proliferating, what gains the player; not the player themself, if it can, for a target, as what a player targets with an ability usually harms that player;
 // no card to put on the bottom or into the graveyard when scrying, surveilling or exploring, and no mulligan; 1 to each target that something is divided among, then the rest to the last; lethal damage to each blocker in turn, then the rest to what is attacked, or to the last blocker if that isn't offered; a shield prevents the damage in the order of the options; every object to be ordered, in the order given, which for triggered abilities is by trigger event,
 // in the order the events happened, then by source, in the order the sources became objects; to pay, colorless mana first, then colors in WUBRG order;
-// when searching, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
+// when searching or beginning the game with cards on the battlefield, as many cards as it may; when tapping creatures for a total power, the first of a positive one until they reach it; and otherwise the first options, one if it may, or else as few as it must.
 func (d DefaultChooser) Choose(v PlayerView, c choices.Choice) (chosen []int, now bool) {
 	switch {
 	case c.Purpose.Action == model.ActionProliferate:
@@ -50,7 +50,7 @@ func (d DefaultChooser) Choose(v PlayerView, c choices.Choice) (chosen []int, no
 		return d.reachTotal(c), true
 	}
 	n := max(c.Least, min(c.Most, 1))
-	if c.Purpose.Action == model.ActionSearch {
+	if c.Purpose.Action == model.ActionSearch || c.Purpose.Action == model.ActionBeginOnBattlefield {
 		n = c.Most
 	}
 	for i := range n {

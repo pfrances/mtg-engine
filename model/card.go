@@ -34,6 +34,10 @@ type CopiableValues struct {
 	// Partners are its partner abilities (702.124a), which function before the game begins: they say which cards may be their owner's two commanders (903.3).
 	Partners []PartnerAbility
 
+	// MayBeginOnBattlefield reports whether its owner may begin the game with it on the battlefield from their opening hand (103.6a), an ability that functions as the game starts:
+	// "If this card is in your opening hand, you may begin the game with it on the battlefield.". Only a permanent card may (110.4).
+	MayBeginOnBattlefield bool
+
 	// Abilities are its abilities (113.1a), in the order printed: every kind of ability, which the engine reads from here.
 	Abilities []Ability
 

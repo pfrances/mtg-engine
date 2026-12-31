@@ -78,7 +78,7 @@ func onObjects(model.Ctx, []model.ObjectID) {}
 func onPlayers(model.Ctx, []model.PlayerID) {}
 
 // TestCheckRejectsWhatIsNotACard checks that a card is rejected when the rules know none like it: without a face (the zero value) or a name (201.1),
-// with card types that don't fit (110.4, 308.1), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), with a negative number (107.1b),
+// with card types that don't fit (110.4, 308.1), an instant or sorcery that may begin the game on the battlefield (103.6a, 110.4), with an ability that lacks a part (113.3a, 603.1, 603.4) or has one twice, functions in no zone (113.6), with a negative number (107.1b),
 // or with a static ability that names a player (611.3a).
 func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 	t.Parallel()
@@ -116,6 +116,8 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 			name: "instant_creature", wantErr: true,
 			card: instant(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature)}, spell),
 		},
+		{name: "instant_beginning_on_the_battlefield", card: instant(model.CopiableValues{Name: "Test Card", MayBeginOnBattlefield: true}, spell), wantErr: true},
+		{name: "sorcery_beginning_on_the_battlefield", card: sorcery(model.CopiableValues{Name: "Test Card", MayBeginOnBattlefield: true}, spell), wantErr: true},
 		{name: "instant_sorcery", card: instant(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeSorcery)}, spell), wantErr: true},
 		{name: "unknown_type", card: model.Permanent(model.CopiableValues{Name: "Test Card", Types: model.NewTypeSet(model.CardTypeCreature) | 1<<14}), wantErr: true},
 		{name: "values_of_an_instant", card: model.Permanent(instant(named, spell).Front()), wantErr: true},
