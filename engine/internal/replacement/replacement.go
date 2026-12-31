@@ -1,5 +1,6 @@
 // Package replacement is the replacement of an event that would happen (614-616), as every mechanic whose events can be replaced asks it: the replacement effects in force
 // that may apply to it, the order they apply in (616.1), and the copiable values a permanent entering as a copy acquires (707.5).
+// It reads the game through the interfaces it declares, and asks for what is another's through [Asks].
 package replacement
 
 import (
@@ -115,9 +116,9 @@ func AppendInForce[E model.Proposed](rs []Of[E], before *Before, affected model.
 // For returns the replacement effects that may apply to an event of type E other than a zone change, in the order the one who chooses is offered them (616.1e):
 // those that watch for the affected object's own events, then those of the static abilities in force, then those of the effects a resolution created about the affected object
 // or player ([model.Proposed]), or about every one. They are those of the battlefield before the event (614.4), as those of a zone change are.
-func For[E model.Proposed](g eventReading, e E) []Of[E] {
+func For[E model.Proposed](w eventReading, e E) []Of[E] {
 	affected, player := e.Affected()
-	before := BeforeEvent(g)
+	before := BeforeEvent(w)
 	var rs []Of[E]
 	if affected != 0 && slices.Contains(before.Battlefield, affected) {
 		rs = AppendOwnOf(rs, before, affected)
@@ -125,36 +126,36 @@ func For[E model.Proposed](g eventReading, e E) []Of[E] {
 	return AppendInForce(rs, before, affected, player)
 }
 
-// replacingAlone is what replacing an event that happens alone asks: collecting the effects that may apply to it and applying them.
+// replacingAlone is what replacing an event that happens alone reads: what collects the effects that may apply to it, and what applies them.
 type replacingAlone interface {
-	replacing
+	replacingReading
 	eventReading
 }
 
 // Event replaces an event that happens alone, other than a zone change, by the effects that may apply to it ([For], [Replace]), and returns it as it now would happen.
-func Event[E model.Proposed](g replacingAlone, e E) E {
-	return Replace(g, NewProcess(e, For(g, e)))
+func Event[E model.Proposed](w replacingAlone, g Asks, e E) E {
+	return Replace(w, g, NewProcess(e, For(w, e)))
 }
 
 // LifeGain is [Event] for life that would be gained, which would be no life gain event once an effect has made it none, so that no other then applies (119.10).
-func LifeGain(g replacingAlone, e model.ProposedLifeGain) model.ProposedLifeGain {
-	r := NewProcess(e, For(g, e))
+func LifeGain(w replacingAlone, g Asks, e model.ProposedLifeGain) model.ProposedLifeGain {
+	r := NewProcess(e, For(w, e))
 	r.Happens = func(e model.ProposedLifeGain) bool { return e.Amount > 0 }
-	return Replace(g, r)
+	return Replace(w, g, r)
 }
 
 // LifeLoss is [Event] for life that would be lost, which would be no loss once an effect has made it none, so that no other then applies (614.7).
-func LifeLoss(g replacingAlone, e model.ProposedLifeLoss) model.ProposedLifeLoss {
-	r := NewProcess(e, For(g, e))
+func LifeLoss(w replacingAlone, g Asks, e model.ProposedLifeLoss) model.ProposedLifeLoss {
+	r := NewProcess(e, For(w, e))
 	r.Happens = func(e model.ProposedLifeLoss) bool { return e.Amount > 0 }
-	return Replace(g, r)
+	return Replace(w, g, r)
 }
 
 // ForEntering is [For] for an event about a permanent that isn't on the battlefield yet, as the counters it enters with being put on it (614.1c, 122.6):
 // it is read as it would exist there (614.12), so that its own replacements that watch for its own events apply ("If one or more +1/+1 counters would be put on Mowu"),
 // not its general ones ("on a creature you control"), nor those of the permanents entering with it, which don't exist before the event.
-func ForEntering[E model.Proposed](g eventReading, e E, as *layers.Row) []Of[E] {
+func ForEntering[E model.Proposed](w eventReading, e E, as *layers.Row) []Of[E] {
 	_, player := e.Affected()
 	rs := AppendOwn[E](nil, as.Characteristics, model.ZoneBattlefield, as.ID, as.State.Controller)
-	return AppendInForce(rs, BeforeEvent(g), as.ID, player)
+	return AppendInForce(rs, BeforeEvent(w), as.ID, player)
 }

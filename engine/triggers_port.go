@@ -32,13 +32,13 @@ func (g *triggersPort) LastKnown(id model.ObjectID) *layers.Characteristics {
 	return g.world.Objects.Object(id).LastKnown
 }
 
-func (g *triggersPort) Table() []layers.Row { return g.world.Layers.Table((*layersPort)(g), nil) }
+func (g *triggersPort) Table() []layers.Row { return g.world.Layers.Table(&g.world, nil) }
 func (g *triggersPort) IDs() model.ObjectID { return g.world.Objects.IDs() }
 func (g *triggersPort) TriggerKinds(z model.Zone) model.EventKinds {
 	return g.world.Objects.TriggerKinds(z)
 }
 func (g *triggersPort) GrantedTriggers() model.EventKinds {
-	return g.world.Layers.Summary((*layersPort)(g)).GrantedTriggers
+	return g.world.Layers.Summary(&g.world).GrantedTriggers
 }
 func (g *triggersPort) ReplicatePaid(id model.ObjectID) cardtext.AbilityKey {
 	return g.world.Objects.Object(id).Cast().Replicate
@@ -73,7 +73,7 @@ func (g *triggersPort) Abilities(id model.ObjectID) []cardtext.Ability {
 func (g *triggersPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 
 func (g *triggersPort) AdditionalTriggerRules() []rules.Rule[model.AdditionalTrigger] {
-	return rules.InForce[model.AdditionalTrigger]((*rulesPort)(g))
+	return rules.InForce[model.AdditionalTrigger](&g.world)
 }
 
 func (g *triggersPort) Stack() []model.ObjectID { return g.world.Objects.Stack() }

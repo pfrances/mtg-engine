@@ -465,6 +465,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/players$
+            - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/turn$
             - mtg-engine/engine/internal/world$

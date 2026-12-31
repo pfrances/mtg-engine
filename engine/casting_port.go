@@ -30,7 +30,7 @@ func (g *castingPort) ObjectIn(id model.ObjectID, c *layers.Characteristics, st 
 }
 
 func (g *castingPort) Copiable(id model.ObjectID, form model.Form) *cardtext.Face {
-	return g.world.Layers.Copiable((*layersPort)(g), id, form)
+	return g.world.Layers.Copiable(&g.world, id, form)
 }
 
 func (g *castingPort) View(source model.ObjectID, you model.PlayerID) model.View {
@@ -143,10 +143,10 @@ func (g *castingPort) CharacteristicsIn(id model.ObjectID, st layers.ObjectState
 	return (*Game)(g).characteristicsIn(id, st)
 }
 
-func (g *castingPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
+func (g *castingPort) RulesEffects() []rules.Effect { return rules.EffectsInForce(&g.world) }
 
 func (g *castingPort) Lazy(id model.ObjectID) rules.LazyObject {
-	return rules.Lazy((*rulesPort)(g), id)
+	return rules.Lazy(&g.world, id)
 }
 
 func (g *castingPort) ObjectWith(id model.ObjectID, c layers.Characteristics) model.Object {

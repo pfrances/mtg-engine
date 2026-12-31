@@ -67,13 +67,13 @@ func (g *damagePort) NoteCombatDamaged(p model.PlayerID, source model.ObjectID) 
 }
 
 func (g *damagePort) Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage] {
-	return replacement.For((*replacementPort)(g), d)
+	return replacement.For(&g.world, d)
 }
 
 func (g *damagePort) ReplaceAll(rs []replacement.Process[model.ProposedDamage]) {
-	replacement.ReplaceAll((*replacementPort)(g), rs)
+	replacement.ReplaceAll(&g.world, (*asks)(g), rs)
 }
 
 func (g *damagePort) CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented] {
-	return rules.InForce[model.DamageCantBePrevented]((*rulesPort)(g))
+	return rules.InForce[model.DamageCantBePrevented](&g.world)
 }

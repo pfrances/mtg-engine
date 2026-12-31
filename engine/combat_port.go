@@ -80,44 +80,44 @@ func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
 }
 func (g *combatPort) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 
-func (g *combatPort) RulesEffects() []rules.Effect { return rules.EffectsInForce((*rulesPort)(g)) }
+func (g *combatPort) RulesEffects() []rules.Effect { return rules.EffectsInForce(&g.world) }
 
 func (g *combatPort) CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked] {
-	return rules.Of[model.CantBeBlocked]((*rulesPort)(g), effects)
+	return rules.Of[model.CantBeBlocked](&g.world, effects)
 }
 
 func (g *combatPort) CantAttackRules(effects []rules.Effect) []rules.Rule[model.CantAttack] {
-	return rules.Of[model.CantAttack]((*rulesPort)(g), effects)
+	return rules.Of[model.CantAttack](&g.world, effects)
 }
 
 func (g *combatPort) CantAttackYouRules(effects []rules.Effect) []rules.Rule[model.CantAttackYou] {
-	return rules.Of[model.CantAttackYou]((*rulesPort)(g), effects)
+	return rules.Of[model.CantAttackYou](&g.world, effects)
 }
 
 func (g *combatPort) AttackRequirementRules(effects []rules.Effect) []rules.Rule[model.AttackRequirement] {
-	return rules.Of[model.AttackRequirement]((*rulesPort)(g), effects)
+	return rules.Of[model.AttackRequirement](&g.world, effects)
 }
 
 func (g *combatPort) GoadRules(effects []rules.Effect) []rules.Rule[model.Goaded] {
-	return rules.Of[model.Goaded]((*rulesPort)(g), effects)
+	return rules.Of[model.Goaded](&g.world, effects)
 }
 
 func (g *combatPort) MayExertRules(effects []rules.Effect) []rules.Rule[model.MayExert] {
-	return rules.Of[model.MayExert]((*rulesPort)(g), effects)
+	return rules.Of[model.MayExert](&g.world, effects)
 }
 
 func (g *combatPort) CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock] {
-	return rules.Of[model.CantBlock]((*rulesPort)(g), effects)
+	return rules.Of[model.CantBlock](&g.world, effects)
 }
 
 func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers] {
-	return rules.Of[model.MinimumBlockers]((*rulesPort)(g), effects)
+	return rules.Of[model.MinimumBlockers](&g.world, effects)
 }
 
 func (g *combatPort) MaximumBlockerRules(effects []rules.Effect) []rules.Rule[model.MaximumBlockers] {
-	return rules.Of[model.MaximumBlockers]((*rulesPort)(g), effects)
+	return rules.Of[model.MaximumBlockers](&g.world, effects)
 }
 
 func (g *combatPort) CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid] {
-	return rules.Of[model.CantAttackYouUnlessPaid]((*rulesPort)(g), effects)
+	return rules.Of[model.CantAttackYouUnlessPaid](&g.world, effects)
 }

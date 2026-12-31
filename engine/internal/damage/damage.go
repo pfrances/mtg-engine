@@ -272,8 +272,8 @@ func sourceAndAmount(d model.ProposedDamage) (model.ObjectID, int) { return d.So
 // prevented returns the damage as the prevention effect x has modified it, after, with no more taken off what it was, before, than what is left of its shield,
 // if it is one, which the damage it prevents then reduces (615.7). It is the one place the rules limit what a prevention effect prevents of damage that can be prevented.
 // It prevents no more than most either, what the player chose of this damage.
-func prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, most int) model.ProposedDamage {
-	left := g.ShieldLeft(x.From)
+func prevented(w replacement.ShieldReading, g replacement.ShieldReducing, x *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, most int) model.ProposedDamage {
+	left := w.ShieldLeft(x.From)
 	if left == 0 {
 		return after
 	}
@@ -285,7 +285,7 @@ func prevented(g replacement.Shields, x *replacement.Of[model.ProposedDamage], b
 
 // preventsNothing returns the damage as a prevention effect has modified it, after, with all of it as it was before, as the effect prevents none of damage that can't be prevented,
 // having applied to it all the same (615.12, 615.12a). It is the one place the rules limit what a prevention effect prevents of such damage, whatever its Modify does.
-func preventsNothing(_ replacement.Shields, _ *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, _ int) model.ProposedDamage {
+func preventsNothing(_ replacement.ShieldReading, _ replacement.ShieldReducing, _ *replacement.Of[model.ProposedDamage], before, after model.ProposedDamage, _ int) model.ProposedDamage {
 	after.Amount = before.Amount
 	return after
 }

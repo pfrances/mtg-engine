@@ -73,10 +73,10 @@ func (g *resolvingPort) Bestowed(id model.ObjectID) bool {
 }
 
 func (g *resolvingPort) RulesEffects() []rules.Effect {
-	return rules.EffectsInForce((*rulesPort)(g))
+	return rules.EffectsInForce(&g.world)
 }
 func (g *resolvingPort) Lazy(id model.ObjectID) rules.LazyObject {
-	return rules.Lazy((*rulesPort)(g), id)
+	return rules.Lazy(&g.world, id)
 }
 
 func (g *resolvingPort) Move(m objects.ZoneChange) model.LeftZone {

@@ -212,8 +212,8 @@ func (b *Batch) settle(w reading, g settlement) {
 	g.ReturnWhatLeftUntil() // a batch of its own, which the close checks in turn
 }
 
-// Before returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
-func (b *Batch) Before() *replacement.Before { return b.before }
+// KeptBefore returns the battlefield as it was before the batch's event, as [Batch.KeepBefore] kept it, or nil.
+func (b *Batch) KeptBefore() *replacement.Before { return b.before }
 
 // KeepBefore keeps the battlefield as the first replacement effects of the batch read it, for those of its later zone changes to read the same (614.4).
 // An event outside a batch keeps nothing: the next one reads the battlefield as it is then.

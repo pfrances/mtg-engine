@@ -31,7 +31,7 @@ func (g *stateBasedActionsPort) MostCommanderDamage(p model.PlayerID) int {
 	return g.world.Players.MostCommanderDamage(p)
 }
 func (g *stateBasedActionsPort) CantLoseGame(p model.PlayerID) bool {
-	return rules.AppliesTo[model.CantLoseGame]((*rulesPort)(g), p)
+	return rules.AppliesTo[model.CantLoseGame](&g.world, p)
 }
 func (g *stateBasedActionsPort) Format() model.Format { return g.format }
 func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p model.PlayerID) {

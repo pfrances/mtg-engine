@@ -31,7 +31,7 @@ func (g *librariesPort) FirstOfDrawStep(p model.PlayerID) bool {
 	return g.world.Turn.Step() == model.StepDraw && g.world.Turn.Active() == p && !g.world.Players.DrewInStep(p)
 }
 func (g *librariesPort) ReplaceDraw(e model.ProposedDraw, had replacement.Opportunities) (model.ProposedDraw, replacement.Opportunities) {
-	return replacement.Draw((*replacementPort)(g), e, had)
+	return replacement.Draw(&g.world, (*asks)(g), e, had)
 }
 func (g *librariesPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
 func (g *librariesPort) Move(m objects.ZoneChange) model.LeftZone {

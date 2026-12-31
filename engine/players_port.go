@@ -11,19 +11,19 @@ import (
 type playersPort Game
 
 func (g *playersPort) CantGainLife(p model.PlayerID) bool {
-	return rules.AppliesTo[model.CantGainLife]((*rulesPort)(g), p)
+	return rules.AppliesTo[model.CantGainLife](&g.world, p)
 }
 
 func (g *playersPort) CantLoseLife(p model.PlayerID) bool {
-	return rules.AppliesTo[model.CantLoseLife]((*rulesPort)(g), p)
+	return rules.AppliesTo[model.CantLoseLife](&g.world, p)
 }
 
 func (g *playersPort) ReplaceLifeGain(e model.ProposedLifeGain) model.ProposedLifeGain {
-	return replacement.LifeGain((*replacementPort)(g), e)
+	return replacement.LifeGain(&g.world, (*asks)(g), e)
 }
 
 func (g *playersPort) ReplaceLifeLoss(e model.ProposedLifeLoss) model.ProposedLifeLoss {
-	return replacement.LifeLoss((*replacementPort)(g), e)
+	return replacement.LifeLoss(&g.world, (*asks)(g), e)
 }
 
 func (g *playersPort) LifeChanged() { g.world.Layers.ChangedIfRead(layers.LifeTotals) }

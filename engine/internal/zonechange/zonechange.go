@@ -42,11 +42,7 @@ type knowing interface {
 type Asks interface {
 	eventbatch.Closing
 	entering
-	// NewZoneChangeProcess, Replace and ReplaceAll are how the replacement effects of zone changes apply (614, 616): Replace those of a lone one,
-	// ReplaceAll those of zone changes made at once, the choices of players in APNAP order (616.1, 101.4).
-	NewZoneChangeProcess(e model.ProposedZoneChange, enters layers.ObjectState) replacement.Process[model.ProposedZoneChange]
-	Replace(r replacement.Process[model.ProposedZoneChange]) model.ProposedZoneChange
-	ReplaceAll(rs []replacement.Process[model.ProposedZoneChange])
+	replacement.Asks // the replacement effects of zone changes apply (614, 616)
 	knowing
 	RemoveLeaverFromCombat(id model.ObjectID)                                // 506.4, 608.2h
 	OpponentBecameMonarchSince(p model.PlayerID, at cardtext.Timestamp) bool // 610.3
@@ -138,7 +134,7 @@ func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {
 	}
 	w.Batch.Begin()
 	defer w.End(g)
-	p.event = g.Replace(g.NewZoneChangeProcess(p.event, m.Enters))
+	p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, p.event, m.Enters))
 	s := settle(w, g, p)
 	if !s.moves {
 		return s.left
@@ -171,10 +167,10 @@ func MoveAll(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZone {
 	events := make([]replacement.Process[model.ProposedZoneChange], len(ms))
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
-			events[i] = g.NewZoneChangeProcess(proposed[i].event, proposed[i].m.Enters)
+			events[i] = replacement.NewZoneChangeProcess(w, proposed[i].event, proposed[i].m.Enters)
 		}
 	}
-	g.ReplaceAll(events)
+	replacement.ReplaceAll(w, g, events)
 	together := movingTogether(proposed)
 	KnowTogether(w, together)
 	settled := make([]settledZoneChange, len(ms))
@@ -221,7 +217,7 @@ func MoveInTurn(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZon
 	settled := make([]settledZoneChange, len(ms))
 	for i, p := range proposed {
 		if p.m.ID != 0 {
-			p.event = g.Replace(g.NewZoneChangeProcess(p.event, p.m.Enters))
+			p.event = replacement.Replace(w, g, replacement.NewZoneChangeProcess(w, p.event, p.m.Enters))
 			settled[i] = settle(w, g, p)
 		}
 	}
