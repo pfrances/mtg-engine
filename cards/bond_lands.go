@@ -20,3 +20,11 @@ func vaultOfChampions() *model.OracleCard { return bondLand("Vault of Champions"
 func trainingCenter() *model.OracleCard { return bondLand("Training Center", blue, red) }
 
 func morphicPool() *model.OracleCard { return bondLand("Morphic Pool", blue, black) }
+
+func bountifulPromenade() *model.OracleCard { return bondLand("Bountiful Promenade", green, white) }
+
+func luxurySuite() *model.OracleCard { return bondLand("Luxury Suite", black, red) }
+
+func rejuvenatingSprings() *model.OracleCard { return bondLand("Rejuvenating Springs", green, blue) }
+
+func spectatorSeating() *model.OracleCard { return bondLand("Spectator Seating", red, white) }

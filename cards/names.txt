@@ -93,6 +93,7 @@ Bontu's Monument
 Borg Incursion
 Borg Scout Sphere
 Borne Upon a Wind
+Bountiful Promenade
 Brainstorm
 Brainsurge
 Breaching Dragonstorm
@@ -141,6 +142,7 @@ Chromatic Lantern
 Chromatic Orrery
 Chronomantic Escape
 Chronostutter
+Cinder Glade
 Class-4 Tactical Cube
 Cleansing Nova
 Clifftop Lookout
@@ -185,6 +187,7 @@ Court of Grace
 Crashing Tide
 Craw Giant
 Crucible of Fire
+Crumbling Necropolis
 Cryptbreaker
 Cryptic Command
 Cultivate
@@ -506,6 +509,7 @@ Lt. Arex, Ever-Adapting
 Lumen-Class Frigate
 Lunarch Veteran
 Lurrus of the Dream-Den
+Luxury Suite
 Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
@@ -662,6 +666,7 @@ Reflecting Pool
 Reg Barclay, Fidgety Fantasist
 Regal Imperiosaur
 Reject Imperfection
+Rejuvenating Springs
 Relentless Drednok
 Reliquary Tower
 Remote Isle
@@ -685,6 +690,7 @@ Ro Laren, Double Agent
 Rograkh, Son of Rohgahh
 Rogue's Passage
 Rom and Leeta, Unlikely Pair
+Rootbound Crag
 Rout
 Royal Trooper
 Rugged Prairie
@@ -770,6 +776,7 @@ Soulless One
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spectator Seating
 Spinerock Knoll
 Spire Golem
 Spire of Industry

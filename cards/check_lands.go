@@ -40,3 +40,7 @@ func drownedCatacomb() *model.OracleCard {
 func sulfurFalls() *model.OracleCard {
 	return checkLand("Sulfur Falls", "This land enters tapped unless you control an Island or a Mountain.", "Island", "Mountain", blue, red)
 }
+
+func rootboundCrag() *model.OracleCard {
+	return checkLand("Rootbound Crag", "This land enters tapped unless you control a Mountain or a Forest.", "Mountain", "Forest", red, green)
+}

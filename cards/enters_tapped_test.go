@@ -78,6 +78,12 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "witchs_cottage_with_three_other_swamps", land: "Witch's Cottage", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}}},
 		{name: "witchs_cottage_with_two_swamps_and_an_opponents", land: "Witch's Cottage", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp", Owner: 1, EnteredUnder: 1}}, tapped: true},
 		{name: "geier_reach_sanitarium", land: "Geier Reach Sanitarium"},
+		{name: "cinder_glade_with_one_basic_land", land: "Cinder Glade", controlled: []engine.Permanent{{Card: "Swamp"}}, tapped: true},
+		{name: "cinder_glade_with_two_basic_lands", land: "Cinder Glade", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "rootbound_crag_with_a_mountain", land: "Rootbound Crag", controlled: []engine.Permanent{{Card: "Mountain"}}},
+		{name: "rootbound_crag_with_a_forest", land: "Rootbound Crag", controlled: []engine.Permanent{{Card: "Forest"}}},
+		{name: "rootbound_crag_with_an_island", land: "Rootbound Crag", controlled: []engine.Permanent{{Card: "Island"}}, tapped: true},
+		{name: "crumbling_necropolis", land: "Crumbling Necropolis", tapped: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
