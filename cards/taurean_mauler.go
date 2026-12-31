@@ -9,7 +9,7 @@ func taureanMauler() *model.OracleCard {
 			model.Static{
 				Effect: model.Continuous{
 					Objects: model.Matching{Filter: this()},
-					Mods:    []model.Mod{model.SetCreatureTypes{Types: model.ListOf(model.CreatureTypes()...)}},
+					Mods:    []model.Mod{model.SetCreatureTypes{Types: model.Fixed(model.ListOf(model.CreatureTypes()...))}},
 				},
 				CharacteristicDefining: true,
 			},

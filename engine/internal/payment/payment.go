@@ -3,6 +3,8 @@
 package payment
 
 import (
+	"slices"
+
 	"mtg-engine/engine/choices"
 	"mtg-engine/model"
 )
@@ -11,7 +13,8 @@ import (
 // paying them (107.4e-f, 601.2b), and what they named of it (602.2b). None of it changes the cost, which engine.Action.Cost and engine.Game.CastCost show (609.4b for the spend).
 // [Of] makes one; a method that changes the payment returns the changed one.
 type Payment struct {
-	// cost is the cost with its mana as it is paid: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
+	// cost is the cost with its mana as announced: [Of] and the announcements of hybrid and Phyrexian symbols rewrite its Mana; the rest is the cost's.
+	// The generic mana improvised is still in it: [Payment.Mana] takes it off.
 	cost model.Cost
 	// named is what the cost has its controller name, as they named it (601.2b, 602.2b): the permanents they tap, sacrifice or return, the cards they discard, or the object they choose (the paying of costs says how many).
 	named []model.ObjectID
@@ -25,6 +28,9 @@ type Payment struct {
 	use model.ManaUse
 	// kept is the mana symbols of what the cost is paid toward, a mana ability's for a spell say: its generic mana is paid with that mana last (601.2g-h).
 	kept model.Mana
+	// improvise is whether the spell has improvise (702.126a); improvisable are then the artifacts its controller may still tap for its generic mana, and improvised those they tap.
+	improvise                bool
+	improvisable, improvised []model.ObjectID
 }
 
 // PhyrexianLife is the life that pays a Phyrexian mana symbol instead of mana (107.4f).
@@ -95,6 +101,45 @@ func (pay Payment) Keeping(symbols model.Mana) Payment {
 	return pay
 }
 
+// Improvising returns the payment of a spell with improvise (702.126a), whose artifacts the paying of costs then gives it ([Payment.OfferingToImprovise]).
+func (pay Payment) Improvising() Payment {
+	pay.improvise = true
+	return pay
+}
+
+// OfferingToImprovise returns the payment with the artifacts its controller may tap for its generic mana, none unless it improvises.
+func (pay Payment) OfferingToImprovise(artifacts []model.ObjectID) Payment {
+	if pay.improvise {
+		pay.improvisable = artifacts
+	}
+	return pay
+}
+
+// Improvisable returns the artifacts its controller may still tap for its generic mana (702.126a), but those they named for another part of the cost.
+func (pay Payment) Improvisable() []model.ObjectID {
+	if !TapsNamed(pay.cost) || len(pay.named) == 0 {
+		return pay.improvisable
+	}
+	return slices.DeleteFunc(slices.Clone(pay.improvisable), func(id model.ObjectID) bool { return slices.Contains(pay.named, id) })
+}
+
+// Improvise returns the payment with those artifacts tapped, each rather than one generic mana (702.126a-b): no more than its generic mana.
+func (pay Payment) Improvise(artifacts ...model.ObjectID) Payment {
+	pay.improvised = append(slices.Clip(pay.improvised), artifacts...)
+	pay.improvisable = slices.DeleteFunc(slices.Clone(pay.improvisable), func(id model.ObjectID) bool { return slices.Contains(artifacts, id) })
+	return pay
+}
+
+// Improvises reports whether the payment is of a spell with improvise.
+func (pay Payment) Improvises() bool { return pay.improvise }
+
+// Mana returns the mana the payment has its controller pay, with the value x announced for X: the cost's, but the generic mana they improvised (702.126a).
+func (pay Payment) Mana(x int) model.ManaCost {
+	mana := pay.cost.Mana.WithX(x)
+	mana.Generic -= len(pay.improvised)
+	return mana
+}
+
 // Kept returns the mana symbols of what the cost is paid toward; none for a cost paid for itself.
 func (pay Payment) Kept() model.Mana { return pay.kept }
 
@@ -139,7 +184,7 @@ func TapsNamed(c model.Cost) bool {
 	return c.TapPower.Least > 0 || c.TapUntapped.N > 0
 }
 
-// Tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, and those its controller names to tap.
+// Tapped returns the permanents paying the cost taps (107.5, 118.3): the source, whose ability the cost is of, for its {T}, those its controller names to tap, and those they improvise.
 func (pay Payment) Tapped(source model.ObjectID) []model.ObjectID {
 	var ids []model.ObjectID
 	if pay.cost.Tap {
@@ -148,7 +193,7 @@ func (pay Payment) Tapped(source model.ObjectID) []model.ObjectID {
 	if TapsNamed(pay.cost) {
 		ids = append(ids, pay.named...)
 	}
-	return ids
+	return append(ids, pay.improvised...)
 }
 
 // Sacrificed returns the permanents paying the cost sacrifices (701.21a): those its controller names for it, and the source, whose ability the cost is of, if it says so.

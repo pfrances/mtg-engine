@@ -254,6 +254,7 @@ func generatedNames() []string {
 		"Dryad Arbor",
 		"Duelist's Heritage",
 		"Dungrove Elder",
+		"Duplicant",
 		"Earth, Sector 001",
 		"Earthbind",
 		"Echo of Eons",
@@ -452,6 +453,7 @@ func generatedNames() []string {
 		"K't'inga-Class Battle Cruiser",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
+		"Kappa Cannoneer",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
@@ -474,6 +476,7 @@ func generatedNames() []string {
 		"Lathliss, Dragon Queen",
 		"Launch Mishap",
 		"Lavinia, Azorius Renegade",
+		"Leyline Tyrant",
 		"Leyline of Sanctity",
 		"Library of Leng",
 		"Lieutenant Hikaru Sulu",
@@ -2831,6 +2834,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Treefolk"),
 		}, Oracle: "Hexproof (This creature can't be the target of spells or abilities your opponents control.)\nDungrove Elder's power and toughness are each equal to the number of Forests you control."}, true
+	case "Duplicant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Duplicant",
+			ManaCost:  model.ManaCost{Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Shapeshifter"),
+			Power:     2,
+			Toughness: 4,
+		}, Oracle: "Imprint — When this creature enters, you may exile target nontoken creature.\nAs long as a card exiled with this creature is a creature card, this creature has the power, toughness, and creature types of the last creature card exiled with it. It's still a Shapeshifter."}, true
 	case "Earth, Sector 001":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Earth, Sector 001",
@@ -4334,6 +4346,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life."}, true
+	case "Kappa Cannoneer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Kappa Cannoneer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Turtle", "Warrior"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nWard {4}\nWhenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -4531,6 +4552,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Each opponent can't cast noncreature spells with mana value greater than the number of lands that player controls.\nWhenever an opponent casts a spell, if no mana was spent to cast it, counter that spell."}, true
+	case "Leyline Tyrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Leyline Tyrant",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nYou don't lose unspent red mana as steps and phases end.\nWhen this creature dies, you may pay any amount of {R}. When you do, it deals that much damage to any target."}, true
 	case "Leyline of Sanctity":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Leyline of Sanctity",
@@ -10104,6 +10134,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorGreen),
 			Keywords:      []string{"Hexproof"},
 		}, true
+	case "Duplicant":
+		return printed{
+			Name: "Duplicant", Layout: "normal",
+			Faces:     []string{"Duplicant"},
+			ManaValue: 6,
+			Keywords:  []string{"Imprint"},
+		}, true
 	case "Earth, Sector 001":
 		return printed{
 			Name: "Earth, Sector 001", Layout: "normal",
@@ -11519,6 +11556,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Connive"},
 		}, true
+	case "Kappa Cannoneer":
+		return printed{
+			Name: "Kappa Cannoneer", Layout: "normal",
+			Faces:         []string{"Kappa Cannoneer"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Improvise", "Ward"},
+		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{
 			Name: "Karador, Ghost Chieftain", Layout: "normal",
@@ -11681,6 +11726,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Lavinia, Azorius Renegade"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Leyline Tyrant":
+		return printed{
+			Name: "Leyline Tyrant", Layout: "normal",
+			Faces:         []string{"Leyline Tyrant"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Leyline of Sanctity":
 		return printed{

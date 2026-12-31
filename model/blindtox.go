@@ -167,6 +167,7 @@ type sampleView struct {
 func (sampleView) You() PlayerID            { return 0 }
 func (sampleView) Source() ObjectID         { return 0 }
 func (sampleView) SourceBecame() ObjectID   { return 0 }
+func (sampleView) Linked() []ObjectID       { return nil }
 func (sampleView) Object(ObjectID) Object   { return Object{} }
 func (v sampleView) Opponents() []PlayerID  { return v.players[1:] }
 func (v sampleView) Players() []PlayerID    { return v.players }

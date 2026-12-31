@@ -842,6 +842,13 @@ func (r *resolution) MayPayMana(p model.PlayerID, cost model.ManaCost) bool {
 	return paying.MayPayMana(&r.g.world, (*asks)(r.g), p, cost, r.object)
 }
 
+func (r *resolution) MayPayAnyAmount(p model.PlayerID, color model.Color) (n int, paid bool) {
+	if r.over {
+		return 0, false
+	}
+	return paying.MayPayAnyAmount(&r.g.world, (*asks)(r.g), p, color, r.object)
+}
+
 func (r *resolution) Proliferate() {
 	if r.over {
 		return

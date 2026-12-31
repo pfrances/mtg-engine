@@ -29,7 +29,7 @@ const (
 	// ActionPayLife is paying life (119.4).
 	ActionPayLife
 	// ActionPayMana is whether and how to pay mana: paying a cost an effect asks for as it resolves (118.12a), with an option of choices.OptionKindDo,
-	// and spending mana on the generic part of a cost (107.4b, 601.2h).
+	// spending mana on the generic part of a cost (107.4b, 601.2h), and choosing how much of any amount of mana to pay, with options of choices.OptionKindNumber (118.12).
 	ActionPayMana
 	// ActionProliferate is proliferating (701.34a).
 	ActionProliferate
@@ -147,4 +147,7 @@ const (
 	// ActionBeginOnBattlefield is a player choosing, once opening hands are kept, the cards of theirs they begin the game with on the battlefield (103.6, 103.6a):
 	// the options are those that allow it, any of them chosen, put onto the battlefield one at a time in the order chosen.
 	ActionBeginOnBattlefield
+	// ActionImprovise is announcing the artifacts to tap for generic mana of a spell with improvise (702.126a, 601.2b): each option is a choices.OptionKindObject, first those that
+	// add no mana, and the least chosen is the fewest of those first that leave the cost payable.
+	ActionImprovise
 )

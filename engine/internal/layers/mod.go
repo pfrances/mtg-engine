@@ -8,7 +8,7 @@ import (
 )
 
 // applyMod applies the modification to the state and characteristics of an object it affects: the one place a modification does anything to them.
-// A modification that reads ([cardtext.Reading]) must be [cardtext.Bound] first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of, as has one a resolution's copy effect gives.
+// A modification that reads ([cardtext.Reads]) must be bound ([cardtext.Bind]) first. by is the effect that applies it, which an ability it grants is keyed on and has the timestamp of, as has one a resolution's copy effect gives.
 func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy) {
 	if modifiesPT(m) && noncreaturePermanent(*st, c) {
 		return // 208.3a
@@ -26,7 +26,8 @@ func applyMod(m cardtext.Mod, st *ObjectState, c *Characteristics, by appliedBy)
 	case cardtext.SetTypes:
 		c.Types, c.Subtypes = m.Types.Types, m.Types.Subtypes
 	case cardtext.SetCreatureTypes:
-		c.Subtypes = creatureTypesAs(c.Subtypes, m.Types)
+		types, _ := m.Types.Fixed()
+		c.Subtypes = creatureTypesAs(c.Subtypes, types)
 	case cardtext.AddTypes:
 		c.Types |= m.Types
 	case cardtext.NotACreature:

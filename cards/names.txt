@@ -244,6 +244,7 @@ Drowned Catacomb
 Dryad Arbor
 Duelist's Heritage
 Dungrove Elder
+Duplicant
 Earth, Sector 001
 Earthbind
 Echo of Eons
@@ -442,6 +443,7 @@ K'Vort-Class Raider
 K't'inga-Class Battle Cruiser
 Kang, Suspicious Captain
 Kang, Temporal Tyrant
+Kappa Cannoneer
 Karador, Ghost Chieftain
 Karn, Living Legacy
 Kavaron, Memorial World
@@ -464,6 +466,7 @@ Lashwhip Predator
 Lathliss, Dragon Queen
 Launch Mishap
 Lavinia, Azorius Renegade
+Leyline Tyrant
 Leyline of Sanctity
 Library of Leng
 Lieutenant Hikaru Sulu

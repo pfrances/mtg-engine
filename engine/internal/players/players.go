@@ -195,10 +195,11 @@ func (ps Players) SavePool(p model.PlayerID) (restore func()) {
 	return func() { ps[p].pool = was }
 }
 
-// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5); turnEnds is whether the effects that last until end of turn have ended (514.2).
-func (ps Players) EmptyPools(turnEnds bool) {
+// EmptyPools empties every player's mana pool of the unspent mana, as a step ends (500.5), but for the mana of a color kept reports the player doesn't lose;
+// turnEnds is whether the effects that last until end of turn have ended (514.2).
+func (ps Players) EmptyPools(turnEnds bool, kept func(model.PlayerID, model.Color) bool) {
 	for p := range ps {
-		ps[p].pool.empty(turnEnds)
+		ps[p].pool.empty(turnEnds, func(c model.Color) bool { return kept(model.PlayerID(p), c) })
 	}
 }
 

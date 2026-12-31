@@ -13,6 +13,7 @@ const (
 	Commanders                         // the objects of the players' commanders' cards (903.3)
 	PermanentsEntered                  // the permanents that entered this turn
 	PermanentsLeft                     // the permanents that left the battlefield this turn
+	LinkedCards                        // the cards in exile linked to an object (607.2a)
 )
 
 // Read notes that an effect read the fact as the layers applied, so that what they computed depends on it.

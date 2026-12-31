@@ -294,13 +294,12 @@ func (l *Layers) dependsOn(g interface {
 		return true // what it does: it gives control to its permanent's controller, "you" (613.8a(b), 109.5)
 	}
 	for _, m := range a.parts.Mods {
-		value, reads := cardtext.Reading(m)
-		if !reads || m.Layer() != layer {
+		if !cardtext.Reads(m) || m.Layer() != layer {
 			continue
 		}
-		before, after := l.readValues(g, a, value, table, affected, view), l.readValues(g, a, value, hypothetical, affected, view)
+		before, after := l.bindings(g, a, m, table, affected, view), l.bindings(g, a, m, hypothetical, affected, view)
 		for i := range affected {
-			if affected[i] && before[i] != after[i] {
+			if affected[i] && !cardtext.SameRead(before[i], after[i]) {
 				return true
 			}
 		}
@@ -330,20 +329,20 @@ func (l *Layers) reach(g interface {
 	return reach{true, affected}
 }
 
-// readValues returns by row of the table what the part reads for each object it applies to, the rows affected, as the table is: the power and toughness a [model.Dynamic] value gives.
-// The other rows are left zero, as nothing reads them, and a value may cost much to read: Harmonious Grovestrider's counts the lands on the battlefield each time.
-func (l *Layers) readValues(g interface {
+// bindings returns by row of the table the modification bound ([cardtext.Bind]) to what it reads for each object it applies to, the rows affected, as the table is.
+// The other rows are left nil, as nothing reads them, and a value may cost much to read: Harmonious Grovestrider's counts the lands on the battlefield each time.
+func (l *Layers) bindings(g interface {
 	board
 	views
-}, e *layeredEffect, value model.Value[model.PT], table []Row, affected []bool, view *model.View) []model.PT {
+}, e *layeredEffect, m cardtext.Mod, table []Row, affected []bool, view *model.View) []cardtext.Mod {
 	*view = g.ViewOfTable(*view, table[e.source].ID, table[e.source].State.Controller, table)
-	values := make([]model.PT, len(table))
+	bound := make([]cardtext.Mod, len(table))
 	for i, r := range table {
 		if affected[i] {
-			values[i] = value.At(*view, g.ObjectIn(r.ID, r.Characteristics, r.State))
+			bound[i] = cardtext.Bind(m, *view, g.ObjectIn(r.ID, r.Characteristics, r.State))
 		}
 	}
-	return values
+	return bound
 }
 
 // applyPart applies the effect's part in the layer to the table, starting the effect if it hasn't (613.6).
@@ -376,16 +375,16 @@ func (l *Layers) modify(g interface {
 		if c, gives := m.(cardtext.ControlMod); gives && !g.InGame(c.Gainer(by.you)) {
 			continue // control doesn't go to a player who has left the game (800.4a, 800.4b)
 		}
-		var read []model.PT
-		if value, reads := cardtext.Reading(m); reads {
-			read = l.readValues(g, e, value, table, affected, view)
+		var bound []cardtext.Mod
+		if cardtext.Reads(m) {
+			bound = l.bindings(g, e, m, table, affected, view)
 		}
 		for i := range target {
 			if !affected[i] {
 				continue
 			}
-			if read != nil {
-				applyMod(cardtext.Bound(m, read[i]), &target[i].State, target[i].Characteristics, by)
+			if bound != nil {
+				applyMod(bound[i], &target[i].State, target[i].Characteristics, by)
 			} else {
 				applyMod(m, &target[i].State, target[i].Characteristics, by)
 			}

@@ -53,3 +53,7 @@ func (g *asks) PayCost(p model.PlayerID, id model.ObjectID, cost payment.Payment
 func (g *asks) CommanderIdentity(p model.PlayerID) (colors model.Colors, defined bool) {
 	return paying.CommanderIdentity(&g.world, p)
 }
+
+func (g *asks) ImprovisableArtifacts(p model.PlayerID) []model.ObjectID {
+	return paying.ImprovisableArtifacts(&g.world, p)
+}

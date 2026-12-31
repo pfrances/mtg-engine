@@ -110,6 +110,7 @@ func All() []*model.OracleCard {
 		rout(),
 		exsanguinate(),
 		arcaneSignet(),
+		azoriusSignet(),
 		wallOfOmens(),
 		bloodrockCyclops(),
 		propaganda(),
@@ -310,7 +311,7 @@ func turnToFrog() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.SpellAbility{Effect: model.On(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}), func(ctx model.Ctx, targets []model.ObjectID) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects(targets), Mods: []model.Mod{
-					model.SetCreatureTypes{Types: model.ListOf("Frog")},
+					model.SetCreatureTypes{Types: model.Fixed(model.ListOf("Frog"))},
 					model.SetColors{Colors: model.NewColors(model.ColorBlue)},
 					model.LoseAll{},
 					model.SetPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})},
@@ -1673,6 +1674,18 @@ func arcaneSignet() *model.OracleCard {
 		Oracle:   "{T}: Add one mana of any color in your commander's color identity.",
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity},
+		},
+	})
+}
+
+func azoriusSignet() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Azorius Signet",
+		ManaCost: model.ManaCost{Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "{1}, {T}: Add {W}{U}.",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Mana: model.Generic(1), Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
 		},
 	})
 }

@@ -403,14 +403,19 @@ func (c *Casting) valuesOfX(w *world.State, g Asks, cc *castCtx, proposal spellc
 	var affords func(id model.ObjectID, pay payment.Payment, x int) bool
 	var mana int
 	for _, cand := range begun {
-		total, _, _ := c.costToCast(w, cc, cand)
-		if w.Layers.Copiable(w, cand.id, cand.Way.Form).ManaCost.X == 0 && !total.HasX() { // 107.3b: an {X} not paid is still the spell's, and 0
+		total, spell, _ := c.costToCast(w, cc, cand)
+		printed := w.Layers.Copiable(w, cand.id, cand.Way.Form)
+		if printed.ManaCost.X == 0 && !total.HasX() { // 107.3b: an {X} not paid is still the spell's, and 0
 			continue
 		}
 		if affords == nil {
 			affords, mana = g.AffordingUpTo(cc.p)
 		}
-		ceiling := pricing.XCeiling(total, mana, c.reductions(w, cc, cand), rules.PayableLife(w, w.Players, cc.p))
+		most := mana
+		if spell.Keywords.Has(model.KeywordImprovise) {
+			most += len(g.ImprovisableArtifacts(cc.p)) // 702.126a: each pays a generic mana too
+		}
+		ceiling := pricing.XCeiling(total, most, c.reductions(w, cc, cand), rules.PayableLife(w, w.Players, cc.p))
 		values = append(values, pricing.PayableValues(cand.xs, ceiling, func(x int) bool {
 			if !payable {
 				return true
@@ -560,5 +565,9 @@ func (c *Casting) casting(w *world.State, cc *castCtx, cand candidate) model.Cas
 // Listing what can be cast and casting it both read it, so a spell listed as payable is one the player can pay.
 // The cost is that of the spell ([Casting.costToCast]), which restrictions on spending mana read (106.6).
 func (c *Casting) payable(w *world.State, cc *castCtx, cost model.Cost, spell *model.Object, cand candidate) payment.Payment {
-	return payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(c.rules(w, cc).spends, cc.p))).For(model.ManaUse{Spell: spell})
+	pay := payment.Of(cost, cand.permission.Mod.Spend.Or(rules.Spending(c.rules(w, cc).spends, cc.p))).For(model.ManaUse{Spell: spell})
+	if spell.Keywords.Has(model.KeywordImprovise) {
+		return pay.Improvising() // 702.126a-b
+	}
+	return pay
 }

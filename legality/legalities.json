@@ -2459,6 +2459,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Duplicant": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Earth, Sector 001": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4439,6 +4449,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Kappa Cannoneer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Karador, Ghost Chieftain": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4650,6 +4670,16 @@
 		"vintage": "legal"
 	},
 	"Lavinia, Azorius Renegade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Leyline Tyrant": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
