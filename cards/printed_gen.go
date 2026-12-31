@@ -71,6 +71,7 @@ func generatedNames() []string {
 		"Basilisk Collar",
 		"Battle of Wolf 359",
 		"Battlefield Forge",
+		"Baxter Building",
 		"Beast Whisperer",
 		"Beast Within",
 		"Bedrock Tortoise",
@@ -1508,6 +1509,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Battlefield Forge",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add {R} or {W}. This land deals 1 damage to you."}, true
+	case "Baxter Building":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Baxter Building",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{4}, {T}: Add four mana in any combination of colors.\n{4}, {T}: Draw a card. Activate only if you control a creature with toughness 4 or greater."}, true
 	case "Beast Whisperer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Beast Whisperer",
@@ -9008,6 +9014,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Battlefield Forge", Layout: "normal",
 			Faces:         []string{"Battlefield Forge"},
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
+		}, true
+	case "Baxter Building":
+		return printed{
+			Name: "Baxter Building", Layout: "normal",
+			Faces: []string{"Baxter Building"},
 		}, true
 	case "Beast Whisperer":
 		return printed{

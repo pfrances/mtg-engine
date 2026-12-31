@@ -71,6 +71,7 @@ func All() []*model.OracleCard {
 		basiliskCollar(),
 		battleOfWolf359(),
 		battlefieldForge(),
+		baxterBuilding(),
 		beastWhisperer(),
 		beastWithin(),
 		bedrockTortoise(),

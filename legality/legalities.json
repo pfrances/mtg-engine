@@ -629,6 +629,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Baxter Building": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Beast Whisperer": {
 		"commander": "legal",
 		"legacy": "legal",
