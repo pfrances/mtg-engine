@@ -271,6 +271,9 @@ func TestNewGameAtRefusesWithTheSentinel(t *testing.T) {
 		{name: "unknown_library_card", mutate: func(_ *engine.Config, s *engine.Start) {
 			s.Players[1].Library = engine.NewLibrary("Island", "Nonesuch")
 		}, wantErr: engine.ErrUnknownCard},
+		{name: "unknown_stated_top_card", mutate: func(_ *engine.Config, s *engine.Start) {
+			s.Players[1].Library = engine.NewLibrary("Island").WithTop("Nonesuch")
+		}, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_hand_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[1].Hand = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_graveyard_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Graveyard = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},
 		{name: "unknown_exile_card", mutate: func(_ *engine.Config, s *engine.Start) { s.Players[0].Exile = []string{"Nonesuch"} }, wantErr: engine.ErrUnknownCard},

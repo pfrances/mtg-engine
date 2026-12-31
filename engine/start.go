@@ -31,7 +31,8 @@ type Start struct {
 	// Step is the step the game begins. It can be any step but the declare blockers and combat damage steps, which a combat with no attacker declared skips (508.8), and a start has no combat.
 	Step model.Step
 	// Players are the players in the game, in turn order (101.4): Players[i] is player i; at least two.
-	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, in the order they list them.
+	// Their cards are the game's objects by player in turn order: each player's library, hand, graveyard and exile, with IDs in the order they list them,
+	// which a shuffled library's positions don't follow.
 	Players []PlayerStart
 	// Battlefield lists the permanents in their timestamp order (613.7): each entered the battlefield, or last became attached or transformed, after the ones before it
 	// (613.7d, 613.7e, 613.7g). The permanents are the game's first objects: Battlefield[i] is object i+1. A phased-out permanent is listed too (702.26d).
@@ -45,7 +46,7 @@ type PlayerStart struct {
 	Life int
 	// Counters are the counters the player has (122.1), poison counters included (122.1f).
 	Counters model.Counters
-	// Library names the cards of the player's library from the bottom up, the last one on top, which they draw next (121.1), as [Game.Library] lists them. It isn't shuffled.
+	// Library is the player's library ([NewLibrary]), which says which part of its order is stated: all of it ([NewLibrary]), none of it ([Library.Shuffled]), or its top alone ([Library.Shuffled] with [Library.WithTop]).
 	Library Library
 	// Hand names the cards in the player's hand.
 	Hand []string
@@ -249,7 +250,7 @@ func permanentID(i int) model.ObjectID { return model.ObjectID(i + 1) }
 // permanent returns the permanent of the start that the object id of the game is, as [permanentID] gives it.
 func (s Start) permanent(id model.ObjectID) Permanent { return s.Battlefield[id-1] }
 
-// putStart puts the objects of the start in their zones, in the order the start gives them.
+// putStart makes the objects of the start and puts them in their zones, in the order the start gives them, a shuffled library's then shuffled.
 func putStart(g *Game, s Start) error {
 	for i, permanent := range s.Battlefield {
 		if err := putPermanent(g, permanent); err != nil {
