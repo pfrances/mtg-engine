@@ -170,8 +170,8 @@ func (ta *Abilities) PutTriggersOnStack(w *world.State, g Asks, order []model.Pl
 func (ta *Abilities) putTrigger(w *world.State, g Asks, t pendingTrigger, controller model.PlayerID) {
 	id := g.PutAbility(t.Source, t.ability, controller)
 	w.Objects.SetTriggered(id, t.triggering, t.at, xAsEntered(w, t))
-	if t.doneKey != (cardtext.AbilityKey{}) {
-		w.Objects.SetSourceAbility(id, objects.NewSourceAbility(t.Source, t.doneKey))
+	if t.remembered != (cardtext.AbilityKey{}) {
+		w.Objects.SetSourceAbility(id, objects.NewSourceAbility(t.Source, t.remembered))
 	}
 	if t.Ability == noAbilityIndex {
 		w.Objects.SetSourceTurnedOver(id, t.turnedOverAtCreation) // 701.27g: since it was created, not since it was put on the stack
@@ -238,8 +238,8 @@ func (*Abilities) checkDelayed(w *world.State, g Asks, source model.ObjectID, a 
 	if err == nil && a.IsTriggeredOnceEachTurn() {
 		err = errors.New("once each turn, which the engine limits on objects' abilities alone")
 	}
-	if err == nil && a.IsDoneOnceEachTurn() {
-		err = errors.New("an action done once each turn, which the engine limits on objects' abilities alone") // 603.2h
+	if err == nil && a.RemembersThisTurn() {
+		err = errors.New("what it remembers of the turn, which the engine keeps of objects' abilities alone")
 	}
 	if err != nil && g.ChecksCards() {
 		w.Checks.Report(fmt.Errorf("creating a delayed triggered ability of %s: %w", w.Name(source), err))
@@ -329,11 +329,11 @@ func (ta *Abilities) triggeredBySources(w *world.State, g Asks, b *batch) []foun
 				continue
 			}
 			t := pendingTrigger{Source: s.id, Ability: i, controller: s.controller(w), ability: a}
-			if a.Ability.IsDoneOnceEachTurn() {
-				if w.Objects.DoneIn(objects.NewSourceAbility(s.id, ab.Key), t.controller, w.Turn.Number()) {
-					continue // 603.2h
-				}
-				t.doneKey = ab.Key
+			if a.Ability.IsDoneOnceEachTurn() && w.Objects.DoneIn(objects.NewSourceAbility(s.id, ab.Key), t.controller, w.Turn.Number()) {
+				continue // 603.2h
+			}
+			if a.Ability.RemembersThisTurn() {
+				t.remembered = ab.Key
 			}
 			triggered := ta.triggers(w, g, b, s, t, ability)
 			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)

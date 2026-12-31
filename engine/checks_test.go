@@ -226,7 +226,7 @@ func TestChecksCardsTellOfRulesAboutCastingThatDontFit(t *testing.T) {
 }
 
 // TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne checks that a game that checks its cards' data tells, as a resolving spell creates it, of a delayed triggered ability that lacks
-// its trigger event and its effect, or is a state trigger, which the engine checks on objects' abilities alone.
+// its trigger event and its effect, or is a state trigger or one that remembers what it did this turn, which the engine keeps of objects' abilities alone.
 // A catalog could check neither, and the game doesn't create it (603.7, 603.8) (#248).
 func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 	t.Parallel()
@@ -239,6 +239,14 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 		"empty": {ability: model.TriggeredAbility{}, want: true},
 		"a state trigger": {
 			ability: model.Whenever(model.State(func(model.View) bool { return true }), model.Do(func(model.Ctx) {})), want: true,
+		},
+		"modes not chosen this turn": {
+			ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.ChooseOne(model.NewMode("Nothing.", model.Do(func(model.Ctx) {}))).NotChosenThisTurn()),
+			want:    true,
+		},
+		"counts its resolutions": {
+			ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(model.Ctx) {}).ThenCountingResolutions(func(model.Ctx, int) {})),
+			want:    true,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

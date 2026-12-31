@@ -14,10 +14,11 @@ import (
 // the choices they have players make go through the [Ctx].
 type Effect struct {
 	announcement Announcement
-	resolve      []resolveMode // for each mode
-	reflexive    []Effect      // the effects of the reflexive triggered abilities it can create, or what they are checked by
-	once         *doneOnce     // for one that reads "Do this only once each turn" (603.2h); nil for another
-	err          error         // why it isn't an effect, if it isn't
+	resolve      []resolveMode  // for each mode
+	reflexive    []Effect       // the effects of the reflexive triggered abilities it can create, or what they are checked by
+	once         *doneOnce      // for one that reads "Do this only once each turn" (603.2h); nil for another
+	counting     func(Ctx, int) // for one that counts its resolutions, what it does last ([Effect.ThenCountingResolutions]); nil for another
+	err          error          // why it isn't an effect, if it isn't
 }
 
 // resolveMode is what a mode does as it resolves, given the legal targets of each of its instances of the word "target" and, for one that divides,
@@ -29,8 +30,10 @@ type resolveMode func(ctx Ctx, legal [][]Target, division [][]int)
 type Announcement struct {
 	Modal        bool // it is modal (700.2)
 	MoreThanOnce bool // a mode can be chosen more than once (700.2d)
-	Modes        []AnnouncedMode
-	least, most  count
+	// NotChosenThisTurn reports whether it reads "choose one that hasn't been chosen this turn": a mode chosen for the ability of that object this turn can't be.
+	NotChosenThisTurn bool
+	Modes             []AnnouncedMode
+	least, most       count
 }
 
 // NotModal returns what is chosen for what isn't modal and has the instances of the word "target".
@@ -148,6 +151,8 @@ func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
 			e = e.failing(fmt.Errorf("mode %q: no effect, or a modal one", m.text))
 		case m.effect.once != nil:
 			e = e.failing(fmt.Errorf("mode %q: done once each turn, which the whole effect is", m.text))
+		case m.effect.counting != nil:
+			e = e.failing(fmt.Errorf("mode %q: counting resolutions, which the whole effect does", m.text))
 		case m.text == "":
 			e = e.failing(errors.New("a mode without text"))
 		default:
@@ -161,10 +166,19 @@ func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
 
 // MoreThanOnce returns the modal effect with "You may choose the same mode more than once" (700.2d).
 func (e Effect) MoreThanOnce() Effect {
-	if !e.announcement.Modal {
-		return e.failing(errors.New("modes chosen more than once of an effect without modes"))
+	if !e.announcement.Modal || e.announcement.NotChosenThisTurn {
+		return e.failing(errors.New("modes chosen more than once of an effect without modes, or whose modes are chosen once a turn"))
 	}
 	e.announcement.MoreThanOnce = true
+	return e
+}
+
+// NotChosenThisTurn returns the modal effect of a triggered ability with "choose one that hasn't been chosen this turn".
+func (e Effect) NotChosenThisTurn() Effect {
+	if !e.announcement.Modal || e.announcement.MoreThanOnce {
+		return e.failing(errors.New("modes not chosen this turn of an effect without modes, or whose modes can be chosen more than once"))
+	}
+	e.announcement.NotChosenThisTurn = true
 	return e
 }
 

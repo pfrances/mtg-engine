@@ -215,11 +215,22 @@ func playerCanBeTargetedBy(w *world.State, p model.PlayerID, source model.Object
 }
 
 // AnnounceAsPut has player p choose, as they put the ability on the stack, its modes, their targets and the divisions among them (603.3c-d, 601.2c-d), and gives it those;
-// false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack.
+// false if no mode is chosen, or there is no legal choice, for which the ability is removed from the stack. Of an ability that chooses a mode not chosen this turn,
+// those its ability already had chosen can't be, and those chosen now are noted, whether or not it goes on to resolve (700.2b).
 func AnnounceAsPut(w *world.State, g Asks, id model.ObjectID, a model.Announcement, p model.PlayerID) bool {
-	modes, targets, division, ok := ChooseAnnounced(g, id, optionsFor(w, a, g.SightOf(id), id), p)
+	o := optionsFor(w, a, g.SightOf(id), id)
+	if a.NotChosenThisTurn {
+		ability, turn := w.Objects.SourceAbility(id), w.Turn.Number()
+		o.Modes = slices.DeleteFunc(o.Modes, func(m choices.ModeOption) bool { return w.Objects.ModeChosenIn(ability, m.Mode, turn) })
+	}
+	modes, targets, division, ok := ChooseAnnounced(g, id, o, p)
 	if !ok || len(modes) == 0 {
 		return false // 700.2b: of a spell or an activated ability no mode may be chosen, of a triggered one it removes it
+	}
+	if a.NotChosenThisTurn {
+		for _, m := range modes {
+			w.Objects.MarkModeChosen(w.Objects.SourceAbility(id), m, w.Turn.Number())
+		}
 	}
 	SetChoices(w, g, id, modes, targets, division)
 	return true

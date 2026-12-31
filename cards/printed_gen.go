@@ -581,6 +581,7 @@ func generatedNames() []string {
 		"Nevinyrral's Disk",
 		"Night's Whisper",
 		"Nightmare",
+		"Nissa, Leyline Tamer",
 		"Niv-Mizzet, Ghost Counsel",
 		"Niv-Mizzet, the Firemind",
 		"Nogi, Draco-Zealot",
@@ -615,6 +616,7 @@ func generatedNames() []string {
 		"Palladium Myr",
 		"Panharmonicon",
 		"Paradise Druid",
+		"Parapet Thrasher",
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
@@ -5391,6 +5393,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Nightmare", "Horse"),
 		}, Oracle: "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control."}, true
+	case "Nissa, Leyline Tamer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Nissa, Leyline Tamer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elf", "Wizard"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Deathtouch, vigilance\nLandfall — Whenever a land you control enters, draw a card. Then if this is the first time this ability has resolved this turn, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random order."}, true
 	case "Niv-Mizzet, Ghost Counsel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Niv-Mizzet, Ghost Counsel",
@@ -5654,6 +5666,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)\n{T}: Add one mana of any color."}, true
+	case "Parapet Thrasher":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Parapet Thrasher",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever one or more Dragons you control deal combat damage to an opponent, choose one that hasn't been chosen this turn —\n• Destroy target artifact that opponent controls.\n• This creature deals 4 damage to each other opponent.\n• Exile the top card of your library. You may play it this turn."}, true
 	case "Patchwork Banner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Patchwork Banner",
@@ -12541,6 +12562,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Nissa, Leyline Tamer":
+		return printed{
+			Name: "Nissa, Leyline Tamer", Layout: "normal",
+			Faces:         []string{"Nissa, Leyline Tamer"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Vigilance", "Deathtouch", "Landfall"},
+		}, true
 	case "Niv-Mizzet, Ghost Counsel":
 		return printed{
 			Name: "Niv-Mizzet, Ghost Counsel", Layout: "normal",
@@ -12785,6 +12814,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Paradise Druid"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Parapet Thrasher":
+		return printed{
+			Name: "Parapet Thrasher", Layout: "normal",
+			Faces:         []string{"Parapet Thrasher"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Patchwork Banner":
 		return printed{

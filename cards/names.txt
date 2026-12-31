@@ -571,6 +571,7 @@ Nettlecyst
 Nevinyrral's Disk
 Night's Whisper
 Nightmare
+Nissa, Leyline Tamer
 Niv-Mizzet, Ghost Counsel
 Niv-Mizzet, the Firemind
 Nogi, Draco-Zealot
@@ -605,6 +606,7 @@ Palace Jailer
 Palladium Myr
 Panharmonicon
 Paradise Druid
+Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
 Path to Exile
