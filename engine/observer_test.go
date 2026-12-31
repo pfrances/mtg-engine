@@ -191,6 +191,27 @@ func TestObserverIsToldInAGameThatCantBeReplayed(t *testing.T) {
 	}
 }
 
+// TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame checks 104.1: the spell has its controller win the game and then choose a permanent. The game, over at once, waits for no choice,
+// so that the act is done and told, the spell's departure from the stack included.
+func TestRule104_1_TheObserverIsToldOfTheActThatEndsTheGame(t *testing.T) {
+	t.Parallel()
+
+	triumph := instant("Hollow Triumph", model.Do(func(ctx model.Ctx) {
+		ctx.WinGame(ctx.You())
+		ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionPutCounters, Counter: model.CounterKindPlusOnePlusOne}, ctx.Permanents(model.ObjectFilter{}))
+	}))
+	o := &observed{}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, triumph), Observer: o, Chooser: waiter{}}, attackStart())
+
+	mustCastWith(t, g, 1, "Hollow Triumph", engine.CastChoices{})
+	passAll(g)
+
+	resolved := slices.ContainsFunc(o.events(), func(e model.Event) bool { left, ok := e.(model.LeftZone); return ok && left.From == model.ZoneStack })
+	if !g.IsOver() || !resolved {
+		t.Errorf("IsOver() = %t, observer told of the spell leaving the stack = %t, want both", g.IsOver(), resolved)
+	}
+}
+
 func TestObserverIsToldNothingOfAClone(t *testing.T) {
 	t.Parallel()
 

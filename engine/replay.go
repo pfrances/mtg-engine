@@ -29,7 +29,7 @@ var ErrIllegalChoice = errors.New("illegal choice")
 var ErrUnseenOption = errors.New("an option the asked player doesn't see")
 
 // ErrWaiting is returned when a player tries to act while the game waits for a choice (see [Game.Question]), or while a [Chooser] is making one.
-// Once the game is over, such an act returns [ErrGameOver] instead (104.1), though [Game.Answer] still makes the choice.
+// Once the game is over, such an act returns [ErrGameOver] instead (104.1).
 var ErrWaiting = errors.New("the game waits for a choice")
 
 // ErrNotDeterministic is returned when a choice is answered and doing the acts again doesn't come to it: the effect of a card isn't deterministic, or keeps a state of its own.
@@ -127,7 +127,7 @@ func (d *driver) stop() {
 func (g *Game) act(a act) error {
 	switch {
 	case g.waiting != nil && g.outcome.Over():
-		return ErrGameOver // 104.1: a choice the ended game still waits for keeps no player from being told so
+		return ErrGameOver // 104.1: a Chooser asked once the game has ended is told so
 	case g.driver.acting || g.waiting != nil:
 		return ErrWaiting
 	case g.driver.unreplayable:
@@ -162,7 +162,7 @@ func (g *Game) done() {
 func refused(err error) bool { return err != nil && !errors.Is(err, ErrNotReversed) }
 
 // ask returns the options the player chooses, by index, which are legal, or the ones chosen already if the acts are done again.
-// If the chooser doesn't choose now, the game waits, if it can.
+// If the chooser doesn't choose now, the game waits, if it can, unless it is over, as a game ends at once (104.1): the choice is then made as [DefaultChooser] would.
 func (g *Game) ask(c choices.Choice) []int {
 	j := &g.driver.journal
 	if j.next < len(j.answers) {
@@ -177,7 +177,7 @@ func (g *Game) ask(c choices.Choice) []int {
 	g.checkSeen(&c)
 	g.waiting = &c
 	chosen, now := g.driver.chooser.Choose(g.ViewOf(c.Player), copyOfChoice(c))
-	if !now && g.driver.acting && j.kept != nil {
+	if !now && g.driver.acting && j.kept != nil && !g.outcome.Over() {
 		g.driver.stop()
 	}
 	g.waiting = nil
