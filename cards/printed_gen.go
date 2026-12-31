@@ -827,6 +827,7 @@ func generatedNames() []string {
 		"The Beacon of Kahless",
 		"The Best of Both Worlds",
 		"The Borg Queen",
+		"The Elder Dragon War",
 		"The Eldest Reborn",
 		"The Guardian of Forever",
 		"The Immortal Sun",
@@ -7186,6 +7187,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Artifact creatures you control get +2/+2.\nWhenever The Borg Queen enters or attacks, target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random order. (To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
+	case "The Elder Dragon War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Elder Dragon War",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — This Saga deals 2 damage to each creature and each opponent.\nII — Discard any number of cards, then draw that many cards.\nIII — Create a 4/4 red Dragon creature token with flying."}, true
 	case "The Eldest Reborn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "The Eldest Reborn",
@@ -14036,6 +14044,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Assimilate"},
+		}, true
+	case "The Elder Dragon War":
+		return printed{
+			Name: "The Elder Dragon War", Layout: "saga",
+			Faces:         []string{"The Elder Dragon War"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Read Ahead"},
 		}, true
 	case "The Eldest Reborn":
 		return printed{
