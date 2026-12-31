@@ -1,4 +1,5 @@
-// Package zonechange puts objects into zones, each as a new object (400.7), or has them cease to exist, keeping what they were as their last known information (608.2h).
+// Package zonechange puts objects into zones, each as a new object (400.7) unless it is a card moved within its library, or has them cease to exist, keeping what they were
+// as their last known information (608.2h).
 // It makes cards, tokens (111), emblems (114), copies of cards (707.12) and of spells (707.10) and abilities into objects too. It keeps nothing: the objects are the table's.
 // It reads and writes the state the mechanics share ([world.State]), and asks for what is another's through [Asks]: a function that takes none only reads,
 // or changes what the shared state holds and records nothing.
@@ -126,6 +127,7 @@ func CopyCard(w *world.State, g eventbatch.Closing, id model.ObjectID) model.Obj
 //
 // It records the zone change as two events of one batch, one for the object that left and one for the object it became; several moves made within
 // one batch are one event (603.10a, 614.12b). A permanent that leaves the battlefield leaves combat (506.4).
+// A card moved within its library changes no zone (400.7): it stays the object it is, which the returned LeftZone gives as both, and nothing is recorded.
 //
 // An object that doesn't move returns the zero LeftZone: one that has ceased to exist, its card being another object now (400.7),
 // a token that has left the battlefield (111.8), a phased-out permanent, which nothing can affect (702.26b), and an Aura that can't enter attached, which stays where it is
@@ -158,8 +160,8 @@ func Move(w *world.State, g Asks, m objects.ZoneChange) model.LeftZone {
 // MoveAll makes the zone changes at once, as one event (608.2f, 603.10a), each as [Move] makes it, and returns what really happened, in their order.
 // The replacement effects of all of them are applied before any is made, the choices players make for them in APNAP order (616.1, 101.4, [replacement.ReplaceAll]):
 // when a spell returns the commanders of several players to their owners' hands, the active player chooses first whether theirs goes to the command zone (903.9b).
-// An object given more than once moves once, with one LeftZone: once it has moved it is a new object, and the one given is gone (400.7), as a permanent
-// both the legend rule and its toughness of 0 put into the graveyard (704.3).
+// An object given more than once moves once, with one LeftZone, as a permanent both the legend rule and its toughness of 0 put into the graveyard (704.3):
+// once it has changed zones it is a new object, and the one given is gone (400.7).
 //
 // From the replacement effects read before them (614.4) to their events recorded, one batch (603.10a, 614.12b). All that says how an object enters is settled
 // before any of them is made ([settle]), so that what enters with it changes none of it (614.12). The game settles as the batch closes.
@@ -264,8 +266,18 @@ func makeAll(w *world.State, g Asks, ms []objects.ZoneChange, settled []settledZ
 		}
 	}
 	putInLibraries(w, g, arrivals)
-	w.Objects.ForgetThoseThatStayed(together) // 303.4g
+	w.Objects.ForgetThoseThatStayed(together) // 303.4g, 400.7
 	return moved
+}
+
+// keepInLibrary makes the move of a card within its owner's library, which changes no zone, so that it stays the object it is and nothing is recorded (400.7).
+// It is taken up to the top, from where it goes to its position as those that arrive do ([putInLibraries]), and is followed as they are (401.4).
+//
+// TODO(#659): make a revealed card reordered below the top of its library a new object (701.20d).
+func keepInLibrary(w *world.State, g Asks, id model.ObjectID) model.LeftZone {
+	w.Objects.PutInLibrary(id, 0)
+	g.KnownMoved(id, id)
+	return model.LeftZone{Object: id, Became: id, From: model.ZoneLibrary, To: model.ZoneLibrary}
 }
 
 // arrival is a card that has been put on top of its owner's library, and the position it goes to from there.
@@ -389,11 +401,14 @@ func settle(w *world.State, g Asks, pm proposedZoneChange) settledZoneChange {
 	return settledZoneChange{proposedZoneChange: pm, moves: true, counters: counters, lasting: lasting}
 }
 
-// performZoneChange makes the settled zone change, and returns what really happened ([Move]).
+// performZoneChange makes the settled zone change, or the move within a library ([keepInLibrary]), and returns what really happened ([Move]).
 // The rules see it come from no zone for a phased-out permanent, so that nothing triggers on it leaving the battlefield (702.26d).
 func performZoneChange(w *world.State, g Asks, s settledZoneChange) model.LeftZone {
 	m, from, p := s.m, s.from, s.event
 	id, seen, to := m.ID, objects.SeenZone(from), p.To
+	if from == model.ZoneLibrary && to == model.ZoneLibrary {
+		return keepInLibrary(w, g, id)
+	}
 	if to == model.ZoneBattlefield && w.Objects.IsCopy(id) {
 		w.Objects.BecomeToken(id) // 608.3f: a copy of a permanent spell becomes a token as it is put onto the battlefield
 	}

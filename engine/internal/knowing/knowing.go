@@ -64,6 +64,7 @@ func (k *Knowledge) Reveal(w *world.State, cards []model.ObjectID) {
 }
 
 // Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0.
+// A card moved within its library is followed so too, was and now being the object it stays (400.7).
 //
 // A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent, which its owner reveals as they move it (708.9).
 //
