@@ -244,6 +244,7 @@ func generatedNames() []string {
 		"Doctor Doom, King of Latveria",
 		"Door of Destinies",
 		"Door to Nothingness",
+		"Dora Milaje Elite",
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragon Tempest",
 		"Dragon's Hoard",
@@ -837,6 +838,7 @@ func generatedNames() []string {
 		"Syndicate Liquidators",
 		"Synthetic Destiny",
 		"Syphon Flesh",
+		"T'Challa, the Black Panther",
 		"T'Pring, Never Parted",
 		"Talisman of Conviction",
 		"Talisman of Creativity",
@@ -874,6 +876,7 @@ func generatedNames() []string {
 		"The Borg Queen",
 		"The Elder Dragon War",
 		"The Eldest Reborn",
+		"The Great Mound",
 		"The Guardian of Forever",
 		"The Immortal Sun",
 		"The Ninth Doctor",
@@ -961,6 +964,7 @@ func generatedNames() []string {
 		"Vengeful Townsfolk",
 		"Venser, Fervent Forger",
 		"Verdant Sun's Avatar",
+		"Vibranium Mining Mech",
 		"Vic Fontaine, One Night Only",
 		"Villainous Hideout",
 		"Vindicate",
@@ -2773,6 +2777,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 5},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "This artifact enters tapped.\n{W}{W}{U}{U}{B}{B}{R}{R}{G}{G}, {T}, Sacrifice this artifact: Target player loses the game."}, true
+	case "Dora Milaje Elite":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Dora Milaje Elite",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "First strike\nWhen this creature enters, if an opponent controls more lands than you, create a tapped Vibranium token. (It's an artifact with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\nSacrifice this creature: Legendary permanents you control gain indestructible until end of turn."}, true
 	case "Dr. Pulaski, Cynical Clinician":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Dr. Pulaski, Cynical Clinician",
@@ -7311,6 +7324,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}, Generic: 4},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Each other player sacrifices a creature of their choice. You create a 2/2 black Zombie creature token for each creature sacrificed this way."}, true
+	case "T'Challa, the Black Panther":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "T'Challa, the Black Panther",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "Whenever T'Challa enters or attacks, create a tapped Vibranium token. (It's an artifact with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\nWhenever you cast an artifact spell with mana value 4 or greater, put two +1/+1 counters on T'Challa."}, true
 	case "T'Pring, Never Parted":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "T'Pring, Never Parted",
@@ -7573,6 +7596,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI — Each opponent sacrifices a creature or planeswalker of their choice.\nII — Each opponent discards a card.\nIII — Put target creature or planeswalker card from a graveyard onto the battlefield under your control."}, true
+	case "The Great Mound":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "The Great Mound",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "{T}: Add {C}.\n{3}, {T}: Create a tapped Vibranium token. (It's an artifact with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n{6}, {T}: Draw a card."}, true
 	case "The Guardian of Forever":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "The Guardian of Forever",
@@ -8231,6 +8259,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     5,
 			Toughness: 5,
 		}, Oracle: "Whenever this creature or another creature you control enters, you gain life equal to that creature's toughness."}, true
+	case "Vibranium Mining Mech":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Vibranium Mining Mech",
+			ManaCost:  model.ManaCost{Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes:  model.ListOf("Vehicle"),
+			Power:     6,
+			Toughness: 6,
+		}, Oracle: "Trample\nWhenever this Vehicle enters or attacks, create a tapped Vibranium token. (It's an artifact with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n{2}: This Vehicle gets +1/+0 until end of turn.\nCrew 2"}, true
 	case "Vic Fontaine, One Night Only":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Vic Fontaine, One Night Only",
@@ -10258,6 +10295,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Door to Nothingness"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed, model.ColorGreen),
+		}, true
+	case "Dora Milaje Elite":
+		return printed{
+			Name: "Dora Milaje Elite", Layout: "normal",
+			Faces:         []string{"Dora Milaje Elite"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"First strike"},
 		}, true
 	case "Dr. Pulaski, Cynical Clinician":
 		return printed{
@@ -14502,6 +14547,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "T'Challa, the Black Panther":
+		return printed{
+			Name: "T'Challa, the Black Panther", Layout: "normal",
+			Faces:         []string{"T'Challa, the Black Panther"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+		}, true
 	case "T'Pring, Never Parted":
 		return printed{
 			Name: "T'Pring, Never Parted", Layout: "normal",
@@ -14771,6 +14823,11 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"The Eldest Reborn"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "The Great Mound":
+		return printed{
+			Name: "The Great Mound", Layout: "normal",
+			Faces: []string{"The Great Mound"},
 		}, true
 	case "The Guardian of Forever":
 		return printed{
@@ -15401,6 +15458,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Verdant Sun's Avatar"},
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Vibranium Mining Mech":
+		return printed{
+			Name: "Vibranium Mining Mech", Layout: "normal",
+			Faces:     []string{"Vibranium Mining Mech"},
+			ManaValue: 4,
+			Keywords:  []string{"Crew", "Trample"},
 		}, true
 	case "Vic Fontaine, One Night Only":
 		return printed{

@@ -234,6 +234,7 @@ Docent of Perfection
 Doctor Doom, King of Latveria
 Door of Destinies
 Door to Nothingness
+Dora Milaje Elite
 Dr. Pulaski, Cynical Clinician
 Dragon Tempest
 Dragon's Hoard
@@ -827,6 +828,7 @@ Sylvia Brightspear
 Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
+T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
 Talisman of Creativity
@@ -864,6 +866,7 @@ The Best of Both Worlds
 The Borg Queen
 The Elder Dragon War
 The Eldest Reborn
+The Great Mound
 The Guardian of Forever
 The Immortal Sun
 The Ninth Doctor
@@ -951,6 +954,7 @@ Vengeful Dead
 Vengeful Townsfolk
 Venser, Fervent Forger
 Verdant Sun's Avatar
+Vibranium Mining Mech
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
