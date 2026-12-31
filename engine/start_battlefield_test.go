@@ -9,14 +9,6 @@ import (
 	"mtg-engine/model"
 )
 
-// startAt returns a start at the step of player 0's third turn, with the permanents, between two players of 20 life with a library each.
-func startAt(step model.Step, battlefield ...engine.Permanent) engine.Start {
-	return engine.Start{Turn: 3, Active: 0, Step: step, Battlefield: battlefield, Players: []engine.PlayerStart{
-		{Life: 20, Library: engine.NewLibrary("Island", "Island")},
-		{Life: 20, Library: engine.NewLibrary("Island", "Island")},
-	}}
-}
-
 // TestRule503_1a_AStartAtTheUpkeepTriggersItsAbilities checks that a start at the upkeep has the abilities that trigger at its beginning on the stack as the active player
 // receives priority (503.1a): Phyrexian Arena's.
 func TestRule503_1a_AStartAtTheUpkeepTriggersItsAbilities(t *testing.T) {

@@ -38,7 +38,7 @@ func (o *observed) acts() [][]model.Event {
 
 // strikeStart is player 0's main phase of turn 3, with Lightning Strike in hand and two Mountains, player 1 having 20 life.
 func strikeStart() engine.Start {
-	s := startAt(model.StepPrecombatMain, engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Mountain"})
+	s := startInMainPhase(engine.Permanent{Card: "Mountain"}, engine.Permanent{Card: "Mountain"})
 	s.Players[0].Hand = []string{lightningStrike}
 	return s
 }

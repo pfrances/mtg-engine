@@ -81,9 +81,9 @@ func withStunCounters(permanent engine.Permanent, n int, tapped bool) engine.Per
 	return permanent
 }
 
-// longStart is [startAt] in the precombat main phase, with libraries that last the turns the test plays.
+// longStart is [startInMainPhase] with libraries that last the turns the test plays.
 func longStart(battlefield ...engine.Permanent) engine.Start {
-	s := startAt(model.StepPrecombatMain, battlefield...)
+	s := startInMainPhase(battlefield...)
 	for i := range s.Players {
 		s.Players[i].Library = engine.NewLibrary(slices.Repeat([]string{"Island"}, 5)...)
 	}
