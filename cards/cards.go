@@ -409,5 +409,6 @@ func All() []*model.OracleCard {
 		serrasEmissary(),
 		graspOfFate(),
 		heraldOfWar(),
+		serraAvenger(),
 	}
 }

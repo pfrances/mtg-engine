@@ -58,6 +58,8 @@ type View interface {
 	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
 	// Once that player has left the game, the turn continues without an active player (800.4j), and it still returns them: no player in the game.
 	ActivePlayer() PlayerID
+	// TurnsTaken returns how many turns of the game player p has begun, the one under way counted: in their first turn it is 1.
+	TurnsTaken(p PlayerID) int
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".

@@ -204,6 +204,14 @@ func (v *view) ActivePlayer() model.PlayerID {
 	return v.g.world.Turn.Active()
 }
 
+func (v *view) TurnsTaken(p model.PlayerID) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.Steps) // a turn begins with its first step
+	return v.g.world.Players.TurnsTaken(p)
+}
+
 func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }

@@ -708,6 +708,7 @@ func generatedNames() []string {
 		"Seraph Sanctuary",
 		"Seraph of the Sword",
 		"Serra Angel",
+		"Serra Avenger",
 		"Serra Inquisitors",
 		"Serra's Emissary",
 		"Serum Visions",
@@ -6303,6 +6304,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nVigilance (Attacking doesn't cause this creature to tap.)"}, true
+	case "Serra Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra Avenger",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "You can't cast Serra Avenger during your first, second, or third turns of the game.\nFlying, vigilance"}, true
 	case "Serra Inquisitors":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Serra Inquisitors",
@@ -13222,6 +13232,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Serra Angel", Layout: "normal",
 			Faces:         []string{"Serra Angel"},
 			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
+	case "Serra Avenger":
+		return printed{
+			Name: "Serra Avenger", Layout: "normal",
+			Faces:         []string{"Serra Avenger"},
+			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Vigilance"},
 		}, true

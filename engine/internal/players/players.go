@@ -68,6 +68,7 @@ type player struct {
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn, and in a game begun at a start before their first turn after it (302.6)
+	turnsTaken      int // the turns of theirs that have begun
 
 	drewFromEmpty bool // attempted to draw from an empty library since the last state-based action check
 	left          bool // has left the game (800.4), as a player does who loses it (104.3)
@@ -298,8 +299,24 @@ func (ps Players) ForgetStepDraws() {
 	}
 }
 
-// TurnBegan notes that the turn of the number is the player's most recent one (302.6).
-func (ps Players) TurnBegan(p model.PlayerID, turn int) { ps[p].turnBegan = turn }
+// TurnBegan notes that the turn of the number is the player's most recent one (302.6), one more they have taken.
+func (ps Players) TurnBegan(p model.PlayerID, turn int) {
+	ps[p].turnBegan = turn
+	ps[p].turnsTaken++
+}
+
+// NoteTurnsTakenBefore notes, for a game begun at a start, the turns taken before its turn of the number, the active player's:
+// the players, the starting one first (103.8), took them in turn order.
+func (ps Players) NoteTurnsTakenBefore(turn int, active model.PlayerID) {
+	n := len(ps)
+	for p := range ps {
+		back := (int(active)-p+n-1)%n + 1 // how many turns before the start's their most recent one was
+		ps[p].turnsTaken = (turn - 1 - back + n) / n
+	}
+}
+
+// TurnsTaken returns how many turns of theirs have begun.
+func (ps Players) TurnsTaken(p model.PlayerID) int { return ps[p].turnsTaken }
 
 // ControlledSinceTurnBegan reports whether the player has controlled a permanent continuously since their most recent turn began (302.6):
 // since is the turn since which they have controlled it. A permanent set up as there since before the game began, or that a start says isn't summoning sick,
@@ -378,6 +395,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	}
 	w.Close()
 	w.Num(pl.turnBegan)
+	w.Num(pl.turnsTaken)
 	w.Flag(pl.drewFromEmpty)
 	w.Flag(pl.left)
 	w.Flag(pl.passed)

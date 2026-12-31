@@ -200,6 +200,7 @@ func (sampleView) PoisonCounters(PlayerID) int                   { return 0 }
 func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
+func (sampleView) TurnsTaken(PlayerID) int                       { return 1 }
 func (sampleView) DeclareAttackersStepBegan() bool               { return false }
 func (v sampleView) SpellsCast(ObjectFilter) int {
 	if v.held {

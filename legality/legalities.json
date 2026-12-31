@@ -6999,6 +6999,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Serra Avenger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Serra Inquisitors": {
 		"commander": "legal",
 		"legacy": "legal",
