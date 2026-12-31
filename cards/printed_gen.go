@@ -773,6 +773,7 @@ func generatedNames() []string {
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
+		"Spinerock Knoll",
 		"Spire Golem",
 		"Spire of Industry",
 		"Spit Flame",
@@ -860,6 +861,7 @@ func generatedNames() []string {
 		"The Promise of Kahless",
 		"The Spear of Bashenga",
 		"The Sword of Kahless",
+		"The Ur-Sphinx",
 		"Thickest in the Thicket",
 		"Thirst for Knowledge",
 		"Thopter Fabricator",
@@ -6832,6 +6834,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nInstant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast."}, true
+	case "Spinerock Knoll":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Spinerock Knoll",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."}, true
 	case "Spire Golem":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spire Golem",
@@ -7473,6 +7480,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:      model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes:   model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature gets +2/+2 and has \"Whenever this creature attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\"\nEquip {2}"}, true
+	case "The Ur-Sphinx":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "The Ur-Sphinx",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1}, Generic: 6},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Sphinx", "Avatar"),
+			Power:      10,
+			Toughness:  10,
+		}, Oracle: "Eminence — As long as The Ur-Sphinx is in the command zone or on the battlefield, other Sphinx spells you cast cost {1} less to cast.\nFlying\nWhenever one or more Sphinxes you control attack, each player mills that many cards. For each player, you may cast a card that player milled this way without paying its mana cost."}, true
 	case "Thickest in the Thicket":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Thickest in the Thicket",
@@ -13897,6 +13914,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
 		}, true
+	case "Spinerock Knoll":
+		return printed{
+			Name: "Spinerock Knoll", Layout: "normal",
+			Faces:         []string{"Spinerock Knoll"},
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Hideaway"},
+		}, true
 	case "Spire Golem":
 		return printed{
 			Name: "Spire Golem", Layout: "normal",
@@ -14521,6 +14545,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"The Sword of Kahless"},
 			ManaValue: 4,
 			Keywords:  []string{"Equip"},
+		}, true
+	case "The Ur-Sphinx":
+		return printed{
+			Name: "The Ur-Sphinx", Layout: "normal",
+			Faces:         []string{"The Ur-Sphinx"},
+			ManaValue:     9,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
+			Keywords:      []string{"Flying", "Eminence", "Mill"},
 		}, true
 	case "Thickest in the Thicket":
 		return printed{

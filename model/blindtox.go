@@ -164,12 +164,15 @@ type sampleView struct {
 	held    bool
 }
 
-func (sampleView) You() PlayerID            { return 0 }
-func (sampleView) Source() ObjectID         { return 0 }
-func (sampleView) SourceBecame() ObjectID   { return 0 }
-func (sampleView) Linked() []ObjectID       { return nil }
-func (sampleView) Object(ObjectID) Object   { return Object{} }
-func (v sampleView) Opponents() []PlayerID  { return v.players[1:] }
+func (sampleView) You() PlayerID           { return 0 }
+func (sampleView) Source() ObjectID        { return 0 }
+func (sampleView) SourceBecame() ObjectID  { return 0 }
+func (sampleView) Linked() []ObjectID      { return nil }
+func (sampleView) Object(ObjectID) Object  { return Object{} }
+func (v sampleView) Opponents() []PlayerID { return v.players[1:] }
+func (v sampleView) OpponentsIncludingLeft() []PlayerID {
+	return v.Opponents()
+}
 func (v sampleView) Players() []PlayerID    { return v.players }
 func (v sampleView) InGame(p PlayerID) bool { return slices.Contains(v.players, p) }
 func (sampleView) Life(PlayerID) int        { return 40 }
@@ -180,7 +183,8 @@ func (v sampleView) LifeGained(PlayerID) int {
 	}
 	return 0
 }
-func (v sampleView) LifeLost(p PlayerID) int { return v.LifeGained(p) }
+func (v sampleView) LifeLost(p PlayerID) int      { return v.LifeGained(p) }
+func (v sampleView) DamageDealtTo(p PlayerID) int { return v.LifeGained(p) }
 func (v sampleView) Permanents(ObjectFilter) []ObjectID {
 	if v.held {
 		return []ObjectID{1}

@@ -657,3 +657,31 @@ func TestRule601_2g_OptionalCostIsPaidWithManaAbilities(t *testing.T) {
 		t.Errorf("the Forests are tapped: %t, %t, want both, for the {2} of the optional cost", isTapped(g, forests[0]), isTapped(g, forests[1]))
 	}
 }
+
+// TestRule608_2g_AnInstructionHasAPlayerCastACardFromAnotherPlayersGraveyard checks 608.2g, 108.3, 112.2: a resolving spell has player 0 cast a card from player 1's
+// graveyard, which no permission "from your graveyard" would let them do. Player 0 is its controller, and player 1 still its owner.
+func TestRule608_2g_AnInstructionHasAPlayerCastACardFromAnotherPlayersGraveyard(t *testing.T) {
+	t.Parallel()
+
+	rob := model.Instant(model.CopiableValues{
+		Name: "Test Rob", Types: model.NewTypeSet(model.CardTypeInstant), ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+			for _, p := range ctx.Opponents() {
+				ctx.LetCastOneWithoutPaying(ctx.You(), ctx.Graveyard(p, model.ObjectFilter{}), model.AnySpell)
+			}
+		})}},
+	})
+	g := mustPerformStart(t, mustCatalog(t, rob), nil, []string{"Test Rob"}, []string{"Island"}, nil)
+	engine.PutInGraveyard(g, 1, bears)
+
+	mustCastWith(t, g, 0, "Test Rob", engine.CastChoices{}, model.ColorBlue)
+	resolveStack(t, g)
+
+	stolen := slices.IndexFunc(g.Permanents(0), func(id model.ObjectID) bool { return g.Name(id) == bears })
+	if stolen < 0 {
+		t.Fatalf("Permanents(0) = %q, want Grizzly Bears, cast from player 1's graveyard", names(g, g.Permanents(0)))
+	}
+	if o, _ := g.Object(g.Permanents(0)[stolen]); o.Owner != 1 || o.Controller != 0 {
+		t.Errorf("Grizzly Bears' owner = %d and controller = %d, want 1 and 0", o.Owner, o.Controller)
+	}
+}

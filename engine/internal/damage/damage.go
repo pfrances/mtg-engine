@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/eventbatch"
+	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/world"
@@ -100,6 +101,10 @@ func dealOne(w *world.State, g Asks, d model.ProposedDamage, was asDealt) {
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
 	w.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat}, g)
+	if toPlayer {
+		w.Players.NoteDamageDealtTo(player, d.Amount)
+		w.Layers.ChangedIfRead(layers.DamageToPlayers)
+	}
 	if toPlayer && d.Combat {
 		g.NoteCombatDamaged(player, d.Source) // what an ability reads for the rest of the turn (510.2)
 	}

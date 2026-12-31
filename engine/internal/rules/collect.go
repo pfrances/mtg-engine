@@ -2,6 +2,7 @@ package rules
 
 import (
 	"math/bits"
+	"slices"
 
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/internal/cardtext"
@@ -14,6 +15,8 @@ type inForceReading interface {
 	StoredEffect(i int) (Effect, bool) // the one at the index, and whether it changes the rules
 	Battlefield() []model.ObjectID     // in the order the permanents entered it
 	Emblems() []model.ObjectID         // in the order they were put into the command zone
+	Count() model.PlayerID             // the number of players, those who left included
+	CommandZone(p model.PlayerID) []model.ObjectID
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
 	Timestamp(id model.ObjectID) cardtext.Timestamp // 613.7
@@ -51,7 +54,8 @@ func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInFo
 
 // EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
 // then, for each permanent in the order it entered the battlefield, and each emblem in the order it was put into the command zone (114.4), those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
-// one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]. An effect without rules isn't one.
+// one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]; then, for each player in ID order, those of the static
+// abilities of their cards in the command zone that say they function there (113.6b), as eminence does. An effect without rules isn't one.
 //
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
 // a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's, granted or not: the characteristics keep no grant of a keyword,
@@ -74,8 +78,27 @@ func walk(g inForceReading, yield func(Effect) bool) {
 			return
 		}
 	}
-	if walkAbilities(g, g.Battlefield(), model.ZoneBattlefield, yield) {
-		walkAbilities(g, g.Emblems(), model.ZoneCommand, yield) // 114.4
+	if walkAbilities(g, g.Battlefield(), model.ZoneBattlefield, yield) && walkAbilities(g, g.Emblems(), model.ZoneCommand, yield) { // 114.4
+		walkCommandZones(g, yield)
+	}
+}
+
+// walkCommandZones yields the effects of the static abilities the cards in the command zones have that function there (113.6b): not of their keywords,
+// which function on the battlefield (113.6). An emblem, which the command zone holds too, is no card (114.5): [walk] reads it with the others.
+func walkCommandZones(g inForceReading, yield func(Effect) bool) {
+	var room [2]Effect
+	for p := range g.Count() {
+		for _, id := range g.CommandZone(p) {
+			if slices.Contains(g.Emblems(), id) {
+				continue
+			}
+			c := g.Characteristics(id)
+			for _, e := range appendStatics(room[:0], g, id, model.ZoneCommand, &c, g.Timestamp(id)) {
+				if !yield(e) {
+					return
+				}
+			}
+		}
 	}
 }
 
@@ -101,14 +124,20 @@ type controlling interface {
 // AppendEffectsOf appends to effects those of the static abilities and keyword abilities an object in the zone with the characteristics, which entered it at the timestamp,
 // has that affect the rules ([EffectsInForce]): a permanent, or an emblem.
 func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, z model.Zone, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
+	effects = appendStatics(effects, g, id, z, c, at)
+	for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
+		k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
+		effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
+	}
+	return effects
+}
+
+// appendStatics appends to effects those of [AppendEffectsOf] that are static abilities'.
+func appendStatics(effects []Effect, g controlling, id model.ObjectID, z model.Zone, c *layers.Characteristics, at cardtext.Timestamp) []Effect {
 	for ab, s := range layers.StaticsIn(c, z) {
 		if len(s.Rules) > 0 {
 			effects = append(effects, Effect{Ref: Ref{Origin: OriginStatic, Source: id, Key: ab.Key}, You: g.Controller(id), Stamp: layers.StaticStamp(at, ab.GrantedAt, false), Mods: s.Rules})
 		}
-	}
-	for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
-		k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
-		effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
 	}
 	return effects
 }

@@ -20,6 +20,25 @@ func emblemWalker(name, oracle string, cost int, ability model.Ability) *model.O
 	})
 }
 
+// TestRule114_4_AnEmblemsAbilityAppliesOnce checks 114.4: an emblem is in the command zone, whose cards' abilities are read too, and its rule applies once:
+// "Spells you cast cost {1} more to cast" adds {1} to Grizzly Bears' {1}{G}.
+func TestRule114_4_AnEmblemsAbilityAppliesOnce(t *testing.T) {
+	t.Parallel()
+
+	tax := emblemWalker("Test Taxer", "Spells you cast cost {1} more to cast.", 1,
+		model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CostMore(1, func(v model.View, c model.Casting) bool { return c.Player == v.You() })}}}})
+	g := mustEmblemGame(t, tax)
+	mustGetEmblem(t, g, "Test Taxer", 1)
+
+	cost, err := g.CastCost(0, engine.PutInHand(g, 0, "Grizzly Bears")[0], engine.CastChoices{})
+	if err != nil {
+		t.Fatalf("CastCost(Grizzly Bears) returned unexpected error: %v", err)
+	}
+	if got := cost.Cost.Mana.Generic; got != 2 {
+		t.Errorf("CastCost(Grizzly Bears) generic = %d, want 2", got)
+	}
+}
+
 func creaturesYouControl() model.Matching {
 	return model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}}
 }

@@ -13,6 +13,9 @@ type View interface {
 	Object(id ObjectID) Object
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
 	Opponents() []PlayerID
+	// OpponentsIncludingLeft returns your opponents, those who have left the game among them, in the order of their IDs: whom a question about
+	// what was done this turn is about, as "an opponent was dealt damage" (800.4i).
+	OpponentsIncludingLeft() []PlayerID
 	// Players returns the players still in the game, in APNAP order (101.4): the first is not the active player once that one has left (800.4j).
 	Players() []PlayerID
 	// InGame reports whether the player is in the game: one of its people (102.1) who has not left it (800.4). It builds nothing, unlike [View.Players].
@@ -23,6 +26,9 @@ type View interface {
 	LifeGained(p PlayerID) int
 	// LifeLost returns the life the player has lost this turn, by effects, damage and payments (119.3, 119.4, 120.3a), whatever they have gained.
 	LifeLost(p PlayerID) int
+	// DamageDealtTo returns the damage dealt to the player this turn, combat or not, whether it made them lose life or gave them poison counters (120.3a-b).
+	// It answers for a player who has left the game too (800.4i).
+	DamageDealtTo(p PlayerID) int
 	// StartingLife returns the life total each player started the game with (103.4): "your starting life total".
 	StartingLife() int
 	// Permanents returns the permanents that match (110.1), in the order they entered the battlefield: "creatures you control".

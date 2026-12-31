@@ -78,12 +78,19 @@ type batchClosing interface {
 	starting
 }
 
+// commandZones is what reading the cards in the players' command zones asks.
+type commandZones interface {
+	Count() model.PlayerID
+	CommandZone(p model.PlayerID) []model.ObjectID
+}
+
 // rulesInForce is what reading the rules in force asks of the game ([rules.InForce]).
 type rulesInForce interface {
 	StoredCount() int
 	StoredEffect(i int) (rules.Effect, bool)
 	Battlefield() []model.ObjectID
 	Emblems() []model.ObjectID
+	commandZones
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
 	Timestamp(id model.ObjectID) cardtext.Timestamp

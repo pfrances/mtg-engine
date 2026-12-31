@@ -233,8 +233,11 @@ func (c *Casting) castCandidates(w *world.State, cc *castCtx) []candidate {
 	var candidates []candidate
 	for i := range in.permissions {
 		permission := &in.permissions[i]
-		if permission.Mod.From != zone || permission.View.You() != p || !c.availableTo(w, id, p) {
+		if permission.Mod.From != zone || permission.View.You() != p {
 			continue // "you may cast": a permission is for its "you", the would-be controller for the card's own (109.5)
+		}
+		if permission.Ref.Origin != rules.OriginInstruction && !c.availableTo(w, id, p) {
+			continue // a permission "from" a zone means theirs; an instruction names the card, whoever owns it (608.2g)
 		}
 		faces := forms
 		if permission.Mod.Transformed {

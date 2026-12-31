@@ -16,6 +16,9 @@ func (w *State) PhasedOut() []model.ObjectID { return w.Objects.PhasedOut() }
 // Emblems returns the emblems, in the order they were put into the command zone, where their abilities function (114.4).
 func (w *State) Emblems() []model.ObjectID { return w.Objects.Emblems() }
 
+// CommandZone returns the cards the player owns in the command zone (408.1).
+func (w *State) CommandZone(p model.PlayerID) []model.ObjectID { return w.Objects.CommandZone(p) }
+
 // Count returns the number of players, those who left included.
 func (w *State) Count() model.PlayerID { return w.Players.Count() }
 

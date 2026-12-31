@@ -763,6 +763,7 @@ Soulless One
 Spatial Contortion
 Speaker of the Heavens
 Spectacle Mage
+Spinerock Knoll
 Spire Golem
 Spire of Industry
 Spit Flame
@@ -850,6 +851,7 @@ The Ninth Doctor
 The Promise of Kahless
 The Spear of Bashenga
 The Sword of Kahless
+The Ur-Sphinx
 Thickest in the Thicket
 Thirst for Knowledge
 Thopter Fabricator
