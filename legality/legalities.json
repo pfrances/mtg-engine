@@ -6629,6 +6629,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Razorverge Thicket": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reality Shift": {
 		"commander": "legal",
 		"legacy": "legal",

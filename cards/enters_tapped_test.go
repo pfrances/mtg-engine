@@ -84,6 +84,10 @@ func TestLandEntersTapped(t *testing.T) {
 		{name: "rootbound_crag_with_a_forest", land: "Rootbound Crag", controlled: []engine.Permanent{{Card: "Forest"}}},
 		{name: "rootbound_crag_with_an_island", land: "Rootbound Crag", controlled: []engine.Permanent{{Card: "Island"}}, tapped: true},
 		{name: "crumbling_necropolis", land: "Crumbling Necropolis", tapped: true},
+		// "This land enters tapped unless you control two or fewer other lands."
+		{name: "razorverge_thicket_with_two_other_lands", land: "Razorverge Thicket", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}}},
+		{name: "razorverge_thicket_with_three_other_lands", land: "Razorverge Thicket", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp"}}, tapped: true},
+		{name: "razorverge_thicket_with_two_lands_and_an_opponents", land: "Razorverge Thicket", controlled: []engine.Permanent{{Card: "Swamp"}, {Card: "Swamp"}, {Card: "Swamp", Owner: 1, EnteredUnder: 1}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

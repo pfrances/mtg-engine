@@ -671,6 +671,7 @@ func generatedNames() []string {
 		"Rampant Growth",
 		"Rapacious Dragon",
 		"Razorlash Transmogrant",
+		"Razorverge Thicket",
 		"Reality Shift",
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
@@ -6068,6 +6069,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 1,
 		}, Oracle: "This creature can't block.\n{4}{B}{B}: Return this card from your graveyard to the battlefield with a +1/+1 counter on it. This ability costs {4} less to activate if an opponent controls four or more nonbasic lands."}, true
+	case "Razorverge Thicket":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Razorverge Thicket",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {G} or {W}."}, true
 	case "Reactor Raid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reactor Raid",
@@ -13314,6 +13320,12 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Razorlash Transmogrant"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Razorverge Thicket":
+		return printed{
+			Name: "Razorverge Thicket", Layout: "normal",
+			Faces:         []string{"Razorverge Thicket"},
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
 		}, true
 	case "Reality Shift":
 		return printed{

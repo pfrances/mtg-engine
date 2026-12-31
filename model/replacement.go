@@ -326,14 +326,27 @@ func EntersTappedUnless(text string, controls ObjectFilter) Static {
 // The permanent itself isn't one of them, as it isn't on the battlefield yet (614.12).
 func EntersTappedUnlessYouControl(text string, n int, controls ObjectFilter) Static {
 	return itsOwn(0, entersTapped(text, func(v View, m ProposedZoneChange) bool {
-		theirs := 0
-		for _, id := range v.Permanents(controls) {
-			if v.Object(id).Controller == m.Controller {
-				theirs++
-			}
-		}
-		return theirs >= n
+		return controlledBy(v, m.Controller, controls) >= n
 	}))
+}
+
+// EntersTappedUnlessYouControlAtMost returns "[This permanent] enters tapped unless you control [n or fewer of something]" (614.1c), as [EntersTappedUnlessYouControl]
+// does for "n or more".
+func EntersTappedUnlessYouControlAtMost(text string, n int, controls ObjectFilter) Static {
+	return itsOwn(0, entersTapped(text, func(v View, m ProposedZoneChange) bool {
+		return controlledBy(v, m.Controller, controls) <= n
+	}))
+}
+
+// controlledBy is the number of permanents player p controls that match f.
+func controlledBy(v View, p PlayerID, f ObjectFilter) int {
+	n := 0
+	for _, id := range v.Permanents(f) {
+		if v.Object(id).Controller == p {
+			n++
+		}
+	}
+	return n
 }
 
 // EntersTappedUnlessOpponents returns "[This permanent] enters tapped unless you have [n] or more opponents" (614.1c), a card's own ability, with its text:

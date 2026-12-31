@@ -671,6 +671,7 @@ func All() []*model.OracleCard {
 		rampantGrowth(),
 		rapaciousDragon(),
 		razorlashTransmogrant(),
+		razorvergeThicket(),
 		realityShift(),
 		reclamationSpecialist(),
 		reconnaissancePartition(),
