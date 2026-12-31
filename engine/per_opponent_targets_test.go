@@ -3,6 +3,7 @@ package engine_test
 // Targets for each opponent that are permanents, as a copy gets new ones and as an amount is divided among them (115.3, 601.2c-d).
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -59,6 +60,45 @@ func TestRule115_3_ACopysNewTargetsForEachOpponentAreNeverOnePermanentTwice(t *t
 	want := []model.Target{{Object: ox, Player: 1}, {Object: elk, Player: 2}}
 	if got := g.Targets(copied); len(g.Stack()) != 2 || !slices.Equal(got, want) {
 		t.Errorf("targets of the copy = %v, %d objects on the stack, want %v and 2", got, len(g.Stack()), want)
+	}
+}
+
+// TestRule115_3_ACopysNewTargetForAnOpponentLeavesNoOtherOnlyAKeptPermanent checks 115.3, 115.7d-e: the Elk a copy may keep for player 2 is now player 1's only
+// creature, and the Ox and the Yak, the targets for players 1 and 3 of the same division, have died. The first isn't offered player 3's Emu, as the last could then
+// only be the Elk again.
+func TestRule115_3_ACopysNewTargetForAnOpponentLeavesNoOtherOnlyAKeptPermanent(t *testing.T) {
+	t.Parallel()
+
+	var ox, elk, yak, emu model.ObjectID
+	spread := instant("Spread", model.OnDivided(3, eachOpponentsCreature(), func(model.Ctx, []model.Share[model.ObjectID]) {}))
+	seize := instant("Seize", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) {
+		ctx.Create(model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(ids), Mods: []model.Mod{model.GainControl{}}})
+	}))
+	anew := copyAnew(func(ctx model.Ctx) { ctx.Destroy(ox, yak) })
+	r := retargeting{offered: map[model.ObjectID][]model.ObjectID{}}
+	decks := make([]engine.Deck, 4)
+	for p := range decks {
+		decks[p].Library = []string{"Island", "Island", "Island", "Island", "Island"}
+	}
+	catalog := mustCatalog(t, spread, seize, anew, sturdy("Ox"), sturdy("Elk"), sturdy("Yak"), sturdy("Emu"))
+	g := mustNewGameFrom(t, engine.Config{Catalog: catalog, Chooser: r}, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	ox, elk, yak = engine.PutOntoBattlefield(g, 1, "Ox"), engine.PutOntoBattlefield(g, 2, "Elk"), engine.PutOntoBattlefield(g, 3, "Yak")
+	emu = engine.PutOntoBattlefield(g, 3, "Emu")
+
+	// The Emu is there for player 3 as the copy is retargeted, not yet a target.
+	mustCastWith(t, g, 0, "Spread", engine.CastChoices{
+		Targets:  [][]model.Target{{{Object: ox, Player: 1}, {Object: elk, Player: 2}, {Object: yak, Player: 3}}},
+		Division: [][]int{{1, 1, 1}},
+	})
+	mustCastWith(t, g, 0, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))})
+	g.PassPriority()
+	mustCastWith(t, g, 1, "Seize", engine.CastChoices{Targets: oneEach(model.TargetObject(elk))})
+	passRound(g) // Seize resolves
+	passRound(g) // Copy Anew resolves
+
+	if want := map[model.ObjectID][]model.ObjectID{yak: {yak, emu}}; !maps.EqualFunc(r.offered, want, slices.Equal) {
+		t.Errorf("offered = %v, want %v", r.offered, want)
 	}
 }
 

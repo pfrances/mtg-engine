@@ -1,9 +1,12 @@
 package cards_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/engine"
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
 )
@@ -69,4 +72,49 @@ func TestOverlordOfTheMistmoorsCastForItsManaCostEntersAsACreatureWithNoTimeCoun
 	if got := countNamed(g, 0, "Insect Token"); got != 2 {
 		t.Errorf("Insect tokens after it entered = %d, want 2", got)
 	}
+}
+
+// TestOverlordOfTheMistmoorsWithItsTimeCountersIsNoCreatureToTheEffectsAppliedNext covers impending (702.176a) and 614.12: once the time counters are among those
+// it would enter with, Master Biomancer and Conclave Mentor see no creature, and Master Biomancer applied first gives it counters the Mentor adds to only if it stays one.
+func TestOverlordOfTheMistmoorsWithItsTimeCountersIsNoCreatureToTheEffectsAppliedNext(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name  string
+		first string // in the text of the replacement effect applied first
+		want  int    // +1/+1 counters
+	}{
+		{"its time counters first", "time counter", 0},
+		{"Master Biomancer first", "+1/+1 counters", 2},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			g := mustGameChoosingAt(t, applyingFirst(tt.first), mainPhase([]string{"Overlord of the Mistmoors"},
+				permanentsNamed("Plains", "Plains", "Plains", "Plains", "Master Biomancer", "Conclave Mentor")...))
+
+			err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindImpending}})
+			if err != nil {
+				t.Fatalf("CastSpell(0, Overlord of the Mistmoors, impending) returned unexpected error: %v", err)
+			}
+			mustResolveStack(t, g)
+
+			o := mustPermanentNamed(t, g, 0, "Overlord of the Mistmoors")
+			if got := o.Counters.Of(model.CounterKindPlusOnePlusOne); got != tt.want {
+				t.Errorf("+1/+1 counters = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// applyingFirst is a Chooser that applies first the replacement effect whose text contains it.
+type applyingFirst string
+
+func (a applyingFirst) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
+	if c.Purpose.Action == model.ActionApplyReplacement {
+		if i := slices.IndexFunc(c.Options, func(o choices.Option) bool { return strings.Contains(o.Text, string(a)) }); i >= 0 {
+			return []int{i}, true
+		}
+	}
+	return engine.DefaultChooser{}.Choose(v, c)
 }

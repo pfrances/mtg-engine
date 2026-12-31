@@ -49,6 +49,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 		"model.CastPermission.Spells", "model.CastPermission.ManaValue", "model.CastProhibition.Spells", "model.CastProhibition.ManaValue", "model.AsThoughFlash.Spells",
 		"model.LandPermission.Lands", "model.SpellCostEffect.Spells", "model.SpellCostEffect.ForEach", "model.TotalCostEffect.Spells", "model.ActivationProhibition.Activations",
 	},
+	"nil in every state an object is in: only that of a permanent that would enter, which is no part of the game, has it": {"layers.ObjectState.Entering"},
 	"why a definition isn't one": {"model.Effect.err", "model.TriggeredAbility.err"},
 	"costs and rules of casting": {
 		"model.ManaAbility.Cost", "model.ActivatedAbility.Cost", "model.AlternativeCost.of", "model.AlternativeCost.onlyIf",

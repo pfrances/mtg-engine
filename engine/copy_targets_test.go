@@ -1,6 +1,7 @@
 package engine_test
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"testing"
@@ -88,6 +89,58 @@ func TestRule707_10_TheDivisionOfACopyStandsWithItsNewTargets(t *testing.T) {
 	}
 	if got, want := g.Life(0), life+1; got != want {
 		t.Errorf("Life(0) = %d, want %d, the Shy Ox becoming the target of the copy", got, want)
+	}
+}
+
+// TestRule115_7e_TwoTargetsThatShareADivisionMayBeSwapped checks 115.7e, 115.7f: each new target takes the share of its place, so the two of a copy may trade theirs.
+func TestRule115_7e_TwoTargetsThatShareADivisionMayBeSwapped(t *testing.T) {
+	t.Parallel()
+
+	split := instant("Split", model.OnDivided(3, model.Exactly(2, model.AsRecipient(model.TargetPermanent(model.ObjectFilter{}))),
+		func(ctx model.Ctx, shares []model.Share[model.Recipient]) { ctx.DealDivided(ctx.Source(), shares...) }))
+	r := retargeting{to: map[model.ObjectID]model.ObjectID{}, offered: map[model.ObjectID][]model.ObjectID{}}
+	g, ids := mustRetargetingGame(t, r, []*model.OracleCard{sturdy("Ox"), sturdy("Elk")}, split, copyAnew(func(model.Ctx) {}))
+	r.to[ids[0]] = ids[1]
+
+	mustCastWith(t, g, 0, "Split", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(ids[0]), model.TargetObject(ids[1])}}, Division: [][]int{{2, 1}}})
+	mustCastWith(t, g, 0, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))})
+	mustResolveStack(t, g)
+
+	if got, want := damages(g, ids), []int{3, 3}; !slices.Equal(got, want) {
+		t.Errorf("damage = %v, want %v: 2 and 1 from the spell, 1 and 2 from its copy", got, want)
+	}
+}
+
+// TestRule115_7d_ADeadTargetThatNoneCanReplaceStays checks 115.7d, 115.7e: no creature is spare once one of those that share the division has died,
+// so nothing is asked for it and the others may only trade theirs, and this is found at once however many they are.
+func TestRule115_7d_ADeadTargetThatNoneCanReplaceStays(t *testing.T) {
+	t.Parallel()
+
+	const n = 20
+	split := instant("Split", model.OnDivided(n, model.Exactly(n, model.AsRecipient(model.TargetPermanent(model.ObjectFilter{}))),
+		func(ctx model.Ctx, shares []model.Share[model.Recipient]) { ctx.DealDivided(ctx.Source(), shares...) }))
+	creatures := make([]*model.OracleCard, n)
+	for i := range creatures {
+		creatures[i] = sturdy(fmt.Sprintf("Ox %d", i))
+	}
+	var dying model.ObjectID
+	r := retargeting{offered: map[model.ObjectID][]model.ObjectID{}}
+	g, ids := mustRetargetingGame(t, r, creatures, split, copyAnew(func(ctx model.Ctx) { ctx.Destroy(dying) }))
+	dying = ids[0]
+	targets := make([]model.Target, n)
+	for i, id := range ids {
+		targets[i] = model.TargetObject(id)
+	}
+
+	mustCastWith(t, g, 0, "Split", engine.CastChoices{Targets: [][]model.Target{targets}, Division: [][]int{slices.Repeat([]int{1}, n)}})
+	mustCastWith(t, g, 0, "Copy Anew", engine.CastChoices{Targets: oneEach(model.TargetObject(g.Stack()[0]))})
+	mustResolveStack(t, g)
+
+	if got, want := damages(g, ids[1:]), slices.Repeat([]int{2}, n-1); !slices.Equal(got, want) {
+		t.Errorf("damage = %v, want %v", got, want)
+	}
+	if _, asked := r.offered[ids[0]]; asked || !slices.Equal(r.offered[ids[1]], ids[1:]) {
+		t.Errorf("offered = %v, want nothing for the dead %v and %v for %v", r.offered, ids[0], ids[1:], ids[1])
 	}
 }
 

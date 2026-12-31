@@ -35,9 +35,22 @@ type characterizing interface {
 	CharacteristicsIn(id model.ObjectID, st layers.ObjectState) layers.Characteristics
 }
 
-// AsItWouldExist returns the object as it would exist on the battlefield, having entered in the state st (614.12): with its own static abilities
-// and the continuous effects that already exist.
-func AsItWouldExist(w characterizing, id model.ObjectID, st layers.ObjectState) *layers.Row {
+// AsItWouldExist returns the object as it would exist on the battlefield, having entered in the state st with the counters (614.12): with its own static abilities
+// and the continuous effects that already exist. A kind of counter a rule keeps from being put on it is none it would have (614.17d).
+func AsItWouldExist(w characterizing, g forbidding, id model.ObjectID, st layers.ObjectState, counters model.Counters) *layers.Row {
+	row := enteringWith(w, id, st, counters)
+	kept := g.PuttableEntering(row, counters)
+	for kind := range counters.All() {
+		if kept.Of(kind) == 0 {
+			return enteringWith(w, id, st, kept) // read again, without what it can't have
+		}
+	}
+	return row
+}
+
+// enteringWith returns the object as having entered in the state st with all the counters.
+func enteringWith(w characterizing, id model.ObjectID, st layers.ObjectState, counters model.Counters) *layers.Row {
+	st.Entering = &counters
 	c := w.CharacteristicsIn(id, st)
 	return &layers.Row{ID: id, State: st, Characteristics: &c}
 }
@@ -103,7 +116,7 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 // a commander's that the rules give its owner (903.9b); then those of the static abilities of the permanents on the battlefield that have them (604.2), in the order the permanents entered, and of the emblems (114.4);
 // last those of the effects a resolution created (611.2) that are about the object or about every object, in the order of the effects.
 //
-// A permanent entering is read as it would exist on the battlefield (614.12), in the state it enters in, with the continuous effects that would then apply:
+// A permanent entering is read as it would exist on the battlefield (614.12, [AsItWouldExist]), in the state it enters in with the counters of the event, with the continuous effects that would then apply:
 // under Humility, Chameleon has no "enter as a copy" to apply. Its static abilities' replacement effects that watch other objects don't apply to its own entering.
 // A permanent's own are those of before the event, whoever granted them. Another object's are looked for only if its face has some ([cardtext.Face].WatchesItself):
 // [model.OracleCard.Check] rejects a static ability's grant of one, and a resolution's grants reach permanents.
@@ -112,7 +125,7 @@ func (b *Before) appendStaticsOf(w inForceReading, holder model.ObjectID, z mode
 // TODO(#216): with the effect that a resolution putting it onto the battlefield says it is (611.2e), which is created once it has entered.
 // TODO(#279, 614.15): a resolving spell's or ability's self-replacement effects would come with the move it makes, as the spell's come with it.
 // A token created enters through the same move, from no zone, after the effects that replace creating tokens applied to its [model.ProposedTokens] (614.16).
-func ForZoneChange(w zoneChangeCollecting, id model.ObjectID, enters layers.ObjectState) []Of[model.ProposedZoneChange] {
+func ForZoneChange(w zoneChangeCollecting, g forbidding, id model.ObjectID, enters layers.ObjectState, counters model.Counters) []Of[model.ProposedZoneChange] {
 	before := BeforeEvent(w)
 	var rs []Of[model.ProposedZoneChange]
 	st := w.ObjectState(id)
@@ -122,8 +135,14 @@ func ForZoneChange(w zoneChangeCollecting, id model.ObjectID, enters layers.Obje
 	if w.Zone(id) == model.ZoneBattlefield && slices.Contains(before.Battlefield, id) {
 		rs = AppendOwnOf(rs, before, id)
 	} else if w.WatchesItselfIn(id, st.Form) {
-		c := w.CharacteristicsIn(id, st)
-		rs = AppendOwn(rs, &c, st.Zone, id, st.Controller)
+		var c *layers.Characteristics
+		if enters.Zone == model.ZoneBattlefield {
+			c = AsItWouldExist(w, g, id, st, counters).Characteristics
+		} else {
+			now := w.CharacteristicsIn(id, st)
+			c = &now
+		}
+		rs = AppendOwn(rs, c, st.Zone, id, st.Controller)
 	}
 	rs = append(rs, w.CastReplacements(id)...)
 	if w.IsCommander(id) {
@@ -133,14 +152,14 @@ func ForZoneChange(w zoneChangeCollecting, id model.ObjectID, enters layers.Obje
 }
 
 // NewZoneChangeProcess starts the replacement of the zone change, proposed as the event, of an object that would enter in the state enters, by the effects that may apply to it ([ForZoneChange]).
-// The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies.
+// The effects read an object that would enter the battlefield as it would exist there (614.12), as those applied so far have it enter: under its controller, a copy of what it copies,
+// with its counters.
 // If one of them may have the object enter as a copy (616.1c), the process collects the object's own effects again once one has, from the copy (707.5).
-func NewZoneChangeProcess(w zoneChangeCollecting, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
-	r := NewProcess(e, ForZoneChange(w, e.Object, enters))
+func NewZoneChangeProcess(w zoneChangeCollecting, g forbidding, e model.ProposedZoneChange, enters layers.ObjectState) Process[model.ProposedZoneChange] {
+	r := NewProcess(e, ForZoneChange(w, g, e.Object, enters, e.Counters))
 	if enters.Zone != model.ZoneBattlefield || len(r.Effects) == 0 {
 		return r // nothing reads a permanent as it would exist, and no other move pays for it
 	}
-	// TODO(#669, 614.12): the permanent is read without the counters the event already has, so an effect that reads what it is, as a creature, still applies to one they stop being so.
 	entering := enters // a copy of its own, so that only such a move moves it to the heap
 	asEntering := func(now model.ProposedZoneChange) *layers.Row {
 		if now.To != model.ZoneBattlefield {
@@ -151,7 +170,7 @@ func NewZoneChangeProcess(w zoneChangeCollecting, e model.ProposedZoneChange, en
 		if now.AsCopy != nil {
 			st.CopiedFace = CopiedFace(w, now.AsCopy)
 		}
-		return AsItWouldExist(w, now.Object, st)
+		return AsItWouldExist(w, g, now.Object, st, now.Counters)
 	}
 	r.Entering = asEntering
 	if slices.ContainsFunc(r.Effects, func(x Of[model.ProposedZoneChange]) bool { return x.Replacement.Kind == model.ReplacementKindCopy }) {

@@ -30,6 +30,9 @@ type ObjectState struct {
 	Chosen model.Chosen
 	// Facing is whether it is face up or face down, and then what turned it face down, which says what characteristics it has (110.5, 708.2).
 	Facing Facing
+	// Entering are the counters a permanent that would enter the battlefield would have (614.12), in place of the object's own, which cease to exist as it
+	// changes zones (122.2); nil for the state an object is in. It is a pointer as the counters aren't comparable: read them with [Object.CountersIn].
+	Entering *model.Counters
 }
 
 // Object is what the layers read of an object besides its card and what an ability on the stack is (613.1), which they read in place.
