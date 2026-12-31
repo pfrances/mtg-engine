@@ -88,7 +88,7 @@ func (g *resolvingPort) RemoveObject(id model.ObjectID) {
 }
 
 func (g *resolvingPort) CreateDelayed(source model.ObjectID, controller model.PlayerID, a model.TriggeredAbility) {
-	g.triggers.CreateDelayed((*triggersPort)(g), source, controller, a)
+	g.triggers.CreateDelayed(&g.world, (*asks)(g), source, controller, a)
 }
 
 func (g *resolvingPort) CreateEffect(source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {

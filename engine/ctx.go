@@ -1035,7 +1035,7 @@ func (r *resolution) Trigger(reflexive model.ReflexiveTriggering) {
 	if r.over {
 		return
 	}
-	r.g.triggers.TriggerReflexive((*triggersPort)(r.g), r.source, r.you, reflexive)
+	r.g.triggers.TriggerReflexive(&r.g.world, (*asks)(r.g), r.source, r.you, reflexive)
 }
 
 func (r *resolution) RandomOpponent() (model.PlayerID, bool) {
@@ -1050,14 +1050,14 @@ func (r *resolution) CreateDelayedTrigger(a model.TriggeredAbility) {
 	if r.over {
 		return
 	}
-	r.g.triggers.CreateDelayed((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
+	r.g.triggers.CreateDelayed(&r.g.world, (*asks)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) CreateDelayedTriggerThisTurn(a model.TriggeredAbility) {
 	if r.over {
 		return
 	}
-	r.g.triggers.CreateDelayedThisTurn((*triggersPort)(r.g), r.source, r.you, a) // 603.7d-e
+	r.g.triggers.CreateDelayedThisTurn(&r.g.world, (*asks)(r.g), r.source, r.you, a) // 603.7d-e
 }
 
 func (r *resolution) isNotAbility(id model.ObjectID) bool { return !r.g.world.Objects.IsAbility(id) }

@@ -38,7 +38,7 @@ func (g *payingPort) SpendMana(p model.PlayerID, m model.Mana, use model.ManaUse
 		Allows:   func(t model.ManaTerms) bool { return g.Allows(p, t, use) },
 		Triggers: func(r *model.ManaRider, source model.ObjectID) bool { return r.On((*Game)(g).view(source, p), use) },
 		Fire: func(r *model.ManaRider, source model.ObjectID) {
-			g.triggers.TriggerReflexive((*triggersPort)(g), source, p, r.Triggering())
+			g.triggers.TriggerReflexive(&g.world, (*asks)(g), source, p, r.Triggering())
 		},
 	})
 }
@@ -143,7 +143,7 @@ func (g *payingPort) DealDamage(dealt []model.ProposedDamage) {
 }
 
 func (g *payingPort) WaitingTriggers() int                     { return g.triggers.WaitingCount() }
-func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince((*triggersPort)(g), n) }
+func (g *payingPort) ForgetTriggersSince(n int)                { g.triggers.ForgetSince(&g.world, n) }
 func (g *payingPort) Label(id model.ObjectID) string           { return label((*Game)(g), id) }
 func (g *payingPort) CheckInGame(p model.PlayerID) error       { return (*Game)(g).checkInGame(p) }
 func (g *payingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }

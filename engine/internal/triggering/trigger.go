@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/objects"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -145,20 +146,20 @@ type possibleSource struct {
 // bySource orders the sources as they became objects.
 func bySource(a, b possibleSource) int { return cmp.Compare(a.id, b.id) }
 
-// abilities returns the abilities the source has.
-func (s possibleSource) abilities(g sourceReading) []cardtext.Ability {
+// abilities returns the abilities the source has, as the layers have them (613.1f).
+func (s possibleSource) abilities(w *world.State) []cardtext.Ability {
 	if s.before != nil {
 		return s.before.abilities
 	}
-	return g.Abilities(s.id)
+	return w.Characteristics(s.id).Abilities
 }
 
 // controller returns who controls the source (603.3a).
-func (s possibleSource) controller(g sourceReading) model.PlayerID {
+func (s possibleSource) controller(w *world.State) model.PlayerID {
 	if s.before != nil {
 		return s.before.controller
 	}
-	return g.Controller(s.id)
+	return w.Controller(s.id)
 }
 
 // looksBack reports whether the abilities that trigger on the event of a batch look back in time (603.10): an object leaving a zone it is looked back on from

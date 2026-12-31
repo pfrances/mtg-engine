@@ -4,18 +4,14 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
-
-// additionalReading is what telling how many additional times an ability triggers asks.
-type additionalReading interface {
-	AdditionalTriggerRules() []rules.Rule[model.AdditionalTrigger]
-}
 
 // additional is what one batch of events needs to tell how many times the abilities of permanents trigger (603.2d). The rules in force are read
 // once, and only for a batch in which an ability of a permanent triggers on an event.
 type additional struct {
-	g     additionalReading
+	w     *world.State
 	rules []rules.Rule[model.AdditionalTrigger]
 	read  bool
 }
@@ -49,7 +45,7 @@ func (a *additional) times(f foundTrigger) int {
 		return 0
 	}
 	if !a.read {
-		a.rules, a.read = a.g.AdditionalTriggerRules(), true
+		a.rules, a.read = rules.InForce[model.AdditionalTrigger](a.w), true
 	}
 	n := 0
 	for i := range a.rules {

@@ -555,6 +555,7 @@ linters:
             - mtg-engine/engine/internal/objects$
             - mtg-engine/engine/internal/rules$
             - mtg-engine/engine/internal/triggering$
+            - mtg-engine/engine/internal/world$
         # Phasing writes how a permanent phased out, which its object keeps.
         "phasing mechanic":
           files:

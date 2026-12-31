@@ -96,7 +96,7 @@ func (g *stateBasedActionsPort) CountersOn(id model.ObjectID) model.Counters {
 	return g.world.Objects.Object(id).Counters
 }
 func (g *stateBasedActionsPort) ChapterAbilityPending(id model.ObjectID) bool {
-	return g.triggers.ChapterPending((*triggersPort)(g), id)
+	return g.triggers.ChapterPending(&g.world, id)
 }
 func (g *stateBasedActionsPort) Damage(id model.ObjectID) int {
 	return g.world.Objects.Object(id).Damage()
@@ -156,7 +156,7 @@ func (g *stateBasedActionsPort) MoveAll(ms []objects.ZoneChange) []model.LeftZon
 	return zonechange.MoveAll(&g.world, (*asks)(g), ms)
 }
 func (g *stateBasedActionsPort) PutTriggersOnStack(order []model.PlayerID) bool {
-	return g.triggers.PutTriggersOnStack((*triggersPort)(g), order)
+	return g.triggers.PutTriggersOnStack(&g.world, (*asks)(g), order)
 }
 
 func (g *stateBasedActionsPort) EndIfDecided() bool { return g.outcome.Decide(g.world.Players) }

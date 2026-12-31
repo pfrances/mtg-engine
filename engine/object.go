@@ -13,10 +13,7 @@ import (
 // name returns the name of the object (201.1); an object that has ceased to exist keeps the name it last had.
 // It returns "" for an ID no object has had.
 func (g *Game) name(id model.ObjectID) string {
-	if !g.world.Objects.Known(id) {
-		return ""
-	}
-	return g.characteristics(id).Name
+	return g.world.Name(id)
 }
 
 // characteristics returns the object's characteristics, the only way the engine reads them ([layers.Layers.Characteristics]).
