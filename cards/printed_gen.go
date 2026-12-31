@@ -803,6 +803,7 @@ func generatedNames() []string {
 		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
 		"Tamiyo, Upriser Crowned",
+		"Tangleweave Armor",
 		"Taurean Mauler",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
@@ -7012,6 +7013,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying, double strike, haste\nWhen Tamiyo enters, you become the monarch.\nWhenever one or more creatures deal combat damage to you while you're the monarch, tap those creatures and put a stun counter on each of them."}, true
+	case "Tangleweave Armor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tangleweave Armor",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +X/+X, where X is the greatest mana value among your commanders.\nEquip {4}"}, true
 	case "Taurean Mauler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Taurean Mauler",
@@ -13852,6 +13860,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Haste", "Double strike"},
+		}, true
+	case "Tangleweave Armor":
+		return printed{
+			Name: "Tangleweave Armor", Layout: "normal",
+			Faces:         []string{"Tangleweave Armor"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Equip", "Living weapon"},
 		}, true
 	case "Taurean Mauler":
 		return printed{
