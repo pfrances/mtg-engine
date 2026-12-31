@@ -311,6 +311,7 @@ func generatedNames() []string {
 		"Fireblast",
 		"Firemane Commando",
 		"Firespitter Whelp",
+		"Flawless Maneuver",
 		"Fleet Captain Christopher Pike",
 		"Fleshbag Marauder",
 		"Flooded Grove",
@@ -3224,6 +3225,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nWhenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent."}, true
+	case "Flawless Maneuver":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Flawless Maneuver",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "If you control a commander, you may cast this spell without paying its mana cost.\nCreatures you control gain indestructible until end of turn."}, true
 	case "Fleet Captain Christopher Pike":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Fleet Captain Christopher Pike",
@@ -10443,6 +10450,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Flawless Maneuver":
+		return printed{
+			Name: "Flawless Maneuver", Layout: "normal",
+			Faces:         []string{"Flawless Maneuver"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Fleet Captain Christopher Pike":
 		return printed{

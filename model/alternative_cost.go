@@ -105,7 +105,20 @@ type AlternativeCost struct {
 	of       func(spell Object) Cost
 	becomes  []Mod
 	replaces []Replacement[ProposedZoneChange]
+	onlyIf   func(v View) bool // nil for a cost its caster may always choose
 }
+
+// If returns the cost that may be chosen only if the condition holds as the spell is cast (601.2b, 601.2e): "If you control a commander, you may cast this spell
+// without paying its mana cost". The condition sees the game as the card to be cast and the player who would cast it do. It is for a face's own
+// [CopiableValues].AlternativeCosts: [CastRules.Check] refuses it on the cost a permission applies.
+func (a AlternativeCost) If(condition func(v View) bool) AlternativeCost {
+	a.onlyIf = condition
+	return a
+}
+
+// Allowed reports whether the cost may be chosen as the view's "you" cast its source: the condition [AlternativeCost.If] gave holds, if it has one.
+// The view is built only for a cost with a condition.
+func (a AlternativeCost) Allowed(view func() View) bool { return a.onlyIf == nil || a.onlyIf(view()) }
 
 // Kind returns which alternative cost it is; 0 for none.
 func (a AlternativeCost) Kind() AlternativeCostKind { return a.kind }
