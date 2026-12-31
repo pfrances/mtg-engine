@@ -95,6 +95,31 @@ func TestRule701_14b_ACreatureNoLongerOnTheBattlefieldOrNoLongerACreatureDoesntF
 	}
 }
 
+// TestRule701_14b_AFightThatCantHappenLeavesTheOtherFightsOfTheSameTime checks 701.14b for fights made at once: the pair with a creature that is gone doesn't fight,
+// and the other pair does.
+func TestRule701_14b_AFightThatCantHappenLeavesTheOtherFightsOfTheSameTime(t *testing.T) {
+	t.Parallel()
+
+	var third model.ObjectID
+	creature := model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})
+	melee := instant("Melee", model.OnTwo(creature, creature, func(ctx model.Ctx, one, other []model.ObjectID) {
+		ctx.Destroy(one[0])
+		ctx.FightEach(model.Fighters{One: one[0], Other: other[0]}, model.Fighters{One: third, Other: other[0]})
+	}))
+	cfg, decks := testConfig(t, melee)
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	bears, giant := engine.PutOntoBattlefield(g, 1, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Hill Giant")
+	third = engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+
+	mustCastWith(t, g, 0, "Melee", engine.CastChoices{Targets: oneEach(model.TargetObject(bears), model.TargetObject(giant))})
+	resolveStack(t, g)
+
+	if g.Damage(giant) != 2 || slices.Contains(g.Permanents(1), third) {
+		t.Errorf("Damage(Hill Giant) = %d, the other Bears on the battlefield = %t, want their fight", g.Damage(giant), slices.Contains(g.Permanents(1), third))
+	}
+}
+
 // TestRule701_14c_ACreatureThatFightsItselfDealsTwiceItsPowerToItself checks 701.14c, as one damage: a shield against the next 1 damage takes 1 off it once.
 func TestRule701_14c_ACreatureThatFightsItselfDealsTwiceItsPowerToItself(t *testing.T) {
 	t.Parallel()

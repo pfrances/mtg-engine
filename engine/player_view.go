@@ -257,3 +257,8 @@ func (v PlayerView) AttackCost(attacks []model.Attack) model.ManaCost { return v
 func (v PlayerView) MinimumBlockers(attacker model.ObjectID) int {
 	return v.g.MinimumBlockers(attacker)
 }
+
+// MaximumBlockers is [Game.MaximumBlockers].
+func (v PlayerView) MaximumBlockers(attacker model.ObjectID) int {
+	return v.g.MaximumBlockers(attacker)
+}

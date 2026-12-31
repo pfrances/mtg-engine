@@ -72,7 +72,7 @@ func (g *Game) AttackOptions(p model.PlayerID) []model.Attack {
 // BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1), none at another time: each an untapped creature they control
 // on a creature attacking them or a planeswalker they control that the rules in force let it block (509.1a-b), in the order of the attacks, then of the permanents as they entered the battlefield.
 // It lists none on an attacker they can't block with as many creatures as it needs ([Game.MinimumBlockers]). A declaration is legal if it holds no more than one of them for each creature,
-// and for each attacker it blocks, as many as that attacker needs (509.1a, 702.111b).
+// and for each attacker it blocks, as many as that attacker needs, and no more than it allows ([Game.MaximumBlockers]) (509.1a-b, 702.111b).
 func (g *Game) BlockOptions(p model.PlayerID) []model.Block {
 	return g.combat.BlockOptions((*combatPort)(g), p)
 }
@@ -84,6 +84,15 @@ func (g *Game) MinimumBlockers(attacker model.ObjectID) int {
 		return 0
 	}
 	return g.combat.MinimumBlockers((*combatPort)(g), attacker)
+}
+
+// MaximumBlockers returns the most creatures that can block the attacking creature (509.1b): [math.MaxInt] if nothing in force says a maximum.
+// It returns 0 for an ID no object has had.
+func (g *Game) MaximumBlockers(attacker model.ObjectID) int {
+	if !g.world.Objects.Known(attacker) {
+		return 0
+	}
+	return g.combat.MaximumBlockers((*combatPort)(g), attacker)
 }
 
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).

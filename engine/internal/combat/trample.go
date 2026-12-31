@@ -64,7 +64,7 @@ func (c *Combat) mostToAttacked(g board, assigned []model.ProposedDamage, attack
 // and the damage other creatures have assigned to it in the same combat damage step, which is lethal whatever its amount from a source with deathtouch (702.19b, 702.2c),
 // and 1 from a source with deathtouch if any is left (702.2c). Abilities that would change the damage dealt aren't taken into account (702.19b).
 func (c *Combat) lethalDamage(g board, source, id model.ObjectID, assigned []model.ProposedDamage) int {
-	lethal := g.Toughness(id) - g.Damage(id)
+	marked := g.Damage(id)
 	for _, d := range assigned {
 		if d.Source == source || d.To != model.RecipientObject(id) || d.Amount <= 0 {
 			continue
@@ -72,12 +72,9 @@ func (c *Combat) lethalDamage(g board, source, id model.ObjectID, assigned []mod
 		if g.HasKeyword(d.Source, model.KeywordDeathtouch) {
 			return 0
 		}
-		lethal -= d.Amount
+		marked += d.Amount
 	}
-	if lethal > 0 && g.HasKeyword(source, model.KeywordDeathtouch) {
-		return 1
-	}
-	return max(lethal, 0)
+	return model.LethalDamage(g.Toughness(id), marked, g.HasKeyword(source, model.KeywordDeathtouch))
 }
 
 // amountTo returns the damage the source has assigned to the creature.

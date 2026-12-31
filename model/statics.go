@@ -186,6 +186,12 @@ type MinimumBlockers struct{ N int }
 
 func (MinimumBlockers) isRulesMod() {}
 
+// MaximumBlockers is "[the creatures of the Scope] can't be blocked by more than N creatures": a restriction on the whole declaration of blockers (509.1b),
+// so one whose [MinimumBlockers] is greater than N can't be blocked. N is at least 1.
+type MaximumBlockers struct{ N int }
+
+func (MaximumBlockers) isRulesMod() {}
+
 // CantHaveCountersPut is "[the permanents of the Scope] can't have [kind] counters put on them" (122.6): Melira, Sylvok Outcast's "Creatures you control can't have -1/-1 counters
 // put on them". The counters aren't put, and no replacement effect of counters put sees them (614.17c); those already on them stay.
 // A static ability's Scope says which permanents, as the text indicates them (611.3a); nil is every permanent.

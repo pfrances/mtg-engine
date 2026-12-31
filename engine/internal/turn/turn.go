@@ -55,6 +55,7 @@ type passing interface {
 // stepStart is what a step beginning asks, besides its turn-based actions.
 type stepStart interface {
 	AttackersDeclared() bool                                               // 508.8
+	StepBegins(s model.Step, active model.PlayerID)                        // ends what lasts until this step (500.4)
 	StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) // 603.2
 	StepChanged()                                                          // told to the layers only if they read the step (layers.Layers.ChangedIfRead)
 	SkipsStep(s model.Step, p model.PlayerID) bool                         // 614.10
@@ -353,6 +354,7 @@ func (t *Turn) begin(g stepGame, s model.Step) {
 	if s.IsMain() {
 		t.mains++
 	}
+	g.StepBegins(s, t.active)
 	g.StepBegan(s, t.active, t.rest.added)
 	t.turnBasedActions(g, s)
 	if g.Declaring() {

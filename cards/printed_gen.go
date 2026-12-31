@@ -35,6 +35,7 @@ func generatedNames() []string {
 		"Anger",
 		"Anguished Unmaking",
 		"Anticipate",
+		"Arachnogenesis",
 		"Arasta of the Endless Web",
 		"Arcane Sanctum",
 		"Arcane Signet",
@@ -127,6 +128,7 @@ func generatedNames() []string {
 		"Cemetery Recruitment",
 		"Cha'DIch Investigator",
 		"Chain Reaction",
+		"Challenger Troll",
 		"Chameleon, Master of Disguise",
 		"Champion of Lambholt",
 		"Champion of the Perished",
@@ -234,6 +236,7 @@ func generatedNames() []string {
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragon Tempest",
 		"Dragon's Hoard",
+		"Dragonhawk, Fate's Tempest",
 		"Dragonlord's Servant",
 		"Dragonmaster Outcast",
 		"Dragonskull Summit",
@@ -283,6 +286,7 @@ func generatedNames() []string {
 		"Exsanguinate",
 		"Extraction Integrant",
 		"Ezri Dax, Newly Joined",
+		"Ezuri's Predation",
 		"Ezuri, Stalker of Spheres",
 		"Fabled Passage",
 		"Fact or Fiction",
@@ -397,6 +401,7 @@ func generatedNames() []string {
 		"Hill Giant",
 		"Hinterland Harbor",
 		"History of Benalia",
+		"Hit the Mother Lode",
 		"Hive Mind Coprocessor",
 		"Holy Mantle",
 		"Hope Charm",
@@ -633,6 +638,7 @@ func generatedNames() []string {
 		"Rain-Slicked Copse",
 		"Raised by Giants",
 		"Rakdos Signet",
+		"Ram Through",
 		"Rampant Growth",
 		"Rapacious Dragon",
 		"Reality Shift",
@@ -799,6 +805,7 @@ func generatedNames() []string {
 		"Tamiyo's Logbook",
 		"Tamiyo's Safekeeping",
 		"Tamiyo, Upriser Crowned",
+		"Tangleweave Armor",
 		"Taurean Mauler",
 		"Teferi's Protection",
 		"Teferi, Mage of Zhalfir",
@@ -822,6 +829,7 @@ func generatedNames() []string {
 		"The Beacon of Kahless",
 		"The Best of Both Worlds",
 		"The Borg Queen",
+		"The Elder Dragon War",
 		"The Eldest Reborn",
 		"The Guardian of Forever",
 		"The Immortal Sun",
@@ -1161,6 +1169,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order."}, true
+	case "Arachnogenesis":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Arachnogenesis",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Create X 1/2 green Spider creature tokens with reach, where X is the number of creatures attacking you. Prevent all combat damage that would be dealt this turn by non-Spider creatures."}, true
 	case "Arasta of the Endless Web":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Arasta of the Endless Web",
@@ -1864,6 +1878,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield."}, true
+	case "Challenger Troll":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Challenger Troll",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Troll"),
+			Power:     6,
+			Toughness: 5,
+		}, Oracle: "Each creature you control with power 4 or greater can't be blocked by more than one creature."}, true
 	case "Chameleon, Master of Disguise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Chameleon, Master of Disguise",
@@ -2657,6 +2680,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever a Dragon you control enters, put a gold counter on this artifact.\n{T}, Remove a gold counter from this artifact: Draw a card.\n{T}: Add one mana of any color."}, true
+	case "Dragonhawk, Fate's Tempest":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dragonhawk, Fate's Tempest",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Bird", "Dragon"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Flying\nWhenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled."}, true
 	case "Dragonlord's Servant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dragonlord's Servant",
@@ -3009,6 +3042,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      2,
 			Toughness:  2,
 		}, Oracle: "Flash\nYou may have Ezri Dax enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn, except her name is Ezri Dax, Newly Joined and she's a legendary Trill in addition to her other types."}, true
+	case "Ezuri's Predation":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ezuri's Predation",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 3}, Generic: 5},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "For each creature your opponents control, create a 4/4 green Phyrexian Beast creature token. Each of those tokens fights a different one of those creatures."}, true
 	case "Ezuri, Stalker of Spheres":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Ezuri, Stalker of Spheres",
@@ -3874,6 +3913,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 			Subtypes: model.ListOf("Saga"),
 		}, Oracle: "(As this Saga enters and after your draw step, add a lore counter. Sacrifice after III.)\nI, II — Create a 2/2 white Knight creature token with vigilance.\nIII — Knights you control get +2/+1 until end of turn."}, true
+	case "Hit the Mother Lode":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Hit the Mother Lode",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "Discover 10. If the discovered card's mana value is less than 10, create a number of tapped Treasure tokens equal to the difference. (To discover 10, exile cards from the top of your library until you exile a nonland card with mana value 10 or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)"}, true
 	case "Hive Mind Coprocessor":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Hive Mind Coprocessor",
@@ -5729,6 +5774,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{1}, {T}: Add {B}{R}."}, true
+	case "Ram Through":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Ram Through",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Target creature you control deals damage equal to its power to target creature you don't control. If the creature you control has trample, excess damage is dealt to that creature's controller instead."}, true
 	case "Rampant Growth":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Rampant Growth",
@@ -6981,6 +7032,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  5,
 		}, Oracle: "Flying, double strike, haste\nWhen Tamiyo enters, you become the monarch.\nWhenever one or more creatures deal combat damage to you while you're the monarch, tap those creatures and put a stun counter on each of them."}, true
+	case "Tangleweave Armor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Tangleweave Armor",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Living weapon (When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this to it.)\nEquipped creature gets +X/+X, where X is the greatest mana value among your commanders.\nEquip {4}"}, true
 	case "Taurean Mauler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Taurean Mauler",
@@ -7147,6 +7205,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Artifact creatures you control get +2/+2.\nWhenever The Borg Queen enters or attacks, target opponent exiles cards from the top of their library until they exile a creature card. Assimilate that card. They put the rest on the bottom in a random order. (To assimilate a card, put it onto the battlefield under your control with a +1/+1 counter. It's a Borg artifact creature and loses all other creature types.)"}, true
+	case "The Elder Dragon War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "The Elder Dragon War",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+			Subtypes: model.ListOf("Saga"),
+		}, Oracle: "Read ahead (Choose a chapter and start with that many lore counters. Add one after your draw step. Skipped chapters don't trigger. Sacrifice after III.)\nI — This Saga deals 2 damage to each creature and each opponent.\nII — Discard any number of cards, then draw that many cards.\nIII — Create a 4/4 red Dragon creature token with flying."}, true
 	case "The Eldest Reborn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "The Eldest Reborn",
@@ -8319,6 +8384,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Arachnogenesis":
+		return printed{
+			Name: "Arachnogenesis", Layout: "normal",
+			Faces:         []string{"Arachnogenesis"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Arasta of the Endless Web":
 		return printed{
 			Name: "Arasta of the Endless Web", Layout: "normal",
@@ -8982,6 +9054,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Chain Reaction"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Challenger Troll":
+		return printed{
+			Name: "Challenger Troll", Layout: "normal",
+			Faces:         []string{"Challenger Troll"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Chameleon, Master of Disguise":
 		return printed{
@@ -9748,6 +9827,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Dragon's Hoard"},
 			ManaValue: 3,
 		}, true
+	case "Dragonhawk, Fate's Tempest":
+		return printed{
+			Name: "Dragonhawk, Fate's Tempest", Layout: "normal",
+			Faces:         []string{"Dragonhawk, Fate's Tempest"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Dragonlord's Servant":
 		return printed{
 			Name: "Dragonlord's Servant", Layout: "normal",
@@ -10092,6 +10179,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flash"},
+		}, true
+	case "Ezuri's Predation":
+		return printed{
+			Name: "Ezuri's Predation", Layout: "normal",
+			Faces:         []string{"Ezuri's Predation"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Fight"},
 		}, true
 	case "Ezuri, Stalker of Spheres":
 		return printed{
@@ -10898,6 +10993,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"History of Benalia"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Hit the Mother Lode":
+		return printed{
+			Name: "Hit the Mother Lode", Layout: "normal",
+			Faces:         []string{"Hit the Mother Lode"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Treasure", "Discover"},
 		}, true
 	case "Hive Mind Coprocessor":
 		return printed{
@@ -12605,6 +12708,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 		}, true
+	case "Ram Through":
+		return printed{
+			Name: "Ram Through", Layout: "normal",
+			Faces:         []string{"Ram Through"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
 	case "Rampant Growth":
 		return printed{
 			Name: "Rampant Growth", Layout: "normal",
@@ -13793,6 +13903,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Haste", "Double strike"},
 		}, true
+	case "Tangleweave Armor":
+		return printed{
+			Name: "Tangleweave Armor", Layout: "normal",
+			Faces:         []string{"Tangleweave Armor"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Equip", "Living weapon"},
+		}, true
 	case "Taurean Mauler":
 		return printed{
 			Name: "Taurean Mauler", Layout: "normal",
@@ -13960,6 +14078,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Assimilate"},
+		}, true
+	case "The Elder Dragon War":
+		return printed{
+			Name: "The Elder Dragon War", Layout: "saga",
+			Faces:         []string{"The Elder Dragon War"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Read Ahead"},
 		}, true
 	case "The Eldest Reborn":
 		return printed{

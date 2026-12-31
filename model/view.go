@@ -92,6 +92,9 @@ type View interface {
 	Paid() []ObjectID
 }
 
+// Fighters are two creatures that fight each other (701.14a).
+type Fighters struct{ One, Other ObjectID }
+
 // Ctx is what a spell or ability resolving does the game's actions through (608.2), the only way a card changes the game.
 // Every choice made during the resolution is made through it.
 // Once the resolution is over, a Ctx a card kept acts on nothing and sees nothing of the game: it answers only what is the resolution's own, You, Source, SourceBecame, X and Paid.
@@ -349,10 +352,15 @@ type Ctx interface {
 
 	// Damage has the source deal n damage to each of the recipients (120.1); the source is any object, which a spell may have another one deal.
 	Damage(source ObjectID, n int, to ...Recipient)
+	// DamageWithExcess has the source deal n damage to the permanent, what is beyond lethal damage being dealt to excessTo instead (120.4a).
+	DamageWithExcess(source ObjectID, n int, permanent ObjectID, excessTo Recipient)
 	// DealDivided has the source deal each recipient its share of the damage divided among them (601.2d), all at once (608.2f).
 	DealDivided(source ObjectID, shares ...Share[Recipient])
 	// Fight has the two creatures fight (701.14a), and reports whether they did: neither does if either is no longer a creature on the battlefield (701.14b).
 	Fight(one, other ObjectID) bool
+	// FightEach has the two creatures of each pair fight, every fight at once (608.2f); a pair of which either is no longer a creature on the battlefield doesn't
+	// (701.14b).
+	FightEach(pairs ...Fighters)
 	// Tap taps the permanents (701.26a), all at once (608.2f). An object that isn't a permanent, or is tapped already, is left as it is.
 	Tap(ids ...ObjectID)
 	// Untap untaps the permanents (701.26b), all at once (608.2f); one with a stun counter has one removed instead (122.1d). An object that isn't a permanent, or is untapped already, is left as it is.

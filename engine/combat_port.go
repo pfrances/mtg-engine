@@ -114,6 +114,10 @@ func (g *combatPort) MinimumBlockerRules(effects []rules.Effect) []rules.Rule[mo
 	return rules.Of[model.MinimumBlockers]((*rulesPort)(g), effects)
 }
 
+func (g *combatPort) MaximumBlockerRules(effects []rules.Effect) []rules.Rule[model.MaximumBlockers] {
+	return rules.Of[model.MaximumBlockers]((*rulesPort)(g), effects)
+}
+
 func (g *combatPort) CantAttackYouUnlessPaidRules(effects []rules.Effect) []rules.Rule[model.CantAttackYouUnlessPaid] {
 	return rules.Of[model.CantAttackYouUnlessPaid]((*rulesPort)(g), effects)
 }

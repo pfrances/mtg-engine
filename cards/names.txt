@@ -25,6 +25,7 @@ Angelic Sleuth
 Anger
 Anguished Unmaking
 Anticipate
+Arachnogenesis
 Arasta of the Endless Web
 Arcane Sanctum
 Arcane Signet
@@ -117,6 +118,7 @@ Cemetery Reaper
 Cemetery Recruitment
 Cha'DIch Investigator
 Chain Reaction
+Challenger Troll
 Chameleon, Master of Disguise
 Champion of Lambholt
 Champion of the Perished
@@ -224,6 +226,7 @@ Door to Nothingness
 Dr. Pulaski, Cynical Clinician
 Dragon Tempest
 Dragon's Hoard
+Dragonhawk, Fate's Tempest
 Dragonlord's Servant
 Dragonmaster Outcast
 Dragonskull Summit
@@ -273,6 +276,7 @@ Exquisite Blood
 Exsanguinate
 Extraction Integrant
 Ezri Dax, Newly Joined
+Ezuri's Predation
 Ezuri, Stalker of Spheres
 Fabled Passage
 Fact or Fiction
@@ -387,6 +391,7 @@ Heroic Intervention
 Hill Giant
 Hinterland Harbor
 History of Benalia
+Hit the Mother Lode
 Hive Mind Coprocessor
 Holy Mantle
 Hope Charm
@@ -623,6 +628,7 @@ Radiant Summit
 Rain-Slicked Copse
 Raised by Giants
 Rakdos Signet
+Ram Through
 Rampant Growth
 Rapacious Dragon
 Reality Shift
@@ -789,6 +795,7 @@ Talisman of Progress
 Tamiyo's Logbook
 Tamiyo's Safekeeping
 Tamiyo, Upriser Crowned
+Tangleweave Armor
 Taurean Mauler
 Teferi's Protection
 Teferi, Mage of Zhalfir
@@ -812,6 +819,7 @@ Thalia, Guardian of Thraben
 The Beacon of Kahless
 The Best of Both Worlds
 The Borg Queen
+The Elder Dragon War
 The Eldest Reborn
 The Guardian of Forever
 The Immortal Sun

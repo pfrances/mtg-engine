@@ -1158,6 +1158,8 @@ func TestCheckRejectsAbilitiesItCantPlay(t *testing.T) {
 		})), wantErr: true},
 		{name: "minimum_of_one_blocker", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 1}})), wantErr: true},
 		{name: "minimum_of_two_blockers", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MinimumBlockers{N: 2}}))},
+		{name: "maximum_of_no_blocker", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MaximumBlockers{}})), wantErr: true},
+		{name: "maximum_of_one_blocker", card: artifact(ruling(model.ScopedRulesMod{Mod: model.MaximumBlockers{N: 1}}))},
 		{name: "grant_of_an_activated_ability", card: artifact(grants(activated))},
 		{name: "grant_of_a_mana_ability", card: artifact(grants(mana))},
 		{name: "grant_of_a_rule", card: artifact(grants(ruling(model.ScopedRulesMod{Mod: anyCost})))},

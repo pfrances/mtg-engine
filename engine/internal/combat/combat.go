@@ -103,6 +103,7 @@ type ruling interface {
 	CantBeBlockedRules(effects []rules.Effect) []rules.Rule[model.CantBeBlocked]
 	CantBlockRules(effects []rules.Effect) []rules.Rule[model.CantBlock]
 	MinimumBlockerRules(effects []rules.Effect) []rules.Rule[model.MinimumBlockers]
+	MaximumBlockerRules(effects []rules.Effect) []rules.Rule[model.MaximumBlockers]
 	attackRuling
 }
 
@@ -595,7 +596,7 @@ func (c *Combat) BlockOptions(g interface {
 				blocks = append(blocks, b)
 			}
 		}
-		if n := len(blocks) - first; n > 0 && n < in.minimumBlockers(g.Object(a.Attacker)) {
+		if n := len(blocks) - first; n > 0 && !in.canBeBlockedByUpTo(g.Object(a.Attacker), n) {
 			blocks = blocks[:first] // no legal declaration holds one of them (509.1b, 702.111b)
 		}
 	}
@@ -606,6 +607,12 @@ func (c *Combat) BlockOptions(g interface {
 func (c *Combat) MinimumBlockers(g declarationChecks, attacker model.ObjectID) int {
 	in := c.rulesInForce(g)
 	return in.minimumBlockers(g.Object(attacker))
+}
+
+// MaximumBlockers returns the most creatures that can block the attacking creature; see engine.Game.MaximumBlockers.
+func (c *Combat) MaximumBlockers(g declarationChecks, attacker model.ObjectID) int {
+	in := c.rulesInForce(g)
+	return in.maximumBlockers(g.Object(attacker))
 }
 
 // recordBlocks records the blockers declared in this combat, once the last defending player has declared theirs, or the last one waited on has left the game:
@@ -701,8 +708,12 @@ func (c *Combat) checkBlocks(g declarationChecks, p model.PlayerID, blocks []mod
 				n++
 			}
 		}
-		if n < in.minimumBlockers(g.Object(b.Attacker)) {
+		attacker := g.Object(b.Attacker)
+		if n < in.minimumBlockers(attacker) {
 			return fmt.Errorf("blocking %s with too few creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 509.1b, 702.111b
+		}
+		if n > in.maximumBlockers(attacker) {
+			return fmt.Errorf("blocking %s with too many creatures: %w", g.Name(b.Attacker), ErrCantBlock) // 509.1b
 		}
 	}
 	return nil
@@ -715,6 +726,7 @@ func (c *Combat) rulesInForce(g ruling) combatRules {
 		cantBeBlocked: g.CantBeBlockedRules(effects),
 		cantBlock:     g.CantBlockRules(effects),
 		minimums:      g.MinimumBlockerRules(effects),
+		maximums:      g.MaximumBlockerRules(effects),
 		cantAttack:    g.CantAttackRules(effects),
 		cantAttackYou: g.CantAttackYouRules(effects),
 		requirements:  g.AttackRequirementRules(effects),
@@ -795,7 +807,7 @@ func (c *Combat) canDeclareBlockers(g board, in *combatRules, p model.PlayerID) 
 				n++
 			}
 		}
-		if n >= in.minimumBlockers(attacker) {
+		if in.canBeBlockedByUpTo(attacker, n) {
 			return true
 		}
 	}

@@ -817,6 +817,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.MinimumBlockers:
 		w.text("minimumBlockers")
 		w.num(m.N)
+	case model.MaximumBlockers:
+		w.text("maximumBlockers")
+		w.num(m.N)
 	case model.SpellCostEffect:
 		w.text("spellCostEffect")
 		w.num(m.Generic)
