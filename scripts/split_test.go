@@ -12,16 +12,24 @@ import (
 )
 
 // TestSplitNumbers fails when the move of the mechanics to the shared state passes a limit that stops it (docs/adr/0002-shared-state-below-the-mechanics.md):
-// world.State gets a field, a mechanic calls more than 20 methods of its Asks, those of an embedded interface included, or a method of engine's asks
+// world.State gets a field or a tenth derived read, a mechanic calls more than 20 methods of its Asks, those of an embedded interface included, and is not one of
+// splitExceptions calling as many as it names, or a method of engine's asks
 // is a bare read or write of world.State, which the one asking has and reads itself.
 func TestSplitNumbers(t *testing.T) {
 	t.Parallel()
 	const most = 20
 	fields := []string{"Objects", "Players", "Turn", "Layers", "Effects", "Batch", "Checks", "viewer"}
+	const mostDerived = 9
+	exceptions := splitExceptions()
 	asking, states, engines := 0, 0, 0
+	derivable, called := []string{}, []string{}
 	for _, p := range mustLoadEngine(t) {
+		if isMechanic(p.path) && p.path != "mtg-engine/engine/internal/world" {
+			called = append(called, calledOfState(p)...)
+		}
 		if p.path == "mtg-engine/engine/internal/world" {
 			states++
+			derivable = combiningReads(p)
 			for _, name := range stateFields(t, p) {
 				if !slices.Contains(fields, name) {
 					t.Errorf("world.State has a new field, %s: a field more than these is a new decision", name)
@@ -38,12 +46,41 @@ func TestSplitNumbers(t *testing.T) {
 			continue
 		}
 		asking++
-		if called := calledOfAsks(p); len(called) > most {
-			t.Errorf("%s calls %d methods of its Asks, more than %d, so it is to be split: %v", p.path, len(called), most, called)
+		asked := calledOfAsks(p)
+		e, listed := exceptions[p.path]
+		delete(exceptions, p.path)
+		switch {
+		case !listed && len(asked) > most:
+			t.Errorf("%s calls %d methods of its Asks, more than %d, so it is to be split, or listed in splitExceptions with the rules that make it one: %v",
+				p.path, len(asked), most, asked)
+		case listed && len(asked) <= most:
+			t.Errorf("%s calls %d methods of its Asks, %d at most: take it out of splitExceptions", p.path, len(asked), most)
+		case listed && len(asked) != e.calls:
+			t.Errorf("%s calls %d methods of its Asks and splitExceptions names %d: %v", p.path, len(asked), e.calls, asked)
 		}
+	}
+	for path := range exceptions {
+		t.Errorf("splitExceptions names %s, which has no Asks", path)
+	}
+	derived := slices.DeleteFunc(derivable, func(name string) bool { return !slices.Contains(called, name) })
+	if len(derived) == 0 || len(derived) > mostDerived {
+		t.Errorf("mechanics call %d derived reads of world.State, not from 1 to %d: %v", len(derived), mostDerived, derived)
 	}
 	if states != 1 || asking == 0 || engines != 1 {
 		t.Fatalf("found %d world packages, %d with an Asks and %d engines", states, asking, engines)
+	}
+}
+
+// splitException is a mechanic that calls more methods of its Asks than the limit, as the rules make it one mechanic.
+type splitException struct {
+	calls int
+	rules string
+}
+
+// splitExceptions names the mechanics over the limit of TestSplitNumbers. Direct calls between mechanics, step 11 of #613, are what would lower their counts.
+func splitExceptions() map[string]splitException {
+	return map[string]splitException{
+		"mtg-engine/engine/internal/paying": {calls: 24, rules: "one payment of a cost, of mana abilities and of every other part of it (118, 601.2g-h, 605)"},
 	}
 }
 
@@ -210,6 +247,54 @@ func stateFields(t *testing.T, p checkedPackage) []string {
 		names = append(names, f.Name())
 	}
 	return names
+}
+
+// combiningReads returns the methods of world.State that answer from more than one use of the state, which are its derived reads once a mechanic calls one:
+// a method that uses the state once forwards one read of a field, and one with no result writes.
+func combiningReads(p checkedPackage) []string {
+	var reads []string
+	for _, f := range p.files {
+		for _, d := range f.Decls {
+			fd, ok := d.(*ast.FuncDecl)
+			if !ok || fd.Recv == nil || fd.Type.Results == nil || len(fd.Recv.List[0].Names) == 0 {
+				continue
+			}
+			receiver := p.info.Defs[fd.Recv.List[0].Names[0]]
+			if receiver.Type().String() != "*mtg-engine/engine/internal/world.State" {
+				continue
+			}
+			uses := 0
+			ast.Inspect(fd.Body, func(n ast.Node) bool {
+				if id, ok := n.(*ast.Ident); ok && p.info.Uses[id] == receiver {
+					uses++
+				}
+				return true
+			})
+			if uses > 1 {
+				reads = append(reads, fd.Name.Name)
+			}
+		}
+	}
+	return reads
+}
+
+// calledOfState returns the methods of world.State that the package's code calls.
+func calledOfState(p checkedPackage) []string {
+	var called []string
+	for _, f := range p.files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			sel, ok := n.(*ast.SelectorExpr)
+			if !ok {
+				return true
+			}
+			s := p.info.Selections[sel]
+			if s != nil && s.Kind() == types.MethodVal && strings.HasSuffix(s.Recv().String(), "engine/internal/world.State") {
+				called = append(called, sel.Sel.Name)
+			}
+			return true
+		})
+	}
+	return called
 }
 
 // calledOfAsks returns the methods of the package's Asks that its code calls, on an Asks or on a narrower interface of it.

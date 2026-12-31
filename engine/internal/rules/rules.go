@@ -1,6 +1,6 @@
 // Package rules is what a rule of the game in force is (613.11), as every mechanic that applies one reads it: who holds it, the objects it is about and what it says.
 // It collects the continuous effects in force that affect the rules from the game's permanents, emblems and effects, and tells the rules of one kind among them.
-// The errors several mechanics return are here too, as those can't import each other.
+// What several mechanics say alike is here too, as those can't import each other: the errors they return, how an error names an object and how much life a player can pay (119.4).
 package rules
 
 import (

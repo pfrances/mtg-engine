@@ -62,17 +62,17 @@ func (a performing) do(g *Game) error {
 func (a performing) play(g *Game) error {
 	switch a.kind { //nolint:exhaustive // passing is do's
 	case ActionKindPlayLand:
-		return special.PlayLand((*activatingPort)(g), a.player, a.object, a.proposal.Way.Form)
+		return special.PlayLand(&g.world, (*asks)(g), a.player, a.object, a.proposal.Way.Form)
 	case ActionKindCast:
-		return g.casting.Perform((*castingPort)(g), a.player, a.object, a.proposal)
+		return g.casting.Perform(&g.world, (*asks)(g), a.player, a.object, a.proposal)
 	case ActionKindActivate:
-		return activating.Perform((*activatingPort)(g), a.player, a.object, a.ability)
+		return activating.Perform(&g.world, (*asks)(g), a.player, a.object, a.ability)
 	case ActionKindSuspend:
-		return special.Suspend((*activatingPort)(g), a.player, a.object)
+		return special.Suspend(&g.world, (*asks)(g), a.player, a.object)
 	case ActionKindTurnFaceUp:
-		return special.TurnFaceUp((*activatingPort)(g), a.player, a.object)
+		return special.TurnFaceUp(&g.world, (*asks)(g), a.player, a.object)
 	case ActionKindMana:
-		return paying.ActivateChoosing((*payingPort)(g), a.player, a.object, a.ability)
+		return paying.ActivateChoosing(&g.world, (*asks)(g), a.player, a.object, a.ability)
 	}
 	return fmt.Errorf("performing an action of kind %d: %w", a.kind, ErrNoSuchAction)
 }

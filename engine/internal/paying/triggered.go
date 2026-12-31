@@ -1,17 +1,10 @@
 package paying
 
 import (
-	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
-
-// triggeredManaReading is what finding a player's triggered mana abilities asks (605.1b).
-type triggeredManaReading interface {
-	Battlefield() []model.ObjectID
-	Characteristics(id model.ObjectID) layers.Characteristics
-	Controller(id model.ObjectID) model.PlayerID
-}
 
 // triggeredMana is a triggered mana ability (605.1b) and the permanent that has it.
 type triggeredMana struct {
@@ -20,13 +13,13 @@ type triggeredMana struct {
 }
 
 // triggeredManaAbilities returns the triggered mana abilities of the permanents player p controls, those that trigger as they tap a permanent for mana.
-func triggeredManaAbilities(g triggeredManaReading, p model.PlayerID) []triggeredMana {
+func triggeredManaAbilities(w *world.State, p model.PlayerID) []triggeredMana {
 	var triggered []triggeredMana
-	for _, id := range g.Battlefield() {
-		if g.Controller(id) != p {
+	for _, id := range w.Battlefield() {
+		if w.Controller(id) != p {
 			continue
 		}
-		for _, ab := range g.Characteristics(id).Abilities {
+		for _, ab := range w.Characteristics(id).Abilities {
 			if a, ok := ab.Def.(*cardtext.TriggeredManaDef); ok {
 				triggered = append(triggered, triggeredMana{source: id, ability: a})
 			}

@@ -8,6 +8,7 @@ import (
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
@@ -15,55 +16,29 @@ import (
 // ErrNoSuspend is returned when a player tries to suspend a card that isn't in their hand with suspend (702.62a).
 var ErrNoSuspend = errors.New("no card with suspend in the player's hand")
 
-// suspendReading is what finding whether a card of a player's hand may be suspended asks (702.62a).
-type suspendReading interface {
-	ruleViews // of how the player may spend mana (609.4b)
-	InHand(p model.PlayerID, id model.ObjectID) bool
-	Characteristics(id model.ObjectID) layers.Characteristics
-	CanBeginFromHand(p model.PlayerID, id model.ObjectID) error // why they couldn't begin to cast it (601.3, 702.62c)
-}
-
-// suspendExiling is what exiling the suspended card with its time counters asks (702.62a).
-type suspendExiling interface {
-	Move(m objects.ZoneChange) model.LeftZone
-	PutCountersInExile(id model.ObjectID, kind model.CounterKind, n int) // on a card in exile (122.1)
-}
-
-// suspending is what validating and performing the special action of suspending a card asks (116.2f, 702.62a, 117.3c).
-type suspending interface {
-	suspendReading
-	RulesEffects() []rules.Effect
-	specialPaying
-	suspendExiling
-	CheckInGame(p model.PlayerID) error
-	HasPriority(p model.PlayerID) bool
-	Label(id model.ObjectID) string
-	RetainPriority()
-}
-
 // Suspend has player p, who has priority, exile the card from their hand with its time counters by paying its suspend cost: a special action, which uses no stack (116.2f, 702.62a).
 // They may if they could begin to cast it from their hand, which its timing and whatever keeps it from being cast say (702.62c).
-func Suspend(g suspending, p model.PlayerID, id model.ObjectID) error {
+func Suspend(w *world.State, g Asks, p model.PlayerID, id model.ObjectID) error {
 	if err := g.CheckInGame(p); err != nil {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), err)
 	}
 	if !g.HasPriority(p) {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), rules.ErrNoPriority)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), rules.ErrNoPriority)
 	}
-	suspend, ok := suspendOf(g, p, id)
+	suspend, ok := suspendOf(w, p, id)
 	if !ok {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), ErrNoSuspend)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), ErrNoSuspend)
 	}
 	if err := g.CanBeginFromHand(p, id); err != nil {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), err)
 	}
-	_, pay := specialCost(g, g.RulesEffects(), p, suspend.Cost)
+	_, pay := specialCost(w, rules.EffectsInForce(w), p, suspend.Cost)
 	if err := g.CheckAffordable(p, id, pay, 0); err != nil {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), err)
 	}
 	pay, err := g.ReadyProposal(p, id, pay, 0)
 	if err != nil {
-		return fmt.Errorf("suspending %s: %w", g.Label(id), err)
+		return fmt.Errorf("suspending %s: %w", rules.Label(w, id), err)
 	}
 	g.PayCost(p, id, pay, 0)
 	exiled := g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneExile}})
@@ -73,21 +48,21 @@ func Suspend(g suspending, p model.PlayerID, id model.ObjectID) error {
 }
 
 // Suspensions calls yield for each card among those of the hand of player p that they could suspend now, were they to pay its suspend cost, with that cost and how it is paid, by the rules in force among the effects.
-func Suspensions(g suspendReading, effects []rules.Effect, p model.PlayerID, hand []model.ObjectID, yield func(id model.ObjectID, cost model.Cost, pay payment.Payment)) {
+func Suspensions(w *world.State, g Asks, effects []rules.Effect, p model.PlayerID, hand []model.ObjectID, yield func(id model.ObjectID, cost model.Cost, pay payment.Payment)) {
 	for _, id := range hand {
-		if suspend, ok := suspendOf(g, p, id); ok && g.CanBeginFromHand(p, id) == nil {
-			cost, pay := specialCost(g, effects, p, suspend.Cost)
+		if suspend, ok := suspendOf(w, p, id); ok && g.CanBeginFromHand(p, id) == nil {
+			cost, pay := specialCost(w, effects, p, suspend.Cost)
 			yield(id, cost, pay)
 		}
 	}
 }
 
 // suspendOf returns the suspend ability of the card, if it is in the hand of player p and has one.
-func suspendOf(g suspendReading, p model.PlayerID, id model.ObjectID) (*cardtext.ParameterizedDef, bool) {
-	if !g.InHand(p, id) {
+func suspendOf(w *world.State, p model.PlayerID, id model.ObjectID) (*cardtext.ParameterizedDef, bool) {
+	if !w.Objects.InZone(id, model.ZoneHand, p) {
 		return nil, false
 	}
-	for _, ab := range g.Characteristics(id).Abilities {
+	for _, ab := range w.Characteristics(id).Abilities {
 		if d, ok := ab.Def.(*cardtext.ParameterizedDef); ok && d.Keyword == model.KeywordSuspend {
 			return d, true
 		}

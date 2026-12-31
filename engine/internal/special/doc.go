@@ -2,5 +2,5 @@
 // and plays the lands an instruction has a player play (305, 608.2g).
 //
 // It keeps nothing: what it changes is the objects', the players', the turn's, the counters' and the zone changes'.
-// It asks the game for each thing that is another's, through the interfaces it declares.
+// It reads and writes the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package special

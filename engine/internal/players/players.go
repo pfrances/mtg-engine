@@ -212,15 +212,6 @@ func (ps Players) LoseLife(g losing, p model.PlayerID, n int) int {
 	return n
 }
 
-// PayableLife returns the most life the player can pay (119.4): their life total, or none if they can't lose life, as paying life is losing it (119.8);
-// 0 life can always be paid (118.3b, 119.4b), also by a player below 0.
-func (ps Players) PayableLife(g lifeRules, p model.PlayerID) int {
-	if g.CantLoseLife(p) {
-		return 0
-	}
-	return max(ps[p].life, 0)
-}
-
 // Counters returns the counters the player has (122.1).
 func (ps Players) Counters(p model.PlayerID) model.Counters { return ps[p].counters }
 

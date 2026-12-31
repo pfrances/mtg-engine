@@ -70,19 +70,19 @@ func (r *resolution) canBegin(p model.PlayerID, id model.ObjectID, permission mo
 		return casting.Begun{}, nil, false
 	}
 	granted := r.instructed(p, id, permission)
-	begun, err := r.g.casting.CanBegin((*castingPort)(r.g), p, id, granted)
+	begun, err := r.g.casting.CanBegin(&r.g.world, (*asks)(r.g), p, id, granted)
 	return begun, granted, err == nil
 }
 
 // castBegun has player p cast the card they can begin to cast, the Chooser making the choices of the cast, and returns the spell it becomes; 0 if it isn't cast.
 func (r *resolution) castBegun(p model.PlayerID, id model.ObjectID, begun casting.Begun, granted *rules.Rule[model.CastPermission]) model.ObjectID {
-	proposal, announced, ok := r.g.casting.Choose((*castingPort)(r.g), begun, r.object)
+	proposal, announced, ok := r.g.casting.Choose(&r.g.world, (*asks)(r.g), begun, r.object)
 	if !ok {
 		return 0
 	}
 	var spell model.ObjectID
 	err := r.g.duringAct(func() (err error) {
-		spell, err = r.g.casting.Cast((*castingPort)(r.g), p, id, granted, proposal, announced)
+		spell, err = r.g.casting.Cast(&r.g.world, (*asks)(r.g), p, id, granted, proposal, announced)
 		return err
 	})
 	if err != nil {

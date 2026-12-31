@@ -3,6 +3,7 @@ package paying
 import (
 	"slices"
 
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
@@ -31,8 +32,8 @@ func (f funds) with(o manaOption) funds {
 }
 
 // fundsFor returns the mana of player p's pool that may be spent on the use, what none of the sources' abilities that ask mana may be paid with being reserved.
-func fundsFor(g spendableReading, p model.PlayerID, use model.ManaUse, sources []manaSource) funds {
-	pool := g.SpendablePool(p, use)
+func fundsFor(w *world.State, p model.PlayerID, use model.ManaUse, sources []manaSource) funds {
+	pool := spendablePool(w, p, use)
 	if pool == (model.Mana{}) || !slices.ContainsFunc(sources, manaSource.asksMana) {
 		return funds{open: pool}
 	}
@@ -41,7 +42,7 @@ func fundsFor(g spendableReading, p model.PlayerID, use model.ManaUse, sources [
 		if !s.asksMana() {
 			continue
 		}
-		for color, n := range g.SpendablePool(p, model.ManaUse{Source: s.id}) {
+		for color, n := range spendablePool(w, p, model.ManaUse{Source: s.id}) {
 			payable[color] = max(payable[color], n)
 		}
 	}
@@ -55,7 +56,7 @@ func fundsFor(g spendableReading, p model.PlayerID, use model.ManaUse, sources [
 
 // markReserved marks, in new lists, the ways of the sources whose mana no ability of them that asks mana may be paid with (106.6).
 // A way that asks mana or life is left unmarked: the catalog has none whose mana carries terms.
-func markReserved(g spendRestricting, p model.PlayerID, sources []manaSource) {
+func markReserved(w *world.State, p model.PlayerID, sources []manaSource) {
 	var asking []model.ManaUse
 	for _, s := range sources {
 		if s.asksMana() {
@@ -71,7 +72,7 @@ func markReserved(g spendRestricting, p model.PlayerID, sources []manaSource) {
 		}
 		options := slices.Clone(sources[i].options)
 		for j, o := range options {
-			allows := func(use model.ManaUse) bool { return g.Allows(p, *o.terms, use) }
+			allows := func(use model.ManaUse) bool { return allows(w, p, *o.terms, use) }
 			options[j].reserved = o.terms != nil && !o.asksMana() && o.life == 0 && !slices.ContainsFunc(asking, allows)
 		}
 		sources[i].options = options

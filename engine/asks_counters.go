@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/model"
@@ -28,4 +29,20 @@ func (g *asks) PutCounters(ps []model.ProposedCounters) {
 
 func (g *asks) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
 	counters.Remove(&g.world, g, id, kind, n)
+}
+
+func (g *asks) Puttable(p model.ProposedCounters) model.Counters {
+	return counters.Puttable(&g.world, p)
+}
+
+func (g *asks) CounterOptions(ids ...model.ObjectID) []choices.Option {
+	return counters.Options(&g.world, ids...)
+}
+
+func (g *asks) RemoveChosenCounters(chosen []choices.Option) {
+	counters.RemoveChosen(&g.world, g, chosen)
+}
+
+func (g *asks) PutCountersInExile(id model.ObjectID, kind model.CounterKind, n int) {
+	counters.Add(&g.world, g, id, kind, n)
 }

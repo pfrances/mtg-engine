@@ -69,24 +69,23 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 	}
 	actions := []Action{{Kind: ActionKindPass, Payable: true}}
 	effects := rules.EffectsInForce(&g.world) // the one walk of the rules in force the call makes
-	port := (*activatingPort)(g)
-	activations := activating.RulesFor(port, effects, p)
-	allows := func(id model.ObjectID) bool { return activations.Allows(port, id, false) } // mana abilities
-	affords := paying.AffordingWith((*payingPort)(g), p, allows)                          // each offer counts on the same mana to be paid (601.2g)
-	listing := g.casting.List((*castingPort)(g), p, effects)                              // the lands each card may be played as and the spells it may be cast as share what they read of it
-	if g.world.Turn.CanActAtSorcerySpeed((*turnPort)(g), p) && special.HasLandPlayLeft(port, effects, p) {
-		g.casting.Lands((*castingPort)(g), listing, func(id model.ObjectID, face model.Form) {
+	activations := activating.RulesFor(&g.world, effects, p)
+	allows := func(id model.ObjectID) bool { return activations.Allows(&g.world, id, false) } // mana abilities
+	affords := paying.AffordingWith(&g.world, (*asks)(g), p, allows)                          // each offer counts on the same mana to be paid (601.2g)
+	listing := g.casting.List(&g.world, p, effects)                                           // the lands each card may be played as and the spells it may be cast as share what they read of it
+	if g.world.CanActAtSorcerySpeed(p) && special.HasLandPlayLeft(&g.world, effects, p) {
+		g.casting.Lands(&g.world, listing, func(id model.ObjectID, face model.Form) {
 			actions = append(actions, Action{Kind: ActionKindPlayLand, Object: id, Way: spellcast.Way{Form: face}, Payable: true})
 		})
 	}
-	g.casting.Spells((*castingPort)(g), listing, affords, func(o casting.Offer) {
+	g.casting.Spells(&g.world, (*asks)(g), listing, affords, func(o casting.Offer) {
 		actions = append(actions, Action{Kind: ActionKindCast, Object: o.Object, Proposal: o.Proposal, Cost: o.Cost, Payable: o.Payable})
 	})
-	special.Suspensions(port, effects, p, g.world.Objects.Hand(p), func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
+	special.Suspensions(&g.world, (*asks)(g), effects, p, g.world.Objects.Hand(p), func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindSuspend, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	controlled := permanents.ControlledBy(&g.world, p)
-	special.TurnFaceUps(port, effects, p, controlled, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
+	special.TurnFaceUps(&g.world, effects, p, controlled, func(id model.ObjectID, cost model.Cost, pay payment.Payment) {
 		actions = append(actions, Action{Kind: ActionKindTurnFaceUp, Object: id, Cost: cost, Payable: affords(id, pay, 0)})
 	})
 	for _, id := range slices.Concat(controlled, g.world.Objects.Hand(p), g.world.Objects.Graveyard(p), g.world.Objects.CommandZone(p)) {
@@ -95,14 +94,14 @@ func (g *Game) Actions(p model.PlayerID) []Action {
 		}
 		for _, ab := range g.characteristics(id).Abilities {
 			a, ok := ab.Def.(*cardtext.ActivatedDef)
-			if !ok || !a.Zones.Has(g.world.Objects.Object(id).Zone) || activating.Restriction(port, p, id, a, ab.Key) != nil || !activations.Allows(port, id, a.Loyalty) {
+			if !ok || !a.Zones.Has(g.world.Objects.Object(id).Zone) || activating.Restriction(&g.world, p, id, a, ab.Key) != nil || !activations.Allows(&g.world, id, a.Loyalty) {
 				continue
 			}
-			cost := activations.Cost(port, id, a, 0)
+			cost := activations.Cost(&g.world, (*asks)(g), id, a, 0)
 			actions = append(actions, Action{Kind: ActionKindActivate, Object: id, Ability: ab.ID(), Cost: cost, Payable: affords(id, activations.Payable(cost, id), 0)})
 		}
 	}
-	for m := range paying.ManaAbilities((*payingPort)(g), p, allows) {
+	for m := range paying.ManaAbilities(&g.world, (*asks)(g), p, allows) {
 		actions = append(actions, Action{Kind: ActionKindMana, Object: m.Object, Ability: m.Ability, Cost: m.Cost, Payable: m.Payable, Irreversible: m.Irreversible})
 	}
 	return actions

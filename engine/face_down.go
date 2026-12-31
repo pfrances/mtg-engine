@@ -49,7 +49,7 @@ func (r *resolution) MayPlayWithoutPaying(id model.ObjectID) bool {
 	if down {
 		r.turn(id, layers.FaceUp)
 	}
-	if r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || special.PlayByInstruction((*activatingPort)(r.g), r.you, id) {
+	if r.mayCast(id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()}) || special.PlayByInstruction(&r.g.world, (*asks)(r.g), r.you, id) {
 		return true
 	}
 	if down {

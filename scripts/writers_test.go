@@ -93,7 +93,6 @@ func TestOneWriterPerMutator(t *testing.T) {
 // writerExceptions names the mutators of the shared state that more than one package writes, with the rules that give each its writers.
 func writerExceptions() map[string]string {
 	return map[string]string{
-		"Players.LoseLife":   "damage makes a player lose life (120.3a), and so does paying life (119.4)",
 		"Table.MarkUsed":     "an ability is activated, or triggers, once a turn (602.5b, 603.2h)",
 		"Table.NewCard":      "a game starts with its decks (103.3), and zone changes make tokens, emblems and copies (111.1, 114.2, 707.10)",
 		"Table.SetTimestamp": "a permanent gets one as it becomes attached, turns face up or down, or transforms (613.7e, 613.7f, 613.7g)",

@@ -345,7 +345,7 @@ func CastDuring(ctx model.Ctx, id model.ObjectID) {
 		panic("the Ctx isn't the engine's") //nolint:forbidigo // a bug in the test
 	}
 	granted := r.instructed(r.you, id, model.CastPermission{Spells: model.AnySpell, Instead: model.WithoutPayingManaCost()})
-	if _, err := r.g.casting.Cast((*castingPort)(r.g), r.you, id, granted, spellcast.Proposal{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, spellcast.Announced{}); err != nil {
+	if _, err := r.g.casting.Cast(&r.g.world, (*asks)(r.g), r.you, id, granted, spellcast.Proposal{Way: spellcast.Way{AlternativeCost: model.AlternativeCostKindWithoutPayingManaCost}}, spellcast.Announced{}); err != nil {
 		panic("casting during a resolution: " + err.Error()) //nolint:forbidigo // a bug in the test
 	}
 }
@@ -404,7 +404,7 @@ func AllowFromGraveyard(g *Game, p model.PlayerID, spells model.CastFilter) {
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
 func CanBegin(g *Game, p model.PlayerID, id model.ObjectID) error {
-	_, err := g.casting.CanBegin((*castingPort)(g), p, id, nil)
+	_, err := g.casting.CanBegin(&g.world, (*asks)(g), p, id, nil)
 	return err
 }
 
