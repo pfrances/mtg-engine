@@ -139,6 +139,7 @@ func TestRule708_5_OnlyItsControllerLooksAtAFaceDownSpellOrPermanentCastWithMorp
 
 // TestRule707_10_ACopyOfAFaceDownSpellIsFaceDown checks that a copy of a spell cast face down is a face-down 2/2 too, and so is the token it becomes: its face-down characteristics
 // are all it copied, so there is no card under it to look at (707.2, 707.10, 608.3f).
+// Nor has the token a morph cost to be turned face up by (702.37e).
 func TestRule707_10_ACopyOfAFaceDownSpellIsFaceDown(t *testing.T) {
 	t.Parallel()
 
@@ -163,6 +164,114 @@ func TestRule707_10_ACopyOfAFaceDownSpellIsFaceDown(t *testing.T) {
 	token := g.Permanents(0)[i]
 	if under, ok := g.ViewOf(0).LookAtFaceDown(token); !ok || under.Name != "" {
 		t.Errorf("LookAtFaceDown(%d) = %q, %t, want a token with nothing of %s under it", token, under.Name, ok, akroma)
+	}
+	if err := turnUpByMorph(g, token); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+		t.Errorf("Perform(0, turn the token %d face up by morph) error = %v, want %v", token, err, engine.ErrNoTurnFaceUp)
+	}
+}
+
+// TestRule702_37e_APermanentWithMorphIsTurnedFaceUpByPayingItsMorphCost checks that its controller may turn it face up any time they have priority, a special action that
+// uses no stack, by paying its morph cost and no other: the same permanent regains its characteristics (702.37e, 116.2b, 708.8).
+func TestRule702_37e_APermanentWithMorphIsTurnedFaceUpByPayingItsMorphCost(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, morphStart(3))
+	id := mustEnterFaceDown(t, g)
+	var listed []engine.Action
+	for _, a := range g.Actions(0) {
+		if a.Kind == engine.ActionKindTurnFaceUp {
+			listed = append(listed, a)
+		}
+	}
+	morph := model.ManaCost{Generic: 3, Symbols: model.Mana{model.ColorRed: 3}}
+	if len(listed) != 1 || !listed[0].ByMorph || listed[0].Object != id || listed[0].Cost.Mana != morph || listed[0].Payable {
+		t.Fatalf("turn face up actions = %+v, want one by morph for %d, costing %v and not payable", listed, id, morph)
+	}
+	if err := g.Perform(0, engine.Action{Kind: engine.ActionKindTurnFaceUp, Object: id}); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+		t.Errorf("Perform(0, turn %d face up by its mana cost) error = %v, want %v", id, err, engine.ErrNoTurnFaceUp)
+	}
+
+	if err := turnUpByMorph(g, id); err != nil {
+		t.Fatalf("Perform(0, turn %d face up by morph) returned unexpected error: %v", id, err)
+	}
+
+	if got := mustObject(t, g, id); got.FaceDown || got.Name != akroma || got.Power != 6 || len(g.Stack()) != 0 {
+		t.Errorf("Object(%d) = %+v, Stack() = %v, want a face-up %s and an empty stack", id, got, g.Stack(), akroma)
+	}
+}
+
+// TestRule702_37e_OnlyAFaceDownPermanentWithMorphIsTurnedFaceUpByMorph checks that neither a permanent already face up nor a face-down one that would have no morph face up,
+// as a manifested creature with toxic alone, is turned face up by a morph cost (702.37e).
+func TestRule702_37e_OnlyAFaceDownPermanentWithMorphIsTurnedFaceUpByMorph(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, morphStart(0))
+	up := engine.PutOntoBattlefield(g, 0, akroma)
+	toxic := model.Permanent(model.CopiableValues{
+		Name: "Test Toxic", ManaCost: model.ManaCost{Generic: 1}, Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Toxic(1)},
+	})
+	manifested := newPlayerGame(t, 0, nil, manifestSpell(), toxic)
+	for name, tc := range map[string]struct {
+		g  *engine.Game
+		id model.ObjectID
+	}{
+		"face_up":  {g: g, id: up},
+		"no_morph": {g: manifested, id: manifest(t, manifested, "Test Toxic")},
+	} {
+		if err := turnUpByMorph(tc.g, tc.id); !errors.Is(err, engine.ErrNoTurnFaceUp) {
+			t.Errorf("Perform(0, turn face up by morph) of the %s permanent error = %v, want %v", name, err, engine.ErrNoTurnFaceUp)
+		}
+	}
+}
+
+// TestRule702_37e_APermanentThatWouldHaveNoMorphFaceUpCantBeTurnedFaceUp checks that the morph cost is that of the permanent as it would be face up:
+// one that lost its abilities has none (702.37e).
+func TestRule702_37e_APermanentThatWouldHaveNoMorphFaceUpCantBeTurnedFaceUp(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, morphStart(3))
+	id := mustEnterFaceDown(t, g)
+	mustCastWith(t, g, 0, "Turn to Frog", engine.CastChoices{Targets: [][]model.Target{{model.TargetObject(id)}}}, model.ColorBlue, model.ColorBlue)
+	passAll(g)
+
+	err := turnUpByMorph(g, id)
+
+	if !errors.Is(err, engine.ErrNoTurnFaceUp) || !mustObject(t, g, id).FaceDown {
+		t.Errorf("Perform(0, turn %d face up by morph) error = %v, want %v and a permanent still face down", id, err, engine.ErrNoTurnFaceUp)
+	}
+}
+
+// TestRule701_40c_AManifestedCardWithMorphIsTurnedFaceUpByEitherProcedure checks that the controller of a manifested card with morph may turn it face up by paying
+// its morph cost or its mana cost (701.40c).
+func TestRule701_40c_AManifestedCardWithMorphIsTurnedFaceUpByEitherProcedure(t *testing.T) {
+	t.Parallel()
+
+	for name, byMorph := range map[string]bool{"morph_cost": true, "mana_cost": false} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			g := newPlayerGame(t, 0, nil, manifestSpell())
+			id := manifest(t, g, akroma)
+			var listed []bool
+			for _, a := range g.Actions(0) {
+				if a.Kind == engine.ActionKindTurnFaceUp {
+					listed = append(listed, a.ByMorph)
+				}
+			}
+			if !slices.Equal(listed, []bool{false, true}) {
+				t.Fatalf("ByMorph of the turn face up actions = %v, want one by the mana cost and one by morph", listed)
+			}
+			for range 8 {
+				engine.AddMana(g, 0, model.ColorRed)
+			}
+
+			err := g.Perform(0, engine.Action{Kind: engine.ActionKindTurnFaceUp, Object: id, ByMorph: byMorph})
+
+			if err != nil || mustObject(t, g, id).Name != akroma {
+				t.Errorf("Perform(0, turn face up, ByMorph %t) error = %v, object %+v, want a face-up %s", byMorph, err, mustObject(t, g, id), akroma)
+			}
+		})
 	}
 }
 
@@ -208,4 +317,26 @@ func mustHiddenPermanent(t *testing.T, g *engine.Game) model.ObjectID {
 	}
 	t.Fatalf("Permanents(0) = %v, want a face-down one", g.Permanents(0))
 	return 0
+}
+
+// morphCost is the mana that pays Akroma's morph cost, {3}{R}{R}{R}.
+func morphCost() []model.Color {
+	return []model.Color{model.ColorRed, model.ColorRed, model.ColorRed, model.ColorColorless, model.ColorColorless, model.ColorColorless}
+}
+
+// mustEnterFaceDown has player 0 cast Akroma face down with three Mountains and returns the permanent.
+func mustEnterFaceDown(t *testing.T, g *engine.Game) model.ObjectID {
+	t.Helper()
+
+	mustCastFaceDown(t, g)
+	passAll(g)
+	return mustHiddenPermanent(t, g)
+}
+
+// turnUpByMorph has player 0 turn the permanent face up by paying its morph cost from their pool.
+func turnUpByMorph(g *engine.Game, id model.ObjectID) error {
+	for _, c := range morphCost() {
+		engine.AddMana(g, 0, c)
+	}
+	return g.Perform(0, engine.Action{Kind: engine.ActionKindTurnFaceUp, Object: id, ByMorph: true})
 }

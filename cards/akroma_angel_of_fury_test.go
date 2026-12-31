@@ -19,6 +19,22 @@ func TestAkromaAngelOfFuryCastFaceDown(t *testing.T) {
 	}
 }
 
+// TestAkromaAngelOfFuryTurnedFaceUpForHerMorphCost checks "Morph {3}{R}{R}{R}": Akroma, face down, is turned face up by paying it.
+func TestAkromaAngelOfFuryTurnedFaceUpForHerMorphCost(t *testing.T) {
+	t.Parallel()
+
+	g, hidden := mustCastAkromaFaceDown(t)
+
+	if err := g.Perform(0, engine.Action{Kind: engine.ActionKindTurnFaceUp, Object: hidden.ID, ByMorph: true}); err != nil {
+		t.Fatalf("Perform(0, turn face up %d) returned unexpected error: %v", hidden.ID, err)
+	}
+
+	got := mustPermanent(t, g, hidden.ID)
+	if got.FaceDown || got.Name != "Akroma, Angel of Fury" || got.Power != 6 || got.Toughness != 6 || !got.Keywords.Has(model.KeywordFlying) {
+		t.Errorf("Object(%d) = %+v, want Akroma face up", got.ID, got)
+	}
+}
+
 // TestAkromaAngelOfFuryGetsPlusOnePlusZeroForRed checks "{R}: Akroma gets +1/+0 until end of turn.".
 func TestAkromaAngelOfFuryGetsPlusOnePlusZeroForRed(t *testing.T) {
 	t.Parallel()
