@@ -19,7 +19,6 @@ import (
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/priority"
-	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
@@ -613,7 +612,10 @@ func (r *resolution) choose(p model.PlayerID, c choices.Choice) []choices.Option
 }
 
 func (r *resolution) Counter(ids ...model.ObjectID) []model.LeftZone {
-	return r.move(ids, model.ZoneGraveyard, func(id model.ObjectID) bool { return resolving.CanBeCountered(&r.g.world, id) })
+	if r.over {
+		return nil
+	}
+	return r.g.stackResolving.Counter(&r.g.world, (*asks)(r.g), ids)
 }
 
 func (r *resolution) CreateTokens(token *model.OracleCard, n int) []model.ObjectID {

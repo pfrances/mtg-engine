@@ -150,3 +150,135 @@ func TestRule608_2a_TheObserverIsNotToldThatAnAbilityResolvedOnceItsInterveningI
 		t.Errorf("observer was told %v resolved, want %v", got, want)
 	}
 }
+
+// batchOf returns the batch of the only event told that matches, failing the test if the observer was told of none or of several.
+func batchOf(t *testing.T, o *observed, matches func(model.Event) bool) int {
+	t.Helper()
+
+	var batches []int
+	for _, told := range o.tellings {
+		for _, e := range told {
+			if matches(e.Event) {
+				batches = append(batches, e.Batch)
+			}
+		}
+	}
+	if len(batches) != 1 {
+		t.Fatalf("observer was told %v, want one such event", o.events())
+	}
+	return batches[0]
+}
+
+// TestRule701_6a_TheObserverIsToldOfACounteredSpellOrAbilityAsItLeavesTheStack checks 701.6a, 603.2c: a spell and an ability countered leave the stack as they are countered,
+// and don't resolve.
+func TestRule701_6a_TheObserverIsToldOfACounteredSpellOrAbilityAsItLeavesTheStack(t *testing.T) {
+	t.Parallel()
+
+	stifle := instant("Stifle", model.On(model.TargetAbility(model.ObjectFilter{}), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Counter(targets...) }))
+	tests := map[string]struct {
+		counter string
+		ability bool // the ability Wall of Omens triggers is countered, rather than the spell
+	}{
+		"a spell":    {counter: "Counterspell"},
+		"an ability": {counter: "Stifle", ability: true},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			o := &observed{}
+			s := startInMainPhase(engine.Permanent{Card: "Plains"}, engine.Permanent{Card: "Plains"},
+				permanentOfPlayer(1, "Island"), permanentOfPlayer(1, "Island"))
+			s.Players[0].Hand, s.Players[1].Hand = []string{"Wall of Omens"}, []string{tc.counter}
+			g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, counterspell(), stifle), Observer: o}, s)
+			counter := g.Hand(1)[0]
+			if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+				t.Fatalf("CastSpell(Wall of Omens) returned unexpected error: %v", err)
+			}
+			if tc.ability {
+				passAll(g)
+			}
+			countered := g.Stack()[0]
+			g.PassPriority()
+			if err := g.CastSpell(1, counter, engine.CastChoices{Targets: oneEach(model.TargetObject(countered))}); err != nil {
+				t.Fatalf("CastSpell(%s) returned unexpected error: %v", tc.counter, err)
+			}
+			by := g.Stack()[1]
+
+			resolveStack(t, g)
+
+			if got := eventsOf[model.Countered](o); !slices.Equal(got, []model.Countered{{Object: countered}}) {
+				t.Fatalf("observer was told %v countered, want %d", got, countered)
+			}
+			if got := resolvedObjects(o); slices.Contains(got, countered) || !slices.Contains(got, by) {
+				t.Errorf("observer was told %v resolved, want %s and not what it countered", got, tc.counter)
+			}
+			if !tc.ability {
+				left := batchOf(t, o, func(e model.Event) bool { l, ok := e.(model.LeftZone); return ok && l.Object == countered })
+				if got := batchOf(t, o, func(e model.Event) bool { _, ok := e.(model.Countered); return ok }); got != left {
+					t.Errorf("told countered in batch %d, want %d, the batch of its departure", got, left)
+				}
+			}
+		})
+	}
+}
+
+// TestRule101_2_TheObserverIsNotToldOfASpellThatCantBeCountered checks 101.2, 701.6a: Counterspell resolves at Akroma, which stays on the stack.
+func TestRule101_2_TheObserverIsNotToldOfASpellThatCantBeCountered(t *testing.T) {
+	t.Parallel()
+
+	const akroma = "Akroma, Angel of Fury"
+	o := &observed{}
+	s := startInMainPhase(slices.Repeat([]engine.Permanent{{Card: "Mountain"}}, 8)...)
+	s.Battlefield = append(s.Battlefield, permanentOfPlayer(1, "Island"), permanentOfPlayer(1, "Island"))
+	s.Players[0].Hand, s.Players[1].Hand = []string{akroma}, []string{"Counterspell"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, counterspell()), Observer: o}, s)
+	counter := g.Hand(1)[0]
+	if err := g.CastSpell(0, g.Hand(0)[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(%s) returned unexpected error: %v", akroma, err)
+	}
+	spell := g.Stack()[0]
+	g.PassPriority()
+	if err := g.CastSpell(1, counter, engine.CastChoices{Targets: oneEach(model.TargetObject(spell))}); err != nil {
+		t.Fatalf("CastSpell(Counterspell) returned unexpected error: %v", err)
+	}
+
+	resolveStack(t, g)
+
+	if got := eventsOf[model.Countered](o); len(got) != 0 {
+		t.Errorf("observer was told %v countered, want none", got)
+	}
+}
+
+// TestRule608_2c_TheObserverIsToldOfNoCounteringByASpellThatHasResolved checks 608.2c: the instructions of a spell are followed as it resolves. What one card keeps of its resolution
+// counters nothing once that is over, so another spell using it leaves Wall of Omens on the stack.
+func TestRule608_2c_TheObserverIsToldOfNoCounteringByASpellThatHasResolved(t *testing.T) {
+	t.Parallel()
+
+	var kept model.Ctx
+	var wall model.ObjectID
+	keeper := instant("Keeper", model.Do(func(ctx model.Ctx) { kept = ctx }))
+	late := instant("Late Counter", model.Do(func(model.Ctx) { kept.Counter(wall) }))
+	o := &observed{}
+	s := startInMainPhase(engine.Permanent{Card: "Plains"}, engine.Permanent{Card: "Plains"})
+	s.Players[0].Hand = []string{"Keeper", "Wall of Omens", "Late Counter"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, keeper, late), Observer: o}, s)
+	hand := g.Hand(0)
+	if err := g.CastSpell(0, hand[0], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(Keeper) returned unexpected error: %v", err)
+	}
+	resolveStack(t, g)
+	if err := g.CastSpell(0, hand[1], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(Wall of Omens) returned unexpected error: %v", err)
+	}
+	wall = g.Stack()[0]
+	if err := g.CastSpell(0, hand[2], engine.CastChoices{}); err != nil {
+		t.Fatalf("CastSpell(Late Counter) returned unexpected error: %v", err)
+	}
+
+	resolveStack(t, g)
+
+	if got := eventsOf[model.Countered](o); len(got) != 0 {
+		t.Errorf("observer was told %v countered, want none", got)
+	}
+}

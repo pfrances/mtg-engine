@@ -1,6 +1,7 @@
 package resolving
 
 import (
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/world"
@@ -27,9 +28,10 @@ type targets interface {
 	TargetingIn(c layers.Characteristics) objects.OnStack // what a spell with the characteristics targets (601.2c)
 }
 
-// zoneChanges is how what has resolved moves or ceases to exist (608.2n, 608.3).
+// zoneChanges is how what leaves the stack moves or ceases to exist (608.2n, 608.3, 701.6a).
 type zoneChanges interface {
 	Move(m objects.ZoneChange) model.LeftZone
+	MoveOrCease(ids []model.ObjectID, to model.Zone, can func(model.ObjectID) bool) []model.LeftZone // of what is countered (701.6a)
 	RemoveObject(id model.ObjectID)
 }
 
@@ -45,7 +47,7 @@ type Asks interface {
 	targets
 	zoneChanges
 	creating
-	Observe(events []model.Event)
+	eventbatch.Closing // the batch what is countered leaves in closes on this, and its Observe is told what resolved
 	Resolution(id model.ObjectID) Resolution
 	Bestowed(id model.ObjectID) bool // 702.103b
 	AfterResolving()                 // the active player receives priority (117.3b), unless the combat phase ended (725.2)

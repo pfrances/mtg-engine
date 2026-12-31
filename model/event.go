@@ -230,6 +230,11 @@ type Resolved struct {
 	Object ObjectID // the spell or ability as it was on the stack
 }
 
+// Countered is a spell or ability on the stack having been countered, as it was removed from the stack (701.6a). Nothing triggers on it.
+type Countered struct {
+	Object ObjectID // the spell or ability as it was on the stack
+}
+
 // EventKinds is a set of the kinds of events, one for each type of event that an ability triggers on, and [EventKindState]; its zero value is the empty set.
 type EventKinds uint32
 
@@ -297,7 +302,8 @@ func (Exerted) kind() EventKinds         { return eventKindExerted }
 func (CountersRemoved) kind() EventKinds { return eventKindCountersRemoved }
 
 // Nothing triggers on these.
-func (Resolved) kind() EventKinds { return 0 }
+func (Resolved) kind() EventKinds  { return 0 }
+func (Countered) kind() EventKinds { return 0 }
 
 // KindsOf returns the kinds of the events.
 func KindsOf(events ...Event) EventKinds {

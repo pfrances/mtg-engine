@@ -676,6 +676,9 @@ func (w *writer) event(e model.Event) {
 	case model.Resolved:
 		w.text("resolved")
 		w.num(int(e.Object))
+	case model.Countered:
+		w.text("countered")
+		w.num(int(e.Object))
 	case model.SpellCast:
 		w.text("spellCast")
 		w.num(int(e.Spell))
