@@ -1,5 +1,5 @@
 // Package rules is what a rule of the game in force is (613.11), as every mechanic that applies one reads it: who holds it, the objects it is about and what it says.
-// It collects the continuous effects in force that affect the rules from the game's permanents, emblems and effects, and tells the rules of one kind among them.
+// It collects the continuous effects in force that affect the rules from the game's permanents, emblems, commanders and effects, and tells the rules of one kind among them.
 // What several mechanics say alike is here too, as those can't import each other: the errors they return, how an error names an object and how much life a player can pay (119.4).
 package rules
 
@@ -33,7 +33,7 @@ type Origin int
 const (
 	OriginRules       Origin = iota + 1 // the rules of the game: the hand (601.3), warp (702.185b), the command zone (903.8)
 	OriginOwn                           // the card itself (113.6e-f)
-	OriginStatic                        // a static ability of a permanent on the battlefield (611.3), or of an emblem (114.4)
+	OriginStatic                        // a static ability of a permanent on the battlefield (611.3), of an emblem (114.4), or of a card in the command zone that says it functions there (113.6b)
 	OriginKeyword                       // a keyword ability of a permanent on the battlefield, one instance of which counts (113.3d, 702.9c); its ref names the permanent only
 	OriginEffect                        // a continuous effect a resolving spell or ability created (611.2)
 	OriginInstruction                   // the instruction of a resolving spell or ability that has a player cast a card, for that one cast only (608.2g)

@@ -372,8 +372,9 @@ func (s Static) checkDefining() error {
 
 // checkZones returns why the static ability can't function in the zones it says, or in the usual ones if it says none (113.6), if it can't (113.6b-f):
 // off the battlefield, the engine applies what it does to its own object only: in the layers, as it computes that object's characteristics, and through its replacement effects
-// that watch for that object's zone changes ([Replacement].This). From a graveyard it also computes other objects' characteristics from it, but it reads its rules
-// and its other replacement effects from none, and computes nothing of another object from a hand, a library or exile.
+// that watch for that object's zone changes ([Replacement].This). From a graveyard it also computes other objects' characteristics from it, and from the command zone it reads
+// its rules, as eminence does ("in the command zone or on the battlefield"), but it reads no rules from another zone, no other replacement effects from any,
+// and computes nothing of another object from a hand, a library or exile.
 // An emblem's static ability, which applies all it does from the command zone (114.4), is checked by [Emblem.Check] instead.
 func (s Static) checkZones(usual ZoneSet) error {
 	if s.Zones&^EveryZone != 0 {
@@ -386,8 +387,9 @@ func (s Static) checkZones(usual ZoneSet) error {
 	if m, ok := s.Effect.Objects.(Matching); len(s.Effect.Mods) > 0 && (!ok || !m.Filter.This) && zones&^NewZoneSet(ZoneBattlefield, ZoneGraveyard) != 0 {
 		return errors.New("a static ability that functions in a zone other than the battlefield and graveyards and modifies other objects than its own") // 113.6b
 	}
-	if len(s.Effect.Rules) > 0 || slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesOthers(r.Effect) }) {
-		return errors.New("a static ability that functions off the battlefield with rules modifications, or replacement effects that watch other objects than its own") // 113.6b
+	rulesElsewhere := len(s.Effect.Rules) > 0 && zones&^NewZoneSet(ZoneBattlefield, ZoneCommand) != 0
+	if rulesElsewhere || slices.ContainsFunc(s.Effect.Replacements, func(r ScopedReplacement) bool { return watchesOthers(r.Effect) }) {
+		return errors.New("a static ability that functions off the battlefield and the command zone with rules modifications, or off the battlefield with replacement effects that watch other objects than its own") // 113.6b
 	}
 	return nil
 }
