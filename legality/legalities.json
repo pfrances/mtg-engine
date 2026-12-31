@@ -2359,6 +2359,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Drakuseth, Maw of Flames": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Drana, Kalastria Bloodchief": {
 		"commander": "legal",
 		"legacy": "legal",

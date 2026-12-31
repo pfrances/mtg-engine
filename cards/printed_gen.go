@@ -244,6 +244,7 @@ func generatedNames() []string {
 		"Dragonskull Summit",
 		"Dragonspeaker Shaman",
 		"Dragonstorm Globe",
+		"Drakuseth, Maw of Flames",
 		"Drana, Kalastria Bloodchief",
 		"Drannith Magistrate",
 		"Dreadhorde Invasion",
@@ -2754,6 +2755,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Each Dragon you control enters with an additional +1/+1 counter on it.\n{T}: Add one mana of any color."}, true
+	case "Drakuseth, Maw of Flames":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Drakuseth, Maw of Flames",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 4},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Dragon"),
+			Power:      7,
+			Toughness:  7,
+		}, Oracle: "Flying\nWhenever Drakuseth attacks, Drakuseth deals 4 damage to any target and 3 damage to each of up to two other targets."}, true
 	case "Drana, Kalastria Bloodchief":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Drana, Kalastria Bloodchief",
@@ -9998,6 +10009,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Dragonstorm Globe", Layout: "normal",
 			Faces:     []string{"Dragonstorm Globe"},
 			ManaValue: 3,
+		}, true
+	case "Drakuseth, Maw of Flames":
+		return printed{
+			Name: "Drakuseth, Maw of Flames", Layout: "normal",
+			Faces:         []string{"Drakuseth, Maw of Flames"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Drana, Kalastria Bloodchief":
 		return printed{

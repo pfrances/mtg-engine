@@ -56,6 +56,7 @@ func (n *announcement) castChoices(v engine.PlayerView) engine.CastChoices {
 			cast.Modes = append(cast.Modes, m.Mode)
 		}
 		for _, t := range m.Targets {
+			t.Candidates = t.Open(cast.Targets)
 			targets := t.Candidates[:t.Least] // the one answer
 			chosen, ok := next(func(c choices.Choice) bool {
 				return c.Purpose.Action == model.ActionTarget && c.Text == m.Text && c.Least == t.Least && areTargets(c.Options, t.Candidates)

@@ -63,7 +63,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Announcement":         "Modal MoreThanOnce Modes least most",
 	"model.count":                "fixed -of", // as Number: see writtenWhen
 	"model.AnnouncedMode":        "Text Targets",
-	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount ifGiftPromised",
+	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount ifGiftPromised other",
 	"model.TargetSpec":           "Kind Filter Zone Player",
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",

@@ -58,6 +58,7 @@ type TargetInstance struct {
 	least, most     count
 	amount          *count // what is divided among them; nil if nothing is
 	ifGiftPromised  bool   // [IfGiftPromised]
+	other           bool   // [Other]
 }
 
 // OneTarget is one instance of the word "target" with one target, of the spec.
@@ -187,6 +188,16 @@ func UpToOneForEachOpponent[R any](t Targets[R]) Targets[R] {
 	return t
 }
 
+// Other returns the targets of an instance of the word "target" that are other than those of the instances before it, "up to two other targets":
+// the same object or player can't be chosen for both, as it otherwise can (601.2c). Only optional targets may be said so, as others could leave no legal choice.
+func Other[R any](t Targets[R]) Targets[R] {
+	t.instance.other = true
+	return t
+}
+
+// Other reports whether its targets are other than those of the instances before it ([Other]).
+func (t TargetInstance) Other() bool { return t.other }
+
 func several[R any](least, most count, t Targets[R]) Targets[R] {
 	if !t.instance.least.isFixed(1) || !t.instance.most.isFixed(1) {
 		return Targets[R]{} // a number of a number of targets, which the check of the effect rejects
@@ -214,6 +225,10 @@ func (t TargetInstance) check() error {
 	// A number of targets that the amount divided may not reach would leave no legal choice (601.2d), which no printed card needs.
 	if t.amount != nil && !t.least.isFixed(0) && (t.amount.of != nil || t.least.of != nil || t.amount.isLess(t.least)) {
 		return errors.New("an amount divided that may be less than the number of targets")
+	}
+	if t.other && (!t.least.isFixed(0) || t.ForEachOpponent) {
+		// Required "other" targets would need the earlier choices to leave some (601.2c), which the engine doesn't see to yet; no card says them of each opponent.
+		return errors.New("other targets that are required, or for each opponent")
 	}
 	for _, s := range t.AnyOf {
 		if t.ForEachOpponent && (s.Kind != TargetKindCard && s.Kind != TargetKindPermanent || s.Kind != t.AnyOf[0].Kind) {
