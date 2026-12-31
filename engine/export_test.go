@@ -470,9 +470,6 @@ func (a transforming) do(g *Game) error {
 	return nil
 }
 
-// CommanderName returns the name of the card.
-func CommanderName(g *Game, c model.CardID) string { return g.world.Objects.Card(c).Entry().Name }
-
 // Create has a spell or ability of the object, whose controller is player you, create the continuous effect, as a resolution would ([model.Ctx.Create]).
 // It is a setup, by no act of a player: see [setUp].
 func Create(g *Game, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {

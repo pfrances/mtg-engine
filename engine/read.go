@@ -34,6 +34,9 @@ type Object struct {
 	Token bool
 	// Commander reports whether it is a commander (903.3), whatever zone it is in.
 	Commander bool
+	// Card is the card that represents it (108.2), the same for every object the card has been (400.7), which [Game.CardName] names; whose it is, is Owner.
+	// It is 0 for what no card represents: an ability, a token, a copy of a card or of a spell, and an emblem.
+	Card model.CardID
 
 	Name       string
 	ManaCost   model.ManaCost
@@ -82,6 +85,15 @@ func (g *Game) Object(id model.ObjectID) (o Object, ok bool) {
 	return g.objectRead(id, g.characteristics(id)), true
 }
 
+// CardName returns the name of the card, which is that of its front face, or both of a split card's (709.4a), whatever name an object of it has, as an Adventure's (716.3b);
+// "" for an ID no card has.
+func (g *Game) CardName(c model.CardID) string {
+	if !g.world.Objects.IsCard(c) {
+		return ""
+	}
+	return g.world.Objects.Card(c).Entry().Name
+}
+
 // objectRead returns the object of the ID, which one has had, as [Game.Object] reads it, with those characteristics.
 func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 	seen := g.world.ObjectWith(id, c)
@@ -93,6 +105,9 @@ func (g *Game) objectRead(id model.ObjectID, c layers.Characteristics) Object {
 		CeasedToExist: obj.CeasedToExist, Tapped: seen.Tapped, Counters: seen.Counters, Damage: obj.Damage(), AttachedTo: seen.AttachedTo,
 		FaceDown: obj.Facing != layers.FaceUp,
 		Source:   g.source(id), Modes: targeting.Modes(&g.world, (*asks)(g), id, c), Targets: targeting.Targets(&g.world, id), Causes: g.causes(id),
+	}
+	if card := obj.Card(); g.world.Objects.IsCard(card) {
+		o.Card = card
 	}
 	if obj.Zone == objects.ZonePhasedOut { // a card sees it in no zone (702.26b); it is still a permanent on the battlefield (110.5), under the same control (702.26d)
 		o.Kind, o.Zone, o.PhasedOut = model.ObjectKindPermanent, model.ZoneBattlefield, true
