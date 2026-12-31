@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"errors"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -14,247 +15,102 @@ import (
 	"unsafe"
 
 	"mtg-engine/cards"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/internal/cardtext"
 	"mtg-engine/model"
 )
 
 // The fingerprint is written by hand, field by field ([writer.game]): these tests keep it in step with the game's state. They are white-box (package engine),
-// as the claim is about the game's own structs, the unexported ones included: that every field of them the fingerprint is said to write changes it.
+// as the claim is about the game's own structs, the unexported ones included: that every field of them changes it, but those listed in leftOut.
 
-// fingerprinted names, for each struct type the fingerprint of a game writes, all its fields, in order: a field it leaves out is marked "-",
-// with the reason in the fingerprint's code. Funcs are code, which it never writes.
-var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only table of the test
-	"engine.Game": "format world outcome combat monarch knowledge permanents casting stackResolving triggers " +
-		"-catalog " +
-		"pcg -rng -driver -checks waiting -tellingGoaded",
-	"world.State":                "Objects Players Turn Layers Effects Batch -Checks -viewer",
-	"casting.Casting":            "castThisTurn",
-	"resolving.Resolving":        "resolving",
-	"players.Outcome":            "over winner",
-	"eventbatch.Batch":           "events simultaneousDepth before settledAt", // settledAt as whether there were changes since.
-	"permanents.Permanents":      "controlledByEffects entries departures",
-	"layers.Layers":              "clock -changes -read -derived -underWay",
-	"turn.Turn":                  "active priority step number coming rest mains toldApart attackersStepBegan combatPhaseEnded",
-	"turn.comingTurns":           "seat extra",
-	"turn.schedule":              "steps added phases",
-	"turn.scheduled":             "phase added",
-	"objects.Table":              "cards byID battlefield phasedOut stack exile emblems byOwner triggerKinds -lastKnownFree stacked",
-	"objects.ownedZones":         "library hand graveyard commandZone",
-	"players.player":             "landsPlayed cardsDrawn lifeGains lifeGained lifeLost damageDealtTo drewInStep pool life counters commanderDamage turnBegan turnsTaken drewFromEmpty left passed",
-	"players.commanderDamage":    "commander amount",
-	"players.pool":               "plain termed",
-	"players.termedMana":         "mana terms source",
-	"model.ManaTerms":            "UntilEndOfTurn -Only -Spent",
-	"model.Counters":             "s",
-	"model.counter":              "kind n",
-	"layers.CounterStamp":        "Kind At",
-	"objects.Card":               "entry owner commander token copy emblem triggerZones triggerKinds commandZoneCasts", // entry as its name, and a token's or an emblem's as its face too: see writtenWhen
-	"cardtext.Entry":             "Face -Forms -Layout -ColorIdentity",
-	"cardtext.Face":              "CopiableValues -Abilities -Keywords WatchesItself -LayeredIn -LayeredReach -ActivatedIn -GrantsActivations -ReachesFromGraveyard -Controls -GrantsTriggers -Becomes",
-	"model.CopiableValues":       "Characteristics Oracle -Partners -StationPTBox -MayBeCommander -MayBeginOnBattlefield Abilities AlternativeCosts -Own -Cast -OptionalCosts Enchant -AdditionalCost -AdditionalCostChoice -Escalate -isSpell",
-	"model.TriggeredManaAbility": "TapsFor Adds",
-	"model.ManaAbility":          "-Cost Kind Mana Damage -Amount -Terms -Condition",
-	"model.ActivatedAbility":     "-Cost -CostChange SorcerySpeed Loyalty -Condition OncePerTurn Effect FromGraveyard Keyword",
-	"model.Static":               "Effect Zones CharacteristicDefining -anchor",
-	"model.Continuous":           "Objects Mods Rules -Replacements",
-	"model.SpellAbility":         "Effect",
-	"model.ParameterizedKeyword": "Keyword N Cost From Quality",
-	"model.Effect":               "announcement -resolve -reflexive -once -err",
-	"model.Announcement":         "Modal MoreThanOnce Modes least most",
-	"model.count":                "fixed -of", // as Number: see writtenWhen
-	"model.AnnouncedMode":        "Text Targets",
-	"model.TargetInstance":       "AnyOf ForEachOpponent least most amount ifGiftPromised other",
-	"model.TargetSpec":           "Kind Filter Zone Player",
-	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
-	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
-	"model.Chosen":               "CreatureType Color Word CardType",
-	"model.OptionalPaid":         "Kicked Squad Gift GiftTo",
-	"model.List[string]":         "elems",
-	"objects.Object": "Object cast card -ability triggering triggeredAt warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
-		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
-	"layers.Object":            "ObjectState -Entry -IsAbility Source CeasedToExist LastKnown LastKnownController LastKnownGoaded Timestamp KeywordStamps Counters AttachedTo",
-	"objects.PhasedOutStatus":  "Under InUntapStepOf Indirectly",
-	"objects.Until":            "From Source Since Opponents",
-	"layers.ObjectState":       "Zone Form Controller Becomes CopiedFace Chosen Facing",
-	"objects.Controlled":       "id by",
-	"cardtext.Parts":           "Mods Layers Reads GrantsStatics GrantsTriggers -GrantsActivations",
-	"objects.CastRecord":       "From Modes Targets Division X AlternativeCost OptionalPaid Replicates Paid LifeSymbols ColorsSpent Replacements",
-	"objects.abilityUses":      "turn keys",
-	"objects.stackedAbility":   "id ability",
-	"objects.ReplicatePayment": "Instance Times",
-	"objects.SourceAbility":    "source key",
-	"objects.abilityUse":       "key taker",
-	"model.Target":             "Object Player",
-	"replacement.Of[mtg-engine/model.ProposedZoneChange]":     "Replacement Source You From",
-	"model.Replacement[mtg-engine/model.ProposedZoneChange]":  "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedCounters]":    "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedProliferate]": "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedStep]":        "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedDamage]":      "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedLifeGain]":    "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedLifeLoss]":    "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedDraw]":        "Text Kind -Applies -Modify May This -PreventsAll",
-	"model.Replacement[mtg-engine/model.ProposedTokens]":      "Text Kind -Applies -Modify May This -PreventsAll",
-	"replacement.InForce":    "Effect Source You From",
-	"model.Triggering":       "first causes -onlyIf effect -sample",
-	"layers.Characteristics": "Values MV Name Cost Supertypes Types Subtypes Keywords Restrictions -Abilities -LostAll Power Toughness Colors ColorIndicator Enchant",
-	"model.ObjectFilter": "Types ExcludedTypes Supertypes ExcludedSupertypes Subtypes ExcludedSubtypes Colors ExcludedColors Keywords ExcludedKeywords Token Nontoken This Another " +
-		"AttachedToSource Attacking Goaded Controller -Where",
-	"combat.Combat":                      "declaring attacks removedAttacks blocks removedBlockers attackingNothing damageStep attackersDeclared assignedInFirstStep assigned history",
-	"combat.removedAttack":               "Attack asItLeft",
-	"combat.history":                     "declarations combatStart damaged",
-	"combat.combatDamage":                "to source",
-	"combat.declaration":                 "by as attacked",
-	"model.Attack":                       "Attacker Defender Planeswalker -Exert",
-	"model.Block":                        "Blocker Attacker",
-	"monarch.Monarch":                    "player held since otherSince",
-	"knowing.Knowledge":                  "revealed known tops",
-	"knowing.revealedTop":                "card lapsed",
-	"knowing.known":                      "card player",
-	"model.ProposedDamage":               "Source To Amount Combat",
-	"replacement.Before":                 "Statics Own Resolutions Battlefield Graveyards",
-	"triggering.pendingTrigger":          "Triggered controller at -ability turnedOverAtCreation -usedUp -limited -doneKey",
-	"triggering.Triggered":               "Source Ability ID Condition triggering",
-	"triggering.delayedTriggeredAbility": "source controller ability turnedOverAtCreation -place thisTurn",
-	"model.TriggeredAbility":             "text -paragraph kinds zones -triggers sample stated keyword replicate chapter onceEachTurn -err", // zones and stated as Zones: the stated ones, if there are; see writtenWhen
-	"triggering.Abilities":               "pending delayed -created triggerings lookBack",
-	"triggering.lookBack":                "permanents exiled",
-	"triggering.permanentBefore":         "id controller -abilities",
-	"continuous.Effects":                 "effects unstarted effectsMade",
-	"continuous.unstarted":               "effect scope",
-	"continuous.effect":                  "Effect rules replacements shield until",
-	"layers.Effect":                      "ID Timestamp Source You Objects Parts",
-	"continuous.duration":                "point player turn -asLongAs next",
-	"model.ScopedRulesMod":               "Scope Mod",
-	"model.ScopedReplacement":            "Affected Players Effect Shield",
-	"replacement.Scoped":                 "Affected Players InForce",
-	"casting.spellCast":                  "spell via",
-	"permanents.entry":                   "as",
-	"permanents.departure":               "as",
-	"model.Object": "Characteristics Colors ID Kind Token Zone Owner Controller Counters Tapped Commander Warped DiscardedTurn AlternativeCost OptionalPaid ColorsSpent X Form Transformed FrontCost " +
-		"AttachedTo Chosen",
-	"rules.Ref":                                  "Origin Source Effect Key Index Form",
-	"cardtext.AbilityKey":                        "Face Grantor Effect Part Mod",
-	"rand.PCG":                                   "hi lo",
-	"choices.Choice":                             "Player Object Purpose Text Cost Options Least Most MoreThanOnce Opponents LeastTotal Ordered",
-	"model.Purpose":                              "Action Counter",
-	"model.OptionalCost":                         "Extra AsThoughFlash Kind AnyNumber Gift",
-	"choices.Option":                             "Kind Object Player Number Color Counter Form Text",
-	"model.StepBegan":                            "Step Active Added",
-	"model.LeftZone":                             "Object Became From To",
-	"model.EnteredZone":                          "Object Was From To",
-	"model.Transformed":                          "Object",
-	"model.Tapped":                               "Object",
-	"model.Untapped":                             "Object Step Active",
-	"model.DamageDealt":                          "Source Amount To Combat",
-	"model.CombatDamage":                         "DamageDealt Controller",
-	"model.Recipient":                            "object player isPlayer",
-	"model.BecameTarget":                         "Object Of",
-	"model.SpellCast":                            "Spell",
-	"model.Proliferated":                         "Player",
-	"model.Connived":                             "Object",
-	"model.Scried":                               "Player",
-	"model.Surveilled":                           "Player",
-	"model.PlayerLost":                           "Player",
-	"model.AttackerDeclared":                     "Attacker Player Attacked Defending Nth",
-	"model.TappedForMana":                        "Permanent Player",
-	"model.CountersPut":                          "Object Putter Kind Had Has EnteredThisTurn",
-	"model.CountersRemoved":                      "Object Kind Had Has",
-	"model.Cycled":                               "Player Card X",
-	"model.TokenCreated":                         "Player Token",
-	"model.Discarded":                            "Player Object To ExiledThisWay",
-	"model.Drawn":                                "Player Nth Card",
-	"model.GainedLife":                           "Player Amount Nth",
-	"model.LostLife":                             "Player Amount",
-	"model.Sacrificed":                           "Player Object",
-	"model.BlockerDeclared":                      "Blocker Attacker Attacked Defending",
-	"model.BecameUnblocked":                      "Attacker Defending",
-	"cardtext.CopyOf":                            "Values",
-	"cardtext.Control":                           "",
-	"cardtext.ControlOf":                         "Player",
-	"cardtext.SetTypes":                          "Types",
-	"model.TypeLine":                             "Types Subtypes",
-	"cardtext.SetCreatureTypes":                  "Types Reads",
-	"cardtext.AddTypes":                          "Types",
-	"cardtext.NotACreature":                      "",
-	"cardtext.AddSubtypes":                       "Subtypes",
-	"cardtext.AddChosenType":                     "",
-	"cardtext.SetColors":                         "Colors",
-	"cardtext.AddColors":                         "Colors",
-	"cardtext.LoseAll":                           "",
-	"cardtext.AddKeywords":                       "Keywords",
-	"cardtext.LoseKeywords":                      "Keywords",
-	"cardtext.Grant":                             "-Def Index",
-	"cardtext.ProtectionFromChosenCardType":      "-byType Index",
-	"cardtext.AddEnchant":                        "Enchants",
-	"cardtext.SetPT":                             "PT Reads Defining",
-	"model.Value[mtg-engine/model.PT]":           "fixed -of",
-	"model.Value[mtg-engine/model.List[string]]": "fixed -of",
-	"model.PT":                                   "Power Toughness",
-	"cardtext.ModifyPT":                          "PT Reads",
-	"model.Matching":                             "Zones Filter",
-	"model.CastPermission":                       "From -Spells -ManaValue Using Instead PerTurn Gains OnYourTurn Spend ExileInstead Tax AfterTurn Transformed",
-	"model.AlternativeCost":                      "kind -of becomes replaces -onlyIf",
-	"model.SetTypes":                             "Types",
-	"model.SetCreatureTypes":                     "Types",
-	"model.AddTypes":                             "Types",
-	"model.NotACreature":                         "",
-	"model.AddSubtypes":                          "Subtypes",
-	"model.AddChosenType":                        "",
-	"model.ProtectionFromChosenCardType":         "",
-	"model.LoseKeywords":                         "Keywords",
-	"model.GainControl":                          "",
-	"model.PlayerGainsControl":                   "Player",
-	"model.LoseAll":                              "",
-	"model.SetColors":                            "Colors",
-	"model.AddColors":                            "Colors",
-	"model.AddKeywords":                          "Keywords",
-	"model.AddEnchant":                           "Enchants",
-	"model.SetPT":                                "PT",
-	"model.ModifyPT":                             "PT",
-	"model.GrantAbility":                         "-Ability",
-	"model.CastProhibition":                      "-Spells -ManaValue Text",
-	"model.AsThoughFlash":                        "-Spells",
-	"model.AdditionalTriggerOnEntering":          "Entering",
-	"model.AdditionalTriggerOnAttacking":         "",
-	"model.LandPermission":                       "From -Lands",
-	"model.CantBeBlocked":                        "By WhileDefendingPlayerControls",
-	"model.CantAttack":                           "",
-	"model.CantAttackYou":                        "OnlyPlayer",
-	"model.CantAttackYouUnlessPaid":              "Mana",
-	"model.AttacksIfAble":                        "",
-	"model.Goaded":                               "",
-	"model.AttacksPlayerIfAble":                  "Player",
-	"model.CantBlock":                            "Attackers",
-	"model.MinimumBlockers":                      "N",
-	"model.MaximumBlockers":                      "N",
-	"model.SpellCostEffect":                      "CostChange -Spells -ForEach",
-	"model.CostChange":                           "Generic LeastMana",
-	"model.ActivationCostEffect":                 "CostChange",
-	"model.ActivationProhibition":                "-Activations LoyaltyAbilities Text",
-	"model.DoesntUntap":                          "InYourUntapStep",
-	"model.MayExert":                             "UnlessExerted",
-	"model.Exerted":                              "Object Player",
-	"model.UntapsInOtherUntapSteps":              "",
-	"model.TotalCostEffect":                      "-Spells Minimum",
-	"model.NoMaximumHandSize":                    "Players",
-	"model.SetMaximumHandSize":                   "Players N",
-	"model.ModifyMaximumHandSize":                "Players By",
-	"model.CantGainLife":                         "Players",
-	"model.AdditionalLandPlays":                  "Players N",
-	"model.CantLoseLife":                         "Players",
-	"model.MayLookAtTopCard":                     "Players",
-	"model.TopCardRevealed":                      "Players",
-	"model.CantLoseGame":                         "Players",
-	"model.CantWinGame":                          "Players",
-	"model.CantGetCounters":                      "Players Kind",
-	"model.CantHaveCountersPut":                  "Kind",
-	"model.PlayerKeywords":                       "Players Keywords",
-	"model.PlayerProtection":                     "Players Quality",
-	"model.SpendMana":                            "Players AsThough",
-	"model.KeepUnspentMana":                      "Players Color",
-	"model.CantBeCountered":                      "",
-	"model.DamageCantBePrevented":                "",
+// leftOut lists the fields of the game the fingerprint doesn't write, as "type.field", under why it leaves them out (see [writer.game]); every other field of the structs it writes,
+// it writes. A generic type is named without its type arguments, so that a field is listed once for all its instantiations.
+var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only table of the test
+	"what the game is made of, not what it has come to: its catalog, and a card's definition of it": {
+		"engine.Game.catalog", "cardtext.Entry.Forms", "cardtext.Entry.Layout", "cardtext.Entry.ColorIdentity", "layers.Object.Entry",
+	},
+	"how the game is being played":         {"engine.Game.driver", "engine.Game.checks", "engine.Game.tellingGoaded", "world.State.Checks", "world.State.viewer"},
+	"room kept for last known information": {"objects.Table.lastKnownFree"},
+	"computed again from the rest, but for what writtenInPart says": {
+		"layers.Layers.changes", "layers.Layers.read", "layers.Layers.derived", "layers.Layers.underWay",
+	},
+	"follows from the rest": {
+		"engine.Game.rng", // over pcg
+		"cardtext.Face.Abilities", "cardtext.Face.Keywords", "cardtext.Face.LayeredIn", "cardtext.Face.LayeredReach", "cardtext.Face.ActivatedIn", "cardtext.Face.GrantsActivations",
+		"cardtext.Face.ReachesFromGraveyard", "cardtext.Face.Controls", "cardtext.Face.GrantsTriggers", "cardtext.Face.Becomes", "cardtext.Parts.GrantsActivations",
+		"model.CopiableValues.isSpell", "layers.Object.IsAbility", "objects.Object.ability", "layers.Characteristics.Abilities", "layers.Characteristics.LostAll",
+		"triggering.pendingTrigger.ability", "triggering.permanentBefore.abilities", "model.Triggering.sample", "model.TriggeredAbility.paragraph", "model.Static.anchor",
+	},
+	"code, or what it works out, but for whether there is any where writtenInPart says so": {
+		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
+		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.count.of", "model.Value.of",
+		"model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
+		"model.ObjectFilter.Where", "continuous.duration.asLongAs",
+		"model.CastPermission.Spells", "model.CastPermission.ManaValue", "model.CastProhibition.Spells", "model.CastProhibition.ManaValue", "model.AsThoughFlash.Spells",
+		"model.LandPermission.Lands", "model.SpellCostEffect.Spells", "model.SpellCostEffect.ForEach", "model.TotalCostEffect.Spells", "model.ActivationProhibition.Activations",
+	},
+	"why a definition isn't one": {"model.Effect.err", "model.TriggeredAbility.err"},
+	"costs and rules of casting": {
+		"model.ManaAbility.Cost", "model.ActivatedAbility.Cost", "model.AlternativeCost.of", "model.AlternativeCost.onlyIf",
+		"model.CopiableValues.Partners", "model.CopiableValues.StationPTBox", "model.CopiableValues.MayBeCommander", "model.CopiableValues.MayBeginOnBattlefield",
+		"model.CopiableValues.Own", "model.CopiableValues.Cast", "model.CopiableValues.OptionalCosts", "model.CopiableValues.AdditionalCost",
+		"model.CopiableValues.AdditionalCostChoice", "model.CopiableValues.Escalate",
+	},
+	"reflexive abilities, a static ability's replacement effects, and a granted ability, written as what grants it": {
+		"model.Effect.reflexive", "model.Continuous.Replacements", "model.GrantAbility.Ability", "cardtext.Grant.Def", "cardtext.ProtectionFromChosenCardType.byType",
+	},
+	"a choice of the declaration of attackers, which nothing reads once the creature attacks": {"model.Attack.Exert"},
+	"what reversing an illegal action takes back, and which ability a waiting one is: they follow from the acts, and show in what is written once used": {
+		"triggering.pendingTrigger.usedUp", "triggering.pendingTrigger.limited", "triggering.pendingTrigger.doneKey",
+		"triggering.delayedTriggeredAbility.place", "triggering.Abilities.created",
+	},
+}
+
+// writtenInPart are the fields of leftOut of which the fingerprint still writes a part: each entry sets v to another value the fingerprint writes the same, so that two in a row
+// are told apart only if more than that part is written.
+var writtenInPart = map[string]func(c *changer, v reflect.Value){ //nolint:gochecknoglobals // a read-only table of the test
+	// whether there is one: a value or a count that reads the game, what spending the mana triggers, an effect done only once each turn
+	"model.count.of":        another,
+	"model.Value.of":        another,
+	"model.ManaTerms.Spent": another,
+	"model.Effect.once":     another,
+	// whether the layers were told of changes since the batch settled
+	"layers.Layers.changes": func(c *changer, v reflect.Value) {
+		settled := reflect.ValueOf(c.g).Elem().FieldByName("world").FieldByName("Batch").FieldByName("settledAt").Int()
+		v.SetInt(max(v.Int(), settled) + 1)
+	},
+}
+
+// another sets v, a pointer or a func, to another one that isn't nil.
+func another(_ *changer, v reflect.Value) {
+	if !v.IsNil() {
+		perturb(v) // to none
+	}
+	perturb(v)
+}
+
+// standIns are the values [perturb] gives a nil interface of a field left out, by the interface.
+var standIns = map[reflect.Type]any{ //nolint:gochecknoglobals // a read-only table of the test
+	reflect.TypeFor[error]():               errors.New("a stand-in"),
+	reflect.TypeFor[model.Ability]():       model.ManaAbility{},
+	reflect.TypeFor[cardtext.AbilityDef](): &cardtext.ManaDef{},
+	reflect.TypeFor[objects.OnStack]():     cardtext.NoAbility{},
+}
+
+// fieldName returns the name of the struct type's field as leftOut and writtenWhen have it.
+func fieldName(typ reflect.Type, field string) string {
+	name, _, _ := strings.Cut(typ.String(), "[")
+	return name + "." + field
+}
+
+// isLeftOut reports whether leftOut lists the field.
+func isLeftOut(field string) bool {
+	for _, fields := range leftOut {
+		if slices.Contains(fields, field) {
+			return true
+		}
+	}
+	return false
 }
 
 // writtenWhen tells, for the fields the fingerprint writes only in some states of the struct they are of, whether it writes them in this one.
@@ -306,11 +162,42 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 	},
 }
 
-// TestFingerprintKnowsEveryField checks that every field of the structs a game's fingerprint writes is written or left out on purpose,
-// starting from the game and from the types of the interfaces it writes, so that a field added to the game's state is fingerprinted too (#140).
-func TestFingerprintKnowsEveryField(t *testing.T) {
+// TestFingerprintLeavesOutOnlyFieldsThereAre checks that each entry of leftOut names, once, a field of a struct a game's fingerprint writes, that each key of writtenInPart is one of them,
+// and that the fields of code among them and the types of the interfaces the fingerprint writes are all listed (#140).
+func TestFingerprintLeavesOutOnlyFieldsThereAre(t *testing.T) {
 	t.Parallel()
 
+	there := map[string]bool{}
+	for _, typ := range writtenStructs(t) {
+		for f := range typ.Fields() {
+			name := fieldName(typ, f.Name)
+			there[name] = true
+			if f.Type.Kind() == reflect.Func && !isLeftOut(name) {
+				t.Errorf("field %s is code, which no fingerprint writes: list it in leftOut", name)
+			}
+		}
+	}
+	listed := map[string]bool{}
+	for _, fields := range leftOut {
+		for _, f := range fields {
+			if !there[f] || listed[f] {
+				t.Errorf("leftOut lists %s, want each entry a field of a struct the fingerprint writes, listed once", f)
+			}
+			listed[f] = true
+		}
+	}
+	for f := range writtenInPart {
+		if !listed[f] {
+			t.Errorf("writtenInPart has %s, want each key an entry of leftOut", f)
+		}
+	}
+}
+
+// writtenStructs returns the struct types a game's fingerprint writes, starting from the game and from the types of the interfaces it writes, but not through the fields it leaves out.
+func writtenStructs(t *testing.T) []reflect.Type {
+	t.Helper()
+
+	var structs []reflect.Type
 	seen := map[reflect.Type]bool{}
 	var walk func(reflect.Type)
 	walk = func(typ reflect.Type) {
@@ -326,27 +213,10 @@ func TestFingerprintKnowsEveryField(t *testing.T) {
 				t.Errorf("interface %s isn't in variants: write each of its types in the fingerprint, then list them", typ)
 			}
 		case reflect.Struct:
-			listed, ok := fingerprinted[typ.String()]
-			if !ok {
-				t.Errorf("struct %s isn't in fingerprinted: write it in the fingerprint, then list its fields", typ)
-				return
-			}
-			var fields []string
+			structs = append(structs, typ)
 			for f := range typ.Fields() {
-				fields = append(fields, f.Name)
-			}
-			marked := strings.Fields(listed)
-			if got, want := strings.Join(fields, " "), strings.Join(unmarked(marked), " "); got != want {
-				t.Errorf("fields of %s = %q, fingerprinted lists %q: write a field added in the fingerprint, then list it", typ, got, want)
-				return
-			}
-			for i, f := range marked {
-				switch field := typ.Field(i); {
-				case strings.HasPrefix(f, "-"):
-				case field.Type.Kind() == reflect.Func:
-					t.Errorf("field %s of %s is code, which no fingerprint writes: list it as -%s", f, typ, f)
-				default:
-					walk(field.Type)
+				if !isLeftOut(fieldName(typ, f.Name)) {
+					walk(f.Type)
 				}
 			}
 		}
@@ -357,6 +227,7 @@ func TestFingerprintKnowsEveryField(t *testing.T) {
 			walk(typ)
 		}
 	}
+	return structs
 }
 
 // TestFingerprintKnowsEveryVariant checks that variants lists every type of the package that implements each interface, by the method that seals it,
@@ -468,36 +339,34 @@ func typeName(e ast.Expr) string {
 	return ""
 }
 
-// unmarked returns the names without the mark of those left out.
-func unmarked(names []string) []string {
-	out := make([]string, len(names))
-	for i, n := range names {
-		out[i] = strings.TrimPrefix(n, "-")
-	}
-	return out
-}
-
-// TestFingerprintChangesWithEveryField checks that changing any field the fingerprint is said to write, in a game, changes the fingerprint (#140):
-// a field listed in fingerprinted but not written, or a type of an interface whose case is missing, is told. A part the game doesn't have, a pending trigger say,
+// TestFingerprintChangesWithEveryField checks that changing any field of the game but those of leftOut changes the fingerprint (#140), so that a field added to the game's state
+// is written too, and that changing one of those doesn't. A field or a type of an interface whose case is missing is told. A part the game doesn't have, a pending trigger say,
 // is given to it, as the zero value of its type with its parts in turn, and each type of an interface in turn, so that every field is changed somewhere.
 func TestFingerprintChangesWithEveryField(t *testing.T) {
 	t.Parallel()
 
 	g := mustFingerprintedGame(t)
-	c := changer{t: t, g: g, changed: map[string]bool{}, given: map[string]bool{}, seen: map[seenPointer]bool{}}
+	c := changer{t: t, g: g, changed: map[string]bool{}, probed: map[string]bool{}, given: map[string]bool{}, seen: map[seenPointer]bool{}}
 	c.rebase()
 	c.walk(reflect.ValueOf(g).Elem(), "g")
 	var missed []string
-	for typ, listed := range fingerprinted {
-		for f := range strings.FieldsSeq(listed) {
-			if key := typ + "." + f; !strings.HasPrefix(f, "-") && !c.changed[key] {
-				missed = append(missed, key)
+	for _, typ := range writtenStructs(t) {
+		for f := range typ.Fields() {
+			if name := fieldName(typ, f.Name); !isLeftOut(name) && !c.changed[name] {
+				missed = append(missed, name)
 			}
 		}
 	}
 	slices.Sort(missed)
 	if len(missed) > 0 {
 		t.Errorf("fields of the game changed = all but %v, want every field written", missed)
+	}
+	for _, fields := range leftOut {
+		for _, f := range fields {
+			if !c.probed[f] {
+				t.Errorf("field %s of leftOut was in no struct walked, want it changed there", f)
+			}
+		}
 	}
 }
 
@@ -544,7 +413,7 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 	return g
 }
 
-// changer changes each field of the game the fingerprint is said to write, one at a time and back, and tells when the fingerprint doesn't change with it.
+// changer changes each field of the game, one at a time and back, and tells when the fingerprint doesn't change with it.
 type changer struct {
 	t    *testing.T
 	g    *Game
@@ -552,6 +421,7 @@ type changer struct {
 	// fields are the fields, as "type.field", the value being changed is in, the innermost last; changed those a change was told by the fingerprint in.
 	fields  []string
 	changed map[string]bool
+	probed  map[string]bool // the fields left out that were changed
 	// given are the routes a value was given at, so that it is given once at each.
 	given map[string]bool
 	// commits put the values taken out of interfaces, which are copies, back, the innermost last.
@@ -577,7 +447,7 @@ func (c *changer) rebase() { c.base = c.fingerprint() }
 
 // walk changes each value the fingerprint writes in v, whose path in the game is path.
 func (c *changer) walk(v reflect.Value, path string) {
-	switch v.Kind() { //nolint:exhaustive // a fingerprinted field is none of the others, as TestFingerprintKnowsEveryField checks
+	switch v.Kind() { //nolint:exhaustive // no field the fingerprint writes is of the others
 	case reflect.Bool:
 		c.change(v, path, reflect.ValueOf(!v.Bool()).Convert(v.Type()))
 	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
@@ -620,15 +490,16 @@ func (c *changer) walk(v reflect.Value, path string) {
 			c.give(v, paid, func() { c.walk(v, path) })
 			return
 		}
-		marked := strings.Fields(fingerprinted[v.Type().String()])
-		for i, f := range marked {
-			key := v.Type().String() + "." + f
-			if strings.HasPrefix(f, "-") || writtenWhen[key] != nil && !writtenWhen[key](v) {
-				continue
+		for f, field := range v.Fields() {
+			name := fieldName(v.Type(), f.Name)
+			switch when := writtenWhen[name]; {
+			case isLeftOut(name):
+				c.probe(settable(field), path+"."+f.Name, name)
+			case when == nil || when(v):
+				c.fields = append(c.fields, name)
+				c.walk(settable(field), path+"."+f.Name)
+				c.fields = c.fields[:len(c.fields)-1]
 			}
-			c.fields = append(c.fields, key)
-			c.walk(settable(v.Field(i)), path+"."+f)
-			c.fields = c.fields[:len(c.fields)-1]
 		}
 	case reflect.Interface:
 		c.walkInterface(v, path)
@@ -710,6 +581,75 @@ func (c *changer) change(v reflect.Value, path string, value reflect.Value) {
 	v.Set(was)
 }
 
+// probe changes v, a field left out, and back, and tells if the fingerprint changed with it, or if v didn't, which tries nothing: of a field written in part, only what isn't written is changed.
+func (c *changer) probe(v reflect.Value, path, name string) {
+	c.probed[name] = true
+	was := reflect.New(v.Type()).Elem()
+	was.Set(v)
+	change := func() { perturb(v) }
+	if alike := writtenInPart[name]; alike != nil {
+		change = func() { alike(c, v) }
+		change()
+	}
+	before := c.fingerprint()
+	change()
+	if !bytes.Equal(c.fingerprint(), before) {
+		c.t.Errorf("Fingerprint() with %s changed = another, want the same, or %s out of leftOut", path, name)
+	}
+	if reflect.DeepEqual(was.Interface(), v.Interface()) {
+		c.t.Errorf("%s = %v after its probe, want another value, so that %s is tried: see standIns", path, v, name)
+	}
+	v.Set(was)
+}
+
+// perturb changes all v holds so that a writer of it would show it. It writes through no pointer, slice or map, which it replaces, so that setting v back undoes it.
+func perturb(v reflect.Value) {
+	switch v.Kind() { //nolint:exhaustive // no field of the game is of the other kinds
+	case reflect.Bool:
+		v.SetBool(!v.Bool())
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v.SetInt(v.Int() + 1)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		v.SetUint(v.Uint() + 1)
+	case reflect.String:
+		v.SetString(v.String() + "x")
+	case reflect.Array:
+		for i := range v.Len() {
+			perturb(settable(v.Index(i)))
+		}
+	case reflect.Struct:
+		for _, field := range v.Fields() {
+			perturb(settable(field))
+		}
+	case reflect.Interface:
+		switch standIn, ok := standIns[v.Type()]; {
+		case !v.IsNil():
+			v.SetZero()
+		case ok:
+			v.Set(reflect.ValueOf(standIn))
+		}
+	case reflect.Pointer, reflect.Slice, reflect.Map, reflect.Func:
+		switch {
+		case !v.IsNil():
+			v.SetZero()
+		case v.Kind() == reflect.Pointer:
+			v.Set(reflect.New(v.Type().Elem()))
+		case v.Kind() == reflect.Slice:
+			v.Set(reflect.MakeSlice(v.Type(), 1, 1))
+		case v.Kind() == reflect.Map:
+			v.Set(reflect.MakeMap(v.Type()))
+		default:
+			v.Set(reflect.MakeFunc(v.Type(), func([]reflect.Value) []reflect.Value {
+				out := make([]reflect.Value, v.Type().NumOut())
+				for i := range out {
+					out[i] = reflect.Zero(v.Type().Out(i))
+				}
+				return out
+			}))
+		}
+	}
+}
+
 // told notes that the fields the value changed is in changed the fingerprint.
 func (c *changer) told() {
 	for _, f := range c.fields {
@@ -739,9 +679,9 @@ func fill(v reflect.Value, depth int) {
 			fill(settable(v.Index(i)), depth+1)
 		}
 	case reflect.Struct:
-		for i, f := range strings.Fields(fingerprinted[v.Type().String()]) {
-			if !strings.HasPrefix(f, "-") {
-				fill(settable(v.Field(i)), depth+1)
+		for f, field := range v.Fields() {
+			if !isLeftOut(fieldName(v.Type(), f.Name)) {
+				fill(settable(field), depth+1)
 			}
 		}
 	}

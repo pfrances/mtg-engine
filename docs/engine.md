@@ -98,7 +98,7 @@ A move is one commit, "The <mechanic> is a package of its own, `engine/internal/
 
 The behavior:
 
-1. `task check` passes, `engine/testdata/corpus-golden.txt` is unchanged, and the tests change only in the calls they make, apart from the tests the next sentence rewrites; the `fingerprinted` table's field lists change by exactly the deleted field or the moved type's name. A test in `engine` that calls a method no production code outside the mechanic calls is rewritten to reach it through the game, with real cards (`docs/testing.md`); the method stays unexported in its package, and the PR body names the test.
+1. `task check` passes, `engine/testdata/corpus-golden.txt` is unchanged, and the tests change only in the calls they make, apart from the tests the next sentence rewrites; the `leftOut`, `writtenInPart` and `writtenWhen` tables of `engine/fingerprint_internal_test.go` change by exactly the deleted field or the moved type's name. A test in `engine` that calls a method no production code outside the mechanic calls is rewritten to reach it through the game, with real cards (`docs/testing.md`); the method stays unexported in its package, and the PR body names the test.
 2. A method of `asks` changes in its body only in its callee's qualification, case and parameters (`g.x.op(…)` becomes `pkg.Op(&g.world, g, …)`), or is deleted (criterion 13); its callee stays the same.
 
 The package:

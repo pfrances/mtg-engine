@@ -54,7 +54,9 @@ type writer struct {
 //     the paragraph a triggered ability's text is, why a definition isn't one;
 //   - costs and casting: an ability's cost, a card's forms, its alternative costs' costs, additional and optional costs, cast rules, self grants, partner abilities and beginning the game on the battlefield;
 //   - the reflexive triggered abilities an effect can create, a static ability's replacement effects, and the ability a static ability grants, written as what grants it;
-//   - a card's definition, but for a token's: it is the catalog's, which its name tells apart.
+//   - a card's definition, but for a token's: it is the catalog's, which its name tells apart;
+//   - what reversing an illegal action takes back of a triggered ability (734.1), and which ability of its source a waiting one is: they follow from the acts played,
+//     and show in what is written once used.
 //
 // A divergence confined to what is left out is told only once it decides something written, an object affected or a choice offered,
 // which doing the acts again compares too ([Game.ask]), and only within the acts done again from the game last kept ([actsKept]): a divergence that decides nothing
