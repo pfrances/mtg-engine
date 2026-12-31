@@ -19,13 +19,13 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 - The events of an action the game reverses are forgotten with what it triggered (734.1). What stands inside an act that is done, such as a Treasure sacrificed for the cost of a declaration of attackers, or of a cast or activation whose payment is then stopped, is told.
 - The buffer is the driver's, with the chooser and the journal. A clone, the game the journal keeps and the game a check replays observe nothing.
 - The batch tells its events as it closes, through one more entry of `eventbatch.Closing`.
-- An event recorded in no batch, a player's loss, is told from the mechanic that makes it.
+- An event recorded in no batch, a player's loss or a resolution, is told from the mechanic that makes it.
 - The observer is the referee's: nothing is hidden from it (400.2).
 - The journal holds what goes into a game and the stream what comes out; neither is kept in the other. A replay (#576) given an observer tells the recorded game's events.
 
 ## Rejected
 
-- **A second public event type.** It restates the 28 types of `model.Event`.
+- **A second public event type.** It restates the types of `model.Event`.
 - **Telling each event as it is recorded.** A redo would tell the events of up to 8 acts again at each of a game's 265 to 351 answers, and a cast refused after its choices would have told events that did not happen.
 - **Telling at once, skipping what was told.** It still tells the events of a refused act.
 - **A pull after each act.** A replay runs its acts in one call; a missed pull loses events silently.
@@ -37,4 +37,4 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 - A consumer sees nothing of an act while the game waits for a choice in it. Telling earlier needs a count of what was told per act, and an answer to the refused act.
 - Four ways of playing a seeded game (choices at once, waited for, with clones, unreplayable) tell the same stream, which a test of `sim` holds.
 - Without an observer nothing is kept.
-- An event the engine does not have yet (a resolution, mana spent) is a new type of `model.Event`, told the same way; one no ability triggers on has no kind.
+- An event the engine does not have yet is a new type of `model.Event`, told the same way; one no ability triggers on, such as a resolution, has no kind.

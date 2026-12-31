@@ -10,20 +10,22 @@ import (
 // resolveAura resolves the Aura spell (608.3b-c): with its target still legal (608.2b), it becomes a permanent attached to it (attaching.Attach), bestowed if the spell was,
 // as it enters the battlefield, so that what triggers on it entering sees it so. Otherwise it doesn't resolve and is put into its owner's graveyard;
 // but a bestowed spell ceases to be bestowed, and resolves as the creature spell it is then, unattached (702.103e).
-func (r *Resolving) resolveAura(w *world.State, g Asks, id model.ObjectID) {
+// It returns whether the spell resolved.
+func (r *Resolving) resolveAura(w *world.State, g Asks, id model.ObjectID) bool {
 	if _, _, legal := r.legalTargets(w, g, id, g.TargetingIn(w.Characteristics(id)), g.ResolvingSight(id)); !legal {
 		if g.Bestowed(id) {
 			m := asPermanent(w, id)
 			m.Enters.Becomes = nil // 702.103e: it ceases to be bestowed, and resolves as a creature spell
 			g.Move(m)
-			return
+			return true
 		}
 		g.Move(objects.ZoneChange{ID: id, Enters: layers.ObjectState{Zone: model.ZoneGraveyard}})
-		return
+		return false
 	}
 	m := asPermanent(w, id)
 	m.AttachTo = w.Objects.Object(id).Cast().Targets[0][0].Object
 	g.Move(m)
+	return true
 }
 
 // asPermanent returns the move of the permanent spell resolving onto the battlefield (608.3a): it enters in the state it has on the stack, under its

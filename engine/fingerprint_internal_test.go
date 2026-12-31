@@ -135,7 +135,7 @@ var variants = map[reflect.Type][]reflect.Type{ //nolint:gochecknoglobals // a r
 		reflect.TypeFor[model.TappedForMana](), reflect.TypeFor[model.CountersPut](), reflect.TypeFor[model.CountersRemoved](), reflect.TypeFor[model.Discarded](), reflect.TypeFor[model.Drawn](), reflect.TypeFor[model.GainedLife](),
 		reflect.TypeFor[model.Sacrificed](), reflect.TypeFor[model.Exerted](), reflect.TypeFor[model.LostLife](), reflect.TypeFor[model.Cycled](), reflect.TypeFor[model.TokenCreated](),
 		reflect.TypeFor[model.BlockerDeclared](),
-		reflect.TypeFor[model.BecameUnblocked](),
+		reflect.TypeFor[model.BecameUnblocked](), reflect.TypeFor[model.Resolved](),
 	},
 	reflect.TypeFor[cardtext.Mod](): {
 		reflect.TypeFor[cardtext.CopyOf](), reflect.TypeFor[cardtext.Control](), reflect.TypeFor[cardtext.ControlOf](), reflect.TypeFor[cardtext.SetTypes](), reflect.TypeFor[cardtext.SetCreatureTypes](), reflect.TypeFor[cardtext.AddTypes](), reflect.TypeFor[cardtext.NotACreature](), reflect.TypeFor[cardtext.AddSubtypes](), reflect.TypeFor[cardtext.AddChosenType](), reflect.TypeFor[cardtext.LoseKeywords](),
