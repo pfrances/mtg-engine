@@ -16,16 +16,16 @@ func TestKeywordRulesAreAboutTheCreatureThatHasThem(t *testing.T) {
 	t.Parallel()
 
 	for k := model.Keyword(1); k <= lastKeyword; k++ {
-		rules := k.Rules()
+		rules := model.RulesOfKeyword(k)
 		if got, want := rules != nil, model.KeywordsWithRules.Has(k); got != want {
-			t.Errorf("Keyword(%d).Rules() != nil = %t, want %t as KeywordsWithRules says", k, got, want)
+			t.Errorf("RulesOfKeyword(%d) != nil = %t, want %t as KeywordsWithRules says", k, got, want)
 		}
 		for _, r := range rules {
 			m, ok := r.Scope.(model.Matching)
 			only := m.Filter
 			only.This = false
 			if !ok || !m.Filter.This || m.Zones != 0 || !only.IsZero() {
-				t.Errorf("Keyword(%d).Rules() has a rule with the scope %+v, want the creature that has the keyword", k, r.Scope)
+				t.Errorf("RulesOfKeyword(%d) has a rule with the scope %+v, want the creature that has the keyword", k, r.Scope)
 			}
 		}
 		card := model.Permanent(model.CopiableValues{

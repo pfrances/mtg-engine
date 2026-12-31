@@ -54,7 +54,7 @@ func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInFo
 
 // EffectsInForce returns the continuous effects in force that affect the rules of the game (613.11): the resolutions' in the order they were created (their timestamp order),
 // then, for each permanent in the order it entered the battlefield, and each emblem in the order it was put into the command zone (114.4), those of the static abilities and of the keyword abilities it has once the layers are applied (604.2, 113.3d, 613.1f),
-// one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.Keyword.Rules]; then, for each player in ID order, those of the static
+// one effect for each keyword that changes the rules ([model.KeywordsWithRules]), whose rules are [model.RulesOfKeyword]; then, for each player in ID order, those of the static
 // abilities of their cards in the command zone that say they function there (113.6b), as eminence does. An effect without rules isn't one.
 //
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
@@ -127,7 +127,7 @@ func AppendEffectsOf(effects []Effect, g controlling, id model.ObjectID, z model
 	effects = appendStatics(effects, g, id, z, c, at)
 	for rest := c.Keywords & model.KeywordsWithRules; rest != 0; rest &= rest - 1 {
 		k := model.Keyword(bits.TrailingZeros64(uint64(rest)))
-		effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: k.Rules()})
+		effects = append(effects, Effect{Ref: Ref{Origin: OriginKeyword, Source: id}, You: g.Controller(id), Stamp: layers.StaticStamp(at, 0, false), Mods: model.RulesOfKeyword(k)})
 	}
 	return effects
 }
