@@ -42,7 +42,7 @@ func (r *resolution) PutBackInAnyOrder(p model.PlayerID, n int) {
 		return
 	}
 	top := r.lookAtTop(p, n)
-	r.g.world.Objects.ArrangeTop(p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
+	libraries.ArrangeTop(&r.g.world, (*asks)(r.g), p, r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top))
 }
 
 // ChooseLibraryPosition has the player choose among the positions (608.2d). The position is the top if the player can't be asked.
@@ -92,7 +92,7 @@ func (r *resolution) Scry(p model.PlayerID, n int) {
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.world.Batch.Begin() // the cards move at the same time, and what triggers on scrying sees it complete (701.22c-d)
 	libraries.PutInOrder((*asks)(r.g), bottom, model.LibraryPositionBottom)
-	r.g.world.Objects.ArrangeTop(p, top)
+	libraries.ArrangeTop(&r.g.world, (*asks)(r.g), p, top)
 	r.g.world.Record(model.Scried{Player: p}, (*asks)(r.g))
 	r.g.world.End((*asks)(r.g))
 }
@@ -108,7 +108,7 @@ func (r *resolution) Surveil(p model.PlayerID, n int) {
 	top = r.Order(p, model.Purpose{Action: model.ActionPutOnTop}, top)
 	r.g.world.Batch.Begin() // what triggers on surveilling sees it complete (701.25d)
 	r.move(graveyard, model.ZoneGraveyard, r.isNotAbility)
-	r.g.world.Objects.ArrangeTop(p, top)
+	libraries.ArrangeTop(&r.g.world, (*asks)(r.g), p, top)
 	r.g.world.Record(model.Surveilled{Player: p}, (*asks)(r.g))
 	r.g.world.End((*asks)(r.g))
 }

@@ -1,6 +1,6 @@
 // Package eventbatch keeps the batch of events happening now, what happens at once (603.2, 704.3), checks them for the triggered abilities they trigger as it closes,
 // settles the game then: what the rules make of a change at once, which aren't state-based actions, as effects that end (611.2b), control that changed (302.6, 506.4),
-// attachments to what left (701.3d) and what a player who left controls (800.4c). Then it has the state triggers checked (603.8), and only then returns what was exiled until an event that has occurred (610.3). It reads the game through the interfaces it declares, and asks for each thing that is another's through [Closing].
+// attachments to what left (701.3d) and what a player who left controls (800.4c). Then it has the revealed top cards noted (401.6), the state triggers checked (603.8), and only then returns what was exiled until an event that has occurred (610.3). It reads the game through the interfaces it declares, and asks for each thing that is another's through [Closing].
 package eventbatch
 
 import (
@@ -34,6 +34,11 @@ type attachments interface {
 // reading is what closing a batch reads of the game: what says whether there is something to settle.
 type reading interface {
 	Changes() int // how many changes there were to what the layers read ([layers.Layers.Changed])
+}
+
+// revealing is how the cards the effects reveal on top of libraries are followed (401.6).
+type revealing interface {
+	NoteRevealedTops()
 }
 
 // effects is how the effects that no longer hold, or apply to nothing, end as a batch closes (611.2b, 400.7).
@@ -78,6 +83,7 @@ type Closing interface {
 	attachments
 	settlement
 	returning
+	revealing
 }
 
 // writer is what the batch writes its state in, for the game's fingerprint.
@@ -162,7 +168,8 @@ func (b *Batch) End(w reading, g Closing) {
 // The battlefield as the batch's replacement effects read it ([Batch.KeepBefore]) is the batch's own: a later event reads the battlefield as it is then (614.4).
 // What it does belongs to the batch, so brackets opened inside it join it: it ends by the loop alone.
 //
-// Once settled, the game is checked for the state triggers (603.8), so that one triggers as soon as its state holds, to be put on the stack as the others are.
+// Once settled, the top cards the effects reveal are noted (401.6), and the game is checked for the state triggers (603.8), so that one triggers as soon as its state holds,
+// to be put on the stack as the others are.
 // What was exiled until an event that has occurred returns immediately after it (610.3), so after that check, which sees the state between the two;
 // the game then settles and is checked again.
 //
@@ -187,6 +194,7 @@ func (b *Batch) close(w reading, g Closing) {
 			}
 			b.settle(w, g)
 		}
+		g.NoteRevealedTops()     // 401.6: of the settled game, so that nothing lapses inside one event
 		g.CollectStateTriggers() // 603.8: read of the settled game, between the instructions of a resolution too
 		if changed {             // only a change can be the event something left until
 			g.ReturnWhatLeftUntil() // 610.3: a batch of its own, which the loop closes in turn

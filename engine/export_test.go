@@ -495,7 +495,8 @@ func EffectsAbout(g *Game, id model.ObjectID) int {
 			about[e.ID] = true
 		}
 	}
-	for _, e := range g.world.Effects.RulesEffects() {
+	for i := range g.world.Effects.Count() {
+		e, _ := g.world.Effects.RulesEffect(i)
 		for _, r := range e.Mods {
 			if these, ok := r.Scope.(model.TheseObjects); ok && slices.Contains(these, id) {
 				about[e.Ref.Effect] = true

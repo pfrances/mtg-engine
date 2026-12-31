@@ -18,7 +18,6 @@ import (
 // It reads the game as it is at each call, and holds nothing of its own: a player who acts, acts on the [Game].
 //
 // TODO(#616): go on showing the top card of a library once the effect that showed it has ended, or another card is put on top of it.
-// TODO(#602): make a new object of a revealed card that stops being revealed before it is revealed again (401.6).
 // TODO(#616): show the card exiled with hideaway to whoever controls the permanent that exiled it, once it is another player (702.75a).
 type PlayerView struct {
 	g      *Game
@@ -50,11 +49,9 @@ func (v PlayerView) seesInLibrary(id model.ObjectID) bool {
 	if !v.g.world.Objects.OnTopOfLibrary(id) {
 		return false
 	}
-	owner, g := v.g.world.Objects.Owner(id), &v.g.world
-	if v.g.knowledge.NewOnTop(owner, id) {
-		return false
-	}
-	return rules.AppliesTo[model.TopCardRevealed](g, owner) || owner == v.player && rules.AppliesTo[model.MayLookAtTopCard](g, owner)
+	owner := v.g.world.Objects.Owner(id)
+	return v.g.knowledge.PlaysRevealed(&v.g.world, owner, id) ||
+		owner == v.player && !v.g.knowledge.NewOnTop(owner, id) && rules.AppliesTo[model.MayLookAtTopCard](&v.g.world, owner)
 }
 
 // duringAct does what has a player cast a spell, activate an ability or take a special action, no new top card of a library being shown until they are done (401.5): they are
@@ -69,6 +66,7 @@ func (g *Game) duringAct(do func() error) error {
 	})
 	err := do()
 	g.knowledge.EndAct()
+	(*asks)(g).NoteRevealedTops() // 601.2i: the new top card is revealed from now on
 	return err
 }
 

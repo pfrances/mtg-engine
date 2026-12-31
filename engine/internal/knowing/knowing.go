@@ -1,6 +1,7 @@
 // Package knowing keeps which cards the players know besides those the rules let them look at at any time (400.2): those they looked at (701.20e), were shown (701.20a) or saw in a public zone,
-// for as long as they can follow the card, and which top card of a library an effect may show while a player acts (401.5). It forgets where a player would have to guess: it never tells one more than they saw.
-// It reads the state the mechanics share ([world.State]) and asks nothing of the other mechanics.
+// for as long as they can follow the card, which top card of a library an effect may show while a player acts (401.5), and which top cards the effects have revealed, to make new objects
+// of those revealed again (401.6). It forgets where a player would have to guess: it never tells one more than they saw.
+// It reads the state the mechanics share ([world.State]), and asks for what is another's through [Asks].
 package knowing
 
 import (
@@ -8,6 +9,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/rules"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
@@ -16,12 +18,14 @@ import (
 type writer interface {
 	Num(n int)
 	Line(part string)
+	Flag(v bool)
 }
 
 // Knowledge is what the players know: few cards, each as many times as players know it.
 type Knowledge struct {
-	known []known
-	tops  []model.ObjectID // by the owner, the top card of each library as the act being done began, 0 for none; empty while none is
+	revealed revealedTops
+	known    []known
+	tops     []model.ObjectID // by the owner, the top card of each library as the act being done began, 0 for none; empty while none is
 }
 
 // known is a card a player knows.
@@ -121,8 +125,11 @@ func (k *Knowledge) PutInRandomOrder(cards []model.ObjectID) {
 	}
 }
 
-// Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a).
-func (k *Knowledge) Shuffled(w *world.State, p model.PlayerID) { k.forgetZone(w, model.ZoneLibrary, p) }
+// Shuffled has the players forget the player's library, as none knows the order of its cards anymore (701.24a), and the card revealed on top of it stop being revealed (701.20d).
+func (k *Knowledge) Shuffled(w *world.State, p model.PlayerID) {
+	k.forgetZone(w, model.ZoneLibrary, p)
+	k.revealed.lapse(w, p, 0) // 701.20d
+}
 
 // BeginAct has the top card of each library, by the owner, 0 for an empty one, be the only one an effect shows until [Knowledge.EndAct]: a player begins to cast a spell,
 // to activate an ability or to take a special action (401.5).
@@ -136,6 +143,11 @@ func (k *Knowledge) EndAct() { k.tops = k.tops[:0] }
 // NewOnTop reports whether the card, on top of its owner's library, got there while a player was casting a spell, activating an ability or taking a special action they aren't done with (401.5).
 func (k *Knowledge) NewOnTop(owner model.PlayerID, card model.ObjectID) bool {
 	return len(k.tops) > 0 && k.tops[owner] != card
+}
+
+// PlaysRevealed reports whether a rule in force has the player play with the card, on top of their library, revealed (401.5): not one that got there during the act being done.
+func (k *Knowledge) PlaysRevealed(w *world.State, owner model.PlayerID, top model.ObjectID) bool {
+	return !k.NewOnTop(owner, top) && rules.AppliesTo[model.TopCardRevealed](w, owner)
 }
 
 func (k *Knowledge) learn(p model.PlayerID, card model.ObjectID) {
@@ -174,10 +186,11 @@ func (k *Knowledge) forget(which func(known) bool) { k.known = slices.DeleteFunc
 
 // CopyInto returns a copy of the knowledge that shares no memory with it, made in what into holds where it is large enough.
 func (k *Knowledge) CopyInto(into Knowledge) Knowledge {
-	return Knowledge{known: append(into.known[:0], k.known...), tops: append(into.tops[:0], k.tops...)}
+	return Knowledge{known: append(into.known[:0], k.known...), tops: append(into.tops[:0], k.tops...), revealed: append(into.revealed[:0], k.revealed...)}
 }
 
-// Fingerprint writes what the players know, nothing while they know nothing, and the top cards of the act being done, nothing while none is.
+// Fingerprint writes what the players know, nothing while they know nothing, the top cards of the act being done, nothing while none is, and those the effects have revealed, nothing
+// while none has.
 func (k *Knowledge) Fingerprint(w writer) {
 	if len(k.known) > 0 {
 		w.Line("known")
@@ -192,4 +205,5 @@ func (k *Knowledge) Fingerprint(w writer) {
 			w.Num(int(card))
 		}
 	}
+	k.revealed.fingerprint(w)
 }
