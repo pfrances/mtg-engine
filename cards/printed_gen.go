@@ -128,6 +128,7 @@ func generatedNames() []string {
 		"Cemetery Recruitment",
 		"Cha'DIch Investigator",
 		"Chain Reaction",
+		"Challenger Troll",
 		"Chameleon, Master of Disguise",
 		"Champion of Lambholt",
 		"Champion of the Perished",
@@ -1872,6 +1873,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Chain Reaction deals X damage to each creature, where X is the number of creatures on the battlefield."}, true
+	case "Challenger Troll":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Challenger Troll",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Troll"),
+			Power:     6,
+			Toughness: 5,
+		}, Oracle: "Each creature you control with power 4 or greater can't be blocked by more than one creature."}, true
 	case "Chameleon, Master of Disguise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Chameleon, Master of Disguise",
@@ -9003,6 +9013,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Chain Reaction"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Challenger Troll":
+		return printed{
+			Name: "Challenger Troll", Layout: "normal",
+			Faces:         []string{"Challenger Troll"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
 	case "Chameleon, Master of Disguise":
 		return printed{

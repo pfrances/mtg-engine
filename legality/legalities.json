@@ -1199,6 +1199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Challenger Troll": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Chameleon, Master of Disguise": {
 		"commander": "legal",
 		"legacy": "legal",

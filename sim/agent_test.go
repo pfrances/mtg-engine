@@ -893,6 +893,25 @@ func TestRule509_1a_AgentBlocksOneAttackerWithTwoCreatures(t *testing.T) {
 	}
 }
 
+// TestRule509_1b_AgentBlocksACreatureThatAllowsOneBlockerWithOneAtMost checks 509.1b: player 0's Colossal Dreadmaw, which Challenger Troll lets no more than one
+// creature block, attacks player 1, who has two Grizzly Bears. The agent of player 1 blocks it with one of them in some games; the game refuses no declaration.
+func TestRule509_1b_AgentBlocksACreatureThatAllowsOneBlockerWithOneAtMost(t *testing.T) {
+	t.Parallel()
+
+	seeds := agentSeeds()
+	s := agentStart(model.StepDeclareAttackers, slices.Concat(owned(0, "Colossal Dreadmaw", "Challenger Troll"), owned(1, times(2, "Grizzly Bears")...))...)
+	s.Players[1].Life = 6
+	g := agentGame(t, s)
+
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.RefusedBlocks != 0 || total.Blockers == 0 {
+		t.Errorf("over %d seeds: declarations refused = %d, blockers = %d; want none refused and some blockers, refusing %v", seeds, total.RefusedBlocks, total.Blockers, total.FirstRefusedBlock)
+	}
+}
+
 // TestARefusedDeclarationIsKeptAsTheFirstOfItsKind checks that the agent counts a declaration the game refuses and keeps why, attackers and blockers apart (#521).
 // The game refuses both here as it waits for no declaration.
 func TestARefusedDeclarationIsKeptAsTheFirstOfItsKind(t *testing.T) {

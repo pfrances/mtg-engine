@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"math"
 	"slices"
 
 	"mtg-engine/engine/internal/rules"
@@ -13,6 +14,7 @@ type combatRules struct {
 	cantBeBlocked []rules.Rule[model.CantBeBlocked]
 	cantBlock     []rules.Rule[model.CantBlock]
 	minimums      []rules.Rule[model.MinimumBlockers]
+	maximums      []rules.Rule[model.MaximumBlockers]
 	cantAttack    []rules.Rule[model.CantAttack]
 	cantAttackYou []rules.Rule[model.CantAttackYou]
 	requirements  []rules.Rule[model.AttackRequirement]
@@ -83,4 +85,22 @@ func (in *combatRules) minimumBlockers(attacker model.Object) int {
 		}
 	}
 	return n
+}
+
+// maximumBlockers returns the most creatures that can block the attacker: the least number of the rules about it that say a maximum, and [math.MaxInt] if none does.
+func (in *combatRules) maximumBlockers(attacker model.Object) int {
+	n := math.MaxInt
+	for i := range in.maximums {
+		if r := &in.maximums[i]; r.Covers(attacker) {
+			n = min(n, r.Mod.N)
+		}
+	}
+	return n
+}
+
+// canBeBlockedByUpTo reports whether a legal declaration blocks the attacker with some of able creatures that can block it: at least as many as it needs, which
+// is no more than it allows (509.1b).
+func (in *combatRules) canBeBlockedByUpTo(attacker model.Object, able int) bool {
+	least := in.minimumBlockers(attacker)
+	return able >= least && least <= in.maximumBlockers(attacker)
 }

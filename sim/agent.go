@@ -185,21 +185,20 @@ func (a *agent) attacked(attacks []model.Attack) {
 }
 
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
-// An attacker given fewer creatures than it needs ([engine.PlayerView.MinimumBlockers]), as one with menace given one, is left unblocked.
+// An attacker given fewer creatures than it needs ([engine.PlayerView.MinimumBlockers]), as one with menace given one, is left unblocked; one is given no more than it
+// allows ([engine.PlayerView.MaximumBlockers]).
 // A declaration the game refuses is made again with no block.
 func (a *agent) declareBlockers(g table, p model.PlayerID) bool {
 	v := g.ViewOf(p)
 	possible := v.BlockOptions()
 	var blocks []model.Block
+	given := map[model.ObjectID]int{}
 	for _, i := range a.rng.Perm(len(possible)) {
 		b := possible[i]
-		if a.rng.IntN(100) < blockChance && !slices.ContainsFunc(blocks, func(o model.Block) bool { return o.Blocker == b.Blocker }) {
+		if a.rng.IntN(100) < blockChance && !slices.ContainsFunc(blocks, func(o model.Block) bool { return o.Blocker == b.Blocker }) && given[b.Attacker] < v.MaximumBlockers(b.Attacker) {
 			blocks = append(blocks, b)
+			given[b.Attacker]++
 		}
-	}
-	given := map[model.ObjectID]int{}
-	for _, b := range blocks {
-		given[b.Attacker]++
 	}
 	blocks = slices.DeleteFunc(blocks, func(b model.Block) bool { return given[b.Attacker] < v.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
