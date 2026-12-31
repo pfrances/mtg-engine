@@ -389,7 +389,7 @@ func PutCardOntoBattlefield(g *Game, p model.PlayerID, card *model.OracleCard) m
 // GiveUntilEndOfTurn has the object gain the keywords until end of turn, as the resolution of a spell would (613.1f).
 func GiveUntilEndOfTurn(g *Game, id model.ObjectID, keywords model.KeywordSet) {
 	setUp(g)
-	g.world.Effects.Create((*effectsPort)(g), id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
+	g.world.Effects.Create(&g.world, (*asks)(g), id, g.controller(id), model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.AddKeywords{Keywords: keywords}}})
 }
 
 // ManaValue returns the object's mana value (202.3), as a card sees it.
@@ -399,7 +399,7 @@ func ManaValue(g *Game, id model.ObjectID) int { return read(g, id).ManaValue }
 // a rule a test needs that no card of the catalog has.
 func AllowFromGraveyard(g *Game, p model.PlayerID, spells model.CastFilter) {
 	setUp(g)
-	g.world.Effects.Create((*effectsPort)(g), 0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard, Spells: spells}}}})
+	g.world.Effects.Create(&g.world, (*asks)(g), 0, p, model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.CastPermission{From: model.ZoneGraveyard, Spells: spells}}}})
 }
 
 // CanBegin returns why player p can't begin to cast the card now, in any way (601.3), or nil if they can: what [Game.Actions] lists its casts from.
@@ -475,7 +475,7 @@ func CommanderName(g *Game, c model.CardID) string { return g.world.Objects.Card
 // It is a setup, by no act of a player: see [setUp].
 func Create(g *Game, source model.ObjectID, you model.PlayerID, until model.Duration, c model.Continuous) {
 	setUp(g)
-	g.world.Effects.Create((*effectsPort)(g), source, you, until, c)
+	g.world.Effects.Create(&g.world, (*asks)(g), source, you, until, c)
 }
 
 // BecomeCopy has an ability of the permanent make it become a copy of the other until the point, as a resolution would ([model.Ctx.BecomeCopy]).

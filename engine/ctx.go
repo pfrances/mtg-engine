@@ -693,7 +693,7 @@ func (r *resolution) Create(until model.Duration, c model.Continuous) {
 	if r.over {
 		return
 	}
-	r.g.world.Effects.Create((*effectsPort)(r.g), r.source, r.you, until, c)
+	r.g.world.Effects.Create(&r.g.world, (*asks)(r.g), r.source, r.you, until, c)
 }
 
 func (r *resolution) Destroy(ids ...model.ObjectID) []model.LeftZone {
@@ -926,7 +926,7 @@ func (r *resolution) putOntoBattlefieldUnderEach(ids []model.ObjectID, under fun
 
 // thatAre creates the effect of [model.Entering.ThatIs] on the objects that entered; those that went elsewhere aren't permanents, which create leaves out (611.2e).
 func (r *resolution) thatAre(entered []model.ObjectID, mods []model.Mod) {
-	r.g.world.Effects.Create((*effectsPort)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
+	r.g.world.Effects.Create(&r.g.world, (*asks)(r.g), r.source, r.you, model.UntilEndOfGame, model.Continuous{Objects: model.TheseObjects(entered), Mods: mods})
 }
 
 // putAttacking has the permanents that entered be attacking, if how they enter says so (508.4): in the batch of their entering, so that what triggers on it sees them attacking.

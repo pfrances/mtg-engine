@@ -80,7 +80,7 @@ func (g *payingPort) Matcher(source model.ObjectID, you model.PlayerID) func(*mo
 	return (*Game)(g).view(source, you).matches
 }
 func (g *payingPort) SpendAsThough(p model.PlayerID) model.SpendAsThough {
-	return g.world.Effects.SpendingNow((*effectsPort)(g), p)
+	return g.world.Effects.SpendingNow(&g.world, p)
 }
 
 func (g *payingPort) HasPriority(p model.PlayerID) bool {

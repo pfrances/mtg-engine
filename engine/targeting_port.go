@@ -35,11 +35,11 @@ func (g *targetingPort) Characteristics(id model.ObjectID) layers.Characteristic
 }
 func (g *targetingPort) Controller(id model.ObjectID) model.PlayerID { return g.world.Controller(id) }
 func (g *targetingPort) PlayerKeywords(p model.PlayerID) model.KeywordSet {
-	return g.world.Effects.PlayerKeywords((*effectsPort)(g), p)
+	return g.world.Effects.PlayerKeywords(&g.world, p)
 }
 
 func (g *targetingPort) ProtectedFrom(p model.PlayerID, source model.ObjectID) bool {
-	return g.world.Effects.ProtectedFrom((*effectsPort)(g), p, source)
+	return g.world.Effects.ProtectedFrom(&g.world, p, source)
 }
 
 func (g *targetingPort) Count() model.PlayerID         { return g.world.Count() }

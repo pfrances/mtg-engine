@@ -11,9 +11,11 @@ import (
 	"mtg-engine/cards"
 	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/continuous"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/phasing"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/engine/internal/zonechange"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/model"
@@ -672,11 +674,11 @@ func damageStates(t *testing.T) []state {
 	}
 }
 
-// unsettling is the game as its effects ask it, for effects to end without the game settling.
-type unsettling struct{ *effectsPort }
+// unsettling is the state as the effects read it, for effects to end without the game settling.
+type unsettling struct{ *world.State }
 
-func (unsettling) BeginSimultaneous() {}
-func (unsettling) EndSimultaneous()   {}
+func (unsettling) Begin()                 {}
+func (unsettling) End(eventbatch.Closing) {}
 
 // givenByEffects returns how many permanents the game noted an effect as giving to a player, each written as two numbers, itself and that player.
 func givenByEffects(g *Game) int {
@@ -749,7 +751,7 @@ func settlingStates(t *testing.T) []state {
 
 	// The same effects ended, with the game not settled yet, nor any event recorded.
 	ended := lent.Clone()
-	ended.world.Effects.EndAt(unsettling{(*effectsPort)(ended)}, continuous.LeftGame(1)) // the effects that give player 1 control
+	ended.world.Effects.EndAt(unsettling{&ended.world}, (*asks)(ended), continuous.LeftGame(1)) // the effects that give player 1 control
 
 	// Control lent for as long as there is a creature: once every one has died, the effect ends as the batch closes, before the change of control is noted (611.2b, 302.6).
 	loaned := mustCorpusGame(t, DefaultChooser{}, 2)

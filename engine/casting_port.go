@@ -114,7 +114,7 @@ func (g *castingPort) Move(m objects.ZoneChange) model.LeftZone {
 }
 
 func (g *castingPort) UseUp(effect cardtext.EffectID) {
-	g.world.Effects.EndAt((*effectsPort)(g), continuous.UsedUp(effect))
+	g.world.Effects.EndAt(&g.world, (*asks)(g), continuous.UsedUp(effect))
 }
 
 func (g *castingPort) Record(e model.Event)                   { g.world.Record(e, (*asks)(g)) }

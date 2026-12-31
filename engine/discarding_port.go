@@ -15,7 +15,7 @@ type discardingPort Game
 func (g *discardingPort) HandOf(p model.PlayerID) []model.ObjectID { return g.world.Objects.Hand(p) }
 func (g *discardingPort) Reveal(ids []model.ObjectID)              { g.knowledge.Reveal(&g.world, ids) }
 func (g *discardingPort) MaximumHandSize(p model.PlayerID) model.HandSize {
-	return g.world.Effects.MaximumHandSize((*effectsPort)(g), p)
+	return g.world.Effects.MaximumHandSize(&g.world, p)
 }
 func (g *discardingPort) Choose(c choices.Choice) []choices.Option { return (*Game)(g).choose(c) }
 func (g *discardingPort) Random() *rand.Rand                       { return g.rng }

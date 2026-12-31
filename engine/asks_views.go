@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/continuous"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/resolving"
 	"mtg-engine/model"
@@ -13,6 +14,21 @@ func (g *asks) ResolvingSight(id model.ObjectID) resolving.Sight {
 // Resolution returns the resolution of the spell or ability, which its instructions are followed in (608.2c).
 func (g *asks) Resolution(id model.ObjectID) resolving.Resolution {
 	return &resolution{view: *(*Game)(g).viewOf(id), object: id}
+}
+
+// effectsView is a view as the effects ask it: a type of its own, so that the views cards are given have no such method.
+type effectsView view
+
+func (v *effectsView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
+	return (*view)(v).matches(f, id)
+}
+
+func (g *asks) Matcher(source model.ObjectID, you model.PlayerID) continuous.ScopeMatcher {
+	return (*effectsView)((*Game)(g).view(source, you))
+}
+
+func (g *asks) ViewTracking(source model.ObjectID, you model.PlayerID, table []layers.Row) model.View {
+	return &view{g: (*Game)(g), source: source, you: you, table: table, tracking: true}
 }
 
 func (g *asks) ViewEntering(source model.ObjectID, you model.PlayerID, entering *layers.Row) model.View {

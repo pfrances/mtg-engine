@@ -350,6 +350,7 @@ linters:
             - mtg-engine/internal/cardtext$
             - mtg-engine/engine/internal/choosing$
             - mtg-engine/engine/internal/continuous$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/rules$
