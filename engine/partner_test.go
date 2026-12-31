@@ -52,7 +52,7 @@ func cardNamed(t *testing.T, g *engine.Game, name string) model.CardID {
 	t.Helper()
 
 	for _, c := range g.Commanders(pairedPlayer) {
-		if engine.CommanderName(g, c) == name {
+		if g.CardName(c) == name {
 			return c
 		}
 	}

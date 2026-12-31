@@ -589,7 +589,8 @@ func TestPlayerViewHasEveryReadOfGame(t *testing.T) {
 		"PassPriority": act, "Perform": act, "PlayLand": act, "PlayLandAs": act, "TapForMana": act,
 		"Clone": hidden, "Fingerprint": hidden,
 		"SetChooser": driver, "IsOver": driver, "Winner": driver, "Fault": driver,
-		"ViewOf": "makes the view",
+		"ViewOf":   "makes the view",
+		"CardName": "names the card of any ID, seen or not: IDs follow the decks' order (400.2)",
 	}
 	methods := mustReadExportedMethods(t)
 	for _, name := range methods["Game"] {

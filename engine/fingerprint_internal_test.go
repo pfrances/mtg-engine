@@ -162,7 +162,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Cycled":                          "Player Card X",
 	"model.TokenCreated":                    "Player Token",
 	"model.Discarded":                       "Player Object To ExiledThisWay",
-	"model.Drawn":                           "Player Nth",
+	"model.Drawn":                           "Player Nth Card",
 	"model.GainedLife":                      "Player Amount Nth",
 	"model.LostLife":                        "Player Amount",
 	"model.Sacrificed":                      "Player Object",

@@ -24,6 +24,7 @@ func TestObjectReadsTheCharacteristicsAsTheLayersMakeThemWithTheStatus(t *testin
 	engine.PutOntoBattlefield(g, 1, "Glorious Anthem")
 	engine.PutCounters(g, bears, model.CounterKindPlusOnePlusOne, 1)
 	engine.Tap(g, bears)
+	card := mustObject(t, g, bears).Card
 	mustCastWith(t, g, 0, "Scorching Dragonfire", engine.CastChoices{Targets: oneEach(model.TargetObject(bears))}, model.ColorColorless, model.ColorRed)
 	resolveStack(t, g)
 
@@ -32,7 +33,7 @@ func TestObjectReadsTheCharacteristicsAsTheLayersMakeThemWithTheStatus(t *testin
 	var green model.Mana
 	green[model.ColorGreen] = 1
 	want := engine.Object{
-		ID: bears, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield, Owner: 1, Controller: 1,
+		ID: bears, Kind: model.ObjectKindPermanent, Zone: model.ZoneBattlefield, Owner: 1, Controller: 1, Card: card,
 		Name: "Grizzly Bears", ManaCost: model.ManaCost{Symbols: green, Generic: 1}, ManaValue: 2, Colors: model.NewColors(model.ColorGreen),
 		Types: model.NewTypeSet(model.CardTypeCreature), Subtypes: model.ListOf("Bear"), Power: 4, Toughness: 4,
 		Tapped: true, Counters: model.CountersOf(model.CounterKindPlusOnePlusOne, 1), Damage: 3, Source: bears,

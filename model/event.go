@@ -197,7 +197,8 @@ type Discarded struct {
 // Drawn is a card having been drawn by a player, one for each card (121.1, 121.2).
 type Drawn struct {
 	Player PlayerID
-	Nth    int // which of the cards they have drawn this turn it is, from 1
+	Nth    int      // which of the cards they have drawn this turn it is, from 1
+	Card   ObjectID // the card in the hand, a new object (400.7)
 }
 
 // GainedLife is a player gaining life (119.9): one event for each source that has them gain it, however much it is; gaining 0 is none.

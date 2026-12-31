@@ -93,6 +93,15 @@ func (t *Table) Card(c model.CardID) *Card { return &t.cards[c] }
 // Cards returns every card of the game, by ID, index 0 being no card. The slice is the table's, not to be modified.
 func (t *Table) Cards() []Card { return t.cards }
 
+// IsCard reports whether the ID is that of a card (108.2), which no token (108.2b), copy of a card or of a spell (707.10, 707.12) or emblem (114.5) is.
+func (t *Table) IsCard(c model.CardID) bool {
+	if c <= 0 || int(c) >= len(t.cards) {
+		return false
+	}
+	card := &t.cards[c]
+	return !card.token && !card.copy && !card.emblem
+}
+
 // Commanders returns the commander cards player p owns (903.3).
 func (t *Table) Commanders(p model.PlayerID) []model.CardID {
 	var commanders []model.CardID
