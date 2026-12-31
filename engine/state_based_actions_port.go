@@ -145,7 +145,7 @@ func (g *stateBasedActionsPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *stateBasedActionsPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 
 func (g *stateBasedActionsPort) RemoveCounters(id model.ObjectID, kind model.CounterKind, n int) {
-	counters.Remove((*countersPort)(g), id, kind, n)
+	counters.Remove(&g.world, (*asks)(g), id, kind, n)
 }
 
 func (g *stateBasedActionsPort) RemoveObject(id model.ObjectID) {

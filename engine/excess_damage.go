@@ -10,5 +10,5 @@ func (r *resolution) DamageWithExcess(source model.ObjectID, n int, permanent mo
 	if r.over || r.g.world.Objects.Permanent(permanent) == nil {
 		return
 	}
-	r.DealDivided(source, damage.SplitExcess((*damagePort)(r.g), source, n, permanent, excessTo)...)
+	r.DealDivided(source, damage.SplitExcess(&r.g.world, source, n, permanent, excessTo)...)
 }

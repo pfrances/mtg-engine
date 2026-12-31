@@ -339,7 +339,7 @@ func putPermanent(g *Game, permanent Permanent) error {
 		doublefaced.SetFace(&g.world, (*asks)(g), id, face)
 	}
 	for kind, n := range permanent.Counters.All() {
-		counters.Add((*countersPort)(g), id, kind, n)
+		counters.Add(&g.world, (*asks)(g), id, kind, n)
 	}
 	g.world.Objects.SetTapped(id, permanent.Tapped)
 	g.world.Objects.MarkDamage(id, permanent.Damage)

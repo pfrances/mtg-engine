@@ -1,97 +1,28 @@
 // Package damage deals damage as the replacement and prevention effects make it, with its results (120, 615). It keeps nothing.
-// It asks the game for each thing that is another's, through the interfaces it declares.
+// It reads and writes the state the mechanics share ([world.State]), and asks for what is another's through [Asks]: a function that takes none asks no other mechanic to act.
 package damage
 
 import (
 	"slices"
 
-	"mtg-engine/engine/internal/layers"
+	"mtg-engine/engine/internal/eventbatch"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/engine/internal/rules"
+	"mtg-engine/engine/internal/world"
 	"mtg-engine/model"
 )
 
-// departures is what tells that damage to a player is no event (800.4e).
-type departures interface {
-	HasLeft(p model.PlayerID) bool
-}
-
-// players is what damage asks of the players it is dealt to, or that gain life from it (120.3).
-type players interface {
-	InGame(p model.PlayerID) bool
-	GainLife(p model.PlayerID, n int)
-	LoseLife(p model.PlayerID, n int)
-	AddCommanderDamage(p model.PlayerID, commander model.CardID, n int) // 903.10a
-	APNAP(among []model.PlayerID) []model.PlayerID                      // 101.4
-}
-
-// objects is what damage asks of the objects, and marks on the permanents it is dealt to.
-type objects interface {
-	IsCommander(id model.ObjectID) bool // 903.3
-	Card(id model.ObjectID) model.CardID
-	CountersOn(id model.ObjectID) model.Counters
-	MarkDamage(id model.ObjectID, n int) // 120.3e
-	MarkDeathtouched(id model.ObjectID)  // 702.2b
-}
-
-// controllers is what damage asks of who controls its sources.
-type controllers interface {
-	Controller(id model.ObjectID) model.PlayerID
-}
-
-// characteristics is what damage asks of the characteristics of its sources and recipients (613).
-type characteristics interface {
-	Characteristics(id model.ObjectID) layers.Characteristics
-	Types(id model.ObjectID) model.TypeSet
-}
-
-// counters is how damage puts and removes counters (120.3b-d).
-type counters interface {
+// Asks is what damage asks of the others: the batch it closes, what replacing and preventing the damage asks, the counters it puts and removes (120.3b-d),
+// the life it takes and gives (120.3a, 120.3f), and the note combat keeps of who was dealt combat damage.
+type Asks interface {
+	eventbatch.Closing
+	replacement.Asks
 	GiveCounters(putter, p model.PlayerID, c model.Counters)
 	PutCountersOn(putter model.PlayerID, id model.ObjectID, c model.Counters)
 	RemoveCounters(id model.ObjectID, kind model.CounterKind, n int)
-}
-
-// recording is how damage records what happens, and what happens at once (603.2).
-type recording interface {
-	BeginSimultaneous()
-	EndSimultaneous()
-	Record(e model.Event)
+	GainLife(p model.PlayerID, n int)
+	LoseLife(p model.PlayerID, n int)
 	NoteCombatDamaged(p model.PlayerID, source model.ObjectID) // kept for the turn, unlike the events
-}
-
-// replacing is how the replacement of the damage that would be dealt starts (615, 616.1).
-type replacing interface {
-	Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage]
-}
-
-// replacingAll is how the damage dealt at once is replaced and prevented (616.1).
-type replacingAll interface {
-	ReplaceAll(rs []replacement.Process[model.ProposedDamage]) // the choices for all of them in APNAP order (101.4)
-}
-
-// ruling is what damage asks of the rules in force (613.11).
-type ruling interface {
-	CantBePreventedRules() []rules.Rule[model.DamageCantBePrevented]
-}
-
-// dealing is what dealing damage asks, before and after each damage is dealt.
-type dealing interface {
-	departures
-	results
-	replacing
-	replacingAll
-	ruling
-	characteristics
-}
-
-// results is what the results of one damage ask (120.3).
-type results interface {
-	players
-	objects
-	controllers
-	counters
-	recording
 }
 
 // Deal deals the damage all at once (120.2, 510.2), the only way the engine deals damage: each damage is an event that would happen, one for each source and recipient,
@@ -100,28 +31,28 @@ type results interface {
 // each player loses the life it takes from them at once ([loseFromDamage]), the controllers of its sources with lifelink gain life ([gainFromLifelink]),
 // and planeswalkers lose their loyalty counters once all of it has had its other results ([removeLoyalty]). Damage of 0 or less (120.8), and damage to a player who has left the game (800.4e), is no event,
 // and a batch with none, as that of most mana abilities, builds nothing.
-func Deal(g dealing, dealt []model.ProposedDamage) {
-	if !slices.ContainsFunc(dealt, func(d model.ProposedDamage) bool { return isDamageEvent(g, d) }) {
+func Deal(w *world.State, g Asks, dealt []model.ProposedDamage) {
+	if !slices.ContainsFunc(dealt, func(d model.ProposedDamage) bool { return isDamageEvent(w, d) }) {
 		return
 	}
-	g.BeginSimultaneous()
-	defer g.EndSimultaneous()
+	w.Batch.Begin()
+	defer w.End(g)
 	events := make([]replacement.Process[model.ProposedDamage], 0, len(dealt))
-	unpreventable := cantBePrevented(g)
+	unpreventable := cantBePrevented(w)
 	for _, d := range dealt {
-		if isDamageEvent(g, d) {
-			events = append(events, replacingDamage(g, d, unpreventable))
+		if isDamageEvent(w, d) {
+			events = append(events, replacingDamage(w, d, unpreventable))
 		}
 	}
-	g.ReplaceAll(events)
-	was := readAsDealt(g, events)
+	replacement.ReplaceAll(w, g, events) // the choices for all of them in APNAP order (616.1, 101.4)
+	was := readAsDealt(w, events)
 	for i := range events {
-		dealOne(g, events[i].Event, was[i])
+		dealOne(w, g, events[i].Event, was[i])
 	}
-	loseFromDamage(g, events, was)
-	gainFromLifelink(g, events, was)
+	loseFromDamage(w, g, events, was)
+	gainFromLifelink(w, g, events, was)
 	for i := range events {
-		removeLoyalty(g, events[i].Event, was[i].recipient)
+		removeLoyalty(w, g, events[i].Event, was[i].recipient)
 	}
 }
 
@@ -135,23 +66,23 @@ type asDealt struct {
 // readAsDealt returns, for each damage, what its source and recipient are before any of the damage is dealt: the results of each follow from what they are as it is dealt (120.3),
 // all of it at once (510.2), and the results of one can change that, as a -1/-1 counter does to a planeswalker that is a creature only while it has none,
 // or to a creature that has deathtouch only while one has such a counter.
-func readAsDealt(g characteristics, events []replacement.Process[model.ProposedDamage]) []asDealt {
+func readAsDealt(w *world.State, events []replacement.Process[model.ProposedDamage]) []asDealt {
 	was := make([]asDealt, len(events))
 	for i := range events {
 		d := events[i].Event
-		source := g.Characteristics(d.Source)
+		source := w.Characteristics(d.Source)
 		was[i] = asDealt{keywords: source.Keywords, toxic: source.TotalToxic()}
 		if permanent, ok := d.To.Object(); ok {
-			was[i].recipient = g.Types(permanent)
+			was[i].recipient = w.Characteristics(permanent).Types
 		}
 	}
 	return was
 }
 
 // isDamageEvent reports whether the damage would be an event: dealt ([isDealt], 120.8), and not to a player who has left the game (800.4e).
-func isDamageEvent(g departures, d model.ProposedDamage) bool {
+func isDamageEvent(w *world.State, d model.ProposedDamage) bool {
 	p, toPlayer := d.To.Player()
-	return isDealt(d) && (!toPlayer || !g.HasLeft(p))
+	return isDealt(d) && (!toPlayer || !w.Players.HasLeft(p))
 }
 
 // dealOne deals the damage, as the replacement and prevention effects have made it, as part of [Deal], and records it as an event; damage they have left at 0,
@@ -162,50 +93,50 @@ func isDamageEvent(g departures, d model.ProposedDamage) bool {
 // The life lost by a player and that gained from a source with lifelink are those of all the damage at once ([loseFromDamage], [gainFromLifelink]).
 // Damage from a source with deathtouch destroys the creature it's dealt to at the next state-based action check (702.2b, 704.5h).
 // Combat damage a creature with toxic deals a player also gives them poison counters (120.3g), and combat damage a commander deals a player counts toward 21 (903.10a).
-func dealOne(g results, d model.ProposedDamage, was asDealt) {
+func dealOne(w *world.State, g Asks, d model.ProposedDamage, was asDealt) {
 	if !isDealt(d) {
 		return
 	}
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
-	g.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat})
+	w.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat}, g)
 	if toPlayer && d.Combat {
 		g.NoteCombatDamaged(player, d.Source) // what an ability reads for the rest of the turn (510.2)
 	}
-	if toPlayer && d.Combat && g.IsCommander(d.Source) {
-		g.AddCommanderDamage(player, g.Card(d.Source), d.Amount) // 903.10a
+	if toPlayer && d.Combat && w.Objects.IsCommander(d.Source) {
+		w.Players.AddCommanderDamage(player, w.Objects.Object(d.Source).Card(), d.Amount) // 903.10a
 	}
 	infect := was.keywords.Has(model.KeywordInfect)
 	if toPlayer && d.Combat {
-		g.GiveCounters(g.Controller(d.Source), player, model.CountersOf(model.CounterKindPoison, was.toxic)) // 702.164c, 120.3g
+		g.GiveCounters(w.Controller(d.Source), player, model.CountersOf(model.CounterKindPoison, was.toxic)) // 702.164c, 120.3g
 	}
 	if !toPlayer && was.keywords.Has(model.KeywordDeathtouch) {
-		g.MarkDeathtouched(permanent) // 702.2b
+		w.Objects.MarkDeathtouched(permanent) // 702.2b
 	}
 	if was.recipient.Has(model.CardTypePlaneswalker) && !was.recipient.Has(model.CardTypeCreature) {
 		return
 	}
 	switch {
 	case toPlayer && infect:
-		g.GiveCounters(g.Controller(d.Source), player, model.CountersOf(model.CounterKindPoison, d.Amount)) // 120.3b, 702.90b
+		g.GiveCounters(w.Controller(d.Source), player, model.CountersOf(model.CounterKindPoison, d.Amount)) // 120.3b, 702.90b
 	case toPlayer: // [loseFromDamage]
 	case infect:
-		g.PutCountersOn(g.Controller(d.Source), permanent, model.CountersOf(model.CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
+		g.PutCountersOn(w.Controller(d.Source), permanent, model.CountersOf(model.CounterKindMinusOneMinusOne, d.Amount)) // 120.3d, 702.90c
 	default:
-		g.MarkDamage(permanent, d.Amount) // 120.3e
+		w.Objects.MarkDamage(permanent, d.Amount) // 120.3e
 	}
 }
 
 // loseFromDamage has each player dealt damage at once by sources without infect lose that much life, as part of [Deal] (120.3a): one life loss for each player,
 // however many sources dealt them damage, as their life total is adjusted once (120.4c). The losses are made in APNAP order, so that the choices players make for them are (101.4).
-func loseFromDamage(g players, events []replacement.Process[model.ProposedDamage], was []asDealt) {
+func loseFromDamage(w *world.State, g Asks, events []replacement.Process[model.ProposedDamage], was []asDealt) {
 	var damaged []model.PlayerID
 	for i := range events {
 		if p, toPlayer := events[i].Event.To.Player(); toPlayer {
 			damaged = append(damaged, p)
 		}
 	}
-	for _, p := range g.APNAP(damaged) {
+	for _, p := range w.Players.APNAP(w.Turn.Active(), damaged) {
 		total := 0
 		for i, e := range events {
 			if e.Event.To.Is(p) && isDealt(e.Event) && !was[i].keywords.Has(model.KeywordInfect) {
@@ -218,7 +149,7 @@ func loseFromDamage(g players, events []replacement.Process[model.ProposedDamage
 
 // gainFromLifelink has the controller of each source with lifelink gain as much life as the damage it dealt at once, as part of [Deal] (120.3f, 702.15b):
 // one life gain event for each source, however many it dealt damage to (119.9), and separate ones for separate sources (702.15e).
-func gainFromLifelink(g results, events []replacement.Process[model.ProposedDamage], was []asDealt) {
+func gainFromLifelink(w *world.State, g Asks, events []replacement.Process[model.ProposedDamage], was []asDealt) {
 	for i := range events {
 		source := events[i].Event.Source
 		fromSource := func(e replacement.Process[model.ProposedDamage]) bool { return e.Event.Source == source }
@@ -231,7 +162,7 @@ func gainFromLifelink(g results, events []replacement.Process[model.ProposedDama
 				total += e.Event.Amount
 			}
 		}
-		if gainer := g.Controller(source); g.InGame(gainer) {
+		if gainer := w.Controller(source); w.InGame(gainer) {
 			g.GainLife(gainer, total) // of none dealt, nothing is gained (119.9)
 		}
 	}
@@ -239,24 +170,24 @@ func gainFromLifelink(g results, events []replacement.Process[model.ProposedDama
 
 // removeLoyalty removes from the planeswalker the damage is dealt to that many loyalty counters (120.3c), as part of [Deal]. It comes after the other results of all the damage dealt at once,
 // so that the replacement effects that modify those (120.4c), as one of the -1/-1 counters put on a creature does, find the recipient as it was, a creature while it has loyalty counters included.
-func removeLoyalty(g results, d model.ProposedDamage, types model.TypeSet) {
+func removeLoyalty(w *world.State, g Asks, d model.ProposedDamage, types model.TypeSet) {
 	if !isDealt(d) || !types.Has(model.CardTypePlaneswalker) {
 		return
 	}
 	permanent, _ := d.To.Object()
-	g.RemoveCounters(permanent, model.CounterKindLoyalty, min(d.Amount, g.CountersOn(permanent).Of(model.CounterKindLoyalty)))
+	g.RemoveCounters(permanent, model.CounterKindLoyalty, min(d.Amount, w.Objects.Object(permanent).Counters.Of(model.CounterKindLoyalty)))
 }
 
 // cantBePrevented reports whether a rule in force says damage can't be prevented ([model.DamageCantBePrevented], 615.12): all damage, as no such rule has a scope.
-func cantBePrevented(g ruling) bool {
-	return len(g.CantBePreventedRules()) > 0
+func cantBePrevented(w *world.State) bool {
+	return len(rules.InForce[model.DamageCantBePrevented](w)) > 0
 }
 
 // replacingDamage starts the replacement of the damage by the replacement and prevention effects that may apply to it: the process stops once
 // none of the damage is dealt ([isDealt]), and a prevention effect prevents none of damage that can't be prevented ([preventsNothing]).
 // Otherwise it prevents no more than what is left of its shield, if it is one ([prevented]), of the damage its player chooses among ([sourceAndAmount]).
-func replacingDamage(g replacing, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
-	r := replacement.NewProcess(d, g.Replacements(d))
+func replacingDamage(w *world.State, d model.ProposedDamage, unpreventable bool) replacement.Process[model.ProposedDamage] {
+	r := replacement.NewProcess(d, replacement.For(w, d))
 	r.Happens = isDealt
 	if unpreventable {
 		r.Prevent = preventsNothing

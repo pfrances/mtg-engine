@@ -211,13 +211,13 @@ func Untap(g *Game, id model.ObjectID) {
 // GivePoisonCounters gives the player n poison counters, as if a source with infect or toxic had dealt them damage earlier in the game.
 func GivePoisonCounters(g *Game, p model.PlayerID, n int) {
 	setUp(g)
-	counters.AddToPlayer((*countersPort)(g), p, model.CounterKindPoison, n)
+	counters.AddToPlayer(&g.world, (*asks)(g), p, model.CounterKindPoison, n)
 }
 
 // GetCounters has the player get n counters of the kind through the rules that apply to them, as if a spell or ability had given them.
 func GetCounters(g *Game, p model.PlayerID, kind model.CounterKind, n int) {
 	setUp(g)
-	counters.Give((*countersPort)(g), p, p, model.CountersOf(kind, n))
+	counters.Give(&g.world, (*asks)(g), p, p, model.CountersOf(kind, n))
 }
 
 // PlayerCounters returns how many counters of the kind the player has.
@@ -241,7 +241,7 @@ func DealCommanderDamage(g *Game, p model.PlayerID, commander model.CardID, n in
 // PutCounters puts n counters of the kind on the object, as if a spell or ability had put them there.
 func PutCounters(g *Game, id model.ObjectID, kind model.CounterKind, n int) {
 	setUp(g)
-	counters.Add((*countersPort)(g), id, kind, n)
+	counters.Add(&g.world, (*asks)(g), id, kind, n)
 }
 
 // ExilePermanent exiles the permanent, as if a spell or ability had exiled it.

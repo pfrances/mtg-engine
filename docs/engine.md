@@ -44,8 +44,8 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `combat` (506-511): imports `choices`, `choosing`, `rules`; `engine` re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `layers`, `replacement`, `rules`.
-- `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `replacement`, `rules`.
-- `damage` (120, 615): imports `layers`, `replacement`, `rules`.
+- `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`, `world`.
+- `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
 - `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`.
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
 - `ending` (104): imports `model` alone.

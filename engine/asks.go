@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"mtg-engine/engine/internal/counters"
+	"mtg-engine/engine/internal/damage"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/resolving"
@@ -13,6 +15,8 @@ import (
 type asks Game
 
 var (
+	_ counters.Asks   = (*asks)(nil)
+	_ damage.Asks     = (*asks)(nil)
 	_ leaving.Asks    = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)
 	_ resolving.Asks  = (*asks)(nil)

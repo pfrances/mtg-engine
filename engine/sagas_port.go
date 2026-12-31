@@ -15,5 +15,5 @@ func (g *sagasPort) Characteristics(id model.ObjectID) layers.Characteristics {
 	return g.world.Characteristics(id)
 }
 func (g *sagasPort) PutCounters(ps []model.ProposedCounters) {
-	counters.PutAll((*countersPort)(g), ps)
+	counters.PutAll(&g.world, (*asks)(g), ps)
 }

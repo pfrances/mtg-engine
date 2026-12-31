@@ -76,7 +76,7 @@ func (g *combatPort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
 func (g *combatPort) LayersChanged()       { g.world.Layers.Changed() }
 
 func (g *combatPort) DealDamage(dealt []model.ProposedDamage) {
-	damage.Deal((*damagePort)(g), dealt)
+	damage.Deal(&g.world, (*asks)(g), dealt)
 }
 func (g *combatPort) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 

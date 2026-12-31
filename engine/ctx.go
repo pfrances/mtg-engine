@@ -303,7 +303,7 @@ func (v *view) PoisonCounters(p model.PlayerID) int {
 	if v.over {
 		return 0
 	}
-	return counters.Poison((*countersPort)(v.g), p)
+	return counters.Poison(&v.g.world, p)
 }
 
 func (v *view) Permanents(f model.ObjectFilter) []model.ObjectID {
@@ -663,7 +663,7 @@ func (r *resolution) DealDivided(source model.ObjectID, shares ...model.Share[mo
 			dealt = append(dealt, model.ProposedDamage{Source: source, Amount: s.Amount, To: s.To})
 		}
 	}
-	damage.Deal((*damagePort)(r.g), dealt)
+	damage.Deal(&r.g.world, (*asks)(r.g), dealt)
 }
 
 func (r *resolution) Tap(ids ...model.ObjectID) { r.tapOrUntap(ids, true) } // 701.26a
@@ -774,7 +774,7 @@ func (r *resolution) GetCounters(kind model.CounterKind, n int, players ...model
 			proposed = append(proposed, model.ProposedCounters{Putter: r.you, Player: p, Counters: model.CountersOf(kind, n)})
 		}
 	}
-	counters.PutAll((*countersPort)(r.g), proposed)
+	counters.PutAll(&r.g.world, (*asks)(r.g), proposed)
 }
 
 func (r *resolution) Goad(ids ...model.ObjectID) {
@@ -841,7 +841,7 @@ func (r *resolution) Proliferate() {
 	if r.over {
 		return
 	}
-	counters.Proliferate((*countersPort)(r.g), r.you, r.object)
+	counters.Proliferate(&r.g.world, (*asks)(r.g), r.you, r.object)
 }
 
 func (r *resolution) PutCounters(kind model.CounterKind, n int, ids ...model.ObjectID) {
@@ -872,10 +872,10 @@ func (r *resolution) putCounters(putter func(model.ObjectID) model.PlayerID, kin
 		case r.g.world.Objects.Permanent(id) != nil:
 			proposed = append(proposed, model.ProposedCounters{Putter: putter(id), Object: id, Counters: model.CountersOf(kind, n)})
 		case r.g.world.Objects.InZone(id, model.ZoneExile, 0):
-			counters.Add((*countersPort)(r.g), id, kind, n)
+			counters.Add(&r.g.world, (*asks)(r.g), id, kind, n)
 		}
 	}
-	counters.PutAll((*countersPort)(r.g), proposed)
+	counters.PutAll(&r.g.world, (*asks)(r.g), proposed)
 }
 
 // PutOntoBattlefield puts the cards onto the battlefield, under the control, tapped and with the counters how says, then creates the effect of [model.Entering.ThatIs], if it says anything.
@@ -955,9 +955,9 @@ func (r *resolution) RemoveUpTo(n int, id model.ObjectID) int {
 		return 0
 	}
 	c := choices.Choice{Purpose: model.Purpose{Action: model.ActionRemoveCounters}, Most: max(n, 0)}
-	c.Options = counters.Options((*countersPort)(r.g), id)
+	c.Options = counters.Options(&r.g.world, id)
 	removed := r.choose(r.you, c)
-	counters.RemoveChosen((*countersPort)(r.g), removed)
+	counters.RemoveChosen(&r.g.world, (*asks)(r.g), removed)
 	return len(removed)
 }
 
@@ -965,7 +965,7 @@ func (r *resolution) RemoveCounters(kind model.CounterKind, n int, id model.Obje
 	if r.over || (r.g.world.Objects.Permanent(id) == nil && !r.g.world.Objects.InZone(id, model.ZoneExile, 0)) {
 		return
 	}
-	counters.Remove((*countersPort)(r.g), id, kind, max(n, 0)) // 107.1b
+	counters.Remove(&r.g.world, (*asks)(r.g), id, kind, max(n, 0)) // 107.1b
 }
 
 func (r *resolution) WinGame(p model.PlayerID) {
