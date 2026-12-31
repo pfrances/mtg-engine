@@ -13,7 +13,7 @@ import (
 
 // gift returns what the candidate promises with its gift cost, [model.GiftNone] if it doesn't pay one (702.174a, 702.174k).
 func gift(w *world.State, cand candidate) model.Gift {
-	return giftAmong(w.Layers.Copiable(w, cand.id, cand.Way.Form), cand.Optional)
+	return giftAmong(spellFace(w, cand.id, cand.Way), cand.Optional)
 }
 
 // giftAmong returns the gift of the optional costs of the face at the indices, [model.GiftNone] if none is a gift cost.
@@ -33,7 +33,7 @@ func giftAmong(def *cardtext.Face, optional []int) model.Gift {
 // that need it (702.174m).
 func (c *Casting) targetingAs(w *world.State, g Asks, cc *castCtx, way spellcast.Way, optional []int) objects.OnStack {
 	targeting := g.TargetingIn(c.castAs(w, cc, way))
-	def := w.Layers.Copiable(w, cc.id, way.Form)
+	def := spellFace(w, cc.id, way)
 	if giftAmong(def, onceCosts(def)) == model.GiftNone || giftAmong(def, optional) != model.GiftNone {
 		return targeting
 	}

@@ -131,7 +131,7 @@ func (v *CopiableValues) checkAlternativeCosts() error {
 		case AlternativeCostKindFromAnotherEffect:
 			return errors.New("an alternative cost another effect applies, among the card's own") // 118.9
 		case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending,
-			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost:
+			AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
 			kinds = append(kinds, a.kind)
 		}
 	}
@@ -166,6 +166,9 @@ func (v *CopiableValues) checkAbilities() error {
 			if a.Keyword == KeywordSuspend && v.Types.Has(CardTypeCreature) {
 				return errors.New("a creature with suspend, whose spell would have haste, which isn't built") // 702.62a
 			}
+			if err := v.checkMorph(a); err != nil {
+				return fmt.Errorf("ability %d: %w", i, err)
+			}
 		case ManaAbility, TriggeredManaAbility, ActivatedAbility, nil:
 		}
 		if err := checkAbility(a, v.UsualZones()); err != nil {
@@ -177,6 +180,20 @@ func (v *CopiableValues) checkAbilities() error {
 	}
 	if listed(v.Keywords) {
 		return errors.New("a keyword each instance of which is an ability of its own in a set of keywords") // 702.1, 113.2c
+	}
+	return nil
+}
+
+// checkMorph returns why the face can't have the keyword, if it is morph and the engine doesn't play the face with it: a face-down spell is a creature spell (702.37a),
+// which the engine doesn't cast a land card as, and it has none of the card's own casting rules, which the engine reads of the card face up.
+func (v *CopiableValues) checkMorph(k ParameterizedKeyword) error {
+	switch {
+	case k.Keyword != KeywordMorph:
+		return nil
+	case !v.Types.Has(CardTypeCreature) || v.Types.Has(CardTypeLand):
+		return errors.New("morph on a face that isn't a nonland creature's, which isn't built") // 702.37a
+	case len(v.Own.Permissions)+len(v.Own.Prohibitions)+len(v.Own.AsThoughFlash)+len(v.Own.PlayLands) > 0:
+		return errors.New("morph on a face with casting rules of its own, which isn't built")
 	}
 	return nil
 }

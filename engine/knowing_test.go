@@ -506,6 +506,22 @@ func TestRule406_3_ACardExiledFaceDownStaysKnownInTheHandToThoseWhoSawItAlone(t 
 	}
 }
 
+// TestRule406_3_APlayerForgetsTheHandACardIsPutFaceDownFrom checks that those who saw a hand forget it as one of its cards is cast face down (406.3, 708.2): they would have to guess
+// which one is left.
+func TestRule406_3_APlayerForgetsTheHandACardIsPutFaceDownFrom(t *testing.T) {
+	t.Parallel()
+
+	g := startKnowing(t, func(ctx model.Ctx) { ctx.Reveal(ctx.Hand(ctx.You(), model.ObjectFilter{})...) })
+	engine.PutInHand(g, 0, akroma, "Island")
+	for range 3 {
+		engine.PutOntoBattlefield(g, 0, "Mountain")
+	}
+	castKnowing(t, g, 0)
+	mustCastFaceDown(t, g)
+
+	wantSeen(t, g, g.Hand(0), [][]string{{"Island"}, {""}, {""}})
+}
+
 // TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone checks that the controller of a manifested permanent, phased out or not, may look at its card, and no other player,
 // not even the one who controlled it before (708.5), while it reads to them all as the 2/2 creature with no name it is (708.2a).
 func TestRule708_5_APlayerLooksAtTheFaceDownPermanentsTheyControlAlone(t *testing.T) {

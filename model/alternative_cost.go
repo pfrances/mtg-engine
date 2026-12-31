@@ -30,8 +30,10 @@ const (
 	// AlternativeCostKindRatherThanPayingManaCost is "You may [pay a cost] rather than pay this spell's mana cost" (118.9), a cost of the card's own text that no keyword names:
 	// [RatherThanPayingManaCost].
 	AlternativeCostKindRatherThanPayingManaCost
+	// AlternativeCostKindMorph is {3} to cast the card face down (702.37c), which [CopiableValues.CostsThrough] gives a face with [Morph].
+	AlternativeCostKindMorph
 
-	alternativeCostKindLast = AlternativeCostKindRatherThanPayingManaCost // the last member: [alternativeCostKinds] walks up to it
+	alternativeCostKindLast = AlternativeCostKindMorph // the last member: [alternativeCostKinds] walks up to it
 )
 
 // String returns the name the rules give the cost, "none" for the mana cost.
@@ -59,6 +61,8 @@ func (k AlternativeCostKind) String() string {
 		return "from another effect"
 	case AlternativeCostKindRatherThanPayingManaCost:
 		return "rather than paying its mana cost"
+	case AlternativeCostKindMorph:
+		return "morph"
 	}
 	return fmt.Sprintf("AlternativeCostKind(%d)", k)
 }
@@ -67,7 +71,7 @@ func (k AlternativeCostKind) String() string {
 func (k AlternativeCostKind) keyword() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow, AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback,
-		AlternativeCostKindImpending:
+		AlternativeCostKindImpending, AlternativeCostKindMorph:
 		return true
 	case AlternativeCostKindWithoutPayingManaCost, AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
 	}
@@ -77,13 +81,13 @@ func (k AlternativeCostKind) keyword() bool {
 // usable reports whether the engine can cast a spell "using" the cost: warp and bestow, whose cost is all their ability does as the spell is cast.
 // Disturb isn't: its ability also casts the card transformed (702.146a, 712.8d), which [CastPermission.checkCost] says is the engine's limit.
 // Nor is mayhem: its ability also asks that the card was discarded this turn (702.187b). Nor madness, whose cost only its triggered ability lets a card be cast for (702.35a).
-// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a).
+// Nor flashback: its ability also asks that the spell is an instant or sorcery (702.34a). Nor morph, which no permission names.
 func (k AlternativeCostKind) usable() bool {
 	switch k {
 	case AlternativeCostKindWarp, AlternativeCostKindBestow:
 		return true
 	case AlternativeCostKindDisturb, AlternativeCostKindMayhem, AlternativeCostKindMadness, AlternativeCostKindFlashback, AlternativeCostKindImpending, AlternativeCostKindWithoutPayingManaCost,
-		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost:
+		AlternativeCostKindFromAnotherEffect, AlternativeCostKindRatherThanPayingManaCost, AlternativeCostKindMorph:
 	}
 	return false
 }
@@ -204,7 +208,7 @@ func bestowedTypeLine() TypeLine {
 // CostsThrough returns the costs the permission lets a spell with these values be cast for (118.9, 601.2b):
 //   - the one it applies, if it applies one ([CastPermission].Instead);
 //   - the one of the kind it uses, if this face has it ("using its warp ability"), and none if the face hasn't;
-//   - otherwise the mana cost, which is the zero [AlternativeCost], and the face's own costs.
+//   - otherwise the mana cost, which is the zero [AlternativeCost], the face's own costs and, for a face with morph, {3} to cast it face down (702.37a).
 //
 // Only this face's costs count, never another object's (Bolas's Citadel's) nor another face's (712.8c, 716.3a): the engine passes the values of the form cast.
 func (v *CopiableValues) CostsThrough(p CastPermission) []AlternativeCost {
@@ -217,7 +221,19 @@ func (v *CopiableValues) CostsThrough(p CastPermission) []AlternativeCost {
 		}
 		return nil
 	}
-	return append([]AlternativeCost{{}}, v.AlternativeCosts...)
+	costs := append([]AlternativeCost{{}}, v.AlternativeCosts...)
+	if v.hasMorph() {
+		costs = append(costs, alternative(AlternativeCostKindMorph, Cost{Mana: ManaCost{Generic: 3}}))
+	}
+	return costs
+}
+
+// hasMorph reports whether the face has morph (702.37a).
+func (v *CopiableValues) hasMorph() bool {
+	return slices.ContainsFunc(v.Abilities, func(a Ability) bool {
+		k, ok := a.(ParameterizedKeyword)
+		return ok && k.Keyword == KeywordMorph
+	})
 }
 
 // costUsing returns the alternative cost of the kind that the face has (bestow) or that a permission of its own applies (warp) (118.9).

@@ -16,6 +16,7 @@ func generatedNames() []string {
 		"Aether Spellbomb",
 		"Aetherize",
 		"Aggravated Assault",
+		"Akroma, Angel of Fury",
 		"Alexander, Ship's Fool",
 		"Alhammarret's Archive",
 		"All Is Dust",
@@ -1040,6 +1041,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeEnchantment),
 		}, Oracle: "{3}{R}{R}: Untap all creatures you control. After this main phase, there is an additional combat phase followed by an additional main phase. Activate only as a sorcery."}, true
+	case "Akroma, Angel of Fury":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Akroma, Angel of Fury",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 3}, Generic: 5},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Angel"),
+			Power:      6,
+			Toughness:  6,
+		}, Oracle: "This spell can't be countered.\nFlying, trample, protection from white and from blue\n{R}: Akroma gets +1/+0 until end of turn.\nMorph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.)"}, true
 	case "Alexander, Ship's Fool":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Alexander, Ship's Fool",
@@ -8447,6 +8458,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Aggravated Assault"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorRed),
+		}, true
+	case "Akroma, Angel of Fury":
+		return printed{
+			Name: "Akroma, Angel of Fury", Layout: "normal",
+			Faces:         []string{"Akroma, Angel of Fury"},
+			ManaValue:     8,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Morph", "Protection", "Trample"},
 		}, true
 	case "Alexander, Ship's Fool":
 		return printed{

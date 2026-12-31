@@ -98,7 +98,7 @@ func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 		return false
 	case layers.ExiledFaceDown:
 		return v.g.knowledge.Knows(v.player, id)
-	case layers.Manifested:
+	case layers.Manifested, layers.CastWithMorph:
 	}
 	return v.g.controllerPhasedOutToo(id) == v.player
 }
@@ -131,7 +131,7 @@ func (v PlayerView) Library(p model.PlayerID) []model.ObjectID { return v.seen(v
 func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.Hand(p)) }
 
 // Object is [Game.Object], with ok false for one the player doesn't see too, and the characteristics of its card for a card exiled face down that they may look at, which has none (406.3a).
-// A face-down permanent reads as the permanent it is (708.2), whose card [PlayerView.LookAtFaceDown] tells.
+// A face-down spell or permanent reads as what it is (708.2), whose card [PlayerView.LookAtFaceDown] tells.
 // Of a face-down object they may not look at, it tells neither its card nor whether that is a commander, which would name it (903.3).
 // Its Causes don't tell a card drawn that the player doesn't see (402.3).
 func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {

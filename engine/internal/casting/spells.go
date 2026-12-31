@@ -104,7 +104,7 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 	id := cand.id
 	casting := c.casting(w, cc, cand)
 	cc.spell = casting.Spell
-	def := w.Layers.Copiable(w, id, cand.Way.Form)
+	def := spellFace(w, id, cand.Way)
 	_, base := c.ownCost(w, cc, cand, casting)
 	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
@@ -136,7 +136,7 @@ func (*Casting) readCosts(w *world.State, cand *candidate, casting model.Casting
 		return
 	}
 	own := cand.alt.Cost(casting.Spell)
-	paid, unpayable := own.Plus(w.Layers.Copiable(w, cand.id, cand.Way.Form).AdditionalPaid(cand.AdditionalChoice))
+	paid, unpayable := own.Plus(spellFace(w, cand.id, cand.Way).AdditionalPaid(cand.AdditionalChoice))
 	paid.Mana = own.Mana
 	cand.costs = candidateCosts{read: true, paid: paid, ownHasX: own.HasX(), unpayable: unpayable}
 }
@@ -245,7 +245,7 @@ func (c *Casting) castCandidates(w *world.State, cc *castCtx) []candidate {
 				continue // 712.8c
 			}
 			for _, way := range c.waysThrough(w, id, form, permission.Mod) {
-				def := w.Layers.Copiable(w, id, form)
+				def := spellFace(w, id, way.Way)
 				for additional := range max(1, len(def.AdditionalCostChoice)) {
 					for _, opt := range subsets(onceCosts(def)) {
 						candidates = append(candidates, candidate{Way: way.Way, Via: spellcast.Through(permission.Plain()), Optional: opt, AdditionalChoice: additional, id: id, permission: permission, alt: way.alt})
@@ -297,10 +297,10 @@ func (c *Casting) checkStages(w *world.State, g Asks, cc *castCtx, cand candidat
 		return k, refused(spellcast.StagePermission, ErrNoPermission)
 	case cand.costs.unpayable != nil:
 		if g.ChecksCards() { // no catalog could check the cost another effect computes
-			w.Checks.Report(fmt.Errorf("casting %s: %w", w.Layers.Copiable(w, cand.id, cand.Way.Form).Name, cand.costs.unpayable))
+			w.Checks.Report(fmt.Errorf("casting %s: %w", spellFace(w, cand.id, cand.Way).Name, cand.costs.unpayable))
 		}
 		return k, refused(spellcast.StageCost, cand.costs.unpayable) // 601.2h: what can't be paid
-	case !cc.duringResolution() && !timing(casting, asThoughFlash(cc.p, cand, w.Layers.Copiable(w, cand.id, cand.Way.Form), casting, in.flash)):
+	case !cc.duringResolution() && !timing(casting, asThoughFlash(cc.p, cand, spellFace(w, cand.id, cand.Way), casting, in.flash)):
 		return k, refused(spellcast.StageTiming, ErrCantCastNow)
 	case cand.x > 0 && xIsZero(cand, casting):
 		return k, refused(spellcast.StageCost, rules.ErrIllegalX) // 107.3b
@@ -404,8 +404,8 @@ func (c *Casting) valuesOfX(w *world.State, g Asks, cc *castCtx, proposal spellc
 	var mana int
 	for _, cand := range begun {
 		total, spell, _ := c.costToCast(w, cc, cand)
-		printed := w.Layers.Copiable(w, cand.id, cand.Way.Form)
-		if printed.ManaCost.X == 0 && !total.HasX() { // 107.3b: an {X} not paid is still the spell's, and 0
+		def := spellFace(w, cand.id, cand.Way)
+		if def.ManaCost.X == 0 && !total.HasX() { // 107.3b: an {X} not paid is still the spell's, and 0
 			continue
 		}
 		if affords == nil {
@@ -506,7 +506,7 @@ func (c *Casting) Choose(w *world.State, g Asks, begun Begun, resolving model.Ob
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.Way != proposal.Way })
 	proposal.AdditionalChoice = c.chooseAdditional(w, g, cc, begin, resolving)
 	begin = slices.DeleteFunc(begin, func(c candidate) bool { return c.AdditionalChoice != proposal.AdditionalChoice })
-	proposal.Optional = c.chooseOptional(w, g, cc, proposal.Way.Form, begin, resolving)
+	proposal.Optional = c.chooseOptional(w, g, cc, proposal.Way, begin, resolving)
 	cand := begin[slices.IndexFunc(begin, func(c candidate) bool { return slices.Equal(c.Optional, proposal.Optional) })]
 	announced, ok = c.ask(w, g, announcement{cc: cc, cand: cand, proposal: cand.Proposal, about: resolving}) // cand.Proposal names the permission granted (608.2g)
 	if !ok {
@@ -540,7 +540,7 @@ func (c *Casting) chooseAdditional(w *world.State, g Asks, cc *castCtx, begin []
 func (*Casting) ownCost(w *world.State, cc *castCtx, cand candidate, casting model.Casting) (printed, changed model.Cost) {
 	printed = cand.costs.paid
 	changed = printed
-	if def := w.Layers.Copiable(w, cand.id, cand.Way.Form); def.Cast != nil {
+	if def := spellFace(w, cand.id, cand.Way); def.Cast != nil {
 		changed = def.Cast(w.View(cand.id, cc.p), casting, printed)
 	}
 	return printed, changed

@@ -209,7 +209,7 @@ func (*Casting) chooseForm(w *world.State, g Asks, p model.PlayerID, begin []can
 	}
 	options := make([]choices.Option, len(ways))
 	for i, way := range ways {
-		options[i] = choices.Option{Kind: choices.OptionKindForm, Number: i, Form: way.Form, Text: w.Layers.Copiable(w, begin[0].id, way.Form).Name}
+		options[i] = choices.Option{Kind: choices.OptionKindForm, Number: i, Form: way.Form, Text: spellFace(w, begin[0].id, way).Name}
 	}
 	chosen := g.Choose(choices.Choice{Player: p, Object: resolving, Purpose: model.Purpose{Action: model.ActionCast}, Options: options, Least: 1, Most: 1})
 	return ways[chosen[0].Number]
@@ -229,8 +229,8 @@ func (c *Casting) castAs(w *world.State, cc *castCtx, way spellcast.Way) layers.
 // castState returns the state of the spell player p would cast the card as, that way: on the stack, under their control (601.2a), in the form (601.3e),
 // and what the alternative cost makes it (702.103b). It is what the spell is evaluated as before it is cast (601.3d-e, 702.103d), and what it is once it is ([Casting.putOnStack]).
 func (*Casting) castState(w *world.State, id model.ObjectID, p model.PlayerID, way spellcast.Way) layers.ObjectState {
-	st := layers.ObjectState{Zone: model.ZoneStack, Form: way.Form, Controller: p}
-	def := w.Layers.Copiable(w, id, way.Form)
+	st := layers.ObjectState{Zone: model.ZoneStack, Form: way.Form, Controller: p, Facing: facingOf(way)}
+	def := spellFace(w, id, way)
 	// TODO(#185): the way names the cost by its kind alone, which finds its becomes only because the catalog rejects two alternative costs of one kind on a face
 	// (the check of [model.OracleCard]); lifting that limit must make the way name the cost by more than its kind.
 	if i := slices.IndexFunc(def.AlternativeCosts, func(a model.AlternativeCost) bool { return a.Kind() == way.AlternativeCost }); way.AlternativeCost != 0 && i >= 0 {
