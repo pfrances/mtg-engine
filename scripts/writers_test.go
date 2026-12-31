@@ -237,48 +237,70 @@ func mustCheck(t *testing.T, fset *token.FileSet, imp types.Importer, path strin
 	return checkedPackage{path: path, types: pkg, files: files, info: info}
 }
 
-// mustLoadEngine type-checks the engine and the packages under it, without their tests.
-func mustLoadEngine(t *testing.T) []checkedPackage {
+// listedPackage is a package as go list tells it.
+type listedPackage struct {
+	ImportPath string   `json:"ImportPath"`
+	Export     string   `json:"Export"`
+	Dir        string   `json:"Dir"`
+	GoFiles    []string `json:"GoFiles"`
+}
+
+// loaded are packages type-checked from source, with what they were checked with.
+type loaded struct {
+	fset     *token.FileSet
+	imports  types.Importer
+	packages []checkedPackage
+}
+
+// mustLoad type-checks the packages to keep of the engine, the packages under it and what they import, without their tests; their imports are read from the compiler's export data.
+func mustLoad(t *testing.T, keep func(path string) bool) loaded {
 	t.Helper()
 	out, err := exec.Command("go", "list", "-export", "-deps", "-json=ImportPath,Export,Dir,GoFiles", "mtg-engine/engine/...").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
-	type listed struct {
-		ImportPath string   `json:"ImportPath"`
-		Export     string   `json:"Export"`
-		Dir        string   `json:"Dir"`
-		GoFiles    []string `json:"GoFiles"`
-	}
 	exports := map[string]string{}
-	var engine []listed
+	var kept []listedPackage
 	for d := json.NewDecoder(bytes.NewReader(out)); ; {
-		var p listed
+		var p listedPackage
 		if err := d.Decode(&p); errors.Is(err, io.EOF) {
 			break
 		} else if err != nil {
 			t.Fatal(err)
 		}
 		exports[p.ImportPath] = p.Export
-		if p.ImportPath == "mtg-engine/engine" || strings.HasPrefix(p.ImportPath, "mtg-engine/engine/internal/") {
-			engine = append(engine, p)
+		if keep(p.ImportPath) {
+			kept = append(kept, p)
 		}
 	}
 	fset := token.NewFileSet()
-	imp := importer.ForCompiler(fset, "gc", func(path string) (io.ReadCloser, error) { return os.Open(exports[path]) })
-	var pkgs []checkedPackage
-	for _, p := range engine {
-		var files []*ast.File
-		for _, name := range p.GoFiles {
-			f, err := parser.ParseFile(fset, filepath.Join(p.Dir, name), nil, parser.SkipObjectResolution)
-			if err != nil {
-				t.Fatal(err)
-			}
-			files = append(files, f)
-		}
-		pkgs = append(pkgs, mustCheck(t, fset, imp, p.ImportPath, files))
+	l := loaded{fset: fset, imports: importer.ForCompiler(fset, "gc", func(path string) (io.ReadCloser, error) { return os.Open(exports[path]) })}
+	for _, p := range kept {
+		l.packages = append(l.packages, mustCheck(t, fset, l.imports, p.ImportPath, mustParse(t, fset, p)))
 	}
-	return pkgs
+	return l
+}
+
+// mustParse parses the files of the package.
+func mustParse(t *testing.T, fset *token.FileSet, p listedPackage) []*ast.File {
+	t.Helper()
+	var files []*ast.File
+	for _, name := range p.GoFiles {
+		f, err := parser.ParseFile(fset, filepath.Join(p.Dir, name), nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, f)
+	}
+	return files
+}
+
+// mustLoadEngine type-checks the engine and the packages under its internal directory, without their tests.
+func mustLoadEngine(t *testing.T) []checkedPackage {
+	t.Helper()
+	return mustLoad(t, func(path string) bool {
+		return path == "mtg-engine/engine" || strings.HasPrefix(path, "mtg-engine/engine/internal/")
+	}).packages
 }
 
 // writerOf returns who a declaration writes for: its package under engine/internal/, or, in engine itself, asks, whose methods do what a mechanic asks.
