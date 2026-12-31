@@ -431,6 +431,7 @@ func generatedNames() []string {
 		"Harmonious Grovestrider",
 		"Harmonize",
 		"Haven of the Spirit Dragon",
+		"Hawkeye, Avenging Archer",
 		"Hazoret's Monument",
 		"Headless Rider",
 		"Heart-Shaped Herb",
@@ -4275,6 +4276,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Haven of the Spirit Dragon",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.\n{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand."}, true
+	case "Hawkeye, Avenging Archer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hawkeye, Avenging Archer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Archer", "Hero"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Reach\nWhenever a creature an opponent controls dies, if Hawkeye dealt damage to it this turn, draw a card.\n{T}: Hawkeye deals 1 damage to any target."}, true
 	case "Hazoret's Monument":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Hazoret's Monument",
@@ -12317,6 +12328,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Haven of the Spirit Dragon", Layout: "normal",
 			Faces: []string{"Haven of the Spirit Dragon"},
+		}, true
+	case "Hawkeye, Avenging Archer":
+		return printed{
+			Name: "Hawkeye, Avenging Archer", Layout: "normal",
+			Faces:         []string{"Hawkeye, Avenging Archer"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Hazoret's Monument":
 		return printed{

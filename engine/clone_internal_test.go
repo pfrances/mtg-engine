@@ -154,6 +154,10 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	smashing := mustCloningGame(t, chooser)
 	mustDivideDamage(t, smashing)
 	chooser.compare(smashing, "a spell that divides its damage is on the stack")
+	for len(smashing.Stack()) > 0 {
+		smashing.PassPriority()
+	}
+	chooser.compare(smashing, "a permanent has been dealt damage this turn")
 	emblem := mustCloningGame(t, chooser)
 	mustGetAnEmblem(t, emblem)
 	chooser.compare(emblem, "a player has an emblem")
@@ -439,6 +443,7 @@ var sharedByClones = map[string]string{ //nolint:gochecknoglobals // a read-only
 	"triggering.pendingTrigger.usedUp":           "the delayed triggered ability that triggered, a copy of it that nothing changes",
 	"objects.Object.triggering":                  "what the triggering determined, as it triggered",
 	"triggering.Triggered.triggering":            "what the triggering determined, as it triggered",
+	"objects.turnMemory.damagedBy":               "replaced rather than written to as the permanent is dealt damage ([objects.Table])",
 	"objects.CastRecord.Modes":                   "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Targets":                 "chosen as the spell was cast, read-only then ([objects.CastRecord])",
 	"objects.CastRecord.Division":                "announced as the spell was cast, read-only then ([objects.CastRecord])",

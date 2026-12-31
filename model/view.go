@@ -83,6 +83,9 @@ type View interface {
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool
+	// DealtDamageThisTurn reports whether the source has dealt damage to the permanent during the current turn (608.2i): the objects they were then (400.7).
+	// What the layers compute can't read it.
+	DealtDamageThisTurn(source, permanent ObjectID) bool
 	// DiedThisTurn reports whether the card in a graveyard was put there from the battlefield this turn (700.4, 400.7).
 	DiedThisTurn(card ObjectID) bool
 	// Attacking reports whether the creature is attacking: declared as an attacker or put onto the battlefield attacking, and not removed from combat

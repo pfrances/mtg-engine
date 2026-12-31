@@ -4229,6 +4229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hawkeye, Avenging Archer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Hazoret's Monument": {
 		"commander": "legal",
 		"legacy": "legal",

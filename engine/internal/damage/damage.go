@@ -101,6 +101,9 @@ func dealOne(w *world.State, g Asks, d model.ProposedDamage, was asDealt) {
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
 	w.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat}, g)
+	if !toPlayer {
+		w.Objects.NoteDamaged(permanent, d.Source) // what an ability reads for the rest of the turn (608.2i)
+	}
 	if toPlayer {
 		w.Players.NoteDamageDealtTo(player, d.Amount)
 		w.Layers.ChangedIfRead(layers.DamageToPlayers)

@@ -147,6 +147,14 @@ func (m turnMemory) fingerprint(w fingerprintWriter) {
 		w.Text("tapped this turn")
 		w.Num(m.tapped)
 	}
+	if len(m.damagedBy) != 0 {
+		w.Text("damaged this turn by")
+		w.Open()
+		for _, id := range m.damagedBy {
+			w.Num(int(id))
+		}
+		w.Close()
+	}
 }
 
 // fingerprintChosen writes what the permanent chose, nothing for one that chose nothing.
