@@ -434,7 +434,7 @@ func (r *resolution) Blockers(attacker model.ObjectID) []model.ObjectID {
 	if r.over {
 		return nil
 	}
-	return r.g.combat.Blockers((*combatPort)(r.g), attacker)
+	return r.g.combat.Blockers(&r.g.world, attacker)
 }
 
 // ParameterizedKeywords returns the instances the object has (702.1); none once the resolution is over.
@@ -626,7 +626,7 @@ func (r *resolution) ReselectAttack(creatures ...model.ObjectID) {
 	// resolution goes on (603.8).
 	r.g.world.Batch.Begin()
 	for _, id := range creatures {
-		r.g.combat.Reselect((*combatPort)(r.g), r.you, id)
+		r.g.combat.Reselect(&r.g.world, (*asks)(r.g), r.you, id)
 	}
 	r.g.world.End((*asks)(r.g))
 }
@@ -935,7 +935,7 @@ func (r *resolution) thatAre(entered []model.ObjectID, mods []model.Mod) {
 // putAttacking has the permanents that entered be attacking, if how they enter says so (508.4): in the batch of their entering, so that what triggers on it sees them attacking.
 func (r *resolution) putAttacking(how model.Entering, entered []model.ObjectID) {
 	if how.Attacking {
-		r.g.combat.PutAttacking((*combatPort)(r.g), entered)
+		r.g.combat.PutAttacking(&r.g.world, (*asks)(r.g), entered)
 	}
 }
 
@@ -975,21 +975,21 @@ func (r *resolution) WinGame(p model.PlayerID) {
 	if r.over {
 		return
 	}
-	ending.Win((*endingPort)(r.g), p)
+	ending.Win(&r.g.world, (*asks)(r.g), p)
 }
 
 func (r *resolution) LoseGame(players ...model.PlayerID) {
 	if r.over {
 		return
 	}
-	ending.Lose((*endingPort)(r.g), players...)
+	ending.Lose(&r.g.world, (*asks)(r.g), players...)
 }
 
 func (r *resolution) DrawGame() {
 	if r.over {
 		return
 	}
-	ending.Draw((*endingPort)(r.g))
+	ending.Draw(&r.g.world, (*asks)(r.g))
 }
 
 func (r *resolution) TakeExtraTurn(p model.PlayerID) {

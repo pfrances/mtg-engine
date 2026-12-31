@@ -231,7 +231,7 @@ func (g *Game) legalAnswer(c *choices.Choice, chosen []int) bool {
 	if c.Purpose.Action == model.ActionDivide {
 		return targeting.LegalDivision(c, chosen)
 	}
-	return c.Purpose.Action != model.ActionAssignDamage || g.combat.LegalDivision((*combatPort)(g), c, chosen)
+	return c.Purpose.Action != model.ActionAssignDamage || g.combat.LegalDivision(&g.world, (*asks)(g), c, chosen)
 }
 
 // legalPrevention reports whether the options of the indexes, the damage a shield prevents, prevent no more of a damage than its amount (615.7).

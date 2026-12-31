@@ -259,7 +259,7 @@ func PerformStateBasedActions(g *Game) {
 type performingStateBasedActions struct{}
 
 func (performingStateBasedActions) do(g *Game) error {
-	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
+	statebased.PerformUntilNone(&g.world, (*asks)(g))
 	return nil
 }
 

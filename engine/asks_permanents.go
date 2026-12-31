@@ -21,3 +21,29 @@ func (g *asks) NoteLeft(events []model.Event) []model.ObjectID {
 func (g *asks) NoteControlChanges() []objects.Controlled {
 	return g.permanents.NoteControlChanges(&g.world)
 }
+
+func (g *asks) Controls(p model.PlayerID, id model.ObjectID) bool {
+	return permanents.Controls(&g.world, p, id)
+}
+
+func (g *asks) IsSummoningSick(id model.ObjectID) bool {
+	return permanents.IsSummoningSick(&g.world, id)
+}
+
+func (g *asks) SetTapped(id model.ObjectID, tapped bool) {
+	permanents.SetTapped(&g.world, g, id, tapped)
+}
+
+func (g *asks) Exert(p model.PlayerID, id model.ObjectID) { g.permanents.Exert(&g.world, g, p, id) }
+
+func (g *asks) CanBeDestroyed(id model.ObjectID) bool {
+	return permanents.CanBeDestroyed(&g.world, id)
+}
+
+func (g *asks) Destroying(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	return permanents.Destroying(&g.world, ms, ids...)
+}
+
+func (g *asks) Sacrificing(ms []objects.ZoneChange, ids ...model.ObjectID) []objects.ZoneChange {
+	return permanents.Sacrificing(ms, ids...)
+}

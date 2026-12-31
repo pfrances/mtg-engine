@@ -21,3 +21,15 @@ func (g *asks) CreateDelayed(source model.ObjectID, controller model.PlayerID, a
 func (g *asks) CollectStateTriggers() {
 	g.triggers.CollectStateTriggers(&g.world, g)
 }
+
+func (g *asks) WaitingTriggers() int { return g.triggers.WaitingCount() }
+
+func (g *asks) ForgetTriggersBetween(from, to int) { g.triggers.ForgetBetween(&g.world, from, to) }
+
+func (g *asks) ChapterAbilityPending(id model.ObjectID) bool {
+	return g.triggers.ChapterPending(&g.world, id)
+}
+
+func (g *asks) PutTriggersOnStack(order []model.PlayerID) bool {
+	return g.triggers.PutTriggersOnStack(&g.world, g, order)
+}

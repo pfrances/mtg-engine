@@ -34,7 +34,7 @@ type startingAt struct {
 }
 
 func (a startingAt) do(g *Game) error {
-	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
+	statebased.PerformUntilNone(&g.world, (*asks)(g))
 	switch {
 	case g.outcome.Over():
 	case a.step <= model.StepUpkeep && !g.world.Players.InGame(a.active):
@@ -114,7 +114,7 @@ type declaringAttackers struct {
 }
 
 func (a declaringAttackers) do(g *Game) error {
-	return g.combat.DeclareAttackers((*combatPort)(g), a.player, a.attacks)
+	return g.combat.DeclareAttackers(&g.world, (*asks)(g), a.player, a.attacks)
 }
 
 // declaringBlockers is [Game.DeclareBlockers].
@@ -124,7 +124,7 @@ type declaringBlockers struct {
 }
 
 func (a declaringBlockers) do(g *Game) error {
-	return g.combat.DeclareBlockers((*combatPort)(g), a.player, a.blocks)
+	return g.combat.DeclareBlockers(&g.world, (*asks)(g), a.player, a.blocks)
 }
 
 // conceding is [Game.Concede].
@@ -133,7 +133,7 @@ type conceding struct {
 }
 
 func (a conceding) do(g *Game) error {
-	if err := ending.Concede((*endingPort)(g), a.player); err != nil {
+	if err := ending.Concede(&g.world, (*asks)(g), a.player); err != nil {
 		return fmt.Errorf("conceding: %w", err)
 	}
 	return nil

@@ -97,7 +97,6 @@ func writerExceptions() map[string]string {
 		"Table.MarkUsed":     "an ability is activated, or triggers, once a turn (602.5b, 603.2h)",
 		"Table.NewCard":      "a game starts with its decks (103.3), and zone changes make tokens, emblems and copies (111.1, 114.2, 707.10)",
 		"Table.SetTimestamp": "a permanent gets one as it becomes attached, turns face up or down, or transforms (613.7e, 613.7f, 613.7g)",
-		"Turn.GivePriority":  "the active player gets it after a declaration, made (508.2, 509.2) or dropped with the player who owed it, who left",
 	}
 }
 

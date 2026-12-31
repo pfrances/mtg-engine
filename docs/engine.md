@@ -42,13 +42,13 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `activating` (113.6, 116.2a, 116.2b, 116.2f, 305, 602, 606.3, 608.2g, 701.40b, 702.62a): activates non-mana abilities, plays lands, as a resolving spell or ability has a player do too (305.3), turns a manifested permanent face up, and suspends cards; imports `internal/cardtext`, `choices`, `layers`, `objects`, `payment`, `pricing`, `rules`, `spellcast`; `engine` re-exports its errors.
 - `attaching` (301.5, 303.4, 701.3, 702.16c-d, 702.103): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `replacement`, `world`.
 - `casting` (116.2a, 305.1, 601, 608.2g, 712.9): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`, `payment`, `pricing`, `replacement`, `rules`, `spellcast`; `engine` re-exports its errors.
-- `combat` (506-511): imports `choices`, `choosing`, `rules`; `engine` re-exports its errors.
+- `combat` (506-511): imports `choices`, `choosing`, `eventbatch`, `rules`, `world`; `engine` re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`; below `world`, it reads the shared state through interfaces of its own.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`, `world`.
 - `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
 - `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`, `world`.
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
-- `ending` (104): imports `model` alone.
+- `ending` (104): imports `rules`, `world`.
 - `eventbatch` (603.2, 603.8, 611.2b, 701.3d, 704.3): imports `objects`, `replacement`.
 - `knowing` (400.2, 401.4, 401.5, 406.3, 701.20, 701.24a, 708.9): imports `layers`, `world`.
 - `leaving` (603.10a, 603.10f, 800.4a, 800.4c): imports `eventbatch`, `layers`, `objects`, `world`.
@@ -61,7 +61,7 @@ Phasing (702.26) is a status of `objects.Object`, but a phased-out permanent's z
 - `players` (102, 104.2a, 104.2b, 104.4a, 104.4c, 119): imports `model` alone.
 - `resolving` (405.5, 603.2h, 603.4, 608, 701.6a, 702.88, 702.103e, 702.185a, 716.3): imports `layers`, `objects`, `rules`, `world`.
 - `sagas` (505.4, 715.3c): imports `internal/cardtext`, `world`.
-- `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `layers`, `objects`.
+- `statebased` (104.2a, 104.4a, 117.5, 704, 903.9a): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `rules`, `world`.
 - `targeting` (115, 601.2b-d, 603.3c-d, 702.11, 702.16b, 702.18, 707.10c): imports `choices`, `choosing`, `eventbatch`, `layers`, `objects`, `world`; `engine` re-exports its errors.
 - `triggering` (603): imports `internal/cardtext`, `choices`, `layers`, `objects`, `rules`, `world`.
 - `turn` (117, 500-514, 725.2): imports `model` alone.

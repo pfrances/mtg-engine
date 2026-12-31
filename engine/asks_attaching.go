@@ -26,3 +26,7 @@ func (g *asks) Unattach(id model.ObjectID) {
 func (g *asks) UnattachFrom(hosts []model.ObjectID) {
 	attaching.UnattachFrom(&g.world, g, hosts)
 }
+
+func (g *asks) IllegalAttachments() (graveyard, unattached []model.ObjectID) {
+	return attaching.IllegalAttachments(&g.world, g)
+}

@@ -29,7 +29,7 @@ func (r *resolution) CreateTokenCopiesAttacking(of model.ObjectID, defending ...
 	def := cardtext.CompileCopy(layers.Copied(r.g.characteristics(of), nil))
 	tokens := r.createTokens(def, model.Entering{Tapped: true}, slices.Repeat([]model.PlayerID{r.you}, len(defending)))
 	for i, token := range tokens {
-		r.g.combat.PutAttackingAt((*combatPort)(r.g), token, defending[i])
+		r.g.combat.PutAttackingAt(&r.g.world, (*asks)(r.g), token, defending[i])
 	}
 	return tokens
 }

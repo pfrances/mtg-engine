@@ -30,7 +30,7 @@ func (g *turnPort) ResolveTop()      { g.stackResolving.ResolveTop(&g.world, (*a
 func (g *turnPort) StackEmpty() bool { return g.world.Objects.StackEmpty() }
 
 func (g *turnPort) BeforePriority() (acted, triggered bool) {
-	return statebased.BeforePriority((*stateBasedActionsPort)(g))
+	return statebased.BeforePriority(&g.world, (*asks)(g))
 }
 
 func (g *turnPort) Pass(p model.PlayerID) { g.world.Players.Pass(p) }
@@ -77,10 +77,10 @@ func (g *turnPort) PhaseInUnder(p model.PlayerID) { phasing.PhaseInUnder(&g.worl
 func (g *turnPort) BeginSimultaneous() { g.world.Batch.Begin() }
 func (g *turnPort) EndSimultaneous()   { g.world.End((*asks)(g)) }
 
-func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration((*combatPort)(g)) }
-func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration((*combatPort)(g)) }
-func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep((*combatPort)(g)) }
-func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage((*combatPort)(g)) }
+func (g *turnPort) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration(&g.world, (*asks)(g)) }
+func (g *turnPort) BeginBlockDeclaration()  { g.combat.BeginBlockDeclaration(&g.world, (*asks)(g)) }
+func (g *turnPort) BeginDamageStep()        { g.combat.BeginDamageStep(&g.world) }
+func (g *turnPort) DealCombatDamage()       { g.combat.DealCombatDamage(&g.world, (*asks)(g)) }
 func (g *turnPort) EndCombat() {
 	g.combat.End()
 	g.world.Layers.Changed()
@@ -88,7 +88,7 @@ func (g *turnPort) EndCombat() {
 func (g *turnPort) CeaseWaitingTriggers() { g.triggers.CeaseWaiting() }
 func (g *turnPort) ExileStack()           { zonechange.ExileStack(&g.world, (*asks)(g)) }
 func (g *turnPort) PerformStateBasedActions() {
-	statebased.PerformUntilNone((*stateBasedActionsPort)(g))
+	statebased.PerformUntilNone(&g.world, (*asks)(g))
 }
 func (g *turnPort) AttackersDeclared() bool { return g.combat.AttackersDeclared() }
 func (g *turnPort) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
