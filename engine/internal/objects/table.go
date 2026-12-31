@@ -494,10 +494,10 @@ func (t *Table) SetController(id model.ObjectID, p model.PlayerID) { t.byID[id].
 // SetTapped taps or untaps the permanent (701.26a).
 func (t *Table) SetTapped(id model.ObjectID, tapped bool) { t.byID[id].tapped = tapped }
 
-// KeepLastKnownOf keeps the characteristics and the controller as the object's last known information (608.2h).
-func (t *Table) KeepLastKnownOf(id model.ObjectID, c layers.Characteristics, controller model.PlayerID) {
+// KeepLastKnownOf keeps the characteristics, the controller and whether it was goaded (701.15b) as the object's last known information (608.2h).
+func (t *Table) KeepLastKnownOf(id model.ObjectID, c layers.Characteristics, controller model.PlayerID, goaded bool) {
 	o := &t.byID[id]
-	o.LastKnown, o.LastKnownController = t.keepLastKnown(c), controller
+	o.LastKnown, o.LastKnownController, o.LastKnownGoaded = t.keepLastKnown(c), controller, goaded
 }
 
 // IsToken reports whether the object is a token (111.1).
@@ -633,7 +633,7 @@ func (t *Table) keepLastKnown(c layers.Characteristics) *layers.Characteristics 
 func (t *Table) ForgetThoseThatStayed(ids []model.ObjectID) {
 	for _, id := range ids {
 		if o := &t.byID[id]; !o.CeasedToExist {
-			o.LastKnown, o.LastKnownController = nil, 0
+			o.LastKnown, o.LastKnownController, o.LastKnownGoaded = nil, 0, false
 		}
 	}
 }

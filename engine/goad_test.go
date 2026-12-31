@@ -195,6 +195,69 @@ func TestRule400_7_AGoadedCreatureThatHasLeftIsNotGoaded(t *testing.T) {
 	}
 }
 
+// TestRule608_2h_AGoadedCreatureThatLeftTheBattlefieldWasGoaded checks 608.2h, 701.15b: player 0 goads player 1's Grizzly Bears, then a spell of the test's own destroys it
+// with player 0's Hill Giant, which isn't goaded. The spell reads of each what it was as it left.
+func TestRule608_2h_AGoadedCreatureThatLeftTheBattlefieldWasGoaded(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), permanentOfPlayer(0, "Hill Giant")))
+	bears, giant := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	var bearsGoaded, giantGoaded bool
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
+		ctx.Destroy(bears, giant)
+		bearsGoaded, giantGoaded = ctx.Goaded(bears), ctx.Goaded(giant)
+	}))
+	resolveStack(t, g)
+
+	if !bearsGoaded || giantGoaded {
+		t.Errorf("Goaded(Grizzly Bears), Goaded(Hill Giant) once destroyed = %t, %t, want true, false", bearsGoaded, giantGoaded)
+	}
+}
+
+// TestRule608_2h_ACreatureGoadedAsItLeftWithWhatGoadedItWasGoaded checks 608.2h, 603.10a: a permanent of the test's own says every creature is goaded, and a spell destroys it
+// before the Grizzly Bears, both at once. The Grizzly Bears were goaded as they left, with the permanent still there.
+func TestRule608_2h_ACreatureGoadedAsItLeftWithWhatGoadedItWasGoaded(t *testing.T) {
+	t.Parallel()
+
+	goader := model.Permanent(model.CopiableValues{Name: "Goader", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+			Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}, Mod: model.Goaded{}}}}}}})
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, goader)},
+		goadStart(2, permanentOfPlayer(0, "Goader"), permanentOfPlayer(1, "Grizzly Bears")))
+	source, bears := model.ObjectID(1), model.ObjectID(2)
+	var goaded bool
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
+		ctx.Destroy(source, bears)
+		goaded = ctx.Goaded(bears)
+	}))
+	resolveStack(t, g)
+
+	if !goaded {
+		t.Error("Goaded(Grizzly Bears) once destroyed with what goaded them = false, want true")
+	}
+}
+
+// TestRule603_10a_AnAbilityThatLooksBackSeesAGoadedCreatureDie checks 603.10a: "Whenever a goaded creature dies this turn, you gain 1 life", of a spell of the test's own,
+// triggers once as player 0's goaded Grizzly Bears of player 1 and their own Hill Giant, which isn't goaded, die.
+func TestRule603_10a_AnAbilityThatLooksBackSeesAGoadedCreatureDie(t *testing.T) {
+	t.Parallel()
+
+	g := mustStartAt(t, engine.Config{}, goadStart(2, permanentOfPlayer(1, "Grizzly Bears"), permanentOfPlayer(0, "Hill Giant")))
+	bears, giant := model.ObjectID(1), model.ObjectID(2)
+	mustGoad(t, g)
+	goaded := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Goaded: true}
+	mustCastTestSpell(t, g, model.Do(func(ctx model.Ctx) {
+		ctx.CreateDelayedTriggerThisTurn(model.Whenever(model.Dies(model.A(goaded)), model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) })))
+		ctx.Destroy(bears, giant)
+	}))
+	resolveStack(t, g)
+
+	if got := g.Life(0); got != 21 {
+		t.Errorf("player 0's life = %d, want 21", got)
+	}
+}
+
 // goadStart is a start of player 0's main phase, among players who each have a library to draw from, with the battlefield.
 func goadStart(players int, battlefield ...engine.Permanent) engine.Start {
 	s := startAt(model.StepPrecombatMain, battlefield...)

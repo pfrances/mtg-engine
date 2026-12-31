@@ -39,7 +39,7 @@ func (g *Game) controllerPhasedOutToo(id model.ObjectID) model.PlayerID {
 	return g.controller(id)
 }
 
-// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for what isn't a permanent.
+// IsGoaded reports whether the object is goaded (701.15b); false for an ID no object has had, and for what isn't a permanent, one that has ceased to exist included.
 // Goaded is a designation only a permanent has, given by the rules in force that cover it.
 func (g *Game) IsGoaded(id model.ObjectID) bool {
 	if g.world.Objects.Permanent(id) == nil {

@@ -263,6 +263,9 @@ func (v *view) Goaded(creature model.ObjectID) bool {
 		}
 		return false
 	}
+	if w := &v.g.world; w.Objects.Known(creature) && w.Objects.Object(creature).CeasedToExist {
+		return w.Objects.Object(creature).LastKnownGoaded // 608.2h
+	}
 	return v.g.IsGoaded(creature)
 }
 

@@ -38,12 +38,18 @@ type knowing interface {
 	Arranged(owner model.PlayerID, cards []model.ObjectID) // put into a library at one time, in an order the others aren't told (401.4)
 }
 
+// goading is what taking last known information asks: which permanents are goaded is read from the rules in force (701.15b, 613.11).
+type goading interface {
+	IsGoaded(id model.ObjectID) bool
+}
+
 // Asks is what the zone changes ask of the others: of the mechanics, of the replacement effects and, as they record events, what closing a batch asks.
 type Asks interface {
 	eventbatch.Closing
 	entering
 	replacement.Asks // the replacement effects of zone changes apply (614, 616)
 	knowing
+	goading
 	RemoveLeaverFromCombat(id model.ObjectID)                                // 506.4, 608.2h
 	OpponentBecameMonarchSince(p model.PlayerID, at cardtext.Timestamp) bool // 610.3
 }
@@ -172,7 +178,7 @@ func MoveAll(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZone {
 	}
 	replacement.ReplaceAll(w, g, events)
 	together := movingTogether(proposed)
-	KnowTogether(w, together)
+	KnowTogether(w, g, together)
 	settled := make([]settledZoneChange, len(ms))
 	for i := range proposed {
 		if proposed[i].m.ID != 0 {
@@ -213,7 +219,7 @@ func MoveInTurn(w *world.State, g Asks, ms []objects.ZoneChange) []model.LeftZon
 	defer w.End(g)
 	proposed := proposeAll(w, ms)
 	together := movingTogether(proposed)
-	KnowTogether(w, together)
+	KnowTogether(w, g, together)
 	settled := make([]settledZoneChange, len(ms))
 	for i, p := range proposed {
 		if p.m.ID != 0 {
@@ -454,7 +460,7 @@ func takeOut(w *world.State, g Asks, id model.ObjectID) {
 		return
 	}
 	if !w.Objects.IsAbility(id) && w.Objects.Object(id).LastKnown == nil { // one that leaves with others is known already ([KnowTogether])
-		know(w, id)
+		know(w, g, id)
 	}
 	w.Objects.Remove(id)
 	in := w.Zone(id)
@@ -481,27 +487,27 @@ func alwaysRenews(z model.Zone) bool {
 }
 
 // know keeps what the object is now as its last known information (608.2h), as it is about to leave its zone: its characteristics ([knowAs]).
-func know(w *world.State, id model.ObjectID) {
-	knowAs(w, id, w.Characteristics(id))
+func know(w *world.State, g goading, id model.ObjectID) {
+	knowAs(w, g, id, w.Characteristics(id))
 }
 
-// knowAs keeps the characteristics as the object's last known information (608.2h), with its controller: the one the layers give it now (613.1b),
+// knowAs keeps the characteristics as the object's last known information (608.2h), with whether it is goaded now (701.15b) and its controller: the one the layers give it now (613.1b),
 // or, phased out, the one it would phase in under (702.26d). Nothing the layers read of it changes, as what leaves with it is still to be known.
-func knowAs(w *world.State, id model.ObjectID, c layers.Characteristics) {
+func knowAs(w *world.State, g goading, id model.ObjectID, c layers.Characteristics) {
 	var controller model.PlayerID
 	if w.Zone(id) == objects.ZonePhasedOut {
 		controller = w.Layers.PhasedOutController(w, id)
 	} else {
 		controller = w.Controller(id)
 	}
-	w.Objects.KeepLastKnownOf(id, c, controller)
+	w.Objects.KeepLastKnownOf(id, c, controller, g.IsGoaded(id))
 }
 
 // KnowTogether keeps the last known information of objects that leave together, as each was with all of them still there (608.2h, 603.10a): before the first leaves,
 // as [takeOut] would one by one. The permanents read the table of the battlefield, which stays as it is until the first leaves; the objects of other zones
 // whose characteristics read it share one table, computed once rather than as each leaves, which engine's Checks.RecomputeEvery compares with the table of each.
 // A single object is known here too, before what happens between this and its leaving, as the end of the effects that leave the game with its owner (800.4a).
-func KnowTogether(w *world.State, ids []model.ObjectID) {
+func KnowTogether(w *world.State, g goading, ids []model.ObjectID) {
 	var eachRoom, tabledRoom [4]model.ObjectID // most batches are a few objects: no allocation for them
 	each, tabled := eachRoom[:0], tabledRoom[:0]
 	for _, id := range ids {
@@ -518,14 +524,14 @@ func KnowTogether(w *world.State, ids []model.ObjectID) {
 		table = w.Layers.Table(w, slices.Clone(tabled)) // a clone, as what is given to an interface's method escapes to the heap, and tabled is on the stack
 	}
 	for _, id := range each {
-		know(w, id)
+		know(w, g, id)
 	}
 	for _, id := range tabled {
 		c := *layers.RowOf(table, id).Characteristics
 		if w.Checks.Sampled(&w.Checks.Together) {
 			recomputeTogether(w, id, c)
 		}
-		knowAs(w, id, c)
+		knowAs(w, g, id, c)
 	}
 }
 
