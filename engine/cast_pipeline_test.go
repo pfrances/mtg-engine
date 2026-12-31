@@ -1181,13 +1181,3 @@ func TestRule118_3_ActionsChoosesTheColorOfEachSource(t *testing.T) {
 	wantOffers(t, g, "Ezuri, Stalker of Spheres",
 		castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2, model.ColorGreen, model.ColorBlue), Payable: true})
 }
-
-// TestRule118_3_ActionsSkipsASourceThatDealsDamage checks 118.3: Ancient Tomb deals damage as it taps, so the cast never taps it for the player: {2} isn't payable with it alone.
-func TestRule118_3_ActionsSkipsASourceThatDealsDamage(t *testing.T) {
-	t.Parallel()
-
-	g := mustNewGameInMainPhase(t)
-	engine.PutInHand(g, 0, "Arcane Signet")
-	engine.PutOntoBattlefield(g, 0, "Ancient Tomb")
-	wantOffers(t, g, "Arcane Signet", castOffer{Way: spellcast.Way{From: model.ZoneHand}, Cost: manaCost(2)})
-}

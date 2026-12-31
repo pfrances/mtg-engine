@@ -192,7 +192,7 @@ func canAfford(g checking, p model.PlayerID, id model.ObjectID, pay payment.Paym
 	}
 	// What they sacrifice, return, discard or choose leaves the mana as payable, but for a permanent whose mana takes sacrificing it: they name those last.
 	nameable := mayName(g, p, id, cost)
-	slices.SortStableFunc(nameable, func(a, b model.ObjectID) int { return sacrificedForMana(sources, a) - sacrificedForMana(sources, b) })
+	sacrificedForManaLast(sources, nameable)
 	disqualified := false
 	for named := range namings(nameable, namedCount(cost)) {
 		err := canPayNaming(g, p, id, pay, x, sources, named...)
@@ -236,10 +236,10 @@ func checkUnnamed(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 		return ErrUndefinedCost // 903.4f
 	}
 	pool := fundsFor(g, p, pay.Use(), sources)
-	if !canPayAnyWay(pool, pay, x, math.MaxInt, sources, tapLimit{}) { // with life enough to pay it all
+	if !canPayAnyWay(pool, pay, x, allowing(math.MaxInt), sources, tapLimit{}) { // with life enough to pay it all
 		return ErrNotEnoughMana // 118.3
 	}
-	if (pay.PaysLife(x) || slices.ContainsFunc(sources, manaSource.costly)) && !canPayAnyWay(pool, pay, x, g.PayableLife(p), sources, tapLimit{}) {
+	if (pay.PaysLife(x) || slices.ContainsFunc(sources, manaSource.costly)) && !canPayAnyWay(pool, pay, x, allowing(g.PayableLife(p)), sources, tapLimit{}) {
 		return ErrNotEnoughLife // 119.4, 119.8, 107.4f
 	}
 	if rc := cost.RemoveCounters; rc.N > 0 && g.CountersOn(id).Of(rc.Kind) < rc.N {
@@ -265,10 +265,10 @@ func checkTapping(g checking, p model.PlayerID, id model.ObjectID, pay payment.P
 	if len(sources) == 0 || !namesSomething(pay.Cost()) {
 		return nil
 	}
-	pool, life := fundsFor(g, p, pay.Use(), sources), g.PayableLife(p)
+	pool, allows := fundsFor(g, p, pay.Use(), sources), allowing(g.PayableLife(p))
 	limit := namedLimit(g, p, id, pay)
-	kept := limit.stays == nil || canPayAnyWay(pool, pay, x, life, sources, limit)
-	if g.RecomputesTapping() && kept != canPayAnyWay(pool, pay, x, life, sources, exhaustiveLimit(g, p, id, pay)) {
+	kept := limit.stays == nil || canPayAnyWay(pool, pay, x, allows, sources, limit)
+	if g.RecomputesTapping() && kept != canPayAnyWay(pool, pay, x, allows, sources, exhaustiveLimit(g, p, id, pay)) {
 		g.Report(fmt.Errorf("%w: the mana of object %d's cost is payable with what it names kept is %t, want %t", layers.ErrRecomputed, id, kept, !kept))
 	}
 	if !kept {

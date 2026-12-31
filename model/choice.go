@@ -52,7 +52,8 @@ const (
 	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice] or [ActionDiscard].
 	ActionCast
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
-	// ability lets the player choose one. A choice of none is the player having activated all they want.
+	// ability lets the player choose one. A choice of none is the player having activated all they want. They come in the order that has a player who takes the first
+	// lose little for good: the mana abilities that can be taken back first, then those that deal damage or cost life, then sacrifices, and last those that would take their last life.
 	ActionActivateMana
 	// ActionCopy is choosing what a permanent enters as a copy of (707.5, 614.1c): none, if the effect says "you may" and the player declines.
 	ActionCopy
@@ -101,7 +102,7 @@ const (
 	// ActionChooseLibraryPosition is choosing where in a library a card is put (608.2d, 401.4): each option is a choices.OptionKindLibraryPosition.
 	ActionChooseLibraryPosition
 	// ActionPayHybrid is announcing which half of a hybrid mana symbol of a cost is paid (107.4e, 601.2b, 602.2b), once for each symbol: the options are one mana of each of its
-	// two colors, both always, the one whose mana can be paid first if only one's can, what else the cost names apart. Announcing what can't be paid makes the cast or activation illegal (601.2h).
+	// two colors, both always, first the one whose mana can be paid with less that the game can't take back, one that can't be paid at all last, what else the cost names apart. Announcing what can't be paid makes the cast or activation illegal (601.2h).
 	ActionPayHybrid
 	// ActionChooseX is announcing the value of X as a spell is cast or an ability activated (107.3a, 601.2b), for an action engine.Game.Perform does: each option is a choices.OptionKindNumber.
 	ActionChooseX

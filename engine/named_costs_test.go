@@ -326,30 +326,29 @@ func TestTheCountersACostRemovesAreRemovedBeforeItSacrifices(t *testing.T) {
 }
 
 // TestRule118_3_EachPermanentListedToTapCanPay checks 118.3, 601.2g-h: for the station ability of Lumen-Class Frigate under Suppression Field, ActivationOptions lists Grizzly Bears alone, as the Forest's mana
-// and that of Llanowar Elves pay the {2}; without the Forest, neither creature can be tapped and the cost paid, so it lists none and the ability isn't payable. Nor is it with Ancient Tomb, whose {C}{C} the game doesn't add for them
-// as it can't undo the damage, which is the game's policy, not a rule.
+// and that of Llanowar Elves pay the {2}; without the Forest, neither creature can be tapped and the cost paid, so it lists none and the ability isn't payable. With Ancient Tomb, whose {C}{C} pay the {2} alone, it lists both creatures.
 func TestRule118_3_EachPermanentListedToTapCanPay(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
 		name  string
 		lands []string
-		pays  bool
-	}{{name: "with_a_land", lands: []string{"Forest"}, pays: true}, {name: "without_a_land"}, {name: "with_ancient_tomb", lands: []string{"Ancient Tomb"}}} {
+		paid  []int // the indexes of the creatures listed among the permanents
+	}{{name: "with_a_land", lands: []string{"Forest"}, paid: []int{3}}, {name: "without_a_land"}, {name: "with_ancient_tomb", lands: []string{"Ancient Tomb"}, paid: []int{3, 2}}} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			g, ids := newNamedCostGame(t, nil, append([]string{lumenClassFrigate, suppressionField, "Llanowar Elves", "Grizzly Bears"}, tc.lands...)...)
 			var want []model.ObjectID
-			if tc.pays {
-				want = ids[3:4]
+			for _, i := range tc.paid {
+				want = append(want, ids[i])
 			}
 
 			if got := g.ActivationOptions(0, ids[0], engine.AbilityAt(g, ids[0], 0), engine.CastChoices{}).Paid; !slices.Equal(got, want) {
 				t.Errorf("ActivationOptions(0, Lumen-Class Frigate, station).Paid = %q, want %q", names(g, got), names(g, want))
 			}
-			if got := offered(g, 0, ids[0])[0].Payable; got != tc.pays {
-				t.Errorf("Actions(0) lists the station ability payable = %t, want %t", got, tc.pays)
+			if got := offered(g, 0, ids[0])[0].Payable; got != (len(tc.paid) > 0) {
+				t.Errorf("Actions(0) lists the station ability payable = %t, want %t", got, len(tc.paid) > 0)
 			}
 		})
 	}

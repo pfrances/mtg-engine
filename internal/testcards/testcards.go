@@ -37,6 +37,7 @@ func All() []*model.OracleCard {
 		bloodletterOfAclazotz(),
 		azusaLostButSeeking(),
 		explore(),
+		growthSpiral(),
 		macetailHystrodon(),
 		horta(),
 		relentlessDrednok(),
@@ -99,6 +100,8 @@ func All() []*model.OracleCard {
 		chronomanticEscape(),
 		birdsOfParadise(),
 		ancientTomb(),
+		spireOfIndustry(),
+		porcelainLegionnaire(),
 		hopeCharm(),
 		teferisProtection(),
 		shatterskullSmashing(),
@@ -452,6 +455,24 @@ func explore() *model.OracleCard {
 			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
 				ctx.Create(model.UntilEndOfTurn, model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.AdditionalLandPlays{Players: model.You(), N: 1}}}})
 				ctx.Draw(1, ctx.You())
+			})},
+		},
+	})
+}
+
+func growthSpiral() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name:     "Growth Spiral",
+		ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1, model.ColorBlue: 1}},
+		Types:    model.NewTypeSet(model.CardTypeInstant),
+		Oracle:   "Draw a card. You may put a land card from your hand onto the battlefield.",
+		Abilities: []model.Ability{
+			model.SpellAbility{Effect: model.Do(func(ctx model.Ctx) {
+				ctx.Draw(1, ctx.You())
+				lands := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeLand)}
+				if chosen, ok := ctx.MayChoose(ctx.You(), model.Purpose{Action: model.ActionPutOntoBattlefield}, ctx.Hand(ctx.You(), lands)); ok {
+					ctx.PutOntoBattlefield(model.Entering{}, chosen)
+				}
 			})},
 		},
 	})
@@ -1489,6 +1510,36 @@ func ancientTomb() *model.OracleCard {
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorColorless: 2}, Damage: 2},
 		},
+	})
+}
+
+func spireOfIndustry() *model.OracleCard {
+	artifacts := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeArtifact), Controller: model.You()}
+	return model.Permanent(model.CopiableValues{
+		Name:   "Spire of Industry",
+		Types:  model.NewTypeSet(model.CardTypeLand),
+		Oracle: "{T}: Add {C}.\n{T}, Pay 1 life: Add one mana of any color. Activate only if you control an artifact.",
+		Abilities: []model.Ability{
+			model.AddsMana(model.Mana{model.ColorColorless: 1}),
+			model.ManaAbility{
+				Cost:      model.Cost{Tap: true, Life: 1},
+				Kind:      model.ManaAbilityKindAnyColor,
+				Condition: func(v model.View) bool { return len(v.Permanents(artifacts)) > 0 },
+			},
+		},
+	})
+}
+
+func porcelainLegionnaire() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:      "Porcelain Legionnaire",
+		ManaCost:  model.ManaCost{Phyrexian: model.Mana{model.ColorWhite: 1}, Generic: 2},
+		Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+		Subtypes:  model.ListOf("Phyrexian", "Soldier"),
+		Keywords:  model.NewKeywordSet(model.KeywordFirstStrike),
+		Power:     3,
+		Toughness: 1,
+		Oracle:    "({W/P} can be paid with either {W} or 2 life.)\nFirst strike",
 	})
 }
 

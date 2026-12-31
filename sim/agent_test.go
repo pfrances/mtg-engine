@@ -1091,3 +1091,16 @@ func TestAgentTurnsAManifestedCreatureFaceUp(t *testing.T) {
 		t.Errorf("Add() = %d turned up and %d refused, want 3 and 4", sum.TurnedFaceUp, sum.RefusedTurnsFaceUp)
 	}
 }
+
+// TestAgentCastsWhatOnlyAManaAbilityThatDealsDamagePays checks 601.2g: player 0, whose one land is Ancient Tomb, casts Mind Stone, its {2} paid with the Tomb (#605).
+func TestAgentCastsWhatOnlyAManaAbilityThatDealsDamagePays(t *testing.T) {
+	t.Parallel()
+
+	s := agentStart(model.StepPrecombatMain, owned(0, "Ancient Tomb")...)
+	s.Players[0].Hand = []string{"Mind Stone"}
+	g := agentGame(t, s)
+
+	if got := sim.CastOnce(g, 0, castAction(t, g, "Mind Stone")); got.Casts != 1 || got.RefusedCasts != 0 {
+		t.Errorf("casts = %d, refused = %d, want one cast, refusing %v", got.Casts, got.RefusedCasts, got.FirstRefusal)
+	}
+}

@@ -90,7 +90,7 @@ type Options struct {
 	// and it has none when they can't pay the cost at all. Those tapped for a total power come the same way, any number of them (702.122a). What an activation costs doesn't depend on the modes and targets they have yet to choose (#222).
 	Paid []model.ObjectID
 	// X are the values of X, ascending, that the rules about casting allow (601.3a) and that the player can pay now, with their mana abilities too (601.2g-h),
-	// counted as engine.Action.Payable counts them, so without those the game can't undo. No gap is filled,
+	// counted as engine.Action.Payable counts them. No gap is filled,
 	// as one may be payable where a smaller one isn't. A spell with {X} cast without paying it lists 0 alone (107.3b). It is empty for what has no X,
 	// and when they can pay none. X life lists a value for each life they can pay, however many. As engine.Action.Payable is, they are computed before any mode or target is chosen,
 	// though these may change the total cost (601.2f); engine.Game.CastCost gives it for the choices made.

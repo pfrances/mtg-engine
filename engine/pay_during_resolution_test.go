@@ -129,7 +129,7 @@ func TestRule118_12a_ManaLeakCountersWhenItsControllerDeclinesToPay(t *testing.T
 }
 
 // TestRule605_3a_ManaLeaksCostIsPaidWithAManaAbilityThatDealsDamage checks 605.3a, 117.1d: Grizzly Bears' controller pays Mana Leak's {3} with Ancient Tomb and a Forest,
-// which casting the Bears never taps Ancient Tomb for, and Ancient Tomb deals them 2 damage. Grizzly Bears resolves.
+// and Ancient Tomb deals them 2 damage. Grizzly Bears resolves.
 func TestRule605_3a_ManaLeaksCostIsPaidWithAManaAbilityThatDealsDamage(t *testing.T) {
 	t.Parallel()
 
@@ -165,7 +165,7 @@ func TestRule106_4_ManaLeftAfterPayingManaLeaksCostStaysInThePool(t *testing.T) 
 }
 
 // TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures checks 605.3a, 117.1d: Grizzly Bears' controller pays Mana Leak's {3} with three Treasures,
-// which casting the Bears never sacrifices, and Grizzly Bears isn't countered.
+// and Grizzly Bears isn't countered.
 func TestRule605_3a_ManaLeaksCostIsPaidBySacrificingTreasures(t *testing.T) {
 	t.Parallel()
 

@@ -1,6 +1,6 @@
 package engine_test
 
-// #368: a spell cast as another spell or ability resolves is paid with the mana abilities the game can't undo too, its caster having no priority to activate them first (605.3a, 608.2g).
+// #368: a spell cast as another spell or ability resolves is paid with the mana abilities its caster activates then, those the game can't undo too (605.3a, 608.2g).
 
 import (
 	"slices"

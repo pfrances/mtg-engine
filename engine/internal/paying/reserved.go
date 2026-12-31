@@ -81,17 +81,18 @@ func markReserved(g spendRestricting, p model.PlayerID, sources []manaSource) {
 // canPayReserving reports what [canPayWith] does, the reserved mana, that of the pool and that the sources add, paying the cost alone and nothing the other sources ask
 // (106.6, 601.2h). It tries each way of activating a source that reserves mana, and leaving it for its other ways, then searches the sources left.
 // Sources alike are tried in one order only ([tapLimit.after]), so what it tries grows with how many are alike as the choices of that many ways among theirs.
-func canPayReserving(pool funds, cost model.ManaCost, life int, sources []manaSource, limit tapLimit) bool {
+func canPayReserving(pool funds, cost model.ManaCost, allows allowance, sources []manaSource, limit tapLimit) bool {
 	i := slices.IndexFunc(sources, manaSource.reserves)
 	if i < 0 {
-		return canPayWith(pool.open, unpaid(cost, pool.reserved), life, sources, limit)
+		return canPayWith(pool.open, unpaid(cost, pool.reserved), allows, sources, limit)
 	}
 	s := sources[i]
 	others := slices.Delete(slices.Clone(sources), i, i+1)
 	for j, o := range s.options {
-		if o.reserved && canPayReserving(pool.with(o), cost, life, limit.after(others, s, j), limit.tapping(s.id)) {
+		left, within := allows.take(o)
+		if o.reserved && within && canPayReserving(pool.with(o), cost, left, limit.after(others, s, j), limit.tapping(s.id)) {
 			return true
 		}
 	}
-	return canPayReserving(pool, cost, life, limit.after(sources, s, len(s.options)), limit)
+	return canPayReserving(pool, cost, allows, limit.after(sources, s, len(s.options)), limit)
 }

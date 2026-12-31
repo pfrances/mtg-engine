@@ -317,7 +317,7 @@ func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 	}
 }
 
-// TestRule508_1i_AManaAbilityThatCantBeUndoneHelpsPay checks 508.1i, 605.3a: no player has priority as attackers are declared, so Ancient Tomb, which deals damage,
+// TestRule508_1i_AManaAbilityThatCantBeUndoneHelpsPay checks 508.1i, 605.3a: Ancient Tomb, which deals damage,
 // is one of the mana abilities offered to pay for Propaganda.
 func TestRule508_1i_AManaAbilityThatCantBeUndoneHelpsPay(t *testing.T) {
 	t.Parallel()
