@@ -41,6 +41,39 @@ func TestRule610_3_ACardExiledFromAGraveyardReturnsToIt(t *testing.T) {
 	}
 }
 
+// TestRule610_3_WhatReturnsHasEnteredBeforeTheNextInstruction checks 610.3, 603.6a: the Grizzly Bears that return as a spell destroys Hostage Taker enter
+// immediately, so the Soul Warden the spell's next instruction returns to the battlefield doesn't see them enter.
+func TestRule610_3_WhatReturnsHasEnteredBeforeTheNextInstruction(t *testing.T) {
+	t.Parallel()
+
+	warden := model.Permanent(model.CopiableValues{
+		Name: "Soul Warden", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1,
+		Abilities: []model.Ability{model.Whenever(model.Enters(model.A(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Another: true})),
+			model.Do(func(ctx model.Ctx) { ctx.GainLife(1, ctx.You()) }))},
+	})
+	swap := instant("Test Swap", model.On(anyPermanent(), func(ctx model.Ctx, ids []model.ObjectID) {
+		ctx.Destroy(ids...)
+		ctx.PutOntoBattlefield(model.Entering{}, ctx.Graveyard(ctx.You(), model.ObjectFilter{})[:1]...)
+	}))
+	g := newPlayerGame(t, 0, nil, swap, warden)
+	engine.PutOntoBattlefield(g, 1, "Grizzly Bears")
+	engine.PutInGraveyard(g, 0, "Soul Warden")
+	engine.PutInHand(g, 0, "Hostage Taker")
+	mustCastWith(t, g, 0, "Hostage Taker", engine.CastChoices{}, model.ColorBlue, model.ColorBlack, model.ColorColorless, model.ColorColorless)
+	passAll(g) // Hostage Taker resolves
+	passAll(g) // its ability exiles Grizzly Bears
+	taker := mustPermanentNamed(t, g, "Hostage Taker")
+
+	mustCastWith(t, g, 0, "Test Swap", engine.CastChoices{Targets: oneEach(model.TargetObject(taker))})
+	passAll(g)
+
+	mustPermanentNamed(t, g, "Grizzly Bears")
+	mustPermanentNamed(t, g, "Soul Warden")
+	if got := names(g, g.Stack()); len(got) != 0 {
+		t.Errorf("Stack() = %q though Grizzly Bears returned before Soul Warden entered, want it empty", got)
+	}
+}
+
 // monarchJailerStart is two players with a crown each, player 0 having a Test Jailer and player 1 the Grizzly Bears it exiles; it returns the game, and how player 0 activates the Jailer's ability on the Bears.
 func monarchJailerStart(t *testing.T) (g *engine.Game, exile func()) {
 	t.Helper()
