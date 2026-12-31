@@ -10,6 +10,7 @@ Standing rules for every subagent of the dev cycle (`.claude/agents/`); `docs/wo
 - Run `go test` and benchmarks under `ulimit -v 8000000`; the scripts set it themselves.
 - Check `df -h /tmp` before a long run; under 5 GB free, stop and report it.
 - Start a long run (`scripts/mutate.sh`, `scripts/percommit.sh`) in the background and write the design file, the PR body or the report while it runs, and report once it has finished. Wait in calls of at most 4 minutes each: a subagent's prompt cache lasts 5, and a longer pause rewrites its whole context.
+- `percommit.sh`, `bench.sh` and `mutate.sh` share two slots on the machine (`scripts/run-lock.sh`): a third run says it waits for one, and goes on by itself; leave it waiting.
 - Scratch goes under `/tmp/claude/mtg-engine/<topic>/`; a design or review file takes the path the brief gives. Before reporting, delete what you built there: test binaries, profiles, tree copies.
 
 ## Commits

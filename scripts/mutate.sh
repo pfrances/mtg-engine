@@ -41,6 +41,8 @@
 #                                         (no such file or package, no test of its own, doesn't
 #                                         build, or fails on HEAD)
 # Exits 1 when a row is neither KILLED nor UNREACHED.
+# Once its rows apply, it waits for one of the machine's two slots for heavy runs
+# (scripts/run-lock.sh) and holds it to its end.
 set -uo pipefail
 
 # A hook exports GIT_DIR and the like, naming the repository it runs for: unset as git unsets
@@ -62,6 +64,8 @@ args=("$@")
 adversaries=(copy control leaving simultaneous phasing zones batch)
 
 ulimit -v 8000000
+# shellcheck source=scripts/run-lock.sh
+. "$(dirname "${BASH_SOURCE[0]}")/run-lock.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/mutate.XXXXXX")
 wt=$tmp/tree
 trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
@@ -286,6 +290,7 @@ for row in "${rows[@]}"; do
 	restore
 done
 [ "$status" = 0 ] || exit 1
+take_slot
 
 first=$(branch_tests)
 for arg in "${args[@]}"; do

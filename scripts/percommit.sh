@@ -10,8 +10,11 @@
 # whose tree passed these checks before, with the same tools (scripts/verified-record.sh), is
 # not checked again, and its line says so. The pre-push hook runs this script on the commit each
 # pushed ref points at, so it finds what was checked here.
+# Two heavy runs at most run at once on the machine (scripts/run-lock.sh): before its first
+# check, it waits for a free slot, saying so.
 # Each run adds a line to $MTG_PERCOMMIT_LOG, by default mtg-engine/percommit.log in the user's
-# cache directory: its range, commits, wall time, the load average at its end and its outcome.
+# cache directory: its range, commits, wall time, the part of it spent waiting for a slot, the
+# load average at its end and its outcome.
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
 
@@ -33,6 +36,8 @@ shas=$(git rev-list --topo-order --reverse "$1") || exit 2
 
 ulimit -v 8000000
 scripts=$(cd "$(dirname "$0")" && pwd) || exit 2
+# shellcheck source=scripts/run-lock.sh
+. "$scripts/run-lock.sh"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/percommit.XXXXXX")
 wt=$tmp/tree
 trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree prune' EXIT
@@ -66,6 +71,8 @@ for sha in $shas; do
 		echo "ok   $line (its tree passed before)"
 		continue
 	fi
+	# Taken at the first check to run: a range whose trees all passed never waits.
+	take_slot
 	if (
 		cd "$wt" &&
 			golangci-lint run --allow-parallel-runners >"$log" 2>&1 &&
@@ -83,5 +90,5 @@ outcome=ok
 [ "$failed" = 0 ] || outcome=FAIL
 read -r load _ </proc/loadavg || load=0
 mkdir -p "$(dirname "$history")" &&
-	echo "$(date -u +%FT%TZ) range=$1 commits=$(wc -w <<<"$shas") wall=${SECONDS}s load=$load $outcome" >>"$history"
+	echo "$(date -u +%FT%TZ) range=$1 commits=$(wc -w <<<"$shas") wall=${SECONDS}s waited=${slot_waited}s load=$load $outcome" >>"$history"
 exit "$failed"

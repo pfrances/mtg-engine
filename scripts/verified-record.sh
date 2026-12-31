@@ -27,7 +27,7 @@ flags=$(go env GOFLAGS) || exit 1
 case $flags in *-overlay* | *-modfile*) exit 1 ;; esac
 settings=$(go env GOFLAGS GOOS GOARCH CGO_ENABLED GOEXPERIMENT GODEBUG) || exit 1
 checks=$(sha256sum -- "${BASH_SOURCE[0]}" "$@" | cut -d' ' -f1) || exit 1
-variables=$(env | grep -E '^(GO|CGO_|TASK_|MTG_|UPDATE_GOLDEN=)' | grep -vE '^MTG_(VERIFIED_DIR|PERCOMMIT_LOG)=' | LC_ALL=C sort)
+variables=$(env | grep -E '^(GO|CGO_|TASK_|MTG_|UPDATE_GOLDEN=)' | grep -vE '^MTG_(VERIFIED_DIR|PERCOMMIT_LOG|SLOT_DIR|SLOT_HELD)=' | LC_ALL=C sort)
 key=$(printf '%s\n' "$tree" "$checks" "$go_version" "$lint_version" "$task_version" "$settings" "$variables" |
 	sha256sum | cut -d' ' -f1)
 
