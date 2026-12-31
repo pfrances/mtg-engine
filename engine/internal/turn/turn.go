@@ -209,6 +209,66 @@ func (t *Turn) Fingerprint(w fingerprintWriter) {
 	w.Flag(t.combatPhaseEnded)
 }
 
+// Priority returns the player who was last given priority (117.3).
+func (t *Turn) Priority() model.PlayerID { return t.priority }
+
+// SetPriority gives priority to player p (117.3).
+func (t *Turn) SetPriority(p model.PlayerID) { t.priority = p }
+
+// BeginNext makes the turn the next one, an extra turn if one is waiting (500.7), otherwise that of the next player in turn order still in the game, whose player becomes the active one.
+// It returns the players of the turns that don't begin before it, as they have left the game (800.4k), in the order those turns would have.
+func (t *Turn) BeginNext(g seats) (lapsed []model.PlayerID) {
+	t.active, lapsed = t.coming.take(g)
+	t.number++
+	t.attackersStepBegan = false
+	return lapsed
+}
+
+// ScheduleFrom has what is left of the turn, which has nothing left as it or a game starts, be what comes after step s when nothing adds to it (500.1).
+func (t *Turn) ScheduleFrom(s model.Step) {
+	t.rest.restFrom(s)
+	t.mains = 0
+	if s > model.StepPrecombatMain {
+		t.mains = 1 // the precombat main phase of a game begun after it is over
+	}
+}
+
+// RemoveStep takes step s off what is left of the current phase, if it is there.
+func (t *Turn) RemoveStep(s model.Step) { t.rest.remove(s) }
+
+// NextStep takes the next step off what is left of the turn (500.1); ok is false when the turn has none left.
+func (t *Turn) NextStep() (s model.Step, ok bool) { return t.rest.next() }
+
+// EnterStep makes step s the one under way.
+func (t *Turn) EnterStep(s model.Step) {
+	t.step = s
+	if s == model.StepDeclareAttackers {
+		t.attackersStepBegan = true // 508.1
+	}
+	if s.IsMain() {
+		t.mains++ // 505.1b
+	}
+}
+
+// Added returns what tells the current phase apart, if an effect added it and has to (500.8).
+func (t *Turn) Added() model.AddedPhase { return t.rest.added }
+
+// RepeatStep adds another step like the one under way directly after it (500.9).
+func (t *Turn) RepeatStep() { t.rest.addStep(t.step) }
+
+// EndPhase drops what is left of the current phase, as an effect ending the combat phase does (725.2d), and notes that it did ([Turn.TakeCombatPhaseEnded]).
+func (t *Turn) EndPhase() {
+	t.rest.endPhase()
+	t.combatPhaseEnded = true
+}
+
+// TakeCombatPhaseEnded reports whether an effect has ended the combat phase since it was last asked (725.2d).
+func (t *Turn) TakeCombatPhaseEnded() bool {
+	ended := t.combatPhaseEnded
+	t.combatPhaseEnded = false
+	return ended
+}
+
 // AddPhases adds the phases, in their order, directly after the current one (500.8).
 func (t *Turn) AddPhases(phases ...model.Phase) { t.rest.addPhases(phases...) }
 
