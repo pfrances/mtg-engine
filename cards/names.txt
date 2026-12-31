@@ -15,6 +15,7 @@ Amanda Grayson, Logic's Link
 Ambassador K'Ehleyr
 Ambition's Cost
 Ambulatory Reactor
+Ancestral Communion
 Ancient Greenwarden
 Ancient Tomb
 Angel of Finality
@@ -277,6 +278,7 @@ Embrace Oblivion
 Emergency Regeneration
 Emeria Shepherd
 Endless Atlas
+Endless Ranks of HYDRA
 Endless Ranks of the Dead
 Ensign Harry Kim, Operations
 Eon Hub
@@ -303,6 +305,7 @@ Fabled Passage
 Fact or Fiction
 Faithful Mending
 Fall from Favor
+Fantastic Elasticity
 Far // Away
 Farseek
 Fateful Absence
@@ -323,6 +326,7 @@ Firebird, Blazing Ranger
 Fireblast
 Firemane Commando
 Firespitter Whelp
+Flame On!
 Flawless Maneuver
 Fleet Captain Christopher Pike
 Fleshbag Marauder
@@ -446,12 +450,14 @@ Infernal Idol
 Infinity Formula
 Ingenious Smith
 Inspiring Overseer
+Invisible Force Field
 Invoke the Divine
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
 Island
 Isolated Chapel
+It's Clobberin' Time!
 Izzet Signet
 Jace, Multiverse Architect
 Jade Avenger
@@ -679,6 +685,7 @@ Psychosis Crawler
 Pugnacious Hammerskull
 Pull from Tomorrow
 Qo'noS Quartermaster
+Quantum Misalignment
 Queen Mother Ramonda
 Queen's Diamond
 Radiant Fountain
@@ -697,6 +704,7 @@ Reclamation Specialist
 Reconnaissance Mission
 Reconnaissance Partition
 Reconstructed Thopter
+Recurring Insight
 Reflecting Pool
 Reg Barclay, Fidgety Fantasist
 Regal Imperiosaur
@@ -890,6 +898,7 @@ Temple of the False God
 Temporal Tribulation
 Tendrils of Corruption
 Terminate
+Terramorph
 Terramorphic Expanse
 Terrian, World Tyrant
 Terror of Mount Velus
