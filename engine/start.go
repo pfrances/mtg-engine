@@ -8,6 +8,7 @@ import (
 
 	"mtg-engine/engine/internal/counters"
 	"mtg-engine/engine/internal/doublefaced"
+	"mtg-engine/engine/internal/knowing"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/phasing"
 	"mtg-engine/engine/internal/priority"
@@ -146,6 +147,8 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
 	phasing.PhaseOut(&g.world, (*asks)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
+	g.knowledge = knowing.Knowledge{}                      // what a permanent then phased out showed was never seen (702.26b)
+	(*asks)(g).NoteShown()
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
