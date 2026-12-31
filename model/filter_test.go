@@ -109,7 +109,7 @@ type afterPlayer2Left struct{ watching }
 func (afterPlayer2Left) InGame(p model.PlayerID) bool { return p != 2 }
 
 // TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou checks 102.1, 102.3, 800.4g: "an opponent" is a player in the game other than you, so it isn't one who has left it,
-// while "a player" and "you" say nothing of who is in the game.
+// while "a player", "you" and "that player" say nothing of who is in the game.
 func TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou(t *testing.T) {
 	t.Parallel()
 
@@ -121,6 +121,7 @@ func TestRule102_3_AnOpponentIsAPlayerInTheGameOtherThanYou(t *testing.T) {
 		{"a_player", model.APlayer(), [3]bool{true, true, true}},
 		{"you", model.You(), [3]bool{true, false, false}},
 		{"an_opponent", model.AnOpponent(), [3]bool{false, true, false}},
+		{"that_player_who_left", model.ThatPlayer(2), [3]bool{false, false, true}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

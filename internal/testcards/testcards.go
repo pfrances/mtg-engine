@@ -1072,7 +1072,7 @@ func seiferBalambRival() *model.OracleCard {
 			model.WheneverThat(model.PlayerAttacks(model.You(), model.APlayer()), func(attacks model.List[model.AttackerDeclared]) model.Effect {
 				a, _ := attacks.First()
 				theirs := creatures
-				theirs.Where = func(_ model.View, o model.Object) bool { return o.Controller == a.Defending }
+				theirs.Controller = model.ThatPlayer(a.Defending)
 				return model.On(model.TargetPermanent(theirs), func(ctx model.Ctx, targets []model.ObjectID) { ctx.Goad(targets...) })
 			}).Paragraph(2),
 			model.WheneverThat(

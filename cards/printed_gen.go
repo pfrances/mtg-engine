@@ -814,6 +814,7 @@ func generatedNames() []string {
 		"Tangleweave Armor",
 		"Taurean Mauler",
 		"Teferi's Protection",
+		"Teferi's Reproach",
 		"Teferi, Mage of Zhalfir",
 		"Teferi, Time Raveler",
 		"Tekuthal, Inquiry Dominus",
@@ -7111,6 +7112,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Until your next turn, your life total can't change and you gain protection from everything. All permanents you control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before you untap during your untap step.)\nExile Teferi's Protection."}, true
+	case "Teferi's Reproach":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Teferi's Reproach",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Choose target opponent. Until that player's next turn, they gain protection from everything and their life total can't change. All nonland permanents they control phase out. (While they're phased out, they're treated as though they don't exist. They phase in before that player untaps during their next untap step.)\nExile Teferi's Reproach."}, true
 	case "Teferi, Mage of Zhalfir":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Teferi, Mage of Zhalfir",
@@ -14023,6 +14030,13 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Teferi's Protection", Layout: "normal",
 			Faces:         []string{"Teferi's Protection"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Teferi's Reproach":
+		return printed{
+			Name: "Teferi's Reproach", Layout: "normal",
+			Faces:         []string{"Teferi's Reproach"},
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true

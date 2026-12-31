@@ -169,7 +169,8 @@ func nonland() model.ObjectFilter {
 
 // controlledBy is what the filter says, "that player controls".
 func controlledBy(p model.PlayerID, f model.ObjectFilter) model.ObjectFilter {
-	return where(f, func(_ model.View, o model.Object) bool { return o.Controller == p })
+	f.Controller = model.ThatPlayer(p)
+	return f
 }
 
 // withNoCounters is what the filter says, "with no counters on it".
