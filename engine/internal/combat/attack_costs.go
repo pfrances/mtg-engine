@@ -42,7 +42,7 @@ func (c *Combat) payAttacks(w *world.State, g Asks, in *combatRules, p model.Pla
 	if total == (model.ManaCost{}) {
 		return nil
 	}
-	if err := g.PayAttackCost(p, total); err != nil {
+	if err := g.PayDeclarationCost(p, total); err != nil {
 		return fmt.Errorf("paying to attack: %w", err)
 	}
 	return nil

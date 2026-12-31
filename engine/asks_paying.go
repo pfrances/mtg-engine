@@ -6,7 +6,7 @@ import (
 	"mtg-engine/model"
 )
 
-func (g *asks) PayAttackCost(p model.PlayerID, cost model.ManaCost) error {
+func (g *asks) PayDeclarationCost(p model.PlayerID, cost model.ManaCost) error {
 	return paying.PayDeclaration(&g.world, g, p, cost)
 }
 

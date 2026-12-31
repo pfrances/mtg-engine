@@ -57,6 +57,12 @@ func (g *Game) AttackCost(attacks []model.Attack) model.ManaCost {
 	return g.combat.AttackCost(&g.world, (*asks)(g), attacks)
 }
 
+// BlockCost returns what player p has to pay to declare the blocks (509.1d): each cost to block in force for each creature that blocks, such as the {1} of an attacking
+// Archangel of Tithes. It counts the blocks of their creatures alone.
+func (g *Game) BlockCost(p model.PlayerID, blocks []model.Block) model.ManaCost {
+	return g.combat.BlockCost(&g.world, (*asks)(g), p, blocks)
+}
+
 // MustAttack reports whether every declaration of attackers [Game.DeclareAttackers] accepts holds the permanent: a creature the active player can declare ([Game.CanAttack])
 // that a requirement in force has attack, such as "attacks each combat if able", by an attack that asks for no payment (508.1d).
 func (g *Game) MustAttack(id model.ObjectID) bool {
@@ -74,7 +80,8 @@ func (g *Game) AttackOptions(p model.PlayerID) []model.Attack {
 // BlockOptions returns the blocks player p may declare while the game waits on them to declare blockers (509.1), none at another time: each an untapped creature they control
 // on a creature attacking them or a planeswalker they control that the rules in force let it block (509.1a-b), in the order of the attacks, then of the permanents as they entered the battlefield.
 // It lists none on an attacker they can't block with as many creatures as it needs ([Game.MinimumBlockers]). A declaration is legal if it holds no more than one of them for each creature,
-// and for each attacker it blocks, as many as that attacker needs, and no more than it allows ([Game.MaximumBlockers]) (509.1a-b, 702.111b).
+// and for each attacker it blocks, as many as that attacker needs, and no more than it allows ([Game.MaximumBlockers]) (509.1a-b, 702.111b), and if its cost
+// ([Game.BlockCost]) is paid.
 func (g *Game) BlockOptions(p model.PlayerID) []model.Block {
 	return g.combat.BlockOptions(&g.world, (*asks)(g), p)
 }
@@ -100,6 +107,10 @@ func (g *Game) MaximumBlockers(attacker model.ObjectID) int {
 // DeclareBlockers has a defending player declare which creatures block and which attacker each blocks, as the declare blockers step begins (509.1).
 // Each attacked player declares in turn, in APNAP order (802.4); see [Game.Question]. An empty declaration blocks with nothing.
 // Once the last of them has declared, the active player receives priority (509.2).
+//
+// A declaration that asks for mana has them pay it (509.1d-f), activating mana abilities to do so ([Game.Question]). One that isn't paid for is reversed, returning why,
+// with those mana abilities, and the game still waits on them; [ErrNotReversed] tells that one of them can't be. A creature no longer theirs once the cost is paid,
+// as one sacrificed for mana is, blocks nothing (509.1g).
 func (g *Game) DeclareBlockers(p model.PlayerID, blocks []model.Block) error {
 	blocks = slices.Clone(blocks)
 	return g.act(declaringBlockers{player: p, blocks: blocks})

@@ -219,7 +219,7 @@ func recovered(simulate func() []simulationFault) (faults []simulationFault) {
 
 // faults returns what went wrong in the game: what stopped a play, the game alone's first, the other then left unjudged;
 // otherwise a declaration of attackers or of blockers refused in either play, and a game with clones that came to another game than alone. A draw by a limit of the simulation is no fault (see simulatedGame.drawByLimit).
-// A declaration of attackers the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks).
+// A declaration the player can't pay for isn't counted as refused (see sim.Stats.UnpaidAttacks and sim.Stats.UnpaidBlocks).
 func (sg simulatedGame) faults() []simulationFault {
 	for _, run := range []simulatedRun{sg.alone, sg.withClones} {
 		if run.stopped != nil {

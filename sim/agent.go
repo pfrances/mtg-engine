@@ -187,7 +187,7 @@ func (a *agent) attacked(attacks []model.Attack) {
 // declareBlockers declares some of the blocks the player may, each creature blocking once at most, and reports whether a declaration was made.
 // An attacker given fewer creatures than it needs ([engine.PlayerView.MinimumBlockers]), as one with menace given one, is left unblocked; one is given no more than it
 // allows ([engine.PlayerView.MaximumBlockers]).
-// A declaration the game refuses is made again with no block.
+// A declaration the game refuses, or one the player can't pay for, is made again with no block, which is free.
 func (a *agent) declareBlockers(g table, p model.PlayerID) bool {
 	v := g.ViewOf(p)
 	possible := v.BlockOptions()
@@ -202,8 +202,12 @@ func (a *agent) declareBlockers(g table, p model.PlayerID) bool {
 	}
 	blocks = slices.DeleteFunc(blocks, func(b model.Block) bool { return given[b.Attacker] < v.MinimumBlockers(b.Attacker) })
 	if err := g.DeclareBlockers(p, blocks); err != nil {
-		a.refused(&a.stats.RefusedBlocks, err)
-		a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)
+		if errors.Is(err, engine.ErrNotEnoughMana) {
+			a.stats.UnpaidBlocks++ // no fault, as for attacks
+		} else {
+			a.refused(&a.stats.RefusedBlocks, err)
+			a.stats.FirstRefusedBlock = cmp.Or(a.stats.FirstRefusedBlock, err)
+		}
 		return g.DeclareBlockers(p, nil) == nil
 	}
 	a.stats.Blockers += len(blocks)

@@ -21,6 +21,7 @@ type combatRules struct {
 	requirements  []rules.Rule[model.AttackRequirement]
 	goads         []rules.Rule[model.Goaded]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
+	blockCosts    []rules.Rule[model.CantBlockUnlessPaid]
 	mayExerts     []rules.Rule[model.MayExert]
 }
 
@@ -37,6 +38,7 @@ func rulesInForce(w *world.State) combatRules {
 		requirements:  rules.Of[model.AttackRequirement](w, effects),
 		goads:         rules.Of[model.Goaded](w, effects),
 		attackCosts:   rules.Of[model.CantAttackYouUnlessPaid](w, effects),
+		blockCosts:    rules.Of[model.CantBlockUnlessPaid](w, effects),
 		mayExerts:     rules.Of[model.MayExert](w, effects),
 	}
 }

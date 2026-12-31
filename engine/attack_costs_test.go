@@ -269,16 +269,21 @@ func TestRule508_1h_TheCostIsToldBeforeTheDeclaration(t *testing.T) {
 	}
 }
 
+// basalThrull is Basal Thrull, a creature that sacrifices itself for mana, which no attack or block it is chosen for survives.
+func basalThrull() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Basal Thrull", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Thrull"), Power: 1, Toughness: 2,
+		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorBlack: 2}}},
+	})
+}
+
 // TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack checks 508.1i, 508.1k: Basal Thrull, untapped as Always Watching gives it vigilance, sacrifices itself for the mana Propaganda asks,
 // so it becomes no attacking creature and Hellrider doesn't trigger, while the declaration stands, with no creature attacking, so that no blockers are declared (508.8).
 func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 	t.Parallel()
 
-	thrull := model.Permanent(model.CopiableValues{
-		Name: "Basal Thrull", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf("Thrull"), Power: 1, Toughness: 2,
-		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorBlack: 2}}},
-	})
+	thrull := basalThrull()
 	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
 	nontoken := yours
 	nontoken.Nontoken = true

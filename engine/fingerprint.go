@@ -847,6 +847,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantBlock:
 		w.text("cantBlock")
 		w.filter(&m.Attackers)
+	case model.CantBlockUnlessPaid:
+		w.text("cantBlockUnlessPaid")
+		w.manaCost(&m.Mana)
 	case model.MinimumBlockers:
 		w.text("minimumBlockers")
 		w.num(m.N)

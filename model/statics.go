@@ -159,6 +159,12 @@ type CantAttackYouUnlessPaid struct {
 
 func (CantAttackYouUnlessPaid) isRulesMod() {} // 508.1h, 613.11
 
+// CantBlockUnlessPaid is "[the creatures of the Scope] can't block unless their controller pays [Mana] for each of those creatures" (509.1b, 509.1d).
+// Each such rule in force asks for its own payment.
+type CantBlockUnlessPaid struct{ Mana ManaCost }
+
+func (CantBlockUnlessPaid) isRulesMod() {} // 509.1d, 613.11
+
 // AttackRequirement is a requirement of the creatures of its Scope to attack (508.1d), as "... attacks each combat if able" is: a rule that an attack obeys or not,
 // each counted alone. A creature declared as no attacker obeys none.
 type AttackRequirement interface {

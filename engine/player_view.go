@@ -270,6 +270,11 @@ func (v PlayerView) CanExert(id model.ObjectID) bool { return v.g.CanExert(id) }
 // AttackCost is [Game.AttackCost].
 func (v PlayerView) AttackCost(attacks []model.Attack) model.ManaCost { return v.g.AttackCost(attacks) }
 
+// BlockCost is [Game.BlockCost] for the view's player.
+func (v PlayerView) BlockCost(blocks []model.Block) model.ManaCost {
+	return v.g.BlockCost(v.player, blocks)
+}
+
 // MinimumBlockers is [Game.MinimumBlockers].
 func (v PlayerView) MinimumBlockers(attacker model.ObjectID) int {
 	return v.g.MinimumBlockers(attacker)

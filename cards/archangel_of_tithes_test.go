@@ -58,3 +58,39 @@ func TestArchangelOfTithesAsksNothingToAttackAnotherPlayerOrTheirPlaneswalker(t 
 	mustDeclareAttackers(t, g, model.Attack{Attacker: bears[0], Defender: 2},
 		model.Attack{Attacker: bears[1], Defender: 2, Planeswalker: mustPermanentNamed(t, g, 2, "Liliana, the Last Hope").ID})
 }
+
+// TestArchangelOfTithesHasBlockersPaidForWhileItAttacks checks "As long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those
+// creatures.": the block of the Grizzly Bears that attack beside it, or without it.
+func TestArchangelOfTithesHasBlockersPaidForWhileItAttacks(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		attackers []string
+		wantErr   error
+	}{
+		{name: "attacking", attackers: []string{"Grizzly Bears", "Archangel of Tithes"}, wantErr: engine.ErrNotEnoughMana},
+		{name: "staying_home", attackers: []string{"Grizzly Bears"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			battlefield := append(permanentsNamed("Grizzly Bears", "Archangel of Tithes"), theirs("Grizzly Bears")...)
+			g := mustGameAt(t, engine.Start{Turn: 3, Step: model.StepPrecombatMain, Players: []engine.PlayerStart{{Life: 20}, {Life: 20}}, Battlefield: battlefield})
+			mustPassTo(t, g, 3, model.StepDeclareAttackers)
+			var declared []model.Attack
+			for _, name := range tc.attackers {
+				declared = append(declared, model.Attack{Attacker: mustPermanentNamed(t, g, 0, name).ID, Defender: 1})
+			}
+			mustDeclareAttackers(t, g, declared...)
+			mustPassTo(t, g, 3, model.StepDeclareBlockers)
+
+			err := g.DeclareBlockers(1, []model.Block{{Blocker: mustPermanentNamed(t, g, 1, "Grizzly Bears").ID, Attacker: declared[0].Attacker}})
+
+			if !errors.Is(err, tc.wantErr) {
+				t.Errorf("DeclareBlockers() = %v, want %v", err, tc.wantErr)
+			}
+		})
+	}
+}

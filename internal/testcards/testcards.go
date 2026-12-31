@@ -1783,6 +1783,13 @@ func archangelOfTithes() *model.OracleCard {
 				Scope: model.Matching{Filter: creatures},
 				Mod:   model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 1}},
 			}}}},
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: model.ObjectFilter{
+					Types: model.NewTypeSet(model.CardTypeCreature),
+					Where: func(v model.View, _ model.Object) bool { return v.Attacking(v.Source()) },
+				}},
+				Mod: model.CantBlockUnlessPaid{Mana: model.ManaCost{Generic: 1}},
+			}}}},
 		},
 	})
 }
