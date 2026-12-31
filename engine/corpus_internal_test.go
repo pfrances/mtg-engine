@@ -6,6 +6,7 @@ package engine
 import (
 	"fmt"
 	"slices"
+	"sync"
 	"testing"
 
 	"mtg-engine/cards"
@@ -199,16 +200,26 @@ func mustCorpusGame(t *testing.T, chooser Chooser, n int) *Game {
 	return g
 }
 
+// allCardsCatalog is the catalog of package cards, built once, which the tests of the package's internals share: a test that writes into a card's face builds its own.
+var allCardsCatalog = sync.OnceValues(func() (*Catalog, error) { return NewCatalog(cards.All()...) }) //nolint:gochecknoglobals // a read-only lookup table, built once
+
+// mustAllCardsCatalog returns [allCardsCatalog], and fails the test if it can't be built.
+func mustAllCardsCatalog(t *testing.T) *Catalog {
+	t.Helper()
+
+	catalog, err := allCardsCatalog()
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	return catalog
+}
+
 // mustCorpusConfig returns the configuration of a corpus game of no format, its caches and fast paths checked at each read and its acts done again.
 func mustCorpusConfig(t *testing.T, chooser Chooser) Config {
 	t.Helper()
 
-	catalog, err := NewCatalog(cards.All()...)
-	if err != nil {
-		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
-	}
 	checks := Checks{Replay: true, RecomputeEvery: 1, Report: func(err error) { t.Errorf("a check of the game: %v", err) }}
-	return Config{Format: model.FormatNoCommander, Catalog: catalog, Chooser: chooser, Checks: checks}
+	return Config{Format: model.FormatNoCommander, Catalog: mustAllCardsCatalog(t), Chooser: chooser, Checks: checks}
 }
 
 // state is a game of the corpus as it was at some time.

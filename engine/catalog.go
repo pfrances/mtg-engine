@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	"mtg-engine/engine/internal/opening"
@@ -22,13 +23,21 @@ type Catalog struct {
 // NewCatalog returns the catalog of the cards. It returns an error for a card that isn't one the rules know ([model.OracleCard.Check]), two cards with the same name,
 // or a card with a triggered ability that functions in a hand or library, which the engine doesn't look through (603.2f).
 func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
-	c := &Catalog{cards: make(map[string]*cardtext.Entry, len(cards)), missing: map[string][]string{}}
+	return (&Catalog{}).with(cards...)
+}
+
+// with returns a new catalog of the catalog's cards and those given, refusing those given as [NewCatalog] does, a name the catalog already holds included.
+// The catalog's own cards aren't checked again.
+func (c *Catalog) with(cards ...*model.OracleCard) (*Catalog, error) {
+	grown := &Catalog{cards: make(map[string]*cardtext.Entry, len(c.cards)+len(cards)), missing: map[string][]string{}}
+	maps.Copy(grown.cards, c.cards)
+	maps.Copy(grown.missing, c.missing)
 	for _, card := range cards {
 		if err := card.Check(); err != nil {
 			return nil, fmt.Errorf("building a catalog: %w", err)
 		}
 		e := cardtext.Compile(card)
-		if _, ok := c.cards[e.Name]; ok {
+		if _, ok := grown.cards[e.Name]; ok {
 			return nil, fmt.Errorf("building a catalog: two cards named %s", e.Name)
 		}
 		for _, f := range e.Faces() {
@@ -38,12 +47,12 @@ func NewCatalog(cards ...*model.OracleCard) (*Catalog, error) {
 				}
 			}
 		}
-		c.cards[e.Name] = e
+		grown.cards[e.Name] = e
 		if missing := card.Missing(); len(missing) > 0 {
-			c.missing[e.Name] = missing
+			grown.missing[e.Name] = missing
 		}
 	}
-	return c, nil
+	return grown, nil
 }
 
 // lookup returns the entry of the named card; ok is false for a card the catalog doesn't hold. A nil catalog holds none.

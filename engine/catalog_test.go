@@ -661,3 +661,65 @@ func TestCatalogSaysWhatAPartlyWiredCardMisses(t *testing.T) {
 		}
 	}
 }
+
+// TestCatalogWithAddsCardsToANewCatalog checks that the catalog with returns holds its cards and those given, what a partly wired one misses included,
+// and that the catalog it was called on holds what it did.
+func TestCatalogWithAddsCardsToANewCatalog(t *testing.T) {
+	t.Parallel()
+
+	partly := func(name string) *model.OracleCard {
+		return model.PartlyWired(testCreature(name), "its second ability")
+	}
+	base, err := engine.NewCatalog(partly("Base Creature"))
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+
+	got, err := engine.ExtendCatalog(base, partly("Added Creature"))
+	if err != nil {
+		t.Fatalf("with() returned unexpected error: %v", err)
+	}
+
+	for _, tc := range []struct {
+		catalog *engine.Catalog
+		name    string
+		want    bool
+	}{
+		{catalog: got, name: "Base Creature", want: true},
+		{catalog: got, name: "Added Creature", want: true},
+		{catalog: base, name: "Base Creature", want: true},
+		{catalog: base, name: "Added Creature", want: false},
+	} {
+		if _, ok := tc.catalog.Card(tc.name); ok != tc.want {
+			t.Errorf("Card(%s) (base: %t) = %t, want %t", tc.name, tc.catalog == base, ok, tc.want)
+		}
+		if missing := tc.catalog.Missing(tc.name); (len(missing) > 0) != tc.want {
+			t.Errorf("Missing(%s) (base: %t) = %q, want some: %t", tc.name, tc.catalog == base, missing, tc.want)
+		}
+	}
+}
+
+// TestCatalogWithRefusesAsNewCatalogDoes checks that with refuses a card the rules don't know, a name the catalog it was called on already holds
+// and a triggered ability functioning in a hand or library (603.2f).
+func TestCatalogWithRefusesAsNewCatalogDoes(t *testing.T) {
+	t.Parallel()
+
+	base, err := engine.NewCatalog(testCreature("Base Creature"))
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	inHand := model.WheneverThat(model.Each(func(model.View, model.StepBegan) bool { return true }), model.DoThat(func(model.Ctx, model.StepBegan) {})).FunctioningIn(model.ZoneHand)
+	for name, card := range map[string]*model.OracleCard{
+		"no effect":                testCreature("Test Creature", model.Whenever(model.BeginningOf(model.You(), model.StepUpkeep), model.Do(nil))),
+		"same name":                testCreature("Base Creature"),
+		"ability functions hidden": testCreature("Test Creature", inHand),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if _, err := engine.ExtendCatalog(base, card); err == nil {
+				t.Error("with() returned no error, want one")
+			}
+		})
+	}
+}
