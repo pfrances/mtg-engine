@@ -36,7 +36,7 @@ type permanentUsing interface {
 	Controls(p model.PlayerID, id model.ObjectID) bool
 	IsSummoningSick(id model.ObjectID) bool
 	SetTapped(id model.ObjectID, tapped bool)
-	SupposeTapped(ids []model.ObjectID, read func())
+	SupposeTapped(ids []model.ObjectID, read func()) // reads with the permanents tapped, and the effects that then last no longer ended (611.2b)
 }
 
 // costActing is what the parts of a cost that are acts, and the damage of a mana ability, ask (118, 601.2h, 605.3b).
