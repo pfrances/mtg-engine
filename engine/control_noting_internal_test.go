@@ -25,7 +25,7 @@ func TestControlChangesAreNotedOnceWithWhoControlledEachBefore(t *testing.T) {
 		Create(g, id, 0, until, model.Continuous{Objects: model.TheseObjects{id}, Mods: []model.Mod{model.GainControl{}}})
 		given = append(given, id)
 	}
-	Simultaneously(g, func() { phasing.PhaseOut((*phasingPort)(g), given[1:2]) })
+	Simultaneously(g, func() { phasing.PhaseOut(&g.world, (*asks)(g), given[1:2]) })
 	before := g.world.Turn.Number() - 1 // not the turn in which the changes are noted
 	for _, id := range given {
 		g.world.Objects.SetControlledSinceTurn(id, before)

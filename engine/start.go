@@ -144,7 +144,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 	if err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
-	phasing.PhaseOut((*phasingPort)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
+	phasing.PhaseOut(&g.world, (*asks)(g), s.phasingOut()) // as the layers make the control of each, once the game has settled (702.26d)
 	if err := noteSummoningSickness(g, s); err != nil {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}

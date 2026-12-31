@@ -433,7 +433,7 @@ func ObjectAsSeen(g *Game, id model.ObjectID) model.Object {
 // Attach has a spell or ability attach the Aura or Equipment to the object (701.3a), and reports whether it moved.
 func Attach(g *Game, id, to model.ObjectID) bool {
 	setUp(g)
-	return attaching.Attach((*attachingPort)(g), id, to)
+	return attaching.Attach(&g.world, (*asks)(g), id, to)
 }
 
 // ForceAttachedTo has the permanent attached to the object, though it can't be: no game of the catalog has one attached to a phased-out permanent

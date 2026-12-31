@@ -19,6 +19,17 @@ func (g *asks) ViewEntering(source model.ObjectID, you model.PlayerID, entering 
 	return &view{g: (*Game)(g), source: source, you: you, asIf: entering}
 }
 
+// attachingView is a view as the attaching asks it: a type of its own, so that the views cards are given have no such method.
+type attachingView view
+
+func (v *attachingView) Matches(f *model.ObjectFilter, id model.ObjectID) bool {
+	return (*view)(v).matches(f, id)
+}
+
+func (g *asks) ViewToAttach(source model.ObjectID, st layers.ObjectState) layers.Matcher {
+	return (*attachingView)((*Game)(g).viewAs(source, st, st.Controller, 0))
+}
+
 func (g *asks) Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing {
 	return newApplying((*Game)(g), source, you, affected, entering)
 }

@@ -10,5 +10,5 @@ func (r *resolution) PhaseOut(ids ...model.ObjectID) {
 	if r.over {
 		return
 	}
-	phasing.PhaseOut((*phasingPort)(r.g), ids)
+	phasing.PhaseOut(&r.g.world, (*asks)(r.g), ids)
 }

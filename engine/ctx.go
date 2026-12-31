@@ -317,7 +317,7 @@ func (v *view) CanBeAttached(attachment, to model.ObjectID) bool {
 		return false
 	}
 	if v.table == nil {
-		return attaching.CanBeAttached((*attachingPort)(v.g), attachment, to)
+		return attaching.CanBeAttached(&v.g.world, (*asks)(v.g), attachment, to)
 	}
 	rows := func(id model.ObjectID) *layers.Row {
 		if i := slices.IndexFunc(v.table, func(r layers.Row) bool { return r.ID == id }); i >= 0 {
@@ -789,7 +789,7 @@ func (r *resolution) Goad(ids ...model.ObjectID) {
 
 func (r *resolution) Attach(attachment, to model.ObjectID) bool {
 	moved := false
-	r.together([]model.ObjectID{attachment}, func(id model.ObjectID) { moved = attaching.Attach((*attachingPort)(r.g), id, to) })
+	r.together([]model.ObjectID{attachment}, func(id model.ObjectID) { moved = attaching.Attach(&r.g.world, (*asks)(r.g), id, to) })
 	return moved
 }
 
