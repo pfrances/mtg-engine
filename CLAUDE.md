@@ -17,7 +17,7 @@ Talk with the user in French, naming issues and PRs by their content; write code
 | reviewing rules | `docs/testing.md`, `docs/cards.md`, `docs/engine.md` |
 | the main agent (plans, PRs, merges, subagents) | `docs/workflow.md` |
 
-`docs/adr/` holds the decisions behind the style guide.
+`docs/adr/` holds the decisions behind the style guide and the engine's structure.
 
 ## Done
 
