@@ -740,6 +740,9 @@ func (e Effect) checkTriggered() error {
 	if e.err != nil {
 		return e.err
 	}
+	if e.once != nil && e.counting != nil {
+		return errors.New("an action done once each turn and resolutions counted, which the engine doesn't do together")
+	}
 	if len(e.resolve) == 0 {
 		return errNoInstructions // 113.3a, 603.1
 	}
@@ -781,6 +784,9 @@ func (a TriggeredAbility) check() error {
 	}
 	if a.IsStateTrigger() && a.IsDoneOnceEachTurn() {
 		return errors.New("a state trigger done once each turn, which the engine doesn't limit") // 603.8
+	}
+	if a.IsStateTrigger() && a.CountsResolutions() {
+		return errors.New("a state trigger that counts its resolutions, which the engine doesn't") // 603.8
 	}
 	return a.sample.checkTriggered()
 }

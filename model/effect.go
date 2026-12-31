@@ -14,10 +14,11 @@ import (
 // the choices they have players make go through the [Ctx].
 type Effect struct {
 	announcement Announcement
-	resolve      []resolveMode // for each mode
-	reflexive    []Effect      // the effects of the reflexive triggered abilities it can create, or what they are checked by
-	once         *doneOnce     // for one that reads "Do this only once each turn" (603.2h); nil for another
-	err          error         // why it isn't an effect, if it isn't
+	resolve      []resolveMode  // for each mode
+	reflexive    []Effect       // the effects of the reflexive triggered abilities it can create, or what they are checked by
+	once         *doneOnce      // for one that reads "Do this only once each turn" (603.2h); nil for another
+	counting     func(Ctx, int) // for one that counts its resolutions, what it does last ([Effect.ThenCountingResolutions]); nil for another
+	err          error          // why it isn't an effect, if it isn't
 }
 
 // resolveMode is what a mode does as it resolves, given the legal targets of each of its instances of the word "target" and, for one that divides,
@@ -150,6 +151,8 @@ func Choose[L, M Number](least L, most M, modes ...Mode) Effect {
 			e = e.failing(fmt.Errorf("mode %q: no effect, or a modal one", m.text))
 		case m.effect.once != nil:
 			e = e.failing(fmt.Errorf("mode %q: done once each turn, which the whole effect is", m.text))
+		case m.effect.counting != nil:
+			e = e.failing(fmt.Errorf("mode %q: counting resolutions, which the whole effect does", m.text))
 		case m.text == "":
 			e = e.failing(errors.New("a mode without text"))
 		default:

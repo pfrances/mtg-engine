@@ -270,6 +270,9 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 	if a.IsDoneOnceEachTurn() {
 		w.text("done once")
 	}
+	if a.CountsResolutions() {
+		w.text("counts resolutions")
+	}
 	if n := a.Chapter(); n > 0 {
 		w.text("chapter")
 		w.num(n)

@@ -186,6 +186,13 @@ func TestCheckRejectsWhatIsNotACard(t *testing.T) {
 		{name: "not_chosen_this_turn_spell", card: sorcery(named, model.ChooseOne(model.NewMode("Do nothing.", spell)).NotChosenThisTurn()), wantErr: true},
 		{name: "not_chosen_this_turn_more_than_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).MoreThanOnce().NotChosenThisTurn())), wantErr: true},
 		{name: "more_than_once_not_chosen_this_turn", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing))).NotChosenThisTurn().MoreThanOnce())), wantErr: true},
+		{name: "counts_resolutions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted)))},
+		{name: "counts_resolutions_twice", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nothingCounted).ThenCountingResolutions(nothingCounted))), wantErr: true},
+		{name: "counts_resolutions_without_instructions", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).ThenCountingResolutions(nil))), wantErr: true},
+		{name: "counts_resolutions_spell", card: sorcery(named, model.Do(nothing).ThenCountingResolutions(nothingCounted)), wantErr: true},
+		{name: "counts_resolutions_mode", card: creature(model.Whenever(model.GainsLife(model.You()), model.ChooseOne(model.NewMode("Nothing.", model.Do(nothing).ThenCountingResolutions(nothingCounted))))), wantErr: true},
+		{name: "counts_resolutions_state_trigger", card: creature(model.Whenever(model.State(func(model.View) bool { return true }), model.Do(nothing).ThenCountingResolutions(nothingCounted))), wantErr: true},
+		{name: "counts_resolutions_done_once", card: creature(model.Whenever(model.GainsLife(model.You()), model.Do(nothing).MayOnceEachTurn(model.Purpose{}, always).ThenCountingResolutions(nothingCounted))), wantErr: true},
 		{name: "becomes_blocked_by_two_or_more", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{}), model.Do(nothing)))},
 		{name: "becomes_blocked_by_two_or_more_of_this", card: creature(model.Whenever(model.BecomesBlockedByAtLeast(model.This(), 2, model.ObjectFilter{This: true}), model.Do(nothing))), wantErr: true},
 		{name: "attacking_of_no_condition", card: creature(model.Whenever(model.Attacking(model.AnOpponent(), model.TriggerCondition[model.List[model.BlockerDeclared]]{}), model.Do(nothing))), wantErr: true},
@@ -1347,3 +1354,5 @@ func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
 		})
 	}
 }
+
+func nothingCounted(model.Ctx, int) {}

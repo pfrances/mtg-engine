@@ -123,9 +123,23 @@ func (r *Resolving) resolve(w *world.State, g Asks, id model.ObjectID, ability o
 		if purpose, can, ok := effect.DoneOnceEachTurn(); ok && !takesAction(w, res, id, purpose, can) {
 			return true
 		}
-		effect.Resolve(res, w.Objects.Object(id).Cast().Modes, legal, division)
+		followInstructions(w, res, id, *effect, legal, division)
 	}
 	return true
+}
+
+// followInstructions has the spell or ability on the stack follow its instructions (608.2c). An ability that counts its resolutions notes this one and does last
+// what depends on their number.
+func followInstructions(w *world.State, res model.Ctx, id model.ObjectID, effect model.Effect, legal [][]model.Target, division [][]int) {
+	then, counts := effect.CountingResolutions()
+	times := 0
+	if counts {
+		times = w.Objects.NoteResolution(w.Objects.SourceAbility(id), w.Turn.Number())
+	}
+	effect.Resolve(res, w.Objects.Object(id).Cast().Modes, legal, division)
+	if counts {
+		then(res, times)
+	}
 }
 
 // legalTargets returns the targets of the spell or ability on the stack that are still legal, for each instance of the word "target", as it begins to resolve (608.2b);

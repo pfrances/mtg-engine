@@ -581,6 +581,7 @@ func generatedNames() []string {
 		"Nevinyrral's Disk",
 		"Night's Whisper",
 		"Nightmare",
+		"Nissa, Leyline Tamer",
 		"Niv-Mizzet, Ghost Counsel",
 		"Niv-Mizzet, the Firemind",
 		"Nogi, Draco-Zealot",
@@ -5392,6 +5393,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeCreature),
 			Subtypes: model.ListOf("Nightmare", "Horse"),
 		}, Oracle: "Flying (This creature can't be blocked except by creatures with flying or reach.)\nNightmare's power and toughness are each equal to the number of Swamps you control."}, true
+	case "Nissa, Leyline Tamer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Nissa, Leyline Tamer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Elf", "Wizard"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Deathtouch, vigilance\nLandfall — Whenever a land you control enters, draw a card. Then if this is the first time this ability has resolved this turn, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and the rest on the bottom of your library in a random order."}, true
 	case "Niv-Mizzet, Ghost Counsel":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Niv-Mizzet, Ghost Counsel",
@@ -12550,6 +12561,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     6,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Nissa, Leyline Tamer":
+		return printed{
+			Name: "Nissa, Leyline Tamer", Layout: "normal",
+			Faces:         []string{"Nissa, Leyline Tamer"},
+			ManaValue:     7,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed),
+			Keywords:      []string{"Vigilance", "Deathtouch", "Landfall"},
 		}, true
 	case "Niv-Mizzet, Ghost Counsel":
 		return printed{

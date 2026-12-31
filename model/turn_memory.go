@@ -4,5 +4,5 @@ package model
 func (a TriggeredAbility) RemembersThisTurn() bool { return a.sample.remembersThisTurn() }
 
 func (e Effect) remembersThisTurn() bool {
-	return e.once != nil || e.announcement.NotChosenThisTurn
+	return e.once != nil || e.announcement.NotChosenThisTurn || e.counting != nil
 }

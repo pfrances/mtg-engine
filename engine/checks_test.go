@@ -244,6 +244,10 @@ func TestChecksCardsTellOfADelayedTriggeredAbilityThatIsntOne(t *testing.T) {
 			ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.ChooseOne(model.NewMode("Nothing.", model.Do(func(model.Ctx) {}))).NotChosenThisTurn()),
 			want:    true,
 		},
+		"counts its resolutions": {
+			ability: model.Whenever(model.BeginningOf(model.APlayer(), model.StepEnd), model.Do(func(model.Ctx) {}).ThenCountingResolutions(func(model.Ctx, int) {})),
+			want:    true,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

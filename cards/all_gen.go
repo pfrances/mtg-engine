@@ -581,6 +581,7 @@ func All() []*model.OracleCard {
 		nevinyrralsDisk(),
 		nightsWhisper(),
 		nightmare(),
+		nissaLeylineTamer(),
 		nivMizzetGhostCounsel(),
 		nivMizzetTheFiremind(),
 		nogiDracoZealot(),

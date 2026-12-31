@@ -8,7 +8,7 @@ import (
 )
 
 // abilityUses is what the abilities of a permanent have done in a turn that they remember: those limited to once each turn used, activated (602.5b) or triggered,
-// and the modes chosen of those that choose one not chosen this turn. It goes with the object
+// the modes chosen of those that choose one not chosen this turn and the resolutions of those that count them. It goes with the object
 // as it changes zones (400.7) and stays as its controller changes.
 type abilityUses struct {
 	turn int
@@ -39,6 +39,7 @@ const (
 	useKindOfAbility  useKind = iota + 1 // of an ability limited to once each turn, which no player has one of their own of
 	useKindTaken                         // a player took the action of an ability that reads "Do this only once each turn" (603.2h)
 	useKindModeChosen                    // a mode was chosen of an ability that chooses one not chosen this turn (700.2b)
+	useKindResolved                      // an ability that counts its resolutions resolved, noted once for each (608.2c)
 )
 
 // UsedIn reports whether the ability of the object, one limited to once each turn, has been used during the turn.
@@ -77,6 +78,19 @@ func (t *Table) ModeChosenIn(a SourceAbility, mode, turn int) bool {
 // MarkModeChosen notes that the mode of the ability has been chosen during the turn.
 func (t *Table) MarkModeChosen(a SourceAbility, mode, turn int) {
 	t.noteUse(a.source, modeOf(a, mode), turn)
+}
+
+// NoteResolution notes that the ability resolves and returns how many times it has in the turn, this one included.
+func (t *Table) NoteResolution(a SourceAbility, turn int) int {
+	use := abilityUse{key: a.key, what: useKindResolved}
+	t.noteUse(a.source, use, turn)
+	times := 0
+	for _, used := range t.byID[a.source].uses.keys {
+		if used == use {
+			times++
+		}
+	}
+	return times
 }
 
 func (t *Table) used(id model.ObjectID, use abilityUse, turn int) bool {

@@ -43,7 +43,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 	},
 	"code, or what it works out, but for whether there is any where writtenInPart says so": {
 		"model.ManaTerms.Only", "model.ManaTerms.Spent", "model.ManaAbility.Terms", "model.ManaAbility.Amount", "model.ManaAbility.Condition",
-		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.count.of", "model.Value.of",
+		"model.ActivatedAbility.CostChange", "model.ActivatedAbility.Condition", "model.Effect.resolve", "model.Effect.once", "model.Effect.counting", "model.count.of", "model.Value.of",
 		"model.Replacement.Applies", "model.Replacement.Modify", "model.Replacement.PreventsAll", "model.Triggering.onlyIf", "model.TriggeredAbility.triggers",
 		"model.ObjectFilter.Where", "continuous.duration.asLongAs",
 		"model.CastPermission.Spells", "model.CastPermission.ManaValue", "model.CastProhibition.Spells", "model.CastProhibition.ManaValue", "model.AsThoughFlash.Spells",
@@ -69,11 +69,12 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 // writtenInPart are the fields of leftOut of which the fingerprint still writes a part: each entry sets v to another value the fingerprint writes the same, so that two in a row
 // are told apart only if more than that part is written.
 var writtenInPart = map[string]func(c *changer, v reflect.Value){ //nolint:gochecknoglobals // a read-only table of the test
-	// whether there is one: a value or a count that reads the game, what spending the mana triggers, an effect done only once each turn
+	// whether there is one: a value or a count that reads the game, what spending the mana triggers, an effect done only once each turn or that counts its resolutions
 	"model.count.of":        another,
 	"model.Value.of":        another,
 	"model.ManaTerms.Spent": another,
 	"model.Effect.once":     another,
+	"model.Effect.counting": another,
 	// whether the layers were told of changes since the batch settled
 	"layers.Layers.changes": func(c *changer, v reflect.Value) {
 		settled := reflect.ValueOf(c.g).Elem().FieldByName("world").FieldByName("Batch").FieldByName("settledAt").Int()
