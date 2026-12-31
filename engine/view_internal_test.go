@@ -45,6 +45,7 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"AttackersThisCombat":       "unreadable",
 	"CanBeAttached":             "always",
 	"Commanders":                "Commanders",
+	"CombatDamagedBy":           "unreadable",
 	"DeclareAttackersStepBegan": "Steps",
 	"DefendingPlayer":           "always",
 	"DiedThisTurn":              "always",

@@ -69,6 +69,9 @@ type View interface {
 	// AttackersThisCombat returns the creatures the player declared as attackers in the current combat phase, each as it was as it was declared (508.6, 608.2i),
 	// whether or not it is still there. None where the game can't tell them: as the layers apply.
 	AttackersThisCombat(p PlayerID) []Object
+	// CombatDamagedBy reports whether the object dealt player p combat damage this turn (510.2), whether or not it is still there. False where the game
+	// can't tell: as the layers apply.
+	CombatDamagedBy(p PlayerID, source ObjectID) bool
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool

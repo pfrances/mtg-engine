@@ -765,6 +765,7 @@ func generatedNames() []string {
 		"Starnheim Aspirant",
 		"Starship Enterprise",
 		"Steady Progress",
+		"Steel Hellkite",
 		"Steel Leaf Champion",
 		"Steel Overseer",
 		"Stonespeaker Crystal",
@@ -6744,6 +6745,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nDraw a card."}, true
+	case "Steel Hellkite":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Steel Hellkite",
+			ManaCost:  model.ManaCost{Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying\n{2}: This creature gets +1/+0 until end of turn.\n{X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by this creature this turn. Activate only once each turn."}, true
 	case "Steel Leaf Champion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Steel Leaf Champion",
@@ -13656,6 +13666,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Steel Hellkite":
+		return printed{
+			Name: "Steel Hellkite", Layout: "normal",
+			Faces:     []string{"Steel Hellkite"},
+			ManaValue: 6,
+			Keywords:  []string{"Flying"},
 		}, true
 	case "Steel Leaf Champion":
 		return printed{

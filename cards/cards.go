@@ -411,5 +411,6 @@ func All() []*model.OracleCard {
 		heraldOfWar(),
 		serraAvenger(),
 		razorlashTransmogrant(),
+		steelHellkite(),
 	}
 }

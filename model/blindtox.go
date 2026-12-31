@@ -228,6 +228,7 @@ func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
 }
 func (v sampleView) PlayersAttackedThisCombat(p PlayerID) int { return v.PlayersAttackedThisTurn(p) }
 func (v sampleView) AttackedThisTurn(ObjectID) bool           { return v.held }
+func (v sampleView) CombatDamagedBy(PlayerID, ObjectID) bool  { return v.held }
 func (v sampleView) AttackersThisCombat(PlayerID) []Object {
 	if v.held {
 		return []Object{{}}

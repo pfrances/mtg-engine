@@ -57,6 +57,7 @@ type recording interface {
 	BeginSimultaneous()
 	EndSimultaneous()
 	Record(e model.Event)
+	NoteCombatDamaged(p model.PlayerID, source model.ObjectID) // kept for the turn, unlike the events
 }
 
 // replacing is how the replacement of the damage that would be dealt starts (615, 616.1).
@@ -168,6 +169,9 @@ func dealOne(g results, d model.ProposedDamage, was asDealt) {
 	player, toPlayer := d.To.Player()
 	permanent, _ := d.To.Object()
 	g.Record(model.DamageDealt{Source: d.Source, Amount: d.Amount, To: d.To, Combat: d.Combat})
+	if toPlayer && d.Combat {
+		g.NoteCombatDamaged(player, d.Source) // what an ability reads for the rest of the turn (510.2)
+	}
 	if toPlayer && d.Combat && g.IsCommander(d.Source) {
 		g.AddCommanderDamage(player, g.Card(d.Source), d.Amount) // 903.10a
 	}

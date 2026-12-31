@@ -277,8 +277,18 @@ func (c *Combat) AttackersThisCombat(p model.PlayerID) []model.Object {
 	return c.history.attackersThisCombat(p)
 }
 
-// ForgetAttacks forgets the attacks made, as a turn begins.
-func (c *Combat) ForgetAttacks() { c.history.forget() }
+// NoteDamaged notes that the source dealt player p combat damage (510.2).
+func (c *Combat) NoteDamaged(p model.PlayerID, source model.ObjectID) {
+	c.history.noteDamaged(p, source)
+}
+
+// Damaged reports whether the source dealt player p combat damage this turn.
+func (c *Combat) Damaged(p model.PlayerID, source model.ObjectID) bool {
+	return c.history.wasDamaged(p, source)
+}
+
+// ForgetHistory forgets the attacks made (508.6) and the combat damage dealt (510.2), as a turn begins.
+func (c *Combat) ForgetHistory() { c.history.forget() }
 
 // End removes everything from combat, as the end of combat step ends (511.3) or an effect ends the combat phase (725.2d).
 func (c *Combat) End() {

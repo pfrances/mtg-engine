@@ -62,6 +62,10 @@ func (g *damagePort) BeginSimultaneous()   { g.world.Batch.Begin() }
 func (g *damagePort) EndSimultaneous()     { g.world.End((*asks)(g)) }
 func (g *damagePort) Record(e model.Event) { g.world.Record(e, (*asks)(g)) }
 
+func (g *damagePort) NoteCombatDamaged(p model.PlayerID, source model.ObjectID) {
+	g.combat.NoteDamaged(p, source)
+}
+
 func (g *damagePort) Replacements(d model.ProposedDamage) []replacement.Of[model.ProposedDamage] {
 	return replacement.For((*replacementPort)(g), d)
 }

@@ -6,11 +6,18 @@ import (
 	"mtg-engine/model"
 )
 
-// history is what players have attacked with and whom this turn (508.6), as they declared it: it stays as creatures leave combat or the battlefield
-// and as attacked players leave the game (608.2i, 800.4i).
+// history is what players have attacked with and whom this turn (508.6), as they declared it, and whom each source has dealt combat damage (510.2): it stays
+// as creatures leave combat or the battlefield and as attacked players leave the game (608.2i, 800.4i).
 type history struct {
 	declarations []declaration // in the order they were made
 	combatStart  int           // those of the current combat phase are the ones from here on
+	damaged      []combatDamage
+}
+
+// combatDamage is that a source dealt a player combat damage.
+type combatDamage struct {
+	to     model.PlayerID
+	source model.ObjectID
 }
 
 // playersAttackedThisTurn returns how many players p attacked this turn (508.6).
@@ -50,8 +57,20 @@ func (h *history) attackersThisCombat(p model.PlayerID) []model.Object {
 	return attackers
 }
 
-// forget forgets the attacks made, as a turn begins.
-func (h *history) forget() { *h = history{declarations: h.declarations[:0]} }
+// noteDamaged notes that the source dealt player p combat damage, once however many times it does.
+func (h *history) noteDamaged(p model.PlayerID, source model.ObjectID) {
+	if d := (combatDamage{to: p, source: source}); !slices.Contains(h.damaged, d) {
+		h.damaged = append(h.damaged, d)
+	}
+}
+
+// wasDamaged reports whether the source dealt player p combat damage this turn.
+func (h *history) wasDamaged(p model.PlayerID, source model.ObjectID) bool {
+	return slices.Contains(h.damaged, combatDamage{to: p, source: source})
+}
+
+// forget forgets the attacks made and the damage dealt, as a turn begins.
+func (h *history) forget() { *h = history{declarations: h.declarations[:0], damaged: h.damaged[:0]} }
 
 func (h *history) declare(by model.PlayerID, as model.Object, attacked model.Recipient) {
 	h.declarations = append(h.declarations, declaration{by: by, as: as, attacked: attacked})
@@ -64,6 +83,7 @@ func (h *history) copyInto(into history) history {
 	return history{
 		declarations: refill(into.declarations, h.declarations),
 		combatStart:  h.combatStart,
+		damaged:      refill(into.damaged, h.damaged),
 	}
 }
 
@@ -76,6 +96,12 @@ func (h *history) fingerprint(w fingerprintWriter) {
 	}
 	w.Close()
 	w.Num(h.combatStart)
+	w.Open()
+	for _, d := range h.damaged {
+		w.Num(int(d.to))
+		w.Num(int(d.source))
+	}
+	w.Close()
 }
 
 // declaration is one creature a player declared as an attacker.
