@@ -9,6 +9,7 @@ import (
 	"mtg-engine/engine/internal/doublefaced"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/lifechange"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/permanents"
 	"mtg-engine/engine/internal/priority"
@@ -191,9 +192,9 @@ func AddMana(g *Game, p model.PlayerID, c model.Color) {
 func SetLife(g *Game, p model.PlayerID, life int) {
 	setUp(g)
 	if delta := life - g.world.Players.Life(p); delta >= 0 {
-		g.world.Players.GainLife((*playersPort)(g), p, delta)
+		lifechange.Gain(&g.world, (*asks)(g), p, delta)
 	} else {
-		g.world.Players.LoseLife((*playersPort)(g), p, -delta)
+		lifechange.Lose(&g.world, (*asks)(g), p, -delta)
 	}
 }
 

@@ -281,7 +281,7 @@ func mustLoadEngine(t *testing.T) []checkedPackage {
 	return pkgs
 }
 
-// writerOf returns the mechanic a declaration writes for: its package under engine/internal/, or, in engine itself, the one whose port it is a method of.
+// writerOf returns who a declaration writes for: its package under engine/internal/, or, in engine itself, asks, whose methods do what a mechanic asks.
 // The rest of engine, which sets a game up and resolves what the cards say, is no mechanic's.
 func writerOf(path string, d ast.Decl) (writer string, ok bool) {
 	if path != "mtg-engine/engine" {
@@ -296,7 +296,7 @@ func writerOf(path string, d ast.Decl) (writer string, ok bool) {
 		return "", false
 	}
 	name := star.X.(*ast.Ident).Name
-	return strings.TrimSuffix(name, "Port"), strings.HasSuffix(name, "Port") || name == "asks"
+	return name, name == "asks"
 }
 
 // sharedMethod returns the method of a shared type that the selection is of, from another package than the type's.

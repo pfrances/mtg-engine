@@ -12,6 +12,7 @@ import (
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/leaving"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/lifechange"
 	"mtg-engine/engine/internal/opening"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
@@ -43,6 +44,7 @@ var (
 	_ ending.Asks     = (*asks)(nil)
 	_ leaving.Asks    = (*asks)(nil)
 	_ libraries.Asks  = (*asks)(nil)
+	_ lifechange.Asks = (*asks)(nil)
 	_ opening.Asks    = (*asks)(nil)
 	_ paying.Asks     = (*asks)(nil)
 	_ permanents.Asks = (*asks)(nil)

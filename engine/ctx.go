@@ -14,6 +14,7 @@ import (
 	"mtg-engine/engine/internal/ending"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/libraries"
+	"mtg-engine/engine/internal/lifechange"
 	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/paying"
 	"mtg-engine/engine/internal/permanents"
@@ -757,7 +758,7 @@ func (r *resolution) Mill(n int, players ...model.PlayerID) []model.LeftZone {
 
 func (r *resolution) GainLife(n int, players ...model.PlayerID) int {
 	gained := 0
-	r.each(players, func(p model.PlayerID) { gained += r.g.world.Players.GainLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p model.PlayerID) { gained += lifechange.Gain(&r.g.world, (*asks)(r.g), p, n) })
 	return gained
 }
 
@@ -823,7 +824,7 @@ func (r *resolution) Transform(ids ...model.ObjectID) []model.ObjectID {
 
 func (r *resolution) LoseLife(n int, players ...model.PlayerID) int {
 	lost := 0
-	r.each(players, func(p model.PlayerID) { lost += r.g.world.Players.LoseLife((*playersPort)(r.g), p, n) })
+	r.each(players, func(p model.PlayerID) { lost += lifechange.Lose(&r.g.world, (*asks)(r.g), p, n) })
 	return lost
 }
 
