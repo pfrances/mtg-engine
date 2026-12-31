@@ -69,7 +69,7 @@ func reversibleOnly(sources []manaSource) []manaSource {
 // lasting returns how much of what the way offered does stays done: nothing, something, the loss of the permanent, or that of the game.
 func (f offering) lasting(offered choices.Option) int {
 	i := slices.IndexFunc(f.sources, func(s manaSource) bool { return s.id == offered.Object })
-	j := slices.IndexFunc(f.sources[i].options, func(o manaOption) bool { return o.ability == offered.Number && o.color == offered.Color })
+	j := slices.IndexFunc(f.sources[i].options, func(o manaOption) bool { return o.offered(offered.Object) == offered })
 	o := f.sources[i].options[j]
 	dealt, _ := f.allows.dealt(o)
 	switch {

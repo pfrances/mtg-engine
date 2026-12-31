@@ -5989,6 +5989,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Orb of Dragonkind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Ornithopter of Paradise": {
 		"commander": "legal",
 		"legacy": "legal",

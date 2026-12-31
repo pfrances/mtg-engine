@@ -607,6 +607,7 @@ func All() []*model.OracleCard {
 		openTheVaults(),
 		opt(),
 		optimizationAnnex(),
+		orbOfDragonkind(),
 		ornithopterOfParadise(),
 		outpostSiege(),
 		overlordOfTheMistmoors(),

@@ -24,7 +24,8 @@ var ErrNoSuchAction = errors.New("no such action")
 // refused if the object has it no longer, and an object that has changed zones is a new one, which the action isn't about (400.7).
 // The choices casting or activating takes, the Chooser makes as they are announced (601.2b-d, 602.2b): for a spell with costs paid any number of times,
 // how many times each is paid ([model.ActionChooseTimes]), the value of X ([model.ActionChooseX]),
-// then the modes, the targets, the division among them ([model.ActionDivide]) and what is named for the cost; for a mana ability, the color it adds ([model.ActionAddMana]).
+// then the modes, the targets, the division among them ([model.ActionDivide]) and what is named for the cost; for a mana ability, the color it adds, or
+// that of each mana for one that adds them in any combination of colors ([model.ActionAddMana]).
 // X is asked, for a spell, among every value the rules allow up to the most the player could pay, one whose cost they can't pay once the targets are chosen being refused (601.2h);
 // for an ability, whose cost doesn't depend on its targets, among [choices.Options].X.
 // An action that can't be done returns the error of [Game.PlayLandAs], [Game.CastSpell], [Game.ActivateAbility] or [Game.TapForMana], or why the card can't be suspended or the permanent turned face up ([ErrNoSuspend], [ErrNoTurnFaceUp]), and changes nothing (601.2e), but for what [ErrNotReversed] says;

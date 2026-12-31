@@ -42,6 +42,7 @@ type Option struct {
 	Player  model.PlayerID    // a player
 	Number  int               // a number; for a permanent tapped for a total power, the power it brings, the lower of its power now and once the mana is paid (702.122a, 601.2g-h); for a text, its index among those listed; for a triggered ability, its ID; for a damage a shield may prevent, its amount; for a blocker assigned combat damage, what is lethal to it, less what attackers not yet asked can assign to it (702.19b, 510.1e); for a position in a library, the [model.LibraryPosition]; for a spell being cast, the index of the optional cost or of the additional cost chosen
 	Color   model.Color       // a color, or the type of a mana
+	Mana    model.Mana        // the combination of mana a mana ability offered would add, for one that adds mana in any combination of colors
 	Counter model.CounterKind // the kind of a counter
 	Form    model.Form        // the form a card may be cast in
 	Text    string            // a mode, or another option a text lists; for a form, the name it has in it; for a triggered ability, its condition

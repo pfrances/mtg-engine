@@ -607,6 +607,7 @@ func generatedNames() []string {
 		"Open the Vaults",
 		"Opt",
 		"Optimization Annex",
+		"Orb of Dragonkind",
 		"Ornithopter of Paradise",
 		"Outpost Siege",
 		"Overlord of the Mistmoors",
@@ -5607,6 +5608,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     1,
 			Toughness: 3,
 		}, Oracle: "If one or more charge counters would be put on an artifact you control, that many plus one charge counters are put on it instead."}, true
+	case "Orb of Dragonkind":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Orb of Dragonkind",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.\n{R}, {T}, Sacrifice this artifact: Look at the top seven cards of your library. You may reveal a Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order."}, true
 	case "Ornithopter of Paradise":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Ornithopter of Paradise",
@@ -12782,6 +12789,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Optimization Annex"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Orb of Dragonkind":
+		return printed{
+			Name: "Orb of Dragonkind", Layout: "normal",
+			Faces:         []string{"Orb of Dragonkind"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorRed),
 		}, true
 	case "Ornithopter of Paradise":
 		return printed{

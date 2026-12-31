@@ -135,6 +135,9 @@ const (
 	ManaAbilityKindChosenColor
 	// ManaAbilityKindYourLandType adds one mana of any type, colorless included (106.1b), that a land its controller controls could produce, which they choose (106.7).
 	ManaAbilityKindYourLandType
+	// ManaAbilityKindAnyCombination adds one mana of any color, its controller choosing the color of each mana it adds (105.4): "Add two mana in any combination of colors"
+	// is it with an Amount of two.
+	ManaAbilityKindAnyCombination
 )
 
 // ManaAbility is a mana ability (605.1a): an activated ability without a target that adds mana as it resolves, and isn't a loyalty ability. Its zero value is no mana ability.

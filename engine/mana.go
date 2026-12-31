@@ -37,6 +37,8 @@ var (
 	ErrNoColorChosen = paying.ErrNoColorChosen
 	// ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).
 	ErrColorCantBeAdded = paying.ErrColorCantBeAdded
+	// ErrColorCombination is returned when a player chooses, for a mana ability that adds mana in any combination of colors, more or fewer mana than it adds.
+	ErrColorCombination = paying.ErrColorCombination
 	// ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
 	ErrColorNotInIdentity = paying.ErrColorNotInIdentity
 )
@@ -50,4 +52,7 @@ type ManaChoice struct {
 	// such as Birds of Paradise's "{T}: Add one mana of any color" or Arcane Signet's "{T}: Add one mana of any color in your commander's color identity" (903.4);
 	// an ability that makes no choice ignores it.
 	Color model.Color
+	// Combination is the mana the player chooses for an ability that adds mana in any combination of colors, such as Orb of Dragonkind's "Add two mana in any combination
+	// of colors" (105.4): as many mana as it adds. Another ability ignores it.
+	Combination model.Mana
 }

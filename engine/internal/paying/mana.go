@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 
+	"mtg-engine/engine/choices"
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/payment"
 	"mtg-engine/engine/internal/world"
@@ -48,6 +49,9 @@ var ErrNoColorChosen = errors.New("no color chosen for the mana")
 // ErrColorCantBeAdded is returned when a player chooses a type of mana that the mana ability they activate can't add, such as colorless for one that adds mana of any color (106.1a).
 var ErrColorCantBeAdded = errors.New("the ability can't add mana of that type")
 
+// ErrColorCombination is returned when a player chooses, for a mana ability that adds mana in any combination of colors, more or fewer mana than it adds.
+var ErrColorCombination = errors.New("not as many mana chosen as the ability adds")
+
 // ErrColorNotInIdentity is returned when a player chooses a color outside their commander's color identity for an ability that adds mana of a color in it (903.4).
 var ErrColorNotInIdentity = errors.New("color not in the commander's color identity")
 
@@ -56,8 +60,9 @@ var ErrActivationCondition = errors.New("the ability's condition for activating 
 
 // ManaChoice is engine.ManaChoice, which documents it.
 type ManaChoice struct {
-	Ability int
-	Color   model.Color
+	Ability     int
+	Color       model.Color
+	Combination model.Mana
 }
 
 // manaAt returns the mana ability that is the one of the index among the abilities of an object with the characteristics (605.1a); nil if that one isn't, or there is none.
@@ -107,9 +112,9 @@ func (o manaOption) noCostlier(other manaOption) bool {
 // asksMana reports whether one of the ways of activating a mana ability of the source asks mana.
 func (s manaSource) asksMana() bool { return slices.ContainsFunc(s.options, manaOption.asksMana) }
 
-// reserves reports whether one of the ways of activating a mana ability of the source adds mana that is reserved.
+// reserves reports whether one of the ways of activating a mana ability of the source adds mana that is reserved and asks nothing.
 func (s manaSource) reserves() bool {
-	return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.reserved })
+	return slices.ContainsFunc(s.options, manaOption.reservedAskingNothing)
 }
 
 // restricted reports whether the mana of one of the ways of activating a mana ability of the source carries terms (106.6).
@@ -117,27 +122,37 @@ func (s manaSource) restricted() bool {
 	return slices.ContainsFunc(s.options, func(o manaOption) bool { return o.terms != nil })
 }
 
-// manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, the mana it adds (605.3b),
+// manaOption is one way of activating a mana ability: the ability, the color chosen for one that adds mana of a color of its controller's choice, or the combination chosen
+// for one that adds mana in any combination of colors, the mana it adds (605.3b),
 // the mana its cost asks as its controller may spend it (609.4b) and the life, whether that cost sacrifices its permanent, and the terms its mana carries, nil for none (106.6),
 // with whether the activation can be taken back.
 type manaOption struct {
-	ability   int
-	color     model.Color
-	mana      model.Mana
-	asks      model.ManaCost
-	life      int
-	damage    int // what the ability deals to its controller as it resolves, none if all of it would be prevented
-	shield    int // what the shields around them would prevent of it, together (615.7)
-	sacrifice bool
-	terms     *model.ManaTerms
-	also      model.Mana // what of the mana triggered mana abilities add (605.1b): the terms aren't its
-	reserved  bool       // whether the terms keep the mana from every ability that asks mana ([markReserved])
+	ability     int
+	color       model.Color
+	combination model.Mana
+	mana        model.Mana
+	asks        model.ManaCost
+	life        int
+	damage      int // what the ability deals to its controller as it resolves, none if all of it would be prevented
+	shield      int // what the shields around them would prevent of it, together (615.7)
+	sacrifice   bool
+	terms       *model.ManaTerms
+	also        model.Mana // what of the mana triggered mana abilities add (605.1b): the terms aren't its
+	reserved    bool       // whether the terms keep the mana from every ability that asks mana ([markReserved])
 	// irreversible tells that the game can't take the ability's activation back ([irreversible]).
 	irreversible bool
 }
 
+// offered returns the option that offers this way of activating a mana ability of the permanent.
+func (o manaOption) offered(source model.ObjectID) choices.Option {
+	return choices.Option{Kind: choices.OptionKindObject, Object: source, Number: o.ability, Color: o.color, Mana: o.combination}
+}
+
 // asksMana reports whether the way of activating asks mana, which other mana has to pay first (601.2h).
 func (o manaOption) asksMana() bool { return o.asks != (model.ManaCost{}) }
+
+// reservedAskingNothing reports whether the way of activating asks no mana and adds mana that is reserved.
+func (o manaOption) reservedAskingNothing() bool { return o.reserved && !o.asksMana() }
 
 // free reports whether the way of activating asks no mana and no life, and adds mana, which an ability may not (107.1b).
 func (o manaOption) free() bool { return !o.asksMana() && o.life == 0 && o.mana != (model.Mana{}) }
@@ -352,7 +367,7 @@ func (l tapLimit) after(sources []manaSource, like manaSource, from int) []manaS
 		if s.id == like.id || slices.Equal(s.options, like.options) && (l.stays == nil || l.alike(like.id, s.id)) {
 			var options []manaOption
 			for j, o := range s.options {
-				if j >= from || !o.reserved {
+				if j >= from || !o.reservedAskingNothing() {
 					options = append(options, o)
 				}
 			}

@@ -32,7 +32,7 @@ type chainState struct {
 	next   int    // the source whose ways asking nothing are tried next; the number of sources once those asking mana are
 	least  int    // the first of its options it may be activated with, as one alike it before it was
 	used   uint64 // the sources that ask mana activated, one bit each
-	pool   model.Mana
+	pool   funds  // the mana there is, what no way asking mana may be paid with apart, in reserved ([markReserved])
 	allows allowance
 }
 
@@ -62,12 +62,12 @@ func canPayChaining(pool model.Mana, cost model.ManaCost, allows allowance, sour
 			c.asking = min(c.asking+1, chainedSources)
 		}
 	}
-	return available >= cost.ManaValue() && c.pays(chainState{pool: c.capped(pool), allows: allows})
+	return available >= cost.ManaValue() && c.pays(chainState{pool: c.capped(funds{open: pool}), allows: allows})
 }
 
 // pays reports whether the mana can be paid from where the search stands.
 func (c *chain) pays(at chainState) bool {
-	if unpaid(c.cost, at.pool) == (model.ManaCost{}) {
+	if unpaid(unpaid(c.cost, at.pool.reserved), at.pool.open) == (model.ManaCost{}) {
 		c.paid++
 		return c.limit.stays == nil || c.limit.stays(c.tapped)
 	}
@@ -106,7 +106,7 @@ func (c *chain) activateFree(at chainState) bool {
 			continue
 		}
 		taken = true
-		next := chainState{next: i + 1, used: at.used | bit, pool: c.capped(withMana(at.pool, o.mana)), allows: left}
+		next := chainState{next: i + 1, used: at.used | bit, pool: c.capped(at.pool.with(o)), allows: left}
 		if c.isTwin(i + 1) {
 			next.least = j
 		}
@@ -139,8 +139,9 @@ func (c *chain) activateAsking(at chainState) bool {
 			if !o.asksMana() || !within {
 				continue
 			}
-			if anyPaying(at.pool, at.pool, o.asks, func(left model.Mana) bool {
-				return c.activate(s.id, chainState{next: at.next, used: at.used | bit, pool: c.capped(withMana(left, o.mana)), allows: after})
+			if anyPaying(at.pool.open, at.pool.open, o.asks, func(left model.Mana) bool {
+				paid := funds{open: left, reserved: at.pool.reserved}
+				return c.activate(s.id, chainState{next: at.next, used: at.used | bit, pool: c.capped(paid.with(o)), allows: after})
 			}) {
 				return true
 			}
@@ -160,9 +161,10 @@ func (c *chain) activate(id model.ObjectID, next chainState) bool {
 func (c *chain) isTwin(i int) bool { return i < len(c.twin) && c.twin[i] }
 
 // capped returns the pool without the mana of a type no activation or cost could spend, so that states that differ by it only are one.
-func (c *chain) capped(pool model.Mana) model.Mana {
-	for color, n := range pool {
-		pool[color] = min(n, c.most)
+func (c *chain) capped(pool funds) funds {
+	for color := range pool.open {
+		pool.open[color] = min(pool.open[color], c.most)
+		pool.reserved[color] = min(pool.reserved[color], c.most)
 	}
 	return pool
 }

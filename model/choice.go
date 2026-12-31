@@ -53,7 +53,7 @@ const (
 	// Its modes, targets and additional cost are chosen as [ActionChooseMode], [ActionTarget] and [ActionSacrifice] or [ActionDiscard].
 	ActionCast
 	// ActionActivateMana is activating a mana ability to pay a cost (601.2g, 605.3): each option is one, an object and the index of its ability, with the color it adds if the
-	// ability lets the player choose one. A choice of none is the player having activated all they want. They come in the order that has a player who takes the first
+	// ability lets the player choose one, or the mana it adds if the ability adds it in any combination of colors. A choice of none is the player having activated all they want. They come in the order that has a player who takes the first
 	// lose little for good: the mana abilities that can be taken back first, then those that deal damage or cost life, then sacrifices, and last those that would take their last life.
 	ActionActivateMana
 	// ActionCopy is choosing what a permanent enters as a copy of (707.5, 614.1c): none, if the effect says "you may" and the player declines.
@@ -112,7 +112,7 @@ const (
 	// each option is a choices.OptionKindNumber.
 	ActionChooseTimes
 	// ActionAddMana is choosing the color, or type (106.1b), of mana a mana ability activated with priority adds, as it resolves (605.3b), for an action engine.Game.Perform does:
-	// each option is a choices.OptionKindColor.
+	// each option is a choices.OptionKindColor. It is asked once for the ability, and once for each mana of an ability that adds it in any combination of colors.
 	ActionAddMana
 	// ActionDivide is announcing how what a spell or ability divides among its targets is divided (601.2d), after its targets are chosen:
 	// each option is a target, as for [ActionTarget], and each time one is chosen gives it 1; each must be chosen at least once.
