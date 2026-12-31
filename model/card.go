@@ -38,6 +38,10 @@ type CopiableValues struct {
 	// a Spacecraft card with one can be a commander (903.3).
 	StationPTBox bool
 
+	// MayBeCommander reports whether it has an ability that states it can be its owner's commander (903.3a), which functions before the game begins (113.6n):
+	// "[name] can be your commander.".
+	MayBeCommander bool
+
 	// MayBeginOnBattlefield reports whether its owner may begin the game with it on the battlefield from their opening hand (103.6a), an ability that functions as the game starts:
 	// "If this card is in your opening hand, you may begin the game with it on the battlefield.". Only a permanent card may (110.4).
 	MayBeginOnBattlefield bool

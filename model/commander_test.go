@@ -18,6 +18,7 @@ const (
 	teferi                  = "Teferi, Time Raveler"
 	skysovereign            = "Skysovereign, Consul Flagship"
 	starshipEnterprise      = "Starship Enterprise"
+	freyalise               = "Freyalise, Llanowar's Fury"
 )
 
 // oracleCardNamed returns the card of the catalog whose front face has the name.
@@ -68,6 +69,7 @@ func TestRule903_3_CommanderRuleBrokenNamesTheRuleACardBreaks(t *testing.T) {
 		{name: "a_legendary_spacecraft_with_a_power_and_toughness_box", card: starshipEnterprise, want: ""},
 		{name: "a_legendary_spacecraft_with_a_box_in_brawl", card: starshipEnterprise, brawl: true, want: ""},
 		{name: "a_nonlegendary_spacecraft_with_a_box", card: "Lumen-Class Frigate", want: "903.3"},
+		{name: "a_planeswalker_that_can_be_your_commander", card: freyalise, want: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

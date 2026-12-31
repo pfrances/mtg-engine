@@ -11,10 +11,14 @@ func DesignationRule(brawl bool) string {
 // CommanderRuleBroken returns the rule that keeps the card from being a player's commander, "" if it can be one; paired is whether the player designates two commanders.
 // A card that is no legendary creature card, Vehicle card or Spacecraft card with a power and toughness box, nor in a Brawl game a legendary planeswalker card,
 // breaks [DesignationRule].
+// A card that says it can be a commander can be one whatever it is (903.3a).
 // A legendary Background enchantment card can be a commander only as one of two: alone, it breaks 702.124k, in any format.
 // It says nothing of whether two cards may be commanders together, which [PairRuleBroken] does.
 // Of two commanders, every card that breaks it breaks [DesignationRule]: a Background passes then, so a caller that reports one rule for several cards may rely on that.
 func (v *CopiableValues) CommanderRuleBroken(paired, brawl bool) string {
+	if v.MayBeCommander {
+		return ""
+	}
 	if v.isLegendaryBackground() {
 		if paired {
 			return ""
