@@ -110,6 +110,7 @@ func All() []*model.OracleCard {
 		rout(),
 		exsanguinate(),
 		arcaneSignet(),
+		azoriusSignet(),
 		wallOfOmens(),
 		bloodrockCyclops(),
 		propaganda(),
@@ -1673,6 +1674,18 @@ func arcaneSignet() *model.OracleCard {
 		Oracle:   "{T}: Add one mana of any color in your commander's color identity.",
 		Abilities: []model.Ability{
 			model.ManaAbility{Cost: model.Cost{Tap: true}, Kind: model.ManaAbilityKindCommanderIdentity},
+		},
+	})
+}
+
+func azoriusSignet() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name:     "Azorius Signet",
+		ManaCost: model.ManaCost{Generic: 2},
+		Types:    model.NewTypeSet(model.CardTypeArtifact),
+		Oracle:   "{1}, {T}: Add {W}{U}.",
+		Abilities: []model.Ability{
+			model.ManaAbility{Cost: model.Cost{Mana: model.Generic(1), Tap: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}},
 		},
 	})
 }

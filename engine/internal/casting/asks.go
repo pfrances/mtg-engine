@@ -56,4 +56,5 @@ type costPaying interface {
 	CheckAffordable(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error
 	ReadyProposal(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error)
 	PaySpellCost(p model.PlayerID, id model.ObjectID, cost payment.Payment, x int)
+	ImprovisableArtifacts(p model.PlayerID) []model.ObjectID // 702.126a
 }

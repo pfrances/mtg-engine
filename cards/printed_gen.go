@@ -452,6 +452,7 @@ func generatedNames() []string {
 		"K't'inga-Class Battle Cruiser",
 		"Kang, Suspicious Captain",
 		"Kang, Temporal Tyrant",
+		"Kappa Cannoneer",
 		"Karador, Ghost Chieftain",
 		"Karn, Living Legacy",
 		"Kavaron, Memorial World",
@@ -4334,6 +4335,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      3,
 			Toughness:  4,
 		}, Oracle: "Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life."}, true
+	case "Kappa Cannoneer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Kappa Cannoneer",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 5},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Turtle", "Warrior"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\nWard {4}\nWhenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn."}, true
 	case "Karador, Ghost Chieftain":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Karador, Ghost Chieftain",
@@ -11518,6 +11528,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorBlack),
 			Keywords:      []string{"Connive"},
+		}, true
+	case "Kappa Cannoneer":
+		return printed{
+			Name: "Kappa Cannoneer", Layout: "normal",
+			Faces:         []string{"Kappa Cannoneer"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorBlue),
+			Keywords:      []string{"Improvise", "Ward"},
 		}, true
 	case "Karador, Ghost Chieftain":
 		return printed{

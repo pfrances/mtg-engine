@@ -171,6 +171,7 @@ func ManaAbilities(w *world.State, g Asks, p model.PlayerID, allows func(model.O
 // CheckAffordable returns why the cost is refused as soon as it is known, before any choice is waited for, when the player can't pay it any way:
 // with the mana in their pool and the mana abilities they could activate, as [canAfford] counts them (601.2g-h).
 func CheckAffordable(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) error {
+	cost = offeringArtifacts(w, p, cost)
 	return checkCost(w, g, p, id, cost, x, usableSources(w, p, manaSources(w, g, p), id, cost))
 }
 
@@ -217,14 +218,16 @@ func ReadyProposal(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, 
 	return cost, err
 }
 
-// readyPayment has player p announce how they pay the hybrid and Phyrexian mana symbols of the cost (601.2b), then activate mana abilities while the mana in their pool doesn't pay it (601.2g),
-// and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal]),
+// readyPayment has player p announce how they pay the hybrid and Phyrexian mana symbols of the cost (601.2b) and which artifacts they improvise it with (702.126a),
+// then activate mana abilities while the mana in their pool doesn't pay it (601.2g), and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal]),
 // of a cost an effect asks for ([MayPayMana]) and of a declaration of attackers ([PayDeclaration]). It returns the payment as announced, what undoes the mana abilities activated,
 // reporting whether it could, and why they can't pay it, if they can't.
 func readyPayment(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func() (reversed bool), err error) {
+	cost = offeringArtifacts(w, p, cost)
 	sources := usableSources(w, p, manaSources(w, g, p), id, cost)
 	announced = announceSpellHybrid(w, g, p, id, cost, x, sources)
 	announced = announcePhyrexian(w, g, p, id, announced, x, sources)
+	announced = announceImprovise(w, g, p, id, announced, x, sources)
 	undo = activateManaAbilities(w, g, p, id, announced, x)
 	return announced, undo, checkCost(w, g, p, id, announced, x, nil)
 }
@@ -323,7 +326,7 @@ func activateManaAbilities(w *world.State, g Asks, p model.PlayerID, spell model
 		return true
 	}
 	// Its one caller, [readyPayment], has announced the cost's hybrid and Phyrexian mana symbols ([announceHybrid], [announcePhyrexian]), so none is left (107.4e-f), and [unpaid] doesn't count them.
-	for want := cost.Cost().Mana.WithX(x); unpaid(want, spendablePool(w, p, cost.Use())) != (model.ManaCost{}); {
+	for want := cost.Mana(x); unpaid(want, spendablePool(w, p, cost.Use())) != (model.ManaCost{}); {
 		offer := offeringFor(w, g, p, spell, cost, x, want, usableSources(w, p, manaSources(w, g, p), spell, cost))
 		options := offeredMana(w, g, spell, cost, offer)
 		c := choices.Choice{Player: p, Object: spell, Purpose: model.Purpose{Action: model.ActionActivateMana}, Options: options, Most: 1}

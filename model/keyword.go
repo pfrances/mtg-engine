@@ -97,6 +97,8 @@ const (
 	KeywordMyriad
 	// KeywordDethrone is dethrone (702.105a), a triggered ability: a [TriggeredAbility] says it is one, never a [KeywordSet].
 	KeywordDethrone
+	// KeywordImprovise is improvise (702.126a): a static ability of a spell, whose caster may tap artifacts to pay its generic mana. A second instance adds nothing (702.126c).
+	KeywordImprovise
 )
 
 // Listed reports whether each instance of the keyword is an entry of a list of abilities (113.2c, 702.1): an activated or triggered keyword, or a static one with a parameter,
@@ -125,7 +127,7 @@ func (k Keyword) Rules() []ScopedRulesMod {
 	case KeywordFear:
 		return fearRules
 	case KeywordInfect, KeywordReach, KeywordVigilance, KeywordDeathtouch, KeywordLifelink, KeywordHaste, KeywordFirstStrike, KeywordDoubleStrike, KeywordTrample,
-		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone:
+		KeywordHexproof, KeywordShroud, KeywordIndestructible, KeywordFlash, KeywordCompleated, KeywordEquip, KeywordStation, KeywordToxic, KeywordHexproofFrom, KeywordWard, KeywordCycling, KeywordProtection, KeywordUnearth, KeywordReadAhead, KeywordBushido, KeywordFlanking, KeywordRampage, KeywordAfflict, KeywordMelee, KeywordHideaway, KeywordBattleCry, KeywordSquad, KeywordLandwalk, KeywordRebound, KeywordSuspend, KeywordReplicate, KeywordExalted, KeywordCrew, KeywordMyriad, KeywordDethrone, KeywordImprovise:
 	}
 	return nil
 }

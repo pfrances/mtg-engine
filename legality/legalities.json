@@ -4439,6 +4439,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Kappa Cannoneer": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Karador, Ghost Chieftain": {
 		"commander": "legal",
 		"legacy": "legal",

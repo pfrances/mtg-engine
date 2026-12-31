@@ -54,6 +54,7 @@ var ErrSummoningSick = errors.New("creature hasn't been under its controller's c
 // and that of the sources, which they could tap for mana first, except what the cost taps (see [usableSources]): the one payment [ReadyProposal] makes.
 // What they could tap is searched for with the payment ([payableNaming]); what they could sacrifice, return, discard or choose is tried in turn, another only once the payment has disqualified one.
 func canAfford(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int, sources []manaSource) bool {
+	pay = offeringArtifacts(w, p, pay)
 	cost := pay.Cost()
 	if !namesSomething(cost) {
 		return canPayNaming(w, g, p, id, pay, x, sources) == nil
@@ -207,7 +208,7 @@ func PaySpellCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, p
 // It returns the colors of the mana spent (105.2).
 func PayCost(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, pay payment.Payment, x int) model.Colors {
 	cost := pay.Cost()
-	spent := payMana(w, g, p, id, cost.Mana.WithX(x), pay)
+	spent := payMana(w, g, p, id, pay.Mana(x), pay)
 	for _, tapped := range pay.Tapped(id) {
 		g.SetTapped(tapped, true) // 107.5, 118.3
 	}

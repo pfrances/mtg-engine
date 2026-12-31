@@ -139,6 +139,9 @@ type manaOption struct {
 // asksMana reports whether the way of activating asks mana, which other mana has to pay first (601.2h).
 func (o manaOption) asksMana() bool { return o.asks != (model.ManaCost{}) }
 
+// free reports whether the way of activating asks no mana and no life, and adds mana, which an ability may not (107.1b).
+func (o manaOption) free() bool { return !o.asksMana() && o.life == 0 && o.mana != (model.Mana{}) }
+
 // irreversible reports whether the mana ability has an effect the game can't take back: damage, such as Ancient Tomb's, paying life, such as Spire of Industry's,
 // or sacrificing its permanent, such as a Treasure's. The game doesn't reverse one activated as a player paid for an action that turns out illegal, nor then the others (see [activateManaAbilities]).
 func irreversible(a *cardtext.ManaDef) bool {
@@ -398,7 +401,7 @@ func canPayAnyWay(pool funds, pay payment.Payment, x int, allows allowance, sour
 		}
 	}
 	due := pay.Life(x)
-	return (due <= 0 || allows.life >= due) && canPayReserving(pool, mana.WithX(x), allows.keeping(due), sources, limit)
+	return (due <= 0 || allows.life >= due) && canPayImprovising(pool, pay.Mana(x), allows.keeping(due), sources, limit, pay.Improvisable())
 }
 
 // unpaid returns what is left of the cost once the mana pays what it can: each mana symbol with mana of its type, then the generic mana with the rest (107.4).

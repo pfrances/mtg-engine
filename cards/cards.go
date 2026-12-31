@@ -416,5 +416,6 @@ func All() []*model.OracleCard {
 		collectiveResistance(),
 		scrapshooter(),
 		consumedByGreed(),
+		kappaCannoneer(),
 	}
 }
