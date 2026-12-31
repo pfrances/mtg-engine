@@ -7,11 +7,18 @@ import (
 )
 
 // history is what players have attacked with and whom this turn (508.6), as they declared it, and whom each source has dealt combat damage (510.2): it stays
-// as creatures leave combat or the battlefield and as attacked players leave the game (608.2i, 800.4i).
+// as creatures leave combat or the battlefield and as attacked players leave the game (608.2i, 800.4i). Of the turns before, it keeps whom each player attacked
+// during the last one they took (508.6).
 type history struct {
 	declarations []declaration // in the order they were made
 	combatStart  int           // those of the current combat phase are the ones from here on
 	damaged      []combatDamage
+	lastTurns    []attack // the last turn of each player, the one under way aside
+}
+
+// attack is that a player attacked another.
+type attack struct {
+	by, attacked model.PlayerID
 }
 
 // combatDamage is that a source dealt a player combat damage.
@@ -69,8 +76,24 @@ func (h *history) wasDamaged(p model.PlayerID, source model.ObjectID) bool {
 	return slices.Contains(h.damaged, combatDamage{to: p, source: source})
 }
 
-// forget forgets the attacks made and the damage dealt, as a turn begins.
-func (h *history) forget() { *h = history{declarations: h.declarations[:0], damaged: h.damaged[:0]} }
+// forget forgets the attacks made and the damage dealt, as a turn begins: that of the player ended is over, whose attacks become those of their last turn, and those of
+// the players lapsed would have begun since, so that they have left the game and nothing is known of their last turn any more (800.4i, 800.4k).
+func (h *history) forget(ended model.PlayerID, lapsed []model.PlayerID) {
+	last := slices.DeleteFunc(h.lastTurns, func(a attack) bool { return a.by == ended })
+	for _, d := range h.declarations {
+		if q, ok := d.attacked.Player(); ok && !slices.Contains(last, attack{by: d.by, attacked: q}) {
+			last = append(last, attack{by: d.by, attacked: q})
+		}
+	}
+	// The turn that ended is deleted too when its player, who left during it, would have begun another since.
+	last = slices.DeleteFunc(last, func(a attack) bool { return slices.Contains(lapsed, a.by) })
+	*h = history{declarations: h.declarations[:0], damaged: h.damaged[:0], lastTurns: last}
+}
+
+// attackedDuringLastTurn reports whether the attacker attacked the other player during their last turn.
+func (h *history) attackedDuringLastTurn(attacker, attacked model.PlayerID) bool {
+	return slices.Contains(h.lastTurns, attack{by: attacker, attacked: attacked})
+}
 
 func (h *history) declare(by model.PlayerID, as model.Object, attacked model.Recipient) {
 	h.declarations = append(h.declarations, declaration{by: by, as: as, attacked: attacked})
@@ -84,6 +107,7 @@ func (h *history) copyInto(into history) history {
 		declarations: refill(into.declarations, h.declarations),
 		combatStart:  h.combatStart,
 		damaged:      refill(into.damaged, h.damaged),
+		lastTurns:    refill(into.lastTurns, h.lastTurns),
 	}
 }
 
@@ -100,6 +124,12 @@ func (h *history) fingerprint(w fingerprintWriter) {
 	for _, d := range h.damaged {
 		w.Num(int(d.to))
 		w.Num(int(d.source))
+	}
+	w.Close()
+	w.Open()
+	for _, a := range h.lastTurns {
+		w.Num(int(a.by))
+		w.Num(int(a.attacked))
 	}
 	w.Close()
 }

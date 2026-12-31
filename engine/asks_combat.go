@@ -30,7 +30,9 @@ func (g *asks) InFirstDamageStep() bool { return g.combat.InFirstDamageStep() }
 
 func (g *asks) EndCombat() { g.combat.End(&g.world) }
 
-func (g *asks) ForgetHistory() { g.combat.ForgetHistory() }
+func (g *asks) ForgetHistory(ended model.PlayerID, lapsed []model.PlayerID) {
+	g.combat.ForgetHistory(ended, lapsed)
+}
 
 func (g *asks) BeginAttackDeclaration() { g.combat.BeginAttackDeclaration(&g.world, g) }
 

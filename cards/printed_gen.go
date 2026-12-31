@@ -64,6 +64,7 @@ func generatedNames() []string {
 		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Avacyn, Angel of Horror",
+		"Avenge",
 		"Avengers Tower",
 		"Ayara, First of Locthwain",
 		"Azorius Signet",
@@ -1539,6 +1540,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Toughness:      5,
 			ColorIndicator: model.NewColors(model.ColorRed),
 		}, Oracle: "Flying\nWhen this creature transforms into Avacyn, the Purifier, it deals 3 damage to each other creature and each opponent."}, true
+	case "Avenge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Avenge",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "This spell costs {2} less to cast if a player attacked you during their last turn.\nDestroy all creatures. You gain 1 life for each creature destroyed this way."}, true
 	case "Avengers Tower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Avengers Tower",
@@ -9720,6 +9727,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     8,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying"},
+		}, true
+	case "Avenge":
+		return printed{
+			Name: "Avenge", Layout: "normal",
+			Faces:         []string{"Avenge"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Avengers Tower":
 		return printed{

@@ -24,9 +24,9 @@ type standing interface {
 
 // turnBeginning is what the others forget as a turn begins.
 type turnBeginning interface {
-	ResetSpellsCast()      // 601.2i
-	ForgetHistory()        // the attacks made (508.6) and the combat damage dealt (510.2)
-	ForgetTurnPermanents() // the permanents that entered and left this turn
+	ResetSpellsCast()                                            // 601.2i
+	ForgetHistory(ended model.PlayerID, lapsed []model.PlayerID) // the attacks made (508.6) and the combat damage dealt (510.2)
+	ForgetTurnPermanents()                                       // the permanents that entered and left this turn
 }
 
 // combat is what the steps ask of the combat.

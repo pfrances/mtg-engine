@@ -151,6 +151,12 @@ func TestCloneSharesNoMemoryWithItsOriginal(t *testing.T) {
 	removing := mustCloningGame(t, chooser)
 	mustRemoveAnAttacker(t, removing)
 	chooser.compare(removing, "a creature was removed from combat")
+	removing.world.Turn.AddExtraTurn(0) // one extra turn is taken next, and one still waits then
+	removing.world.Turn.AddExtraTurn(0)
+	for turn := removing.Turn(); removing.Turn() == turn; {
+		removing.PassPriority()
+	}
+	chooser.compare(removing, "a turn with an attack is over")
 	smashing := mustCloningGame(t, chooser)
 	mustDivideDamage(t, smashing)
 	chooser.compare(smashing, "a spell that divides its damage is on the stack")

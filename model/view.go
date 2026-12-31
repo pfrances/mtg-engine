@@ -14,7 +14,7 @@ type View interface {
 	// Opponents returns your opponents still in the game (102.3), in APNAP order: the order in which they make their choices, if each does (101.4).
 	Opponents() []PlayerID
 	// OpponentsIncludingLeft returns your opponents, those who have left the game among them, in the order of their IDs: whom a question about
-	// what was done this turn is about, as "an opponent was dealt damage" (800.4i).
+	// what was done this turn or during their last is about, as "an opponent was dealt damage" (800.4i).
 	OpponentsIncludingLeft() []PlayerID
 	// Players returns the players still in the game, in APNAP order (101.4): the first is not the active player once that one has left (800.4j).
 	Players() []PlayerID
@@ -83,6 +83,10 @@ type View interface {
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool
+	// AttackedDuringLastTurn reports whether the player declared one or more creatures as attackers attacking the other (508.6) during the last turn they took that
+	// is over, never the turn under way. A player who has left the game keeps theirs until their next turn would have begun (800.4i).
+	// What the layers compute can't read it.
+	AttackedDuringLastTurn(attacker, attacked PlayerID) bool
 	// DealtDamageThisTurn reports whether the source has dealt damage to the permanent during the current turn (608.2i): the objects they were then (400.7).
 	// What the layers compute can't read it.
 	DealtDamageThisTurn(source, permanent ObjectID) bool

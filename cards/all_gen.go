@@ -64,6 +64,7 @@ func All() []*model.OracleCard {
 		austereCommand(),
 		avacynAngelOfHope(),
 		avacynAngelOfHorror(),
+		avenge(),
 		avengersTower(),
 		ayaraFirstOfLocthwain(),
 		azoriusSignet(),

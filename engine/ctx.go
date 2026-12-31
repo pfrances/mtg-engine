@@ -185,6 +185,19 @@ func (v *view) CombatDamagedBy(p model.PlayerID, source model.ObjectID) bool {
 	return v.g.combat.Damaged(p, source)
 }
 
+func (v *view) AttackedDuringLastTurn(attacker, attacked model.PlayerID) bool {
+	if v.over {
+		return false
+	}
+	if v.table != nil { // the layers aren't told as a turn ends: what they compute can't read it
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads who was attacked during a last turn as the layers apply, where the game can't tell", v.source))
+		}
+		return false
+	}
+	return v.g.combat.AttackedDuringLastTurn(attacker, attacked)
+}
+
 func (v *view) DealtDamageThisTurn(source, permanent model.ObjectID) bool {
 	if v.over {
 		return false
