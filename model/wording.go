@@ -225,6 +225,15 @@ func Attacks(creatures Objects, whom ...Recipients) TriggerCondition[List[Attack
 	return attacks(creatures, func(v View, e AttackerDeclared) (Recipient, bool) { return creatures.object(v, e.Attacker) }, whom)
 }
 
+// AttacksForTheFirstTime is "[creatures] attack for the first time each turn": a creature's first declaration as an attacker of the turn (508.3a), whether or not the
+// ability was there for it. A new object hasn't attacked (400.7), and one put onto the battlefield attacking never attacked (508.4).
+func AttacksForTheFirstTime(creatures Objects) TriggerCondition[List[AttackerDeclared]] {
+	return Attacks(creatures).seeingOnly(func(_ View, e Event) bool {
+		declared, ok := e.(AttackerDeclared)
+		return ok && declared.Nth == 1
+	})
+}
+
 // PlayerAttacks is "[a player] attacks [whom]" (508.3d-e), once for all the creatures they attack with: whom is at most one, as for [Attacks].
 func PlayerAttacks(who Players, whom ...Recipients) TriggerCondition[List[AttackerDeclared]] {
 	return attacks(who, func(v View, e AttackerDeclared) (Recipient, bool) { return who.player(v, e.Player) }, whom)

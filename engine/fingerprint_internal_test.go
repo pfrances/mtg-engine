@@ -150,7 +150,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Scried":                          "Player",
 	"model.Surveilled":                      "Player",
 	"model.PlayerLost":                      "Player",
-	"model.AttackerDeclared":                "Attacker Player Attacked Defending",
+	"model.AttackerDeclared":                "Attacker Player Attacked Defending Nth",
 	"model.TappedForMana":                   "Permanent Player",
 	"model.CountersPut":                     "Object Putter Kind Had Has EnteredThisTurn",
 	"model.CountersRemoved":                 "Object Kind Had Has",

@@ -114,6 +114,7 @@ type AttackerDeclared struct {
 	Player    PlayerID  // the attacking player
 	Attacked  Recipient // the player, planeswalker or battle it attacks (508.1b)
 	Defending PlayerID  // the defending player for it (508.5): the player it attacks, or whose planeswalker or battle it attacks
+	Nth       int       // the times the creature has been declared as an attacker this turn, this one included
 }
 
 // Exerted is a permanent being exerted (701.43a), by the player who has it not untap during their next untap step.

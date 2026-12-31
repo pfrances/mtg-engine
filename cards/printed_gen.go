@@ -682,6 +682,7 @@ func generatedNames() []string {
 		"Scorched Geyser",
 		"Scorching Dragonfire",
 		"Scourge of Valkas",
+		"Scourge of the Throne",
 		"Scourglass",
 		"Scrawling Crawler",
 		"Scute Swarm",
@@ -6105,6 +6106,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.\n{R}: This creature gets +1/+0 until end of turn."}, true
+	case "Scourge of the Throne":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Scourge of the Throne",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 4},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying\nDethrone (Whenever this creature attacks the player with the most life or tied for most life, put a +1/+1 counter on it.)\nWhenever this creature attacks for the first time each turn, if it's attacking the player with the most life or tied for most life, untap all attacking creatures. After this phase, there is an additional combat phase."}, true
 	case "Scourglass":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Scourglass",
@@ -12944,6 +12954,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Scourge of the Throne":
+		return printed{
+			Name: "Scourge of the Throne", Layout: "normal",
+			Faces:         []string{"Scourge of the Throne"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying", "Dethrone"},
 		}, true
 	case "Scourglass":
 		return printed{

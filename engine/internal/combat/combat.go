@@ -288,8 +288,28 @@ func (c *Combat) End() {
 // Attacking reports whether the creature is attacking (508.1k), or, for one that left the battlefield, whether it was as it left (608.2h): that object is gone for good (400.7),
 // so the answer is about no permanent.
 func (c *Combat) Attacking(id model.ObjectID) bool {
-	return slices.ContainsFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id }) ||
-		slices.ContainsFunc(c.removedAttacks, func(r removedAttack) bool { return r.Attacker == id && r.asItLeft })
+	_, ok := c.attackNowOrAsLeft(id)
+	return ok
+}
+
+// PlayerAttackedBy returns the player the creature is attacking (508.1b), in the sense of [Combat.Attacking]; ok is false if it isn't attacking, or is attacking a planeswalker.
+func (c *Combat) PlayerAttackedBy(creature model.ObjectID) (p model.PlayerID, ok bool) {
+	a, ok := c.attackNowOrAsLeft(creature)
+	if !ok {
+		return 0, false
+	}
+	return recipientOf(a).Player()
+}
+
+// attackNowOrAsLeft returns the attack of the creature while it is attacking, or, for one that left the battlefield, the one it was making as it left (608.2h).
+func (c *Combat) attackNowOrAsLeft(creature model.ObjectID) (model.Attack, bool) {
+	if i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == creature }); i >= 0 {
+		return c.attacks[i], true
+	}
+	if i := slices.IndexFunc(c.removedAttacks, func(r removedAttack) bool { return r.Attacker == creature && r.asItLeft }); i >= 0 {
+		return c.removedAttacks[i].Attack, true
+	}
+	return model.Attack{}, false
 }
 
 // DefendingPlayer returns the defending player for the creature: that of its attack, or of the last it made if it was removed from combat (508.5);
@@ -434,7 +454,8 @@ func (c *Combat) DeclareAttackers(g interface {
 	g.LayersChanged() // what reads who attacked (508.6) reads them
 	exert(g, p, declared)
 	for _, a := range declared {
-		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: recipientOf(a), Defending: a.Defender}) // 508.1m
+		nth := c.history.timesAttacked(a.Attacker)
+		g.Record(model.AttackerDeclared{Attacker: a.Attacker, Player: p, Attacked: recipientOf(a), Defending: a.Defender, Nth: nth}) // 508.1m
 	}
 	g.EndSimultaneous()
 	g.GivePriority(g.Active()) // 508.2

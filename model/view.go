@@ -76,6 +76,9 @@ type View interface {
 	// since, before the combat phase ends (508.1k, 508.4, 506.4, 511.3). For a creature that left the battlefield, it reports whether it was attacking as it left,
 	// its last known information (603.10a, 608.2h), until the combat phase ends.
 	Attacking(creature ObjectID) bool
+	// PlayerAttackedBy returns the player the creature is attacking, as a reselection has left it (508.1b, 508.7): ok is false if it isn't attacking, as [View.Attacking]
+	// tells, or is attacking a planeswalker or a battle, whose player it isn't attacking.
+	PlayerAttackedBy(creature ObjectID) (p PlayerID, ok bool)
 	// DefendingPlayer returns the defending player for the creature: the player it attacks, or whose planeswalker it attacks, as a reselection has left it, or those it
 	// was attacking before it was removed from combat (508.5, 508.7). ok is false if it hasn't attacked this combat.
 	DefendingPlayer(creature ObjectID) (p PlayerID, ok bool)

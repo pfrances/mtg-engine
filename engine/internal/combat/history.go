@@ -25,7 +25,18 @@ func (h *history) playersAttackedThisCombat(p model.PlayerID) int {
 
 // attackedThisTurn reports whether the creature was declared as an attacker this turn.
 func (h *history) attackedThisTurn(creature model.ObjectID) bool {
-	return slices.ContainsFunc(h.declarations, func(d declaration) bool { return d.as.ID == creature })
+	return h.timesAttacked(creature) > 0
+}
+
+// timesAttacked returns how many times the creature was declared as an attacker this turn.
+func (h *history) timesAttacked(creature model.ObjectID) int {
+	times := 0
+	for _, d := range h.declarations {
+		if d.as.ID == creature {
+			times++
+		}
+	}
+	return times
 }
 
 // attackersThisCombat returns the creatures p declared as attackers in the current combat phase, in order, each as it was then.
