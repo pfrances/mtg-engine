@@ -14,7 +14,7 @@ Status: accepted. A prototype on `permanents` and `zonechange` passed its limits
 - `engine` implements every `Asks` on one type, `asks`, each method once. A mechanic never takes `*Game`.
 - `State` keeps one port up to the cards, of two methods (`View`, `ViewOfTable`), which `engine` binds and `Clone` rebinds; `CopyInto` leaves it out.
 - `TestOneWriterPerMutator` (`scripts/`) holds each mutator of the objects, the players and the turn to one writing package, its exceptions listed with their rule (603.2: a tap that skips the permanents records no event).
-- `TestSplitNumbers` (`scripts/`) stops the move at two limits: a field more in `State`, and a mechanic calling more than 20 methods of its `Asks`, which is then split.
+- `TestSplitNumbers` (`scripts/`) stops the move at two limits: a field more in `State`, and a mechanic calling more than 20 methods of its `Asks`, which is then split. It also fails on a method of `asks` that is a bare read or write of `State`, which whoever asks does itself: so the batch reads how many changes there were from the state, and `eventbatch.Closing` asks 12 things of the 13 it did.
 
 ## Order
 
