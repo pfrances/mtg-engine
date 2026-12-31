@@ -182,6 +182,6 @@ func mustResolveCarefulStudyStealing(t *testing.T, cards int, then func(*engine.
 func putInGraveyard(g *engine.Game) {
 	engine.Simultaneously(g, func() {
 		engine.PutInGraveyard(g, 0, "Forest")
-		engine.PutTokenOntoBattlefield(g, 0, "Forest")
+		engine.PutTokenCopyOntoBattlefield(g, 0, "Forest")
 	})
 }

@@ -507,15 +507,19 @@ func TestObjectReadsACommanderInEveryZone(t *testing.T) {
 	}
 }
 
-// TestObjectReadsAToken checks Game.Object (#248): a token that is as Grizzly Bears (111.4) is a token, and the card Grizzly Bears isn't.
+// TestObjectReadsAToken checks Game.Object (#248): a token that is a copy of Grizzly Bears (707.2) is a token, and the card Grizzly Bears isn't;
+// the token, being no card, has no color identity (108.2b, 903.4).
 func TestObjectReadsAToken(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)
-	token, card := engine.PutTokenOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
+	token, card := engine.PutTokenCopyOntoBattlefield(g, 0, "Grizzly Bears"), engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 
 	if o := mustObject(t, g, token); !o.Token || o.Name != "Grizzly Bears" {
 		t.Errorf("Object(the token) token %t, name %q, want a Grizzly Bears token", o.Token, o.Name)
+	}
+	if got := engine.ColorIdentityOfObject(g, token); got != 0 {
+		t.Errorf("color identity of the token = %b, want none", got)
 	}
 	if o := mustObject(t, g, card); o.Token {
 		t.Errorf("Object(the card) token = true, want false")

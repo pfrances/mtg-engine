@@ -146,7 +146,7 @@ func TestMetastaticEvangelProliferates(t *testing.T) {
 		}, want: 1},
 		"opponent's":  {enter: func(g *engine.Game) { engine.ReturnFromExile(g, exiled(g, 1, "Grizzly Bears")) }},
 		"noncreature": {enter: func(g *engine.Game) { engine.ReturnFromExile(g, exiled(g, 0, "Sol Ring")) }},
-		"token":       {enter: func(g *engine.Game) { engine.PutTokenOntoBattlefield(g, 0, "Grizzly Bears") }},
+		"token":       {enter: func(g *engine.Game) { engine.PutTokenCopyOntoBattlefield(g, 0, "Grizzly Bears") }},
 		"another one": {enter: func(g *engine.Game) { engine.ReturnFromExile(g, exiled(g, 0, "Metastatic Evangel")) }, want: 1},
 	} {
 		t.Run(name, func(t *testing.T) {

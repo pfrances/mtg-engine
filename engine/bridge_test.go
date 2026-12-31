@@ -26,7 +26,8 @@ func positionBuilders() []string {
 	return []string{
 		"DealCommanderDamage", "EmptyLibrary", "GivePoisonCounters", "MarkDamage", "PutCardInHand", "PutCardOntoBattlefield",
 		"PutCommanderInCommandZone", "PutCommanderOnTopOfLibrary", "PutCounters", "PutInGraveyard", "PutInHand",
-		"PutOnTopOfLibrary", "PutOntoBattlefield", "PutOntoBattlefieldOwnedBy", "PutTokenOntoBattlefield", "SetFormat", "SetLife", "Tap",
+		"PutOnTopOfLibrary", "PutOntoBattlefield", "PutOntoBattlefieldOwnedBy", "PutTokenCopyOntoBattlefield", "PutTokenOntoBattlefield",
+		"SetFormat", "SetLife", "Tap",
 	}
 }
 

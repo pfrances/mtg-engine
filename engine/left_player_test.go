@@ -96,7 +96,7 @@ func TestRule704_5d_ATokenInTheLastSeatsHandCeasesOnceAPlayerBeforeItLeft(t *tes
 	t.Parallel()
 
 	g := mustNewGameWithoutPlayer1(t)
-	token := engine.PutTokenOntoBattlefield(g, 3, "Grizzly Bears")
+	token := engine.PutTokenCopyOntoBattlefield(g, 3, "Grizzly Bears")
 	engine.ReturnToHand(g, token)
 	held := len(g.Hand(3))
 	engine.PerformStateBasedActions(g)

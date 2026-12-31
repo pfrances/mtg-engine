@@ -151,7 +151,7 @@ func TestRule704_5j_ATokenAndACardWithTheSameNameAreSubjectToTheLegendRule(t *te
 	var keep model.ObjectID
 	g := mustNewGameInMainPhaseWith(t, keepChooser(&keep))
 	card := engine.PutOntoBattlefield(g, 0, tobias)
-	token := engine.PutTokenOntoBattlefield(g, 0, tobias)
+	token := engine.PutTokenCopyOntoBattlefield(g, 0, tobias)
 	keep = card
 
 	passAll(g)

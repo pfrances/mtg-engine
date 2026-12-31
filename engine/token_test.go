@@ -290,7 +290,7 @@ func TestRule603_10a_ATokenSeesACreatureDieAsItCeasesToExist(t *testing.T) {
 
 	mourner := testCreature("Mourner", model.Whenever(model.Dies(model.A(model.ObjectFilter{})), gainLife(1)).FunctioningIn(model.ZoneGraveyard))
 	g := mustNewTestGameInMainPhase(t, mourner)
-	token := engine.PutTokenOntoBattlefield(g, 0, "Mourner")
+	token := engine.PutTokenCopyOntoBattlefield(g, 0, "Mourner")
 	bears := engine.PutOntoBattlefield(g, 0, "Grizzly Bears")
 	engine.PutIntoGraveyard(g, token)
 	engine.PutCounters(g, bears, model.CounterKindMinusOneMinusOne, 2)

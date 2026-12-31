@@ -412,7 +412,7 @@ func mustFingerprintedGameChecked(t *testing.T, checks Checks) *Game {
 		t.Fatalf("NewGameWithoutOpeningHands() returned unexpected error: %v", err)
 	}
 	bears := PutOntoBattlefield(g, 0, "Grizzly Bears")
-	PutTokenOntoBattlefield(g, 0, "Hill Giant")
+	PutTokenCopyOntoBattlefield(g, 0, "Hill Giant")
 	Create(g, bears, 0, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{bears}, Mods: []model.Mod{model.ModifyPT{PT: model.Fixed(model.PT{Power: 1, Toughness: 1})}}})
 	PutIntoGraveyard(g, PutOntoBattlefield(g, 1, "Grizzly Bears"))
 	return g
