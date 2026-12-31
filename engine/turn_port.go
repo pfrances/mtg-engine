@@ -46,6 +46,9 @@ func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttack
 func (g *turnPort) ForgetTurnPermanents()                { g.permanents.ForgetTurnPermanents() }
 func (g *turnPort) StepChanged()                         { g.world.Layers.ChangedIfRead(layers.Steps) }
 func (g *turnPort) LayersChanged()                       { g.world.Layers.Changed() }
+func (g *turnPort) StepBegins(s model.Step, active model.PlayerID) {
+	g.world.Effects.EndAt((*effectsPort)(g), continuous.StepBegins(s, active))
+}
 func (g *turnPort) StepBegan(s model.Step, active model.PlayerID, added model.AddedPhase) {
 	g.world.Players.ForgetStepDraws()
 	g.world.Record(model.StepBegan{Step: s, Active: active, Added: added}, (*asks)(g))

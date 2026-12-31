@@ -2279,6 +2279,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dragonhawk, Fate's Tempest": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Dragonlord's Servant": {
 		"commander": "legal",
 		"legacy": "legal",

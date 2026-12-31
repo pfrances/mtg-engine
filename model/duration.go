@@ -31,6 +31,8 @@ const (
 	// DurationPointEndOfGame is no point at all: an effect about given objects lasts, and applies to nothing once they have all ceased to exist (400.7), which is
 	// "for as long as it remains exiled"; it is dropped then. One with a condition ends when it doesn't hold.
 	DurationPointEndOfGame
+	// DurationPointYourNextEndStep is "until your next end step": as that step begins (500.4), or when your turn would have begun if you have left the game (800.4m).
+	DurationPointYourNextEndStep
 )
 
 var (
@@ -40,6 +42,8 @@ var (
 	UntilYourNextTurn = Duration{Point: DurationPointYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 	// UntilEndOfYourNextTurn is "Until the end of your next turn".
 	UntilEndOfYourNextTurn = Duration{Point: DurationPointEndOfYourNextTurn} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
+	// UntilYourNextEndStep is "until your next end step".
+	UntilYourNextEndStep = Duration{Point: DurationPointYourNextEndStep} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only
 	// UntilEndOfGame is the duration of an effect that is about [TheseObjects], which no longer applies to anything once they have all changed zones: "for as long as it remains exiled".
 	// An effect whose objects have all ceased to exist is dropped, as it can no longer apply to anything (400.7).
 	UntilEndOfGame = Duration{Point: DurationPointEndOfGame} //nolint:gochecknoglobals // a value of a struct type, which Go can't declare const; read-only

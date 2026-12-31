@@ -236,6 +236,7 @@ func generatedNames() []string {
 		"Dr. Pulaski, Cynical Clinician",
 		"Dragon Tempest",
 		"Dragon's Hoard",
+		"Dragonhawk, Fate's Tempest",
 		"Dragonlord's Servant",
 		"Dragonmaster Outcast",
 		"Dragonskull Summit",
@@ -2679,6 +2680,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "Whenever a Dragon you control enters, put a gold counter on this artifact.\n{T}, Remove a gold counter from this artifact: Draw a card.\n{T}: Add one mana of any color."}, true
+	case "Dragonhawk, Fate's Tempest":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Dragonhawk, Fate's Tempest",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Bird", "Dragon"),
+			Power:      5,
+			Toughness:  5,
+		}, Oracle: "Flying\nWhenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled."}, true
 	case "Dragonlord's Servant":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Dragonlord's Servant",
@@ -9815,6 +9826,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Dragon's Hoard", Layout: "normal",
 			Faces:     []string{"Dragon's Hoard"},
 			ManaValue: 3,
+		}, true
+	case "Dragonhawk, Fate's Tempest":
+		return printed{
+			Name: "Dragonhawk, Fate's Tempest", Layout: "normal",
+			Faces:         []string{"Dragonhawk, Fate's Tempest"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Dragonlord's Servant":
 		return printed{
