@@ -127,6 +127,43 @@ func TestAgentCountsAsUnpayableWhatCastCostCantPayEither(t *testing.T) {
 	}
 }
 
+// TestAgentAsksCastCostAboutTheGiftItPromised checks that a gift cast whose targets can't be paid for is counted as unpayable: [engine.PlayerView.CastCost] is asked with
+// the opponent the agent promised the gift to. The one creature the gift lets it target is Charix, the Raging Isle, which costs {2} more.
+func TestAgentAsksCastCostAboutTheGiftItPromised(t *testing.T) {
+	t.Parallel()
+
+	catalog, err := engine.NewCatalog(append(cards.All(), giftedDoom())...)
+	if err != nil {
+		t.Fatalf("NewCatalog() returned unexpected error: %v", err)
+	}
+	s := agentStart(model.StepPrecombatMain, slices.Concat(owned(0, "Swamp"), owned(1, "Charix, the Raging Isle"))...)
+	s.Players[0].Hand = []string{"Gifted Doom"}
+	g := agentGameOf(t, catalog, s)
+	actions := g.Actions(0)
+	i := slices.IndexFunc(actions, func(a engine.Action) bool { return a.Kind == engine.ActionKindCast && len(a.Optional) > 0 })
+	if i < 0 {
+		t.Fatalf("Actions(0) = %+v, want casting Gifted Doom with its gift listed", actions)
+	}
+
+	stats := sim.CastOnce(g, 0, actions[i])
+
+	if stats.RefusedCasts != 0 || stats.UnpayableChoices == 0 {
+		t.Errorf("refused = %d, choices dropped as unpayable = %d, refusing %v; want some dropped and none refused",
+			stats.RefusedCasts, stats.UnpayableChoices, stats.FirstRefusal)
+	}
+}
+
+// giftedDoom returns an instant with gift which destroys a creature if the gift was promised.
+func giftedDoom() *model.OracleCard {
+	return model.Instant(model.CopiableValues{
+		Name: "Gifted Doom", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}}, Types: model.NewTypeSet(model.CardTypeInstant),
+		Oracle:        "Gift a card\nIf the gift was promised, destroy target creature.",
+		OptionalCosts: []model.OptionalCost{model.GiftACard.Cost()},
+		Abilities: []model.Ability{model.SpellAbility{Effect: model.On(model.IfGiftPromised(model.TargetPermanent(model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)})),
+			func(ctx model.Ctx, targets []model.ObjectID) { ctx.Destroy(targets...) })}},
+	})
+}
+
 // lifeAndDeathCommand returns an instant that chooses two of three modes, the last of which targets a creature.
 func lifeAndDeathCommand() *model.OracleCard {
 	return model.Instant(model.CopiableValues{

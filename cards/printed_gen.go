@@ -177,6 +177,7 @@ func generatedNames() []string {
 		"Confiscate",
 		"Conquest Mission",
 		"Consider",
+		"Consumed by Greed",
 		"Consuming Corruption",
 		"Contagion Engine",
 		"Contaminant Grafter",
@@ -2260,6 +2261,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\nDraw a card."}, true
+	case "Consumed by Greed":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Consumed by Greed",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, they draw a card before its other effects.)\nTarget opponent sacrifices a creature with the greatest power among creatures they control. If the gift was promised, return target creature card from your graveyard to your hand."}, true
 	case "Consuming Corruption":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Consuming Corruption",
@@ -9508,6 +9515,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Surveil"},
+		}, true
+	case "Consumed by Greed":
+		return printed{
+			Name: "Consumed by Greed", Layout: "normal",
+			Faces:         []string{"Consumed by Greed"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+			Keywords:      []string{"Gift"},
 		}, true
 	case "Consuming Corruption":
 		return printed{

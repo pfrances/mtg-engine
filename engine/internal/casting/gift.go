@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"mtg-engine/engine/choices"
+	"mtg-engine/engine/internal/objects"
 	"mtg-engine/engine/internal/world"
 	"mtg-engine/engine/spellcast"
 	"mtg-engine/internal/cardtext"
@@ -18,11 +19,33 @@ func gift(w *world.State, cand candidate) model.Gift {
 // giftAmong returns the gift of the optional costs of the face at the indices, [model.GiftNone] if none is a gift cost.
 func giftAmong(def *cardtext.Face, optional []int) model.Gift {
 	for _, i := range optional {
+		if i < 0 || i >= len(def.OptionalCosts) {
+			continue // [Casting.Options] reads them unchecked
+		}
 		if g := def.OptionalCosts[i].Gift; g != model.GiftNone {
 			return g
 		}
 	}
 	return model.GiftNone
+}
+
+// targetingAs returns what the card targets and does as the spell cast that way paying the optional costs: with a gift not promised, without the targets
+// that need it (702.174m).
+func (c *Casting) targetingAs(w *world.State, g Asks, cc *castCtx, way spellcast.Way, optional []int) objects.OnStack {
+	targeting := g.TargetingIn(c.castAs(w, cc, way))
+	def := w.Layers.Copiable(w, cc.id, way.Form)
+	if giftAmong(def, onceCosts(def)) == model.GiftNone || giftAmong(def, optional) != model.GiftNone {
+		return targeting
+	}
+	return withoutGift{targeting}
+}
+
+// withoutGift is what a spell with a gift not promised targets and does.
+type withoutGift struct{ objects.OnStack }
+
+// Announcement returns what is announced for it (702.174m).
+func (s withoutGift) Announcement(t *model.Triggering) model.Announcement {
+	return s.OnStack.Announcement(t).WithoutGift()
 }
 
 // opponentsOf returns the opponents of the player still in the game, in seat order.

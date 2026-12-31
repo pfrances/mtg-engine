@@ -57,6 +57,7 @@ type TargetInstance struct {
 	ForEachOpponent bool
 	least, most     count
 	amount          *count // what is divided among them; nil if nothing is
+	ifGiftPromised  bool   // [IfGiftPromised]
 }
 
 // OneTarget is one instance of the word "target" with one target, of the spec.

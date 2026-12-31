@@ -1,6 +1,10 @@
 package cards
 
-import "mtg-engine/model"
+import (
+	"slices"
+
+	"mtg-engine/model"
+)
 
 // What several cards say of objects and of spells being cast.
 
@@ -280,4 +284,12 @@ func isKlingonOrWarrior(o model.Object) bool {
 // tapped is "tapped" and what the filter says (110.5).
 func tapped(f model.ObjectFilter) model.ObjectFilter {
 	return where(f, func(_ model.View, o model.Object) bool { return o.Tapped })
+}
+
+// withTheGreatestPowerAmongTheirs is what the filter says, "with the greatest power among [those] they control".
+func withTheGreatestPowerAmongTheirs(f model.ObjectFilter) model.ObjectFilter {
+	return where(f, func(v model.View, o model.Object) bool {
+		theirs := where(f, func(_ model.View, other model.Object) bool { return other.Controller == o.Controller })
+		return !slices.ContainsFunc(v.Permanents(theirs), func(id model.ObjectID) bool { return v.Object(id).Power > o.Power })
+	})
 }

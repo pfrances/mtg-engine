@@ -1,5 +1,7 @@
 package model
 
+import "slices"
+
 // Gift is what a gift ability promises an opponent (702.174a).
 type Gift int
 
@@ -31,4 +33,28 @@ func GiftPromised(v View, _ List[EnteredZone]) bool {
 func (g Gift) Enters() TriggeredAbility {
 	enters := Enters(This()).If(GiftPromised)
 	return Whenever(enters, Do(func(ctx Ctx) { g.Give(ctx, ctx.Object(ctx.Source()).OptionalPaid.GiftTo) }))
+}
+
+// IfGiftPromised returns the targets of the part of a spell that applies only if the gift was promised: they are chosen only then (702.174m).
+func IfGiftPromised[R any](t Targets[R]) Targets[R] {
+	t.instance.ifGiftPromised = true
+	return t
+}
+
+// NeedsGift reports whether the targets are chosen only if the gift was promised ([IfGiftPromised]).
+func (t TargetInstance) NeedsGift() bool { return t.ifGiftPromised }
+
+// WithoutGift returns what is announced for a spell whose gift isn't promised: none of the targets that need it (702.174m).
+func (a Announcement) WithoutGift() Announcement {
+	a.Modes = slices.Clone(a.Modes)
+	for i := range a.Modes {
+		targets := slices.Clone(a.Modes[i].Targets)
+		for j := range targets {
+			if targets[j].NeedsGift() {
+				targets[j].least, targets[j].most = count{}, count{}
+			}
+		}
+		a.Modes[i].Targets = targets
+	}
+	return a
 }

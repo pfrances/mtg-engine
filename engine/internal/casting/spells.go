@@ -198,7 +198,7 @@ func (c *Casting) propose(w *world.State, g Asks, cc *castCtx, proposal spellcas
 		return candidate{}, spellcast.Announced{}, e
 	}
 	cc.giftTo = announced.GiftTo
-	modes, e := g.AnnounceTargets(cc.id, c.castState(w, cc.id, cc.p, way), g.TargetingIn(c.castAs(w, cc, way)), announced.X, announced.Modes, announced.Targets, announced.Division, cc.p)
+	modes, e := g.AnnounceTargets(cc.id, c.castState(w, cc.id, cc.p, way), c.targetingAs(w, g, cc, way, proposal.Optional), announced.X, announced.Modes, announced.Targets, announced.Division, cc.p)
 	if e != nil {
 		return candidate{}, spellcast.Announced{}, e
 	}
@@ -352,7 +352,7 @@ func (c *Casting) Options(w *world.State, g Asks, p model.PlayerID, id model.Obj
 		return choices.Options{}
 	}
 	cc := newCastCtx(p, id)
-	ability := g.TargetingIn(c.castAs(w, cc, proposal.Way))
+	ability := c.targetingAs(w, g, cc, proposal.Way, proposal.Optional)
 	o := g.TargetOptions(ability.Announcement(nil), id, c.castState(w, id, p, proposal.Way), p, announced.X)
 	if cand, ok := c.proposed(w, cc, proposal, announced); ok {
 		total, spell, _ := c.costToCast(w, cc, cand)
@@ -488,7 +488,7 @@ func (c *Casting) Choose(w *world.State, g Asks, begun Begun, resolving model.Ob
 	p := cc.p
 	granted := cc.granted.Ref
 	begin = slices.DeleteFunc(slices.Clone(begin), func(cand candidate) bool {
-		_, options := c.announcing(w, g, cc, cand.Way, 0)
+		_, options := c.announcing(w, g, cc, cand, 0)
 		return cand.permission.Ref != granted || !choosing.Announceable(options)
 	})
 	if len(begin) == 0 {

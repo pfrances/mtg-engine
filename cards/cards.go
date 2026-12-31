@@ -415,5 +415,6 @@ func All() []*model.OracleCard {
 		myrBattlesphere(),
 		collectiveResistance(),
 		scrapshooter(),
+		consumedByGreed(),
 	}
 }

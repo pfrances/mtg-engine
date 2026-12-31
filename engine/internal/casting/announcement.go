@@ -39,7 +39,7 @@ func (c *Casting) ask(w *world.State, g Asks, a announcement) (announced spellca
 		values = c.announceableX(w, g, cc, a.proposal)
 	}
 	announced.X = g.ChooseX(p, a.about, values, cand.xs.Min())
-	asked, options := c.announcing(w, g, cc, cand.Way, announced.X)
+	asked, options := c.announcing(w, g, cc, cand, announced.X)
 	modes, targets, division, ok := g.ChooseAnnounced(id, options, p)
 	if !ok {
 		return announced, false
@@ -55,8 +55,8 @@ func (c *Casting) ask(w *world.State, g Asks, a announcement) (announced spellca
 	return announced, true
 }
 
-// announcing returns what the card announces as the spell cast that way, with that X, and what can be chosen for it (601.2b-c).
-func (c *Casting) announcing(w *world.State, g Asks, cc *castCtx, way spellcast.Way, x int) (model.Announcement, choices.Options) {
-	asked := g.TargetingIn(c.castAs(w, cc, way)).Announcement(nil)
-	return asked, g.TargetOptions(asked, cc.id, c.castState(w, cc.id, cc.p, way), cc.p, x)
+// announcing returns what the card announces as the candidate, with that X, and what can be chosen for it (601.2b-c).
+func (c *Casting) announcing(w *world.State, g Asks, cc *castCtx, cand candidate, x int) (model.Announcement, choices.Options) {
+	asked := c.targetingAs(w, g, cc, cand.Way, cand.Optional).Announcement(nil)
+	return asked, g.TargetOptions(asked, cc.id, c.castState(w, cc.id, cc.p, cand.Way), cc.p, x)
 }

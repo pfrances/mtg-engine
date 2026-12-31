@@ -290,6 +290,9 @@ func (w *writer) announcement(a model.Announcement) {
 			w.num(least)
 			w.num(most)
 			w.flag(t.ForEachOpponent)
+			if t.NeedsGift() {
+				w.text("needs gift")
+			}
 			if amount, divided := t.Divided(&w.v); divided {
 				w.text("divided")
 				w.num(amount)
