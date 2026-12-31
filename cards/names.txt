@@ -54,6 +54,7 @@ Aura Graft
 Austere Command
 Avacyn, Angel of Hope
 Avacyn, Angel of Horror
+Avenge
 Avengers Tower
 Ayara, First of Locthwain
 Azorius Signet
@@ -119,6 +120,7 @@ Buried Ruin
 Burning Inquiry
 Canopy Vista
 Canyon Slough
+Captain America, Living Legend
 Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
@@ -419,7 +421,9 @@ Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
 Harmonize
+Hatut Zeraze Strike Force
 Haven of the Spirit Dragon
+Hawkeye, Avenging Archer
 Hazoret's Monument
 Headless Rider
 Heart-Shaped Herb
@@ -430,6 +434,7 @@ Herald of Eternal Dawn
 Herald of War
 Herald's Horn
 Heraldic Banner
+Hercules, Olympian Hero
 Hero's Blade
 Heroic Intervention
 Hill Giant

@@ -59,6 +59,8 @@ type Transformed struct {
 // Tapped is a permanent becoming tapped, which only an untapped one does (603.2e).
 type Tapped struct {
 	Object ObjectID
+	// First reports whether it is the first time the permanent becomes tapped this turn.
+	First bool
 }
 
 // Untapped is a permanent becoming untapped, which only a tapped one does (603.2e).
@@ -74,6 +76,8 @@ type DamageDealt struct {
 	Amount int
 	To     Recipient // the player or permanent dealt it
 	Combat bool      // it is combat damage (510.2)
+	// First reports whether the player or permanent hadn't been dealt damage this turn: all the damage dealt to it at the first time is (510.2, 603.2c).
+	First bool
 }
 
 // BecameTarget is an object becoming the target of a spell or ability (115.1, 601.2c).

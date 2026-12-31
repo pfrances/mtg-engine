@@ -89,13 +89,15 @@ func skips(w *world.State, g Asks, s model.Step) bool {
 // beginTurn begins the next turn (500.7). Its player becomes the active player, and the effects that last until it begins end (611.2a, 701.15a).
 // The turns of players who have left the game don't begin (800.4k), and what lasts until them ends where they would have (800.4m).
 func beginTurn(w *world.State, g Asks) {
+	ended := w.Turn.Active()
 	lapsed := w.Turn.BeginNext(w.Players)
 	next := w.Turn.Active()
 	w.Layers.Changed()               // a view lists the players from the active one
 	w.Players.ResetLandsPlayed(next) // 305.2
 	g.ResetSpellsCast()
 	w.Players.ResetTurnTallies() // the cards drawn and the life gains counted (603.2)
-	g.ForgetHistory()
+	w.Objects.ForgetTurnMemory()
+	g.ForgetHistory(ended, lapsed)
 	g.ForgetTurnPermanents()
 	// What ends as a turn begins does so after the turn number changes, and not before: the batch each ending closes settles the game, which notes what changed controllers as of the turn it is then.
 	// A turn skipped by an effect (614.10a) isn't this moment: "the next occurrence" waits for the first that isn't skipped.

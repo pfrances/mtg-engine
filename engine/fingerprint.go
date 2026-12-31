@@ -638,6 +638,7 @@ func (w *writer) event(e model.Event) {
 	case model.Tapped:
 		w.text("tapped")
 		w.num(int(e.Object))
+		w.flag(e.First)
 	case model.Exerted:
 		w.text("exerted")
 		w.num(int(e.Object))
@@ -662,6 +663,7 @@ func (w *writer) event(e model.Event) {
 		w.num(e.Amount)
 		w.recipient(e.To)
 		w.flag(e.Combat)
+		w.flag(e.First)
 	case model.CombatDamage:
 		w.text("combatDamage")
 		w.event(e.DamageDealt)
@@ -1034,6 +1036,7 @@ func (w *writer) object(o *model.Object) {
 	w.counters(o.Counters)
 	w.flag(o.Tapped)
 	w.flag(o.Commander)
+	w.num(o.CommandZoneCasts)
 	w.flag(o.Warped)
 	w.num(o.DiscardedTurn)
 	w.num(int(o.AlternativeCost))

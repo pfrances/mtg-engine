@@ -70,9 +70,9 @@ func TestObserverIsToldWhatHappensInEachActInOrder(t *testing.T) {
 	want := [][]model.Event{
 		{model.StepBegan{Step: model.StepPrecombatMain, Active: 0}},
 		{
-			model.Tapped{Object: 1},
+			model.Tapped{Object: 1, First: true},
 			model.TappedForMana{Permanent: 1, Player: 0},
-			model.Tapped{Object: 2},
+			model.Tapped{Object: 2, First: true},
 			model.TappedForMana{Permanent: 2, Player: 0},
 			model.LeftZone{Object: 5, Became: 8, From: model.ZoneHand, To: model.ZoneStack},
 			model.EnteredZone{Object: 8, Was: 5, From: model.ZoneHand, To: model.ZoneStack},

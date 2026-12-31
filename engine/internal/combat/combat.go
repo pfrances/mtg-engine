@@ -216,8 +216,16 @@ func (c *Combat) Damaged(p model.PlayerID, source model.ObjectID) bool {
 	return c.history.wasDamaged(p, source)
 }
 
-// ForgetHistory forgets the attacks made (508.6) and the combat damage dealt (510.2), as a turn begins.
-func (c *Combat) ForgetHistory() { c.history.forget() }
+// ForgetHistory forgets the attacks made (508.6) and the combat damage dealt (510.2), as a turn begins after that of the player ended, keeping whom that player
+// attacked during it. The turns of the players lapsed would have begun in between, as they had left the game (800.4k).
+func (c *Combat) ForgetHistory(ended model.PlayerID, lapsed []model.PlayerID) {
+	c.history.forget(ended, lapsed)
+}
+
+// AttackedDuringLastTurn reports whether the attacker attacked the other player during their last turn (508.6).
+func (c *Combat) AttackedDuringLastTurn(attacker, attacked model.PlayerID) bool {
+	return c.history.attackedDuringLastTurn(attacker, attacked)
+}
 
 // End removes everything from combat, as the end of combat step ends (511.3) or an effect ends the combat phase (725.2d).
 func (c *Combat) End(w *world.State) {

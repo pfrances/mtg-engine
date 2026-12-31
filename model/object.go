@@ -19,6 +19,8 @@ type Object struct {
 	Tapped     bool // it is a tapped permanent (110.5)
 	// Commander reports whether it is a commander (903.3), as its card is designated whatever zone it is in, and a permanent or spell that is its card (903.3d).
 	Commander bool
+	// CommandZoneCasts is how many times its owner has cast its card from the command zone this game (903.8).
+	CommandZoneCasts int
 	// Warped reports whether it is a card exiled by the delayed triggered ability of a warp ability (702.185b).
 	Warped bool
 	// DiscardedTurn is the number of the turn in which it was discarded, counted from 1 like [Casting].Turn, for the card the discard made (701.9a, 400.7);

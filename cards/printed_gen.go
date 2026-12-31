@@ -64,6 +64,7 @@ func generatedNames() []string {
 		"Austere Command",
 		"Avacyn, Angel of Hope",
 		"Avacyn, Angel of Horror",
+		"Avenge",
 		"Avengers Tower",
 		"Ayara, First of Locthwain",
 		"Azorius Signet",
@@ -129,6 +130,7 @@ func generatedNames() []string {
 		"Burning Inquiry",
 		"Canopy Vista",
 		"Canyon Slough",
+		"Captain America, Living Legend",
 		"Captain America, Team Leader",
 		"Captain Janeway, Endgame",
 		"Captain Kirk, Boldly Going",
@@ -429,7 +431,9 @@ func generatedNames() []string {
 		"Harmless Offering",
 		"Harmonious Grovestrider",
 		"Harmonize",
+		"Hatut Zeraze Strike Force",
 		"Haven of the Spirit Dragon",
+		"Hawkeye, Avenging Archer",
 		"Hazoret's Monument",
 		"Headless Rider",
 		"Heart-Shaped Herb",
@@ -440,6 +444,7 @@ func generatedNames() []string {
 		"Herald of War",
 		"Herald's Horn",
 		"Heraldic Banner",
+		"Hercules, Olympian Hero",
 		"Hero's Blade",
 		"Heroic Intervention",
 		"Hill Giant",
@@ -1536,6 +1541,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Toughness:      5,
 			ColorIndicator: model.NewColors(model.ColorRed),
 		}, Oracle: "Flying\nWhen this creature transforms into Avacyn, the Purifier, it deals 3 damage to each other creature and each opponent."}, true
+	case "Avenge":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Avenge",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeSorcery),
+		}, Oracle: "This spell costs {2} less to cast if a player attacked you during their last turn.\nDestroy all creatures. You gain 1 life for each creature destroyed this way."}, true
 	case "Avengers Tower":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Avengers Tower",
@@ -2015,6 +2026,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Swamp", "Mountain"),
 		}, Oracle: "({T}: Add {B} or {R}.)\nThis land enters tapped.\nCycling {2} ({2}, Discard this card: Draw a card.)"}, true
+	case "Captain America, Living Legend":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Captain America, Living Legend",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Soldier", "Hero"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Vigilance\nWhenever a creature you control becomes tapped during your turn, if it's the first time that creature has become tapped this turn, untap it."}, true
 	case "Captain America, Team Leader":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Captain America, Team Leader",
@@ -4259,11 +4280,30 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw three cards."}, true
+	case "Hatut Zeraze Strike Force":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Hatut Zeraze Strike Force",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Spy", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When you cast this spell, copy it for each time you've cast your commander from the command zone this game.\nWhen this creature enters, destroy up to one target artifact or enchantment."}, true
 	case "Haven of the Spirit Dragon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Haven of the Spirit Dragon",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.\n{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand."}, true
+	case "Hawkeye, Avenging Archer":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hawkeye, Avenging Archer",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1, model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Archer", "Hero"),
+			Power:      3,
+			Toughness:  4,
+		}, Oracle: "Reach\nWhenever a creature an opponent controls dies, if Hawkeye dealt damage to it this turn, draw a card.\n{T}: Hawkeye deals 1 damage to any target."}, true
 	case "Hazoret's Monument":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Hazoret's Monument",
@@ -4337,6 +4377,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."}, true
+	case "Hercules, Olympian Hero":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Hercules, Olympian Hero",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Demigod", "Warrior", "Hero"),
+			Power:      3,
+			Toughness:  3,
+		}, Oracle: "Whenever Hercules attacks, put a +1/+1 counter on him. He gains indestructible until end of turn.\nWhenever Hercules is dealt damage for the first time each turn, put that many +1/+1 counters on him. (He must survive the damage to get the counters.)"}, true
 	case "Hero's Blade":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Hero's Blade",
@@ -9688,6 +9738,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorBlack),
 			Keywords:      []string{"Deathtouch", "Flying"},
 		}, true
+	case "Avenge":
+		return printed{
+			Name: "Avenge", Layout: "normal",
+			Faces:         []string{"Avenge"},
+			ManaValue:     6,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Avengers Tower":
 		return printed{
 			Name: "Avengers Tower", Layout: "normal",
@@ -10151,6 +10208,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Canyon Slough"},
 			ColorIdentity: model.NewColors(model.ColorBlack, model.ColorRed),
 			Keywords:      []string{"Cycling"},
+		}, true
+	case "Captain America, Living Legend":
+		return printed{
+			Name: "Captain America, Living Legend", Layout: "normal",
+			Faces:         []string{"Captain America, Living Legend"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+			Keywords:      []string{"Vigilance"},
 		}, true
 	case "Captain America, Team Leader":
 		return printed{
@@ -12294,10 +12359,25 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
 		}, true
+	case "Hatut Zeraze Strike Force":
+		return printed{
+			Name: "Hatut Zeraze Strike Force", Layout: "normal",
+			Faces:         []string{"Hatut Zeraze Strike Force"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Haven of the Spirit Dragon":
 		return printed{
 			Name: "Haven of the Spirit Dragon", Layout: "normal",
 			Faces: []string{"Haven of the Spirit Dragon"},
+		}, true
+	case "Hawkeye, Avenging Archer":
+		return printed{
+			Name: "Hawkeye, Avenging Archer", Layout: "normal",
+			Faces:         []string{"Hawkeye, Avenging Archer"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+			Keywords:      []string{"Reach"},
 		}, true
 	case "Hazoret's Monument":
 		return printed{
@@ -12366,6 +12446,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Heraldic Banner", Layout: "normal",
 			Faces:     []string{"Heraldic Banner"},
 			ManaValue: 3,
+		}, true
+	case "Hercules, Olympian Hero":
+		return printed{
+			Name: "Hercules, Olympian Hero", Layout: "normal",
+			Faces:         []string{"Hercules, Olympian Hero"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Hero's Blade":
 		return printed{
