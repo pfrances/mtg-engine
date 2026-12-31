@@ -643,6 +643,7 @@ func generatedNames() []string {
 		"Ram Through",
 		"Rampant Growth",
 		"Rapacious Dragon",
+		"Razorlash Transmogrant",
 		"Reality Shift",
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
@@ -5813,6 +5814,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Flying\nWhen this creature enters, create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
+	case "Razorlash Transmogrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Razorlash Transmogrant",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     3,
+			Toughness: 1,
+		}, Oracle: "This creature can't block.\n{4}{B}{B}: Return this card from your graveyard to the battlefield with a +1/+1 counter on it. This ability costs {4} less to activate if an opponent controls four or more nonbasic lands."}, true
 	case "Reactor Raid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reactor Raid",
@@ -12771,6 +12781,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Treasure"},
+		}, true
+	case "Razorlash Transmogrant":
+		return printed{
+			Name: "Razorlash Transmogrant", Layout: "normal",
+			Faces:         []string{"Razorlash Transmogrant"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
 	case "Reality Shift":
 		return printed{

@@ -224,6 +224,9 @@ func (w *writer) ability(a model.Ability) {
 		w.flag(a.OncePerTurn)
 		w.announcement(a.Effect.Announcement())
 		w.num(int(a.Keyword))
+		if a.FromGraveyard {
+			w.text("fromGraveyard")
+		}
 	case model.TriggeredAbility:
 		w.text("triggered")
 		w.triggeredAbility(&a)
