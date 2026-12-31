@@ -1,6 +1,6 @@
 # 0002. The shared state is a type below the mechanics
 
-Status: accepted for a prototype on `permanents` and `zonechange`, whose numbers decide the rest.
+Status: accepted. A prototype on `permanents` and `zonechange` passed its limits, so the other mechanics follow, a PR for each group of them (#613).
 
 ## Context
 
@@ -15,6 +15,10 @@ Status: accepted for a prototype on `permanents` and `zonechange`, whose numbers
 - `State` keeps one port up to the cards, of two methods (`View`, `ViewOfTable`), which `engine` binds and `Clone` rebinds; `CopyInto` leaves it out.
 - `TestOneWriterPerMutator` (`scripts/`) holds each mutator of the objects, the players and the turn to one writing package, its exceptions listed with their rule (603.2: a tap that skips the permanents records no event).
 - `TestSplitNumbers` (`scripts/`) stops the move at two limits: a field more in `State`, and a mechanic calling more than 20 methods of its `Asks`, which is then split.
+
+## Order
+
+A package below the mechanics that they all ask moves first, then the mechanics, then the ports' checks go with the last port; a mechanic that keeps a port meanwhile reads the shared state through it.
 
 ## Rejected
 
@@ -31,4 +35,4 @@ Open: mechanics that keep no state calling each other directly, decided once the
 - The compiler no longer lists which parts of the shared state a mechanic reads or writes; each mechanic's calls outward are one interface.
 - `asks` will be a twin of `Game` of about 190 methods once the other mechanics follow, each a call between mechanics.
 - `Game`'s own methods, the free functions taking `*Game`, and the reach of the settling do not change: this removes forwarding and prepares the next cuts, it does not make them.
-- `TestPortsAgree`, `portClashes` and criteria 9 to 14 of "Moving a mechanic to its package" will go with the last port.
+- `TestPortsAgree`, `portClashes` and the port rule of "Rules" in `docs/engine.md` will go with the last port.
