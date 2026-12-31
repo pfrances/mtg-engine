@@ -236,6 +236,9 @@ func (v sampleView) AttackersThisCombat(PlayerID) []Object {
 func (v sampleView) EnteredThisTurn(ObjectID) bool { return v.held }
 func (v sampleView) DiedThisTurn(ObjectID) bool    { return v.held }
 func (v sampleView) Attacking(ObjectID) bool       { return v.held }
+func (v sampleView) PlayerAttackedBy(ObjectID) (PlayerID, bool) {
+	return v.players[1], v.held
+}
 func (v sampleView) DefendingPlayer(ObjectID) (PlayerID, bool) {
 	return v.players[1], v.held
 }

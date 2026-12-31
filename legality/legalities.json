@@ -6739,6 +6739,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Scourge of the Throne": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Scourglass": {
 		"commander": "legal",
 		"legacy": "legal",
