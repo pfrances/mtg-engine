@@ -536,6 +536,17 @@ func Discards(who Players, cards Objects) TriggerCondition[List[Discarded]] {
 	}, who, cards)
 }
 
+// Creates is "[players] create [tokens]" (111.2): "whenever you create one or more creature tokens" is Creates(You(), OneOrMore(creature)), which triggers once
+// for the tokens created at once (603.2c).
+func Creates(who Players, tokens Objects) TriggerCondition[List[TokenCreated]] {
+	return occurrences(func(v View, e TokenCreated) (k key, _ TokenCreated, ok bool) {
+		if k[0], ok = who.player(v, e.Player); ok {
+			k[1], ok = tokens.object(v, e.Token)
+		}
+		return k, e, ok
+	}, who, tokens)
+}
+
 // Cycles is "[players] cycle [cards]" (702.29c): "when you cycle this card" is Cycles(You(), This()), which triggers from whatever zone the discard put the card in,
 // among those all players see (603.2f).
 func Cycles(who Players, cards Objects) TriggerCondition[List[Cycled]] {

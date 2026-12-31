@@ -763,6 +763,7 @@ func generatedNames() []string {
 		"Spire of Industry",
 		"Spit Flame",
 		"Spot, Felis catus",
+		"Staff of the Storyteller",
 		"Starfleet Communicator",
 		"Starnheim Aspirant",
 		"Starship Enterprise",
@@ -6733,6 +6734,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      1,
 			Toughness:  1,
 		}, Oracle: "Whenever Spot or another nontoken legendary permanent you control enters, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")\n{4}, Sacrifice a Food: Destroy target artifact."}, true
+	case "Staff of the Storyteller":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Staff of the Storyteller",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+		}, Oracle: "When this artifact enters, create a 1/1 white Spirit creature token with flying.\nWhenever you create one or more creature tokens, put a story counter on this artifact.\n{W}, {T}, Remove a story counter from this artifact: Draw a card."}, true
 	case "Starfleet Communicator":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Starfleet Communicator",
@@ -13674,6 +13681,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Food"},
+		}, true
+	case "Staff of the Storyteller":
+		return printed{
+			Name: "Staff of the Storyteller", Layout: "normal",
+			Faces:         []string{"Staff of the Storyteller"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Starfleet Communicator":
 		return printed{

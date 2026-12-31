@@ -91,6 +91,7 @@ func CreateToken(w *world.State, g Asks, def *cardtext.Entry, enters objects.Zon
 	if left.To != model.ZoneBattlefield {
 		return 0
 	}
+	w.Record(model.TokenCreated{Player: controller, Token: left.Became}, g)
 	return left.Became
 }
 

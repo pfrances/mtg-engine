@@ -63,6 +63,8 @@ const (
 	CounterKindGold
 	// CounterKindPage is a counter with no rule of its own (122.1): what Mazemind Tome and Tome of Legends read.
 	CounterKindPage
+	// CounterKindStory is a story counter, which has no rule of its own (122.1): Staff of the Storyteller's.
+	CounterKindStory
 	// CounterKindStun is a stun counter: the permanent it is on has it removed instead of becoming untapped (122.1d). It is the last kind, where the kinds an effect can put end.
 	CounterKindStun
 )
@@ -96,7 +98,7 @@ func (k CounterKind) Keyword() (keyword Keyword, ok bool) {
 		return KeywordVigilance, true
 	case CounterKindMinusOneMinusOne, CounterKindPoison, CounterKindPlusOnePlusOne, CounterKindCharge, CounterKindLoyalty, CounterKindOmen, CounterKindLore, CounterKindTime,
 		CounterKindQuest, CounterKindVow, CounterKindPlan, CounterKindSlime,
-		CounterKindGold, CounterKindPage, CounterKindStun:
+		CounterKindGold, CounterKindPage, CounterKindStory, CounterKindStun:
 	}
 	return 0, false
 }

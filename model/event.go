@@ -171,6 +171,13 @@ type CountersRemoved struct {
 	Had, Has int
 }
 
+// TokenCreated is a player creating a token (111.2): one for each token that entered. A copy of a permanent spell that becomes a token as it resolves isn't
+// created (608.3f).
+type TokenCreated struct {
+	Player PlayerID
+	Token  ObjectID // the permanent it entered as
+}
+
 // Cycled is a player cycling a card: discarding it to pay an activation cost of its cycling ability (702.29c). One for each card cycled, after its [Discarded].
 type Cycled struct {
 	Player PlayerID
@@ -243,6 +250,7 @@ const (
 	eventKindConnived
 	eventKindLostLife
 	eventKindCycled
+	eventKindTokenCreated
 	// EventKindState is what a state trigger triggers on (603.8), which no event is of: a game state, checked rather than waited for.
 	EventKindState
 )
@@ -267,6 +275,7 @@ func (BecameUnblocked) kind() EventKinds { return eventKindBecameUnblocked }
 func (CountersPut) kind() EventKinds     { return eventKindCountersPut }
 func (Discarded) kind() EventKinds       { return eventKindDiscarded }
 func (Cycled) kind() EventKinds          { return eventKindCycled }
+func (TokenCreated) kind() EventKinds    { return eventKindTokenCreated }
 func (Untapped) kind() EventKinds        { return eventKindUntapped }
 func (Drawn) kind() EventKinds           { return eventKindDrawn }
 func (GainedLife) kind() EventKinds      { return eventKindGainedLife }
