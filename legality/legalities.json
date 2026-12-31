@@ -4159,6 +4159,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Hero's Blade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Heroic Intervention": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5657,6 +5667,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Midnight Angel Armor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Midnight Reaper": {
@@ -9770,6 +9790,16 @@
 		"vintage": "legal"
 	},
 	"Vibranium Mining Mech": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Vibranium Strike Gauntlets": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",

@@ -424,6 +424,7 @@ func generatedNames() []string {
 		"Herald of War",
 		"Herald's Horn",
 		"Heraldic Banner",
+		"Hero's Blade",
 		"Heroic Intervention",
 		"Hill Giant",
 		"Hinterland Harbor",
@@ -574,6 +575,7 @@ func generatedNames() []string {
 		"Meteor Golem",
 		"Metropolis Reformer",
 		"Midgar, City of Mako",
+		"Midnight Angel Armor",
 		"Midnight Reaper",
 		"Mind Rot",
 		"Mind Stone",
@@ -986,6 +988,7 @@ func generatedNames() []string {
 		"Venser, Fervent Forger",
 		"Verdant Sun's Avatar",
 		"Vibranium Mining Mech",
+		"Vibranium Strike Gauntlets",
 		"Vic Fontaine, One Night Only",
 		"Villainous Hideout",
 		"Vindicate",
@@ -4155,6 +4158,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."}, true
+	case "Hero's Blade":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Hero's Blade",
+			ManaCost: model.ManaCost{Generic: 2},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Equipped creature gets +3/+2.\nWhenever a legendary creature you control enters, you may attach this Equipment to it.\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)"}, true
 	case "Heroic Intervention":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Heroic Intervention",
@@ -5398,6 +5408,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Town"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {B}."}, true
+	case "Midnight Angel Armor":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Midnight Angel Armor",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "When this Equipment enters, create a 1/1 white Soldier creature token, then attach this Equipment to it.\nEquipped creature gets +3/+3 and has flying and vigilance.\nEquip {3}"}, true
 	case "Midnight Reaper":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Midnight Reaper",
@@ -8465,6 +8482,13 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Trample\nWhenever this Vehicle enters or attacks, create a tapped Vibranium token. (It's an artifact with indestructible and \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")\n{2}: This Vehicle gets +1/+0 until end of turn.\nCrew 2"}, true
+	case "Vibranium Strike Gauntlets":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Vibranium Strike Gauntlets",
+			ManaCost: model.ManaCost{Generic: 4},
+			Types:    model.NewTypeSet(model.CardTypeArtifact),
+			Subtypes: model.ListOf("Equipment"),
+		}, Oracle: "Flash\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +3/+0 and has trample and \"Whenever this creature deals combat damage to a player, draw a card.\"\nEquip {3}"}, true
 	case "Vic Fontaine, One Night Only":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Vic Fontaine, One Night Only",
@@ -11788,6 +11812,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Heraldic Banner"},
 			ManaValue: 3,
 		}, true
+	case "Hero's Blade":
+		return printed{
+			Name: "Hero's Blade", Layout: "normal",
+			Faces:     []string{"Hero's Blade"},
+			ManaValue: 2,
+			Keywords:  []string{"Equip"},
+		}, true
 	case "Heroic Intervention":
 		return printed{
 			Name: "Heroic Intervention", Layout: "normal",
@@ -12890,6 +12921,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Midgar, City of Mako // Reactor Raid", Layout: "adventure",
 			Faces:         []string{"Midgar, City of Mako", "Reactor Raid"},
 			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
+	case "Midnight Angel Armor":
+		return printed{
+			Name: "Midnight Angel Armor", Layout: "normal",
+			Faces:         []string{"Midnight Angel Armor"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Equip"},
 		}, true
 	case "Midnight Reaper":
 		return printed{
@@ -15833,6 +15872,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:     []string{"Vibranium Mining Mech"},
 			ManaValue: 4,
 			Keywords:  []string{"Crew", "Trample"},
+		}, true
+	case "Vibranium Strike Gauntlets":
+		return printed{
+			Name: "Vibranium Strike Gauntlets", Layout: "normal",
+			Faces:     []string{"Vibranium Strike Gauntlets"},
+			ManaValue: 4,
+			Keywords:  []string{"Equip", "Flash"},
 		}, true
 	case "Vic Fontaine, One Night Only":
 		return printed{

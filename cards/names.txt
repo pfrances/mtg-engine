@@ -414,6 +414,7 @@ Herald of Eternal Dawn
 Herald of War
 Herald's Horn
 Heraldic Banner
+Hero's Blade
 Heroic Intervention
 Hill Giant
 Hinterland Harbor
@@ -564,6 +565,7 @@ Metastatic Evangel
 Meteor Golem
 Metropolis Reformer
 Midgar, City of Mako
+Midnight Angel Armor
 Midnight Reaper
 Mind Rot
 Mind Stone
@@ -976,6 +978,7 @@ Vengeful Townsfolk
 Venser, Fervent Forger
 Verdant Sun's Avatar
 Vibranium Mining Mech
+Vibranium Strike Gauntlets
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
