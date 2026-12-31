@@ -17,6 +17,8 @@ func (g *asks) Random() *rand.Rand { return g.rng }
 
 func (g *asks) Unwinding() bool { return g.driver.stopping }
 
+func (g *asks) KeepFault(err error) { g.driver.keepFault(err) }
+
 func (g *asks) Chosen(c choices.Choice) []int { return (*Game)(g).chosen(c) }
 
 func (g *asks) CheckInGame(p model.PlayerID) error { return (*Game)(g).checkInGame(p) }

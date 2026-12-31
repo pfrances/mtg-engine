@@ -5,7 +5,8 @@ import "mtg-engine/model"
 // livingWeapon is "Living weapon" (702.92a).
 func livingWeapon() model.TriggeredAbility {
 	return model.Whenever(model.Enters(model.This()), model.Do(func(ctx model.Ctx) {
-		for _, germ := range ctx.CreateTokens(phyrexianGermToken(), 1) {
+		germs := ctx.CreateTokens(phyrexianGermToken(), 1) // more than one if a replacement effect has them created (614.16)
+		if germ, ok := ctx.Choose(ctx.You(), model.Purpose{Action: model.ActionAttach}, germs); ok {
 			ctx.Attach(ctx.Source(), germ)
 		}
 	}))

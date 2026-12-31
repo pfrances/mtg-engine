@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -66,6 +67,16 @@ func TestFaultOfWhatCantBeCreated(t *testing.T) {
 	for name, create := range map[string]func(model.Ctx) []model.ObjectID{
 		"tokens":          func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokens(token, 1) },
 		"tokens for each": func(ctx model.Ctx) []model.ObjectID { return ctx.CreateTokensForEach(token, 1, ctx.You()) },
+		"a replacement's token": func(ctx model.Ctx) []model.ObjectID { // as the spell is put into the graveyard
+			ctx.Create(model.UntilEndOfTurn, model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+				Applies: func(_ model.View, m model.ProposedZoneChange) bool { return m.To == model.ZoneGraveyard },
+				Modify: func(r model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+					m.Creates = append(m.Creates, model.TokenCreation{Player: r.You(), Token: token, Count: 1})
+					return m
+				},
+			}}}})
+			return nil
+		},
 		"an emblem": func(ctx model.Ctx) []model.ObjectID {
 			ctx.GetEmblem(ctx.You(), model.Emblem{})
 			return nil
@@ -88,6 +99,9 @@ func TestFaultOfWhatCantBeCreated(t *testing.T) {
 
 			if len(created) != 0 || g.Fault() == nil {
 				t.Errorf("created %v with Fault() = %v, want nothing and a fault", created, g.Fault())
+			}
+			if slices.ContainsFunc(g.Permanents(0), func(id model.ObjectID) bool { o, _ := g.Object(id); return o.Name == "Test Instant Token" }) {
+				t.Errorf("a Test Instant Token is on the battlefield, want none created")
 			}
 		})
 	}
