@@ -223,8 +223,8 @@ func TestRule611_2b_AForAsLongAsConditionIsReadForThePlayerOfTheEffect(t *testin
 	wantPower(t, g, bears, 3, 3, "player 1's Grizzly Bears once the game has settled")
 }
 
-// TestAnEffectModifiesNoCardThatIsNotAPermanent checks #277: an effect modifies the permanents it names, not a card of them in a graveyard.
-func TestAnEffectModifiesNoCardThatIsNotAPermanent(t *testing.T) {
+// TestAnEffectModifiesNoCardInAGraveyard checks #277: an effect modifies the permanents and spells it names, not a card of them in a graveyard.
+func TestAnEffectModifiesNoCardInAGraveyard(t *testing.T) {
 	t.Parallel()
 
 	g := mustNewGameInMainPhase(t)

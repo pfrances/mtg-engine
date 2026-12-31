@@ -868,6 +868,7 @@ func generatedNames() []string {
 		"Throne of the High City",
 		"Thrummingbird",
 		"Thunderbreak Regent",
+		"Thundermane Dragon",
 		"Time Warp",
 		"Timeline Culler",
 		"Tireless Tracker",
@@ -7510,6 +7511,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nWhenever a Dragon you control becomes the target of a spell or ability an opponent controls, this creature deals 3 damage to that player."}, true
+	case "Thundermane Dragon":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Thundermane Dragon",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Flying\nYou may look at the top card of your library any time.\nYou may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until end of turn."}, true
 	case "Time Warp":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Time Warp",
@@ -14494,6 +14504,14 @@ func printedCard(name string) (c printed, ok bool) {
 		return printed{
 			Name: "Thunderbreak Regent", Layout: "normal",
 			Faces:         []string{"Thunderbreak Regent"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
+		}, true
+	case "Thundermane Dragon":
+		return printed{
+			Name: "Thundermane Dragon", Layout: "normal",
+			Faces:         []string{"Thundermane Dragon"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying"},

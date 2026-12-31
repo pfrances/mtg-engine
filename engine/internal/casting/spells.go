@@ -328,6 +328,9 @@ func (c *Casting) putOnStack(w *world.State, g Asks, cc *castCtx, cand candidate
 	c.declare(w, cc, cand, &record)
 	spell := g.Move(objects.ZoneChange{ID: id, Enters: c.castState(w, id, p, cand.Way), Cast: record}).Became // 601.2a-c, 601.3e, 702.103b: what it was evaluated as
 	g.RecordTargeted(spell)                                                                                   // 601.2c
+	if gains := cand.permission.Mod.Gains; gains != 0 {
+		g.CreateEffect(cand.permission.View.Source(), p, model.UntilEndOfTurn, model.Continuous{Objects: model.TheseObjects{spell}, Mods: []model.Mod{model.AddKeywords{Keywords: gains}}})
+	}
 	g.PaySpellCost(p, spell, cost, announced.X)
 	c.castThisTurn = append(c.castThisTurn, spellCast{spell: w.View(spell, p).Object(spell), via: cand.permission.Ref})
 	w.Layers.ChangedIfRead(layers.SpellsCast)

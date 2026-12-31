@@ -431,6 +431,9 @@ func performZoneChange(w *world.State, g Asks, s settledZoneChange) model.LeftZo
 	}
 	moved := putObject(w, o)
 	g.KnownMoved(id, moved)
+	if from == model.ZoneStack && to == model.ZoneBattlefield {
+		w.Effects.Carry(w, id, moved) // 400.7a, 400.7b: in the batch of the move, before the effects with no object left are dropped
+	}
 	if copied != nil {
 		w.Objects.NoteCopy(moved, copied) // the triggered abilities its card has from then on (707.5)
 		g.CopyUntil(moved, m.Enters.Controller, p.AsCopy.Until, copied)

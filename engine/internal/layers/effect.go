@@ -15,7 +15,7 @@ type Effect struct {
 	// You is the player its text calls "you" (109.5): the controller of what created it.
 	You model.PlayerID
 	// Objects is its scope: the objects whose characteristics or control it modifies, determined as it began (611.2c): an object that enters the battlefield later isn't one,
-	// and an object that leaves becomes a new object (400.7), which isn't one either.
+	// and an object that leaves becomes a new object (400.7), which isn't one either, but for the permanent a permanent spell becomes (400.7a, 400.7b).
 	Objects []model.ObjectID
 	// Parts are its modifications of the characteristics and control of those objects, with a part in each layer some are in (613.6): the one effect, with one timestamp.
 	Parts cardtext.Parts

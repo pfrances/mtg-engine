@@ -800,6 +800,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.num(m.Tax)
 		w.num(m.AfterTurn)
 		w.flag(m.Transformed)
+		if m.Gains != 0 { // written only when set, as a new field is
+			w.bits(uint64(m.Gains))
+		}
 	case model.CastProhibition:
 		w.text("castProhibition")
 		w.text(m.Text)
