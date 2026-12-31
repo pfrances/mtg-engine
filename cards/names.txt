@@ -1,3 +1,4 @@
+Abomination, World Ravager
 Abrade
 Academy Ruins
 Act of Treason
@@ -27,6 +28,7 @@ Angelic Sleuth
 Anger
 Anguished Unmaking
 Anointed Procession
+Ant-Man, Elusive Avenger
 Anticipate
 Arachnogenesis
 Arasta of the Endless Web
@@ -79,7 +81,10 @@ Bishop of Wings
 Bite Down
 Bitter Reunion
 Bitter Triumph
+Black Bolt, Inhuman King
 Black Knight
+Black Market Connections
+Black Widow, Agile Avenger
 Blade of Selves
 Blasphemous Act
 Blighted Agent
@@ -114,6 +119,7 @@ Buried Ruin
 Burning Inquiry
 Canopy Vista
 Canyon Slough
+Captain America, Team Leader
 Captain Janeway, Endgame
 Captain Kirk, Boldly Going
 Careful Study
@@ -197,6 +203,7 @@ Crucible of Fire
 Crumbling Necropolis
 Cryptbreaker
 Cryptic Command
+Crystal, Inhuman Princess
 Cultivate
 Cultivator's Caravan
 Curiosity Crafter
@@ -230,6 +237,7 @@ Devoted Druid
 Diabolic Edict
 Dimir Signet
 Diplomatic Relations
+Director Nick Fury
 Diregraf Colossus
 Disallow
 Dismantling Wave
@@ -304,6 +312,7 @@ Ezuri, Stalker of Spheres
 Fabled Passage
 Fact or Fiction
 Faithful Mending
+Falcon and Redwing
 Fall from Favor
 Fantastic Elasticity
 Far // Away
@@ -405,6 +414,7 @@ Grizzly Bears
 Growth Spiral
 Guardian Project
 Guinan, Ancient Advisor
+H.E.R.B.I.E., Lovable Robot
 Hardened Berserker
 Harmless Offering
 Harmonious Grovestrider
@@ -452,6 +462,7 @@ Ingenious Smith
 Inspiring Overseer
 Invisible Force Field
 Invoke the Divine
+Iron Man, Armored Avenger
 Iron Monger, Sadistic Tycoon
 Irrigated Farmland
 Ishai, Ojutai Dragonspeaker
@@ -604,6 +615,7 @@ Myr Retriever
 Mystic Gate
 Mystic Monastery
 Nakia, Wakandan Operative
+Namor, Atlantean King
 Nature's Lore
 Necrogen Rotpriest
 Necrotic Hex

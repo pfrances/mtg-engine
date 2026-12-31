@@ -4,6 +4,9 @@ import "mtg-engine/model"
 
 const subtypeHero = "Hero"
 
+// hero is "Hero": any permanent with the creature type, a creature or not.
+func hero() model.ObjectFilter { return model.ObjectFilter{Subtypes: model.ListOf(subtypeHero)} }
+
 func avengersTower() *model.OracleCard {
 	return model.Permanent(face("Avengers Tower", model.CopiableValues{
 		Abilities: []model.Ability{
@@ -12,8 +15,7 @@ func avengersTower() *model.OracleCard {
 			model.ActivatedAbility{
 				Cost: model.Cost{Mana: cost(4), Tap: true},
 				Effect: model.Do(func(ctx model.Ctx) {
-					hero := model.ObjectFilter{Subtypes: model.ListOf(subtypeHero)}
-					revealFromTheTop(ctx, 3, hero, model.LibraryPlacement{At: model.LibraryPositionBottom})
+					revealFromTheTop(ctx, 3, hero(), model.LibraryPlacement{At: model.LibraryPositionBottom})
 				}),
 			},
 		},
