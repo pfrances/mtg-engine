@@ -10,8 +10,8 @@ import (
 )
 
 // TestScriptsBuildWithTrimpath runs the scripts that build in a throwaway worktree: each go test
-// and go vet of theirs has -trimpath in GOFLAGS, after the flags of the caller, so that the
-// worktree's path is no part of go's build cache.
+// of theirs has -trimpath in GOFLAGS, after the flags of the caller, so that the worktree's
+// path is no part of go's build cache.
 func TestScriptsBuildWithTrimpath(t *testing.T) {
 	t.Parallel()
 	for _, script := range []string{"percommit.sh", "bench.sh", "mutate.sh"} {
@@ -22,7 +22,7 @@ func TestScriptsBuildWithTrimpath(t *testing.T) {
 			dir := t.TempDir()
 			record := filepath.Join(dir, "record")
 			fakes := map[string]string{
-				"go": fmt.Sprintf("#!/bin/sh\ncase $1 in test|vet) echo \"$GOFLAGS\" >> '%s' ;; esac\ncat '%s'\n",
+				"go": fmt.Sprintf("#!/bin/sh\ncase $1 in test) echo \"$GOFLAGS\" >> '%s' ;; esac\ncat '%s'\n",
 					record, writeOutput(t, "bench", benchOutput(runs("no_clones", 1, 1, 1)...))),
 				"golangci-lint": "#!/bin/sh\n",
 			}

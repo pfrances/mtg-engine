@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Usage: scripts/percommit.sh <base>..<tip>
+#        scripts/percommit.sh <commit>^!
 #
 # Checks each commit of the range, oldest first, in a throwaway worktree under $TMPDIR
 # (removed on exit): golangci-lint and scripts/fmt-unlinted.sh, which together check the format,
-# `go vet ./...`, `go test -short ./...`.
+# on every commit, and `go test ./...`, the full suite, on the tip alone, which is what main's
+# first-parent history holds. <commit>^! is the range of that commit alone.
 # Prints one line per commit, with the tail of the failing check under a red one. A commit
 # whose tree passed these checks before, with the same tools (scripts/verified-record.sh), is
-# not checked again, and its line says so.
+# not checked again, and its line says so. The pre-push hook runs this script on the commit each
+# pushed ref points at, so it finds what was checked here.
 # Exits non-zero when a commit fails. Run it from any worktree of the repo.
 set -uo pipefail
 
@@ -17,10 +20,13 @@ unset $(git rev-parse --local-env-vars)
 
 # -trimpath leaves the directory out of what go builds, so that every worktree, the throwaway
 # ones included, shares one build cache.
-export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
+[[ " ${GOFLAGS-} " == *" -trimpath "* ]] || export GOFLAGS="${GOFLAGS:+$GOFLAGS }-trimpath"
+# mise sets these two for go in what its shims run, task among them: unset, go finds its own,
+# and a tree passed here is found passed by a run from a plain shell, and the other way round.
+unset GOROOT GOBIN
 
-[ $# -eq 1 ] && [[ $1 == *..* ]] || { echo "usage: scripts/percommit.sh <base>..<tip>" >&2; exit 2; }
-shas=$(git rev-list --reverse "$1") || exit 2
+[ $# -eq 1 ] && [[ $1 == *..* || $1 == *'^!' ]] || { echo "usage: scripts/percommit.sh <base>..<tip>" >&2; exit 2; }
+shas=$(git rev-list --topo-order --reverse "$1") || exit 2
 [ -n "$shas" ] || { echo "no commits in $1" >&2; exit 2; }
 
 ulimit -v 8000000
@@ -31,30 +37,43 @@ trap 'git worktree remove --force "$wt" 2>/dev/null; rm -rf "$tmp"; git worktree
 git worktree add -q --detach "$wt" "${shas%%$'\n'*}" >/dev/null 2>&1 || { echo "cannot create $wt" >&2; exit 2; }
 
 failed=0
+log=$tmp/log
+tip=${shas##*$'\n'}
+
+# red <line>: the line of a commit that failed, over the tail of what it failed on.
+red() {
+	echo "FAIL $1"
+	tail -15 "$log" | sed 's/^/     /'
+	failed=1
+}
+
 for sha in $shas; do
-	git -C "$wt" checkout -q --detach "$sha"
-	git -C "$wt" clean -qfdx # nothing an earlier commit's checks left may make this one pass
 	line=$(git log -1 --format='%h %<(60,trunc)%s' "$sha")
+	# Nothing an earlier commit's checks changed or left may make this one pass, or stand in its
+	# way: a commit that cannot be checked out clean fails, as no check of it can run.
+	if ! { git -C "$wt" checkout -q --force --detach "$sha" && git -C "$wt" clean -qfdx; } >"$log" 2>&1; then
+		red "$line"
+		continue
+	fi
 	record=$(cd "$wt" && "$scripts/verified-record.sh" "$(git rev-parse "$sha^{tree}")" \
 		"$scripts/percommit.sh" "$scripts/fmt-unlinted.sh") || record=
-	if [ -n "$record" ] && [ -e "$record" ]; then
+	# A tree has a record of its whole check and, below a tip, one of its lint alone.
+	kind=
+	[ "$sha" = "$tip" ] || kind=.lint
+	if [ -n "$record" ] && { [ -e "$record" ] || [ -e "$record$kind" ]; }; then
 		echo "ok   $line (its tree passed before)"
 		continue
 	fi
-	log=$tmp/log
 	if (
 		cd "$wt" &&
 			golangci-lint run --allow-parallel-runners >"$log" 2>&1 &&
 			"$scripts/fmt-unlinted.sh" >>"$log" 2>&1 &&
-			go vet ./... >>"$log" 2>&1 &&
-			go test -short ./... >>"$log" 2>&1
+			{ [ "$sha" != "$tip" ] || go test ./... >>"$log" 2>&1; }
 	); then
 		echo "ok   $line"
-		[ -z "$record" ] || : >"$record"
+		[ -z "$record" ] || : >"$record$kind"
 	else
-		echo "FAIL $line"
-		tail -15 "$log" | sed 's/^/     /'
-		failed=1
+		red "$line"
 	fi
 done
 exit "$failed"

@@ -12,7 +12,10 @@ import (
 )
 
 // verifying is a fixture repository of two commits, with go, golangci-lint and task faked: each
-// check they run is appended to the file record, and fails when FAKE_FAIL names it.
+// check they run is appended to the file record. The lint fails on a tree holding redlint and
+// the tests on one holding redtest, and either when FAKE_FAIL names it. The lint of a tree
+// holding leftgen leaves an untracked gen.txt behind, and that of one holding lockindex an index
+// no git command can then change.
 type verifying struct {
 	t           *testing.T
 	repo        string
@@ -25,23 +28,24 @@ func newVerifying(t *testing.T) *verifying {
 	v := &verifying{t: t, repo: newFixtureRepo(t), bin: t.TempDir(), dir: t.TempDir()}
 	v.record = filepath.Join(v.bin, "record")
 	git(t, v.repo, "commit", "-q", "--allow-empty", "-m", "second")
-	check := func(name string) string {
-		return "echo " + name + " >> '" + v.record + "'; [ \"$FAKE_FAIL\" != " + name + " ]"
+	check := func(name, run string) string {
+		return "echo " + run + " >> '" + v.record + "'; [ \"$FAKE_FAIL\" != " + name + " ] && [ ! -e red" + name + " ]"
 	}
 	fakes := map[string]string{
 		"go": `case $1 in
 version) [ -n "$FAKE_MUTE" ] || echo "go version $FAKE_GO" ;;
 env) shift; for name; do printenv "$name" || echo; done ;;
-vet) ` + check("vet") + ` ;;
-test) ` + check("test") + ` ;;
+vet) ` + check("vet", "vet") + ` ;;
+test) cat >/dev/null; ` + check("test", `"test:$2"`) + ` ;;
 esac`,
 		"golangci-lint": `case $1 in
 --version) echo "golangci-lint $FAKE_LINT" ;;
-run) ` + check("lint") + ` ;;
+run) [ ! -e leftgen ] || : >gen.txt
+[ ! -e lockindex ] || : >"$(git rev-parse --git-dir)/index.lock"
+` + check("lint", "lint") + ` ;;
 esac`,
 		"task": `case $1 in
 --version) echo "$FAKE_TASK" ;;
-check) ` + check("check") + ` ;;
 esac`,
 	}
 	for name, body := range fakes {
@@ -53,8 +57,8 @@ esac`,
 }
 
 // run runs the script of the path relative to this package in the repository, with stdin and
-// env added, and returns the checks it ran and its output.
-func (v *verifying) run(script, stdin string, env []string, args ...string) (checks []string, out string) {
+// env added, and returns the checks it ran, its output and whether it succeeded.
+func (v *verifying) run(script, stdin string, env []string, args ...string) (checks []string, out string, ok bool) {
 	v.t.Helper()
 	abs, err := filepath.Abs(script)
 	if err != nil {
@@ -74,31 +78,51 @@ func (v *verifying) run(script, stdin string, env []string, args ...string) (che
 	if _, exited := errors.AsType[*exec.ExitError](err); err != nil && !exited {
 		v.t.Fatalf("running %s: %v", script, err)
 	}
-	ran, err := os.ReadFile(v.record)
-	if err != nil {
-		v.t.Fatal(err)
+	ran, readErr := os.ReadFile(v.record)
+	if readErr != nil {
+		v.t.Fatal(readErr)
 	}
-	return strings.Fields(string(ran)), string(b)
+	return strings.Fields(string(ran)), string(b), err == nil
 }
 
 func (v *verifying) percommit(env ...string) (checks []string, out string) {
 	v.t.Helper()
-	return v.run("percommit.sh", "", env, "HEAD~1..HEAD")
+	checks, out, _ = v.run("percommit.sh", "", env, "HEAD~1..HEAD")
+	return checks, out
 }
 
-// push runs the pre-push hook as git does for a push of the commit to a branch.
-func (v *verifying) push(commit string, env ...string) (checks []string, out string) {
+// push runs the pre-push hook as git does for a push of each commit to a branch.
+func (v *verifying) push(env []string, commits ...string) (checks []string, out string, ok bool) {
 	v.t.Helper()
-	sha := strings.TrimSpace(git(v.t, v.repo, "rev-parse", commit))
-	line := "refs/heads/x " + sha + " refs/heads/x " + strings.Repeat("0", 40) + "\n"
-	return v.run(filepath.Join("..", ".githooks", "pre-push"), line, env)
+	var lines strings.Builder
+	for _, commit := range commits {
+		sha := strings.TrimSpace(git(v.t, v.repo, "rev-parse", commit))
+		lines.WriteString("refs/heads/x " + sha + " refs/heads/x " + strings.Repeat("0", 40) + "\n")
+	}
+	return v.run(filepath.Join("..", ".githooks", "pre-push"), lines.String(), env)
 }
+
+// commit commits the file, or its removal when content is empty.
+func commit(t *testing.T, repo, file, content string) {
+	t.Helper()
+	if content == "" {
+		git(t, repo, "rm", "-q", file)
+	} else {
+		writeFile(t, filepath.Join(repo, file), content)
+		git(t, repo, "add", file)
+	}
+	git(t, repo, "commit", "-q", "-m", file)
+}
+
+// The checks of a commit that is the tip of its range, and of one below it.
+func tipChecks() []string    { return []string{"lint", "test:./..."} }
+func middleChecks() []string { return []string{"lint"} }
 
 // TestPercommitSkipsAPassedTree runs percommit.sh twice: the second run checks the commit again
 // unless the first passed, on the same tree, with the same tools and environment.
 func TestPercommitSkipsAPassedTree(t *testing.T) {
 	t.Parallel()
-	all := []string{"lint", "vet", "test"}
+	all := tipChecks()
 	tests := []struct {
 		name          string
 		first, second []string
@@ -119,6 +143,7 @@ func TestPercommitSkipsAPassedTree(t *testing.T) {
 		{name: "a failed run", first: []string{"FAKE_FAIL=test"}, want: all},
 		{name: "another go", second: []string{"FAKE_GO=go2"}, want: all},
 		{name: "another golangci-lint", second: []string{"FAKE_LINT=2"}, want: all},
+		{name: "another task", second: []string{"FAKE_TASK=2"}, want: all},
 		{name: "other go flags", second: []string{"GOFLAGS=-run=TestNone"}, want: all},
 		{name: "a variable the tests read", second: []string{"UPDATE_GOLDEN=1"}, want: all},
 		{name: "a go.work, whose modules are no part of the tree", first: []string{"GOWORK=/w/go.work"}, second: []string{"GOWORK=/w/go.work"}, want: all},
@@ -143,75 +168,183 @@ func TestPercommitSkipsAPassedTree(t *testing.T) {
 	}
 }
 
-// TestPrePush runs the pre-push hook: it runs task check unless every tree pushed passed it
-// before, and records a pass only of a working tree that held HEAD's tree and nothing more.
-func TestPrePush(t *testing.T) {
+// TestPercommitTestsTheTipAlone runs percommit.sh on a range of two commits: each is linted, and
+// the full suite runs on the tip alone, so only a lint fails a commit below it.
+func TestPercommitTestsTheTipAlone(t *testing.T) {
 	t.Parallel()
-	check := []string{"check"}
-	write := func(name string) func(t *testing.T, repo string) {
-		return func(t *testing.T, repo string) {
-			t.Helper()
-			writeFile(t, filepath.Join(repo, name), "package calc\n")
-		}
-	}
 	tests := []struct {
-		name    string
-		before  func(t *testing.T, repo string) // before the first push
-		between func(t *testing.T, repo string)
-		env     []string // of the first push
-		second  []string
-		want    []string // the second push's checks
+		name      string
+		red       string // the file the middle commit holds and the tip removes
+		wantOK    bool
+		wantLines []string // the start of each commit's line, oldest first
 	}{
-		{name: "pushed again"},
-		{name: "after a failure", env: []string{"FAKE_FAIL=check"}, want: check},
-		{name: "another task", second: []string{"FAKE_TASK=2"}, want: check},
-		{name: "a changed commit", between: func(t *testing.T, repo string) {
-			t.Helper()
-			write("calc/more.go")(t, repo)
-			git(t, repo, "add", ".")
-			git(t, repo, "commit", "-q", "-m", "more")
-		}, want: check},
-		{name: "a modified file", before: write("calc/twice.go"), want: check},
-		{name: "an untracked file", before: write("calc/new.go"), want: check},
-		{name: "an ignored Go file", before: func(t *testing.T, repo string) {
-			t.Helper()
-			writeFile(t, filepath.Join(repo, ".git", "info", "exclude"), "new.go\n")
-			write("calc/new.go")(t, repo)
-		}, want: check},
-		{name: "a change status is told not to see", before: func(t *testing.T, repo string) {
-			t.Helper()
-			git(t, repo, "update-index", "--assume-unchanged", "calc/twice.go")
-			write("calc/twice.go")(t, repo)
-		}, want: check},
+		{name: "a green range", red: "other", wantOK: true, wantLines: []string{"ok   ", "ok   "}},
+		{name: "a middle commit with a red test", red: "redtest", wantOK: true, wantLines: []string{"ok   ", "ok   "}},
+		{name: "a middle commit with a red lint", red: "redlint", wantLines: []string{"FAIL ", "ok   "}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			v := newVerifying(t)
-			if tc.before != nil {
-				tc.before(t, v.repo)
+			commit(t, v.repo, tc.red, "x\n")
+			commit(t, v.repo, tc.red, "")
+
+			checks, out, ok := v.run("percommit.sh", "", nil, "HEAD~2..HEAD")
+
+			if want := append(middleChecks(), tipChecks()...); !slices.Equal(checks, want) || ok != tc.wantOK {
+				t.Errorf("ran %q, succeeded %t, want %q and %t:\n%s", checks, ok, want, tc.wantOK, out)
 			}
-			if checks, out := v.push("HEAD", tc.env...); !slices.Equal(checks, check) {
-				t.Fatalf("the first push ran %q, want %q:\n%s", checks, check, out)
+			var lines []string
+			for line := range strings.Lines(out) {
+				if strings.HasPrefix(line, "ok   ") || strings.HasPrefix(line, "FAIL ") {
+					lines = append(lines, line[:5])
+				}
 			}
-			if tc.between != nil {
-				tc.between(t, v.repo)
-			}
-			if checks, out := v.push("HEAD", tc.second...); !slices.Equal(checks, tc.want) {
-				t.Errorf("the second push ran %q, want %q:\n%s", checks, tc.want, out)
+			if !slices.Equal(lines, tc.wantLines) {
+				t.Errorf("commit lines %q, want %q:\n%s", lines, tc.wantLines, out)
 			}
 		})
 	}
 }
 
-// TestPassedSuitesStayApart passes percommit.sh, whose tests are -short, on a tree, then pushes
-// it: the pre-push hook still runs the full suite.
-func TestPassedSuitesStayApart(t *testing.T) {
+// TestPercommitChecksTheCommitItNames runs percommit.sh on two commits, the lint of the first
+// leaving something in the way of the checkout of the second: the second is checked out all the
+// same or fails, and no check of the first passes for its own.
+func TestPercommitChecksTheCommitItNames(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		left  string // the file of the first commit that has its lint leave something
+		want  []string
+		wantP []string // the checks of a push of the second commit, afterwards
+	}{
+		{name: "an untracked file the second tracks", left: "leftgen", want: append(middleChecks(), tipChecks()...), wantP: tipChecks()},
+		{name: "a checkout that fails", left: "lockindex", want: middleChecks(), wantP: tipChecks()},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			v := newVerifying(t)
+			commit(t, v.repo, tc.left, "x\n")
+			git(t, v.repo, "rm", "-q", tc.left)
+			writeFile(t, filepath.Join(v.repo, "gen.txt"), "x\n")
+			writeFile(t, filepath.Join(v.repo, "redtest"), "x\n")
+			git(t, v.repo, "add", "gen.txt", "redtest")
+			git(t, v.repo, "commit", "-q", "-m", "red")
+
+			checks, out, ok := v.run("percommit.sh", "", nil, "HEAD~2..HEAD")
+
+			if !slices.Equal(checks, tc.want) || ok || !strings.Contains(out, "\nFAIL ") {
+				t.Errorf("ran %q, succeeded %t, want %q and a FAIL of the second commit:\n%s", checks, ok, tc.want, out)
+			}
+			if checks, out, ok := v.push(nil, "HEAD"); !slices.Equal(checks, tc.wantP) || ok {
+				t.Errorf("the push ran %q, succeeded %t, want %q refused:\n%s", checks, ok, tc.wantP, out)
+			}
+		})
+	}
+}
+
+// TestPrePushFindsPercommitsRecords runs percommit.sh on a range, then pushes a commit of it:
+// the hook runs nothing on a tip percommit.sh passed, whatever go variables either was run
+// with that change nothing it builds, and checks in full a commit percommit.sh only linted.
+func TestPrePushFindsPercommitsRecords(t *testing.T) {
+	t.Parallel()
+	// What mise sets for go in what its shims run, as task does: a shell has none of it.
+	shim := []string{"GOROOT=/mise/go", "GOBIN=/mise/go/bin"}
+	tests := []struct {
+		name            string
+		percommit, push []string
+		commit          string
+		want            []string
+	}{
+		{name: "the tip", commit: "HEAD"},
+		{name: "the tip, checked with -trimpath set", percommit: []string{"GOFLAGS=-trimpath"}, commit: "HEAD"},
+		{name: "the tip, pushed with -trimpath set", push: []string{"GOFLAGS=-trimpath"}, commit: "HEAD"},
+		{name: "the tip, checked under a shim", percommit: shim, commit: "HEAD"},
+		{name: "the tip, pushed under a shim", push: shim, commit: "HEAD"},
+		{name: "a middle commit", commit: "HEAD~1", want: tipChecks()},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			v := newVerifying(t)
+			commit(t, v.repo, "one", "1\n")
+			commit(t, v.repo, "two", "2\n")
+			if _, out, ok := v.run("percommit.sh", "", tc.percommit, "HEAD~2..HEAD"); !ok {
+				t.Fatalf("percommit.sh failed:\n%s", out)
+			}
+			if checks, out, ok := v.push(tc.push, tc.commit); !slices.Equal(checks, tc.want) || !ok {
+				t.Errorf("the push ran %q, succeeded %t, want %q:\n%s", checks, ok, tc.want, out)
+			}
+		})
+	}
+}
+
+// TestPrePushChecksWhatIsPushed runs the pre-push hook: the checks run on the commit each ref
+// pushed points at, whatever the directory the push comes from holds, and a red one refuses the
+// push.
+func TestPrePushChecksWhatIsPushed(t *testing.T) {
+	t.Parallel()
+	// branch leaves the commit holding the red file on the branch red, not checked out.
+	branch := func(red string) func(t *testing.T, repo string) {
+		return func(t *testing.T, repo string) {
+			t.Helper()
+			git(t, repo, "checkout", "-q", "-b", "red")
+			commit(t, repo, red, "x\n")
+			git(t, repo, "checkout", "-q", "-")
+		}
+	}
+	tests := []struct {
+		name    string
+		before  func(t *testing.T, repo string)
+		commits []string
+		want    []string
+		wantOK  bool
+	}{
+		{name: "HEAD", commits: []string{"HEAD"}, want: tipChecks(), wantOK: true},
+		{name: "a red tip that isn't checked out", before: branch("redtest"), commits: []string{"red"}, want: tipChecks()},
+		{name: "a red lint that isn't checked out", before: branch("redlint"), commits: []string{"red"}, want: middleChecks()},
+		{name: "a green commit from a red directory", before: func(t *testing.T, repo string) {
+			t.Helper()
+			writeFile(t, filepath.Join(repo, "redtest"), "x\n")
+		}, commits: []string{"HEAD"}, want: tipChecks(), wantOK: true},
+		{
+			name: "two refs, the first red", before: branch("redtest"),
+			commits: []string{"red", "HEAD"}, want: append(tipChecks(), tipChecks()...),
+		},
+		{name: "an annotated tag", before: func(t *testing.T, repo string) {
+			t.Helper()
+			git(t, repo, "tag", "-a", "-m", "v1", "v1")
+		}, commits: []string{"v1"}, want: tipChecks(), wantOK: true},
+		{name: "a merge, checked alone", before: func(t *testing.T, repo string) {
+			t.Helper()
+			branch("side")(t, repo)
+			git(t, repo, "merge", "-q", "--no-ff", "-m", "merge", "red")
+		}, commits: []string{"HEAD"}, want: tipChecks(), wantOK: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			v := newVerifying(t)
+			// The fixture's two commits share a tree: a branch of its own makes the merge's
+			// commits differ from it.
+			if tc.before != nil {
+				tc.before(t, v.repo)
+			}
+			if checks, out, ok := v.push(nil, tc.commits...); !slices.Equal(checks, tc.want) || ok != tc.wantOK {
+				t.Errorf("the push ran %q, succeeded %t, want %q and %t:\n%s", checks, ok, tc.want, tc.wantOK, out)
+			}
+		})
+	}
+}
+
+// TestPrePushDeletedRef pushes the deletion of a branch: there is nothing to check.
+func TestPrePushDeletedRef(t *testing.T) {
 	t.Parallel()
 	v := newVerifying(t)
-	v.percommit()
-	if checks, out := v.push("HEAD"); !slices.Equal(checks, []string{"check"}) {
-		t.Errorf("the push ran %q, want task check:\n%s", checks, out)
+	line := "(delete) " + strings.Repeat("0", 40) + " refs/heads/x " + strings.Repeat("1", 40) + "\n"
+	if checks, out, ok := v.run(filepath.Join("..", ".githooks", "pre-push"), line, nil); len(checks) != 0 || !ok {
+		t.Errorf("the push ran %q, succeeded %t:\n%s", checks, ok, out)
 	}
 }
 

@@ -28,7 +28,7 @@ tasks:
       - go test -trimpath -race ./...
 
   check:
-    summary: Lint, then test, the gate the pre-push hook runs
+    summary: Lint, then test, on the working tree
     cmds:
       - task: lint
       - task: test
@@ -72,7 +72,7 @@ tasks:
       - '{{.TASKFILE_DIR}}/scripts/ship.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
 
   percommit:
-    summary: "Checks each commit of a range in a throwaway worktree (format, vet, short tests, lint): task percommit -- <base>..<tip> (scripts/percommit.sh)"
+    summary: "Lints each commit of a range in a throwaway worktree, format included, and tests its tip in full: task percommit -- <base>..<tip> (scripts/percommit.sh)"
     dir: "{{.USER_WORKING_DIR}}"
     cmds:
       - '{{.TASKFILE_DIR}}/scripts/percommit.sh {{range .CLI_ARGS_LIST}}{{shellQuote .}} {{end}}'
