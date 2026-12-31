@@ -65,7 +65,8 @@ func (g *Game) retainPriority() {
 
 // mayLookUnder reports whether the player may look at the card of the face-down object: a card exiled face down they looked at, were shown, saw or could look at as they controlled the permanent
 // that exiled it (702.75a), which they go on looking at while it is in exile (406.3),
-// or a face-down spell or permanent they control, even phased out (708.5). It is false for a face-up object and for an ID no object has had.
+// a face-down spell or permanent they control, even phased out (708.5), or one that every player was shown as it left (708.9), as every one is once the game is over.
+// It is false for a face-up object and for an ID no object has had.
 func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 	if !v.g.world.Objects.Known(id) {
 		return false
@@ -77,10 +78,10 @@ func (v PlayerView) mayLookUnder(id model.ObjectID) bool {
 		return v.g.knowledge.Knows(v.player, id)
 	case layers.Manifested, layers.CastWithMorph:
 	}
-	return v.g.controllerPhasedOutToo(id) == v.player
+	return v.g.controllerPhasedOutToo(id) == v.player || v.g.knowledge.Knows(v.player, id) || v.g.IsOver()
 }
 
-// LookAtFaceDown returns the face-down object with its card's characteristics, those it would have face up, if the player may look at it (406.3, 708.5); ok is false otherwise.
+// LookAtFaceDown returns the face-down object with its card's characteristics, those it would have face up, if the player may look at it (406.3, 708.5, 708.9); ok is false otherwise.
 // It stays face down: [Object.FaceDown] is true.
 func (v PlayerView) LookAtFaceDown(id model.ObjectID) (o Object, ok bool) {
 	if !v.mayLookUnder(id) {

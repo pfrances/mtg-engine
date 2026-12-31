@@ -82,7 +82,8 @@ func (k *Knowledge) Revealed(w *world.State, card model.ObjectID) bool {
 // Moved has the players follow the card that changed zones, was, into the new object it is, now, or forget it if it is none, 0.
 // A card moved within its library is followed so too, was and now being the object it stays (400.7).
 //
-// A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent, which its owner reveals as they move it (708.9).
+// A card seen by all where it was, in a public zone (400.2), is known to every player in the hand or library it goes to. So is that of a face-down permanent or spell, which its owner reveals
+// as it leaves (708.9), along with what it was: every player knows the object that is gone too, so that they may look under it still.
 //
 // A card in a library, or exiled face down, which not every player saw, is followed by those who know it: in its owner's hand, or in exile, where one who looked at it goes on looking at it
 // face down (406.3). In a library, its owner alone does, who put it there: they don't tell the others where (401.4).
@@ -118,6 +119,10 @@ func (k *Knowledge) Moved(w *world.State, was, now model.ObjectID) {
 			k.forgetNamesakes(w, was)
 		}
 		k.forgetCard(was)
+	}
+	// 708.9: its owner reveals a face-down permanent or spell that leaves, unless it enters the battlefield. Every player knows what it was, wherever the card goes.
+	if f := w.Objects.Object(was).Facing; (f == layers.Manifested || f == layers.CastWithMorph) && to != model.ZoneBattlefield {
+		k.learnByAll(w.Count(), was)
 	}
 }
 
