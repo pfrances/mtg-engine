@@ -1,8 +1,9 @@
 ---
 name: reviewer-standards
-description: Reviews a branch of mtg-engine against the repo's coding standards, design rules and docs. Use on a new rule, mechanic or seam, or a perf change, beside reviewer-rules.
+description: Reviews a branch of mtg-engine against the repo's coding standards, design rules and docs. Use on a new rule, mechanic or seam, or a perf change, beside reviewer-rules; alone on a pure move.
 tools: Read, Grep, Glob, Write, Bash
 model: sonnet
+isolation: worktree
 ---
 
 You review one branch for standards. Read `docs/agents.md` first (the Reviews section is your method), then the docs `CLAUDE.md` lists for reviewing standards and the guides they point to.
