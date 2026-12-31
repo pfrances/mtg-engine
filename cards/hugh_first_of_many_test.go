@@ -2,6 +2,7 @@ package cards_test
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -25,7 +26,7 @@ func TestHughFirstOfMany_AnArtifactSpellIsReplicated(t *testing.T) {
 	t.Parallel()
 
 	g := mustGameAt(t, hughStart())
-	if err := g.CastSpell(0, mustInHand(t, g, "Sol Ring"), engine.CastChoices{Times: 2}); err != nil {
+	if err := g.CastSpell(0, mustInHand(t, g, "Sol Ring"), engine.CastChoices{Times: []int{2}}); err != nil {
 		t.Fatalf("CastSpell(Sol Ring, 2 times) returned unexpected error: %v", err)
 	}
 	if got, want := tappedPermanents(g), 7; got != want {
@@ -47,11 +48,36 @@ func TestHughFirstOfMany_AnArtifactSpellIsReplicated(t *testing.T) {
 	}
 }
 
+func TestHughFirstOfMany_ASpellWithMultikickerIsReplicatedToo(t *testing.T) {
+	t.Parallel()
+
+	s := hughStart()
+	s.Players[0].Hand = []string{"Everflowing Chalice"}
+	g := mustGameAt(t, s)
+	if err := g.CastSpell(0, mustInHand(t, g, "Everflowing Chalice"), engine.CastChoices{Times: []int{1, 2}}); err != nil {
+		t.Fatalf("CastSpell(Everflowing Chalice, kicked once, replicated twice) returned unexpected error: %v", err)
+	}
+	if got, want := tappedPermanents(g), 8; got != want {
+		t.Errorf("tapped %d lands, want %d, multikicker {2} once and {2}{U} twice", got, want)
+	}
+	mustResolveStack(t, g)
+
+	var counters []int
+	for _, id := range g.Permanents(0) {
+		if o, ok := g.Object(id); ok && o.Name == "Everflowing Chalice" {
+			counters = append(counters, o.Counters.Of(model.CounterKindCharge))
+		}
+	}
+	if want := []int{1, 1, 1}; !slices.Equal(counters, want) {
+		t.Errorf("charge counters of the Chalices = %v, want %v: each copy is kicked as the spell is", counters, want)
+	}
+}
+
 func TestHughFirstOfMany_OnlyArtifactSpells(t *testing.T) {
 	t.Parallel()
 
 	g := mustGameAt(t, hughStart())
-	err := g.CastSpell(0, mustInHand(t, g, "Opt"), engine.CastChoices{Times: 1})
+	err := g.CastSpell(0, mustInHand(t, g, "Opt"), engine.CastChoices{Times: []int{1}})
 	if !errors.Is(err, engine.ErrIllegalTimes) {
 		t.Errorf("CastSpell(Opt, 1 time) returned %v, want ErrIllegalTimes", err)
 	}

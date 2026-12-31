@@ -201,7 +201,7 @@ func (c *Casting) costToCast(g costDetermining, cc *castCtx, cand candidate) (mo
 	def := g.Copiable(id, cand.Way.Form)
 	_, base := c.ownCost(g, cc, cand, casting)
 	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
-	base.Mana = withOptionalCosts(base.Mana, def, c.repeatedCost(g, cc, cand.Way), cand)
+	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(g, cc, cand.Way), cc.times)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * g.CommandZoneCasts(id) // 903.8
 	}
@@ -286,7 +286,7 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 	if c.castAs(g, cc, spellcast.Way{Form: way.Form}).Types.Has(model.CardTypeLand) {
 		return candidate{}, spellcast.Announced{}, refused(spellcast.StageProhibition, ErrCantCastLand) // 305.9, of the form chosen (601.3e)
 	}
-	if e := checkTimes(c.repeatedCost(g, cc, way) != nil, announced.Times); e != nil {
+	if e := checkTimes(len(c.repeatedCosts(g, cc, way)), announced.Times); e != nil {
 		return candidate{}, spellcast.Announced{}, e
 	}
 	begun, furthest, err := c.matching(g, cc, proposal, announced.X)
@@ -298,7 +298,7 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 		return candidate{}, spellcast.Announced{}, e
 	}
 	announced.Modes = modes
-	cc.modes, cc.targets = modes, slices.Concat(announced.Targets...)
+	cc.modes, cc.targets, cc.times = modes, slices.Concat(announced.Targets...), announced.Times
 	var legal []candidate
 	for _, cand := range begun {
 		if _, e := c.checkChosen(g, cc, &cand); e != nil {
@@ -307,7 +307,6 @@ func (c *Casting) propose(g proposing, cc *castCtx, proposal spellcast.Proposal,
 			}
 			continue
 		}
-		cand.times = announced.Times
 		legal = append(legal, cand)
 	}
 	switch len(legal) {
@@ -483,12 +482,13 @@ func (c *Casting) Options(g interface {
 // ok is false if there is none, or if its costs can't be paid together.
 func (c *Casting) proposed(g beginning, cc *castCtx, proposal spellcast.Proposal, announced spellcast.Announced) (cand candidate, ok bool) {
 	way := c.wayOf(g, cc, proposal)
-	if checkTimes(c.repeatedCost(g, cc, way) != nil, announced.Times) != nil {
+	if checkTimes(len(c.repeatedCosts(g, cc, way)), announced.Times) != nil {
 		return candidate{}, false
 	}
+	cc.times = announced.Times
 	for _, cand := range c.castCandidates(g, cc) {
 		if cand.matches(way, proposal) {
-			cand.x, cand.times = announced.X, announced.Times
+			cand.x = announced.X
 			c.readCosts(g, &cand, c.casting(g, cc, cand))
 			return cand, cand.costs.unpayable == nil
 		}

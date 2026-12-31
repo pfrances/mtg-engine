@@ -112,7 +112,6 @@ func fingerprintOptionalPaid(w valueWriter, p model.OptionalPaid) {
 		w.Text("optional")
 		w.Num(p.Kicked)
 		w.Num(p.Squad)
-		w.Num(p.Replicated)
 	}
 }
 
@@ -226,8 +225,12 @@ func (r *CastRecord) fingerprint(w fingerprintWriter) {
 	w.Num(r.X)
 	w.Num(int(r.AlternativeCost))
 	fingerprintOptionalPaid(w, r.OptionalPaid)
-	if k := r.Replicate; k != (cardtext.AbilityKey{}) { // only for a spell whose replicate cost was paid
-		fingerprintAbilityKey(w, k)
+	if len(r.Replicates) > 0 { // only for a spell whose replicate cost was paid
+		w.Text("replicate")
+		for _, p := range r.Replicates {
+			fingerprintAbilityKey(w, p.Instance)
+			w.Num(p.Times)
+		}
 	}
 	w.ObjectIDs(r.Paid)
 	w.Num(r.LifeSymbols)

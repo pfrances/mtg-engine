@@ -25,39 +25,42 @@ func onceCosts(def *cardtext.Face) []int {
 	return indices
 }
 
-// checkTimes returns why the player can't announce that they pay an optional cost that many times for the spell (601.2b), which has one to pay so if repeatable.
-func checkTimes(repeatable bool, times int) error {
-	if times < 0 || times > mostTimes || times > 0 && !repeatable {
+// checkTimes returns why the player can't announce that they pay optional costs those numbers of times for a spell that has that many to pay so (601.2b).
+func checkTimes(costs int, times []int) error {
+	if len(times) > costs || slices.ContainsFunc(times, func(n int) bool { return n < 0 || n > mostTimes }) {
 		return refused(spellcast.StageCost, rules.ErrIllegalTimes)
 	}
 	return nil
 }
 
-// withOptionalCosts adds to the mana of a total cost the optional additional costs the player pays for the candidate, repeated being the one paid any number of times,
-// if the spell has one (118.8a, 601.2f).
-func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, repeated *repeatedPayment, cand candidate) model.ManaCost {
+// withOptionalCosts adds to the mana of a total cost the optional additional costs the player pays for the candidate, repeated being those paid any number of times
+// and times how many times each is (118.8a, 601.2f).
+func withOptionalCosts(mana model.ManaCost, def *cardtext.Face, cand candidate, repeated []repeatedPayment, times []int) model.ManaCost {
 	for _, i := range cand.Optional {
 		mana = mana.Plus(def.OptionalCosts[i].Extra)
 	}
-	if repeated != nil {
-		for range cand.times {
-			mana = mana.Plus(repeated.Extra)
+	for i, n := range times {
+		for range n {
+			mana = mana.Plus(repeated[i].Extra)
 		}
 	}
 	return mana
 }
 
-// declare records on the cast what the caster of the candidate declared they would pay, by the keyword whose cost it is (601.2b, 607.2i), and which instance
-// of replicate they paid (702.56b).
+// declare records on the cast what the caster of the candidate declared they would pay (601.2b): by the keyword whose cost it is (607.2i), and, for replicate,
+// by the instance paid (702.56b).
 func (c *Casting) declare(g spellReading, cc *castCtx, cand candidate, record *objects.CastRecord) {
 	def := g.Copiable(cc.id, cand.Way.Form)
 	for _, i := range cand.Optional {
 		record.OptionalPaid.Pay(def.OptionalCosts[i].Kind, 1)
 	}
-	if repeated := c.repeatedCost(g, cc, cand.Way); repeated != nil {
-		record.OptionalPaid.Pay(repeated.Kind, cand.times)
-		if cand.times > 0 {
-			record.Replicate = repeated.replicate
+	repeated := c.repeatedCosts(g, cc, cand.Way)
+	for i, n := range cc.times {
+		switch cost := repeated[i]; {
+		case cost.replicate == (cardtext.AbilityKey{}):
+			record.OptionalPaid.Pay(cost.Kind, n)
+		case n > 0:
+			record.Replicates = append(record.Replicates, objects.ReplicatePayment{Instance: cost.replicate, Times: n})
 		}
 	}
 }
@@ -81,23 +84,28 @@ func (c *Casting) chooseOptional(g interface {
 	return chosen
 }
 
-// chooseTimes has the player of the context choose how many times they pay the optional cost of the candidate's spell paid any number of times, up to the most
-// they can pay (601.2b, 608.2d), asked about the object, and returns it, 0 for a spell without one.
+// chooseTimes has the player of the context choose how many times they pay each optional cost of the candidate's spell paid any number of times, in turn,
+// up to the most they can pay with those chosen before (601.2b, 608.2d), asked about the object, and returns the numbers, nil for a spell without such a cost.
 func (c *Casting) chooseTimes(g interface {
 	payableChecking
 	spellReading
 	choiceAsking
 }, cc *castCtx, cand candidate, object model.ObjectID,
-) int {
-	if c.repeatedCost(g, cc, cand.Way) == nil {
-		return 0
+) []int {
+	repeated := c.repeatedCosts(g, cc, cand.Way)
+	if len(repeated) == 0 {
+		return nil
 	}
-	options := []choices.Option{{Kind: choices.OptionKindNumber}}
-	for cand.times = 1; cand.times <= mostTimes && c.payableNow(g, cc, cand); cand.times++ {
-		options = append(options, choices.Option{Kind: choices.OptionKindNumber, Number: cand.times})
+	cc.times = make([]int, len(repeated))
+	for i := range repeated {
+		options := []choices.Option{{Kind: choices.OptionKindNumber}}
+		for cc.times[i] = 1; cc.times[i] <= mostTimes && c.payableNow(g, cc, cand); cc.times[i]++ {
+			options = append(options, choices.Option{Kind: choices.OptionKindNumber, Number: cc.times[i]})
+		}
+		cc.times[i] = 0
+		if len(options) > 1 {
+			cc.times[i] = g.Choose(choices.Choice{Player: cc.p, Object: object, Purpose: model.Purpose{Action: model.ActionChooseTimes}, Cost: repeated[i].OptionalCost, Options: options, Least: 1, Most: 1})[0].Number
+		}
 	}
-	if len(options) == 1 {
-		return 0
-	}
-	return g.Choose(choices.Choice{Player: cc.p, Object: object, Purpose: model.Purpose{Action: model.ActionChooseTimes}, Options: options, Least: 1, Most: 1})[0].Number
+	return cc.times
 }

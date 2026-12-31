@@ -990,7 +990,6 @@ func (w *writer) object(o *model.Object) {
 		w.text("optional")
 		w.num(o.OptionalPaid.Kicked)
 		w.num(o.OptionalPaid.Squad)
-		w.num(o.OptionalPaid.Replicated)
 	}
 	if o.ColorsSpent != 0 {
 		w.text("spent")
@@ -1036,6 +1035,10 @@ func (w *writer) choice(c *choices.Choice) {
 	w.num(int(c.Purpose.Action))
 	w.num(int(c.Purpose.Counter))
 	w.text(c.Text)
+	w.manaCost(&c.Cost.Extra)
+	w.flag(c.Cost.AsThoughFlash)
+	w.num(int(c.Cost.Kind))
+	w.flag(c.Cost.AnyNumber)
 	w.open()
 	for _, o := range c.Options {
 		w.num(int(o.Kind))

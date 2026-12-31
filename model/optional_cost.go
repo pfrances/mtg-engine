@@ -7,7 +7,7 @@ import "errors"
 type OptionalCost struct {
 	Extra         ManaCost
 	AsThoughFlash bool
-	// Kind is the keyword whose cost it is, which [OptionalPaid] records as paid for the abilities linked to it (607.2i).
+	// Kind is the keyword whose cost it is, which [OptionalPaid] records as paid for the abilities linked to it (607.2i), but for replicate (702.56b).
 	Kind OptionalCostKind
 	// AnyNumber is "any number of times": how many is announced as the spell is cast (601.2b), as X is.
 	AnyNumber bool
@@ -44,25 +44,22 @@ type OptionalPaid struct {
 	Kicked int
 	// Squad is the number of times the squad cost was paid (702.157a).
 	Squad int
-	// Replicated is the number of times a replicate cost was paid (702.56a).
-	Replicated int
 }
 
 // Pay records that the cost of the kind is paid that many times (601.2b).
 func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 	switch kind {
-	case OptionalCostKindNone:
+	case OptionalCostKindNone, OptionalCostKindReplicate: // replicate's payments are kept for each instance of it (702.56b)
 	case OptionalCostKindKicker:
 		p.Kicked += times // 702.33c, 702.33d
 	case OptionalCostKindSquad:
 		p.Squad += times // 702.157a
-	case OptionalCostKindReplicate:
-		p.Replicated += times // 702.56a
 	}
 }
 
-// checkOptionalCosts returns why the optional costs the face has aren't ones the engine can play, if they aren't: one count is announced for a spell, so one cost
-// at most is paid any number of times, one the engine can count ([repeatableCost]); and the values of X are listed without the count, so the card has no {X}.
+// checkOptionalCosts returns why the optional costs the face has aren't ones the engine can play, if they aren't: what is paid any number of times is recorded
+// by keyword, so one cost at most is (702.157b), one the engine can count ([repeatableCost]).
+// The values of X are listed without the count, so the card has no {X}.
 func (v *CopiableValues) checkOptionalCosts() error {
 	repeatable := 0
 	for _, o := range v.OptionalCosts {
@@ -75,7 +72,7 @@ func (v *CopiableValues) checkOptionalCosts() error {
 		}
 	}
 	if repeatable > 1 {
-		return errors.New("two costs paid any number of times, which one announced count can't tell apart") // 702.157b
+		return errors.New("two costs paid any number of times, which the record of what was paid can't tell apart") // 702.157b
 	}
 	return nil
 }

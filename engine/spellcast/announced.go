@@ -14,9 +14,10 @@ type Announced struct {
 	Division [][]int
 	// X is the value the player announces for X in the spell's mana cost or additional cost, or in the ability's activation cost (107.3a, 601.2b); it must be 0 without one.
 	X int
-	// Times is how many times the player pays the spell's optional cost paid any number of times, as multikicker (702.33c, 601.2b); it must be 0 without one.
-	// [Proposal.Optional] doesn't list that cost.
-	Times int
+	// Times is how many times the player pays each optional cost the spell pays any number of times, as multikicker or replicate (702.33c, 702.56a, 601.2b):
+	// its card's, then each instance of replicate it has, printed before granted, each paid for itself (702.56b). One left out is not paid,
+	// and there is no more of them than the spell has costs. [Proposal.Optional] doesn't list those costs.
+	Times []int
 	// Paid is what the player names for the cost, if it asks for some (601.2b, 602.2b): those to tap, to sacrifice or to return (118.3), the cards to discard (701.9a), or the object to choose for a spell's additional or alternative cost (118.8, 118.9).
 	Paid []model.ObjectID
 }

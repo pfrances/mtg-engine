@@ -203,12 +203,12 @@ func TestRule601_2b_WhatIsOfferedToTapLeavesThePayerOfTheOptionalCostPaid(t *tes
 		name     string
 		kicker   model.OptionalCost
 		optional []int
-		times    int
+		times    []int
 		want     []int
 	}{
 		{name: "unkicked", kicker: model.Kicker(green), want: []int{birds, bears}},
 		{name: "kicked", kicker: model.Kicker(green), optional: []int{0}, want: []int{bears}},
-		{name: "kicked once of any number", kicker: model.Multikicker(green), times: 1, want: []int{bears}},
+		{name: "kicked once of any number", kicker: model.Multikicker(green), times: []int{1}, want: []int{bears}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

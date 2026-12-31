@@ -1,6 +1,8 @@
 package objects
 
 import (
+	"slices"
+
 	"mtg-engine/engine/internal/layers"
 	"mtg-engine/engine/internal/replacement"
 	"mtg-engine/internal/cardtext"
@@ -63,8 +65,8 @@ type CastRecord struct {
 	AlternativeCost model.AlternativeCostKind
 	// OptionalPaid is the optional additional costs the caster declared they would pay (601.2b).
 	OptionalPaid model.OptionalPaid
-	// Replicate is the instance of replicate whose cost OptionalPaid counts, which alone triggers (702.56b).
-	Replicate cardtext.AbilityKey
+	// Replicates is what was paid for each instance of replicate paid, which OptionalPaid doesn't count: each triggers for its own payments alone (702.56b).
+	Replicates []ReplicatePayment
 	// Paid are the objects sacrificed, returned, discarded or chosen as an additional or alternative cost (601.2b, 601.2h).
 	Paid []model.ObjectID
 	// LifeSymbols is the number of Phyrexian mana symbols of its cost its caster paid life for (107.4f), which a permanent with compleated reads (702.150a, 400.7d).
@@ -73,6 +75,20 @@ type CastRecord struct {
 	ColorsSpent model.Colors
 	// Replacements are the replacement effects that came with the spell as it was cast, which apply to it while it is that spell (614.1): flashback's, Kess's.
 	Replacements []replacement.Of[model.ProposedZoneChange]
+}
+
+// ReplicatePayment is how many times the cost of one instance of replicate was paid for a spell (702.56a, 702.56b).
+type ReplicatePayment struct {
+	Instance cardtext.AbilityKey
+	Times    int
+}
+
+// ReplicatePaid returns how many times the cost of the instance of replicate was paid (702.56b).
+func (r *CastRecord) ReplicatePaid(instance cardtext.AbilityKey) int {
+	if i := slices.IndexFunc(r.Replicates, func(p ReplicatePayment) bool { return p.Instance == instance }); i >= 0 {
+		return r.Replicates[i].Times
+	}
+	return 0
 }
 
 // OnStack is what an ability on the stack is (113.1c), or what a spell targets as it is cast and resolves: what is chosen of it as it is put on the stack, and what it does

@@ -317,8 +317,15 @@ func (ta *Abilities) triggeredBySources(w *world.State, g Asks, b *batch) []foun
 			if !ok || !a.Zones.Has(s.zone) || a.Ability.Kinds()&b.kinds == 0 { // 113.6
 				continue
 			}
-			if _, ok := a.Ability.ReplicateCost(); ok && ab.Key != w.Objects.Object(s.id).Cast().Replicate {
-				continue // each instance triggers for the payments made for it alone, so none for a cost not paid (702.56a, 702.56b)
+			ability := a.Ability
+			if _, ok := ability.ReplicateCost(); ok {
+				cast := w.Objects.Object(s.id).Cast()
+				times := cast.ReplicatePaid(ab.Key)
+				if times == 0 {
+					continue // the "if" of 702.56a
+				}
+				paid := ability.Replicating(times) // for the payments made for this instance alone (702.56b)
+				ability = &paid
 			}
 			once := a.Ability.IsTriggeredOnceEachTurn()
 			if once && w.Objects.UsedIn(s.id, ab.Key, w.Turn.Number()) {
@@ -331,7 +338,7 @@ func (ta *Abilities) triggeredBySources(w *world.State, g Asks, b *batch) []foun
 				}
 				t.doneKey = ab.Key
 			}
-			triggered := ta.triggers(w, g, b, s, t, a.Ability)
+			triggered := ta.triggers(w, g, b, s, t, ability)
 			if s.zone == model.ZoneBattlefield { // only the abilities of permanents trigger additional times (603.2d)
 				triggered = more.add(triggered)
 			}
