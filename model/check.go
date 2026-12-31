@@ -729,10 +729,13 @@ func (e Effect) check() error {
 	if e.once != nil {
 		return errors.New("\"Do this only once each turn\" on what isn't a triggered ability of an object") // 603.2h
 	}
+	if e.remembersThisTurn() {
+		return errors.New("an effect that remembers what it did this turn on what isn't a triggered ability of an object")
+	}
 	return e.checkTriggered()
 }
 
-// checkTriggered is [Effect.check] for the effect of a triggered ability, which may be done once each turn (603.2h).
+// checkTriggered is [Effect.check] for the effect of a triggered ability, which may depend on what that ability of its object did earlier in the turn.
 func (e Effect) checkTriggered() error {
 	if e.err != nil {
 		return e.err

@@ -615,6 +615,7 @@ func generatedNames() []string {
 		"Palladium Myr",
 		"Panharmonicon",
 		"Paradise Druid",
+		"Parapet Thrasher",
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
@@ -5654,6 +5655,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 1,
 		}, Oracle: "This creature has hexproof as long as it's untapped. (It can't be the target of spells or abilities your opponents control.)\n{T}: Add one mana of any color."}, true
+	case "Parapet Thrasher":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Parapet Thrasher",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorRed: 2}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     4,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever one or more Dragons you control deal combat damage to an opponent, choose one that hasn't been chosen this turn —\n• Destroy target artifact that opponent controls.\n• This creature deals 4 damage to each other opponent.\n• Exile the top card of your library. You may play it this turn."}, true
 	case "Patchwork Banner":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Patchwork Banner",
@@ -12785,6 +12795,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Paradise Druid"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Parapet Thrasher":
+		return printed{
+			Name: "Parapet Thrasher", Layout: "normal",
+			Faces:         []string{"Parapet Thrasher"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Patchwork Banner":
 		return printed{

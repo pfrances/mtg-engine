@@ -615,6 +615,7 @@ func All() []*model.OracleCard {
 		palladiumMyr(),
 		panharmonicon(),
 		paradiseDruid(),
+		parapetThrasher(),
 		patchworkBanner(),
 		pathOfAncestry(),
 		pathToExile(),

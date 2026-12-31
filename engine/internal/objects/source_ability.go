@@ -24,8 +24,8 @@ type stackedAbility struct {
 	ability SourceAbility
 }
 
-// SetSourceAbility gives the ability on the stack, which reads "Do this only once each turn", which ability of its source it is (603.2h). The table keeps it rather than
-// the object, which every copy of the game would carry for the few that are of such an ability, in a list shared with the copies, so replaced rather than written to.
+// SetSourceAbility gives the ability on the stack, one that remembers what it did in the turn ("Do this only once each turn", 603.2h), which ability of its source it is.
+// The table keeps it rather than the object, which every copy of the game would carry for the few that are of such an ability, in a list shared with the copies, so replaced rather than written to.
 func (t *Table) SetSourceAbility(id model.ObjectID, a SourceAbility) {
 	left := slices.DeleteFunc(slices.Clone(t.stacked), func(s stackedAbility) bool { return t.byID[s.id].CeasedToExist })
 	left = append(left, stackedAbility{id, a})

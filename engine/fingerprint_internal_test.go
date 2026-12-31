@@ -61,7 +61,7 @@ var leftOut = map[string][]string{ //nolint:gochecknoglobals // a read-only tabl
 	},
 	"a choice of the declaration of attackers, which nothing reads once the creature attacks": {"model.Attack.Exert"},
 	"what reversing an illegal action takes back, and which ability a waiting one is: they follow from the acts, and show in what is written once used": {
-		"triggering.pendingTrigger.usedUp", "triggering.pendingTrigger.limited", "triggering.pendingTrigger.doneKey",
+		"triggering.pendingTrigger.usedUp", "triggering.pendingTrigger.limited", "triggering.pendingTrigger.remembered",
 		"triggering.delayedTriggeredAbility.place", "triggering.Abilities.created",
 	},
 }

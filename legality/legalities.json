@@ -6069,6 +6069,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Parapet Thrasher": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Patchwork Banner": {
 		"commander": "legal",
 		"legacy": "legal",

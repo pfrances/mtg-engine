@@ -280,6 +280,7 @@ func (w *writer) triggeredAbility(a *model.TriggeredAbility) {
 func (w *writer) announcement(a model.Announcement) {
 	w.flag(a.Modal)
 	w.flag(a.MoreThanOnce)
+	w.flag(a.NotChosenThisTurn)
 	least, most := a.Number(&w.v)
 	w.num(least)
 	w.num(most)

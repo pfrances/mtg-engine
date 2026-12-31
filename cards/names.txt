@@ -605,6 +605,7 @@ Palace Jailer
 Palladium Myr
 Panharmonicon
 Paradise Druid
+Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
 Path to Exile
