@@ -73,6 +73,32 @@ func TestHughFirstOfMany_ASpellWithMultikickerIsReplicatedToo(t *testing.T) {
 	}
 }
 
+func TestHughFirstOfMany_ASpellWithXIsReplicated(t *testing.T) {
+	t.Parallel()
+
+	s := hughStart()
+	s.Players[0].Hand = []string{"Walking Ballista"}
+	g := mustGameAt(t, s)
+	if err := g.CastSpell(0, mustInHand(t, g, "Walking Ballista"), engine.CastChoices{X: 2, Times: []int{1}}); err != nil {
+		t.Fatalf("CastSpell(Walking Ballista, X 2, replicated once) returned unexpected error: %v", err)
+	}
+	if got, want := tappedPermanents(g), 7; got != want {
+		t.Errorf("tapped %d lands, want %d, {2}{2} and {2}{U} once", got, want)
+	}
+	g.PassPriority()
+	g.PassPriority()
+
+	var values []int
+	for _, id := range g.Stack() {
+		if o, ok := g.Object(id); ok {
+			values = append(values, o.ManaValue)
+		}
+	}
+	if want := []int{4, 4}; !slices.Equal(values, want) {
+		t.Errorf("mana values of the spells on the stack = %v, want %v: the copy has the spell's X (707.10)", values, want)
+	}
+}
+
 func TestHughFirstOfMany_OnlyArtifactSpells(t *testing.T) {
 	t.Parallel()
 

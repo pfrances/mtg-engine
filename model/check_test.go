@@ -1242,7 +1242,7 @@ func TestCheckRejectsOptionalCostsItCantPlay(t *testing.T) {
 		{name: "any_number_of_x", costs: []model.OptionalCost{model.Multikicker(model.ManaCost{Generic: 1, X: 1})}, wantErr: true},
 		{name: "any_number_as_though_flash", costs: []model.OptionalCost{{Extra: two, AsThoughFlash: true, AnyNumber: true}}, wantErr: true},
 		{name: "any_number_of_hybrid", costs: []model.OptionalCost{model.Multikicker(model.ManaCost{Hybrid: model.HybridMana{model.HybridSymbolWU: 1}})}, wantErr: true},
-		{name: "any_number_on_a_card_with_x", cost: model.ManaCost{X: 1}, costs: []model.OptionalCost{model.Multikicker(two)}, wantErr: true},
+		{name: "any_number_on_a_card_with_x", cost: model.ManaCost{X: 1}, costs: []model.OptionalCost{model.Multikicker(two)}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

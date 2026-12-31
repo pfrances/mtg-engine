@@ -59,7 +59,6 @@ func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 
 // checkOptionalCosts returns why the optional costs the face has aren't ones the engine can play, if they aren't: what is paid any number of times is recorded
 // by keyword, so one cost at most is (702.157b), one the engine can count ([repeatableCost]).
-// The values of X are listed without the count, so the card has no {X}.
 func (v *CopiableValues) checkOptionalCosts() error {
 	repeatable := 0
 	for _, o := range v.OptionalCosts {
@@ -67,8 +66,8 @@ func (v *CopiableValues) checkOptionalCosts() error {
 			continue
 		}
 		repeatable++
-		if o.AsThoughFlash || !repeatableCost(o.Extra) || v.ManaCost.X > 0 {
-			return errors.New("a cost paid any number of times that allows something, has X or a hybrid symbol, or asks no mana, or a card with X")
+		if o.AsThoughFlash || !repeatableCost(o.Extra) {
+			return errors.New("a cost paid any number of times that allows something, has X or a hybrid symbol, or asks no mana")
 		}
 	}
 	if repeatable > 1 {

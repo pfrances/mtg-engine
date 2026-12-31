@@ -229,15 +229,56 @@ func TestRule702_56b_TheNumbersOfTimesGivenAreTheCallersToReuse(t *testing.T) {
 	}
 }
 
-// TestASpellWithXIsOfferedNoReplicate checks a limit of the engine (#538): the values of X are listed without the count of replicate payments,
-// so a spell with {X} is offered no replicate.
-func TestASpellWithXIsOfferedNoReplicate(t *testing.T) {
+// drainForX returns an instant of cost {X} with that replicate, whose controller has an opponent lose X life.
+func drainForX(replicate model.ManaCost) *model.OracleCard {
+	drain := model.On(model.TargetOpponent(), func(ctx model.Ctx, players []model.PlayerID) { ctx.LoseLife(ctx.X(), players...) })
+	abilities := []model.Ability{model.SpellAbility{Effect: drain}, model.Replicate(replicate)}
+	return model.Instant(model.CopiableValues{Name: "Drain for X", ManaCost: model.ManaCost{X: 1}, Types: model.NewTypeSet(model.CardTypeInstant), Abilities: abilities})
+}
+
+func TestRule702_56a_ASpellWithXIsReplicatedAndItsCopiesHaveItsX(t *testing.T) {
 	t.Parallel()
 
-	g := mustCopyGame(t, drainReplicated("Drain", model.ManaCost{X: 1}, redMana()))
-	err := g.CastSpell(0, engine.PutInHand(g, 0, "Drain")[0], engine.CastChoices{Times: []int{1}, Targets: oneEach(model.TargetPlayer(1))})
-	if !errors.Is(err, engine.ErrIllegalTimes) {
-		t.Errorf("CastSpell(Drain with {X}, 1 time) returned %v, want ErrIllegalTimes", err)
+	g := mustCopyGame(t, drainForX(redMana()))
+	life := g.Life(1)
+
+	mustCastWith(t, g, 0, "Drain for X", engine.CastChoices{X: 2, Times: []int{1}, Targets: oneEach(model.TargetPlayer(1))}, model.ColorRed, model.ColorRed, model.ColorRed)
+	mustResolveStack(t, g)
+
+	if got, want := g.Life(1), life-4; got != want {
+		t.Errorf("Life(1) = %d, want %d, 2 for the spell and 2 for its copy (707.10)", got, want)
+	}
+}
+
+// TestRule601_2b_TheTimesOfACostAreOfferedWithXAtTheLeastAllowed checks that the numbers of times offered before X is chosen are those the player can pay
+// with the least X they may announce: 1 under Void Winnower for a spell of mana value X+2.
+func TestRule601_2b_TheTimesOfACostAreOfferedWithXAtTheLeastAllowed(t *testing.T) {
+	t.Parallel()
+
+	var offered []int
+	cfg, decks := testConfig(t, drainReplicated("Drain", model.ManaCost{X: 1, Symbols: model.Mana{R: 2}}, model.ManaCost{Generic: 1}))
+	cfg.Chooser = picker{pick: func(_ engine.PlayerView, c choices.Choice) []int {
+		if c.Purpose.Action != model.ActionChooseTimes {
+			return nil
+		}
+		for _, o := range c.Options {
+			offered = append(offered, o.Number)
+		}
+		return []int{0}
+	}}
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 1, "Void Winnower")
+	drain := engine.PutInHand(g, 0, "Drain")[0]
+	for range 4 {
+		engine.AddMana(g, 0, model.ColorRed)
+	}
+
+	// The default choice of X, 0, gives an even mana value, which is refused once announced.
+	_ = g.Perform(0, mustActionOn(t, g, engine.ActionKindCast, drain))
+
+	if want := []int{0, 1}; !slices.Equal(offered, want) {
+		t.Errorf("numbers of times offered = %v, want %v, {1}{R}{R} and one replicate from 4 mana", offered, want)
 	}
 }
 

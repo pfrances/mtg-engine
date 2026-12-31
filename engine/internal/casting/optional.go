@@ -86,6 +86,7 @@ func (c *Casting) chooseOptional(g interface {
 
 // chooseTimes has the player of the context choose how many times they pay each optional cost of the candidate's spell paid any number of times, in turn,
 // up to the most they can pay with those chosen before (601.2b, 608.2d), asked about the object, and returns the numbers, nil for a spell without such a cost.
+// The numbers are offered with the least X the player may announce.
 func (c *Casting) chooseTimes(g interface {
 	payableChecking
 	spellReading
@@ -97,6 +98,7 @@ func (c *Casting) chooseTimes(g interface {
 		return nil
 	}
 	cc.times = make([]int, len(repeated))
+	cand.x = cand.xs.Min()
 	for i := range repeated {
 		options := []choices.Option{{Kind: choices.OptionKindNumber}}
 		for cc.times[i] = 1; cc.times[i] <= mostTimes && c.payableNow(g, cc, cand); cc.times[i]++ {
