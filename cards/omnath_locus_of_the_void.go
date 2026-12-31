@@ -13,6 +13,9 @@ func omnathLocusOfTheVoid() *model.OracleCard {
 				})}},
 			}},
 			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.UnspentManaBecomesColorless{Players: model.You()}}}}},
+			model.Whenever(model.Enters(model.A(youControl(land()))), model.Do(func(ctx model.Ctx) {
+				ctx.AddMana(ctx.You(), model.Mana{model.ColorColorless: 2}, model.ManaTerms{})
+			})).Paragraph(3),
 		},
 	}))
 }

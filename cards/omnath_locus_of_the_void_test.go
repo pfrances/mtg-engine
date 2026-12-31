@@ -118,3 +118,25 @@ func TestOmnathLocusOfTheVoidGetsPlusOnePlusOneForEachUnspentMana(t *testing.T) 
 	mustPassTo(t, g, 3, model.StepBeginningOfCombat)
 	wantSize("with the one left, now colorless", 7)
 }
+
+// TestOmnathLocusOfTheVoidAddsTwoColorlessManaAsALandYouControlEnters checks "Landfall — Whenever a land you control enters, add {C}{C}.", which uses the stack (605.1b).
+func TestOmnathLocusOfTheVoidAddsTwoColorlessManaAsALandYouControlEnters(t *testing.T) {
+	t.Parallel()
+
+	g := mustGameAt(t, engine.Start{
+		Turn: 3, Step: model.StepPrecombatMain,
+		Players:     []engine.PlayerStart{{Life: 20, Hand: []string{"Mountain"}}, {Life: 20}},
+		Battlefield: []engine.Permanent{{Card: "Omnath, Locus of the Void"}},
+	})
+	if _, err := g.PlayLand(0, g.Hand(0)[0]); err != nil {
+		t.Fatalf("PlayLand(0, Mountain) returned unexpected error: %v", err)
+	}
+	if got := mustPlayer(t, g, 0).ManaPool; got != (model.Mana{}) {
+		t.Errorf("player 0's pool with the ability on the stack = %v, want none", got)
+	}
+	mustResolveStack(t, g)
+
+	if got, want := mustPlayer(t, g, 0).ManaPool, (model.Mana{model.ColorColorless: 2}); got != want {
+		t.Errorf("player 0's pool = %v, want %v", got, want)
+	}
+}
