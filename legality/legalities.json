@@ -4549,6 +4549,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Jarvis, Earth's Mightiest Butler": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jean-Luc Picard, Luminary": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5289,6 +5299,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Madame Hydra": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Magmaquake": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5499,6 +5519,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Medusa, Inhuman Queen": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Megrim": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5699,11 +5729,31 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mister Fantastic, Reed Richards": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Moan of the Unhallowed": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Monologue Tax": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -8829,6 +8879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Frightful Four": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Great Mound": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10155,6 +10215,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Zuri, Warrior of Wakanda": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
