@@ -478,7 +478,9 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/objects$
+            - mtg-engine/engine/internal/eventbatch$
             - mtg-engine/engine/internal/leaving$
+            - mtg-engine/engine/internal/world$
         "ending mechanic":
           files:
             - "${base-path}/engine/internal/ending/**"

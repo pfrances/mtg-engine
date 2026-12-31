@@ -38,11 +38,11 @@ func (g *stateBasedActionsPort) ForgetDrawFromEmpty(p model.PlayerID) {
 	g.world.Players.ForgetDrawFromEmpty(p)
 }
 func (g *stateBasedActionsPort) LookBack(players []model.PlayerID) {
-	leaving.LookBack((*leavingPort)(g), players)
+	leaving.LookBack(&g.world, (*asks)(g), players)
 }
 
 func (g *stateBasedActionsPort) Depart(players []model.PlayerID) {
-	leaving.Depart((*leavingPort)(g), players)
+	leaving.Depart(&g.world, (*asks)(g), players)
 }
 
 func (g *stateBasedActionsPort) Active() model.PlayerID { return g.world.Turn.Active() }
