@@ -6,6 +6,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"mtg-engine/engine"
@@ -123,6 +124,35 @@ func TestSeriesReportsAFaultyGameBySeedAndGoesOn(t *testing.T) {
 			t.Errorf("deck %d = %+v, want nothing counted", i, deck)
 		}
 	}
+}
+
+// TestSeriesReportsAGameThatPanicsAsFaultyAndGoesOn has each game panic, as the chooser does at the mulligan: a panic doesn't end the series (#608).
+func TestSeriesReportsAGameThatPanicsAsFaultyAndGoesOn(t *testing.T) {
+	t.Parallel()
+
+	s := basics(t, 2)
+	s.Config.Chooser = panicking{}
+
+	report := mustPlay(t, s)
+
+	if report.Games != 2 || len(report.Faulty) != 2 || !strings.Contains(report.Faulty[1].Err.Error(), "no answer to give") {
+		t.Errorf("report = %d games, faulty %+v, want two games, faulty for the panic", report.Games, report.Faulty)
+	}
+	for i, deck := range report.Decks {
+		if deck.Games() != 0 {
+			t.Errorf("deck %d = %+v, want nothing counted", i, deck)
+		}
+	}
+}
+
+// panicking panics as it is asked for a mulligan.
+type panicking struct{}
+
+func (panicking) Choose(v engine.PlayerView, c choices.Choice) ([]int, bool) {
+	if c.Purpose.Action == model.ActionMulligan {
+		panic("no answer to give") //nolint:forbidigo // a test double of a game at fault
+	}
+	return engine.DefaultChooser{}.Choose(v, c)
 }
 
 // illegal answers a mulligan with an option it doesn't offer.
