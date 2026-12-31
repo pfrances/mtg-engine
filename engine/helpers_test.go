@@ -200,14 +200,15 @@ func formatConfig(format model.Format, n int) (engine.Config, []engine.Deck) {
 const openingLibrary = 40
 
 // distinctCards returns the names of as many different cards as the libraries of those tests hold, so that a card can be told from the others by its name.
+// They are written out, so that a card added to package cards changes none of those libraries.
 func distinctCards() []string {
-	var names []string
-	for _, c := range packageCards() {
-		if front := c.Front(); !front.Supertypes.Has(model.SupertypeLegendary) && len(names) < openingLibrary {
-			names = append(names, front.Name)
-		}
+	return []string{
+		"Hit the Mother Lode", "The Elder Dragon War", "Tangleweave Armor", "Ram Through", "Challenger Troll", "Ezuri's Predation", "Arachnogenesis", "Archfiend of Despair",
+		"Plan for All Outcomes", "Minion of the Mighty", "Goldlust Triad", "Villainous Hideout", "Glorious Purpose", "Angelic Sleuth", "Anger", "Fateful Absence",
+		"Search the Premises", "Wojek Investigator", "Merchant of Truth", "Astral Cornucopia", "Command Chair", "Lotus Cobra", "Qo'noS Quartermaster", "Ambulatory Reactor",
+		"Path of Ancestry", "Aggravated Assault", "Combat Celebrant", "Ferocious Colonist", "Glory to the Empire!", "Galvanizing Tenor", "Own the Day", "Eon Hub",
+		"Timeline Culler", "Nova Hellkite", "Lashwhip Predator", "Knight Luminary", "Gigastorm Titan", "Magnificent End", "Krosan Drover", "Walking Ballista",
 	}
-	return names
 }
 
 // packageCards returns the cards of package cards, for a test about all of them: a test of a rule plays with fixtures.

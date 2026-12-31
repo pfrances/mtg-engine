@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-func kVortClassRaider() *model.OracleCard {
+func kvortClassRaider() *model.OracleCard {
 	shipAndCreaturesInYourTurn := where(youControl(model.ObjectFilter{}), func(v model.View, o model.Object) bool {
 		return v.ActivePlayer() == v.You() && (o.ID == v.Source() || o.Types.Has(model.CardTypeCreature)) // during your turn
 	})

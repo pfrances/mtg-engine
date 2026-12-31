@@ -1,4 +1,5 @@
-// Command cards-data writes cards/printed_gen.go, what is printed on each card that cards/names.txt names, from Scryfall's Oracle cards bulk data:
+// Command cards-data writes the two generated files of package cards from cards/names.txt: all_gen.go, the All that returns the cards it names,
+// and printed_gen.go, what is printed on each of them, from Scryfall's Oracle cards bulk data:
 // each face's name, mana cost, types, power, toughness, loyalty, color indicator and Oracle text, and each card's layout, faces, mana value, color identity and keywords.
 // The cards take their printed data from that file, and their code writes only what they do.
 //
@@ -47,7 +48,7 @@ func main() {
 	err := run(ctx, logger)
 	stop()
 	if err != nil {
-		logger.ErrorContext(context.Background(), "generating the cards' printed data", "error", err)
+		logger.ErrorContext(context.Background(), "generating the list of the cards and their printed data", "error", err)
 		os.Exit(1) //nolint:forbidigo // main is the one place that exits
 	}
 }
@@ -86,10 +87,17 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
+	all, err := renderAll(names)
+	if err != nil {
+		return err
+	}
 	if err := os.WriteFile(output, src, 0o600); err != nil {
 		return fmt.Errorf("writing %s: %v", output, err)
 	}
-	logger.InfoContext(ctx, "printed data written", "cards", len(printed), "file", output, "bulk", bulk)
+	if err := os.WriteFile(allOutput, all, 0o600); err != nil {
+		return fmt.Errorf("writing %s: %v", allOutput, err)
+	}
+	logger.InfoContext(ctx, "list of the cards and printed data written", "cards", len(printed), "list", allOutput, "data", output, "bulk", bulk)
 	return nil
 }
 

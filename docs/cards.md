@@ -13,11 +13,11 @@ What is printed on a card comes from Scryfall, generated into `cards/printed_gen
 To add a card:
 
 1. Add its name to `cards/names.txt`, in order: the front face's name, or `Left // Right` for a split card.
-2. Run `task cards-data`, which rewrites `cards/printed_gen.go` from Scryfall's Oracle cards (downloaded once per Scryfall update into the user's cache, `mtg-engine/scryfall` under `~/.cache` on Linux, which every clone and worktree shares).
-3. Write its behavior with `face`, and add it to `cards.All()`.
+2. Run `task cards-data`, which rewrites `cards/all_gen.go`, the `cards.All()` that calls one constructor for each name of `names.txt`, and `cards/printed_gen.go`, from Scryfall's Oracle cards (downloaded once per Scryfall update into the user's cache, `mtg-engine/scryfall` under `~/.cache` on Linux, which every clone and worktree shares).
+3. Write its behavior with `face`, in the constructor `All` calls, which is named after the card: the words of its name in mixed caps, the first one in lower case, as `ussEnterpriseCTimeTossed` for U.S.S. Enterprise-C, Time-Tossed. Apostrophes and periods don't separate words (`kvortClassRaider`). An accented letter is written without its accent only if `unaccented` (`cmd/cards-data/all.go`) has it, as it has the "õ" of `voxChildOfTheCollective`: another one stops `task cards-data` until it is added there. Until it is written, `cards` doesn't compile.
 4. Run `task legality`, which rewrites `legality/legalities.json` with Scryfall's legalities of every card of the catalog, the new one included.
 
-The tests of `cards` fail if `names.txt` and the catalog differ, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a monocolored hybrid mana symbol) is an error of `task cards-data`.
+The tests of `cards` fail if the catalog isn't the cards of `names.txt` in its order, if `printed_gen.go` wasn't generated from `names.txt` as it is, if a card writes printed data by hand, or if a face's data differs from the generated one. Printed data the model can't hold (a monocolored hybrid mana symbol) is an error of `task cards-data`, as is a name no constructor name can be made of.
 
 ## Oracle text
 

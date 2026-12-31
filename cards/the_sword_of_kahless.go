@@ -6,7 +6,7 @@ import (
 	"mtg-engine/model"
 )
 
-func swordOfKahless() *model.OracleCard {
+func theSwordOfKahless() *model.OracleCard {
 	return model.Permanent(face("The Sword of Kahless", model.CopiableValues{
 		Abilities: []model.Ability{
 			model.Static{Effect: model.Continuous{

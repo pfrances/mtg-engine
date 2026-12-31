@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-func ussEnterpriseC() *model.OracleCard {
+func ussEnterpriseCTimeTossed() *model.OracleCard {
 	// "Enters or dies" is two trigger events, so two abilities of one paragraph (603.2).
 	renew := model.Do(func(ctx model.Ctx) {
 		if !ctx.May(ctx.You(), model.Purpose{Action: model.ActionDiscard}) {

@@ -2,7 +2,7 @@ package cards
 
 import "mtg-engine/model"
 
-func captainJaneway() *model.OracleCard {
+func captainJanewayEndgame() *model.OracleCard {
 	officers := model.OneOrMore(model.ObjectFilter{Subtypes: model.ListOf("Officer")}).ControlledBy(model.You())
 	return creatureCard(face("Captain Janeway, Endgame", model.CopiableValues{
 		Abilities: []model.Ability{
