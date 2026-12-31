@@ -431,6 +431,7 @@ func All() []*model.OracleCard {
 		harmlessOffering(),
 		harmoniousGrovestrider(),
 		harmonize(),
+		hatutZerazeStrikeForce(),
 		havenOfTheSpiritDragon(),
 		hawkeyeAvengingArcher(),
 		hazoretsMonument(),

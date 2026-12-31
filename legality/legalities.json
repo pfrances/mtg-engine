@@ -4229,6 +4229,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Hatut Zeraze Strike Force": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Haven of the Spirit Dragon": {
 		"commander": "legal",
 		"legacy": "legal",

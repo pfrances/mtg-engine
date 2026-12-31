@@ -1036,6 +1036,7 @@ func (w *writer) object(o *model.Object) {
 	w.counters(o.Counters)
 	w.flag(o.Tapped)
 	w.flag(o.Commander)
+	w.num(o.CommandZoneCasts)
 	w.flag(o.Warped)
 	w.num(o.DiscardedTurn)
 	w.num(int(o.AlternativeCost))

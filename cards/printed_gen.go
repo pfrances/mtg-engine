@@ -431,6 +431,7 @@ func generatedNames() []string {
 		"Harmless Offering",
 		"Harmonious Grovestrider",
 		"Harmonize",
+		"Hatut Zeraze Strike Force",
 		"Haven of the Spirit Dragon",
 		"Hawkeye, Avenging Archer",
 		"Hazoret's Monument",
@@ -4279,6 +4280,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "Draw three cards."}, true
+	case "Hatut Zeraze Strike Force":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Hatut Zeraze Strike Force",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Spy", "Warrior"),
+			Power:     2,
+			Toughness: 2,
+		}, Oracle: "When you cast this spell, copy it for each time you've cast your commander from the command zone this game.\nWhen this creature enters, destroy up to one target artifact or enchantment."}, true
 	case "Haven of the Spirit Dragon":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Haven of the Spirit Dragon",
@@ -12348,6 +12358,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Harmonize"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorGreen),
+		}, true
+	case "Hatut Zeraze Strike Force":
+		return printed{
+			Name: "Hatut Zeraze Strike Force", Layout: "normal",
+			Faces:         []string{"Hatut Zeraze Strike Force"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
 	case "Haven of the Spirit Dragon":
 		return printed{
