@@ -32,6 +32,7 @@ func All() []*model.OracleCard {
 		anger(),
 		akromaAngelOfFury(),
 		palaceJailer(),
+		archangelOfTithes(),
 		embraceOblivion(),
 		supernaturalStamina(),
 		exploration(),
@@ -1725,7 +1726,7 @@ func bloodrockCyclops() *model.OracleCard {
 // unlessTheyPayTwo is the ability of Propaganda, Ghostly Prison and Windborn Muse, which has a creature attacking their controller paid for with {2}.
 func unlessTheyPayTwo() model.Static {
 	creatures := model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}}
-	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}}}}}}
+	return model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Scope: creatures, Mod: model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 2}, OnlyPlayer: true}}}}}
 }
 
 func propaganda() *model.OracleCard {
@@ -1759,6 +1760,30 @@ func windbornMuse() *model.OracleCard {
 		Keywords:  model.NewKeywordSet(model.KeywordFlying),
 		Oracle:    "Flying\nCreatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
 		Abilities: []model.Ability{unlessTheyPayTwo()},
+	})
+}
+
+func archangelOfTithes() *model.OracleCard {
+	creatures := model.ObjectFilter{
+		Types: model.NewTypeSet(model.CardTypeCreature),
+		Where: func(v model.View, _ model.Object) bool { return !v.Object(v.Source()).Tapped },
+	}
+	return model.Permanent(model.CopiableValues{
+		Name:      "Archangel of Tithes",
+		ManaCost:  model.ManaCost{Generic: 1, Symbols: model.Mana{model.ColorWhite: 3}},
+		Types:     model.NewTypeSet(model.CardTypeCreature),
+		Subtypes:  model.ListOf("Angel"),
+		Power:     3,
+		Toughness: 5,
+		Keywords:  model.NewKeywordSet(model.KeywordFlying),
+		Oracle: "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\n" +
+			"As long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures.",
+		Abilities: []model.Ability{
+			model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+				Scope: model.Matching{Filter: creatures},
+				Mod:   model.CantAttackYouUnlessPaid{Mana: model.ManaCost{Generic: 1}},
+			}}}},
+		},
 	})
 }
 

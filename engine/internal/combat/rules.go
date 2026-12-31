@@ -17,7 +17,7 @@ type combatRules struct {
 	minimums      []rules.Rule[model.MinimumBlockers]
 	maximums      []rules.Rule[model.MaximumBlockers]
 	cantAttack    []rules.Rule[model.CantAttack]
-	cantAttackYou []rules.Rule[model.CantAttackYou]
+	restrictions  []rules.Rule[model.AttackRestriction]
 	requirements  []rules.Rule[model.AttackRequirement]
 	goads         []rules.Rule[model.Goaded]
 	attackCosts   []rules.Rule[model.CantAttackYouUnlessPaid]
@@ -33,7 +33,7 @@ func rulesInForce(w *world.State) combatRules {
 		minimums:      rules.Of[model.MinimumBlockers](w, effects),
 		maximums:      rules.Of[model.MaximumBlockers](w, effects),
 		cantAttack:    rules.Of[model.CantAttack](w, effects),
-		cantAttackYou: rules.Of[model.CantAttackYou](w, effects),
+		restrictions:  rules.Of[model.AttackRestriction](w, effects),
 		requirements:  rules.Of[model.AttackRequirement](w, effects),
 		goads:         rules.Of[model.Goaded](w, effects),
 		attackCosts:   rules.Of[model.CantAttackYouUnlessPaid](w, effects),
@@ -62,11 +62,10 @@ func (in *combatRules) mayAttack(attacker model.Object) bool {
 	return true
 }
 
-// mayAttackPlayer reports whether no restriction in force says the creature can't make the attack on a player, or on one of their planeswalkers (508.1c):
-// a restriction about the player alone ([model.CantAttackYou.OnlyPlayer]) leaves their planeswalkers.
+// mayAttackPlayer reports whether no restriction in force says the creature can't make the attack on a player, or on one of their planeswalkers (508.1c).
 func (in *combatRules) mayAttackPlayer(attacker model.Object, attack model.Attack) bool {
-	for i := range in.cantAttackYou {
-		if r := &in.cantAttackYou[i]; r.View.You() == attack.Defender && (attack.Planeswalker == 0 || !r.Mod.OnlyPlayer) && r.Covers(attacker) {
+	for i := range in.restrictions {
+		if r := &in.restrictions[i]; r.Mod.Forbids(r.View, attack) && r.Covers(attacker) {
 			return false
 		}
 	}

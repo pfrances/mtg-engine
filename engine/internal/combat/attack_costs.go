@@ -12,12 +12,12 @@ import (
 // that paying disobeys nothing of (508.1c): a creature it covers may be declared, and the declaration is then paid for. A requirement never asks for that payment (508.1d).
 // TODO(#462): optional costs to attack (508.1g).
 
-// costOf returns what the attack asks its attacker's controller to pay: the mana of each cost in force that covers the attacker and is about the player attacked (508.1h),
-// none for an attack on a planeswalker, which isn't an attack on its controller.
+// costOf returns what the attack asks its attacker's controller to pay: the mana of each cost in force that covers the attacker and is about what is attacked (508.1h),
+// the controller of the cost's source or, unless it is about the player alone ([model.CantAttackYouUnlessPaid.OnlyPlayer]), one of their planeswalkers.
 func (in *combatRules) costOf(attacker model.Object, attack model.Attack) model.ManaCost {
 	var total model.ManaCost
 	for i := range in.attackCosts {
-		if r := &in.attackCosts[i]; attack.Planeswalker == 0 && attack.Defender == r.View.You() && r.Covers(attacker) {
+		if r := &in.attackCosts[i]; (model.CantAttackYou{OnlyPlayer: r.Mod.OnlyPlayer}).Forbids(r.View, attack) && r.Covers(attacker) {
 			total = total.Plus(r.Mod.Mana)
 		}
 	}

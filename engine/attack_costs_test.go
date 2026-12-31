@@ -391,3 +391,32 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 		})
 	}
 }
+
+// TestRule508_1h_ACostCanCoverPlaneswalkersToo checks 508.1b, 508.1h: Archangel of Tithes of player 1 asks {1} for the Grizzly Bears that attacks them and for the one that attacks their planeswalker.
+func TestRule508_1h_ACostCanCoverPlaneswalkersToo(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(1, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	battlefield := append([]engine.Permanent{{Card: "Grizzly Bears"}, {Card: "Grizzly Bears"}, permanentOfPlayer(1, "Archangel of Tithes"), liliana}, forests(3)...)
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, battlefield...))
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1, Planeswalker: 4})
+
+	if got := tappedPermanents(g, 5, 6, 7); got != 2 {
+		t.Errorf("tapped Forests = %d, want 2", got)
+	}
+}
+
+// TestRule611_3a_ACostLastsAsLongAsItsConditionHolds checks 508.1h, 611.3a: a tapped Archangel of Tithes asks nothing for attacking its controller.
+func TestRule611_3a_ACostLastsAsLongAsItsConditionHolds(t *testing.T) {
+	t.Parallel()
+
+	archangel := permanentOfPlayer(1, "Archangel of Tithes")
+	archangel.Tapped = true
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, archangel))
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
+}

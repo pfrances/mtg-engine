@@ -42,6 +42,7 @@ func generatedNames() []string {
 		"Arcane Sanctum",
 		"Arcane Signet",
 		"Archangel Avacyn",
+		"Archangel of Tithes",
 		"Archfiend of Despair",
 		"Archmage's Charm",
 		"Archon of Cruelty",
@@ -1248,6 +1249,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flash\nFlying, vigilance\nWhen Archangel Avacyn enters, creatures you control gain indestructible until end of turn.\nWhen a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep."}, true
+	case "Archangel of Tithes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Archangel of Tithes",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 5,
+		}, Oracle: "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\nAs long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures."}, true
 	case "Archfiend of Despair":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Archfiend of Despair",
@@ -8665,6 +8675,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance", "Transform", "Flash"},
+		}, true
+	case "Archangel of Tithes":
+		return printed{
+			Name: "Archangel of Tithes", Layout: "normal",
+			Faces:         []string{"Archangel of Tithes"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Archfiend of Despair":
 		return printed{

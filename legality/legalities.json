@@ -339,6 +339,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Archangel of Tithes": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Archfiend of Despair": {
 		"commander": "legal",
 		"legacy": "legal",

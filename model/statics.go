@@ -131,15 +131,31 @@ type CantAttack struct{}
 
 func (CantAttack) isRulesMod() {} // 508.1c, 613.11
 
+// AttackRestriction is a restriction on the creatures of its Scope about what they attack, a player or one of their planeswalkers (508.1c).
+type AttackRestriction interface {
+	RulesMod
+	// Forbids reports whether a creature of the Scope may not make the attack, v being the view of the restriction's source.
+	Forbids(v View, attack Attack) bool
+}
+
 // CantAttackYou is "[the creatures of the Scope] can't attack you or planeswalkers you control" (508.1c), "you" being the controller of the rule's source.
 // With OnlyPlayer it is "... can't attack you", which leaves your planeswalkers to be attacked.
 type CantAttackYou struct{ OnlyPlayer bool }
 
 func (CantAttackYou) isRulesMod() {} // 508.1c, 613.11
 
-// CantAttackYouUnlessPaid is "[the creatures of the Scope] can't attack you unless their controller pays [Mana] for each creature they control that's attacking you" (508.1c, 508.1h),
-// "you" being the controller of the rule's source: a player, whom an attack on one of their planeswalkers doesn't attack. Each such rule in force asks for its own payment.
-type CantAttackYouUnlessPaid struct{ Mana ManaCost }
+// Forbids reports whether the attack is on "you", or on a planeswalker of yours unless [CantAttackYou.OnlyPlayer].
+func (r CantAttackYou) Forbids(v View, attack Attack) bool {
+	return attack.Defender == v.You() && (attack.Planeswalker == 0 || !r.OnlyPlayer)
+}
+
+// CantAttackYouUnlessPaid is "[the creatures of the Scope] can't attack you or planeswalkers you control unless their controller pays [Mana] for each of those creatures" (508.1c, 508.1h),
+// "you" being the controller of the rule's source. With OnlyPlayer it is "... can't attack you unless ...": a player, whom an attack on one of their planeswalkers doesn't attack.
+// Each such rule in force asks for its own payment.
+type CantAttackYouUnlessPaid struct {
+	Mana       ManaCost
+	OnlyPlayer bool
+}
 
 func (CantAttackYouUnlessPaid) isRulesMod() {} // 508.1h, 613.11
 

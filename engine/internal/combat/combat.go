@@ -473,7 +473,7 @@ func (c *Combat) canAttack(w *world.State, g Asks, in *combatRules, id model.Obj
 
 // mayAttackSomeone reports whether the restrictions about the player attacked leave the creature one of the active player's attacks (508.1c).
 func (c *Combat) mayAttackSomeone(w *world.State, g Asks, in *combatRules, id model.ObjectID) bool {
-	if len(in.cantAttackYou) == 0 {
+	if len(in.restrictions) == 0 {
 		return true // without listing the players and planeswalkers it could attack
 	}
 	creature := w.Object(id)
