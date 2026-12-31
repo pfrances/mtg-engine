@@ -207,12 +207,14 @@ func AffordingWith(w *world.State, g Asks, p model.PlayerID, allows func(model.O
 
 // ReadyProposal has player p ready the payment of the spell or ability they cast or activate, with the value x announced for X (601.2b, 601.2g-h): it returns the payment
 // as announced, which the caller then pays ([PayCost]). If they can't pay it, it returns the reason, as the cast or the activation is then illegal (601.2, 601.2h, 602.2),
-// and reverses the mana abilities they activated for it, if it can (734.1, see [activateManaAbilities]).
+// and reverses the mana abilities they activated for it (734.1, see [activateManaAbilities]). If one stays, the reason comes with [ErrNotReversed],
+// and the player, who has acted, retains priority (734.2).
 // The caller has checked that the cost is affordable ([CheckAffordable]), before any choice is waited for; the ways announced for hybrid and Phyrexian mana, or what the player chose, can still make it unpayable.
 func ReadyProposal(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (payment.Payment, error) {
 	cost, undo, err := readyPayment(w, g, p, id, cost, x)
-	if err != nil {
-		undo()
+	if err != nil && !undo() {
+		g.RetainPriority() // 117.3c, 117.5
+		err = fmt.Errorf("%w: %w", ErrNotReversed, err)
 	}
 	return cost, err
 }

@@ -25,7 +25,7 @@ var ErrCantActivate = rules.ErrCantActivate
 // its modes, the value of X and its targets (601.2b-c, 602.2b), announced before its total cost is determined (601.2f): the ability goes on the stack as an object that isn't a card (602.2a),
 // they pay its cost (601.2h), and they receive priority again (117.3c).
 // It is [Game.Perform] of the activation with those choices given at once rather than asked.
-// An illegal activation is undone (602.2, 734): the game is as it was before. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [spellcast.Error]
+// An illegal activation is undone (602.2, 734): the game is as it was before, but for what [ErrNotReversed] says. One whose cost they can't pay, or not with what they name for it ([ErrIllegalPaid]), is refused with a [spellcast.Error]
 // of [spellcast.StagePayment], as a spell is (601.2h, 602.2b).
 func (g *Game) ActivateAbility(p model.PlayerID, id model.ObjectID, ability int, chosen CastChoices) error {
 	chosen = chosen.clone()
