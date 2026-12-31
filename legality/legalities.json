@@ -619,6 +619,26 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Bast, Panther Goddess": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bastion Protector": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Battle of Wolf 359": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2309,6 +2329,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Dismantling Wave": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Dismember": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2819,6 +2849,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Everett K. Ross, Hapless Attaché": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Everflowing Chalice": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3163,6 +3203,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Firebird, Blazing Ranger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -3899,6 +3949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Greater Good": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Grenzo, Havoc Raiser": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4117,6 +4177,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Hero's Blade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Heroic Intervention": {
@@ -4389,6 +4459,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Ingenious Smith": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Inspiring Overseer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -4500,6 +4580,16 @@
 		"vintage": "legal"
 	},
 	"Janice Rand, Essential Aide": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Jarvis, Earth's Mightiest Butler": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -4740,6 +4830,16 @@
 		"vintage": "legal"
 	},
 	"Khorvath Brightflame": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Kindred Dominance": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -5139,6 +5239,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Loyal Guardian": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Loyal Retainers": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5247,6 +5357,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Madame Hydra": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Magmaquake": {
@@ -5459,6 +5579,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Medusa, Inhuman Queen": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Megrim": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5549,6 +5679,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Metalwork Colossus": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Metastatic Evangel": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5569,6 +5709,16 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Methods of the Mighty": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Metropolis Reformer": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -5587,6 +5737,16 @@
 		"pioneer": "legal",
 		"standard": "legal",
 		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
+	"Midnight Angel Armor": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
 	"Midnight Reaper": {
@@ -5659,11 +5819,31 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Mister Fantastic, Reed Richards": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Moan of the Unhallowed": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Monologue Tax": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -5969,6 +6149,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Nova Flame": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Nova Hellkite": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6259,6 +6449,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Panther Robot": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Paradise Druid": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6307,6 +6507,16 @@
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Patriot, Shield Wielder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
 	"Pavel Chekov, First Posting": {
@@ -6509,6 +6719,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Professor Hulk": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Promise of Loyalty": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6639,6 +6859,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Raise the Palisade": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Raised by Giants": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -6725,6 +6955,16 @@
 		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Reconnaissance Mission": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -7609,6 +7849,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shuri, the Black Panther": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shuttlecraft Galileo": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8389,6 +8639,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Syphon Mind": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"T'Challa, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -8769,6 +9029,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Frightful Four": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Great Mound": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9069,6 +9339,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Tombstone, Career Criminal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Tome of Legends": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9085,6 +9365,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Trading Post": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9659,6 +9949,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Vibranium Strike Gauntlets": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Vic Fontaine, One Night Only": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9770,6 +10070,16 @@
 		"vintage": "legal"
 	},
 	"Võx, Child of the Collective": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"W'Kabi, Shield of the Nation": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -10095,6 +10405,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Zuri, Warrior of Wakanda": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"

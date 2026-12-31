@@ -17,6 +17,7 @@ func TestConstructorNameIsTheCardsNameAsAGoName(t *testing.T) {
 		{"U.S.S. Enterprise-C, Time-Tossed", "ussEnterpriseCTimeTossed"},
 		{"I.K.S. Negh'Var, Imperial Flagship", "iksNeghVarImperialFlagship"},
 		{"Võx, Child of the Collective", "voxChildOfTheCollective"},
+		{"Everett K. Ross, Hapless Attaché", "everettKRossHaplessAttache"},
 	}
 	for _, tc := range tests {
 		got, err := constructorName(tc.card)

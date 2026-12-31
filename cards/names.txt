@@ -60,6 +60,8 @@ Bad Moon
 Balance of Terror
 Barren Moor
 Basilisk Collar
+Bast, Panther Goddess
+Bastion Protector
 Battle of Wolf 359
 Battlefield Forge
 Baxter Building
@@ -229,6 +231,7 @@ Dimir Signet
 Diplomatic Relations
 Diregraf Colossus
 Disallow
+Dismantling Wave
 Dismember
 Dispatch
 Disrupt Decorum
@@ -280,6 +283,7 @@ Eon Hub
 Eternal Taskmaster
 Etherium Sculptor
 Evacuation
+Everett K. Ross, Hapless Attaché
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
@@ -315,6 +319,7 @@ Fight for the Throne
 Fire Diamond
 Fire Whip
 Fire-Lit Thicket
+Firebird, Blazing Ranger
 Fireblast
 Firemane Commando
 Firespitter Whelp
@@ -388,6 +393,7 @@ Gravecrawler
 Graven Cairns
 Gravity Sphere
 Gray Merchant of Asphodel
+Greater Good
 Grenzo, Havoc Raiser
 Grilka, Widowed Warrior
 Grim Monolith
@@ -410,6 +416,7 @@ Herald of Eternal Dawn
 Herald of War
 Herald's Horn
 Heraldic Banner
+Hero's Blade
 Heroic Intervention
 Hill Giant
 Hinterland Harbor
@@ -437,6 +444,7 @@ Inexorable Tide
 Infectious Bite
 Infernal Idol
 Infinity Formula
+Ingenious Smith
 Inspiring Overseer
 Invoke the Divine
 Iron Monger, Sadistic Tycoon
@@ -449,6 +457,7 @@ Jace, Multiverse Architect
 Jade Avenger
 Jaheira, Friend of the Forest
 Janice Rand, Essential Aide
+Jarvis, Earth's Mightiest Butler
 Jean-Luc Picard, Luminary
 Jefferies Tube
 Jhoira, Weatherlight Corsair
@@ -473,6 +482,7 @@ Kess, Dissident Mage
 Khenra Eternal
 Kher Keep
 Khorvath Brightflame
+Kindred Dominance
 Knight Luminary
 Kodama's Reach
 Koloth, Tribble Hunter
@@ -512,6 +522,7 @@ Lord of the Undead
 Lost in Space
 Lotus Cobra
 Love Song of Night and Day
+Loyal Guardian
 Loyal Retainers
 Loyal Sentry
 Lt. Arex, Ever-Adapting
@@ -523,6 +534,7 @@ Lyra Dawnbringer
 M'Baku, Jabari Chieftain
 M'Ress, Crew Coordinator
 Macetail Hystrodon
+Madame Hydra
 Magmaquake
 Magnificent End
 Make Your Move
@@ -544,6 +556,7 @@ Matter Reshaper
 Maturation Chamber
 Mazemind Tome
 McCoy, Not a Bricklayer
+Medusa, Inhuman Queen
 Megrim
 Melira, Sylvok Outcast
 Memnarch, the Warden
@@ -553,10 +566,13 @@ Merchant of Truth
 Merciful Mandate
 Merfolk of the Pearl Trident
 Metallic Mimic
+Metalwork Colossus
 Metastatic Evangel
 Meteor Golem
+Methods of the Mighty
 Metropolis Reformer
 Midgar, City of Mako
+Midnight Angel Armor
 Midnight Reaper
 Mind Rot
 Mind Stone
@@ -564,7 +580,9 @@ Mind's Eye
 Minion of the Mighty
 Mire Triton
 Misleading Signpost
+Mister Fantastic, Reed Richards
 Moan of the Unhallowed
+Monologue Tax
 Monstrous Onslaught
 Morphic Pool
 Mosswort Bridge
@@ -595,6 +613,7 @@ Nogi, Draco-Zealot
 Nomad Outpost
 Norn's Choirmaster
 Norn's Decree
+Nova Flame
 Nova Hellkite
 Noxious Ghoul
 Null Profusion
@@ -624,11 +643,13 @@ Painful Truths
 Palace Jailer
 Palladium Myr
 Panharmonicon
+Panther Robot
 Paradise Druid
 Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
 Path to Exile
+Patriot, Shield Wielder
 Pavel Chekov, First Posting
 Perilous Landscape
 Pest Control
@@ -649,6 +670,7 @@ Praetor's Counsel
 Prairie Stream
 Preordain
 Professional Face-Breaker
+Professor Hulk
 Promise of Loyalty
 Propaganda
 Proteus Staff
@@ -662,6 +684,7 @@ Queen's Diamond
 Radiant Fountain
 Radiant Summit
 Rain-Slicked Copse
+Raise the Palisade
 Raised by Giants
 Rakdos Signet
 Ram Through
@@ -671,6 +694,7 @@ Razorlash Transmogrant
 Razorverge Thicket
 Reality Shift
 Reclamation Specialist
+Reconnaissance Mission
 Reconnaissance Partition
 Reconstructed Thopter
 Reflecting Pool
@@ -759,6 +783,7 @@ Shineshadow Snarl
 Shivan Devastator
 Shivan Reef
 Shore Leave Planet
+Shuri, the Black Panther
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
 Sign in Blood
@@ -837,6 +862,7 @@ Sylvia Brightspear
 Syndicate Liquidators
 Synthetic Destiny
 Syphon Flesh
+Syphon Mind
 T'Challa, the Black Panther
 T'Pring, Never Parted
 Talisman of Conviction
@@ -875,6 +901,7 @@ The Best of Both Worlds
 The Borg Queen
 The Elder Dragon War
 The Eldest Reborn
+The Frightful Four
 The Great Mound
 The Guardian of Forever
 The Immortal Sun
@@ -905,8 +932,10 @@ Timeline Culler
 Tireless Tracker
 Tobias Andrion
 Tom Paris, Risk-Taker
+Tombstone, Career Criminal
 Tome of Legends
 Toxic Deluge
+Trading Post
 Training Center
 Training Grounds
 Tranquil Landscape
@@ -964,6 +993,7 @@ Vengeful Townsfolk
 Venser, Fervent Forger
 Verdant Sun's Avatar
 Vibranium Mining Mech
+Vibranium Strike Gauntlets
 Vic Fontaine, One Night Only
 Villainous Hideout
 Vindicate
@@ -976,6 +1006,7 @@ Vraska's Fall
 Vraska, Betrayal's Sting
 Vulcan
 Võx, Child of the Collective
+W'Kabi, Shield of the Nation
 Walking Ballista
 Wall of Omens
 War Room
@@ -1008,3 +1039,4 @@ Youthful Knight
 Youthful Valkyrie
 Zul Ashur, Lich Lord
 Zulaport Cutthroat
+Zuri, Warrior of Wakanda
