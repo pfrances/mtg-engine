@@ -666,6 +666,7 @@ Paradise Druid
 Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
+Path of Discovery
 Path to Exile
 Patriot, Shield Wielder
 Pavel Chekov, First Posting
@@ -717,6 +718,7 @@ Reconnaissance Mission
 Reconnaissance Partition
 Reconstructed Thopter
 Recurring Insight
+Red Ghost, Intangible Genius
 Reflecting Pool
 Reg Barclay, Fidgety Fantasist
 Regal Imperiosaur
@@ -725,6 +727,7 @@ Rejuvenating Springs
 Relentless Drednok
 Reliquary Tower
 Remote Isle
+Rescue, Pepper Potts
 Research Thief
 Rest in Peace
 Restless Anchorage
@@ -791,10 +794,12 @@ Servant of the Scale
 Seven of Nine, Tertiary Adjunct
 Severed Legion
 Shamanic Revelation
+Shang-Chi and the Ten Rings
 Shared Animosity
 Shark Typhoon
 Shattered Landscape
 Shatterskull Smashing
+She-Hulk, Wallbreaker
 Shieldmate's Blessing
 Shiko, Paragon of the Way
 Shimmer Dragon
@@ -929,8 +934,10 @@ The Immortal Sun
 The Ninth Doctor
 The Promise of Kahless
 The Spear of Bashenga
+The Squadron Sinister
 The Sword of Kahless
 The Ur-Sphinx
+The Wasp, Winsome Avenger
 Thickest in the Thicket
 Thirst for Knowledge
 Thopter Fabricator
@@ -964,6 +971,7 @@ Tranquil Thicket
 Transguild Courier
 Transwarp Hub
 Treasure Nabber
+Tri-Sentinel, Act of Vengeance
 Tribble Cluster
 Trinisphere
 True Believer
@@ -999,6 +1007,7 @@ Unnatural Growth
 Unwinding Clock
 Utvara Hellkite
 Valentin, Dean of the Vein
+Valeria Richards, Precocious
 Valorous Stance
 Vampire Nighthawk
 Vanguard Seraph
@@ -1030,6 +1039,7 @@ Võx, Child of the Collective
 W'Kabi, Shield of the Nation
 Walking Ballista
 Wall of Omens
+War Machine, Avenging Arsenal
 War Room
 Warleader's Call
 Warstorm Surge

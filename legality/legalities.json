@@ -6679,6 +6679,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Path of Discovery": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Path to Exile": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7189,6 +7199,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Red Ghost, Intangible Genius": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Reflecting Pool": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7264,6 +7284,16 @@
 		"legacy": "legal",
 		"modern": "not_legal",
 		"pauper": "legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Rescue, Pepper Potts": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
@@ -7929,6 +7959,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Shang-Chi and the Ten Rings": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Shared Animosity": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7965,6 +8005,16 @@
 		"modern": "legal",
 		"pauper": "not_legal",
 		"pioneer": "legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"She-Hulk, Wallbreaker": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
 		"standard": "not_legal",
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
@@ -9309,6 +9359,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"The Squadron Sinister": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"The Sword of Kahless": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -9320,6 +9380,16 @@
 		"vintage": "legal"
 	},
 	"The Ur-Sphinx": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"The Wasp, Winsome Avenger": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -9650,6 +9720,16 @@
 		"vintage": "legal"
 	},
 	"Treasure Nabber": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Tri-Sentinel, Act of Vengeance": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
@@ -10009,6 +10089,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Valeria Richards, Precocious": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Valorous Stance": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -10313,6 +10403,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"War Machine, Avenging Arsenal": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
