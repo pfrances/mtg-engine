@@ -11,6 +11,8 @@ type OptionalCost struct {
 	Kind OptionalCostKind
 	// AnyNumber is "any number of times": how many is announced as the spell is cast (601.2b), as X is.
 	AnyNumber bool
+	// Gift is what the chosen opponent is promised, for a gift cost, which asks no mana (702.174a).
+	Gift Gift
 }
 
 // Kicker returns "Kicker [cost]" (702.33a), an optional cost of the card.
@@ -35,6 +37,8 @@ const (
 	OptionalCostKindSquad
 	// OptionalCostKindReplicate is replicate (702.56a).
 	OptionalCostKindReplicate
+	// OptionalCostKindGift is gift (702.174a).
+	OptionalCostKindGift
 )
 
 // OptionalPaid is what the caster of a spell declared they would pay of its optional additional costs, which it and the permanent it becomes keep (400.7d):
@@ -44,12 +48,15 @@ type OptionalPaid struct {
 	Kicked int
 	// Squad is the number of times the squad cost was paid (702.157a).
 	Squad int
+	// Gift is what was promised, [GiftNone] if nothing was (702.174k), and GiftTo the opponent chosen for it, read only then (702.174a).
+	Gift   Gift
+	GiftTo PlayerID
 }
 
 // Pay records that the cost of the kind is paid that many times (601.2b).
 func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 	switch kind {
-	case OptionalCostKindNone, OptionalCostKindReplicate: // replicate's payments are kept for each instance of it (702.56b)
+	case OptionalCostKindNone, OptionalCostKindReplicate, OptionalCostKindGift: // replicate's payments are kept for each instance of it (702.56b); a gift's with its opponent
 	case OptionalCostKindKicker:
 		p.Kicked += times // 702.33c, 702.33d
 	case OptionalCostKindSquad:
@@ -59,9 +66,16 @@ func (p *OptionalPaid) Pay(kind OptionalCostKind, times int) {
 
 // checkOptionalCosts returns why the optional costs the face has aren't ones the engine can play, if they aren't: what is paid any number of times is recorded
 // by keyword, so one cost at most is (702.157b), one the engine can count ([repeatableCost]).
+// A gift cost names a gift and no other cost does (702.174a), and one cost at most is a gift, which one record keeps.
 func (v *CopiableValues) checkOptionalCosts() error {
-	repeatable := 0
+	repeatable, gifts := 0, 0
 	for _, o := range v.OptionalCosts {
+		if (o.Kind == OptionalCostKindGift) != (o.Gift != GiftNone) {
+			return errors.New("a gift cost without a gift, or a gift that is no gift cost") // 702.174a
+		}
+		if o.Gift != GiftNone {
+			gifts++
+		}
 		if !o.AnyNumber {
 			continue
 		}
@@ -69,6 +83,9 @@ func (v *CopiableValues) checkOptionalCosts() error {
 		if o.AsThoughFlash || !repeatableCost(o.Extra) {
 			return errors.New("a cost paid any number of times that allows something, has X or a hybrid symbol, or asks no mana")
 		}
+	}
+	if gifts > 1 {
+		return errors.New("two gifts, which the record of what was promised can't tell apart")
 	}
 	if repeatable > 1 {
 		return errors.New("two costs paid any number of times, which the record of what was paid can't tell apart") // 702.157b

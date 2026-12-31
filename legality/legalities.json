@@ -6879,6 +6879,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Scrapshooter": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Scrawling Crawler": {
 		"commander": "legal",
 		"legacy": "legal",

@@ -55,6 +55,9 @@ func (c *Casting) declare(w *world.State, cc *castCtx, cand candidate, record *o
 	for _, i := range cand.Optional {
 		record.OptionalPaid.Pay(def.OptionalCosts[i].Kind, 1)
 	}
+	if promised := gift(w, cand); promised != model.GiftNone {
+		record.OptionalPaid.Gift, record.OptionalPaid.GiftTo = promised, cc.giftTo
+	}
 	repeated := c.repeatedCosts(w, cc, cand.Way)
 	for i, n := range cc.times {
 		switch cost := repeated[i]; {

@@ -112,6 +112,8 @@ func fingerprintOptionalPaid(w valueWriter, p model.OptionalPaid) {
 		w.Text("optional")
 		w.Num(p.Kicked)
 		w.Num(p.Squad)
+		w.Num(int(p.Gift))
+		w.Num(int(p.GiftTo))
 	}
 }
 

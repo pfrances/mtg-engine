@@ -414,5 +414,6 @@ func All() []*model.OracleCard {
 		steelHellkite(),
 		myrBattlesphere(),
 		collectiveResistance(),
+		scrapshooter(),
 	}
 }

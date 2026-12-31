@@ -30,7 +30,7 @@ func (n *announcement) payable(v engine.PlayerView) bool {
 // castChoices returns what the last try chose as [engine.PlayerView.CastCost] takes it. The game doesn't ask for a choice that has one answer, which is filled in here.
 // What is named for the cost is left out, CastCost not checking it.
 func (n *announcement) castChoices(v engine.PlayerView) engine.CastChoices {
-	cast := engine.CastChoices{Proposal: n.action.Proposal, X: n.x}
+	cast := engine.CastChoices{Proposal: n.action.Proposal, X: n.x, GiftTo: n.giftTo}
 	options := v.CastOptions(n.action.Object, cast)
 	asked := n.asked
 	// next returns the indexes chosen if the next choice asked is the one that matches, as they are asked in the order they are filled in.

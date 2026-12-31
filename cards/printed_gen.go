@@ -696,6 +696,7 @@ func generatedNames() []string {
 		"Scourge of Valkas",
 		"Scourge of the Throne",
 		"Scourglass",
+		"Scrapshooter",
 		"Scrawling Crawler",
 		"Scute Swarm",
 		"Sea of Clouds",
@@ -6228,6 +6229,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. Activate only during your upkeep."}, true
+	case "Scrapshooter":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Scrapshooter",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorGreen: 2}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Raccoon", "Archer"),
+			Power:     4,
+			Toughness: 4,
+		}, Oracle: "Gift a card (You may promise an opponent a gift as you cast this spell. If you do, when it enters, they draw a card.)\nReach\nWhen this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls."}, true
 	case "Scrawling Crawler":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Scrawling Crawler",
@@ -13214,6 +13224,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Scourglass"},
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
+	case "Scrapshooter":
+		return printed{
+			Name: "Scrapshooter", Layout: "normal",
+			Faces:         []string{"Scrapshooter"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Reach", "Gift"},
 		}, true
 	case "Scrawling Crawler":
 		return printed{

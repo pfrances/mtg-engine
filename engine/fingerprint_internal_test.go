@@ -68,7 +68,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"model.Characteristics":      "Name ManaCost Supertypes Types Subtypes Keywords Restrictions Power Toughness Loyalty ColorIndicator",
 	"model.ManaCost":             "Symbols Phyrexian Hybrid Generic X",
 	"model.Chosen":               "CreatureType Color Word CardType",
-	"model.OptionalPaid":         "Kicked Squad",
+	"model.OptionalPaid":         "Kicked Squad Gift GiftTo",
 	"model.List[string]":         "elems",
 	"objects.Object": "Object cast card -ability triggering triggeredAt warped tapped loyaltyActivatedTurn uses exertedTurn discardedTurn damage deathtouched " +
 		"stayedOutOfCommandZone controlledSinceTurn enteredTurn died became turnedOver sourceTurnedOver linkedTo until phased",
@@ -137,7 +137,7 @@ var fingerprinted = map[string]string{ //nolint:gochecknoglobals // a read-only 
 	"rand.PCG":                              "hi lo",
 	"choices.Choice":                        "Player Object Purpose Text Cost Options Least Most MoreThanOnce Opponents LeastTotal Ordered",
 	"model.Purpose":                         "Action Counter",
-	"model.OptionalCost":                    "Extra AsThoughFlash Kind AnyNumber",
+	"model.OptionalCost":                    "Extra AsThoughFlash Kind AnyNumber Gift",
 	"choices.Option":                        "Kind Object Player Number Color Counter Form Text",
 	"model.StepBegan":                       "Step Active Added",
 	"model.LeftZone":                        "Object Became From To",

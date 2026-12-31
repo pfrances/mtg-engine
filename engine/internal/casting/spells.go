@@ -194,6 +194,10 @@ func (c *Casting) propose(w *world.State, g Asks, cc *castCtx, proposal spellcas
 	if len(begun) == 0 {
 		return candidate{}, spellcast.Announced{}, err
 	}
+	if e := checkGift(w, cc, begun[0], announced); e != nil { // the candidates begun pay the same optional costs
+		return candidate{}, spellcast.Announced{}, e
+	}
+	cc.giftTo = announced.GiftTo
 	modes, e := g.AnnounceTargets(cc.id, c.castState(w, cc.id, cc.p, way), g.TargetingIn(c.castAs(w, cc, way)), announced.X, announced.Modes, announced.Targets, announced.Division, cc.p)
 	if e != nil {
 		return candidate{}, spellcast.Announced{}, e
