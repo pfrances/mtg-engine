@@ -19,14 +19,12 @@ func chaosWarp() *model.OracleCard {
 	}))
 }
 
-// revealTopCard has the player reveal, and returns, the top card of the player's library after a permanent was shuffled into it: a token shuffled in stays there until state-based actions are performed,
-// after the spell has resolved (704.5d), and is no card (108.2b).
+// revealTopCard has the player reveal, and returns, the top card of the player's library; false if it has none.
 func revealTopCard(ctx model.Ctx, p model.PlayerID) (model.ObjectID, bool) {
-	for _, id := range ctx.UnseenTopCards(p, 2) {
-		if !ctx.Object(id).Token {
-			ctx.Reveal(id)
-			return id, true
-		}
+	top := ctx.UnseenTopCards(p, 1)
+	if len(top) == 0 {
+		return 0, false
 	}
-	return 0, false
+	ctx.Reveal(top[0])
+	return top[0], true
 }

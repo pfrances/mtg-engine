@@ -125,8 +125,17 @@ func (t *Table) Exiled() []model.ObjectID { return t.exile }
 // Emblems returns the emblems, in the order they were put into the command zone.
 func (t *Table) Emblems() []model.ObjectID { return t.emblems }
 
-// Library returns the cards of player p's library, the top one last (401.2).
+// Library returns the objects in player p's library, the top one last (401.2): its cards, and any token put there, which stays until state-based actions are performed (704.5d).
 func (t *Table) Library(p model.PlayerID) []model.ObjectID { return t.byOwner[p].library }
+
+// LibraryCards returns the cards of player p's library, the top one last (401.2): its objects but the tokens, which are no cards (108.2b, 111.6). It is not to be modified.
+func (t *Table) LibraryCards(p model.PlayerID) []model.ObjectID {
+	library := t.byOwner[p].library
+	if !slices.ContainsFunc(library, t.IsToken) {
+		return library
+	}
+	return slices.DeleteFunc(slices.Clone(library), t.IsToken)
+}
 
 // Hand returns the cards in player p's hand.
 func (t *Table) Hand(p model.PlayerID) []model.ObjectID { return t.byOwner[p].hand }
@@ -315,10 +324,7 @@ func (t *Table) kind(id model.ObjectID) model.ObjectKind {
 }
 
 // OnTopOfLibrary reports whether the card is the top card of its owner's library: the only one a player may play from it, as "the top of your library" says (Bolas's Citadel).
-func (t *Table) OnTopOfLibrary(id model.ObjectID) bool {
-	lib := t.byOwner[t.Owner(id)].library
-	return len(lib) > 0 && lib[len(lib)-1] == id
-}
+func (t *Table) OnTopOfLibrary(id model.ObjectID) bool { return id == t.TopCard(t.Owner(id)) }
 
 // Owner returns the player who owns the object (108.3).
 // An ability on the stack isn't a card, so nobody owns it (108.3): Owner returns its controller, the player its rules text calls "you" (109.5).
@@ -543,22 +549,27 @@ func (t *Table) zoneList(z model.Zone, owner model.PlayerID) *[]model.ObjectID {
 	}
 }
 
-// TopOf returns the top n cards of player p's library, the top one first, or all of them if there are fewer.
+// TopOf returns the top n cards of player p's library, the top one first, or all of them if there are fewer. A token there is none of them (108.2b, 111.6).
 func (t *Table) TopOf(p model.PlayerID, n int) []model.ObjectID {
 	library := t.byOwner[p].library
 	n = min(max(n, 0), len(library))
-	top := slices.Clone(library[len(library)-n:])
-	slices.Reverse(top)
+	top := make([]model.ObjectID, 0, n)
+	for i := len(library) - 1; len(top) < n && i >= 0; i-- {
+		if !t.IsToken(library[i]) {
+			top = append(top, library[i])
+		}
+	}
 	return top
 }
 
-// TopCard returns the top card of player p's library, 0 if it is empty.
+// TopCard returns the top card of player p's library, 0 if it has none. A token there is no card (108.2b, 111.6).
 func (t *Table) TopCard(p model.PlayerID) model.ObjectID {
-	library := t.byOwner[p].library
-	if len(library) == 0 {
-		return 0
+	for _, id := range slices.Backward(t.byOwner[p].library) {
+		if !t.IsToken(id) {
+			return id
+		}
 	}
-	return library[len(library)-1]
+	return 0
 }
 
 // ArrangeTop puts the cards of player p's library that are among ids on top of it, in that order, the first one on top, without moving them from their zone:

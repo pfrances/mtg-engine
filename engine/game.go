@@ -236,7 +236,8 @@ func (g *Game) Step() model.Step             { return g.turn.Step() }
 // Turn returns the number of the turn under way: the turns are numbered in the order they begin, extra turns included (500.7), from 1.
 func (g *Game) Turn() int { return g.turn.Number() }
 
-// Library returns the objects in the player's library, the last one the card on top, which they draw next (121.1); nil for an ID no player has.
+// Library returns the objects in the player's library, the last one on top; nil for an ID no player has. A token put there is among them until state-based actions
+// are performed (704.5d), though it is no card (108.2b): the card a player draws next is the last that isn't a token (121.1).
 // The order is hidden from the players (401.2): this is the referee's read, and [PlayerView.Library] a player's.
 func (g *Game) Library(p model.PlayerID) []model.ObjectID {
 	return libraries.Cards((*librariesPort)(g), p)

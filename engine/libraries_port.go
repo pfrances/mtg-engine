@@ -14,6 +14,9 @@ import (
 type librariesPort Game
 
 func (g *librariesPort) LibraryOf(p model.PlayerID) []model.ObjectID { return g.objects.Library(p) }
+func (g *librariesPort) LibraryCards(p model.PlayerID) []model.ObjectID {
+	return g.objects.LibraryCards(p)
+}
 func (g *librariesPort) IsPlayer(p model.PlayerID) bool              { return g.players.IsPlayer(p) }
 func (g *librariesPort) NoteDrawFromEmpty(p model.PlayerID)          { g.players.NoteDrawFromEmpty(p) }
 func (g *librariesPort) Random() *rand.Rand                          { return g.rng }
