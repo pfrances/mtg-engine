@@ -407,7 +407,7 @@ linters:
             - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/rules$
-        # Damage reads the characteristics of its sources, and goes through the replacement effects and the rules in force.
+        # Damage reads the characteristics of its sources, goes through the replacement effects and the rules in force, and tells the layers of what players are dealt.
         "damage mechanic":
           files:
             - "${base-path}/engine/internal/damage/**"
@@ -417,6 +417,7 @@ linters:
             - mtg-engine/model$
             - mtg-engine/engine/internal/damage$
             - mtg-engine/engine/internal/eventbatch$
+            - mtg-engine/engine/internal/layers$
             - mtg-engine/engine/internal/world$
             - mtg-engine/engine/internal/replacement$
             - mtg-engine/engine/internal/rules$

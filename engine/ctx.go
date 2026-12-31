@@ -297,6 +297,14 @@ func (v *view) LifeLost(p model.PlayerID) int {
 	return v.g.world.Players.LifeLost(p)
 }
 
+func (v *view) DamageDealtTo(p model.PlayerID) int {
+	if v.over || !v.g.world.Players.IsPlayer(p) {
+		return 0
+	}
+	v.depends(layers.DamageToPlayers)
+	return v.g.world.Players.DamageDealtTo(p)
+}
+
 func (v *view) StartingLife() int {
 	if v.over {
 		return 0
@@ -407,6 +415,19 @@ func (g *Game) objectOf(id model.ObjectID) model.Object {
 
 func (v *view) Opponents() []model.PlayerID {
 	return slices.DeleteFunc(v.Players(), func(p model.PlayerID) bool { return p == v.you })
+}
+
+func (v *view) OpponentsIncludingLeft() []model.PlayerID {
+	if v.over {
+		return nil
+	}
+	var opponents []model.PlayerID
+	for p := range v.g.world.Players.Count() {
+		if p != v.you {
+			opponents = append(opponents, p)
+		}
+	}
+	return opponents
 }
 
 func (v *view) Players() []model.PlayerID {

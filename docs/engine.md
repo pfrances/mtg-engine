@@ -47,7 +47,7 @@ The driver (`engine/replay.go`), outside the game's state, also holds what `Conf
 - `combat` (506-511): imports `choices`, `choosing`, `eventbatch`, `rules`, `world`; `engine` re-exports its errors.
 - `continuous` (402.2, 611.2, 613.10, 615.7): imports `internal/cardtext`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`; below `world`, it reads the shared state through interfaces of its own.
 - `counters` (122, 701.34): imports `internal/cardtext`, `choices`, `choosing`, `eventbatch`, `layers`, `replacement`, `rules`, `world`.
-- `damage` (120, 615): imports `eventbatch`, `replacement`, `rules`, `world`.
+- `damage` (120, 615): imports `eventbatch`, `layers`, `replacement`, `rules`, `world`.
 - `discarding` (514.1, 701.9): imports `choices`, `choosing`, `layers`, `objects`, `world`.
 - `doublefaced` (701.27, 712): imports `eventbatch`, `layers`, `world`.
 - `ending` (104): imports `rules`, `world`.

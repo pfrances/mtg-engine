@@ -773,6 +773,7 @@ func generatedNames() []string {
 		"Spatial Contortion",
 		"Speaker of the Heavens",
 		"Spectacle Mage",
+		"Spinerock Knoll",
 		"Spire Golem",
 		"Spire of Industry",
 		"Spit Flame",
@@ -6833,6 +6834,11 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     2,
 			Toughness: 2,
 		}, Oracle: "Flying\nInstant and sorcery spells you cast with mana value 5 or greater cost {1} less to cast."}, true
+	case "Spinerock Knoll":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:  "Spinerock Knoll",
+			Types: model.NewTypeSet(model.CardTypeLand),
+		}, Oracle: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."}, true
 	case "Spire Golem":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Spire Golem",
@@ -13907,6 +13913,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
 			Keywords:      []string{"Flying"},
+		}, true
+	case "Spinerock Knoll":
+		return printed{
+			Name: "Spinerock Knoll", Layout: "normal",
+			Faces:         []string{"Spinerock Knoll"},
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Hideaway"},
 		}, true
 	case "Spire Golem":
 		return printed{

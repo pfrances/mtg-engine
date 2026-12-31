@@ -7649,6 +7649,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Spinerock Knoll": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Spire Golem": {
 		"commander": "legal",
 		"legacy": "legal",

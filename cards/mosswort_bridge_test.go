@@ -130,8 +130,7 @@ func TestMosswortBridgeHidesANightmareWithoutItsAbilities(t *testing.T) {
 	}
 }
 
-// mustHideAway has player 0 play Mosswort Bridge with the card on top of their library, which hideaway exiles, the creatures being theirs, and pass to their next
-// turn's precombat main phase, in which the Bridge is untapped.
+// mustHideAway is [mustHideAwayUnder] for Mosswort Bridge, the creatures being player 0's.
 func mustHideAway(t *testing.T, chooser engine.Chooser, card string, creatures ...string) *engine.Game {
 	t.Helper()
 
@@ -139,29 +138,12 @@ func mustHideAway(t *testing.T, chooser engine.Chooser, card string, creatures .
 	for _, c := range creatures {
 		battlefield = append(battlefield, engine.Permanent{Card: c})
 	}
-	g := mustGameChoosingAt(t, chooser, engine.Start{
-		Turn: 3, Step: model.StepPrecombatMain,
-		Players: []engine.PlayerStart{
-			{Life: 20, Hand: []string{"Mosswort Bridge"}, Library: []string{"Mountain", "Island", "Island", "Plains", "Plains", "Swamp", card}},
-			{Life: 20, Library: []string{"Island", "Island"}},
-		},
-		Battlefield: battlefield,
-	})
-	if _, err := g.PlayLand(0, g.Hand(0)[0]); err != nil {
-		t.Fatalf("PlayLand(0, Mosswort Bridge) returned unexpected error: %v", err)
-	}
-	mustResolveStack(t, g)
-	mustPassTo(t, g, 5, model.StepPrecombatMain)
-	return g
+	return mustHideAwayUnder(t, chooser, "Mosswort Bridge", card, []engine.PlayerStart{{Life: 20}, {Life: 20}}, battlefield)
 }
 
-// mustActivateBridge has player 0 activate Mosswort Bridge's "you may play the exiled card" and everyone pass until the stack is empty.
+// mustActivateBridge is [mustActivateHideaway] for Mosswort Bridge.
 func mustActivateBridge(t *testing.T, g *engine.Game) {
 	t.Helper()
 
-	bridge := mustPermanentNamed(t, g, 0, "Mosswort Bridge").ID
-	if err := g.ActivateAbility(0, bridge, 3, engine.CastChoices{}); err != nil {
-		t.Fatalf("ActivateAbility(0, Mosswort Bridge, 3) returned unexpected error: %v", err)
-	}
-	mustResolveStack(t, g)
+	mustActivateHideaway(t, g, "Mosswort Bridge")
 }

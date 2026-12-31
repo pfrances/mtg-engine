@@ -23,15 +23,16 @@ type fingerprintWriter interface {
 type Players []player
 
 type player struct {
-	landsPlayed int  // lands played this turn
-	cardsDrawn  int  // cards drawn this turn
-	lifeGains   int  // times they have gained life this turn (119.9)
-	lifeGained  int  // life they have gained this turn (119.9)
-	lifeLost    int  // life they have lost this turn (119.3)
-	drewInStep  bool // has drawn a card in the current step
-	pool        pool
-	life        int
-	counters    model.Counters
+	landsPlayed   int  // lands played this turn
+	cardsDrawn    int  // cards drawn this turn
+	lifeGains     int  // times they have gained life this turn (119.9)
+	lifeGained    int  // life they have gained this turn (119.9)
+	lifeLost      int  // life they have lost this turn (119.3)
+	damageDealtTo int  // damage they have been dealt this turn (120.3a-b)
+	drewInStep    bool // has drawn a card in the current step
+	pool          pool
+	life          int
+	counters      model.Counters
 	// commanderDamage is the combat damage dealt to the player over the course of the game by each commander that dealt them any (903.10a).
 	commanderDamage []commanderDamage
 	turnBegan       int // the turn number of their most recent turn; 0 before their first turn, and in a game begun at a start before their first turn after it (302.6)
@@ -142,6 +143,12 @@ func (ps Players) LifeGained(p model.PlayerID) int { return ps[p].lifeGained }
 // LifeLost returns the life the player has lost this turn, whatever they have gained: by effects, damage and payments (119.3, 119.4, 120.3a).
 func (ps Players) LifeLost(p model.PlayerID) int { return ps[p].lifeLost }
 
+// DamageDealtTo returns the damage dealt to the player this turn.
+func (ps Players) DamageDealtTo(p model.PlayerID) int { return ps[p].damageDealtTo }
+
+// NoteDamageDealtTo notes that the damage has been dealt to the player, whatever its results (120.3).
+func (ps Players) NoteDamageDealtTo(p model.PlayerID, amount int) { ps[p].damageDealtTo += amount }
+
 // StartWithLife gives the player the life total they start the game with (103.4), which is neither gained nor lost.
 func (ps Players) StartWithLife(p model.PlayerID, life int) { ps[p].life = life }
 
@@ -219,12 +226,14 @@ func (ps Players) DrewCard(p model.PlayerID) int {
 	return ps[p].cardsDrawn
 }
 
-// ResetTurnTallies counts the cards every player has drawn, the times they have gained life, and the life they have gained and lost anew, as a turn begins (603.2).
+// ResetTurnTallies counts the cards every player has drawn, the times they have gained life, the life they have gained and lost,
+// and the damage they have been dealt anew, as a turn begins (603.2).
 func (ps Players) ResetTurnTallies() {
 	for i := range ps {
 		ps[i].cardsDrawn = 0
 		ps[i].lifeGains = 0
 		ps[i].lifeGained, ps[i].lifeLost = 0, 0
+		ps[i].damageDealtTo = 0
 	}
 }
 
@@ -323,6 +332,7 @@ func (ps Players) Fingerprint(w fingerprintWriter, p model.PlayerID) {
 	w.Num(pl.lifeGains)
 	w.Num(pl.lifeGained)
 	w.Num(pl.lifeLost)
+	w.Num(pl.damageDealtTo)
 	w.Flag(pl.drewInStep)
 	pl.pool.fingerprint(w)
 	w.Num(pl.life)
