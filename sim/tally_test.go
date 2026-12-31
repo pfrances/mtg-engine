@@ -3,6 +3,7 @@ package sim_test
 // What a tally counts of a game, player by player (#608).
 
 import (
+	"slices"
 	"testing"
 
 	"mtg-engine/engine"
@@ -236,5 +237,97 @@ func TestRule800_4a_ATallyKeepsTheHandALoserHeld(t *testing.T) {
 		if got := players[p].Cards[want.name].InHand; got != want.held {
 			t.Errorf("player %d held %d %s, want %d", p, got, want.name, want.held)
 		}
+	}
+}
+
+// outcomes returns how the game ended for each player.
+func outcomes(players []sim.PlayerTally) []sim.Outcome {
+	ended := make([]sim.Outcome, len(players))
+	for p := range players {
+		ended[p] = players[p].Outcome
+	}
+	return ended
+}
+
+// TestRule104_2a_ATallyTellsTheWinnerAndTheirWinningTurn checks 104.2a: player 1 concedes on turn 4, the second turn of player 0, who wins on it.
+// As the game is left before that, neither has lost.
+func TestRule104_2a_ATallyTellsTheWinnerAndTheirWinningTurn(t *testing.T) {
+	t.Parallel()
+
+	g, tally := newTalliedGame(t, opening{}, "Mountain", "Forest")
+	passTo(t, g, 4)
+	left := []sim.Outcome{sim.OutcomeUnfinished, sim.OutcomeUnfinished}
+	if got := outcomes(tally.Players(g)); !slices.Equal(got, left) {
+		t.Errorf("outcomes of the game under way = %v, want %v", got, left)
+	}
+	if err := g.Concede(1); err != nil {
+		t.Fatalf("Concede(1) returned unexpected error: %v", err)
+	}
+
+	players := tally.Players(g)
+	if got, want := outcomes(players), []sim.Outcome{sim.OutcomeWon, sim.OutcomeLost}; !slices.Equal(got, want) {
+		t.Errorf("outcomes = %v, want %v", got, want)
+	}
+	if got, want := players[0].WonOn, (sim.Turn{Own: 2, Game: 4}); got != want {
+		t.Errorf("player 0 won on turn %+v, want %+v", got, want)
+	}
+	if got := players[1].WonOn; got != (sim.Turn{}) {
+		t.Errorf("player 1 won on turn %+v, want none", got)
+	}
+}
+
+// TestRule104_4a_ATallyTellsADrawFromTheLossesBeforeIt checks 104.4a: player 2 concedes, then Blood Tyrant has the two players left lose their last life at once,
+// which is a draw between them; player 2 lost before it.
+func TestRule104_4a_ATallyTellsADrawFromTheLossesBeforeIt(t *testing.T) {
+	t.Parallel()
+
+	g, tally := tallyAt(t, engine.Start{
+		Turn: 4, Step: model.StepUpkeep,
+		Players:     []engine.PlayerStart{{Life: 1}, {Life: 1}, {Life: 20}},
+		Battlefield: owned(0, "Blood Tyrant"),
+	})
+	if err := g.Concede(2); err != nil {
+		t.Fatalf("Concede(2) returned unexpected error: %v", err)
+	}
+	resolve(g)
+
+	if _, won := g.Winner(); !g.IsOver() || won {
+		t.Fatalf("IsOver() = %t, Winner() ok = %t, want a draw", g.IsOver(), won)
+	}
+	want := []sim.Outcome{sim.OutcomeDrawn, sim.OutcomeDrawn, sim.OutcomeLost}
+	if got := outcomes(tally.Players(g)); !slices.Equal(got, want) {
+		t.Errorf("outcomes = %v, want %v", got, want)
+	}
+}
+
+// TestRule104_4c_ATallyTellsTheWinsAndDrawsOfAnEffect checks 104.2b and 104.4c: as its last omen counter is removed, Celestial Convergence has the player with the most life win,
+// the others losing with them still in the game, or makes the game a draw between players tied for the most.
+func TestRule104_4c_ATallyTellsTheWinsAndDrawsOfAnEffect(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name  string
+		lives [2]int
+		want  []sim.Outcome
+	}{
+		{name: "a winner", lives: [2]int{20, 10}, want: []sim.Outcome{sim.OutcomeWon, sim.OutcomeLost}},
+		{name: "a draw", lives: [2]int{20, 20}, want: []sim.Outcome{sim.OutcomeDrawn, sim.OutcomeDrawn}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			convergence := owned(0, "Celestial Convergence")
+			convergence[0].Counters = model.CountersOf(model.CounterKindOmen, 1)
+			g, tally := tallyAt(t, engine.Start{
+				Turn: 3, Step: model.StepUpkeep,
+				Players:     []engine.PlayerStart{{Life: tc.lives[0]}, {Life: tc.lives[1]}},
+				Battlefield: convergence,
+			})
+			resolve(g)
+
+			if got := outcomes(tally.Players(g)); !slices.Equal(got, tc.want) {
+				t.Errorf("outcomes = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }
