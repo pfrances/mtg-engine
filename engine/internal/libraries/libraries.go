@@ -87,7 +87,7 @@ func draw(w *world.State, g Asks, p model.PlayerID) (left model.LeftZone, ok boo
 	if left.To != model.ZoneHand { // one put elsewhere instead, as a commander may be (903.9b), isn't drawn (121.1)
 		return left, false
 	}
-	w.Record(model.Drawn{Player: p, Nth: w.Players.DrewCard(p)}, g)
+	w.Record(model.Drawn{Player: p, Nth: w.Players.DrewCard(p), Card: left.Became}, g)
 	return left, true
 }
 

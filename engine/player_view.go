@@ -133,6 +133,7 @@ func (v PlayerView) Hand(p model.PlayerID) []model.ObjectID { return v.seen(v.g.
 // Object is [Game.Object], with ok false for one the player doesn't see too, and the characteristics of its card for a card exiled face down that they may look at, which has none (406.3a).
 // A face-down permanent reads as the permanent it is (708.2), whose card [PlayerView.LookAtFaceDown] tells.
 // Of a face-down object they may not look at, it doesn't tell whether its card is a commander, which would name it (903.3).
+// Its Causes don't tell a card drawn that the player doesn't see (402.3).
 func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if !v.sees(id) {
 		return Object{}, false
@@ -144,6 +145,7 @@ func (v PlayerView) Object(id model.ObjectID) (o Object, ok bool) {
 	if o.FaceDown && !v.mayLookUnder(id) {
 		o.Commander = false
 	}
+	v.hideDrawn(o.Causes)
 	return o, ok
 }
 
@@ -220,8 +222,24 @@ func (v PlayerView) Turn() int { return v.g.Turn() }
 // Step is [Game.Step].
 func (v PlayerView) Step() model.Step { return v.g.Step() }
 
-// Triggered is [Game.Triggered].
-func (v PlayerView) Triggered() []TriggeredAbility { return v.g.Triggered() }
+// Triggered is [Game.Triggered], whose Causes don't tell a card drawn that the player doesn't see (402.3).
+func (v PlayerView) Triggered() []TriggeredAbility {
+	triggered := v.g.Triggered()
+	for _, t := range triggered {
+		v.hideDrawn(t.Causes)
+	}
+	return triggered
+}
+
+// hideDrawn takes from each draw among the causes the card the player doesn't see. The causes are a read's own copy of them.
+func (v PlayerView) hideDrawn(causes []model.Event) {
+	for i, e := range causes {
+		if d, ok := e.(model.Drawn); ok && !v.sees(d.Card) {
+			d.Card = 0
+			causes[i] = d
+		}
+	}
+}
 
 // Monarch is [Game.Monarch].
 func (v PlayerView) Monarch() (p model.PlayerID, ok bool) { return v.g.Monarch() }

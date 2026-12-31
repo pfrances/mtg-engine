@@ -687,6 +687,7 @@ func (w *writer) event(e model.Event) {
 		w.text("drawn")
 		w.num(int(e.Player))
 		w.num(e.Nth)
+		w.num(int(e.Card))
 	case model.GainedLife:
 		w.text("gainedLife")
 		w.num(int(e.Player))
