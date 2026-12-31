@@ -11,8 +11,9 @@ import (
 	"testing"
 )
 
-// fixture is a clone of a temporary bare origin, with its own git config, $TMPDIR and PATH,
-// in which wt-clean.sh runs as it does in the repo.
+// fixture is a clone of a temporary bare origin, with its own git config, $TMPDIR, PATH and go
+// build cache, in which wt-clean.sh runs as it does in the repo, and never trims the machine's
+// cache.
 type fixture struct {
 	t     *testing.T
 	clone string
@@ -39,6 +40,7 @@ func newFixture(t *testing.T) *fixture {
 		"GIT_CONFIG_GLOBAL="+config,
 		"GIT_CONFIG_NOSYSTEM=1",
 		"TMPDIR="+tmp,
+		"GOCACHE="+filepath.Join(root, "gocache"),
 		"PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"),
 	)}
 	f.run(root, "git", "init", "-q", "--bare", "origin.git")
@@ -674,5 +676,83 @@ func TestWtCleanStatusProcess(t *testing.T) {
 	}
 	if got := f.line(out, "agent-ru"); got[0] != "idle" || pids(got) != nil {
 		t.Errorf("--status line of agent-ru = %q, want idle with no process\n%s", got, out)
+	}
+}
+
+// cacheFile writes the file name of the fixture's go build cache, unused since when, a date
+// touch -d reads, and returns its path.
+func (f *fixture) cacheFile(name, when string) string {
+	f.t.Helper()
+	path := filepath.Join(filepath.Dir(f.clone), "gocache", name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		f.t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("x\n"), 0o600); err != nil {
+		f.t.Fatal(err)
+	}
+	f.run(f.clone, "touch", "-d", when, path)
+	return path
+}
+
+// TestWtCleanCache runs wt-clean.sh on a go build cache past its limit: the dry run says -f
+// trims it and removes nothing; -f removes the entries unused for two days, the directory of a
+// cached executable among them, says it is still past its limit, and removes nothing else: no newer entry, no file of go's own, no fuzz
+// corpus.
+func TestWtCleanCache(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	old := []string{f.cacheFile("00/00aa-a", "3 days ago"), f.cacheFile("ff/ffbb-d", "3 days ago")}
+	executable := filepath.Dir(f.cacheFile("a1/a1cc-d/tool", "3 days ago"))
+	f.run(f.clone, "touch", "-d", "3 days ago", executable)
+	old = append(old, executable)
+	kept := []string{
+		f.cacheFile("00/00dd-a", "47 hours ago"), f.cacheFile("trim.txt", "3 days ago"),
+		f.cacheFile("README", "3 days ago"), f.cacheFile("fuzz/pkg/FuzzX/ee-d", "3 days ago"),
+		f.cacheFile("00/notes", "3 days ago"),
+	}
+	f.env = append(f.env, "MTG_GOCACHE_MAX_KB=1")
+
+	dry := f.wtClean()
+	for _, path := range append(old, kept...) {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("the dry run removed %s\n%s", path, dry)
+		}
+	}
+	if got := f.line(dry, "cache"); !slices.Contains(got, "-f") {
+		t.Errorf("the dry run's line of the cache = %q, want what -f does\n%s", got, dry)
+	}
+
+	out := f.wtClean("-f")
+
+	for _, path := range old {
+		if _, err := os.Stat(path); err == nil {
+			t.Errorf("-f kept %s, unused for 3 days\n%s", path, out)
+		}
+	}
+	for _, path := range kept {
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("-f removed %s\n%s", path, out)
+		}
+	}
+	// The kept entries alone are past this limit of 1 KB, which the line says.
+	if got := f.line(out, "trimmed"); !slices.Contains(got, "still") {
+		t.Errorf("line of the trimmed cache = %q, want it still past the limit\n%s", got, out)
+	}
+}
+
+// TestWtCleanCacheUnderLimit runs wt-clean.sh -f on a go build cache of a few files, far from
+// the 80 GB past which it is trimmed: every entry stays, the old ones too.
+func TestWtCleanCacheUnderLimit(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	old := f.cacheFile("00/00aa-a", "30 days ago")
+
+	out := f.wtClean("-f")
+
+	if _, err := os.Stat(old); err != nil {
+		t.Errorf("-f trimmed a cache under its limit\n%s", out)
+	}
+	if strings.Contains(out, "cache") {
+		t.Errorf("-f reports a cache under its limit\n%s", out)
 	}
 }

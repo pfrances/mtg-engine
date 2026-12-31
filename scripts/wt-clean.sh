@@ -32,7 +32,11 @@
 # branch is listed with the number and state of the PRs of its name, from one gh call, then a
 # git branch -D line of those whose tip is the head of one of their merged or closed PRs, so
 # that GitHub keeps it, for a deliberate run: a PR never deletes a branch, its name may be reused.
-# Dry run by default; -f unlocks and removes those worktrees, then deletes those branches.
+# Last, a go build cache past 80 GB ($MTG_GOCACHE_MAX_KB to change the limit) is trimmed of its
+# entries unused for two days, go dating each entry it uses: go's own trim, at five days, with a
+# shorter limit, safe beside running builds, which go clean -cache is not.
+# Dry run by default; -f unlocks and removes those worktrees, deletes those branches and trims
+# the cache.
 # Run it from any worktree of the repo; it never removes the one it runs in.
 set -uo pipefail
 
@@ -273,6 +277,30 @@ show() {
 	git --no-optional-locks -C "$1" diff HEAD
 }
 
+# cache_size <dir>: the KiB the directory takes on disk.
+cache_size() {
+	du -sk "$1" 2>/dev/null | cut -f1
+}
+
+# trim_cache: past the limit, removes the entries of go's build cache unused for two days: the
+# files of its 256 subdirectories named <hash>-a or -d, and the -d directories of cached
+# executables, what go itself trims.
+trim_cache() {
+	local dir size after limit=${MTG_GOCACHE_MAX_KB:-$((80 * 1024 * 1024))}
+	dir=$(go env GOCACHE 2>/dev/null) && [ -d "$dir" ] || return 0
+	size=$(cache_size "$dir")
+	((size > limit)) || return 0
+	if [ "$force" = 0 ]; then
+		echo "cache   $dir $((size >> 20))G, past $((limit >> 20))G: -f removes its entries unused for 2 days"
+		return 0
+	fi
+	find "$dir" -mindepth 2 -maxdepth 2 -regex '.*/[0-9a-f][0-9a-f]/[^/]*-[ad]' -mmin +2880 -exec rm -rf {} + 2>/dev/null
+	after=$(cache_size "$dir")
+	local still=''
+	((after <= limit)) || still=", still past $((limit >> 20))G: the rest was used in the last 2 days"
+	echo "trimmed $dir $((size >> 20))G to $((after >> 20))G of its entries unused for 2 days$still"
+}
+
 # worktrees: a line per worktree: its path, head, branch and lock reason, separated by $sep.
 sep=$'\x1f'
 worktrees() {
@@ -314,6 +342,7 @@ clean)
 	done < <(worktrees)
 	[ "$force" = 0 ] || git worktree prune
 	branches
+	trim_cache
 	;;
 esac
 exit 0
