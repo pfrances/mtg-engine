@@ -47,7 +47,7 @@ func EnteringWith(w *world.State, g Asks, id model.ObjectID, st layers.ObjectSta
 	if !planeswalker && !saga && c.IsZero() {
 		return c
 	}
-	as := replacement.AsItWouldExist(w, id, st)
+	as := replacement.AsItWouldExist(w, g, id, st, c)
 	if planeswalker {
 		n := f.Loyalty
 		if as.Characteristics.Keywords.Has(model.KeywordCompleated) {
@@ -189,6 +189,11 @@ func AddToPlayer(w *world.State, g eventbatch.Closing, p model.PlayerID, kind mo
 // or [model.CantHaveCountersPut] whose scope covers the permanent they would be put on (Melira, Sylvok Outcast). It reads the rules in force only for counters to put.
 func Puttable(w *world.State, p model.ProposedCounters) model.Counters {
 	return puttable(w, p, asEntering{})
+}
+
+// PuttableEntering is [Puttable] for the permanent that would enter, read as it would exist (614.17d): [replacement.AsItWouldExist] reads it without the others.
+func PuttableEntering(w *world.State, g Asks, as *layers.Row, c model.Counters) model.Counters {
+	return puttable(w, model.ProposedCounters{Object: as.ID, Counters: c}, asEntering{g: g, as: as})
 }
 
 // puttable is [Puttable] also for a permanent that would enter, as being as it would exist, read with the rules in force as it would (614.12, 614.17d): those of the permanents

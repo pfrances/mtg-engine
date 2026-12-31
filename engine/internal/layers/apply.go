@@ -73,7 +73,7 @@ func (l *Layers) applyCounters(g board, table []Row) {
 		if noncreaturePermanent(table[i].State, table[i].Characteristics) {
 			continue // 208.3a: its counters show once it is a creature
 		}
-		c := g.Layered(table[i].ID).Counters
+		c := g.Layered(table[i].ID).CountersIn(table[i].State)
 		n := c.Of(model.CounterKindPlusOnePlusOne) - c.Of(model.CounterKindMinusOneMinusOne)
 		table[i].Characteristics.Power += n
 		table[i].Characteristics.Toughness += n
@@ -109,7 +109,7 @@ func (l *Layers) layeredEffects(g interface {
 			// Before any a resolution creates, whatever timestamp the permanent takes as it becomes attached or transforms (613.7e, 613.7g).
 			effects = append(effects, becoming(&p, 0, i, len(table)))
 		}
-		effects = append(effects, keywordCounterEffects(o.KeywordStamps, i, len(table))...)
+		effects = append(effects, keywordCounterEffects(l.keywordStamps(o, r.State), i, len(table))...)
 	}
 	slices.SortStableFunc(effects, byStamp)
 	return effects

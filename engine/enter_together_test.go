@@ -172,6 +172,31 @@ func TestRule614_17d_ARuleKeepsCountersOffAPermanentAsItWouldExist(t *testing.T)
 	}
 }
 
+// TestRule614_17d_ACounterARuleKeepsOffAPermanentIsNotOnItAsItWouldExist checks 614.17d, 614.12: with creatures kept from having -1/-1 counters, as by Melira,
+// the Chainbreaker that would enter is a 3/3, so an effect about the creatures with power 3 applies to it.
+func TestRule614_17d_ACounterARuleKeepsOffAPermanentIsNotOnItAsItWouldExist(t *testing.T) {
+	t.Parallel()
+
+	ward := model.Permanent(model.CopiableValues{Name: "Ward", Types: model.NewTypeSet(model.CardTypeEnchantment), Abilities: []model.Ability{
+		model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{
+			Scope: model.Matching{Filter: model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature)}},
+			Mod:   model.CantHaveCountersPut{Kind: model.CounterKindMinusOneMinusOne},
+		}}}},
+	}})
+	cfg, decks := testConfig(t, chainbreaker(), ward, timeKeeper(func(o model.Object) bool { return o.Power == 3 }))
+	g := mustNewGameFrom(t, cfg, decks)
+	mustPassUntil(t, g, 1, model.StepPrecombatMain)
+	engine.PutOntoBattlefield(g, 0, "Ward")
+	engine.PutOntoBattlefield(g, 0, "Keeper")
+
+	mustCastWithManaInPool(t, g, 0, "Chainbreaker", model.ColorColorless, model.ColorColorless)
+	mustResolveStack(t, g)
+
+	if got := g.Counters(permanentNamed(g, 0, "Chainbreaker"), model.CounterKindTime); got != 1 {
+		t.Errorf("Counters(Chainbreaker, time) = %d, want 1", got)
+	}
+}
+
 // chainbreaker is Chainbreaker, whose activated ability the test doesn't need:
 //
 //	Chainbreaker enters with two -1/-1 counters on it.

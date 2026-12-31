@@ -4,7 +4,7 @@
 
 A card mechanic lives in one of three slots; generic code (`objects.Object`, `objects.ZoneChange`, function parameters, cache keys) stays the same for every card mechanic.
 
-- **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `objects.Object`, outside the state.
+- **The object state** (`layers.ObjectState`): what the layers need, which is zone, visible face or form, controller, and what casting made it. Characteristics are always computed by `characteristicsIn(id, state)`, for the real object or for one "as it would exist" (601.3e, 614.12). Tapped status, counters and attachments are fields of `objects.Object`, outside the state; only the state of a permanent as it would enter has counters, those it would enter with (`ObjectState.Entering`, 614.12, 122.2).
 - **The cast record**: the choices made when casting. The permanent keeps only what was paid (400.7d, 107.3m).
 - **The card's data**: carries the card mechanic itself. For example, bestow is `model.Bestow`, the alternative cost whose `Becomes` makes the spell an Aura.
 

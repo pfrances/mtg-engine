@@ -35,6 +35,10 @@ func (g *asks) Puttable(p model.ProposedCounters) model.Counters {
 	return counters.Puttable(&g.world, p)
 }
 
+func (g *asks) PuttableEntering(as *layers.Row, c model.Counters) model.Counters {
+	return counters.PuttableEntering(&g.world, g, as, c)
+}
+
 func (g *asks) CounterOptions(ids ...model.ObjectID) []choices.Option {
 	return counters.Options(&g.world, ids...)
 }

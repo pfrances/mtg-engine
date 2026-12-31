@@ -35,9 +35,16 @@ type viewing interface {
 	Replacing(source model.ObjectID, you model.PlayerID, affected model.ObjectID, entering *layers.Row) model.Replacing
 }
 
+// forbidding is what tells which counters a permanent that would enter could have.
+type forbidding interface {
+	// PuttableEntering returns c but the kinds a rule keeps from being put on the permanent that would enter, as it would exist (614.17d).
+	PuttableEntering(as *layers.Row, c model.Counters) model.Counters
+}
+
 // Asks is what the replacement of an event asks upward: the cards for their views, a player for a choice, and the effect of a shield to be used up.
 type Asks interface {
 	viewing
+	forbidding
 	asking
 	ShieldReducing
 }

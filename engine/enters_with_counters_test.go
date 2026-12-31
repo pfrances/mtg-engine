@@ -200,3 +200,54 @@ func TestRule614_1a_ConclaveMentorAddsOneToTheCountersPutOnACreatureOfItsControl
 		t.Errorf("life gained = %d, want 2, Conclave Mentor's power", got)
 	}
 }
+
+// TestRule614_12_APermanentAsItWouldExistHasWhatItsCountersGiveIt checks 614.12, 613.4c, 122.1b: a 1/1 that would enter with a counter is read with the power
+// a +1/+1 counter gives it and the flying a flying counter gives it, by an effect that applies to the other creatures with them.
+func TestRule614_12_APermanentAsItWouldExistHasWhatItsCountersGiveIt(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name    string
+		counter model.CounterKind
+		applies func(o model.Object) bool
+	}{
+		{"power", model.CounterKindPlusOnePlusOne, func(o model.Object) bool { return o.Power == 2 }},
+		{"flying", model.CounterKindFlying, func(o model.Object) bool { return o.Keywords.Has(model.KeywordFlying) }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			hatchling := model.Permanent(model.CopiableValues{Name: "Hatchling", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: []model.Ability{
+				model.EntersWithCounters("This creature enters with a counter on it.", tt.counter, 1),
+			}})
+			keeper := timeKeeper(tt.applies)
+			cfg, decks := testConfig(t, hatchling, keeper)
+			g := mustNewGameFrom(t, cfg, decks)
+			mustPassUntil(t, g, 1, model.StepPrecombatMain)
+			engine.PutOntoBattlefield(g, 0, "Keeper")
+
+			mustCastWith(t, g, 0, "Hatchling", engine.CastChoices{})
+			mustResolveStack(t, g)
+
+			if got := g.Counters(permanentNamed(g, 0, "Hatchling"), model.CounterKindTime); got != 1 {
+				t.Errorf("Counters(Hatchling, time) = %d, want 1", got)
+			}
+		})
+	}
+}
+
+// timeKeeper is a creature "Each other creature that applies enters with a time counter on it".
+func timeKeeper(applies func(model.Object) bool) *model.OracleCard {
+	return model.Permanent(model.CopiableValues{Name: "Keeper", Types: model.NewTypeSet(model.CardTypeCreature), Power: 1, Toughness: 1, Abilities: []model.Ability{
+		model.Static{Effect: model.Continuous{Replacements: []model.ScopedReplacement{{Effect: model.Replacement[model.ProposedZoneChange]{
+			Text: "Each other creature that applies enters with a time counter on it.",
+			Applies: func(v model.View, m model.ProposedZoneChange) bool {
+				return m.To == model.ZoneBattlefield && m.Object != v.Source() && applies(v.Object(m.Object))
+			},
+			Modify: func(_ model.Replacing, m model.ProposedZoneChange) model.ProposedZoneChange {
+				m.Counters = m.Counters.With(model.CounterKindTime, 1)
+				return m
+			},
+		}}}}},
+	}})
+}

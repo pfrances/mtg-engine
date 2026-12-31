@@ -178,7 +178,7 @@ func (l *Layers) Alone(g summaryGame, id model.ObjectID, st ObjectState) bool {
 
 // computedAlone is [Layers.Alone] of the object o, which has the ID.
 func (l *Layers) computedAlone(g summaryGame, id model.ObjectID, o *Object, st ObjectState) bool {
-	return !l.Summary(g).Layered.Has(st.Zone) && !l.Copiable(g, id, st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(o.KeywordStamps) == 0
+	return !l.Summary(g).Layered.Has(st.Zone) && !l.Copiable(g, id, st.Form).LayeredIn.Has(st.Zone) && st.Becomes == nil && st.CopiedFace == nil && len(l.keywordStamps(o, st)) == 0
 }
 
 // MayHaveActivation reports whether the object may have an activated ability that functions in the zone it is in (113.6). It is false only for a card outside the battlefield
