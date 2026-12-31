@@ -70,6 +70,8 @@ func generatedNames() []string {
 		"Balance of Terror",
 		"Barren Moor",
 		"Basilisk Collar",
+		"Bast, Panther Goddess",
+		"Bastion Protector",
 		"Battle of Wolf 359",
 		"Battlefield Forge",
 		"Baxter Building",
@@ -290,6 +292,7 @@ func generatedNames() []string {
 		"Eternal Taskmaster",
 		"Etherium Sculptor",
 		"Evacuation",
+		"Everett K. Ross, Hapless Attaché",
 		"Everflowing Chalice",
 		"Evolution Sage",
 		"Evolving Wilds",
@@ -325,6 +328,7 @@ func generatedNames() []string {
 		"Fire Diamond",
 		"Fire Whip",
 		"Fire-Lit Thicket",
+		"Firebird, Blazing Ranger",
 		"Fireblast",
 		"Firemane Commando",
 		"Firespitter Whelp",
@@ -639,6 +643,7 @@ func generatedNames() []string {
 		"Patchwork Banner",
 		"Path of Ancestry",
 		"Path to Exile",
+		"Patriot, Shield Wielder",
 		"Pavel Chekov, First Posting",
 		"Perilous Landscape",
 		"Pest Control",
@@ -769,6 +774,7 @@ func generatedNames() []string {
 		"Shivan Devastator",
 		"Shivan Reef",
 		"Shore Leave Planet",
+		"Shuri, the Black Panther",
 		"Shuttlecraft Galileo",
 		"Sidequest: Catch a Fish",
 		"Sign in Blood",
@@ -1519,6 +1525,25 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 			Subtypes: model.ListOf("Equipment"),
 		}, Oracle: "Equipped creature has deathtouch and lifelink. (Any amount of damage it deals to a creature is enough to destroy it. Damage dealt by this creature also causes you to gain that much life.)\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"}, true
+	case "Bast, Panther Goddess":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Bast, Panther Goddess",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Cat", "God"),
+			Power:      4,
+			Toughness:  4,
+		}, Oracle: "Reach, trample, indestructible\nBast can't attack or block unless you control three or more creatures.\nWhenever you attack, target attacking creature gets +X/+X until end of turn, where X is the number of creatures you control."}, true
+	case "Bastion Protector":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Bastion Protector",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Human", "Soldier"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Commander creatures you control get +2/+2 and have indestructible."}, true
 	case "Battle of Wolf 359":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Battle of Wolf 359",
@@ -3129,6 +3154,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 2}, Generic: 3},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Return all creatures to their owners' hands."}, true
+	case "Everett K. Ross, Hapless Attaché":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Everett K. Ross, Hapless Attaché",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Advisor"),
+			Power:      1,
+			Toughness:  3,
+		}, Oracle: "Commander creatures you control get +1/+1 and have lifelink.\nWhenever an opponent attacks you with two or more creatures, draw a card."}, true
 	case "Everflowing Chalice":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:  "Everflowing Chalice",
@@ -3366,6 +3401,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Name:  "Fire-Lit Thicket",
 			Types: model.NewTypeSet(model.CardTypeLand),
 		}, Oracle: "{T}: Add {C}.\n{R/G}, {T}: Add {R}{R}, {R}{G}, or {G}{G}."}, true
+	case "Firebird, Blazing Ranger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Firebird, Blazing Ranger",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorRed: 1}, Generic: 2},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Ranger", "Hero"),
+			Power:      1,
+			Toughness:  3,
+		}, Oracle: "Flying\nWhenever Firebird attacks, other attacking creatures get +X/+0 until end of turn, where X is Firebird's power."}, true
 	case "Fireblast":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Fireblast",
@@ -5846,6 +5891,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle."}, true
+	case "Patriot, Shield Wielder":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Patriot, Shield Wielder",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Hero"),
+			Power:      2,
+			Toughness:  2,
+		}, Oracle: "{2}, {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)"}, true
 	case "Pavel Chekov, First Posting":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Pavel Chekov, First Posting",
@@ -6804,6 +6859,16 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Types:    model.NewTypeSet(model.CardTypeLand),
 			Subtypes: model.ListOf("Planet"),
 		}, Oracle: "This land enters tapped.\n{T}: Add {U}.\n{4}{U}: This land becomes a copy of target creature you control until end of turn, except it isn't legendary and it's a Robot artifact in addition to its other types."}, true
+	case "Shuri, the Black Panther":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Shuri, the Black Panther",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorGreen: 1}},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:   model.ListOf("Human", "Noble", "Hero"),
+			Power:      2,
+			Toughness:  3,
+		}, Oracle: "Lifelink\nWhenever Shuri attacks, draw a card if you control three or more artifacts. Then if you control six or more artifacts, creatures you control get +2/+2 until end of turn."}, true
 	case "Shuttlecraft Galileo":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:       "Shuttlecraft Galileo",
@@ -9132,6 +9197,21 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue: 1,
 			Keywords:  []string{"Equip"},
 		}, true
+	case "Bast, Panther Goddess":
+		return printed{
+			Name: "Bast, Panther Goddess", Layout: "normal",
+			Faces:         []string{"Bast, Panther Goddess"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+			Keywords:      []string{"Reach", "Indestructible", "Trample"},
+		}, true
+	case "Bastion Protector":
+		return printed{
+			Name: "Bastion Protector", Layout: "normal",
+			Faces:         []string{"Bastion Protector"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Battle of Wolf 359":
 		return printed{
 			Name: "Battle of Wolf 359", Layout: "normal",
@@ -10701,6 +10781,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     5,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 		}, true
+	case "Everett K. Ross, Hapless Attaché":
+		return printed{
+			Name: "Everett K. Ross, Hapless Attaché", Layout: "normal",
+			Faces:         []string{"Everett K. Ross, Hapless Attaché"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Everflowing Chalice":
 		return printed{
 			Name: "Everflowing Chalice", Layout: "normal",
@@ -10953,6 +11040,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Fire-Lit Thicket", Layout: "normal",
 			Faces:         []string{"Fire-Lit Thicket"},
 			ColorIdentity: model.NewColors(model.ColorRed, model.ColorGreen),
+		}, true
+	case "Firebird, Blazing Ranger":
+		return printed{
+			Name: "Firebird, Blazing Ranger", Layout: "normal",
+			Faces:         []string{"Firebird, Blazing Ranger"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorRed),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Fireblast":
 		return printed{
@@ -13208,6 +13303,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Patriot, Shield Wielder":
+		return printed{
+			Name: "Patriot, Shield Wielder", Layout: "normal",
+			Faces:         []string{"Patriot, Shield Wielder"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Pavel Chekov, First Posting":
 		return printed{
 			Name: "Pavel Chekov, First Posting", Layout: "normal",
@@ -14132,6 +14234,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Name: "Shore Leave Planet", Layout: "normal",
 			Faces:         []string{"Shore Leave Planet"},
 			ColorIdentity: model.NewColors(model.ColorBlue),
+		}, true
+	case "Shuri, the Black Panther":
+		return printed{
+			Name: "Shuri, the Black Panther", Layout: "normal",
+			Faces:         []string{"Shuri, the Black Panther"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorGreen),
+			Keywords:      []string{"Lifelink"},
 		}, true
 	case "Shuttlecraft Galileo":
 		return printed{

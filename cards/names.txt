@@ -60,6 +60,8 @@ Bad Moon
 Balance of Terror
 Barren Moor
 Basilisk Collar
+Bast, Panther Goddess
+Bastion Protector
 Battle of Wolf 359
 Battlefield Forge
 Baxter Building
@@ -280,6 +282,7 @@ Eon Hub
 Eternal Taskmaster
 Etherium Sculptor
 Evacuation
+Everett K. Ross, Hapless Attaché
 Everflowing Chalice
 Evolution Sage
 Evolving Wilds
@@ -315,6 +318,7 @@ Fight for the Throne
 Fire Diamond
 Fire Whip
 Fire-Lit Thicket
+Firebird, Blazing Ranger
 Fireblast
 Firemane Commando
 Firespitter Whelp
@@ -629,6 +633,7 @@ Parapet Thrasher
 Patchwork Banner
 Path of Ancestry
 Path to Exile
+Patriot, Shield Wielder
 Pavel Chekov, First Posting
 Perilous Landscape
 Pest Control
@@ -759,6 +764,7 @@ Shineshadow Snarl
 Shivan Devastator
 Shivan Reef
 Shore Leave Planet
+Shuri, the Black Panther
 Shuttlecraft Galileo
 Sidequest: Catch a Fish
 Sign in Blood

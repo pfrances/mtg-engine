@@ -16,7 +16,7 @@ const allOutput = "cards/all_gen.go"
 var joiners = strings.NewReplacer("'", "", ".", "") //nolint:gochecknoglobals // a read-only table
 
 // unaccented writes without their accent the letters of names.txt that have one, as identifiers are ASCII (the linter asciicheck).
-var unaccented = strings.NewReplacer("õ", "o") //nolint:gochecknoglobals // a read-only table
+var unaccented = strings.NewReplacer("é", "e", "õ", "o") //nolint:gochecknoglobals // a read-only table
 
 // renderAll returns the Go source of all_gen.go, formatted: All, which calls the constructor of each of the names in their order.
 func renderAll(names []string) ([]byte, error) {

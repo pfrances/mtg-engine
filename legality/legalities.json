@@ -619,6 +619,26 @@
 		"standardbrawl": "legal",
 		"vintage": "legal"
 	},
+	"Bast, Panther Goddess": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Bastion Protector": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Battle of Wolf 359": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -2819,6 +2839,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Everett K. Ross, Hapless Attaché": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Everflowing Chalice": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -3163,6 +3193,16 @@
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Firebird, Blazing Ranger": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
 		"pauper": "not_legal",
 		"pioneer": "not_legal",
 		"standard": "not_legal",
@@ -6309,6 +6349,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Patriot, Shield Wielder": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "legal",
+		"pauper": "not_legal",
+		"pioneer": "legal",
+		"standard": "legal",
+		"standardbrawl": "legal",
+		"vintage": "legal"
+	},
 	"Pavel Chekov, First Posting": {
 		"commander": "legal",
 		"legacy": "legal",
@@ -7600,6 +7650,16 @@
 		"vintage": "legal"
 	},
 	"Shore Leave Planet": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
+	"Shuri, the Black Panther": {
 		"commander": "legal",
 		"legacy": "legal",
 		"modern": "not_legal",
