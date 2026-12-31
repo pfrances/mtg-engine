@@ -79,7 +79,7 @@ func (r *run) checkIdentity(identity model.Colors, brawl bool) {
 		if colors, _ := r.catalog.ColorIdentity(name); colors&^identity != 0 {
 			outside = append(outside, name)
 		}
-		types, produced := basicLandTypesOf(v)
+		types, produced := basicLandTypesOf(v.Characteristics)
 		switch {
 		case produced&^identity == 0:
 		case brawl && identity == 0 && v.Supertypes.Has(model.SupertypeBasic):
@@ -101,7 +101,7 @@ func (r *run) checkIdentity(identity model.Colors, brawl bool) {
 }
 
 // basicLandTypesOf returns the basic land types of a land card (205.3i) and the colors of mana its land types let it produce (305.6).
-func basicLandTypesOf(v model.CopiableValues) (types []string, produced model.Colors) {
+func basicLandTypesOf(v model.Characteristics) (types []string, produced model.Colors) {
 	if !v.Types.Has(model.CardTypeLand) {
 		return nil, 0
 	}
