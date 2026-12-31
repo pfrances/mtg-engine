@@ -1,263 +1,263 @@
-cloning #0 choosing {Player:0 Object:32 Purpose:{Action:20 Counter:0} Text: Options:[{Kind:1 Object:20 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:21 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:22 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:23 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-cloning #1 the batch closed: 5b1c27a0674da07cbc6493a0fc51c748ec68409797cdbaac49a137d12cdbc8e8
-cloning #2 Control Magic on the stack: 1eaa3373a249133cc74cd93e673a8413aec50589b8dff291d62ad5797d6e4c16
-cloning #3 Control Magic resolved: 5fa792e5c5dea9d77af834b3d56e49929e8ca4a025f0dedb5b6827b938fa9096
-cloning #4 Act of Treason on the stack: 961c6ac3ea50eb08f23f43a57178d5de405f18143af74e32fe7f4d915fe4c251
-cloning #5 Act of Treason resolved: f384c03cf009a3e1bb245726c4446a4d025d6b34d95df05fa538f17c09e358a0
-cloning #6 Toxic Deluge on the stack: 5dc4be1ce7f95ac4f17bc034c3fbfa912dae050f247240f30fcdd9617a5a7668
-cloning #6 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:21 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:2 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:3 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:4 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:5 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:6 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:7 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:8 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:9 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.}] Least:9 Most:9 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:true}: [0 1 2 3 4 5 6 7 8]
-cloning #7 Toxic Deluge resolved: 63a5dd7c4e7c902caeb41e6a0cb6aad267b9401033608418232fda03922fa7b7
-cloning #8 declaring attackers: 4d07f73fa89e3d738b37aff8fced919e710959e3459082878f15d189cc93ad29
-cloning #9 Brokers Confluence on the stack: 43442f0fc78a8c7d37b511128e23599d9415543195169d6ea191a0d2e4c24d09
-cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: []
-cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: []
-cloning #9 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:48 Player:0 Number:10 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.} {Kind:8 Object:48 Player:0 Number:11 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.}] Least:2 Most:2 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:true}: [0 1]
-cloning #10 Brokers Confluence resolved: 808e756c069ec0186b2c6c6ed3cd0d7e2a61759966637158e79e891fd7cfd560
-cloning #11 DeclareBlockers: 6bfe04eef8520b7bb899d2c64f3df837f2fa863eacacc16e11cfdc15321e4a7a
-cloning #12 DeclareBlockers: 36f62826ba865e273188a222742789bc44acf75af3de697c1c73c7e58bda3b5e
-cloning #13 CombatDamage: ee80b8853a93cf9faca48a1543ac79c00f7eec4bf9bc9bf13373200ee7060441
-cloning #14 CombatDamage: 38ef2a3f043de3432310e4fb5afa8ebdeed2d61453ced3e417343a66f6c8be1a
-cloning #15 CombatDamage: 12990f92962282a415048d36e5d6131170a254120a8b3e67e189b1dace850444
-cloning #15 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:20 Player:0 Number:12 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:36 Player:0 Number:13 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:2 Most:2 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:true}: [0 1]
-cloning #15 choosing {Player:0 Object:65 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-cloning #15 choosing {Player:0 Object:66 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-cloning #16 CombatDamage: 3d3bae66072f4e01d9b97bbd742a3be9e7455a8463cec882c13532d6996fab8a
-cloning #17 CombatDamage: 84344500b4f65a5441dc731ccc3a943856517a2cfb4da789f2106673f1552cab
-cloning #18 CombatDamage: 969e18035eba5adbde5ac67ddb4eaefa72efa30643747807d867120c64203ee3
-cloning #19 CombatDamage: f68645844f052da663c2cf1efe29b0b4105eabba2fd3b8ba2adacfba52f85b23
-cloning #20 CombatDamage: ae222bdaec083729472030348d20c069f01185b830a3397243a1fd51d5795a8a
-cloning #21 CombatDamage: eed88d666c07ed53217886f10d5fe309cdb2c51f8837e59817e61f054eb86450
-cloning #22 CombatDamage: 11681324729be3b13911408dda1c268a3d9dcd5d64ac9036da791de6c69ac427
-cloning #23 CombatDamage: 4331ce97834235a14b070bb251d772a91175073330437f14ec60ac888f42f553
-cloning #24 CombatDamage: 18a16aeeef683076c0ae72ad46aa0d4e6487c812ad461609b8981f72f699cfe3
-cloning #25 EndOfCombat: 5835809c73a298fa249032e9cd39632f19672db2563547c870a5359b7a422d9a
-cloning #26 EndOfCombat: dae8d6bfb096d27155ec78716e6d89507983723ea07366948e2531a16ad4c00b
-cloning #27 EndOfCombat: cd73f8f62b5d0ca515bd987fd7c07af7483989e3472534cbeece0f1619d9f7a8
-cloning #28 PostcombatMain: 63dabaeb296c765498797c0441e32b629e2156c3dd154b17eba580207fec7dee
-cloning #29 Swords to Plowshares on the stack: 89223d3c4abc0bbc6cb471478d721919ced337fa333d476b8cabbda720d04a14
-cloning #30 Swords to Plowshares resolved: 0b8ab15ff673dad74b2e822a4bf6673dd24e5469140baf4c245f5b84d1239389
-four_players #1 turn 1 PrecombatMain: 98f7e58b5b8350a94a13b55992dac040c2b8b649c47c237524317f22a26d3477
-four_players #1 choosing {Player:1 Object:56 Purpose:{Action:1 Counter:0} Text: Options:[{Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:2 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:3 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-four_players #2 turn 1 PrecombatMain: 2e38b203776de50edc77b9296de2612d657d25310e4df82e9c2bfc140b47b1df
-four_players #3 turn 1 PrecombatMain: 64442770d4b214f9c60886471a3d971f93a3f820756be538b01c5ed075776c8b
-four_players #4 turn 1 PrecombatMain: dee75af006655997f1ce9efc8b6fd448c77dd21c523e51702e185143de8a36ac
-four_players #5 turn 1 PrecombatMain: a4143d67415a9ce180aeaf6279ca71a4f1177d45bcdebfbd5694019cd6d0200d
-four_players #6 turn 1 PrecombatMain: 285798c98c4e75e5a7e8a13c82919c12ae166e843adb2a653c1e2518fd80b28f
-four_players #7 turn 1 PrecombatMain: c7e6220fccc7b65bfd538f15363e5b6784b277e1a68775ed8726b87a0e7e95af
-four_players #8 turn 1 PrecombatMain: 46b8a007129f24694c8e2be6156fcceed5c5a37e5a3c5309202554fadf49690b
-four_players #9 turn 1 PrecombatMain: 2b156c0b464385e6c016c57213195cb55836d854723da40d07a9f836ac6cf213
-four_players #10 turn 1 PrecombatMain: f8a3c2e13c4235f2efced360d0fd06e413c45a9abca60abbbb804bf3bee28b07
-four_players #11 turn 1 PrecombatMain: d978c1511feb3354e135a1fda095ac844b97de63ac244577f7426e0f6ded7c4e
-four_players #12 turn 1 PrecombatMain: f294a16b1215eb24b50b866685ad2d2bb2706db76201c53abe95858a8ced3d87
-four_players #13 turn 1 PrecombatMain: 90425eb65197cb40d371fdc9e86b81791caacbb68216af3b137c1530a533d28e
-four_players #14 turn 1 PrecombatMain: eed8afee43722e8e5ff5ec28886368fc127ec421b880db92e325ffb48981b2df
-four_players #15 turn 1 PrecombatMain: e5626eeac1d4c1ce79578709d1c5105f7bd7533abd314672a9596a1f54d96f4f
-four_players #16 turn 1 PrecombatMain: f9f68e6d3db9bac838dbfeedecebc68086b90b6ffa9b6e347d2e6e4f23e99332
-four_players #17 turn 1 PrecombatMain: 5b03d6b6f4384c2da0f281aac702b4d1a71c47db70e549375ff324978c079b9a
-four_players #18 turn 1 BeginningOfCombat: 1ffcdec81e5a50341e9c92abe4d73bed7be615620a5000fe5eef32fabc87b029
-four_players #19 turn 1 BeginningOfCombat: 52d1a868a1c82d896079bf2c214c53b693e8d3c17ffcfb5088da4aa23b97621c
-four_players #20 turn 1 BeginningOfCombat: ba57f69105ccb07e6b9ce0d435f34ffc1dc70f4ed2142f3626b6f75897de14e5
-four_players #21 turn 1 BeginningOfCombat: c8dc74aa578417a820682f35ab8b8684d612e43892aa5f87a4a99075043124b6
-four_players #22 turn 1 DeclareAttackers: 237c5be58743ef45913f880695eeb1805aa5982741efdc7794b092952709275d
-four_players #23 turn 1 DeclareAttackers: b68b94efe3bd0556f64d491a62e6d98595115fd9e4be933453aac412593a15e3
-four_players #24 turn 1 DeclareAttackers: 94fa498bcf7f2d44094b5ad970f42d2848029559b83a9b8297d09261b0b21e9d
-four_players #25 turn 1 DeclareAttackers: cd3733b3da110cb33979c21d623d97a17f4366faaefb335dba9b4f64f1c2657f
-four_players #26 turn 1 DeclareAttackers: 3d85125a426b2d7cf011ce13916b7a059c71deb69ea8c8c9b858599fcd0e5e50
-four_players #27 turn 1 DeclareAttackers: 4a8c982c7b6f5fda8e3291f62801121f1ac5c98db34c1cb901cc55ae822d4530
-four_players #28 turn 1 DeclareAttackers: 27790e6860deab2bea1a2f6f43fe73777a7fcc23bfa6e5a7986a582a0baa9715
-four_players #29 turn 1 DeclareAttackers: 9fc82be44d0c03c4411f215ad14d5d3bcf63fc36284b430a4b5f2d0635f0ec54
-four_players #30 turn 1 DeclareAttackers: e0862dc338c3d8475aafb6956f91cc8eb5b3e0be1c05f189ee68390944490dcf
-four_players #31 turn 1 DeclareBlockers: e27c9a3e6aa84c1f9a651dc12bfca23e21a7ff7b49724c570e8a5741725e72f4
-four_players #32 turn 1 DeclareBlockers: 017dedecbd66144c9e04ce5776022da5035e59295bd3293aa1473856fca7d1b8
-four_players #33 turn 1 DeclareBlockers: ea70c0872844c07f4817b83a6885b0e7f60d8d9b81b26d92ea211d3708075fa0
-four_players #34 turn 1 DeclareBlockers: 61d798075887a6c0df8a87f713373e6c95ef3f5db8da7b58c9cdefe46e9bf1f9
-four_players #35 turn 1 DeclareBlockers: 4112442e85b0818f0bb704dc744d2920c8ead4a9cabcd2654180be4f15c1ded5
-four_players #35 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:43 Player:0 Number:3 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:43 Player:0 Number:4 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:43 Player:0 Number:5 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:3 Most:3 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:true}: [0 1 2]
-four_players #35 choosing {Player:0 Object:60 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-four_players #35 choosing {Player:0 Object:61 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-four_players #35 choosing {Player:0 Object:62 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-four_players #36 turn 1 CombatDamage: 7f09eeec8771358d5ae1556e98687644fe85c03f0517be697672e21c223edd90
-four_players #37 turn 1 CombatDamage: 99e9c59e0396d5f3a1785a9dd2c4cf1c1f929739c3527f2616fa647b0886ef99
-four_players #38 turn 1 CombatDamage: 9ae985bcc8508738af3ad50c205749bfee4d4d4996b5a57ac870dcd73846cbf3
-four_players #39 turn 1 CombatDamage: ea2ef70b5ff00d606ed8ca87eb73be635681f9d3c5f834966b361c67be98b60e
-four_players #40 turn 1 CombatDamage: f7ca16d3d6c149339505fcdce40a0a3b12211a8c7dbae92e2836a33b545d6dd5
-four_players #41 turn 1 CombatDamage: ff676f6ff0bb83d7316e8211e4299faddaa81abbf8c62dd3c4fddefd18db8366
-four_players #42 turn 1 CombatDamage: 4073f4110d5982de8e9764ac44cb7aa5398a2b8fce09165b7f23e7a8feeda4d4
-four_players #43 turn 1 CombatDamage: 9c84be7545a3078c3a6abb257c6b478485086d917943dcb4bb78e23f653af587
-four_players #44 turn 1 CombatDamage: bf7da902752cec78c6bfe58bc22fe12a2787c34709a8498c62183a5c749e934c
-four_players #45 turn 1 CombatDamage: ff115ee4bee12aa9798734c1debc1b6594f19083cac2d80abee4c0d6525a3274
-four_players #46 turn 1 CombatDamage: bbb64c742625c44d1070b4d6b02f5d134687fddf27f2efb32722572b1ed73d06
-four_players #47 turn 1 CombatDamage: b6c2aa9d7e35f5a76679ef3966db9ceb31f4f905105f42c68a80fc3989923eea
-four_players #48 turn 1 CombatDamage: f9290931b1d9ed8046d48a7422f66810025ac3eea44772abf3a0956fc57cf65c
-four_players #49 turn 1 CombatDamage: d3e9ab7f6eae6c2cc6eed5562ba753223b7b0de7a9dee1079f059563588cc06c
-four_players #50 turn 1 CombatDamage: 45330835b79a2dbea035c9b02ea916f824900e41401a1ce660e1dfc19134d7cc
-four_players #51 turn 1 CombatDamage: 3e229b8e626c3c33e2b202b46d87f4039a9ca1e62b61dc5115e6e2d9735a92ac
-four_players #52 turn 1 EndOfCombat: 8c28174839b21658ffd03176f859962461ec3898fc9ae61499fb493575acf9d4
-four_players #53 turn 1 EndOfCombat: 97bcaae9493febc5d479b29a4652bfe42b311997f66c120e0e8b5be9cfc41a4b
-four_players #54 turn 1 EndOfCombat: d213ef49cd0b390f7a847cbccc3dbe6a3a7463bba01817010a1c5b008a05580d
-four_players #55 turn 1 EndOfCombat: 2ff7066b526a8ac7bcafda0d9cfb97183e072ae1735a97cfeaf2d7c6ce2aa263
-four_players #56 turn 1 PostcombatMain: 1b7dc1f151d36a12af869cc60d4653f0851c89563a8c5ae6f3b94a42a2725a2c
-four_players #57 turn 1 PostcombatMain: a0d4d7291556682edfa07cfb21dd474a61422355e2c9d40219b72f2fe67c66bd
-four_players #58 turn 1 PostcombatMain: 7a3a4005b8b15cb183f7ff11d78e33ee7e25dee463ee9185286cca303284859b
-four_players #59 turn 1 PostcombatMain: 28c24fa2015755b170f40e2a09c66b4274544954ceee7eac0e682da2c3130717
-four_players #60 turn 1 End: 42e1e9ef571226524ff6d36c158341423d7817ef3a6377ac5c52c1110eeadd84
-four_players #61 turn 1 End: ffd91c309a22a68a1f50f4642fbac03a9282ba42807971e063671ee3af4390e3
-four_players #62 turn 1 End: 3e9c7a6d49673b124c0dd10f3cd073978edf5c4e2e611c4483acc965c78e43c6
-four_players #63 turn 1 End: f618b54628c9ca853c57929aa50c714679554f18221728551bf245b743a00e07
-four_players #64 turn 2 Upkeep: 965c79435d82bfd427103c913a9b94eace8b2fd0cd22f918786bf515e4b9e2c9
-four_players #65 turn 2 Upkeep: 50b6ebd491424550d0c142df4c64a0e9876f52024b9844596e64b6e456141a81
-four_players #66 turn 2 Upkeep: 38965e368d49fe9197660eef2cca077629cb41b8c082f5162b1b508716e438d1
-four_players #67 turn 2 Upkeep: b3a479c7280fea48d3882a5bdcdff953569fb47099f85163dbc3c64f1397df3c
-four_players #68 turn 2 Draw: 7b67b96e338d29310e713414f78c84ccbe1539ed04b405412f1c4d2be10fb346
-four_players #69 turn 2 Draw: 40a7d2cf1c50f855e248e680455799ed2f5e463531e6c74e7f26621479968f81
-four_players #70 turn 2 Draw: 49ad0430b7f810c892b494394d218d42f4af7e34383e537241f5df868411bba8
-four_players #71 turn 2 Draw: c19b7c798e35fc4d0d4605987c8c4bbd9699fc778b5ce66fe8c7cd16231486e4
-four_players #72 turn 2 PrecombatMain: ecbf56062befcfca06ef14c52c87a30ad6a9748cdb45662d15a4790ebf2f11b2
-four_players #73 turn 2 PrecombatMain: 213c1941317a3333e2c931c524673436a5de5568a817bf08d6c6c142b95218cf
-four_players #74 turn 2 PrecombatMain: 4eb38e48cb6ed881d57ded56a37221c28623ec3ed6362c9f03b2f44b0c2bea45
-four_players #75 turn 2 PrecombatMain: 04c5c24cacb1bd254e6098a36b153fea139b0d41a7f68609ea63d454d0ed53ae
-four_players #76 turn 2 BeginningOfCombat: 7bf8ad135a5b640283047a902981a05ec9c437589cdbad6888d919b22799986d
-four_players #77 turn 2 BeginningOfCombat: 61e31b19ba6997197c0853ef45f962980f155ba4a0243b59097650c1c2ba4dab
-four_players #78 turn 2 BeginningOfCombat: 33721cbe33890d9b1b9a86fe4dbc709ec2675f9193726c3acec8dd301faf15ee
-four_players #79 turn 2 BeginningOfCombat: 880a6779f8ea3e9427d03f4fbf3462eea1a5a98f2f81fa46aa2f6884b9db2ef0
-four_players #80 turn 2 DeclareAttackers: b678d2e354ef77566f8f208f4cc2f9ed10c2441c9b62eb163d7a96e0071987b6
-four_players #81 turn 2 DeclareAttackers: c527ecf88764a567446e6b59d352b883e97872cdab7eae7fe2126c6eb4d04c02
-four_players #82 turn 2 DeclareAttackers: bfd1ca21ccc07bd8c4435562e6973d8aa5c701a61d58fba2ab338879597393f2
-four_players #83 turn 2 DeclareAttackers: c3b865d525c512f3dbabefb37d512979685b3f54afeed87bf99712d4566d9317
-four_players #84 turn 2 DeclareAttackers: 05c7a7220fb64e4519dc012de9c84614c24b18c8d6228b5abc064a468c26fd38
-four_players #85 turn 2 DeclareBlockers: 11e5db481758bce6b88c99879234cf710b31284c1077bd900f4edbd61f39abbd
-four_players #86 turn 2 DeclareBlockers: 488401782845601ab74ad2c0a272c600fd6a71428d8b721abc262e8f421690e8
-four_players #87 turn 2 DeclareBlockers: 4ae5111726f5bb36802fbfc8622619e47add993602a6b907d528030e3ebb0044
-four_players #88 turn 2 DeclareBlockers: f48a55e2fa17f613beec108aff439c8a1da24898972070eeca981f8efc1ec592
-four_players #89 turn 2 DeclareBlockers: df177139d21c48ff51a5647189b09e1aba0f47b373af7f53f85ef912a6113a8b
-four_players #90 turn 2 CombatDamage: 1a9799b5f3482452e0605a94c60037adc55ea065562eba5eb518b21fbfad870f
-four_players #91 turn 2 CombatDamage: 6e5b170c6aceb1a1d2669ed25448cf629250b2d5669e9e3537d96a0253045891
-four_players #92 turn 2 CombatDamage: 4b6181f9003161e85a39b4055b73deb8321ac260267d47ae3b14612a76ec4b7f
-four_players #93 turn 2 EndOfCombat: 866f7d48cb57faac79a85eb8cfd52896fea61d023948d2c31a392812bd31928b
-four_players #94 turn 2 EndOfCombat: 5c3db15e661876132d721af56c6eee13860f52e83d87bb561d066f4489352ccd
-four_players #95 turn 2 EndOfCombat: 34aa294f3f313510ded7d6076bcd219e5e93789555941855a8bad72af3852c15
-four_players #96 turn 2 PostcombatMain: 592ce9ad92232adcc75d38afe762ab658d1fc31e90ff85d27dca14c425d35bb7
-four_players #97 turn 2 PostcombatMain: 8b200a8f6a5b7d9cb9da072bbd1aed166d31c9dec358ad4ac32a6cb3341542ec
-four_players #98 turn 2 PostcombatMain: f687444cdf359e7f8dddfd1a4732bc907075d00017d8e915f520bb9f28fa17a8
-four_players #99 turn 2 End: cfad48810914f232b24c782aba965bf095bdc638b93882b59643b5177bbb5a5b
-four_players #100 turn 2 End: 50c60851a9e55cd1c43bea313b0fd45d6e1452d8de554391ff752e171c0323f5
-four_players #101 turn 2 End: e6847e7c44c293b30a16a2291afecc33380195c4b9471479348e262c9a901702
-four_players #102 turn 3 Upkeep: 94de9b64b3042a79328d9dff791f7f9ef61d97c5f40da4d69d74d9088c92a2a9
-four_players #103 turn 3 Upkeep: a1079a106aed734d2612d5173fdb78c039f53c420bf5298f13f4ff9e17445655
-four_players #104 turn 3 Upkeep: c1ee97d9ab501370100666458c3146f90465903844c1f32e097922dedefb14d4
-four_players #105 turn 3 Draw: d3c6748a853670641bd1f75e29d0db510f4f1c938c53418f324cc86c0fbcebb5
-four_players #106 turn 3 Draw: 151123d8f1fafc52480e4bd83b2eef9001588b6dbb6620e8434e0f3c428a6064
-four_players #107 turn 3 Draw: d2b7f0dda59c44f0dfd2e14e971a381e864864fbae41a7910dcf41c9ad578234
-four_players #108 turn 3 PrecombatMain: 0705fad37a45fa8bc1cffb78652bfd6f2c8e3b487e7ae4713e84721c390f09d5
-four_players #109 turn 3 PrecombatMain: df6f7aaceb9edd6d054b9ded35c68aad3aef22ebcae351ee8dc3189e0579e99f
-four_players #110 turn 3 PrecombatMain: 768db00503c322790e495470f344ba3e103f9df52ba219711b90701c36fed2f0
-four_players #111 turn 3 BeginningOfCombat: 089eed894eefef00bfc5d2edad782099f2eeb5a0995786f319ad1b9b9d74c022
-four_players #112 turn 3 BeginningOfCombat: a117a54d6fa51031c007e9a97e3ca8484f7faa80a37e607af5b7b994afcb2d6e
-four_players #113 turn 3 BeginningOfCombat: ffd78b4766d386c7dfe5115b7ebb198bd0f17a048148d3947129c3c1eb0c7944
-four_players #114 turn 3 DeclareAttackers: 80468c09b5793af4ffaae48cffee684e2bff6401c326c3bd776a4194d629d421
-four_players #115 turn 3 DeclareAttackers: 7d541216fa7d1e1a976db7fd86fdf3a9409309375b64c707d7bdaca588fa4c7d
-four_players #116 turn 3 DeclareAttackers: 4673dec56c9cb5e65a2dde3e9cc51ec24da51a7257c8e3fa2a077ffcfbb87d70
-four_players #117 turn 3 DeclareAttackers: 482f017c21453cb62c74aae5e1f08d0841d35348e036d7f8479bd2ee18723651
-four_players #118 turn 3 DeclareBlockers: c33e081d89d32d02b94357dc9756cd76647024dee0a2891bda10f0d1afc4ce32
-four_players #119 turn 3 DeclareBlockers: 45cb8761ac6f070348a1fab7f06442ed440898059e2d7abe82f89f55802416e1
-four_players #120 turn 3 DeclareBlockers: 1e6973a949926de59820a5639bc56116aa802606f37b18d0688ae444bac3db82
-four_players #121 turn 3 CombatDamage: 3718e8f177c6461ec9a0c5e163dfa5e8107a5bf6af7b6328068547af940b2387
-four_players #122 turn 3 CombatDamage: 340779848ffdffa8afc40a7ab74670cc0c2347ee7a45aa12e33f27b13c9c8c69
-four_players #123 turn 3 CombatDamage: 111140ba16c7b7249de498da99c1855dc65e4b0a103cd1664a764eadb63037f3
-four_players #123 choosing {Player:2 Object:65 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-four_players #124 turn 3 CombatDamage: 0730694ae2e120a50757eedd5b2d6cb19f4806796cf2d3a22d3f6a4a01057fb1
-four_players #125 turn 3 CombatDamage: d53f05328f8f3660b2c3dc46c118c210a3c6ede7f33efcf2973bbae35690e1ba
-four_players #126 turn 3 CombatDamage: f1eb7a17391969dba16d1bc1965966a61ac2487171dab25f842bdc427a960c55
-four_players #127 turn 3 EndOfCombat: c680482798091cd1038075ffef7f1a3c07e232f2b4b84f8ad4173c772299b103
-four_players #128 turn 3 EndOfCombat: bd922b1e73e1888fadbda8a2ecddc766fbdc3ea4cc63f03c111890b3672b6c3a
-four_players #129 turn 3 EndOfCombat: b54a634daf8ae7784ccf1e5ea684b878a6c425e026d876c1e2944d583be91105
-four_players #130 turn 3 PostcombatMain: ce79867ca83e225e4cc2be043a122409d8e50ac5723d17b02e9421c51dbd7713
-four_players #131 turn 3 PostcombatMain: 64c49030f2b19a6e15c4f2bd26cb34711d249c4fb6d156a4dce8d015b8d004ec
-four_players #132 turn 3 PostcombatMain: 6b273eb092030580cc7194427e6c72a7372b0e2ddb550127344551893c9157d1
-four_players #133 turn 3 End: 17b00437f00c871eae39f65361a421828258a0c5e6c5ba3191b360b68a7a46b1
-four_players #134 turn 3 End: d9bc4766cbdcbff8f847ce347e7a14b323b255491822b1d5190e43d45c865a4c
-four_players #135 turn 3 End: 86c0fd8f986679bc65f4ed53155a61996a59b23ddd2f27ecac8a2d60c2eb7a3e
-four_players #136 turn 4 Upkeep: fe2b3f7f8ecfa0e5d38f3f058000743b0375b1ad93dd213ee106c483c60bb50c
-adjacent_leavers #1 turn 1 PrecombatMain: 486020ad89306076ae2e70d27af23698578e24f36443adb923c9d95bc658e341
-adjacent_leavers #2 turn 1 PrecombatMain: 9cbad5532a31f913f8c3610c9b10b8e3a8abe51d2c1488dd32f420f57407ad2e
-adjacent_leavers #3 turn 1 PrecombatMain: 22bd4e668cc2a3c61be713f720da34395f1170d3db07e0a1e9ad98565e107b9e
-adjacent_leavers #4 turn 1 PrecombatMain: ea51216357ef11778403ffad97eb44d8aa02a57321f819acac4522232d87689e
-adjacent_leavers #5 turn 1 BeginningOfCombat: ead0647c393d384a4cf1be67a5fa7a89d7fac5122951fd20646a2c94681a37c5
-adjacent_leavers #6 turn 1 BeginningOfCombat: ebe57aaed0c8a97082ea267dcc6e665e58181b9472a6423bf15cf1d1353a4f53
-adjacent_leavers #7 turn 1 BeginningOfCombat: bd6df064998266858aec189867a4a4ba65bf89e4c97a1b69eedcbaee57151d48
-adjacent_leavers #8 turn 1 BeginningOfCombat: 8d9799c5b99993cbd66210c117657013ac4663a74de10950f176eb1859ba5eb1
-adjacent_leavers #9 turn 1 BeginningOfCombat: 5d5adee20395c59b3ecd9b6c5efd714215b299ada909c5f3f9de3df02e8e95d8
-adjacent_leavers #10 turn 1 DeclareAttackers: d69997ccfabab45a7fdd8e59bd54c03bd4ddab417f59e7fe6a50c5840153fe91
-adjacent_leavers #11 turn 1 DeclareAttackers: ae46977daf5fb9dc13e47ee27aa008e37ffd54d638fccdc872f230212d2ace60
-adjacent_leavers #12 turn 1 DeclareAttackers: cac672169779e181cd8d70cc2a00327bb1f1e59ef44a15b6665a9d2097a7c63b
-adjacent_leavers #13 turn 1 DeclareAttackers: db59b143502752ad8ca847753bf7ce30c0f372bd7be146c9d79c99bf7ab3ecc0
-adjacent_leavers #14 turn 1 DeclareAttackers: d15e64c6c8f5df4f0fde1bac001b010ba34e98b98fb4bf913bf8c3d656deea45
-adjacent_leavers #15 turn 1 EndOfCombat: 514d0fd1b8b186063c45aaa59af174f104dfe601aab14a4e59d84437c52636f4
-adjacent_leavers #16 turn 1 EndOfCombat: 2cd3e710b0d1e55a0741958cb9ddc86f9379fe9dbd947571e33afcb2a538203a
-adjacent_leavers #17 turn 1 EndOfCombat: 3150aced7ac78a63f6ba0a709848a93edf09b3b4b71adfcf3f05479a61588e68
-adjacent_leavers #18 turn 1 EndOfCombat: 50ce159cbf9c9d31d408525786350ef97251db40b6887b7fc71baca6bb4fd683
-adjacent_leavers #19 turn 1 EndOfCombat: 4abba3c435aa92c3817cea757f1b34bf2d8043e41dcd4ea86bae157b8229f4cf
-adjacent_leavers #20 turn 1 PostcombatMain: 12c8644e48bbbdee6a14786fc38f631aeeb5ca8f66978c78c27c8dc19c5bfef3
-adjacent_leavers #21 turn 1 PostcombatMain: fdfa7591fc6d8b27d1c8f35f943b7bdf671d54a31ab2d31920dc845d727ba951
-adjacent_leavers #22 turn 1 PostcombatMain: a82aa995ce606d62bc4a8addc92fb11f177191c8d239ea4befe7cae62c83bd43
-adjacent_leavers #23 turn 1 PostcombatMain: 9ecf4c7aab4af750146227589f2f4fc104ec603b82a6178d2a175fdda4d2ee36
-adjacent_leavers #24 turn 1 PostcombatMain: dabb39b77fc4213d048dee2781bcb541c5ccb252c87730e9c89cc67bb932cdd1
-adjacent_leavers #25 turn 1 End: 0780a353ec05542e8e24272fb7eb98f26e29c0b828e47b42a9cd0c25a86381db
-adjacent_leavers #26 turn 1 End: cea901c818d7ca64dbda169f82bd40fce39a39d9920fbb009962eda8f331f54a
-adjacent_leavers #27 turn 1 End: 7ee1cb5ca822b51d8806b3a6e0e623c3cd692217fd71d8443b728456ce34f584
-adjacent_leavers #28 turn 1 End: 91a1723bbc9899712637bccbbcbdb3bc62896b15e55ba160815848e6cac76df0
-adjacent_leavers #29 turn 1 End: 07f8fd309f19cb1bdbb3ad0a965ee0bd0bdf8d90d2822426a8272aa5623962b8
-adjacent_leavers #30 turn 2 Upkeep: fa2102627bcc8ba260c36253ea4dbd9491b31fe2bf536ff8406d936f0d9205e2
-adjacent_leavers #31 turn 2 Upkeep: 83d15985eeb9bed066db791d6bdb563ece4d4faf721a89ffccded89b56e05257
-adjacent_leavers #32 turn 2 Upkeep: 76f9426c7a7150456e70cd16a29c6d41a9bb794cecd205f47035c8f5a3c6bc34
-adjacent_leavers #33 turn 2 Upkeep: c0af14a1c1646d16a1e5516241fefcca2b3a068bf75ef924e99827e1107b1b78
-adjacent_leavers #34 turn 2 Upkeep: 54f60632c856264f9e3f0de1b0f2ce386967f4d51e27a665407b24bdbe49cc21
-adjacent_leavers #35 turn 2 Draw: 8e7c04944faeefbe10a122f6c26f91de7daa60b276a9ef8ba7a80c545aee9d38
-adjacent_leavers #36 turn 2 Draw: 8b4f77657a383e72ad2ce83dad2ab7755755d3339803f51d6ece2a20c9c56363
-adjacent_leavers #37 turn 2 Draw: 6e878189ffe09d72a5513e393186eddc7625243a8263f720916280be10b634bd
-adjacent_leavers #38 turn 2 Draw: 4cb70fce214fa13b7990c669ef5f8870ba78f39478b1223885856753aabb793d
-adjacent_leavers #39 turn 2 Draw: 215846e693106252c7c79c90d2ba940318d52938693db6a1568bdc7f66fbb559
-adjacent_leavers #40 turn 2 PrecombatMain: e7ce595d7a1f306191d875028738377ebf2ea7dad4f535d3871b8b29486856df
-adjacent_leavers #41 turn 2 PrecombatMain: fad2de18f686245eeb3aeb31e1db8ddaafd3142242b95c66145bd834581c2052
-adjacent_leavers #42 turn 2 PrecombatMain: 78a19b5ae77a741978b16bda4c1fefe92a6bad51e1547a47751bbac24c29a431
-adjacent_leavers #43 turn 2 PrecombatMain: 438084da6ef050fb75903ea3325820ee5fa6865a34a6e50fe5075bc6c68b6cce
-adjacent_leavers #44 turn 2 PrecombatMain: f338ce81708eb71e9cbb52e2bceb3ba9b628d5bb0c2a6dd1ef5dbefa76e4aa61
-adjacent_leavers #45 turn 2 PrecombatMain: e1f307b95642d3b5ecb34c2fc66e966753b8431a17113827dd54f5532e1792c6
-adjacent_leavers #46 turn 2 PrecombatMain: 1257811b02b5535e31f4e5b79cf129431315b93e1b58ec0aa5635cb53c80673a
-adjacent_leavers #47 turn 2 PrecombatMain: 276d6a917d9589c646025b7ea5fd4cfd49ba84afe219e59057b97e42c3296ecb
-adjacent_leavers #48 turn 2 PrecombatMain: 9ae4ae1b15afbce163fc26a86b2cf6bc121db10e997d86afcd26f4c0dd8c96fe
-adjacent_leavers #49 turn 2 PrecombatMain: d2fe854bcc5ec0b0575185c4244dbac62d44d2840c9fe3147c6a45af5893d96c
-adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:36 Counter:0} Text: Options:[{Kind:2 Object:0 Player:4 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:0 Counter:0} Text: Options:[{Kind:1 Object:53 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:54 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:55 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:56 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:57 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:36 Counter:0} Text: Options:[{Kind:2 Object:0 Player:4 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:5 Counter:0} Text: Options:[{Kind:9 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:55 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:56 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:57 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #49 choosing {Player:0 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:53 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:54 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Owners:[] LeastTotal:0 Ordered:false}: [0]
-adjacent_leavers #50 turn 2 PrecombatMain: 26ec5b529195bf6c87c41291dcf9f2351bcd15af04b20e4b8f50da82c2ce7b75
-adjacent_leavers #51 turn 2 PrecombatMain: ca43256dd54fe2d1029d5705d61c1984f5bbb88584a70501b9d5384fe83bacd2
-adjacent_leavers #52 turn 2 PrecombatMain: 211fdf598d4d2bd268a27d6f1ab3ab5ddcff5f49a82ff56efcfc7aa2c301b684
-adjacent_leavers #53 turn 2 BeginningOfCombat: eddfc19a072c39f7fb65c5774dd6852652e742e6b6d478dbd1b48c1782e19a2d
-adjacent_leavers #54 turn 2 BeginningOfCombat: 6eabbc4b98c9884ec31f8f676b566ccc95021faeccd1b84ccedceaeb26050d61
-adjacent_leavers #55 turn 2 BeginningOfCombat: 16ef163f73fa58f5ed659968aeaf75ecd7f9550410a35236670e22851da38320
-adjacent_leavers #56 turn 2 DeclareAttackers: 04752cd3513dd87a705f45e6f2a0d046b33d59313a69ea2fff926ed9e1c02cf9
-adjacent_leavers #57 turn 2 DeclareAttackers: 58bee48112166969ff41b28ae6282bd800e279036408a8c6e6c3328a438920b5
-adjacent_leavers #58 turn 2 DeclareAttackers: 9c13517dec06caaaf491d133a33b592306f88ae4bc092fa5747885c161e018c1
-adjacent_leavers #59 turn 2 EndOfCombat: 4d05aff5c63a625c2aa54ef6ba205e0a15873d03451a70a7deb047addf02c125
-adjacent_leavers #60 turn 2 EndOfCombat: b43d63d8a4b8e3f33aa292cbf7896b78b214b92202ece0913e2f4474b661be5d
-adjacent_leavers #61 turn 2 EndOfCombat: d63723deaeaabdfcdbcd099714852b72bf58af5bee9857aef5b0fb4ef9eda6fb
-adjacent_leavers #62 turn 2 PostcombatMain: 8123fa0fd75ef5b50378825bc61157b06846540d957e3ced7c657d77e7b4c5fe
-adjacent_leavers #63 turn 2 PostcombatMain: d45258231c01f14c6ad55b2cce96d3299a04a3ded9e77fed97642467e0833f7f
-adjacent_leavers #64 turn 2 PostcombatMain: 7aef134b889a66d25759fb6c908ad2f7341d97a2c02492ff012cad51344d52a2
-adjacent_leavers #65 turn 2 End: ed2540974a4ef728894505370aae1d34f61006286577f0d5310bb7811b5a5f84
-adjacent_leavers #66 turn 2 End: 48ac762ce9e23ad68ef455b8afaa847489aaaba261151db9fc64acb6d169f90c
-adjacent_leavers #67 turn 2 End: ef7f1d0b453283bf4c3a764cf65e7b18de9d2d1afc85174d09f6bcc7740ce94e
-adjacent_leavers #68 turn 3 Upkeep: 8fbbe71d88560b08b18de7e75b43023c081ae3cf328449334eb61d2df5dde2b2
-adjacent_leavers #69 turn 3 Upkeep: a9e64b7ea98747d4e77b1b27e1eecc46ffea865557048ce4e17058de967dcd21
-adjacent_leavers #70 turn 3 Upkeep: d98f503e547b946fd1f9ff3e5610212b9576157869e9ce05e4e1870e22104baf
-adjacent_leavers #71 turn 3 Draw: 2a40af611651828ce358f5b36ea609e6990059ef48a76a82fe26acff901bb3ca
-adjacent_leavers #72 turn 3 Draw: 9b4693bef70f86697af84fbf1ac0c7949d0af28626284d489fdafe1bc03813a1
-adjacent_leavers #73 turn 3 Draw: b79bac8ace4770b99275a17dec165b757c51f8333c69155fbebc55c2fb61904e
-adjacent_leavers #74 turn 3 PrecombatMain: 8a3cebaa982cc6d296435a62ec6988e55cd5665de45d60489d121ff297458f12
-start_after_leavers #1 started: ecd773bed0a658e46eea9ed98e45d2d3df20d31792207731ac1e4489b9262792
-start_after_leavers #2 passed: c791b759fe8e5add512e8236e3a3aafbc6c8d8fde7dbfaab5c606c760b113aea
+cloning #0 choosing {Player:0 Object:32 Purpose:{Action:20 Counter:0} Text: Options:[{Kind:1 Object:20 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:21 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:22 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:23 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+cloning #1 the batch closed: cc3b9676f42d61a264c2014f9b60fb73b402467fff86f2d9220426fdf60e8d71
+cloning #2 Control Magic on the stack: d04b6a23408b1c12cfa55d1e3cae7ce90bf56357135ed518bdb5777b6e8a7d4e
+cloning #3 Control Magic resolved: 2d9f9c8be64e9608bde3b8ce385e83a67c0ba6c0cb053de8839519f93ebcb32c
+cloning #4 Act of Treason on the stack: 55f52d6ef0f33d99c340aaddc9b975e80f8d9e53111f2a7319d8cd44ef6e4065
+cloning #5 Act of Treason resolved: 1766389ba13425255e3c00eea393dbc201e1b9221221413040411a9251f6d460
+cloning #6 Toxic Deluge on the stack: a2d8fa382d83b5ffdf43654941f3ed0ed4d563262fe64f9d1b38129631e4e95c
+cloning #6 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:21 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:2 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:3 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:4 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:5 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:6 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:21 Player:0 Number:7 Color:Color(0) Counter:0 Form:normal Text:When a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep.} {Kind:8 Object:22 Player:0 Number:8 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.} {Kind:8 Object:23 Player:0 Number:9 Color:Color(0) Counter:0 Form:normal Text:Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.}] Least:9 Most:9 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:true}: [0 1 2 3 4 5 6 7 8]
+cloning #7 Toxic Deluge resolved: 94463067f942797edd9366dfcdf966767f160a9b4d2c09eecceefafed723616c
+cloning #8 declaring attackers: 0b5f86e9e9f458bcc86c54466ce44992bfabca118930e0472bb4c5667713284e
+cloning #9 Brokers Confluence on the stack: 931527743e931868959e3178fc1ec1db4628c722751f30279664bda9450a4a5a
+cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: []
+cloning #9 choosing {Player:0 Object:60 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:1 Object:28 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:2 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: []
+cloning #9 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:48 Player:0 Number:10 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.} {Kind:8 Object:48 Player:0 Number:11 Color:Color(0) Counter:0 Form:normal Text:When you proliferate, return this card from your graveyard to your hand.}] Least:2 Most:2 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:true}: [0 1]
+cloning #10 Brokers Confluence resolved: 892b78627e7c5b17191dd344a3264a63306a52e00c8629a64c5baea19d3a34ef
+cloning #11 DeclareBlockers: a794447bc2cb4ced337179a3dca686f066e8f852ff18dff39bbda11e50e14ba5
+cloning #12 DeclareBlockers: c4369aac1cb34e9a4309f790f86a51c2afd69d283f753467c9d7ad37294be6ae
+cloning #13 CombatDamage: 2461a8f002e9ce22402b96b660fcf86fa6a79d56bf8a5969eae509199c9bcc7f
+cloning #14 CombatDamage: 9099a5088e3d3f767f48c6f542e5399826983f96dbfae0900820d52974a1e81f
+cloning #15 CombatDamage: 74c5782cffa02fcaebed0b4cefc72d80fdfc8e28012f29cf463fdf52d696bdc8
+cloning #15 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:20 Player:0 Number:12 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:36 Player:0 Number:13 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:2 Most:2 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:true}: [0 1]
+cloning #15 choosing {Player:0 Object:65 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+cloning #15 choosing {Player:0 Object:66 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+cloning #16 CombatDamage: eb2b5b681b90d5217c96a3080ae9a330cccfb622bcd077b12aaf7242346b08c4
+cloning #17 CombatDamage: fbf2da6e1dce62db9e2948817761cf0774d51ddca6af634bca7020308e1d966c
+cloning #18 CombatDamage: f66a2ae23be25a70f49ead5c1d4347bf94ba47eff79dd932675a4f0bc3f3f92f
+cloning #19 CombatDamage: 2541c43bdc731026b798661198fb33a821c4bfd6b6e321b4e44c7293562a3bc5
+cloning #20 CombatDamage: 406561b0f5faaa3bf93983d51f07f2f241f0f6e91b5114a63b36df538416dfde
+cloning #21 CombatDamage: 1f502ab7d76e604e6e7aa51899a47770368dfbce8a118fdcb6988be2b245ce1c
+cloning #22 CombatDamage: 9faf90d8f7c92c4d7a663791c8b0077a780b5dd7e26093a08f386a8e77bd3e41
+cloning #23 CombatDamage: aef86a155e34606c0026c928ee484c35d084373ae03c8095ebc763b59835c1d5
+cloning #24 CombatDamage: 4c0adf719be8bb0114fd86fa6bb8b81fe3007cfe6de62495974bb0fef3f76175
+cloning #25 EndOfCombat: 408cabb4ad9a30d223f07d92622b7f3cb87f7d70d069751aad4823ec5af06937
+cloning #26 EndOfCombat: fc054827a929d15c62f0bfc3cc37a3a7980823fca9527681995824bc2bdb2bfb
+cloning #27 EndOfCombat: 00e08ed47adc6a8f4d295ba779ff9f2e76340f522c37bbc422e8346a276223c8
+cloning #28 PostcombatMain: 1e807aa8120e9b5e6c1306a09910c6c88a2333f4a5394bffccc85a8bef14fcb2
+cloning #29 Swords to Plowshares on the stack: 49d3774501281027338fbf8e7a16e9a24b1c6d81fa15b26d38ed24977e171783
+cloning #30 Swords to Plowshares resolved: 1b1ef88bc5b8031336311e3805bdcbe3ca41a55ad49af3e0410436418b9e689f
+four_players #1 turn 1 PrecombatMain: 268769b8c7c5f6e56e9367f5be7faba54562d5a74e5319d5f5b0c08f850fecae
+four_players #1 choosing {Player:1 Object:56 Purpose:{Action:1 Counter:0} Text: Options:[{Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:2 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:3 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+four_players #2 turn 1 PrecombatMain: da73f6e11ea7c64c93194ad7841842bd790970da648466452d92a789d5545209
+four_players #3 turn 1 PrecombatMain: 4f1e733c0e9687b5e1d251ce2cd6d996cfac35cc5c5c8b4066243fa3a22ddbac
+four_players #4 turn 1 PrecombatMain: 217c5d4ed0d0083c83127e715e1a9a1bddd42a7660627a440d6e2ff6e7e8f8f8
+four_players #5 turn 1 PrecombatMain: 594178b0054f7f8a8b501c4690b7214c395f9aa098659ec14cb8d84f5dfc48da
+four_players #6 turn 1 PrecombatMain: 9f7e6bf7f304b6b81cdbf6b792ecd56b1dbdae3e4d06f18208e14c2d819ec5e8
+four_players #7 turn 1 PrecombatMain: fdf933e1c0072159be89cbeb4f5e4d5a317c7b1e6a6145568e00ccb6289ec5ac
+four_players #8 turn 1 PrecombatMain: c1f50f2ab3fd3dc735bfb6ed817e5094008e89669303f1c72cdcfcc389a0b63c
+four_players #9 turn 1 PrecombatMain: b06b15de02679becca72d32d94c112fec461d1c2ef7a10f4815ca3f2dcfb6a1b
+four_players #10 turn 1 PrecombatMain: 22ad5f3d77ba5f78b3ae667e19184da6c692d1815765b2edd684e676a75a43b3
+four_players #11 turn 1 PrecombatMain: d6027e44841139e24d41852fa73a36bdce46933dfdae8cab6fe56c2e5859cf84
+four_players #12 turn 1 PrecombatMain: 64c500b7299d8c0656803be9439a6c2bdb05eb4120877849a4b2351b3e5d042e
+four_players #13 turn 1 PrecombatMain: 33cf8eb97b69550c6a0cf320b75115c6a93bd7ab14dee1562e45bfa83b3f7915
+four_players #14 turn 1 PrecombatMain: e15f1fc6f717caab15e39b0b78fae95e4c9ec55c6aa6ec1a9cbabc5dd835dad3
+four_players #15 turn 1 PrecombatMain: a227d4e6c1e981fff9a2f021ebdd53a87c6b16e7bacdb08595f2f7e1f58328bd
+four_players #16 turn 1 PrecombatMain: 387b50413a106931d2c7584cf80ea40d3047225faa2303b2af8182c8e4c159b6
+four_players #17 turn 1 PrecombatMain: 74510b4e94b889a73cf376a52f31e2e30b8719b48ff2994d7e419e575531541d
+four_players #18 turn 1 BeginningOfCombat: d86239c32ee260a35ce07ece82aac0bcebfd853809910402b3f1e9cc7603b0fb
+four_players #19 turn 1 BeginningOfCombat: 88b539380b94c4d2f7cbed46179f99461a765641877b7818fbefb28c741e96ae
+four_players #20 turn 1 BeginningOfCombat: 20b29b07587d2acad7c5aba9e9fb40798639bbc2a0355929becbe356400b6c6c
+four_players #21 turn 1 BeginningOfCombat: a5f943444960b2459165114dbae1a92d8072551b413309ce0dbd6a35a16c140c
+four_players #22 turn 1 DeclareAttackers: d564c96d98f9a1d830f0ba4db8987a887a109feaa4bf1ba0567a26881f0e226f
+four_players #23 turn 1 DeclareAttackers: d5ade0f38b41f180386b595502395d86cec8846aca2fb51264a4063ceb199be5
+four_players #24 turn 1 DeclareAttackers: 8ae5d6438966fa5ec026c2d82cc06d065e2f6a3200e38dfff8e824c9d20a988d
+four_players #25 turn 1 DeclareAttackers: 5a3f02e61218215f38a56bb074b0782dba87afd14c4b1c82e445aa103c64b571
+four_players #26 turn 1 DeclareAttackers: 871f867dcfd57495ccbc8a6475f59f587a12ca9eecc7e97ad21ed1e5aaed4e7e
+four_players #27 turn 1 DeclareAttackers: 0fcb875c04b4a0356e0b3694c46e2c21f3a3a367df4ef07ce02047e79af5a870
+four_players #28 turn 1 DeclareAttackers: f3a1434420c720b2202ee7c03a54515a6deb2fe1425e228bb1521c8be5cc9006
+four_players #29 turn 1 DeclareAttackers: 14cd75d6a8e99ef876a67b89c500e4869a3fb504b495f23e6edda1af39582600
+four_players #30 turn 1 DeclareAttackers: cfd7fd52ccfc65f6a4af0778bb60b33c41809dfd7c3d4e010f4f986bdafd742c
+four_players #31 turn 1 DeclareBlockers: da5dd43394df48e78d39725297da9ebea6464fb0077aef2a4f2bc26aed2e18a0
+four_players #32 turn 1 DeclareBlockers: cfaf42e657b2f5824bc0afaa1241b63ceafe9410b15ac9098f033f72f0a90c5e
+four_players #33 turn 1 DeclareBlockers: 545156d724577389a422b4b3fbaf1dec98bfdcc5b5d581ceaa3ddde1ca3c4fa9
+four_players #34 turn 1 DeclareBlockers: 6820da7e0b2ec94ad494bf8eb04d6d05e1771b5d44334fc4b9a2f173a4cf6245
+four_players #35 turn 1 DeclareBlockers: ef63a757e03048e58848dc47f6b28ff6434dc3acafdde1199e1bcba8aedcfed3
+four_players #35 choosing {Player:0 Object:0 Purpose:{Action:7 Counter:0} Text: Options:[{Kind:8 Object:43 Player:0 Number:3 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:43 Player:0 Number:4 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.} {Kind:8 Object:43 Player:0 Number:5 Color:Color(0) Counter:0 Form:normal Text:Whenever a creature you control deals combat damage to a player, choose one — • Goad target creature that player controls. • Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:3 Most:3 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:true}: [0 1 2]
+four_players #35 choosing {Player:0 Object:60 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+four_players #35 choosing {Player:0 Object:61 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+four_players #35 choosing {Player:0 Object:62 Purpose:{Action:2 Counter:0} Text: Options:[{Kind:6 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:Goad target creature that player controls.} {Kind:6 Object:0 Player:0 Number:1 Color:Color(0) Counter:0 Form:normal Text:Exile the top card of that player's library. Until end of turn, you may cast that card and you may spend mana as though it were mana of any color to cast that spell.}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+four_players #36 turn 1 CombatDamage: bdff763ba22019c60172d2d3598549050b0832c5201293fc91aed24e19678a41
+four_players #37 turn 1 CombatDamage: 3587a95ad5f9ca2cc574edd29d4a936c6c8f12aeab7f9164c6c15eda636f2a7c
+four_players #38 turn 1 CombatDamage: df9e3cef60f909b77a2f215f5174fbef313d4d4cb0f3744c16b1b2f1adfdc38c
+four_players #39 turn 1 CombatDamage: 2ab171ec73733c9d91c85e840b9091d694435592fdf76b0e6f072ed4015fc818
+four_players #40 turn 1 CombatDamage: 0f56a2a468f963962cc0004ed000cd33d211f8f1d61997c0cef14bfa34475aa3
+four_players #41 turn 1 CombatDamage: 9947e650340e692e8a63472ff4306ee6480f622510ca5a2567772d808c105494
+four_players #42 turn 1 CombatDamage: 49affc09f7cc68407c92785d19d93155679c7c763fb66c2b64a844ddeb499bc5
+four_players #43 turn 1 CombatDamage: be647a97fdd3197df6ea1de378680ff8371ceecb746080b3f609b86122d45b8d
+four_players #44 turn 1 CombatDamage: 11d6cf6ade1e05381d0627d2cfee942f874cb31be51fc29cb5840bbfc3f0f2de
+four_players #45 turn 1 CombatDamage: f37f4a5b4a3cd775a41690c0e17331ac43a0334c2ad29ffbf8fcff7aaa4ae2bc
+four_players #46 turn 1 CombatDamage: 339b35332539520977bdf6fc93b88c2953acf54db4622ba0f4f3530f0961eef4
+four_players #47 turn 1 CombatDamage: d0edfd1db6c187d57fe919b305ecdc325709eed4e49df7d1f835e88f19fe24e2
+four_players #48 turn 1 CombatDamage: a07781f4e6565d30d93518fdf6d47f25b0cac1b013ca66c3ecc551710e885c67
+four_players #49 turn 1 CombatDamage: 2ba76edd4ebfdf5691de284668daa394518f31a4d74f1c3be94b8e79982fa155
+four_players #50 turn 1 CombatDamage: 649600a0a918673bb974adde54bafe17ce073edbc6c0a86486f759a674467122
+four_players #51 turn 1 CombatDamage: 4fbaa476fb22aaec9008ac0bb1bdb5d2964248316004325cbfcc36336fa46895
+four_players #52 turn 1 EndOfCombat: 53de6ef3244ccd0f9c8030a4074f27d035c1cb5ac00b7435a6b2a7842551cb3b
+four_players #53 turn 1 EndOfCombat: 4af600502f9f51306d18f32c4cc3fa5fe3870879c839226c3457f0a3f7f1301f
+four_players #54 turn 1 EndOfCombat: 1b182149c7b45c2fc08b4f950fc2fd4c993855d9704adcbaa54893342b294111
+four_players #55 turn 1 EndOfCombat: fce20fdd6aa14d14078033c4dcb48c75217d0b0a9b67be68c5116a1ee1ff31a8
+four_players #56 turn 1 PostcombatMain: 2f1f393d908e98e6c6db0badc19258afd5c47dbd8211e064cde3da9108298c71
+four_players #57 turn 1 PostcombatMain: 72737e0f51439fe1e737106d518abcc03f42946471acf760a60ab9907d13194f
+four_players #58 turn 1 PostcombatMain: 2dbb4f7eda1add0932697c736fe7240c6731b1b48c497792722e3c61d8d9f6bf
+four_players #59 turn 1 PostcombatMain: 0caf4c2159b3d9e2e6dafa3273524129d7a54b3e5ac0ba82f8a334b9c6ae4ae1
+four_players #60 turn 1 End: 206cb64b9bc4e566afcec06a3550e5a1d7d5504a3eb941512eaed4e4a1e6f7f9
+four_players #61 turn 1 End: b559a2934c161247ed1a08958d08c118a733ca34b5591ef389f9851293117c2d
+four_players #62 turn 1 End: 8a90bbaad0c3e42db5ddd315296822797a48db9d2303297af40afb6093f2d6aa
+four_players #63 turn 1 End: eacf08abce2e44740e274fbf369f2b2f30bae78d75446ebebe1164b3a2c31a62
+four_players #64 turn 2 Upkeep: 551a32878ff67a1a8b46e0456dbe9bf6fb2ee40ce7c9a1143d029987f8fef88d
+four_players #65 turn 2 Upkeep: df772a2a5a1463120324e52c94139aa2cd409791d3647b6f5ccec6c0834ab791
+four_players #66 turn 2 Upkeep: 3f61d3b9de7fbe41ecd3f325399bb751ddb53b2dd8dfa16c3e204bfd593c0806
+four_players #67 turn 2 Upkeep: fcd6ddd06fcd842c62b2f66c74f1cd0a07f189559795dc4a944b4caf282e0fea
+four_players #68 turn 2 Draw: a4c106c49ca90a7e3263c786922e348f8b957c5d35eab10efffb7ba4f503320f
+four_players #69 turn 2 Draw: 9bb446801297c7b54a5aa413b6452bdbcc5448742609eff96aed74c689c618a5
+four_players #70 turn 2 Draw: 813dbfacd8825df8db2a92a65e815b6593a986c9b20f853d9677bfcade55e8a7
+four_players #71 turn 2 Draw: 4b4739a2ffa3e2ba068291634f1b48c49fbc30d650ccb2ffeca127b7485d2299
+four_players #72 turn 2 PrecombatMain: 0d38d1d7806347e0f14bbc214cbfddbea006dd901f9e2c780ec8698ed2bb23ae
+four_players #73 turn 2 PrecombatMain: 2a0c74215465115793e977f788e4ef7afe12c8fca10d3cf31af42fb580008f7e
+four_players #74 turn 2 PrecombatMain: 2e0b949eea90463a2460748e8309ffb61d52b9cb040af6e09435586f22d79630
+four_players #75 turn 2 PrecombatMain: 0b401f32beb8d6ad29eb20329bd225cad55dcf756f4f791b183be757f40fe3b6
+four_players #76 turn 2 BeginningOfCombat: 9348c2f0052553c9fbc06e70fa9a48cb3925b8a18f871003451918d753566c51
+four_players #77 turn 2 BeginningOfCombat: d718d1b10654035a70bbe535d356c8a2f5977b5c62a87421a0d5b3725800e999
+four_players #78 turn 2 BeginningOfCombat: 759732797c17c016de38d8b93e11d6f32c02c32505e3b856228d777d34959713
+four_players #79 turn 2 BeginningOfCombat: f809bf4257ed725ec45a1afa673c6d6fbdb9c198c94ec4dc159d29ea9f6ba421
+four_players #80 turn 2 DeclareAttackers: f284e82e2723e1d08fb6d049d8e6672657296fe8db159c018f36e5b330785561
+four_players #81 turn 2 DeclareAttackers: b8b26681c1a44243fec9d431936d58c2a85cd3e93c6ad1177c7639f7be7e37b6
+four_players #82 turn 2 DeclareAttackers: 08af1201888a3b7d097a7c7a3bc22813986c052bfaec1bff66d1075fbb214565
+four_players #83 turn 2 DeclareAttackers: 257f1890ddb1db159fa061696d73573f5cfcd51bccae16fa9a2d77b3d89aec02
+four_players #84 turn 2 DeclareAttackers: 98cb44eb21a62a69db17a333c76eeaed0f28a5a4044d7a25139a68950339f061
+four_players #85 turn 2 DeclareBlockers: 96b9894dbf46d0dcfa3c891335dfffc1b47c9ea415f14fe604d15b9688821ad4
+four_players #86 turn 2 DeclareBlockers: c7ec9eaf8037d0bd8a2aee2ebf703fe05fcadace9d97a6a757cf71480452fc6f
+four_players #87 turn 2 DeclareBlockers: 9583bdf491c9dca63e5e142cd7636e2feb3defa5318ec13620c6f3d2ef4bbb1d
+four_players #88 turn 2 DeclareBlockers: fbef911146cefaae65f3e5e2199f1843cf331f606dddea8d5e1135b4fc47ef0f
+four_players #89 turn 2 DeclareBlockers: d85111b2d30548eb3a417acd08b14682a17566664ecb6cd4e04ac1526162dc0d
+four_players #90 turn 2 CombatDamage: 853f996cbe4efa4756e9fbba268c50b712a7f1c9c622ff619890514ffa6b2f0c
+four_players #91 turn 2 CombatDamage: 6c0f5a83daf7f6c38ba50b461113479789739cad317c040bfe6f395976d03d40
+four_players #92 turn 2 CombatDamage: d48ba94742c542a21603135c1c41acfb92189393f36db66e5e3ac3a8d0069d19
+four_players #93 turn 2 EndOfCombat: e665fedf71f98e7a4d0cebec1483d71f536b22ce6a3fc72cc6d8bef39f1ec4f3
+four_players #94 turn 2 EndOfCombat: f323a70acff865e1ad19e7c9ef717ab231c87b94e1de6b95c7c6f6f5555574ff
+four_players #95 turn 2 EndOfCombat: bf266bc1c5af0e0c574013574f97b938380517303a1c6cfaaceaea4c5aa83333
+four_players #96 turn 2 PostcombatMain: 787e6f40a5f33f4f242d82a2181e28641a7eb25b6981cd3ad57cab524e264fc7
+four_players #97 turn 2 PostcombatMain: 63d35cd92798a350caa98142c1aeb6c67133bacd4d9d274a349731dacb127e4a
+four_players #98 turn 2 PostcombatMain: f6378feb8b3f502deaf939d2e118971afc35abd505582b96da3c06b2dd398200
+four_players #99 turn 2 End: 79872f6577d23c186b6fe4a9cf3f87341b28d04d026bf3a2eb29e942b94df9b0
+four_players #100 turn 2 End: 6df1356f70f936558df455e2add78caf5930ba4c9d6135f5c4ac381d038a107d
+four_players #101 turn 2 End: 4c26cd1f9041051b2a631aa2e6b1c5725cfa1c49523b9da781a6277064193dcf
+four_players #102 turn 3 Upkeep: a649b7fdf48bbf599c9e4ae28bd3819859c946b0e4453b9b2aab70c8f6c0bf42
+four_players #103 turn 3 Upkeep: 5835f418fd138495ad4c653f82e8983ba81ec2668c76fe9ff2c365b6512a0a8c
+four_players #104 turn 3 Upkeep: 870b7fa0e4653e134779757c1fc094f44fdfacc7bedbfe9e220ea9b91dcdb1bc
+four_players #105 turn 3 Draw: 9d26b6238222820a07c44a67ff121329c666e39888ea1ac616c718a09251f9c4
+four_players #106 turn 3 Draw: 8d785db944e3f0abc6f335f35458970bca6a5410b474c3d4645e2ab2a2b0018f
+four_players #107 turn 3 Draw: 93f3f185aeee49f3068c5a64a00fbc3ed04a328c1a6d5047115fbbd0ae7c2433
+four_players #108 turn 3 PrecombatMain: 14d1a6cfccfc9e3751382b2f2a4a5913b994dae5ef1b318220f05cdd56a6dd83
+four_players #109 turn 3 PrecombatMain: 381cbddab36fa0ba5ebfa500317a81470a22e5f861ded68a7afb0ba4521808f5
+four_players #110 turn 3 PrecombatMain: 02a58349d95470ddf44d317e5f13cde7340f164995a5d847ca2cc3f9941cbcaf
+four_players #111 turn 3 BeginningOfCombat: 2be79a3ad760a98636754e0aad922cf9d3fc7288a81fcb8b99a74477c0f71f51
+four_players #112 turn 3 BeginningOfCombat: 2c61c822c46e4f24d374585397e641ecbbbe8fd331b9782d08b50d858499450c
+four_players #113 turn 3 BeginningOfCombat: 9b37c912bdf4544a27a382b99c97e87751504bc1c97393fcc0ecfeb7aa2732dd
+four_players #114 turn 3 DeclareAttackers: 83f3f5cbbf0c72cec39af338c4b80198442fd2ac79d7233a70481ae1db10ec3f
+four_players #115 turn 3 DeclareAttackers: 8f3d4756fefd3a3bc25e77bda7a095916233f7da6ce82c60454a5eec442d1b54
+four_players #116 turn 3 DeclareAttackers: aac9909bc313be5ab2ee527d723fe2075b5a1d27745da7093b58176fc257324e
+four_players #117 turn 3 DeclareAttackers: 658ecf15e5302fbece48d1bc2f2a6c950eab3e33eb812db6c68105809d9a7db2
+four_players #118 turn 3 DeclareBlockers: 06154d8ac1f0395bd454f82d9ce9f0aa6831bab5b669f9fd3bae458d85353e09
+four_players #119 turn 3 DeclareBlockers: 50776442947b0638ddb3940bd737b6f86ef438741da4d62076ac7a607d1d274d
+four_players #120 turn 3 DeclareBlockers: 2749c5800274ba211a3a866050aed34c6e51e2bf1960ca1f21bf690f5f5bb7eb
+four_players #121 turn 3 CombatDamage: 51a77960283b01a3c910a4cd01027db464ac1c61299285779c36a8c9d87b72ef
+four_players #122 turn 3 CombatDamage: f6e787a3e130c5fb56bd478499fce621f612d8d88c5dd06b873136cfe40e9675
+four_players #123 turn 3 CombatDamage: 0b66718416ed17a743e6edec7d64b2c43bbb233fdc28d4deb2bbcb0213e0cb87
+four_players #123 choosing {Player:2 Object:65 Purpose:{Action:10 Counter:0} Text: Options:[{Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+four_players #124 turn 3 CombatDamage: 8ef953719182cad80102ada161c893c76a93afa9f85c3d1699e4686c21dd9227
+four_players #125 turn 3 CombatDamage: 761c776162fb7993719f73bc1e771d889595ea5e3a0f7fac929cf3ae2adc602e
+four_players #126 turn 3 CombatDamage: 5ab284c04a744dbdfe2430566f14a5417b17795b828f2df3c4ac390cd502f8a6
+four_players #127 turn 3 EndOfCombat: 6772521ac36d65dae746b98074699a96247d80ab014b515ac25d26d8bacdf170
+four_players #128 turn 3 EndOfCombat: 2ece0a28459eb376cacec7489d01432315f1effb7769f7313b340af9caa6e632
+four_players #129 turn 3 EndOfCombat: 1b096202aa56039a24ce5eb4abf0e695a03c0ac047577a47879634a47227aba7
+four_players #130 turn 3 PostcombatMain: eb6c1c7aa1b3ebf96d2c691b905327f3fcb842b8e9be84009e9239b7a15d1324
+four_players #131 turn 3 PostcombatMain: eb0bae7a4623816a9a6b6674ca560367dc6d06f6aeffdec11c6c7d8d3989766b
+four_players #132 turn 3 PostcombatMain: 244c4cf4e46d52223f06a5d7dd0175fa25a14ee304d9a364ddc1b5b37c1210eb
+four_players #133 turn 3 End: aaaa4b7a01721fb4bbed7625eb2a72ec588266f1912eed35db9bbf1824a09456
+four_players #134 turn 3 End: 22e99afdeb3c682f59213e7fa898e9aa8356420c3cdfd68fc82c91ea46dc7093
+four_players #135 turn 3 End: ebe458e7fc2cbf8036f298e6ddb0c8190aaeebcaa7e7a8d8811df3b390ff041b
+four_players #136 turn 4 Upkeep: 8ee13aaf7858ec67d7bc608661725e052984c9257f0139416d817b67facd459e
+adjacent_leavers #1 turn 1 PrecombatMain: 446dfd2308c49526c74df77f5a0d8e5f90515dfe8e10d320b10a9fce2656c71f
+adjacent_leavers #2 turn 1 PrecombatMain: 2a85f8e9aa08cc2cae3b8759d9f1e9f92d88c209ca0a487697a006811477ef0e
+adjacent_leavers #3 turn 1 PrecombatMain: b2e113b0c91ee20099a2ca132fca06df741b6a1490e80d2d767d3c9e67357df8
+adjacent_leavers #4 turn 1 PrecombatMain: 414ed2994e8fa28564e4d5aa102f78e18e262936ebda5dd6122a1f669d853719
+adjacent_leavers #5 turn 1 BeginningOfCombat: 7cd7665eeaba727003ec81627e1d3e2dd1b1c8755a164c5013f08874b47b99f6
+adjacent_leavers #6 turn 1 BeginningOfCombat: a9b49c6d533ae31a9c0b6dcc17a356634cf1d3d491fea48e623392f494b5e4c5
+adjacent_leavers #7 turn 1 BeginningOfCombat: 800b63047bc62f9e8ef0d589605de6e8ac38c05ce7a08227c67f3f51aa5ef804
+adjacent_leavers #8 turn 1 BeginningOfCombat: ce2a287af79fa238a35914142905f91368bf40f16863556c586784774449d8e4
+adjacent_leavers #9 turn 1 BeginningOfCombat: 770d1f9f528f37a2ffa81f9d35a7a6b237f45f74a4b61032753dd0cf0704a3d9
+adjacent_leavers #10 turn 1 DeclareAttackers: d26bd8319c9b028c09274df6102ecc7cb2358465087f75f6734a6b149ea406da
+adjacent_leavers #11 turn 1 DeclareAttackers: c8e2507e96ff187ffccdef1664986ff7c7dc2a33d4fc5553e6f6a92bc3e8c63d
+adjacent_leavers #12 turn 1 DeclareAttackers: 423029cfd1b8f1f580507dcba60db4fe906dbb719a1b92c119d0ce4befa21c43
+adjacent_leavers #13 turn 1 DeclareAttackers: 14cfc3096b74519c0c6bb62e3728c57512c05d704817d991d896b4644722ca5a
+adjacent_leavers #14 turn 1 DeclareAttackers: 6409836198a3dc5575dbc96137a38bbe262d3653f7976664e27d9fc3626adb8d
+adjacent_leavers #15 turn 1 EndOfCombat: 40bf59f943ac112daf4f5480ae87a55897a8e8af24621381656db9b6f1bb72f5
+adjacent_leavers #16 turn 1 EndOfCombat: 1492c4c73036654271a38f73abc4f4cd9ee4d3016ed7c66b660a7fa185021b30
+adjacent_leavers #17 turn 1 EndOfCombat: 77fcf90a6944b3144f9edc2d27e927d6fa8c4d610038495ba75a00d56c57816e
+adjacent_leavers #18 turn 1 EndOfCombat: ca813f4117228e67d3b8b0d1d9abc292f1c7589a881caca334a806a46f076790
+adjacent_leavers #19 turn 1 EndOfCombat: 0595879768a208f2e50b2405b4e2c1a72b7902b119b950e4f6feaf24b2604635
+adjacent_leavers #20 turn 1 PostcombatMain: 4390524ad2c023ab4926c943b5ee962538d2d2ef7f5444bcb63621519e205525
+adjacent_leavers #21 turn 1 PostcombatMain: 782e1a6ab7418915342cd96b7ffb630c71a9826371106c9191e47a5a4e4c4131
+adjacent_leavers #22 turn 1 PostcombatMain: 616935217857ded321748e069abfadcc4ef2e0da2cc6acb5ae092a501d484d41
+adjacent_leavers #23 turn 1 PostcombatMain: 81d9906ead4ad115b2935623b5a177672fbe75ab42e88c7e1ea1bab584892f07
+adjacent_leavers #24 turn 1 PostcombatMain: a0eb545c47fe30561bba638975b8de85187f597a0497319ca574bc2b925d2928
+adjacent_leavers #25 turn 1 End: 3595881d0601b39a4a2baecec4072ca78b3cd8deed9e2f7f2135b0e9f06c9126
+adjacent_leavers #26 turn 1 End: a2de0f173b0a4776405c0a5986097274ee7e47c5856f7604c5cdaee0756f0124
+adjacent_leavers #27 turn 1 End: 902a5253ebf46c070639c6378b72e1cee415bbafbdd3902e51923c1d58666c10
+adjacent_leavers #28 turn 1 End: ed92bcf75137f3af2387ec41907f2991b2cbe1779727c4e3faa6ddf7b34e3c7d
+adjacent_leavers #29 turn 1 End: c132bb58d9299dbee47fe0cc480c42112ee82def6e62f96fd0985ed00828ebda
+adjacent_leavers #30 turn 2 Upkeep: 08c918f5d94bf3e4e28eeed0eb921a7e62a67e36ae59a4bbbd7464f0d3921ba5
+adjacent_leavers #31 turn 2 Upkeep: 9d10f4054965185bd362493671a3333537ddaa8fcc5706a112c42715de1d7cfb
+adjacent_leavers #32 turn 2 Upkeep: 531b7493c75c4403a80e8a92719bf9b73177caf206be556cdd45e5686eee6758
+adjacent_leavers #33 turn 2 Upkeep: 4e37cef845164d6a25971ace16a9b61f7288ac6746bb0b23f06739a3d71aa980
+adjacent_leavers #34 turn 2 Upkeep: 6ec8bd9f736a6eb3c69d21ab443c45479824c3f4d9d159c10cb8395d177117ce
+adjacent_leavers #35 turn 2 Draw: fd0764751faceea35b9b66b9917c8f8cced16bb91a1b844279831c9da9ff67c7
+adjacent_leavers #36 turn 2 Draw: 97ad3c8bfee8ebf98a4717c7dc7e9270f465a946aa87c2406cfa8b879b527767
+adjacent_leavers #37 turn 2 Draw: 2ab559b41956c3b8cca611aaebe2ee6a82a195604d76574471ae5d2bf77ea290
+adjacent_leavers #38 turn 2 Draw: fe3a2dd5f02438203842f75f651ef485bcc40d91730ed65ce57817f80f0d35fc
+adjacent_leavers #39 turn 2 Draw: 22746d5ed69d8c523927ee4481d755b3d7f48497c3750891ce490e66a2cb872d
+adjacent_leavers #40 turn 2 PrecombatMain: f0e9e704bc1ee3055b3f0b7e57c1ac7558242ec658b5f33bcf70fd802855b11c
+adjacent_leavers #41 turn 2 PrecombatMain: 24be69c7ef09c94910b0a87e3b78d54affae658fe5788e19abad9042258cec9a
+adjacent_leavers #42 turn 2 PrecombatMain: ccc31f0724e2c80673ca6de1bf66d5fcb71ce44d7ba96b05034fde4ebe0a46f6
+adjacent_leavers #43 turn 2 PrecombatMain: 2a402a5ae36c5cb2d1b18b991ea54709167f97857735c55514b89926028d83af
+adjacent_leavers #44 turn 2 PrecombatMain: 5576ca2f630335bc0ca9bf2c0841bfd5583d98de4f798c414931fc9104309ecd
+adjacent_leavers #45 turn 2 PrecombatMain: 00b223da13bc4517766a6e8b1178666a7e3f8010375f6c068f2648fbc1af64e7
+adjacent_leavers #46 turn 2 PrecombatMain: 28aaf2355df687ccd5fb382483cc3c387c797cecbbb4392b8e215612557989bb
+adjacent_leavers #47 turn 2 PrecombatMain: 89181ac8e88e083eab69ea7835efcb37e7f1b7d24ace139256cb8041e74ce01a
+adjacent_leavers #48 turn 2 PrecombatMain: b49d6b1fed75e2399b9641ccb676d7835c83467770f1f2d05400fd6795d5e92d
+adjacent_leavers #49 turn 2 PrecombatMain: 0fd0e8c8dfeebac380f3a56f30750452f9d1f0d91cbb5260f010a2a6c729b580
+adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:36 Counter:0} Text: Options:[{Kind:2 Object:0 Player:4 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:0 Counter:0} Text: Options:[{Kind:1 Object:53 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:54 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:55 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:56 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:57 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:36 Counter:0} Text: Options:[{Kind:2 Object:0 Player:4 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:2 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:5 Counter:0} Text: Options:[{Kind:9 Object:0 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:0 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:3 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:55 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:56 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:4 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:57 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:58 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #49 choosing {Player:0 Object:64 Purpose:{Action:16 Counter:0} Text: Options:[{Kind:1 Object:53 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:} {Kind:1 Object:54 Player:0 Number:0 Color:Color(0) Counter:0 Form:normal Text:}] Least:1 Most:1 MoreThanOnce:false Opponents:[] LeastTotal:0 Ordered:false}: [0]
+adjacent_leavers #50 turn 2 PrecombatMain: 33670c72168f5bc231014d33af1c2dce84c5fafcf81aa258f8e979fda8ae25c9
+adjacent_leavers #51 turn 2 PrecombatMain: ec32af4d33adbcee935203a57603102fb65f1c1facab092435803e3a47a32867
+adjacent_leavers #52 turn 2 PrecombatMain: 2db339966d532f846214228759c8be81b4d987e2b64430835d9853b7b3f96e72
+adjacent_leavers #53 turn 2 BeginningOfCombat: 3859ebe7478442308aeba8684f28844cc9e3fb1944629958edc5f4b066515fd0
+adjacent_leavers #54 turn 2 BeginningOfCombat: df913cabf80ec71708409badd8cf1d7687bce51d419fbc8d8341133ad2260c8f
+adjacent_leavers #55 turn 2 BeginningOfCombat: dcbfc98bec3c899ce61bc1e8f3dd0574b0d43121ab49cbf4f8b112b80914ade2
+adjacent_leavers #56 turn 2 DeclareAttackers: 1f8b682ee072fa7a9241a5910ff44dc4c8268c2b39ec6f2c374186f9159df894
+adjacent_leavers #57 turn 2 DeclareAttackers: b8697146d2f552e60d49d1c5d09d2ddeef3ea9fbfd7eab4b862496a5d18b4c22
+adjacent_leavers #58 turn 2 DeclareAttackers: 303b0b74ead9bc59f3ff013d0fc9ec4b75edce31d6e14deec47ef145fc2a560c
+adjacent_leavers #59 turn 2 EndOfCombat: ff3f47019a38a6ab6b44b2e911dc933f75e9764870f64eab0e44ac2515ce2678
+adjacent_leavers #60 turn 2 EndOfCombat: 97c385b8dc7e18a881b5d7ae10f0c7467a26f938c2d6d5e786fc4bc024c75c51
+adjacent_leavers #61 turn 2 EndOfCombat: a04800672f52acb90b496777f144e55ae576b31cb1267c9e6d7eb47681f1fda3
+adjacent_leavers #62 turn 2 PostcombatMain: e5d2ed41e5b0752dc5cceafa8988c40e3c7b33e9a64be9a34a83bc3c6fd262e2
+adjacent_leavers #63 turn 2 PostcombatMain: 9ff85f7fd480fa6006de688a1ff4481ce9c9009a2519e4bc6c3ef5b3ff0a37c7
+adjacent_leavers #64 turn 2 PostcombatMain: 8b7597f178018f291d30d5a5bfca5213cb76de4ff4c35560feb9d18742049f0b
+adjacent_leavers #65 turn 2 End: 6fc7e61e83d3a79271085cdb48d098e1622fa0ea3c8b69e3b52e9956be38efe7
+adjacent_leavers #66 turn 2 End: 1b3922f16c79a8c91bbb935de1c1c6bc1a4ab2b7a003b769378fc5ccfbad0428
+adjacent_leavers #67 turn 2 End: f01e2e0bd50a84c63637bf475d86cfb5eaf4db06025c8b3c78975d3aa0e80a4c
+adjacent_leavers #68 turn 3 Upkeep: 1fbc4cabc7085a362237ded8b8b1e75b737584f29c51f69cf593959a8b0bd825
+adjacent_leavers #69 turn 3 Upkeep: 4c2ed30c2ad20d6432ce36dfc919e8b1707a588b5cb632397663266dbf7c6f4c
+adjacent_leavers #70 turn 3 Upkeep: 4883cb6716b9f963b3ad2f83948edbfb86dcbdb5388c32df3f3c9000c93aa79a
+adjacent_leavers #71 turn 3 Draw: 5079eb7a8411e462cfc728ed491f0f47ebd4718eec478396c8157e1cb5204583
+adjacent_leavers #72 turn 3 Draw: 297fb1c2bed6d5a81713ecf91d68f031be93c4f2216e8a069fb97633c1533a49
+adjacent_leavers #73 turn 3 Draw: 996c6719d5fd833e075cf961414edbb597e55f1f718b79e96d14df123bd22280
+adjacent_leavers #74 turn 3 PrecombatMain: 37e9c7f147acb7995a235a8fb911a641b620c04402ee6c5b86f9a52139bb0a91
+start_after_leavers #1 started: 4a4a397dc945fe5bf8186207b984485a91fad5d86e41cdb943c29ba641b2eb75
+start_after_leavers #2 passed: ea8b08a7ecf8ed9cbefa4b4a41b9e1872689754349106355750af9e0f71c6b11

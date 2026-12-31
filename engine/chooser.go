@@ -17,7 +17,7 @@ type Chooser interface {
 	// When now is false, the choice isn't made yet: the game waits for it, see [Game.Question].
 	// A division of combat damage can be refused though it assigns each blocker the number of its option, as the total assignment is checked (510.1e),
 	// one among targets if it gives a target nothing (601.2d),
-	// targets of which two have one owner where each is that of a different opponent ([choices.Choice.Owners]),
+	// targets of which two are of one opponent where each is that of a different opponent ([choices.Choice.Opponents]),
 	// and creatures that crew whose total power is too low ([choices.Choice.LeastTotal]); [DefaultChooser]'s are always accepted.
 	Choose(v PlayerView, c choices.Choice) (chosen []int, now bool)
 }

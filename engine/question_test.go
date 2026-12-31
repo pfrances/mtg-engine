@@ -124,7 +124,7 @@ func questionOf(g *engine.Game) engine.Question {
 	return q
 }
 
-// The cards Assimilate the Wounded's wording targets, one for each opponent, make a choice that holds the owner of each option (601.2c).
+// The cards Assimilate the Wounded's wording targets, one for each opponent, make a choice that holds the opponent of each option (601.2c).
 func TestQuestionReturnsACopyOfTheChoice(t *testing.T) {
 	t.Parallel()
 
@@ -137,12 +137,12 @@ func TestQuestionReturnsACopyOfTheChoice(t *testing.T) {
 	mustPerform(t, g, mustListed(t, g, engine.ActionKindCast, g.Hand(0)[0]))
 
 	first := questionOf(g)
-	if len(first.Choice.Options) != 2 || len(first.Choice.Owners) != 2 {
-		t.Fatalf("Question() = %+v, want a choice of two targets and their owners", first)
+	if len(first.Choice.Options) != 2 || len(first.Choice.Opponents) != 2 {
+		t.Fatalf("Question() = %+v, want a choice of two targets and their opponents", first)
 	}
 	want := first
-	want.Choice.Options, want.Choice.Owners = slices.Clone(first.Choice.Options), slices.Clone(first.Choice.Owners)
-	first.Choice.Options[0], first.Choice.Owners[0] = choices.Option{}, 0
+	want.Choice.Options, want.Choice.Opponents = slices.Clone(first.Choice.Options), slices.Clone(first.Choice.Opponents)
+	first.Choice.Options[0], first.Choice.Opponents[0] = choices.Option{}, 0
 
 	if got := questionOf(g); !cmp.Equal(got, want) {
 		t.Errorf("Question() = %+v once the caller changed what it returned, want %+v", got, want)

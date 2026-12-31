@@ -137,6 +137,7 @@ func newGameAt(cfg Config, s Start) (*Game, error) {
 		return nil, fmt.Errorf("starting a game: %w", err)
 	}
 	g.world.Turn.StartAt(s.Turn, s.Active, s.Step)
+	g.world.Players.NoteTurnsTakenBefore(s.Turn, s.Active)
 	g.world.Batch.Begin() // one batch, so that the game settles once everything is in place
 	err = putStart(g, s)
 	g.world.End((*asks)(g))

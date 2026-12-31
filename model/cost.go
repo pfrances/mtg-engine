@@ -244,19 +244,22 @@ type SpellCostEffect struct {
 	CostChange
 
 	Spells CostFilter
-	// ForEachOpponent makes CostChange what the effect does for each opponent its "you" has as the cost is determined, a player who has left not counted:
-	// undaunted is {1} less for each (702.125a-b).
-	ForEachOpponent bool
+	// ForEach, if set, makes CostChange what the effect does for each of what it counts as the cost is determined, seen from the effect's source:
+	// undaunted is {1} less for each of [Opponents] (702.125a-b).
+	ForEach func(View) int
 }
 
 // Change returns what the effect does to a cost as seen from its source.
 func (e SpellCostEffect) Change(v View) CostChange {
 	change := e.CostChange
-	if e.ForEachOpponent {
-		change.Generic *= len(v.Opponents())
+	if e.ForEach != nil {
+		change.Generic *= e.ForEach(v)
 	}
 	return change
 }
+
+// Opponents counts the opponents "you" has, a player who has left not counted (102.2, 800.4a).
+func Opponents(v View) int { return len(v.Opponents()) }
 
 // CostChange is what a cost effect does to a cost (601.2f): Generic is the generic mana it adds, negative to reduce; a reduction reduces generic mana only (118.7a).
 // LeastMana is "This effect can't reduce the mana in that cost to less than [N] mana" (Training Grounds): the mana value of the cost, colored mana and X counted,

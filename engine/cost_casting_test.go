@@ -319,9 +319,9 @@ func TestRule702_125a_ACostLessForEachOpponentCountsThePlayersStillInTheGame(t *
 			Name: name, Types: model.NewTypeSet(model.CardTypeArtifact),
 			Abilities: []model.Ability{
 				model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.SpellCostEffect{
-					Spells:          func(v model.View, c model.Casting) bool { return c.Player == v.You() },
-					Generic:         -1,
-					ForEachOpponent: true,
+					Spells:  func(v model.View, c model.Casting) bool { return c.Player == v.You() },
+					Generic: -1,
+					ForEach: model.Opponents,
 				}}}}},
 			},
 		})

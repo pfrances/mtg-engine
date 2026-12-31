@@ -42,7 +42,7 @@ func (g *turnPort) TurnBegan(p model.PlayerID, turn int) { g.world.Players.TurnB
 func (g *turnPort) EmptyPools(turnEnds bool)             { g.world.Players.EmptyPools(turnEnds) }
 func (g *turnPort) ResetSpellsCast()                     { g.casting.ResetSpellsCast() }
 func (g *turnPort) ResetTurnTallies()                    { g.world.Players.ResetTurnTallies() }
-func (g *turnPort) ForgetAttacks()                       { g.combat.ForgetAttacks() }
+func (g *turnPort) ForgetHistory()                       { g.combat.ForgetHistory() }
 func (g *turnPort) ForgetTurnPermanents()                { g.permanents.ForgetTurnPermanents() }
 func (g *turnPort) StepChanged()                         { g.world.Layers.ChangedIfRead(layers.Steps) }
 func (g *turnPort) LayersChanged()                       { g.world.Layers.Changed() }

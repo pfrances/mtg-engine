@@ -277,8 +277,18 @@ func (c *Combat) AttackersThisCombat(p model.PlayerID) []model.Object {
 	return c.history.attackersThisCombat(p)
 }
 
-// ForgetAttacks forgets the attacks made, as a turn begins.
-func (c *Combat) ForgetAttacks() { c.history.forget() }
+// NoteDamaged notes that the source dealt player p combat damage (510.2).
+func (c *Combat) NoteDamaged(p model.PlayerID, source model.ObjectID) {
+	c.history.noteDamaged(p, source)
+}
+
+// Damaged reports whether the source dealt player p combat damage this turn.
+func (c *Combat) Damaged(p model.PlayerID, source model.ObjectID) bool {
+	return c.history.wasDamaged(p, source)
+}
+
+// ForgetHistory forgets the attacks made (508.6) and the combat damage dealt (510.2), as a turn begins.
+func (c *Combat) ForgetHistory() { c.history.forget() }
 
 // End removes everything from combat, as the end of combat step ends (511.3) or an effect ends the combat phase (725.2d).
 func (c *Combat) End() {
@@ -325,6 +335,16 @@ func (c *Combat) DefendingPlayer(creature model.ObjectID) (p model.PlayerID, ok 
 	return 0, false
 }
 
+// Attacked returns the player or planeswalker the creature is attacking (508.1b), or, for one that left the battlefield, was attacking as it left (608.2h);
+// ok is false if it attacks nothing: it isn't attacking, or the planeswalker it attacked was removed from combat (506.4c).
+func (c *Combat) Attacked(creature model.ObjectID) (attacked model.Recipient, ok bool) {
+	a, ok := c.attackNowOrAsLeft(creature)
+	if !ok || slices.Contains(c.attackingNothing, creature) {
+		return model.Recipient{}, false
+	}
+	return recipientOf(a), true
+}
+
 // RemoveFromCombat removes from combat a permanent that didn't leave the battlefield but phased out, changed controllers or stopped being a creature (506.4),
 // as the attacking creature, the blocking creature and the attacked planeswalker it is.
 // An attacker that left can't be blocked anymore, and the creatures that blocked it deal no combat damage (510.1d), so its blocks go too.
@@ -339,7 +359,7 @@ func (c *Combat) RemoveAsItLeaves(g recompute, id model.ObjectID) { c.remove(g, 
 // remove removes the permanent from combat, asItLeft as leaving the battlefield is what removes it.
 func (c *Combat) remove(g recompute, id model.ObjectID, asItLeft bool) {
 	c.removeBlocker(id)
-	c.removeAttacked(id)
+	c.removeAttacked(g, id)
 	if i := slices.IndexFunc(c.attacks, func(a model.Attack) bool { return a.Attacker == id }); i >= 0 {
 		g.LayersChanged()
 		c.removedAttacks = append(c.removedAttacks, removedAttack{Attack: c.attacks[i], asItLeft: asItLeft})
@@ -356,9 +376,10 @@ func (c *Combat) removeBlocker(id model.ObjectID) {
 }
 
 // removeAttacked removes the permanent from combat as an attacked planeswalker, if it is one (506.4).
-func (c *Combat) removeAttacked(id model.ObjectID) {
+func (c *Combat) removeAttacked(g recompute, id model.ObjectID) {
 	for _, a := range c.attacks {
 		if a.Planeswalker == id && !slices.Contains(c.attackingNothing, a.Attacker) {
+			g.LayersChanged() // they read what is attacked
 			c.attackingNothing = append(c.attackingNothing, a.Attacker)
 		}
 	}
@@ -406,7 +427,7 @@ func (c *Combat) RemoveWhatStoppedBeing(g board) {
 			c.RemoveFromCombat(g, a.Attacker)
 		}
 		if a.Planeswalker != 0 && g.OnBattlefield(a.Planeswalker) && !g.Types(a.Planeswalker).Has(model.CardTypePlaneswalker) {
-			c.removeAttacked(a.Planeswalker)
+			c.removeAttacked(g, a.Planeswalker)
 		}
 	}
 	for _, b := range slices.Clone(c.blocks) {

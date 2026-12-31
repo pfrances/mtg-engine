@@ -23,7 +23,7 @@ func Legal(c *choices.Choice, chosen []int) bool {
 		if n < 0 || n >= len(c.Options) || (!c.MoreThanOnce && slices.Contains(chosen[:i], n)) {
 			return false
 		}
-		if c.Owners != nil && slices.ContainsFunc(chosen[:i], func(o int) bool { return c.Owners[o] == c.Owners[n] }) {
+		if c.Opponents != nil && slices.ContainsFunc(chosen[:i], func(o int) bool { return c.Opponents[o] == c.Opponents[n] }) {
 			return false
 		}
 	}
@@ -40,7 +40,7 @@ func Legal(c *choices.Choice, chosen []int) bool {
 // Same reports whether the two are the same choice.
 func Same(c, other *choices.Choice) bool {
 	return slices.Equal(c.Options, other.Options) && c.Player == other.Player && c.Object == other.Object && c.Purpose == other.Purpose && c.Text == other.Text &&
-		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && c.LeastTotal == other.LeastTotal && slices.Equal(c.Owners, other.Owners)
+		c.Least == other.Least && c.Most == other.Most && c.MoreThanOnce == other.MoreThanOnce && c.Ordered == other.Ordered && c.LeastTotal == other.LeastTotal && slices.Equal(c.Opponents, other.Opponents)
 }
 
 // Forced reports whether there is only one way to choose, which no player is asked about.

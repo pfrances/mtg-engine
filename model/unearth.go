@@ -3,7 +3,7 @@ package model
 // Unearth returns "Unearth [cost]" (702.84a): "[Cost]: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end
 // step. If it would leave the battlefield, exile it instead of putting it anywhere else. Activate only as a sorcery.", which functions only in a graveyard.
 func Unearth(cost Cost) ActivatedAbility {
-	return ActivatedAbility{Cost: cost, SorcerySpeed: true, Keyword: KeywordUnearth, Effect: Do(unearth)}
+	return ActivatedAbility{Cost: cost, SorcerySpeed: true, FromGraveyard: true, Keyword: KeywordUnearth, Effect: Do(unearth)}
 }
 
 // unearth returns the card from the graveyard, and has the permanent it becomes gain haste, be exiled at the next end step and be exiled if it would leave the battlefield.

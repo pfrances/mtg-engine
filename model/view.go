@@ -58,6 +58,8 @@ type View interface {
 	// ActivePlayer returns the player whose turn it is (102.1): "during your main phase" is Step().IsMain() and ActivePlayer() == You().
 	// Once that player has left the game, the turn continues without an active player (800.4j), and it still returns them: no player in the game.
 	ActivePlayer() PlayerID
+	// TurnsTaken returns how many turns of the game player p has begun, the one under way counted: in their first turn it is 1.
+	TurnsTaken(p PlayerID) int
 	// PlayersAttackedThisTurn returns how many players p attacked this turn: those p declared a creature attacking, not a planeswalker of theirs (508.6).
 	PlayersAttackedThisTurn(p PlayerID) int
 	// PlayersAttackedThisCombat is [View.PlayersAttackedThisTurn] for the current combat phase alone: "each opponent you attacked this combat".
@@ -67,6 +69,9 @@ type View interface {
 	// AttackersThisCombat returns the creatures the player declared as attackers in the current combat phase, each as it was as it was declared (508.6, 608.2i),
 	// whether or not it is still there. None where the game can't tell them: as the layers apply.
 	AttackersThisCombat(p PlayerID) []Object
+	// CombatDamagedBy reports whether the object dealt player p combat damage this turn (510.2), whether or not it is still there. False where the game
+	// can't tell: as the layers apply.
+	CombatDamagedBy(p PlayerID, source ObjectID) bool
 	// EnteredThisTurn reports whether the object entered its zone during the current turn (400.7), which no change of control resets, nor phasing in (702.26d):
 	// the permanent that entered this turn.
 	EnteredThisTurn(id ObjectID) bool
@@ -82,6 +87,9 @@ type View interface {
 	// DefendingPlayer returns the defending player for the creature: the player it attacks, or whose planeswalker it attacks, as a reselection has left it, or those it
 	// was attacking before it was removed from combat (508.5, 508.7). ok is false if it hasn't attacked this combat.
 	DefendingPlayer(creature ObjectID) (p PlayerID, ok bool)
+	// Attacked returns the player or planeswalker the creature is attacking (508.1b), or, for one that left the battlefield, was attacking as it left, its last known
+	// information (608.2h). ok is false if it attacks nothing: it isn't attacking, or the planeswalker it attacked was removed from combat (506.4c).
+	Attacked(creature ObjectID) (attacked Recipient, ok bool)
 	// Goaded reports whether the creature is goaded (701.15b): a permanent that a goading in force covers.
 	// It is false where the game can't tell it: as the layers apply, and as a goading says which creatures it goads (613.11).
 	Goaded(creature ObjectID) bool

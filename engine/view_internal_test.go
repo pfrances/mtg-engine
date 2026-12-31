@@ -40,11 +40,13 @@ func TestRule701_3a_ACanBeAttachedAskedWhileTheLayersApplyReadsTheirTable(t *tes
 // what it reads doesn't change while the effect lasts; "unreadable", the view answers none as the layers apply.
 var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only table
 	"ActivePlayer":              "always",
+	"Attacked":                  "always",
 	"AttackedThisTurn":          "always",
 	"Attacking":                 "always",
 	"AttackersThisCombat":       "unreadable",
 	"CanBeAttached":             "always",
 	"Commanders":                "Commanders",
+	"CombatDamagedBy":           "unreadable",
 	"DeclareAttackersStepBegan": "Steps",
 	"DefendingPlayer":           "always",
 	"DiedThisTurn":              "always",
@@ -73,6 +75,7 @@ var viewMethods = map[string]string{ //nolint:gochecknoglobals // a read-only ta
 	"SpellsCast":                "SpellsCast",
 	"StartingLife":              "constant",
 	"Step":                      "Steps",
+	"TurnsTaken":                "Steps",
 	"X":                         "constant",
 	"You":                       "constant",
 }

@@ -200,6 +200,7 @@ func (sampleView) PoisonCounters(PlayerID) int                   { return 0 }
 func (sampleView) X() int                                        { return 0 }
 func (sampleView) Step() Step                                    { return StepPrecombatMain }
 func (sampleView) ActivePlayer() PlayerID                        { return 0 }
+func (sampleView) TurnsTaken(PlayerID) int                       { return 1 }
 func (sampleView) DeclareAttackersStepBegan() bool               { return false }
 func (v sampleView) SpellsCast(ObjectFilter) int {
 	if v.held {
@@ -227,6 +228,7 @@ func (v sampleView) PlayersAttackedThisTurn(PlayerID) int {
 }
 func (v sampleView) PlayersAttackedThisCombat(p PlayerID) int { return v.PlayersAttackedThisTurn(p) }
 func (v sampleView) AttackedThisTurn(ObjectID) bool           { return v.held }
+func (v sampleView) CombatDamagedBy(PlayerID, ObjectID) bool  { return v.held }
 func (v sampleView) AttackersThisCombat(PlayerID) []Object {
 	if v.held {
 		return []Object{{}}
@@ -241,6 +243,9 @@ func (v sampleView) PlayerAttackedBy(ObjectID) (PlayerID, bool) {
 }
 func (v sampleView) DefendingPlayer(ObjectID) (PlayerID, bool) {
 	return v.players[1], v.held
+}
+func (v sampleView) Attacked(ObjectID) (Recipient, bool) {
+	return RecipientPlayer(v.players[1]), v.held
 }
 func (v sampleView) Goaded(ObjectID) bool      { return v.held }
 func (v sampleView) Monarch() (PlayerID, bool) { return 0, v.held }

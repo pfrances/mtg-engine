@@ -370,6 +370,7 @@ func generatedNames() []string {
 		"Graaz, Unstoppable Juggernaut",
 		"Grand Abolisher",
 		"Grand Crescendo",
+		"Grasp of Fate",
 		"Grave Titan",
 		"Graveborn Muse",
 		"Gravecrawler",
@@ -395,6 +396,7 @@ func generatedNames() []string {
 		"Hedron Archive",
 		"Hellkite Charger",
 		"Herald of Eternal Dawn",
+		"Herald of War",
 		"Herald's Horn",
 		"Heraldic Banner",
 		"Heroic Intervention",
@@ -554,6 +556,7 @@ func generatedNames() []string {
 		"Mutavault",
 		"Mutilate",
 		"Mutual Destruction",
+		"Myr Battlesphere",
 		"Myr Galvanizer",
 		"Myr Retriever",
 		"Mystic Gate",
@@ -641,6 +644,7 @@ func generatedNames() []string {
 		"Ram Through",
 		"Rampant Growth",
 		"Rapacious Dragon",
+		"Razorlash Transmogrant",
 		"Reality Shift",
 		"Reclamation Specialist",
 		"Reconnaissance Partition",
@@ -706,6 +710,7 @@ func generatedNames() []string {
 		"Seraph Sanctuary",
 		"Seraph of the Sword",
 		"Serra Angel",
+		"Serra Avenger",
 		"Serra Inquisitors",
 		"Serra's Emissary",
 		"Serum Visions",
@@ -761,6 +766,7 @@ func generatedNames() []string {
 		"Starnheim Aspirant",
 		"Starship Enterprise",
 		"Steady Progress",
+		"Steel Hellkite",
 		"Steel Leaf Champion",
 		"Steel Overseer",
 		"Stonespeaker Crystal",
@@ -3684,6 +3690,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, X: 1},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn."}, true
+	case "Grasp of Fate":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Grasp of Fate",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeEnchantment),
+		}, Oracle: "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. (Those permanents return under their owners' control.)"}, true
 	case "Grave Titan":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Grave Titan",
@@ -3874,6 +3886,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     6,
 			Toughness: 6,
 		}, Oracle: "Flash (You may cast this spell any time you could cast an instant.)\nFlying\nYou can't lose the game and your opponents can't win the game."}, true
+	case "Herald of War":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Herald of War",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}, Generic: 3},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "Flying\nWhenever this creature attacks, put a +1/+1 counter on it.\nAngel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature."}, true
 	case "Herald's Horn":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Herald's Horn",
@@ -5160,6 +5181,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 1}},
 			Types:    model.NewTypeSet(model.CardTypeSorcery),
 		}, Oracle: "This spell has flash as long as you control a permanent with flash.\nAs an additional cost to cast this spell, sacrifice a creature.\nDestroy target creature."}, true
+	case "Myr Battlesphere":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Myr Battlesphere",
+			ManaCost:  model.ManaCost{Generic: 7},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Myr", "Construct"),
+			Power:     4,
+			Toughness: 7,
+		}, Oracle: "When this creature enters, create four 1/1 colorless Myr artifact creature tokens.\nWhenever this creature attacks, you may tap X untapped Myr you control. If you do, this creature gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking."}, true
 	case "Myr Galvanizer":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Myr Galvanizer",
@@ -5795,6 +5825,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     3,
 			Toughness: 3,
 		}, Oracle: "Flying\nWhen this creature enters, create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")"}, true
+	case "Razorlash Transmogrant":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Razorlash Transmogrant",
+			ManaCost:  model.ManaCost{Generic: 2},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Zombie"),
+			Power:     3,
+			Toughness: 1,
+		}, Oracle: "This creature can't block.\n{4}{B}{B}: Return this card from your graveyard to the battlefield with a +1/+1 counter on it. This ability costs {4} less to activate if an opponent controls four or more nonbasic lands."}, true
 	case "Reactor Raid":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Reactor Raid",
@@ -6286,6 +6325,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:     4,
 			Toughness: 4,
 		}, Oracle: "Flying\nVigilance (Attacking doesn't cause this creature to tap.)"}, true
+	case "Serra Avenger":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Serra Avenger",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 2}},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 3,
+		}, Oracle: "You can't cast Serra Avenger during your first, second, or third turns of the game.\nFlying, vigilance"}, true
 	case "Serra Inquisitors":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Serra Inquisitors",
@@ -6707,6 +6755,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)\nDraw a card."}, true
+	case "Steel Hellkite":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Steel Hellkite",
+			ManaCost:  model.ManaCost{Generic: 6},
+			Types:     model.NewTypeSet(model.CardTypeArtifact, model.CardTypeCreature),
+			Subtypes:  model.ListOf("Dragon"),
+			Power:     5,
+			Toughness: 5,
+		}, Oracle: "Flying\n{2}: This creature gets +1/+0 until end of turn.\n{X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by this creature this turn. Activate only once each turn."}, true
 	case "Steel Leaf Champion":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Steel Leaf Champion",
@@ -10781,6 +10838,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 		}, true
+	case "Grasp of Fate":
+		return printed{
+			Name: "Grasp of Fate", Layout: "normal",
+			Faces:         []string{"Grasp of Fate"},
+			ManaValue:     3,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+		}, true
 	case "Grave Titan":
 		return printed{
 			Name: "Grave Titan", Layout: "normal",
@@ -10954,6 +11018,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     7,
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Flash"},
+		}, true
+	case "Herald of War":
+		return printed{
+			Name: "Herald of War", Layout: "normal",
+			Faces:         []string{"Herald of War"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
 		}, true
 	case "Herald's Horn":
 		return printed{
@@ -12115,6 +12187,12 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     1,
 			ColorIdentity: model.NewColors(model.ColorBlack),
 		}, true
+	case "Myr Battlesphere":
+		return printed{
+			Name: "Myr Battlesphere", Layout: "normal",
+			Faces:     []string{"Myr Battlesphere"},
+			ManaValue: 7,
+		}, true
 	case "Myr Galvanizer":
 		return printed{
 			Name: "Myr Galvanizer", Layout: "normal",
@@ -12730,6 +12808,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorRed),
 			Keywords:      []string{"Flying", "Treasure"},
 		}, true
+	case "Razorlash Transmogrant":
+		return printed{
+			Name: "Razorlash Transmogrant", Layout: "normal",
+			Faces:         []string{"Razorlash Transmogrant"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorBlack),
+		}, true
 	case "Reality Shift":
 		return printed{
 			Name: "Reality Shift", Layout: "normal",
@@ -13193,6 +13278,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite),
 			Keywords:      []string{"Flying", "Vigilance"},
 		}, true
+	case "Serra Avenger":
+		return printed{
+			Name: "Serra Avenger", Layout: "normal",
+			Faces:         []string{"Serra Avenger"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying", "Vigilance"},
+		}, true
 	case "Serra Inquisitors":
 		return printed{
 			Name: "Serra Inquisitors", Layout: "normal",
@@ -13589,6 +13682,13 @@ func printedCard(name string) (c printed, ok bool) {
 			ManaValue:     3,
 			ColorIdentity: model.NewColors(model.ColorBlue),
 			Keywords:      []string{"Proliferate"},
+		}, true
+	case "Steel Hellkite":
+		return printed{
+			Name: "Steel Hellkite", Layout: "normal",
+			Faces:     []string{"Steel Hellkite"},
+			ManaValue: 6,
+			Keywords:  []string{"Flying"},
 		}, true
 	case "Steel Leaf Champion":
 		return printed{

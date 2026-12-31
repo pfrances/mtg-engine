@@ -10,7 +10,8 @@ import (
 type Target struct {
 	// Object is the targeted object; 0 for a targeted player: no object has ID 0.
 	Object ObjectID
-	// Player is the targeted player, if no object is targeted.
+	// Player is the targeted player, if no object is targeted. Of a permanent that is a target for each opponent ([TargetInstance.ForEachOpponent]),
+	// it is the opponent it is the target for, who must still control it as the spell or ability resolves (608.2b).
 	Player PlayerID
 }
 
@@ -51,7 +52,8 @@ type TargetSpec struct {
 // and what is divided among them, if something is (601.2d).
 type TargetInstance struct {
 	AnyOf []TargetSpec
-	// ForEachOpponent reports whether each target is that of a different opponent (601.2c): a card an opponent owns, "from that player's graveyard" (400.3), and no two of one owner.
+	// ForEachOpponent reports whether each target is that of a different opponent (601.2c): a card that opponent owns, "from that player's graveyard" (400.3),
+	// or a permanent "that player controls", whose target holds that player ([Target.Player]).
 	ForEachOpponent bool
 	least, most     count
 	amount          *count // what is divided among them; nil if nothing is
@@ -176,8 +178,8 @@ func AndUpToOther[R any](others func(v View) int, t Targets[R]) Targets[R] {
 	return several(countOf(1), countOf(func(v View) int { return 1 + others(v) }), t)
 }
 
-// UpToOneForEachOpponent is "for each opponent, ... up to one target [card] from that player's [zone]": one instance of the word "target",
-// whose targets are each the card of a different opponent.
+// UpToOneForEachOpponent is "for each opponent, ... up to one target [card] from that player's [zone]", or "up to one target [permanent] that player controls":
+// one instance of the word "target", whose targets are each that of a different opponent.
 func UpToOneForEachOpponent[R any](t Targets[R]) Targets[R] {
 	t = several(count{}, countOf(func(v View) int { return len(v.Opponents()) }), t)
 	t.instance.ForEachOpponent = true
@@ -213,8 +215,8 @@ func (t TargetInstance) check() error {
 		return errors.New("an amount divided that may be less than the number of targets")
 	}
 	for _, s := range t.AnyOf {
-		if t.ForEachOpponent && s.Kind != TargetKindCard {
-			return errors.New("a target for each opponent that isn't a card") // the player of a permanent, its controller, may change before 608.2b asks which it was
+		if t.ForEachOpponent && (s.Kind != TargetKindCard && s.Kind != TargetKindPermanent || s.Kind != t.AnyOf[0].Kind) {
+			return errors.New("a target for each opponent that isn't one of cards or one of permanents") // the opponent of the others isn't told apart
 		}
 		switch s.Kind {
 		case TargetKindPermanent, TargetKindSpell, TargetKindAbility:

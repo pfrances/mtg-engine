@@ -224,6 +224,9 @@ func (w *writer) ability(a model.Ability) {
 		w.flag(a.OncePerTurn)
 		w.announcement(a.Effect.Announcement())
 		w.num(int(a.Keyword))
+		if a.FromGraveyard {
+			w.text("fromGraveyard")
+		}
 	case model.TriggeredAbility:
 		w.text("triggered")
 		w.triggeredAbility(&a)
@@ -824,9 +827,6 @@ func (w *writer) rulesMod(m model.RulesMod) {
 		w.text("spellCostEffect")
 		w.num(m.Generic)
 		w.num(m.LeastMana)
-		if m.ForEachOpponent {
-			w.text("forEachOpponent")
-		}
 	case model.ActivationCostEffect:
 		w.text("activationCostEffect")
 		w.num(m.Generic)
@@ -1052,8 +1052,8 @@ func (w *writer) choice(c *choices.Choice) {
 	w.num(c.Most)
 	w.flag(c.MoreThanOnce)
 	w.open()
-	for _, owner := range c.Owners {
-		w.num(int(owner))
+	for _, opponent := range c.Opponents {
+		w.num(int(opponent))
 	}
 	w.close()
 	w.num(c.LeastTotal)

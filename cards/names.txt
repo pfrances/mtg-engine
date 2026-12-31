@@ -360,6 +360,7 @@ Goreclaw, Terror of Qal Sisma
 Graaz, Unstoppable Juggernaut
 Grand Abolisher
 Grand Crescendo
+Grasp of Fate
 Grave Titan
 Graveborn Muse
 Gravecrawler
@@ -385,6 +386,7 @@ Heartless Act
 Hedron Archive
 Hellkite Charger
 Herald of Eternal Dawn
+Herald of War
 Herald's Horn
 Heraldic Banner
 Heroic Intervention
@@ -544,6 +546,7 @@ Mowu, Loyal Companion
 Mutavault
 Mutilate
 Mutual Destruction
+Myr Battlesphere
 Myr Galvanizer
 Myr Retriever
 Mystic Gate
@@ -631,6 +634,7 @@ Rakdos Signet
 Ram Through
 Rampant Growth
 Rapacious Dragon
+Razorlash Transmogrant
 Reality Shift
 Reclamation Specialist
 Reconnaissance Partition
@@ -696,6 +700,7 @@ Sephara, Sky's Blade
 Seraph Sanctuary
 Seraph of the Sword
 Serra Angel
+Serra Avenger
 Serra Inquisitors
 Serra's Emissary
 Serum Visions
@@ -751,6 +756,7 @@ Starfleet Communicator
 Starnheim Aspirant
 Starship Enterprise
 Steady Progress
+Steel Hellkite
 Steel Leaf Champion
 Steel Overseer
 Stonespeaker Crystal

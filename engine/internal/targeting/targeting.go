@@ -193,7 +193,7 @@ func checkTargets(g fitting, instances []model.TargetInstance, targets [][]model
 		}
 		for j, t := range targets[i] {
 			if !IsLegalTarget(g, instance, t, v, spell) || slices.Contains(targets[i][:j], t) || // 115.3
-				instance.ForEachOpponent && ownedByOneOf(v.Cards(), t, targets[i][:j]) {
+				instance.ForEachOpponent && ofOneOpponentAs(v.Cards(), instance, t, targets[i][:j]) {
 				return ErrIllegalTarget
 			}
 		}
@@ -244,14 +244,14 @@ func checkDivision(instances []model.TargetInstance, targets [][]model.Target, d
 }
 
 // IsLegalTarget reports whether the target fits the instance of the word "target" of a spell or ability (115.1), as its source and controller see it,
-// and isn't that spell or ability itself (115.5). Of an instance with a target for each opponent, it is the card of an opponent.
+// and isn't that spell or ability itself (115.5). Of an instance with a target for each opponent, it is that of an opponent.
 func IsLegalTarget(g fitting, instance model.TargetInstance, t model.Target, v Sight, spell model.ObjectID) bool {
 	if t.Object != 0 && t.Object == spell {
 		return false
 	}
 	for i := range instance.AnyOf {
 		if fits(g, &instance.AnyOf[i], t, v) {
-			return !instance.ForEachOpponent || ownedByAnOpponent(v.Cards(), t)
+			return !instance.ForEachOpponent || ofAnOpponent(v.Cards(), instance, t)
 		}
 	}
 	return false
@@ -336,7 +336,7 @@ modes:
 			divide, _ := instance.Divided(v.Cards())
 			t := choices.TargetOptions{Least: least, Most: most, Candidates: candidates, Divide: divide}
 			if instance.ForEachOpponent {
-				t = oneForEachOwner(v.Cards(), t)
+				t = oneForEachOpponent(v.Cards(), instance, t)
 			}
 			option.Targets = append(option.Targets, t)
 		}
@@ -373,6 +373,11 @@ func legalTargets(g finding, instance model.TargetInstance, v Sight, spell model
 			add(g.Graveyard(p))
 		}
 		add(g.Exiled())
+	}
+	if instance.ForEachOpponent && ofPermanents(instance) {
+		for i := range all {
+			all[i].Player = v.Cards().Object(all[i].Object).Controller
+		}
 	}
 	return slices.DeleteFunc(all, func(t model.Target) bool { return !IsLegalTarget(g, instance, t, v, spell) })
 }
@@ -434,7 +439,7 @@ func chooseDivision(g choiceAsking, id model.ObjectID, amount int, targets []mod
 	}
 	shares := make([]int, len(targets))
 	for _, o := range g.Choose(c) {
-		shares[slices.Index(targets, choosing.TargetOf(o))]++
+		shares[targetOfOption(targets, o)]++
 	}
 	return shares
 }
@@ -451,15 +456,21 @@ func LegalDivision(c *choices.Choice, chosen []int) bool {
 
 // chooseTargets has the player choose the targets for an instance of the word "target" of the spell or ability they put on the stack, in the mode with the text.
 func chooseTargets(g choiceAsking, id model.ObjectID, t choices.TargetOptions, text string, p model.PlayerID) []model.Target {
-	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates)), Owners: t.Owners}
+	c := choices.Choice{Player: p, Object: id, Purpose: model.Purpose{Action: model.ActionTarget}, Text: text, Least: t.Least, Most: min(t.Most, len(t.Candidates)), Opponents: t.Opponents}
 	for _, candidate := range t.Candidates {
 		c.Options = append(c.Options, choosing.TargetOption(candidate))
 	}
 	var targets []model.Target
 	for _, o := range g.Choose(c) {
-		targets = append(targets, choosing.TargetOf(o))
+		targets = append(targets, t.Candidates[targetOfOption(t.Candidates, o)])
 	}
 	return targets
+}
+
+// targetOfOption returns the index, among the targets, of the one of the object or player the option is: the option of an object doesn't hold the player of its
+// target ([model.Target.Player]), so the option can't be turned back into the target.
+func targetOfOption(targets []model.Target, o choices.Option) int {
+	return slices.IndexFunc(targets, func(t model.Target) bool { return choosing.TargetOption(t) == o })
 }
 
 // SetChoices gives the spell or ability on the stack the modes chosen (601.2b, 603.3c), the division announced (601.2d) and makes the objects and players chosen its targets (601.2c, 603.3d),

@@ -169,6 +169,19 @@ func (v *view) AttackersThisCombat(p model.PlayerID) []model.Object {
 	return v.g.combat.AttackersThisCombat(p)
 }
 
+func (v *view) CombatDamagedBy(p model.PlayerID, source model.ObjectID) bool {
+	if v.over {
+		return false
+	}
+	if v.table != nil { // the layers aren't told as damage is dealt: what they compute can't read it
+		if v.g.checks.Cards {
+			v.g.checks.Report(fmt.Errorf("object %d reads who was dealt combat damage as the layers apply, where the game can't tell", v.source))
+		}
+		return false
+	}
+	return v.g.combat.Damaged(p, source)
+}
+
 func (v *view) AttackedThisTurn(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.AttackedThisTurn(creature)
 }
@@ -204,6 +217,14 @@ func (v *view) ActivePlayer() model.PlayerID {
 	return v.g.world.Turn.Active()
 }
 
+func (v *view) TurnsTaken(p model.PlayerID) int {
+	if v.over {
+		return 0
+	}
+	v.depends(layers.Steps) // a turn begins with its first step
+	return v.g.world.Players.TurnsTaken(p)
+}
+
 func (v *view) Attacking(creature model.ObjectID) bool {
 	return !v.over && v.g.combat.Attacking(creature)
 }
@@ -220,6 +241,13 @@ func (v *view) DefendingPlayer(creature model.ObjectID) (model.PlayerID, bool) {
 		return 0, false
 	}
 	return v.g.combat.DefendingPlayer(creature)
+}
+
+func (v *view) Attacked(creature model.ObjectID) (model.Recipient, bool) {
+	if v.over {
+		return model.Recipient{}, false
+	}
+	return v.g.combat.Attacked(creature)
 }
 
 func (v *view) Goaded(creature model.ObjectID) bool {
