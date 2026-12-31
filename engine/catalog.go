@@ -73,6 +73,21 @@ func (c *Catalog) ColorIdentity(name string) (identity model.Colors, ok bool) {
 	return e.ColorIdentity, true
 }
 
+// SecondName returns the other name a double-faced or adventurer card is written with besides its own, its back face's or its Adventure's
+// (712.6a, 716.4); ok is false for any other card, a split card included, whose name holds both (709.4a).
+func (c *Catalog) SecondName(name string) (second string, ok bool) {
+	e, ok := c.lookup(name)
+	if !ok {
+		return "", false
+	}
+	for _, f := range e.Forms {
+		if f.Form == model.FormAdventure || f.Form == model.FormBackFace {
+			return f.Face.Name, true
+		}
+	}
+	return "", false
+}
+
 // Missing returns what of the named card's Oracle text the engine doesn't play, which a game plays the card without ([model.PartlyWired]):
 // nil for a card it plays whole, or one the catalog doesn't hold.
 func (c *Catalog) Missing(name string) []string {
