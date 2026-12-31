@@ -157,6 +157,7 @@ func generatedNames() []string {
 		"Coastal Peak",
 		"Cold-Blooded Crew",
 		"Collective Override",
+		"Collective Resistance",
 		"Collective Unconscious",
 		"Colossal Clone Master",
 		"Colossal Dreadmaw",
@@ -2114,6 +2115,12 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1}, Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeInstant),
 		}, Oracle: "Choose one. If you control a commander as you cast this spell, you may choose both instead.\n• Create a 1/1 colorless Borg artifact creature token for each attacking creature.\n• Draw a card for each attacking creature."}, true
+	case "Collective Resistance":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:     "Collective Resistance",
+			ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}, Generic: 1},
+			Types:    model.NewTypeSet(model.CardTypeInstant),
+		}, Oracle: "Escalate {G} (Pay this cost for each mode chosen beyond the first.)\nChoose one or more —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Target creature gains hexproof and indestructible until end of turn."}, true
 	case "Collective Unconscious":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:     "Collective Unconscious",
@@ -9348,6 +9355,14 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Collective Override"},
 			ManaValue:     4,
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue),
+		}, true
+	case "Collective Resistance":
+		return printed{
+			Name: "Collective Resistance", Layout: "normal",
+			Faces:         []string{"Collective Resistance"},
+			ManaValue:     2,
+			ColorIdentity: model.NewColors(model.ColorGreen),
+			Keywords:      []string{"Escalate"},
 		}, true
 	case "Collective Unconscious":
 		return printed{

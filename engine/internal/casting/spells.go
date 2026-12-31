@@ -108,6 +108,7 @@ func (c *Casting) costToCast(w *world.State, cc *castCtx, cand candidate) (model
 	_, base := c.ownCost(w, cc, cand, casting)
 	base.Mana = base.Mana.Plus(def.AdditionalPaid(cand.AdditionalChoice).Mana)
 	base.Mana = withOptionalCosts(base.Mana, def, cand, c.repeatedCosts(w, cc, cand.Way), cc.times)
+	base.Mana = withEscalate(base.Mana, def, cc.modes)
 	if tax := cand.permission.Mod.Tax; tax > 0 {
 		base.Mana.Generic += tax * w.Objects.CommandZoneCasts(id) // 903.8
 	}

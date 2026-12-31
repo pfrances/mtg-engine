@@ -1294,3 +1294,32 @@ func TestCheckRejectsAnAbilityThatTapsPermanentsWithoutSayingWhich(t *testing.T)
 		t.Errorf("Check() = nil, want an error")
 	}
 }
+
+// TestCheckRejectsAnEscalateCostItCantAsk checks that escalate is on a spell of which several modes may be chosen, and asks mana alone (702.120a, 601.2b).
+func TestCheckRejectsAnEscalateCostItCantAsk(t *testing.T) {
+	t.Parallel()
+
+	mode := model.NewMode("Do nothing.", model.Do(func(model.Ctx) {}))
+	green := model.ManaCost{Symbols: model.Mana{model.ColorGreen: 1}}
+	tests := []struct {
+		name    string
+		effect  model.Effect
+		cost    model.ManaCost
+		wantErr bool
+	}{
+		{name: "modal", effect: model.Choose(1, 2, mode, mode), cost: green},
+		{name: "not_modal", effect: model.Do(func(model.Ctx) {}), cost: green, wantErr: true},
+		{name: "one_mode", effect: model.ChooseOne(mode, mode), cost: green, wantErr: true},
+		{name: "x", effect: model.Choose(1, 2, mode, mode), cost: model.ManaCost{X: 1}, wantErr: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			card := model.Instant(model.CopiableValues{Name: "Card", Escalate: tc.cost, Abilities: []model.Ability{model.SpellAbility{Effect: tc.effect}}})
+			if err := card.Check(); (err != nil) != tc.wantErr {
+				t.Errorf("Check() = %v, want an error: %t", err, tc.wantErr)
+			}
+		})
+	}
+}
