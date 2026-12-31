@@ -213,3 +213,28 @@ func TestRule108_3_ATallyCreditsACastByAnotherPlayerToTheOwner(t *testing.T) {
 		t.Errorf("player 0's Grizzly Bears = %+v, want none", got)
 	}
 }
+
+// TestRule800_4a_ATallyKeepsTheHandALoserHeld checks 800.4a: what player 1 held leaves the game with them as they concede, and was in their hand as they lost,
+// seven cards of the eight they had on their turn, after they discarded one (514.1). Player 0, who is still in the game, holds the eight of theirs.
+func TestRule800_4a_ATallyKeepsTheHandALoserHeld(t *testing.T) {
+	t.Parallel()
+
+	g, tally := newTalliedGame(t, opening{}, "Mountain", "Forest")
+	passTo(t, g, 3)
+	if err := g.Concede(1); err != nil {
+		t.Fatalf("Concede(1) returned unexpected error: %v", err)
+	}
+	if got := g.Hand(1); len(got) != 0 {
+		t.Fatalf("Hand(1) = %v, want it empty, as player 1 left", got)
+	}
+
+	players := tally.Players(g)
+	for p, want := range []struct {
+		name string
+		held int
+	}{{"Mountain", 8}, {"Forest", 7}} {
+		if got := players[p].Cards[want.name].InHand; got != want.held {
+			t.Errorf("player %d held %d %s, want %d", p, got, want.name, want.held)
+		}
+	}
+}
