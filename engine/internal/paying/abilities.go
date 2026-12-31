@@ -222,7 +222,7 @@ func ReadyProposal(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, 
 
 // readyPayment has player p announce how they pay the hybrid and Phyrexian mana symbols of the cost (601.2b) and which artifacts they improvise it with (702.126a),
 // then activate mana abilities while the mana in their pool doesn't pay it (601.2g), and checks the cost (601.2h). It is the one way to a payment, of a spell cast with priority or as another resolves, of an activated ability ([ReadyProposal]),
-// of a cost an effect asks for ([MayPayMana], [MayPayAnyAmount]) and of a declaration of attackers ([PayDeclaration]). It returns the payment as announced, what undoes the mana abilities activated,
+// of a cost an effect asks for ([MayPayMana], [MayPayAnyAmount]) and of a declaration of attackers or blockers ([PayDeclaration]). It returns the payment as announced, what undoes the mana abilities activated,
 // reporting whether it could, and why they can't pay it, if they can't.
 func readyPayment(w *world.State, g Asks, p model.PlayerID, id model.ObjectID, cost payment.Payment, x int) (announced payment.Payment, undo func() (reversed bool), err error) {
 	cost = offeringArtifacts(w, p, cost)

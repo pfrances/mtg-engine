@@ -42,6 +42,7 @@ func generatedNames() []string {
 		"Arcane Sanctum",
 		"Arcane Signet",
 		"Archangel Avacyn",
+		"Archangel of Tithes",
 		"Archfiend of Despair",
 		"Archmage's Charm",
 		"Archon of Cruelty",
@@ -441,6 +442,7 @@ func generatedNames() []string {
 		"Island",
 		"Isolated Chapel",
 		"Izzet Signet",
+		"Jace, Multiverse Architect",
 		"Jade Avenger",
 		"Jaheira, Friend of the Forest",
 		"Janice Rand, Essential Aide",
@@ -1250,6 +1252,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			Power:      4,
 			Toughness:  4,
 		}, Oracle: "Flash\nFlying, vigilance\nWhen Archangel Avacyn enters, creatures you control gain indestructible until end of turn.\nWhen a non-Angel creature you control dies, transform Archangel Avacyn at the beginning of the next upkeep."}, true
+	case "Archangel of Tithes":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:      "Archangel of Tithes",
+			ManaCost:  model.ManaCost{Symbols: model.Mana{model.ColorWhite: 3}, Generic: 1},
+			Types:     model.NewTypeSet(model.CardTypeCreature),
+			Subtypes:  model.ListOf("Angel"),
+			Power:     3,
+			Toughness: 5,
+		}, Oracle: "Flying\nAs long as this creature is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.\nAs long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures."}, true
 	case "Archfiend of Despair":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Archfiend of Despair",
@@ -4244,6 +4255,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{1}, {T}: Add {U}{R}."}, true
+	case "Jace, Multiverse Architect":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jace, Multiverse Architect",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+			Subtypes:   model.ListOf("Jace"),
+			Loyalty:    4,
+		}, Oracle: "At the beginning of combat on each opponent's turn, they may pay {2}. If they don't, creatures they control can't attack Jaces you control this turn.\n+1: Draw two cards, then put a card from your hand on the bottom of your library.\n−3: Exile another target planeswalker or creature you control. Reveal cards from the top of your library until you reveal a creature or planeswalker card. Put that card onto the battlefield and the rest on the bottom of your library in a random order.\nJace, Multiverse Architect can be your commander."}, true
 	case "Jade Avenger":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Jade Avenger",
@@ -8687,6 +8707,14 @@ func printedCard(name string) (c printed, ok bool) {
 			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorRed),
 			Keywords:      []string{"Flying", "Vigilance", "Transform", "Flash"},
 		}, true
+	case "Archangel of Tithes":
+		return printed{
+			Name: "Archangel of Tithes", Layout: "normal",
+			Faces:         []string{"Archangel of Tithes"},
+			ManaValue:     4,
+			ColorIdentity: model.NewColors(model.ColorWhite),
+			Keywords:      []string{"Flying"},
+		}, true
 	case "Archfiend of Despair":
 		return printed{
 			Name: "Archfiend of Despair", Layout: "normal",
@@ -11540,6 +11568,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Izzet Signet"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
+	case "Jace, Multiverse Architect":
+		return printed{
+			Name: "Jace, Multiverse Architect", Layout: "normal",
+			Faces:         []string{"Jace, Multiverse Architect"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed),
 		}, true
 	case "Jade Avenger":
 		return printed{

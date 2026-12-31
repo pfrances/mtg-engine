@@ -9,7 +9,7 @@ import (
 var (
 	// ErrNotEnoughMana is returned when a player casts a spell or activates an ability whose mana cost the mana in their pool and what their mana abilities add can't pay (118.3, 601.2g).
 	ErrNotEnoughMana = paying.ErrNotEnoughMana
-	// ErrNotReversed is returned, along with why, when a cast, an activation, a special action or a declaration of attackers is refused after its player activated
+	// ErrNotReversed is returned, along with why, when a cast, an activation, a special action or a declaration of attackers or blockers is refused after its player activated
 	// a mana ability that can't be reversed (734.1): what can't be reversed stays done. The player retains priority (734.2); a declaration is still waited for.
 	ErrNotReversed = paying.ErrNotReversed
 	// ErrNotEnoughLife is returned when a player activates an ability or casts a spell whose cost has them pay more life than their life total (119.4),

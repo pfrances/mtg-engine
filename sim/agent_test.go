@@ -1148,3 +1148,21 @@ func TestAgentTurnsFaceUpACreatureItCastFaceDown(t *testing.T) {
 			total.TurnedFaceUp, total.RefusedTurnsFaceUp, total.RefusedCasts, total.FirstRefusal)
 	}
 }
+
+// TestAgentCountsTheBlocksItCantPayForApart checks 509.1d-f, 734.1: player 1, with no mana, is attacked by player 0's Archangel of Tithes, which asks {1}
+// for each creature that blocks. The agent of player 1 then blocks with nothing, and that declaration is counted apart from the refused ones.
+func TestAgentCountsTheBlocksItCantPayForApart(t *testing.T) {
+	t.Parallel()
+
+	g := agentGame(t, agentStart(model.StepDeclareAttackers, slices.Concat(owned(0, "Archangel of Tithes", "Grizzly Bears"), owned(1, times(2, "Grizzly Bears")...))...))
+
+	seeds := agentSeeds()
+	var total sim.Stats
+	for seed := range uint64(seeds) {
+		total.Add(playTurn(t, g.Clone(), seed))
+	}
+	if total.UnpaidBlocks == 0 || total.RefusedBlocks != 0 || total.FirstRefusal != nil {
+		t.Errorf("over %d seeds: unpaid declarations = %d, refused = %d, first refusal = %v; want some unpaid and none refused",
+			seeds, total.UnpaidBlocks, total.RefusedBlocks, total.FirstRefusal)
+	}
+}

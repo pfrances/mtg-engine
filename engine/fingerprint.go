@@ -837,9 +837,13 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantAttackYou:
 		w.text("cantAttackYou")
 		w.flag(m.OnlyPlayer)
+	case model.CantAttackPlaneswalkers:
+		w.text("cantAttackPlaneswalkers")
+		w.filter(&m.Planeswalkers)
 	case model.CantAttackYouUnlessPaid:
 		w.text("cantAttackYouUnlessPaid")
 		w.manaCost(&m.Mana)
+		w.flag(m.OnlyPlayer)
 	case model.AttacksIfAble:
 		w.text("attacksIfAble")
 	case model.Goaded:
@@ -850,6 +854,9 @@ func (w *writer) rulesMod(m model.RulesMod) {
 	case model.CantBlock:
 		w.text("cantBlock")
 		w.filter(&m.Attackers)
+	case model.CantBlockUnlessPaid:
+		w.text("cantBlockUnlessPaid")
+		w.manaCost(&m.Mana)
 	case model.MinimumBlockers:
 		w.text("minimumBlockers")
 		w.num(m.N)

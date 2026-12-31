@@ -30,10 +30,11 @@ type permanents interface {
 	Exert(p model.PlayerID, id model.ObjectID) // 701.43a
 }
 
-// attackPaying is paying the cost of a declaration of attackers (508.1i-j), and forgetting what triggered and happened in a reversed one (734.1).
-type attackPaying interface {
-	// PayAttackCost has player p pay the cost, or returns why they don't, with the mana abilities they activated for it reversed if they can be (734.1).
-	PayAttackCost(p model.PlayerID, cost model.ManaCost) error
+// declarationPaying is paying the cost of a declaration of attackers or blockers (508.1i-j, 509.1e-f), and forgetting what triggered and happened in a reversed
+// declaration of attackers (734.1).
+type declarationPaying interface {
+	// PayDeclarationCost has player p pay the cost, or returns why they don't, with the mana abilities they activated for it reversed if they can be (734.1).
+	PayDeclarationCost(p model.PlayerID, cost model.ManaCost) error
 	WaitingTriggers() int // how many triggered abilities wait to be put on the stack
 	ForgetTriggersBetween(from, to int)
 	HeldEvents() int // how many events wait to be told to the game's observer
@@ -45,7 +46,7 @@ type Asks interface {
 	eventbatch.Closing
 	standing
 	permanents
-	attackPaying
+	declarationPaying
 	GivePriority(p model.PlayerID)           // once declarations are made (508.2, 509.2)
 	DealDamage(dealt []model.ProposedDamage) // all at once (510.2)
 	Chosen(c choices.Choice) []int           // how a player divides combat damage (510.1c), and whom a creature attacks (508.4)
@@ -473,7 +474,7 @@ func (c *Combat) canAttack(w *world.State, g Asks, in *combatRules, id model.Obj
 
 // mayAttackSomeone reports whether the restrictions about the player attacked leave the creature one of the active player's attacks (508.1c).
 func (c *Combat) mayAttackSomeone(w *world.State, g Asks, in *combatRules, id model.ObjectID) bool {
-	if len(in.cantAttackYou) == 0 {
+	if len(in.restrictions) == 0 {
 		return true // without listing the players and planeswalkers it could attack
 	}
 	creature := w.Object(id)
@@ -564,10 +565,19 @@ func (c *Combat) DeclareBlockers(w *world.State, g Asks, p model.PlayerID, block
 	if !c.waitsOnBlockers(w, g, p) {
 		return fmt.Errorf("declaring blockers: %w", ErrCantDeclareNow)
 	}
-	if err := c.checkBlocks(w, g, p, blocks); err != nil {
+	in := rulesInForce(w)
+	if err := c.checkBlocks(w, g, &in, p, blocks); err != nil {
 		return fmt.Errorf("declaring blockers: %w", err) // 509.1: the illegal declaration is undone
 	}
-	c.blocks = append(c.blocks, blocks...)
+	if err := c.payBlocks(w, g, &in, p, blocks); err != nil {
+		return fmt.Errorf("declaring blockers: %w", err)
+	}
+	// Each creature still controlled by the defending player becomes a blocking creature (509.1g): one may have been sacrificed for mana (509.1e).
+	for _, b := range blocks {
+		if g.Controls(p, b.Blocker) {
+			c.blocks = append(c.blocks, b)
+		}
+	}
 	c.declaring = c.declaring[1:]
 	if len(c.declaring) == 0 {
 		c.recordBlocks(w, g)
@@ -589,10 +599,9 @@ func (c *Combat) waitsOnBlockers(w *world.State, g Asks, p model.PlayerID) bool 
 }
 
 // checkBlocks returns why the declaration of blocks by player p is illegal, if it is.
-func (c *Combat) checkBlocks(w *world.State, g Asks, p model.PlayerID, blocks []model.Block) error {
-	in := rulesInForce(w)
+func (c *Combat) checkBlocks(w *world.State, g Asks, in *combatRules, p model.PlayerID, blocks []model.Block) error {
 	for i, b := range blocks {
-		if err := c.blockError(w, g, &in, p, b); err != nil {
+		if err := c.blockError(w, g, in, p, b); err != nil {
 			return err
 		}
 		if slices.ContainsFunc(blocks[:i], func(o model.Block) bool { return o.Blocker == b.Blocker }) {

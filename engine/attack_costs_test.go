@@ -269,16 +269,21 @@ func TestRule508_1h_TheCostIsToldBeforeTheDeclaration(t *testing.T) {
 	}
 }
 
+// basalThrull is Basal Thrull, a creature that sacrifices itself for mana, which no attack or block it is chosen for survives.
+func basalThrull() *model.OracleCard {
+	return model.Permanent(model.CopiableValues{
+		Name: "Basal Thrull", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeCreature),
+		Subtypes: model.ListOf("Thrull"), Power: 1, Toughness: 2,
+		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorBlack: 2}}},
+	})
+}
+
 // TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack checks 508.1i, 508.1k: Basal Thrull, untapped as Always Watching gives it vigilance, sacrifices itself for the mana Propaganda asks,
 // so it becomes no attacking creature and Hellrider doesn't trigger, while the declaration stands, with no creature attacking, so that no blockers are declared (508.8).
 func TestRule508_1k_ACreatureSacrificedToPayDoesNotAttack(t *testing.T) {
 	t.Parallel()
 
-	thrull := model.Permanent(model.CopiableValues{
-		Name: "Basal Thrull", ManaCost: model.ManaCost{Symbols: model.Mana{model.ColorBlack: 2}}, Types: model.NewTypeSet(model.CardTypeCreature),
-		Subtypes: model.ListOf("Thrull"), Power: 1, Toughness: 2,
-		Abilities: []model.Ability{model.ManaAbility{Cost: model.Cost{Tap: true, SacrificeSelf: true}, Kind: model.ManaAbilityKindFixed, Mana: model.Mana{model.ColorBlack: 2}}},
-	})
+	thrull := basalThrull()
 	yours := model.ObjectFilter{Types: model.NewTypeSet(model.CardTypeCreature), Controller: model.You()}
 	nontoken := yours
 	nontoken.Nontoken = true
@@ -390,4 +395,33 @@ func TestRule508_1_AManaAbilityThatCantBeUndoneStaysThoughTheDeclarationIsRevers
 			}
 		})
 	}
+}
+
+// TestRule508_1h_ACostCanCoverPlaneswalkersToo checks 508.1b, 508.1h: Archangel of Tithes of player 1 asks {1} for the Grizzly Bears that attacks them and for the one that attacks their planeswalker.
+func TestRule508_1h_ACostCanCoverPlaneswalkersToo(t *testing.T) {
+	t.Parallel()
+
+	liliana := permanentOfPlayer(1, "Liliana, the Last Hope")
+	liliana.Counters = model.Counters{}.With(model.CounterKindLoyalty, 3)
+	battlefield := append([]engine.Permanent{{Card: "Grizzly Bears"}, {Card: "Grizzly Bears"}, permanentOfPlayer(1, "Archangel of Tithes"), liliana}, forests(3)...)
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, battlefield...))
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1}, model.Attack{Attacker: 2, Defender: 1, Planeswalker: 4})
+
+	if got := tappedPermanents(g, 5, 6, 7); got != 2 {
+		t.Errorf("tapped Forests = %d, want 2", got)
+	}
+}
+
+// TestRule611_3a_ACostLastsAsLongAsItsConditionHolds checks 508.1h, 611.3a: a tapped Archangel of Tithes asks nothing for attacking its controller.
+func TestRule611_3a_ACostLastsAsLongAsItsConditionHolds(t *testing.T) {
+	t.Parallel()
+
+	archangel := permanentOfPlayer(1, "Archangel of Tithes")
+	archangel.Tapped = true
+	g := mustStartAt(t, engine.Config{}, startAt(model.StepPrecombatMain, engine.Permanent{Card: "Grizzly Bears"}, archangel))
+	mustReachDeclareAttackers(t, g)
+
+	mustDeclareAttackers(t, g, model.Attack{Attacker: 1, Defender: 1})
 }

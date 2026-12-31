@@ -13,7 +13,8 @@ type Stats struct {
 	UnpayableChoices   int   // casts the game refused as the player couldn't pay the mana of what the agent chose (601.2h), which it then chooses again, up to chooseTries times (#222)
 	RefusedAttacks     int   // declarations of attackers the game refused for anything but a cost the player can't pay, which the agent then declared again without one of them or with those that must attack alone
 	UnpaidAttacks      int   // declarations of attackers the game refused as the player couldn't pay what attacking asks (508.1h-j), which the agent then declared again as it does a refused one
-	RefusedBlocks      int   // declarations of blockers the game refused: the agent then blocks with none
+	RefusedBlocks      int   // declarations of blockers the game refused for anything but a cost the player can't pay: the agent then blocks with none
+	UnpaidBlocks       int   // declarations of blockers the game refused as the player couldn't pay what blocking asks (509.1d-f): the agent then blocks with none
 	Activations        int   // abilities activated
 	RefusedActivations int   // activations the game refused though [engine.Action.Payable] allowed them and the agent chose them
 	Suspends           int   // cards suspended
@@ -43,6 +44,7 @@ func (s *Stats) Add(o Stats) {
 	s.RefusedAttacks += o.RefusedAttacks
 	s.UnpaidAttacks += o.UnpaidAttacks
 	s.RefusedBlocks += o.RefusedBlocks
+	s.UnpaidBlocks += o.UnpaidBlocks
 	s.Activations += o.Activations
 	s.RefusedActivations += o.RefusedActivations
 	s.Suspends += o.Suspends
