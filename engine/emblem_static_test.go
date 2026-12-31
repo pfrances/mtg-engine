@@ -153,6 +153,19 @@ func TestRule114_4_AnEmblemsStaticAbilityModifiesTheRules(t *testing.T) {
 	}
 }
 
+// TestRule114_4_AnEmblemsStaticAbilityRevealsTheTopCard checks 114.4 and 401.5: under an emblem that has its controller play with the top card of their library revealed,
+// their opponent sees it. No printed emblem has this ability.
+func TestRule114_4_AnEmblemsStaticAbilityRevealsTheTopCard(t *testing.T) {
+	t.Parallel()
+
+	g := mustEmblemGame(t, emblemWalker("Test Herald", "Play with the top card of your library revealed.", 1,
+		model.Static{Effect: model.Continuous{Rules: []model.ScopedRulesMod{{Mod: model.TopCardRevealed{Players: model.You()}}}}}))
+
+	mustGetEmblem(t, g, "Test Herald", 1)
+
+	wantTopCards(t, g, g.ViewOf(1), 0, true)
+}
+
 // TestRule114_4_AnEmblemsReplacementEffectReplaces checks 114.4 and 615.1: under Ajani's emblem, 2 damage to its controller or a planeswalker they control is 1,
 // and to another player is 2.
 func TestRule114_4_AnEmblemsReplacementEffectReplaces(t *testing.T) {

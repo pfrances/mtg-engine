@@ -8,8 +8,9 @@ import (
 
 // What the questions about the rules in force ask of the State, besides its derived reads and what the layers ask of it too.
 
-// StoredEffects returns what the effects of resolutions change of the rules (611.2), in the order they were created.
-func (w *State) StoredEffects() []rules.Effect { return w.Effects.RulesEffects() }
+// StoredCount returns how many effects of resolutions are stored (611.2), and StoredEffect what the one at the index changes of the rules, if anything.
+func (w *State) StoredCount() int                        { return w.Effects.Count() }
+func (w *State) StoredEffect(i int) (rules.Effect, bool) { return w.Effects.RulesEffect(i) }
 
 // Timestamp returns the timestamp of the object (613.7).
 func (w *State) Timestamp(id model.ObjectID) cardtext.Timestamp {

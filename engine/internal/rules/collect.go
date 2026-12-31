@@ -10,9 +10,10 @@ import (
 
 // inForceReading is what collecting the effects in force that affect the rules asks of the game.
 type inForceReading interface {
-	StoredEffects() []Effect       // those of the effects resolutions created (611.2), in the order they were created.
-	Battlefield() []model.ObjectID // in the order the permanents entered it
-	Emblems() []model.ObjectID     // in the order they were put into the command zone
+	StoredCount() int                  // how many effects resolutions created (611.2) are stored, in the order they were created
+	StoredEffect(i int) (Effect, bool) // the one at the index, and whether it changes the rules
+	Battlefield() []model.ObjectID     // in the order the permanents entered it
+	Emblems() []model.ObjectID         // in the order they were put into the command zone
 	Characteristics(id model.ObjectID) layers.Characteristics
 	Controller(id model.ObjectID) model.PlayerID
 	Timestamp(id model.ObjectID) cardtext.Timestamp // 613.7
@@ -25,10 +26,20 @@ type asking interface {
 }
 
 // AppliesTo reports whether a rule of the kind T in force is about the player: "You can't lose life" of a permanent they control, or "Players can't gain life".
+// It lists no effects, being asked too often to allocate: it stops at the first that is.
 func AppliesTo[T model.PlayerRule](g asking, p model.PlayerID) bool {
-	rules := InForce[T](g)
-	for i := range rules {
-		if r := &rules[i]; r.Mod.About(r.View, p) {
+	found := false
+	walk(g, func(e Effect) bool {
+		found = isAbout[T](g, &e, p)
+		return !found
+	})
+	return found
+}
+
+// isAbout reports whether a rule of the kind T of the effect is about the player.
+func isAbout[T model.PlayerRule](g views, e *Effect, p model.PlayerID) bool {
+	for _, r := range e.Mods {
+		if m, ok := r.Mod.(T); ok && m.About(g.View(e.Ref.Source, e.You), p) {
 			return true
 		}
 	}
@@ -45,23 +56,41 @@ func InForce[T model.RulesMod](g asking) []Rule[T] { return Of[T](g, EffectsInFo
 // That order isn't timestamp order, which a question whose rules apply in that order sorts them by (613.11): a resolution's effect has its own timestamp (613.7b),
 // a static ability's effect the later of its permanent's and the grant's (613.7a), and a keyword's its permanent's, granted or not: the characteristics keep no grant of a keyword,
 // and no question orders the rules of keywords, which are restrictions on attacking and blocking that apply in any order.
-//
-// It is the one walk over what applies the rules, so that a question about them (casting, activating, blocking, the players) reads them all the same way.
 func EffectsInForce(g inForceReading) []Effect {
 	// Room for the effects of most boards at once: grown from nothing instead, the list has whole games (BenchmarkGame) allocate about 3% more.
 	effects := make([]Effect, 0, 16)
-	effects = append(effects, g.StoredEffects()...)
-	effects = appendEffectsIn(effects, g, g.Battlefield(), model.ZoneBattlefield)
-	return appendEffectsIn(effects, g, g.Emblems(), model.ZoneCommand) // 114.4
+	walk(g, func(e Effect) bool {
+		effects = append(effects, e)
+		return true
+	})
+	return effects
 }
 
-// appendEffectsIn appends to effects those of the abilities the objects, in the zone, have that affect the rules.
-func appendEffectsIn(effects []Effect, g inForceReading, ids []model.ObjectID, z model.Zone) []Effect {
+// walk yields the continuous effects in force that affect the rules, in the order of [EffectsInForce], until yield returns false. It is the one walk over what applies the rules,
+// so that a question about them (casting, activating, blocking, the players) reads them all the same way. It yields values: a pointer would have each effect allocated.
+func walk(g inForceReading, yield func(Effect) bool) {
+	for i := range g.StoredCount() {
+		if e, ok := g.StoredEffect(i); ok && !yield(e) {
+			return
+		}
+	}
+	if walkAbilities(g, g.Battlefield(), model.ZoneBattlefield, yield) {
+		walkAbilities(g, g.Emblems(), model.ZoneCommand, yield) // 114.4
+	}
+}
+
+// walkAbilities yields the effects of the abilities the objects, in the zone, have that affect the rules; it reports whether yield asks for more.
+func walkAbilities(g inForceReading, ids []model.ObjectID, z model.Zone, yield func(Effect) bool) bool {
+	var room [4]Effect
 	for _, id := range ids {
 		c := g.Characteristics(id)
-		effects = AppendEffectsOf(effects, g, id, z, &c, g.Timestamp(id))
+		for _, e := range AppendEffectsOf(room[:0], g, id, z, &c, g.Timestamp(id)) {
+			if !yield(e) {
+				return false
+			}
+		}
 	}
-	return effects
+	return true
 }
 
 // controlling is what appending the effects of one permanent asks: its controller, asked only for one that has rules.

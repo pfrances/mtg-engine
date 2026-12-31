@@ -80,7 +80,8 @@ type batchClosing interface {
 
 // rulesInForce is what reading the rules in force asks of the game ([rules.InForce]).
 type rulesInForce interface {
-	StoredEffects() []rules.Effect
+	StoredCount() int
+	StoredEffect(i int) (rules.Effect, bool)
 	Battlefield() []model.ObjectID
 	Emblems() []model.ObjectID
 	Characteristics(id model.ObjectID) layers.Characteristics
@@ -316,15 +317,13 @@ func (ce *Effects) ShieldLeft(id cardtext.EffectID) int {
 func (ce *Effects) Count() int                   { return len(ce.effects) }
 func (ce *Effects) Layered(i int) *layers.Effect { return &ce.effects[i].Effect }
 
-// RulesEffects returns the effects that have modifications of the rules of the game (613.11), in the order they were created.
-func (ce *Effects) RulesEffects() []rules.Effect {
-	var rs []rules.Effect
-	for i := range ce.effects {
-		if e := &ce.effects[i]; len(e.rules) > 0 {
-			rs = append(rs, rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules})
-		}
+// RulesEffect returns what the effect at the index changes of the rules of the game, and whether it changes anything of them.
+func (ce *Effects) RulesEffect(i int) (rules.Effect, bool) {
+	e := &ce.effects[i]
+	if len(e.rules) == 0 {
+		return rules.Effect{}, false
 	}
-	return rs
+	return rules.Effect{Ref: rules.Ref{Origin: rules.OriginEffect, Source: e.Source, Effect: e.ID}, You: e.You, Stamp: layers.EffectStamp(e.Timestamp), Mods: e.rules}, true
 }
 
 // AppendReplacements appends to dst the replacement and prevention effects of the effects (614.1, 615.1), in the order of the effects, each with whose events it watches.
