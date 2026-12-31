@@ -51,6 +51,7 @@ func LookBack(w *world.State, g Asks, leavers []model.PlayerID) {
 	for i, p := range leavers {
 		lost[i] = model.PlayerLost{Player: p} // 603.9
 	}
+	g.Observe(lost) // no batch records it, which would close once they have left
 	g.CollectTriggered(lost)
 	g.LookBackAtPermanents() // after the collecting, which forgets what was looked back at
 }

@@ -10,6 +10,7 @@ import (
 type Observed struct {
 	Turn int // the turn it happened in ([Game.Turn])
 	// Batch tells what happened at once (603.2c, 704.3): within one telling, events of the same batch happened at once, and batches are numbered in the order they are told.
+	// A player's loss is a batch of its own, numbered before the other events of the state-based check that made it, which happen at once with it (603.10f, 704.3).
 	Batch int
 	Event model.Event
 }

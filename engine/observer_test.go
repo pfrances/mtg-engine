@@ -118,6 +118,27 @@ func TestRule603_2c_EventsThatHappenAtOnceAreToldAsOneBatch(t *testing.T) {
 	}
 }
 
+// TestRule800_4a_APlayersLossIsToldBeforeWhatTheyOwnLeaves checks 603.10f, 800.4a: player 1, dealt 3 damage at 3 life, loses, and their Forest leaves the game after.
+func TestRule800_4a_APlayersLossIsToldBeforeWhatTheyOwnLeaves(t *testing.T) {
+	t.Parallel()
+
+	o := &observed{}
+	s := strikeStart()
+	s.Players[1].Life, s.Players[1].Hand = 3, []string{"Forest"}
+	g := mustStartAt(t, engine.Config{Catalog: mustCatalog(t, lightningStrikeCard()), Observer: o}, s)
+	forest := g.Hand(1)[0]
+	castStrike(t, g)
+
+	resolveStack(t, g)
+
+	events := o.events()
+	lost := slices.Index(events, model.Event(model.PlayerLost{Player: 1}))
+	left := slices.IndexFunc(events, func(e model.Event) bool { l, ok := e.(model.LeftZone); return ok && l.Object == forest })
+	if lost < 0 || left < lost {
+		t.Errorf("PlayerLost told at %d and the Forest's departure at %d, want both, the loss first", lost, left)
+	}
+}
+
 func TestObserverIsToldNothingOfARefusedAct(t *testing.T) {
 	t.Parallel()
 

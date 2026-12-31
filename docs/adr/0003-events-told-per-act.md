@@ -14,9 +14,11 @@ A game that waits for a choice unwinds its act and does again up to 8 acts from 
 
 - The stream is `model.Event`, each with the turn it happened in and its batch: `engine.Observed{Turn, Batch, Event}`. No second event type.
 - Events of one batch happened at once (603.2c, 704.3); the numbers order the batches of one telling.
+- A player's loss (603.10f) is a batch of its own, numbered before the other events of the state-based check that made it, which happen at once with it (704.3).
 - `Config.Observer` is told the events of an act once the act is done, if it was not refused and the game does not wait for a choice: `Observe(g *Game, happened []Observed)`. It reads the objects the events name through `g`, as they are once the act is done, not as of each event, or as they last were (608.2h). An act from inside `Observe` returns `ErrWaiting`.
 - The buffer is the driver's, with the chooser and the journal. A clone, the game the journal keeps and the game a check replays observe nothing.
 - The batch tells its events as it closes, through one more entry of `eventbatch.Closing`.
+- An event recorded in no batch, a player's loss, is told from the mechanic that makes it.
 - The observer is the referee's: nothing is hidden from it (400.2).
 - The journal holds what goes into a game and the stream what comes out; neither is kept in the other. A replay (#576) given an observer tells the recorded game's events.
 
