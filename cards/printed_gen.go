@@ -442,6 +442,7 @@ func generatedNames() []string {
 		"Island",
 		"Isolated Chapel",
 		"Izzet Signet",
+		"Jace, Multiverse Architect",
 		"Jade Avenger",
 		"Jaheira, Friend of the Forest",
 		"Janice Rand, Essential Aide",
@@ -4252,6 +4253,15 @@ func printedFace(name string) (v model.CopiableValues, ok bool) {
 			ManaCost: model.ManaCost{Generic: 2},
 			Types:    model.NewTypeSet(model.CardTypeArtifact),
 		}, Oracle: "{1}, {T}: Add {U}{R}."}, true
+	case "Jace, Multiverse Architect":
+		return model.CopiableValues{Characteristics: model.Characteristics{
+			Name:       "Jace, Multiverse Architect",
+			ManaCost:   model.ManaCost{Symbols: model.Mana{model.ColorWhite: 1, model.ColorBlue: 1, model.ColorBlack: 1, model.ColorRed: 1}, Generic: 1},
+			Supertypes: model.NewSupertypeSet(model.SupertypeLegendary),
+			Types:      model.NewTypeSet(model.CardTypePlaneswalker),
+			Subtypes:   model.ListOf("Jace"),
+			Loyalty:    4,
+		}, Oracle: "At the beginning of combat on each opponent's turn, they may pay {2}. If they don't, creatures they control can't attack Jaces you control this turn.\n+1: Draw two cards, then put a card from your hand on the bottom of your library.\n−3: Exile another target planeswalker or creature you control. Reveal cards from the top of your library until you reveal a creature or planeswalker card. Put that card onto the battlefield and the rest on the bottom of your library in a random order.\nJace, Multiverse Architect can be your commander."}, true
 	case "Jade Avenger":
 		return model.CopiableValues{Characteristics: model.Characteristics{
 			Name:      "Jade Avenger",
@@ -11537,6 +11547,13 @@ func printedCard(name string) (c printed, ok bool) {
 			Faces:         []string{"Izzet Signet"},
 			ManaValue:     2,
 			ColorIdentity: model.NewColors(model.ColorBlue, model.ColorRed),
+		}, true
+	case "Jace, Multiverse Architect":
+		return printed{
+			Name: "Jace, Multiverse Architect", Layout: "normal",
+			Faces:         []string{"Jace, Multiverse Architect"},
+			ManaValue:     5,
+			ColorIdentity: model.NewColors(model.ColorWhite, model.ColorBlue, model.ColorBlack, model.ColorRed),
 		}, true
 	case "Jade Avenger":
 		return printed{

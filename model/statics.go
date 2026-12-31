@@ -149,6 +149,17 @@ func (r CantAttackYou) Forbids(v View, attack Attack) bool {
 	return attack.Defender == v.You() && (attack.Planeswalker == 0 || !r.OnlyPlayer)
 }
 
+// CantAttackPlaneswalkers is "[the creatures of the Scope] can't attack [the Planeswalkers]" (508.1c), which leaves their controller and the other planeswalkers
+// to be attacked, as "creatures they control can't attack Jaces you control" is.
+type CantAttackPlaneswalkers struct{ Planeswalkers ObjectFilter }
+
+func (CantAttackPlaneswalkers) isRulesMod() {} // 508.1c, 613.11
+
+// Forbids reports whether the attack is on one of the planeswalkers.
+func (r CantAttackPlaneswalkers) Forbids(v View, attack Attack) bool {
+	return attack.Planeswalker != 0 && r.Planeswalkers.Matches(v, v.Object(attack.Planeswalker))
+}
+
 // CantAttackYouUnlessPaid is "[the creatures of the Scope] can't attack you or planeswalkers you control unless their controller pays [Mana] for each of those creatures" (508.1c, 508.1h),
 // "you" being the controller of the rule's source. With OnlyPlayer it is "... can't attack you unless ...": a player, whom an attack on one of their planeswalkers doesn't attack.
 // Each such rule in force asks for its own payment.

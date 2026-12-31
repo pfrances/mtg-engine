@@ -4339,6 +4339,16 @@
 		"standardbrawl": "not_legal",
 		"vintage": "legal"
 	},
+	"Jace, Multiverse Architect": {
+		"commander": "legal",
+		"legacy": "legal",
+		"modern": "not_legal",
+		"pauper": "not_legal",
+		"pioneer": "not_legal",
+		"standard": "not_legal",
+		"standardbrawl": "not_legal",
+		"vintage": "legal"
+	},
 	"Jade Avenger": {
 		"commander": "legal",
 		"legacy": "legal",
